@@ -30,6 +30,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/billing"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/credits"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/identity"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/apiguard"
@@ -142,7 +143,8 @@ func catalogToAPI(r db.Plan, current string) api.CatalogPlan {
 	p := catalogue(r.Limits, r.Features)
 	return api.CatalogPlan{Key: r.Key, NameTr: r.NameTr, NameEn: r.NameEn, DescriptionTr: r.DescriptionTr, DescriptionEn: r.DescriptionEn,
 		SortOrder: r.SortOrder, Limits: limitsToAPI(p), Features: featuresToAPI(p), Currency: r.Currency, PriceMonthly: price(r.PriceMonthly),
-		PriceYearly: price(r.PriceYearly), CustomPricing: r.CustomPricing, Current: r.Key == current}
+		PriceYearly: price(r.PriceYearly), CustomPricing: r.CustomPricing, Current: r.Key == current,
+		ContactTiers: billing.ContactTiersToAPI(billing.PlanTiers(r))}
 }
 
 func platformPlanToAPI(r db.ListPlansRow) api.PlatformPlan {
@@ -150,7 +152,20 @@ func platformPlanToAPI(r db.ListPlansRow) api.PlatformPlan {
 	return api.PlatformPlan{Key: r.Key, NameTr: r.NameTr, NameEn: r.NameEn, DescriptionTr: r.DescriptionTr, DescriptionEn: r.DescriptionEn,
 		SortOrder: r.SortOrder, Limits: limitsToAPI(p), Features: featuresToAPI(p), Currency: r.Currency, PriceMonthly: price(r.PriceMonthly),
 		PriceYearly: price(r.PriceYearly), CustomPricing: r.CustomPricing, Active: r.Active, Public: r.Public, TenantCount: r.TenantCount,
-		CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
+		CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, ContactTiers: billing.ContactTiersToAPI(billing.PlanTiers(db.Plan{ContactTiers: r.ContactTiers}))}
+}
+
+// tiersJSON validates contact tiers of the plan editor and returns them as
+// stored (plans.contact_tiers).
+func tiersJSON(in []api.ContactTierInput) ([]byte, error) {
+	tiers := make([]entitlements.ContactTier, len(in))
+	for i, t := range in {
+		tiers[i] = entitlements.ContactTier{Key: strings.TrimSpace(t.Key), MaxContacts: t.MaxContacts, MonthlyPrice: t.MonthlyPrice, YearlyPrice: t.YearlyPrice}
+	}
+	if err := entitlements.ValidateContactTiers(tiers, billing.ValidPrice); err != nil {
+		return nil, apperr.Validation("contact_tiers", strings.TrimPrefix(err.Error(), entitlements.ErrTiers.Error()+": "))
+	}
+	return json.Marshal(tiers)
 }
 
 func requestToAPI(r db.PlanChangeRequest) api.PlanChangeRequest {
@@ -209,9 +224,14 @@ func (s *Service) overview(ctx context.Context, id uuid.UUID) (api.PlanOverview,
 	if err != nil {
 		return out, err
 	}
-	contacts, err := s.q.CountContactsForPlan(ctx)
+	// Contacts count per quota period: the period's unique contacts,
+	// deleted ones too (docs/ENTITLEMENTS.md "Contact tiers and quota").
+	contacts, period, err := entitlements.ContactUsage(ctx, s.q, s.now())
 	if err != nil {
 		return out, err
+	}
+	if info.ContactTier != "" {
+		out.ContactTier = &info.ContactTier
 	}
 	storage, err := s.q.StorageBytesUsed(ctx)
 	if err != nil {
@@ -231,6 +251,8 @@ func (s *Service) overview(ctx context.Context, id uuid.UUID) (api.PlanOverview,
 		usage(entitlements.Storage, storage),
 		usage(entitlements.Contacts, contacts),
 	}
+	cu := &out.Usage[len(out.Usage)-1]
+	cu.PeriodStart, cu.PeriodEnd = &period.Start, &period.End
 	now := s.now().UTC()
 	out.ApiCalls.MonthStart = credits.MonthStart(now)
 	out.ApiCalls.Limit, out.ApiCalls.Unlimited = plan.APICallsPerMonth, plan.APICallsPerMonth == entitlements.Unlimited
@@ -500,6 +522,15 @@ func (s *Service) CreatePlan(ctx context.Context, in api.PlatformPlanInput) (api
 			}
 			return err
 		}
+		if in.ContactTiers != nil {
+			raw, err := tiersJSON(*in.ContactTiers)
+			if err != nil {
+				return err
+			}
+			if _, err := q.SetPlanContactTiers(pctx(ctx), db.SetPlanContactTiersParams{Key: p.Key, ContactTiers: raw}); err != nil {
+				return err
+			}
+		}
 		return audit.Record(pctx(ctx), q, audit.Entry{Action: "plan.create", EntityType: "plan",
 			Changes: map[string]any{"key": p.Key, "limits": json.RawMessage(limits), "features": json.RawMessage(features)}})
 	})
@@ -568,6 +599,15 @@ func (s *Service) UpdatePlan(ctx context.Context, key string, in api.PlatformPla
 		}
 		if _, err := q.UpdatePlan(pctx(ctx), p); err != nil {
 			return err
+		}
+		if in.ContactTiers != nil {
+			raw, err := tiersJSON(*in.ContactTiers)
+			if err != nil {
+				return err
+			}
+			if _, err := q.SetPlanContactTiers(pctx(ctx), db.SetPlanContactTiersParams{Key: key, ContactTiers: raw}); err != nil {
+				return err
+			}
 		}
 		b, _ := json.Marshal(in)
 		var changes map[string]any

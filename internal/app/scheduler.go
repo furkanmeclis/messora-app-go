@@ -43,6 +43,8 @@ func PeriodicJobs() []scheduler.Job {
 		{Name: "contact_import_retention", Every: 6 * time.Hour, TaskType: contacts.TypeImportRetention},
 		// Billing: trial end, renewals, reminders, grace and read-only.
 		{Name: "billing_tick", Every: 15 * time.Minute, TaskType: billing.TypeTick},
+		// The TCMB exchange rate: once per bulletin, checked hourly.
+		{Name: "billing_fx_fetch", Every: time.Hour, TaskType: billing.TypeFXFetch, Platform: true},
 	}
 }
 

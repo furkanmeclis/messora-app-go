@@ -17,6 +17,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net/http"
 	"sync"
 	"time"
 
@@ -84,6 +85,26 @@ type Options struct {
 	// Store keeps uploaded invoice PDFs (the private store).
 	Store  storage.Store
 	Logger *slog.Logger
+	// Sealer seals PayTR's credentials and card tokens.
+	Sealer Sealer
+	// PaytrBaseURL is PayTR's API (paytr.DefaultBaseURL; a fake in tests
+	// and E2E), PaytrIFrameURL where browsers load its payment page (the
+	// API's address by default) and PaytrCallbackURL the Bildirim URL
+	// shown in the platform panel.
+	PaytrBaseURL, PaytrIFrameURL, PaytrCallbackURL string
+	PaytrHTTP                                      *http.Client
+	// LinkOrigin is the origin of a workspace's panel links (the return
+	// pages of a card payment) and whether it is the shared app host.
+	LinkOrigin func(ctx context.Context, id uuid.UUID) (string, bool, error)
+	// TCMBURL is the TCMB bulletin (tcmb.TodayURL), TCMBHTTP its client.
+	TCMBURL  string
+	TCMBHTTP *http.Client
+}
+
+// Sealer seals and opens secrets with associated data (crypto.Sealer).
+type Sealer interface {
+	Seal(plaintext []byte, ad string) ([]byte, error)
+	Open(data []byte, ad string) ([]byte, error)
 }
 
 // Service implements billing.
@@ -146,6 +167,11 @@ type effects struct {
 	after []func(ctx context.Context)
 	// invalidate names tenants whose plan or status changed.
 	invalidate []uuid.UUID
+	// method is how the money of the payment being applied came
+	// (transfer or card; the payment_received e-mail says so) and
+	// cardPayment the card payment it belongs to.
+	method      string
+	cardPayment *uuid.UUID
 }
 
 func (e *effects) later(fn func(ctx context.Context)) { e.after = append(e.after, fn) }

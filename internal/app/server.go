@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -305,8 +306,16 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// AI replies and automations; a Tech Provider number's templates need
 	// message balance, debited when Meta prices each message.
 	bill := billing.New(pool, billing.Options{InvalidatePlan: planDB.Invalidate, Credits: credit, Notify: idsvc.NotifyBilling,
-		Store: stores.Private, Logger: log})
+		Store: stores.Private, Logger: log, Sealer: sealer, LinkOrigin: idsvc.LinkOrigin,
+		// Card payments (PayTR) and the TCMB rate; the merchant and every
+		// business setting are in the platform panel.
+		PaytrBaseURL: cfg.Payments.PaytrBaseURL, PaytrIFrameURL: cfg.Payments.PaytrIFrameURL,
+		PaytrCallbackURL: paytrCallbackURL(cfg.Meta.WebhookBaseURL), TCMBURL: cfg.Payments.TCMBURL})
 	wireBilling(bill, msg, camp, auto, inbox)
+	// The contact quota (contact tiers): sends that create a contact for a
+	// new number and campaign starts check it (docs/ENTITLEMENTS.md).
+	msg.SetContactGate(cts.AllowNewContact)
+	camp.SetQuotaGate(cts.CampaignQuotaGate)
 	out = &services{cfg: cfg, ai: aiSvc, billing: bill, identity: idsvc, settings: st, mail: mailSettings, queries: q, channels: ch, messaging: msg, contacts: cts,
 		campaigns: camp, throttle: throttle, offers: offers.New(pool, camp, log), inbox: inbox, webhooks: hooks,
 		automation: auto, stores: stores, tenants: resolver, hosts: hosts, platform: plat, fairness: fair, plans: planDB,
@@ -434,6 +443,10 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	// the host paths serve the tenant of the address.
 	// The Tech Provider's one platform address (Messora's app; 404 while
 	// the method is off) is matched before the keyed ones.
+	// PayTR's callbacks (Bildirim URL): authenticated by their hash (and the
+	// platform's address allowlist), not by the API guard; any host.
+	paytrCallback := srv.billingHandler.CallbackHandler()
+	r.Handle(billing.PaytrCallbackPath, paytrCallback)
 	tp := svc.messaging.TechProviderWebhookHandler()
 	r.Handle(channels.TechProviderWebhookPath, tp)
 	r.Handle("/webhooks"+channels.TechProviderWebhookPath, tp)
@@ -580,4 +593,14 @@ func (c cacheable) WriteHeader(status int) {
 		c.Header().Set("Cache-Control", "public, max-age=300")
 	}
 	c.ResponseWriter.WriteHeader(status)
+}
+
+// paytrCallbackURL is PayTR's Bildirim URL: /webhooks/paytr at the webhook
+// host (HOOKS_PUBLIC_URL, https://hooks.<base>), or below
+// <PUBLIC_APP_URL>/webhooks without a base domain.
+func paytrCallbackURL(hooksBase string) string {
+	if base, ok := strings.CutSuffix(hooksBase, "/webhooks"); ok {
+		return base + billing.PaytrCallbackPath
+	}
+	return hooksBase + billing.PaytrCallbackPath
 }

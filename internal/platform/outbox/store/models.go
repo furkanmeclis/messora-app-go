@@ -268,15 +268,16 @@ type BillingEvent struct {
 }
 
 type BillingPayment struct {
-	ID          pgtype.UUID
-	TenantID    pgtype.UUID
-	ProformaID  pgtype.UUID
-	Source      string
-	TransferID  pgtype.UUID
-	AmountKurus int64
-	ReceivedOn  pgtype.Date
-	CreatedBy   pgtype.UUID
-	CreatedAt   pgtype.Timestamptz
+	ID            pgtype.UUID
+	TenantID      pgtype.UUID
+	ProformaID    pgtype.UUID
+	Source        string
+	TransferID    pgtype.UUID
+	AmountKurus   int64
+	ReceivedOn    pgtype.Date
+	CreatedBy     pgtype.UUID
+	CreatedAt     pgtype.Timestamptz
+	CardPaymentID pgtype.UUID
 }
 
 type BillingProfile struct {
@@ -480,6 +481,43 @@ type CampaignReplyClassification struct {
 	TenantID       pgtype.UUID
 }
 
+type CardPayment struct {
+	ID               pgtype.UUID
+	TenantID         pgtype.UUID
+	ProformaID       pgtype.UUID
+	MerchantOid      string
+	Kind             string
+	Status           string
+	AmountKurus      int64
+	CollectedKurus   *int64
+	RefundedKurus    int64
+	StoreCard        bool
+	CardID           pgtype.UUID
+	Attempt          int32
+	NextAttemptAt    pgtype.Timestamptz
+	FailedReasonCode string
+	FailedReason     string
+	TestMode         bool
+	CreatedBy        pgtype.UUID
+	PaidAt           pgtype.Timestamptz
+	FailedAt         pgtype.Timestamptz
+	CreatedAt        pgtype.Timestamptz
+	UpdatedAt        pgtype.Timestamptz
+}
+
+type CardRefund struct {
+	ID            pgtype.UUID
+	TenantID      pgtype.UUID
+	CardPaymentID pgtype.UUID
+	AmountKurus   int64
+	Reason        string
+	Status        string
+	ReferenceNo   string
+	Error         string
+	CreatedBy     pgtype.UUID
+	CreatedAt     pgtype.Timestamptz
+}
+
 type ConsentEvent struct {
 	ID        pgtype.UUID
 	ContactID pgtype.UUID
@@ -600,6 +638,20 @@ type ContactNote struct {
 	TenantID  pgtype.UUID
 }
 
+type ContactQuotaMember struct {
+	TenantID    pgtype.UUID
+	PeriodStart pgtype.Timestamptz
+	PhoneHash   []byte
+	CreatedAt   pgtype.Timestamptz
+}
+
+type ContactQuotaPeriod struct {
+	TenantID    pgtype.UUID
+	PeriodStart pgtype.Timestamptz
+	PeriodEnd   pgtype.Timestamptz
+	OpenedAt    pgtype.Timestamptz
+}
+
 type ContactTag struct {
 	ContactID pgtype.UUID
 	TagID     pgtype.UUID
@@ -714,6 +766,22 @@ type EmailVerificationToken struct {
 	CreatedAt pgtype.Timestamptz
 	ExpiresAt pgtype.Timestamptz
 	UsedAt    pgtype.Timestamptz
+}
+
+type FxRate struct {
+	ID              pgtype.UUID
+	Day             pgtype.Date
+	Currency        string
+	Source          string
+	ForexBuying     pgtype.Numeric
+	ForexSelling    pgtype.Numeric
+	BanknoteBuying  pgtype.Numeric
+	BanknoteSelling pgtype.Numeric
+	Rate            pgtype.Numeric
+	Bulletin        string
+	Applied         bool
+	CreatedBy       pgtype.UUID
+	CreatedAt       pgtype.Timestamptz
 }
 
 type IdempotencyKey struct {
@@ -999,6 +1067,25 @@ type PasswordResetToken struct {
 	TenantID  pgtype.UUID
 }
 
+type PaytrCallback struct {
+	ID            pgtype.UUID
+	MerchantOid   string
+	TenantID      pgtype.UUID
+	CardPaymentID pgtype.UUID
+	Status        string
+	TotalKurus    *int64
+	HashOk        bool
+	RemoteIp      string
+	IpAllowed     bool
+	Payload       []byte
+	SecretsEnc    []byte
+	Outcome       string
+	Error         string
+	Attempts      int32
+	ProcessedAt   pgtype.Timestamptz
+	ReceivedAt    pgtype.Timestamptz
+}
+
 type Permission struct {
 	Key         string
 	Module      string
@@ -1041,6 +1128,7 @@ type Plan struct {
 	Public        bool
 	CreatedAt     pgtype.Timestamptz
 	UpdatedAt     pgtype.Timestamptz
+	ContactTiers  []byte
 }
 
 type PlanChangeRequest struct {
@@ -1158,6 +1246,7 @@ type Proforma struct {
 	CreatedBy          pgtype.UUID
 	CreatedAt          pgtype.Timestamptz
 	UpdatedAt          pgtype.Timestamptz
+	ContactTier        *string
 }
 
 type Role struct {
@@ -1172,6 +1261,24 @@ type Role struct {
 type RolePermission struct {
 	RoleID        pgtype.UUID
 	PermissionKey string
+}
+
+type SavedCard struct {
+	ID          pgtype.UUID
+	TenantID    pgtype.UUID
+	CtokenEnc   []byte
+	CtokenHash  string
+	Last4       string
+	Brand       string
+	Bank        string
+	CardType    string
+	ExpiryMonth *int32
+	ExpiryYear  *int32
+	RequireCvv  bool
+	IsDefault   bool
+	CreatedAt   pgtype.Timestamptz
+	UpdatedAt   pgtype.Timestamptz
+	DeletedAt   pgtype.Timestamptz
 }
 
 type Segment struct {
@@ -1209,6 +1316,10 @@ type Subscription struct {
 	ProformaSeq        int64
 	CreatedAt          pgtype.Timestamptz
 	UpdatedAt          pgtype.Timestamptz
+	ContactTier        *string
+	PendingContactTier *string
+	AutoRenew          bool
+	PaytrUtokenEnc     []byte
 }
 
 type SupportAccessGrant struct {

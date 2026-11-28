@@ -13,6 +13,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
 
@@ -49,7 +50,7 @@ func ProformaToAPI(f db.Proforma) api.Proforma {
 		Paid: FormatKurus(f.PaidKurus), Due: FormatKurus(f.TotalKurus - f.PaidKurus), Currency: f.Currency, PlanKey: f.PlanKey,
 		BillingCycle: cyclePtr(f.BillingCycle), PeriodStart: f.PeriodStart, PeriodEnd: f.PeriodEnd, AiCredits: f.AiCredits,
 		MessageAmount: amountPtr(f.MessageAmountKurus), Buyer: map[string]any{}, Seller: map[string]any{}, DueAt: f.DueAt, PaidAt: f.PaidAt,
-		VoidedAt: f.VoidedAt, VoidReason: f.VoidReason, CreatedAt: f.CreatedAt}
+		VoidedAt: f.VoidedAt, VoidReason: f.VoidReason, CreatedAt: f.CreatedAt, ContactTier: f.ContactTier}
 	if f.Status == "void" || f.Status == "paid" {
 		out.Due = FormatKurus(0)
 	}
@@ -83,13 +84,23 @@ func (s *Service) subscriptionView(ctx context.Context, q *db.Queries, id uuid.U
 	out := api.BillingSubscription{Status: api.SubscriptionStatus(t.SubscriptionStatus), Code: sub.Code, PlanKey: t.PlanKey,
 		BillingCycle: api.BillingCycle(sub.BillingCycle), PeriodStart: sub.PeriodStart, PeriodEnd: sub.PeriodEnd, TrialEndsAt: t.TrialEndsAt,
 		GraceEndsAt: sub.GraceEndsAt, ReadOnlySince: sub.ReadOnlySince, StatusReason: sub.StatusReason, PendingPlanKey: sub.PendingPlanKey,
-		PendingCycle: cyclePtr(sub.PendingCycle), AccountCredit: FormatKurus(sub.AccountCreditKurus), CustomPrice: amountPtr(sub.CustomPriceKurus)}
+		PendingCycle: cyclePtr(sub.PendingCycle), AccountCredit: FormatKurus(sub.AccountCreditKurus), CustomPrice: amountPtr(sub.CustomPriceKurus),
+		PendingContactTier: sub.PendingContactTier, AutoRenew: sub.AutoRenew}
 	out.ReadOnly, _ = s.readOnly(ctx, id, s.now())
 	if p, err := planOf(ctx, q, t.PlanKey); err != nil {
 		return out, err
 	} else if p != nil {
 		out.PlanNameTr, out.PlanNameEn = p.NameTr, p.NameEn
-		if price, ok := PlanPrice(*p, sub.BillingCycle, sub.CustomPriceKurus); ok {
+		tiers := PlanTiers(*p)
+		var tier *entitlements.ContactTier
+		if len(tiers) > 0 {
+			tt, i, _ := entitlements.FindTier(tiers, sub.ContactTier)
+			tier = &tt
+			v := ContactTierToAPI(tiers, i)
+			out.ContactTier = &v
+		}
+		if pp, tp, ok := TermsPrice(*p, tier, sub.BillingCycle, sub.CustomPriceKurus); ok {
+			price := pp + tp
 			out.Price = amountPtr(&price)
 		}
 	}
@@ -144,7 +155,7 @@ func (s *Service) offer(ctx context.Context, q *db.Queries, currentKey *string) 
 	}
 	for _, p := range plans {
 		item := api.BillingOfferPlan{Key: p.Key, NameTr: p.NameTr, NameEn: p.NameEn, CustomPricing: p.CustomPricing,
-			Current: currentKey != nil && *currentKey == p.Key}
+			Current: currentKey != nil && *currentKey == p.Key, ContactTiers: ContactTiersToAPI(PlanTiers(p))}
 		if m, ok := PlanPrice(p, CycleMonthly, nil); ok {
 			item.Monthly = amountPtr(&m)
 		}
@@ -204,6 +215,10 @@ func (s *Service) Overview(ctx context.Context) (api.BillingOverview, error) {
 			if f.Status == "open" || f.Status == "partially_paid" {
 				out.OpenProformas = append(out.OpenProformas, ProformaToAPI(f))
 			}
+		}
+		out.CardPayments = s.cardInfo(ctx)
+		if out.Cards, err = cardsWith(ctx, q); err != nil {
+			return err
 		}
 		return nil
 	})

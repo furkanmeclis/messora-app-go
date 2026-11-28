@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}>The automatic payment of invoice <strong>{{.D.InvoiceNo}}</strong> from your saved card ({{.D.Card}}) did not go through.</p>
+{{if not .D.NextAttempt.IsZero}}{{template "notice" (notice "info" "We'll try again." (printf "We'll charge your card again on %s. You can also pay now with another card or by bank transfer." (date .D.NextAttempt)))}}{{else}}{{template "notice" (notice "warning" "No automatic attempts are left." "Please pay the invoice with another card or by bank transfer; if it stays unpaid, a grace period starts after the due date and the workspace then switches to read-only mode.")}}{{end}}
+{{template "rows" (rows "Invoice no." .D.InvoiceNo "Amount" (money .D.Amount) "Card" .D.Card "Reason" .D.Reason "Due date" (date .D.DueDate))}}
+{{with .D.Bank}}{{template "bank" (dict "B" . "L" $.L)}}{{end}}
+{{template "button" (dict "URL" .D.PayURL "Label" "Pay now")}}
+{{end}}

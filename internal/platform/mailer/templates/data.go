@@ -248,6 +248,38 @@ func (SMTPTestData) kind() Kind              { return SMTPTest }
 // ("Havale / EFT", "Bank transfer").
 const MethodBankTransfer = "bank_transfer"
 
+// MethodCard is PaymentReceivedData.Method for a card payment ("Kredi /
+// banka kartı", "Card").
+const MethodCard = "card"
+
+// CardPaymentFailedData is the payload for a failed automatic card charge.
+type CardPaymentFailedData struct {
+	Common
+	InvoiceNo string
+	Amount    Money
+	// Card names the card ("Visa •••• 4242").
+	Card string
+	// Reason is the bank's or PayTR's answer (optional).
+	Reason  string
+	DueDate time.Time
+	// NextAttempt is when the card is charged again; zero when no attempt
+	// is left (pay by hand).
+	NextAttempt time.Time
+	Bank        *BankTransfer // optional
+	PayURL      string
+}
+
+func (CardPaymentFailedData) kind() Kind { return CardPaymentFailed }
+
+func (d CardPaymentFailedData) validate(v *validator) {
+	v.str("InvoiceNo", d.InvoiceNo)
+	v.money("Amount", d.Amount, true)
+	v.str("Card", d.Card)
+	v.time("DueDate", d.DueDate)
+	v.bank(d.Bank)
+	v.url("PayURL", d.PayURL, true)
+}
+
 // ChannelAttentionData is the payload for a WhatsApp account that needs
 // attention (sent to the workspace's owners and admins).
 type ChannelAttentionData struct {

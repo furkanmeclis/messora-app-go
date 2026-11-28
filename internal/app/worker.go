@@ -177,6 +177,18 @@ func RunWorker(ctx context.Context) error {
 		}
 		return err
 	})
+	mux.HandleFunc(billing.TypeFXFetch, func(ctx context.Context, _ *asynq.Task) error {
+		applied, err := svc.billing.FetchFX(ctx)
+		if err != nil {
+			// The last rate stays in effect; the next run tries again.
+			log.WarnContext(ctx, "TCMB rates", "err", err)
+			return nil
+		}
+		if applied {
+			log.InfoContext(ctx, "TCMB rate applied")
+		}
+		return nil
+	})
 	mux.HandleFunc(billing.TypeNotify, func(ctx context.Context, t *asynq.Task) error {
 		return svc.billing.HandleNotify(ctx, t.Payload())
 	})

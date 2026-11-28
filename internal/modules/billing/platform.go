@@ -149,6 +149,13 @@ func (s *Service) UpdatePlatformSettings(ctx context.Context, req api.UpdatePlat
 				now := s.now()
 				in.FxUpdatedAt = &now
 			}
+			if cur.FX.String() != p.FX.String() {
+				// A rate typed in the pricing form is a manual rate too.
+				if err := q.InsertManualRate(ctx, db.InsertManualRateParams{Day: pgDate(s.now()), Currency: "USD", Rate: p.FX.String(),
+					CreatedBy: actorID(principal.From(ctx))}); err != nil {
+					return err
+				}
+			}
 			if err := saveSetting(ctx, q, PricingKey, in); err != nil {
 				return err
 			}
