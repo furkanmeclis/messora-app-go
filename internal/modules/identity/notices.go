@@ -1,12 +1,15 @@
 package identity
 
 import (
+	"cmp"
 	"context"
 	"strings"
 	"time"
 
+	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer/templates"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
 // WebhookDisabledNotice describes an outgoing webhook endpoint Messora
@@ -188,4 +191,74 @@ func (s *Service) NotifyBilling(ctx context.Context, n BillingNotice) int {
 		}
 	}
 	return sent
+}
+
+// ChannelAttentionNotice is a WhatsApp account that needs attention.
+type ChannelAttentionNotice struct {
+	AccountName, WabaID, Reason string
+}
+
+// NotifyChannelAttention e-mails the context tenant's active owners and
+// admins (branded channel_attention template, each in their language) that
+// a WhatsApp account needs attention, with a link to the Meta connection
+// settings. Best effort: failures are logged.
+func (s *Service) NotifyChannelAttention(ctx context.Context, n ChannelAttentionNotice) int {
+	id, ok := tenant.FromCtx(ctx)
+	if !ok {
+		return 0
+	}
+	w, err := s.workspaceOf(ctx, id)
+	if err != nil {
+		s.o.Logger.ErrorContext(ctx, "load workspace for e-mail", "tenant_id", id, "err", err)
+		return 0
+	}
+	members, err := s.q.ListUsersWithRole(ctx)
+	if err != nil {
+		s.o.Logger.ErrorContext(ctx, "list admins for a channel notice", "err", err)
+		return 0
+	}
+	sent := 0
+	for _, m := range members {
+		if m.Status != "active" || (m.RoleKey != "owner" && m.RoleKey != "admin") {
+			continue
+		}
+		d := templates.ChannelAttentionData{Common: w.common(m.Name), AccountName: n.AccountName, WabaID: n.WabaID,
+			Reason: n.Reason, ManageURL: w.link("/settings/meta")}
+		if s.sendTo(ctx, w, m.Email, m.Locale, templates.ChannelAttention, d) {
+			sent++
+		}
+	}
+	return sent
+}
+
+// SMTPTestMessage builds the branded test e-mail of an SMTP server (the
+// smtp_test template) in the language of the person who asked for it: a
+// workspace's own server when ctx names a tenant, else the platform
+// sender (admin panel).
+func (s *Service) SMTPTestMessage(ctx context.Context, to, server string) (mailer.Message, error) {
+	locale, zone, name := "", "", ""
+	if p := principal.From(ctx); p != nil && p.Kind == principal.KindUser {
+		if u, err := s.q.GetUserByID(tenant.System(ctx), p.ID); err == nil {
+			locale, zone, name = u.Locale, u.Timezone, u.Name
+		}
+	}
+	d := templates.SMTPTestData{Server: server}
+	if id, ok := tenant.FromCtx(ctx); ok && !tenant.IsPlatform(ctx) {
+		w, err := s.workspaceOf(ctx, id)
+		if err != nil {
+			return mailer.Message{}, err
+		}
+		if st, err := s.settings.Get(ctx); err == nil {
+			locale = cmp.Or(locale, st.DefaultLocale)
+			zone = cmp.Or(zone, st.DefaultTimezone)
+		}
+		d.Common, d.SettingsURL = w.common(name), w.link("/settings/email")
+	} else {
+		d.Name = firstName(name)
+		if admin := s.o.Hosts.AdminURL(); admin != "" {
+			d.SettingsURL = admin + "/email"
+		}
+	}
+	d.SentAt = time.Now().In(userLocation(zone))
+	return s.tpl.Message(to, templates.SMTPTest, cmp.Or(locale, "tr"), d)
 }

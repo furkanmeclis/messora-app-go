@@ -1,0 +1,8 @@
+{{define "content"}}
+<p {{ui "p"}}>{{with .C.TenantName}}<strong>{{.}}</strong> çalışma alanındaki{{else}}Çalışma alanınızdaki{{end}} <strong>{{.D.AccountName}}</strong> WhatsApp hesabında bir sorun var; Meta bu hesabın bilgilerini kabul etmiyor.</p>
+{{template "rows" (rows "Hesap" .D.AccountName "WABA kimliği" (mono .D.WabaID))}}
+{{template "notice" (notice "warning" "Sorun:" .D.Reason)}}
+<p {{ui "p"}}>Sorun giderilene kadar bu hesaptan mesaj gönderimi aksayabilir. Meta bağlantısını açıp hesabın bilgilerini yenileyin.</p>
+{{template "button" (dict "URL" .D.ManageURL "Label" "Meta bağlantısını aç")}}
+<p {{ui "small"}}>Aynı hesap için bu uyarıyı en fazla günde bir kez göndeririz.</p>
+{{end}}

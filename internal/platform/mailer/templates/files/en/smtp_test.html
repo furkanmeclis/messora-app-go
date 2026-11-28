@@ -1,0 +1,6 @@
+{{define "content"}}
+<p {{ui "p"}}>This is a test e-mail. If it reached you, the e-mail settings {{with .C.TenantName}}of the <strong>{{.}}</strong> workspace{{else}}of the Messora platform{{end}} work.</p>
+{{template "rows" (rows "Server" (mono .D.Server) "Sent at" (datetime .D.SentAt))}}
+{{template "notice" (notice "success" "All good." "There's nothing else to do; e-mail will be sent with these settings.")}}
+{{with .D.SettingsURL}}{{template "button" (dict "URL" . "Label" "Open e-mail settings")}}{{end}}
+{{end}}

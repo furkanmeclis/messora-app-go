@@ -50,7 +50,7 @@ func Sample(kind Kind, locale string) Data {
 		return EmailChangeConfirmData{Common: Common{Name: "Ayşe"}, NewEmail: "ayse.yilmaz@acmegida.com.tr",
 			ConfirmURL: app + "/account/email/confirm?token=5d1f0e", ExpiresIn: 24 * time.Hour}
 	case InvoiceIssued:
-		return InvoiceIssuedData{Common: tenant, InvoiceNo: "MSR-2026-0142", Period: pick("1 Aralık 2026 – 31 Aralık 2026", "1 December 2026 – 31 December 2026"),
+		return InvoiceIssuedData{Common: tenant, InvoiceNo: "MSR-2026-0142", PeriodStart: time.Date(2026, 12, 1, 0, 0, 0, 0, ist), PeriodEnd: time.Date(2026, 12, 31, 0, 0, 0, 0, ist),
 			Amount: amount, DueDate: at.AddDate(0, 0, 10), Bank: bank, InvoiceURL: app + "/billing/invoices/MSR-2026-0142"}
 	case PaymentReminder:
 		return PaymentReminderData{Common: tenant, InvoiceNo: "MSR-2026-0142", Amount: amount,
@@ -58,7 +58,7 @@ func Sample(kind Kind, locale string) Data {
 			PayURL: app + "/billing/invoices/MSR-2026-0142"}
 	case PaymentReceived:
 		return PaymentReceivedData{Common: tenant, InvoiceNo: "MSR-2026-0142", Amount: amount, PaidAt: at,
-			Method: pick("Havale / EFT", "Bank transfer"), InvoiceURL: app + "/billing/invoices/MSR-2026-0142"}
+			Method: MethodBankTransfer, InvoiceURL: app + "/billing/invoices/MSR-2026-0142"}
 	case SubscriptionSuspended:
 		return SubscriptionSuspendedData{Common: tenant, SuspendedAt: at, InvoiceNo: "MSR-2026-0142",
 			Amount: amount, BillingURL: app + "/billing"}
@@ -72,6 +72,12 @@ func Sample(kind Kind, locale string) Data {
 		return WebhookDisabledData{Common: tenant, EndpointURL: "https://crm.acmegida.com.tr/hooks/messora",
 			Description: pick("CRM senkronizasyonu", "CRM sync"), Failures: 20, FailingSince: at.Add(-26 * time.Hour),
 			DisabledAt: at, LastError: "HTTP 503", ManageURL: app + "/settings/webhooks"}
+	case ChannelAttention:
+		return ChannelAttentionData{Common: tenant, AccountName: pick("Acme Destek", "Acme Support"), WabaID: "104857600123456",
+			Reason:    pick("Erişim anahtarının süresi doldu (Meta hata 190).", "The access token has expired (Meta error 190)."),
+			ManageURL: app + "/settings/meta"}
+	case SMTPTest:
+		return SMTPTestData{Common: tenant, Server: "smtp.acmegida.com.tr:465", SentAt: at, SettingsURL: app + "/settings/email"}
 	case CreditLow:
 		c := tenant
 		c.UnsubscribeURL = app + "/settings/notifications/unsubscribe?k=credit_low&t=9a7e"

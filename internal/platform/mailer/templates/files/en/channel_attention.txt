@@ -1,0 +1,13 @@
+{{define "subject"}}Your WhatsApp account needs attention: {{.D.AccountName}}{{end}}
+{{define "preheader"}}Meta no longer accepts this account's credentials; sending may fail.{{end}}
+{{define "title"}}Your WhatsApp account needs attention{{end}}
+{{define "reason"}}You're receiving this because you are an owner or admin{{with .C.TenantName}} of {{.}}{{end}} on Messora.{{end}}
+{{define "content"}}The {{.D.AccountName}} WhatsApp account {{with .C.TenantName}}of the {{.}} workspace{{else}}of your workspace{{end}} has a problem: Meta no longer accepts its credentials.
+{{template "rows" (rows "Account" .D.AccountName "WABA ID" .D.WabaID)}}
+Problem: {{.D.Reason}}
+
+Until it is fixed, sending from this account may fail. Open the Meta connection and refresh the account's credentials:
+{{.D.ManageURL}}
+
+We send this alert at most once a day per account.
+{{end}}

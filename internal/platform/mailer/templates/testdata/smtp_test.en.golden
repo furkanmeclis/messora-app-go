@@ -1,0 +1,23 @@
+Subject: Test e-mail: your SMTP settings work
+Preheader: This e-mail was sent through smtp.acmegida.com.tr:465 on 27 November 2026 at 14:05 (UTC+03:00).
+
+Messora · Acme Gıda
+========================================
+
+Your SMTP settings work
+
+Hi Ayşe,
+
+This is a test e-mail. If it reached you, the e-mail settings of the Acme Gıda workspace work.
+
+  Server: smtp.acmegida.com.tr:465
+  Sent at: 27 November 2026 at 14:05 (UTC+03:00)
+
+There's nothing else to do; e-mail will be sent with these settings.
+
+E-mail settings: https://acme.messora.tech/settings/email
+
+----------------------------------------
+You're receiving this because a test was sent to this address from the e-mail settings of Acme Gıda.
+Questions? Write to our support team: https://messora.tech/destek
+This e-mail was sent automatically. © Messora · https://messora.tech

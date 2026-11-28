@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -181,6 +182,7 @@ func TestSMTPSettingsFromThePanel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	mail.SetTestMessage(h.svc.identity.SMTPTestMessage) // as the server wires it
 	h.svc.mail = mail
 	h.remount()
 
@@ -195,7 +197,8 @@ func TestSMTPSettingsFromThePanel(t *testing.T) {
 
 	// A test with the unsaved configuration goes out before saving.
 	h.expect(h.do(call{method: "POST", path: "/api/v1/settings/smtp/test", token: owner, body: map[string]any{"to": "ops@acme.test", "config": cfg}}), 204, "")
-	if msg := <-got; !strings.Contains(msg, "E-mail delivery works") {
+	// The branded smtp_test template, in the owner's language.
+	if msg := <-got; !regexp.MustCompile(`(?m)^Subject: .*SMTP`).MatchString(msg) || !strings.Contains(msg, "text/html") {
 		t.Fatalf("test message: %q", msg)
 	}
 

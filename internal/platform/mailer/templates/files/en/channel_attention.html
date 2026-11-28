@@ -1,0 +1,8 @@
+{{define "content"}}
+<p {{ui "p"}}>The <strong>{{.D.AccountName}}</strong> WhatsApp account {{with .C.TenantName}}of the <strong>{{.}}</strong> workspace{{else}}of your workspace{{end}} has a problem: Meta no longer accepts its credentials.</p>
+{{template "rows" (rows "Account" .D.AccountName "WABA ID" (mono .D.WabaID))}}
+{{template "notice" (notice "warning" "Problem:" .D.Reason)}}
+<p {{ui "p"}}>Until it is fixed, sending from this account may fail. Open the Meta connection and refresh the account's credentials.</p>
+{{template "button" (dict "URL" .D.ManageURL "Label" "Open Meta connection")}}
+<p {{ui "small"}}>We send this alert at most once a day per account.</p>
+{{end}}

@@ -1,0 +1,26 @@
+Subject: Your WhatsApp account needs attention: Acme Support
+Preheader: Meta no longer accepts this account's credentials; sending may fail.
+
+Messora · Acme Gıda
+========================================
+
+Your WhatsApp account needs attention
+
+Hi Ayşe,
+
+The Acme Support WhatsApp account of the Acme Gıda workspace has a problem: Meta no longer accepts its credentials.
+
+  Account: Acme Support
+  WABA ID: 104857600123456
+
+Problem: The access token has expired (Meta error 190).
+
+Until it is fixed, sending from this account may fail. Open the Meta connection and refresh the account's credentials:
+https://acme.messora.tech/settings/meta
+
+We send this alert at most once a day per account.
+
+----------------------------------------
+You're receiving this because you are an owner or admin of Acme Gıda on Messora.
+Questions? Write to our support team: https://messora.tech/destek
+This e-mail was sent automatically. © Messora · https://messora.tech

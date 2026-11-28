@@ -1,6 +1,6 @@
 {{define "content"}}
-<p {{ui "p"}}>{{with .D.Period}}Your invoice for <strong>{{.}}</strong>{{else}}Your new invoice{{end}} is ready. Please pay it by the due date.</p>
-{{template "rows" (rows "Invoice no." .D.InvoiceNo "Period" .D.Period "Amount" (money .D.Amount) "Due date" (date .D.DueDate))}}
+<p {{ui "p"}}>{{with or .D.Period (span .D.PeriodStart .D.PeriodEnd)}}Your invoice for <strong>{{.}}</strong>{{else}}Your new invoice{{end}} is ready. Please pay it by the due date.</p>
+{{template "rows" (rows "Invoice no." .D.InvoiceNo "Period" (or .D.Period (span .D.PeriodStart .D.PeriodEnd)) "Amount" (money .D.Amount) "Due date" (date .D.DueDate))}}
 {{with .D.Bank}}{{template "bank" (dict "B" . "L" $.L)}}{{end}}
 {{template "button" (dict "URL" .D.InvoiceURL "Label" "View invoice")}}
 <p {{ui "small"}}>We'll let you know once your payment arrives.</p>
