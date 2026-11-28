@@ -36,11 +36,11 @@ func acquisitionRange(now time.Time, from, to *openapi_types.Date) (time.Time, t
 	today := time.Date(now.UTC().Year(), now.UTC().Month(), now.UTC().Day(), 0, 0, 0, 0, time.UTC)
 	end := today
 	if to != nil {
-		end = to.Time.UTC()
+		end = to.UTC()
 	}
 	start := end.AddDate(0, 0, -(acquisitionDefault - 1))
 	if from != nil {
-		start = from.Time.UTC()
+		start = from.UTC()
 	}
 	switch {
 	case start.After(end):
