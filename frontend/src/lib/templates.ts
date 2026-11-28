@@ -16,6 +16,8 @@ export type TemplateButton = {
     /** OTP buttons: COPY_CODE, ONE_TAP or ZERO_TAP. */
     otp_type?: string;
     autofill_text?: string;
+    /** Sent messages: the code a copy code or OTP button copied. */
+    code?: string;
 };
 
 /** One card of a media card carousel. */

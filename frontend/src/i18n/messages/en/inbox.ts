@@ -46,6 +46,14 @@ const inbox = {
         voice: 'Voice message',
         download: 'Download file',
     },
+    template: {
+        meta: 'Template · {name} · {language}',
+        notFound: 'Template content not found',
+        reconstructed: 'Shown from the template as it is now',
+        unknownParams: 'Some values are unknown',
+        copied: 'Copied',
+        listLabel: 'Template: {name}',
+    },
     thread: {
         notFound: 'Conversation not found',
         select: 'Select a conversation',

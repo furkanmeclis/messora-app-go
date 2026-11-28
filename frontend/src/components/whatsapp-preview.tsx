@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import {
+    Check,
     CheckCheck,
     Copy,
     ExternalLink,
@@ -22,40 +23,72 @@ import {
     remaining,
     resolvePieces,
     type ParamValues,
+    type ParsedTemplate,
     type SampleContact,
     type TemplateButton,
 } from '@/lib/templates';
+import { parseWhatsApp, safeHref, type WaNode } from '@/lib/wa-format';
 import { cn } from '@/lib/utils';
 
 const VARIABLE = /\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g;
 
-/** WhatsApp's inline formatting: *bold* _italic_ ~strike~ ```mono```. */
-function formatted(text: string, key: string): ReactNode[] {
-    const out: ReactNode[] = [];
-    const re = /```([^`]+)```|\*([^*\n]+)\*|_([^_\n]+)_|~([^~\n]+)~/g;
-    let last = 0;
-    let i = 0;
-    for (const m of text.matchAll(re)) {
-        if (m.index! > last) out.push(text.slice(last, m.index));
-        const k = `${key}-f${i++}`;
-        if (m[1] !== undefined)
-            out.push(
-                <code key={k} className="font-mono text-[0.85em]">
-                    {m[1]}
-                </code>,
-            );
-        else if (m[2] !== undefined) out.push(<strong key={k}>{m[2]}</strong>);
-        else if (m[3] !== undefined) out.push(<em key={k}>{m[3]}</em>);
-        else out.push(<s key={k}>{m[4]}</s>);
-        last = m.index! + m[0].length;
-    }
-    if (last < text.length) out.push(text.slice(last));
-    return out;
+type Leaf = (text: string, key: string) => ReactNode[];
+
+/** Renders WhatsApp's formatting; plain text runs go through leaf. */
+function renderNodes(nodes: WaNode[], key: string, leaf: Leaf): ReactNode[] {
+    return nodes.map((n, i) => {
+        const k = `${key}-${i}`;
+        switch (n.kind) {
+            case 'text':
+                return <Fragment key={k}>{leaf(n.text, k)}</Fragment>;
+            case 'bold':
+                return (
+                    <strong key={k}>{renderNodes(n.children, k, leaf)}</strong>
+                );
+            case 'italic':
+                return <em key={k}>{renderNodes(n.children, k, leaf)}</em>;
+            case 'strike':
+                return <s key={k}>{renderNodes(n.children, k, leaf)}</s>;
+            case 'mono':
+            case 'code':
+                return (
+                    <code
+                        key={k}
+                        className={cn(
+                            'font-mono text-[0.85em]',
+                            n.kind === 'code' &&
+                                'rounded bg-black/5 px-1 dark:bg-white/10',
+                        )}
+                    >
+                        {n.text}
+                    </code>
+                );
+            case 'link': {
+                const href = safeHref(n.href);
+                return href ? (
+                    <a
+                        key={k}
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="break-all text-[#027eb5] underline underline-offset-2 dark:text-[#53bdeb]"
+                    >
+                        {n.text}
+                    </a>
+                ) : (
+                    <Fragment key={k}>{n.text}</Fragment>
+                );
+            }
+        }
+    });
 }
 
 type Labels = (field: string) => string;
 
-/** Template text with its variables replaced by values or chips. */
+/**
+ * Template text as WhatsApp shows it: formatting applied to the whole
+ * text, each {{variable}} replaced by its value or, when unknown, a chip.
+ */
 function Filled({
     text,
     values,
@@ -71,63 +104,337 @@ function Filled({
     label: Labels;
     prefix: string;
 }) {
-    const nodes: ReactNode[] = [];
-    let last = 0;
-    let n = 0;
-    for (const m of text.matchAll(VARIABLE)) {
-        if (m.index! > last)
-            nodes.push(
-                ...formatted(text.slice(last, m.index), `${prefix}${n}`),
-            );
-        const name = m[1]!;
-        const value = values?.[name];
-        const k = `${prefix}v${n++}`;
-        if (!value?.trim()) {
-            nodes.push(
-                <span
-                    key={k}
-                    className="rounded bg-black/10 px-1 font-mono text-[0.8em] dark:bg-white/15"
-                    data-unfilled
-                >
-                    {`{{${name}}}`}
-                </span>,
-            );
-        } else {
-            nodes.push(
-                <Fragment key={k}>
-                    {resolvePieces(value, contact, fallback).map((p, j) =>
-                        'text' in p ? (
-                            <Fragment key={j}>
-                                {formatted(p.text, `${k}t${j}`)}
-                            </Fragment>
-                        ) : p.value ? (
-                            <span
-                                key={j}
-                                className={cn(
-                                    'underline decoration-dotted underline-offset-2',
-                                    p.fallback && 'decoration-amber-500',
-                                )}
-                                title={label(p.field)}
-                            >
-                                {p.value}
-                            </span>
-                        ) : (
-                            <span
-                                key={j}
-                                className="rounded bg-emerald-500/15 px-1 text-[0.85em] font-medium text-emerald-800 dark:text-emerald-300"
-                            >
-                                {label(p.field)}
-                            </span>
-                        ),
-                    )}
-                </Fragment>,
-            );
+    const leaf: Leaf = (run, key) => {
+        const nodes: ReactNode[] = [];
+        let last = 0;
+        let n = 0;
+        for (const m of run.matchAll(VARIABLE)) {
+            if (m.index! > last) nodes.push(run.slice(last, m.index));
+            const name = m[1]!;
+            const value = values?.[name];
+            const k = `${key}v${n++}`;
+            if (!value?.trim()) {
+                nodes.push(
+                    <span
+                        key={k}
+                        className="rounded bg-black/10 px-1 font-mono text-[0.8em] dark:bg-white/15"
+                        data-unfilled
+                    >
+                        {`{{${name}}}`}
+                    </span>,
+                );
+            } else {
+                nodes.push(
+                    <Fragment key={k}>
+                        {resolvePieces(value, contact, fallback).map((p, j) =>
+                            'text' in p ? (
+                                <Fragment key={j}>{p.text}</Fragment>
+                            ) : p.value ? (
+                                <span
+                                    key={j}
+                                    className={cn(
+                                        'underline decoration-dotted underline-offset-2',
+                                        p.fallback && 'decoration-amber-500',
+                                    )}
+                                    title={label(p.field)}
+                                >
+                                    {p.value}
+                                </span>
+                            ) : (
+                                <span
+                                    key={j}
+                                    className="rounded bg-emerald-500/15 px-1 text-[0.85em] font-medium text-emerald-800 dark:text-emerald-300"
+                                >
+                                    {label(p.field)}
+                                </span>
+                            ),
+                        )}
+                    </Fragment>,
+                );
+            }
+            last = m.index! + m[0].length;
         }
-        last = m.index! + m[0].length;
-    }
-    if (last < text.length)
-        nodes.push(...formatted(text.slice(last), `${prefix}e`));
-    return <>{nodes}</>;
+        if (last < run.length) nodes.push(run.slice(last));
+        return nodes;
+    };
+    return <>{renderNodes(parseWhatsApp(text), prefix, leaf)}</>;
+}
+
+/** What the shared renderer draws: a parsed template and its values. */
+export type TemplateContent = {
+    parsed: ParsedTemplate;
+    /** Values in the campaign format; placeholders are resolved. */
+    params?: ParamValues;
+    /** Plain values by variable. */
+    header?: Record<string, string>;
+    body?: Record<string, string>;
+    /** Carousel cards' body values, by card. */
+    cards?: Record<string, string>[];
+    contact?: SampleContact;
+    mediaSrc?: string;
+    mediaName?: string;
+    category?: string;
+    expiresAt?: number;
+    coupon?: string;
+    otp?: string;
+    location?: { name?: string; address?: string };
+    cardMedia?: (string | undefined)[];
+};
+
+/**
+ * One template message: media header, limited-time offer, text header,
+ * body, footer, the time line (chrome), buttons and carousel cards. Used
+ * by the builder's preview and the inbox bubble alike, so they never
+ * diverge. interactive makes URL buttons open in a new tab and copy code
+ * buttons copy; everything else stays inert.
+ */
+export function TemplateMessage({
+    content,
+    chrome,
+    interactive = false,
+    bubbleClassName,
+    top,
+}: {
+    content: TemplateContent;
+    chrome?: ReactNode;
+    interactive?: boolean;
+    bubbleClassName?: string;
+    /** Rendered first inside the bubble (the inbox's meta line). */
+    top?: ReactNode;
+}) {
+    const t = useT();
+    const {
+        parsed: p,
+        params,
+        contact,
+        mediaSrc,
+        mediaName,
+        category,
+        cardMedia,
+    } = content;
+    const label: Labels = (field) =>
+        field.startsWith('attr:')
+            ? field.slice(5)
+            : field.startsWith('offer_')
+              ? t('params.offerField', { field: field.slice(6) })
+              : t(`params.fields.${field as 'name'}`);
+    const header = params?.header ?? content.header;
+    const body = params?.body ?? content.body;
+    const format = p.headerFormat?.toUpperCase();
+    const auth =
+        category?.toUpperCase() === 'AUTHENTICATION' ||
+        p.buttons.some((b) => b.type === 'OTP');
+    const otp = content.otp ?? (params?.otp || undefined);
+    const code =
+        content.coupon ??
+        (params?.coupon || undefined) ??
+        p.buttons.find((b) => b.type === 'COPY_CODE')?.example;
+    const ends = content.expiresAt ?? params?.expirationMs;
+    const location = content.location ?? params?.location;
+    return (
+        <>
+            <div
+                className={cn(
+                    'relative overflow-hidden text-[0.875rem] leading-snug',
+                    bubbleClassName,
+                )}
+            >
+                {top}
+                {format === 'IMAGE' && (
+                    <ImageHeader
+                        src={mediaSrc}
+                        label={t('params.media.image')}
+                    />
+                )}
+                {format === 'VIDEO' &&
+                    (mediaSrc ? (
+                        <video
+                            src={mediaSrc}
+                            muted
+                            controls={interactive}
+                            className="m-1 mb-0 aspect-video w-[calc(100%-0.5rem)] rounded-md bg-black object-cover"
+                        />
+                    ) : (
+                        <MediaPlaceholder
+                            icon={<Play />}
+                            text={t('params.media.video')}
+                        />
+                    ))}
+                {format === 'DOCUMENT' && (
+                    <DocumentHeader
+                        src={interactive ? mediaSrc : undefined}
+                        name={mediaName || t('params.media.document')}
+                    />
+                )}
+                {format === 'LOCATION' && (
+                    <div
+                        className="m-1 mb-0 overflow-hidden rounded-md bg-[repeating-linear-gradient(45deg,#d9e7d4_0_12px,#e6efe1_12px_24px)] dark:bg-[repeating-linear-gradient(45deg,#1e2d24_0_12px,#24352a_12px_24px)]"
+                        data-testid="preview-location"
+                    >
+                        <div className="flex aspect-[1.91/1] items-center justify-center">
+                            <MapPin className="size-8 fill-red-500 text-red-700" />
+                        </div>
+                        {(location?.name || location?.address) && (
+                            <div className="bg-white/80 px-2 py-1 text-xs dark:bg-black/40">
+                                {location.name && (
+                                    <p className="font-medium">
+                                        {location.name}
+                                    </p>
+                                )}
+                                {location.address && (
+                                    <p className="text-[#667781]">
+                                        {location.address}
+                                    </p>
+                                )}
+                            </div>
+                        )}
+                        {!location?.name && !location?.address && (
+                            <p className="bg-white/80 px-2 py-1 text-center text-xs text-[#667781] dark:bg-black/40">
+                                {t('params.media.location')}
+                            </p>
+                        )}
+                    </div>
+                )}
+                {p.lto && (
+                    <OfferRow
+                        text={p.lto.text}
+                        hasExpiration={p.lto.hasExpiration}
+                        ends={ends}
+                        code={code}
+                    />
+                )}
+                <div className="space-y-1 px-2.5 pt-1.5 pb-1">
+                    {format === 'TEXT' && p.header && (
+                        <p
+                            className="font-semibold break-words"
+                            data-testid="template-header"
+                        >
+                            <Filled
+                                text={p.header}
+                                values={header}
+                                contact={contact}
+                                fallback={params?.fallback}
+                                label={label}
+                                prefix="h"
+                            />
+                        </p>
+                    )}
+                    {auth && !p.body ? (
+                        <p
+                            className="break-words whitespace-pre-wrap"
+                            data-testid="template-body"
+                        >
+                            <strong>{otp || '123456'}</strong>{' '}
+                            {t('templates.preview.otpBody')}
+                            {p.securityRecommendation &&
+                                ` ${t('templates.preview.otpSecurity')}`}
+                        </p>
+                    ) : p.body ? (
+                        <p
+                            className="break-words whitespace-pre-wrap"
+                            data-testid="template-body"
+                        >
+                            <Filled
+                                text={p.body}
+                                values={body}
+                                contact={contact}
+                                fallback={params?.fallback}
+                                label={label}
+                                prefix="b"
+                            />
+                        </p>
+                    ) : p.cards.length === 0 ? (
+                        <p className="text-[#667781] italic">
+                            {t('templates.preview.noBody')}
+                        </p>
+                    ) : null}
+                    {(p.footer ||
+                        (auth && p.codeExpirationMinutes !== undefined)) && (
+                        <p
+                            className="text-xs text-[#667781] dark:text-[#8696a0]"
+                            data-testid="template-footer"
+                        >
+                            {p.footer && !auth
+                                ? p.footer
+                                : t('templates.preview.otpExpiry', {
+                                      minutes: p.codeExpirationMinutes ?? 10,
+                                  })}
+                        </p>
+                    )}
+                    {chrome}
+                </div>
+                {p.buttons.length > 0 && (
+                    <PreviewButtons
+                        buttons={p.buttons}
+                        urlValues={params?.buttons}
+                        interactive={interactive}
+                        code={otp ?? code}
+                    />
+                )}
+            </div>
+            {p.cards.length > 0 && (
+                <ul
+                    className="mt-1.5 flex max-w-full snap-x gap-2 overflow-x-auto pb-1"
+                    data-testid="preview-cards"
+                >
+                    {p.cards.map((c, k) => (
+                        <li
+                            key={k}
+                            className="w-44 shrink-0 snap-start overflow-hidden rounded-lg bg-white text-[0.8125rem] text-[#111b21] shadow-sm dark:bg-[#202c33] dark:text-[#e9edef]"
+                            data-testid="template-card"
+                        >
+                            {c.headerFormat === 'VIDEO' ? (
+                                cardMedia?.[k] ? (
+                                    <video
+                                        src={cardMedia[k]}
+                                        muted
+                                        controls={interactive}
+                                        className="m-1 mb-0 aspect-[1.91/1] w-[calc(100%-0.5rem)] rounded-md bg-black object-cover"
+                                    />
+                                ) : (
+                                    <MediaPlaceholder
+                                        icon={<Play />}
+                                        text={t('params.media.video')}
+                                    />
+                                )
+                            ) : (
+                                <ImageHeader
+                                    src={
+                                        cardMedia?.[k] ??
+                                        params?.cards[k]?.mediaPreview ??
+                                        params?.cards[k]?.media?.link
+                                    }
+                                    label={t('params.media.image')}
+                                />
+                            )}
+                            {c.body && (
+                                <p className="px-2 pt-1.5 pb-1 break-words whitespace-pre-wrap">
+                                    <Filled
+                                        text={c.body}
+                                        values={
+                                            params?.cards[k]?.body ??
+                                            content.cards?.[k]
+                                        }
+                                        contact={contact}
+                                        fallback={params?.fallback}
+                                        label={label}
+                                        prefix={`c${k}`}
+                                    />
+                                </p>
+                            )}
+                            {c.buttons.length > 0 && (
+                                <PreviewButtons
+                                    buttons={c.buttons}
+                                    urlValues={params?.cards[k]?.buttons}
+                                    interactive={interactive}
+                                />
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </>
+    );
 }
 
 /**
@@ -174,26 +481,6 @@ export function WhatsAppPreview({
     cardMedia?: (string | undefined)[];
     className?: string;
 }) {
-    const t = useT();
-    const p = parseComponents(components);
-    const label: Labels = (field) =>
-        field.startsWith('attr:')
-            ? field.slice(5)
-            : field.startsWith('offer_')
-              ? t('params.offerField', { field: field.slice(6) })
-              : t(`params.fields.${field as 'name'}`);
-    const header = params?.header ?? literal?.header;
-    const body = params?.body ?? literal?.body;
-    const format = p.headerFormat?.toUpperCase();
-    const auth =
-        category?.toUpperCase() === 'AUTHENTICATION' ||
-        p.buttons.some((b) => b.type === 'OTP');
-    const code =
-        coupon ??
-        (params?.coupon || undefined) ??
-        p.buttons.find((b) => b.type === 'COPY_CODE')?.example;
-    const ends = expiresAt ?? params?.expirationMs;
-    const location = params?.location;
     return (
         <div
             className={cn(
@@ -202,178 +489,28 @@ export function WhatsAppPreview({
             )}
             data-testid="template-preview"
         >
-            <div className="relative max-w-[20rem] overflow-hidden rounded-lg rounded-tl-none bg-white text-[0.875rem] leading-snug text-[#111b21] shadow-sm dark:bg-[#202c33] dark:text-[#e9edef]">
-                {format === 'IMAGE' && (
-                    <ImageHeader
-                        src={mediaSrc}
-                        label={t('params.media.image')}
-                    />
-                )}
-                {format === 'VIDEO' &&
-                    (mediaSrc ? (
-                        <video
-                            src={mediaSrc}
-                            muted
-                            className="m-1 mb-0 aspect-video w-[calc(100%-0.5rem)] rounded-md bg-black object-cover"
-                        />
-                    ) : (
-                        <MediaPlaceholder
-                            icon={<Play />}
-                            text={t('params.media.video')}
-                        />
-                    ))}
-                {format === 'DOCUMENT' && (
-                    <div className="m-1 mb-0 flex items-center gap-2 rounded-md bg-black/5 p-2.5 dark:bg-white/10">
-                        <FileText className="size-7 shrink-0 text-red-500" />
-                        <span className="truncate text-xs">
-                            {mediaName || t('params.media.document')}
-                        </span>
-                    </div>
-                )}
-                {format === 'LOCATION' && (
-                    <div
-                        className="m-1 mb-0 overflow-hidden rounded-md bg-[repeating-linear-gradient(45deg,#d9e7d4_0_12px,#e6efe1_12px_24px)] dark:bg-[repeating-linear-gradient(45deg,#1e2d24_0_12px,#24352a_12px_24px)]"
-                        data-testid="preview-location"
-                    >
-                        <div className="flex aspect-[1.91/1] items-center justify-center">
-                            <MapPin className="size-8 fill-red-500 text-red-700" />
-                        </div>
-                        {(location?.name || location?.address) && (
-                            <div className="bg-white/80 px-2 py-1 text-xs dark:bg-black/40">
-                                {location.name && (
-                                    <p className="font-medium">
-                                        {location.name}
-                                    </p>
-                                )}
-                                {location.address && (
-                                    <p className="text-[#667781]">
-                                        {location.address}
-                                    </p>
-                                )}
-                            </div>
-                        )}
-                        {!location?.name && !location?.address && (
-                            <p className="bg-white/80 px-2 py-1 text-center text-xs text-[#667781] dark:bg-black/40">
-                                {t('params.media.location')}
-                            </p>
-                        )}
-                    </div>
-                )}
-                {p.lto && (
-                    <OfferRow
-                        text={p.lto.text}
-                        hasExpiration={p.lto.hasExpiration}
-                        ends={ends}
-                        code={code}
-                    />
-                )}
-                <div className="space-y-1 px-2.5 pt-1.5 pb-1">
-                    {format === 'TEXT' && p.header && (
-                        <p className="font-semibold break-words">
-                            <Filled
-                                text={p.header}
-                                values={header}
-                                contact={contact}
-                                fallback={params?.fallback}
-                                label={label}
-                                prefix="h"
-                            />
-                        </p>
-                    )}
-                    {auth && !p.body ? (
-                        <p className="break-words whitespace-pre-wrap">
-                            <strong>{params?.otp || '123456'}</strong>{' '}
-                            {t('templates.preview.otpBody')}
-                            {p.securityRecommendation &&
-                                ` ${t('templates.preview.otpSecurity')}`}
-                        </p>
-                    ) : p.body ? (
-                        <p className="break-words whitespace-pre-wrap">
-                            <Filled
-                                text={p.body}
-                                values={body}
-                                contact={contact}
-                                fallback={params?.fallback}
-                                label={label}
-                                prefix="b"
-                            />
-                        </p>
-                    ) : (
-                        <p className="text-[#667781] italic">
-                            {t('templates.preview.noBody')}
-                        </p>
-                    )}
-                    {(p.footer ||
-                        (auth && p.codeExpirationMinutes !== undefined)) && (
-                        <p className="text-xs text-[#667781] dark:text-[#8696a0]">
-                            {p.footer && !auth
-                                ? p.footer
-                                : t('templates.preview.otpExpiry', {
-                                      minutes: p.codeExpirationMinutes ?? 10,
-                                  })}
-                        </p>
-                    )}
+            <TemplateMessage
+                content={{
+                    parsed: parseComponents(components),
+                    params,
+                    header: literal?.header,
+                    body: literal?.body,
+                    cards: literal?.cards,
+                    contact,
+                    mediaSrc,
+                    mediaName,
+                    category,
+                    expiresAt,
+                    coupon,
+                    cardMedia,
+                }}
+                bubbleClassName="max-w-[20rem] rounded-lg rounded-tl-none bg-white text-[#111b21] shadow-sm dark:bg-[#202c33] dark:text-[#e9edef]"
+                chrome={
                     <p className="flex items-center justify-end gap-1 text-[0.6875rem] text-[#667781] dark:text-[#8696a0]">
                         12:34 <CheckCheck className="size-3.5 text-[#53bdeb]" />
                     </p>
-                </div>
-                {p.buttons.length > 0 && (
-                    <PreviewButtons
-                        buttons={p.buttons}
-                        urlValues={params?.buttons}
-                    />
-                )}
-            </div>
-            {p.cards.length > 0 && (
-                <ul
-                    className="mt-1.5 flex max-w-full snap-x gap-2 overflow-x-auto pb-1"
-                    data-testid="preview-cards"
-                >
-                    {p.cards.map((c, k) => (
-                        <li
-                            key={k}
-                            className="w-44 shrink-0 snap-start overflow-hidden rounded-lg bg-white text-[0.8125rem] shadow-sm dark:bg-[#202c33] dark:text-[#e9edef]"
-                        >
-                            {c.headerFormat === 'VIDEO' ? (
-                                <MediaPlaceholder
-                                    icon={<Play />}
-                                    text={t('params.media.video')}
-                                />
-                            ) : (
-                                <ImageHeader
-                                    src={
-                                        cardMedia?.[k] ??
-                                        params?.cards[k]?.mediaPreview ??
-                                        params?.cards[k]?.media?.link
-                                    }
-                                    label={t('params.media.image')}
-                                />
-                            )}
-                            {c.body && (
-                                <p className="px-2 pt-1.5 break-words whitespace-pre-wrap">
-                                    <Filled
-                                        text={c.body}
-                                        values={
-                                            params?.cards[k]?.body ??
-                                            literal?.cards?.[k]
-                                        }
-                                        contact={contact}
-                                        fallback={params?.fallback}
-                                        label={label}
-                                        prefix={`c${k}`}
-                                    />
-                                </p>
-                            )}
-                            {c.buttons.length > 0 && (
-                                <PreviewButtons
-                                    buttons={c.buttons}
-                                    urlValues={params?.cards[k]?.buttons}
-                                />
-                            )}
-                        </li>
-                    ))}
-                </ul>
-            )}
+                }
+            />
         </div>
     );
 }
@@ -415,6 +552,7 @@ function OfferRow({
                             'text-xs text-[#667781] dark:text-[#8696a0]',
                             soon && 'text-red-600 dark:text-red-400',
                         )}
+                        data-testid="offer-expiry"
                     >
                         {!left
                             ? t('templates.preview.offerEndsSample')
@@ -450,12 +588,20 @@ function duration(
     return t('templates.preview.minutes', { minutes: Math.max(1, d.minutes) });
 }
 
+const BUTTON_ROW =
+    'flex w-full items-center justify-center gap-1.5 px-2 py-2 text-[0.8125rem] font-medium text-[#027eb5] dark:text-[#53bdeb]';
+
 function PreviewButtons({
     buttons,
     urlValues,
+    interactive,
+    code,
 }: {
     buttons: TemplateButton[];
     urlValues?: Record<number, string>;
+    interactive?: boolean;
+    /** What a copy code / OTP button copies when no own code is known. */
+    code?: string;
 }) {
     const t = useT();
     const shown = buttons.length > 3 ? buttons.slice(0, 2) : buttons;
@@ -464,21 +610,108 @@ function PreviewButtons({
             {shown.map((b, i) => (
                 <li
                     key={i}
-                    className="flex items-center justify-center gap-1.5 px-2 py-2 text-[0.8125rem] font-medium text-[#027eb5] dark:text-[#53bdeb]"
-                    title={b.url ? fillUrl(b.url, urlValues?.[i]) : undefined}
+                    data-testid="template-button"
                     data-button-type={b.type}
                 >
-                    <ButtonIcon type={b.type} />
-                    {buttonLabel(t, b)}
+                    <ButtonRow
+                        b={b}
+                        url={b.url ? fillUrl(b.url, urlValues?.[i]) : undefined}
+                        interactive={interactive}
+                        code={b.code ?? code}
+                    />
                 </li>
             ))}
             {buttons.length > 3 && (
-                <li className="flex items-center justify-center gap-1.5 px-2 py-2 text-[0.8125rem] font-medium text-[#027eb5] dark:text-[#53bdeb]">
+                <li className={BUTTON_ROW}>
                     <List className="size-3.5" />
                     {t('templates.preview.seeAll')}
                 </li>
             )}
         </ul>
+    );
+}
+
+function ButtonRow({
+    b,
+    url,
+    interactive,
+    code,
+}: {
+    b: TemplateButton;
+    url?: string;
+    interactive?: boolean;
+    code?: string;
+}) {
+    const t = useT();
+    const [copied, setCopied] = useState(false);
+    useEffect(() => {
+        if (!copied) return;
+        const id = setTimeout(() => setCopied(false), 1500);
+        return () => clearTimeout(id);
+    }, [copied]);
+    const content = (
+        <>
+            {copied ? (
+                <Check className="size-3.5" />
+            ) : (
+                <ButtonIcon type={b.type} />
+            )}
+            {copied ? t('inbox.template.copied') : buttonLabel(t, b)}
+        </>
+    );
+    const copyable =
+        (b.type === 'COPY_CODE' ||
+            (b.type === 'OTP' &&
+                (b.otp_type === 'COPY_CODE' || !b.otp_type))) &&
+        !!code;
+    if (interactive && b.type === 'URL') {
+        const href = safeHref(url);
+        if (href)
+            return (
+                <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={cn(
+                        BUTTON_ROW,
+                        'hover:bg-black/5 dark:hover:bg-white/5',
+                    )}
+                    title={href}
+                >
+                    {content}
+                </a>
+            );
+    }
+    if (interactive && copyable) {
+        return (
+            <button
+                type="button"
+                className={cn(
+                    BUTTON_ROW,
+                    'hover:bg-black/5 dark:hover:bg-white/5',
+                )}
+                title={code}
+                data-testid="template-copy"
+                onClick={() => {
+                    void navigator.clipboard
+                        ?.writeText(code)
+                        .then(() => setCopied(true))
+                        .catch(() => {});
+                }}
+            >
+                {content}
+            </button>
+        );
+    }
+    return (
+        <div
+            className={BUTTON_ROW}
+            title={
+                url ?? (b.type === 'PHONE_NUMBER' ? b.phone_number : undefined)
+            }
+        >
+            {content}
+        </div>
     );
 }
 
@@ -535,6 +768,24 @@ function MediaPlaceholder({
     );
 }
 
+function DocumentHeader({ src, name }: { src?: string; name: string }) {
+    const inner = (
+        <>
+            <FileText className="size-7 shrink-0 text-red-500" />
+            <span className="truncate text-xs">{name}</span>
+        </>
+    );
+    const cls =
+        'm-1 mb-0 flex items-center gap-2 rounded-md bg-black/5 p-2.5 dark:bg-white/10';
+    return src ? (
+        <a href={src} download={name} className={cn(cls, 'hover:underline')}>
+            {inner}
+        </a>
+    ) : (
+        <div className={cls}>{inner}</div>
+    );
+}
+
 /**
  * The header image. Links to other sites are not loaded by the panel (its
  * content security policy), so they show as a labelled placeholder.
@@ -546,7 +797,7 @@ function ImageHeader({ src, label }: { src?: string; label: string }) {
             <MediaPlaceholder
                 icon={<ImageIcon />}
                 text={
-                    src ? (
+                    src && /^https?:/i.test(src) ? (
                         <span className="max-w-full truncate px-3">{src}</span>
                     ) : (
                         label

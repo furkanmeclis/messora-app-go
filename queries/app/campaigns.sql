@@ -192,8 +192,8 @@ UPDATE campaigns SET updated_at = now() WHERE id = @id;
 SELECT id FROM campaigns WHERE status = 'preparing' AND updated_at < now() - make_interval(secs => @older_than_seconds::double precision);
 
 -- name: InsertCampaignMessage :one
-INSERT INTO messages (id, phone_number_id, contact_id, direction, type, body, payload, status, status_rank, source, campaign_id, consent_category, retry_of)
-VALUES (@id, @phone_number_id, @contact_id, 'outbound', 'template', @body, @payload, 'pending', 0, 'campaign', @campaign_id, @consent_category, sqlc.narg(retry_of))
+INSERT INTO messages (id, phone_number_id, contact_id, direction, type, body, payload, status, status_rank, source, campaign_id, consent_category, retry_of, template_snapshot)
+VALUES (@id, @phone_number_id, @contact_id, 'outbound', 'template', @body, @payload, 'pending', 0, 'campaign', @campaign_id, @consent_category, sqlc.narg(retry_of), sqlc.narg(template_snapshot))
 RETURNING *;
 
 -- name: ClaimCampaignProgress :one
