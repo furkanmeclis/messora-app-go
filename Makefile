@@ -2,7 +2,7 @@
 # Docker, so only Go (any version with GOTOOLCHAIN=auto), Node and Docker are
 # required locally.
 
-GO_PKGS         := ./cmd/... ./internal/... ./migrations/...
+GO_PKGS         := ./cmd/... ./internal/... ./migrations/... ./status/...
 GOLANGCI_IMAGE  := golangci/golangci-lint:v2.15.0
 SQLC_IMAGE      := sqlc/sqlc:1.31.1
 GITLEAKS_IMAGE  := zricethezav/gitleaks:v8.30.1
