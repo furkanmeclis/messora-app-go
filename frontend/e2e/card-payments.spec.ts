@@ -164,8 +164,9 @@ test('a company pays its proforma by card and keeps the card', async ({
         '3588.00',
     );
     await frame.getByTestId('fake-paytr-pay').click();
-    // PayTR's frame goes on to the return page, which takes the window.
-    await expect(page).toHaveURL(/\/settings\/billing\/payment-success\?/);
+    // PayTR's frame goes on to /payment/return, which takes the window
+    // to the signed-in result page.
+    await expect(page).toHaveURL(/\/settings\/billing\/payment-success/);
     await expect(page.getByTestId('payment-result')).toHaveAttribute(
         'data-state',
         'paid',
