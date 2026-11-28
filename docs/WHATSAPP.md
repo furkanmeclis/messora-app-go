@@ -387,6 +387,50 @@ the maximum of one `VOICE_CALL` and one `FLOW` button per template (Meta
 names none; Messora allows one each), and whether utility templates may
 carry a copy code button.
 
+## Sent templates in the inbox
+
+A template message is stored with a **snapshot** of what the customer saw
+(`messages.template_snapshot`, migration 00038,
+`internal/modules/messaging/template_snapshot.go`). It is taken in the same
+transaction that queues the message, on every path (inbox composer,
+`POST /messages`, campaigns, automations, AI steps), from the approved
+definition and the parameters actually sent:
+
+- identity: template id, Meta id, name, language, category, parameter format;
+- header: text (resolved text, raw text and values), media (Meta id or link,
+  file name, MIME type) or location;
+- body: resolved text, raw text and the value of each variable; footer;
+- buttons with their final values: URL with its dynamic end filled, phone
+  number, copy code, one-time code, quick reply payload, Flow id/action/token;
+- carousel cards (header, body, buttons), the limited-time offer's end
+  (`expiration_time_ms`) and the one-time code of authentication templates.
+
+The message's `body` is a readable summary (text header, else the body's
+first line without formatting markers, else the code or the template's
+name) instead of `[template] name`, so the conversation list and the
+operations centre read text; older `[template] name` rows are shown as
+"Template: name". The AI sees the full text
+(header, body, footer, button labels).
+
+`GET /conversations/{id}/messages` returns it as `InboxMessage.template`
+(`source: sent`). Messages queued before the snapshot existed are rebuilt
+from the template's current definition and the payload's parameters
+(`source: reconstructed`, `missing_params` when a value was never stored;
+the panel shows `{{n}}` chips and a note); a template that no longer exists
+gives `source: missing` with only name and language, which the panel shows
+as a "template content not found" card. Header media sent from the inbox by
+Meta id is copied like inbound media and served through the conversation
+media endpoint (`file_id`); campaign messages keep only the id or link.
+
+The panel draws the snapshot with the same renderer as the template
+builder's preview (`TemplateMessage` in `components/whatsapp-preview.tsx`):
+WhatsApp formatting (`*bold*`, `_italic_`, `~strike~`, ```` ```mono``` ````,
+`` `code` ``, line breaks, links), footer, full-width buttons with icons
+(links open in a new tab with `rel="noopener noreferrer"`, copy code and
+one-time code buttons copy), the horizontally scrollable carousel, the offer
+countdown and a "Template · name · language" line, inside the usual bubble
+(time, ticks, status, AI label).
+
 ## Offers
 
 An offer (`/api/v1/offers`, permissions `templates.read` / `templates.manage`;
