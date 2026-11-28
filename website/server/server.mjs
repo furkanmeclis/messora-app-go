@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { forms } from './forms-spec.mjs';
 import { internalMail, confirmationMail } from './mail.mjs';
 import { createPlans } from './plans-live.mjs';
+import { redirectFor } from './redirects.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const DIST = normalize(process.env.DIST_DIR || join(here, '../dist'));
@@ -214,7 +215,7 @@ async function handleForm(req, res, type) {
   const lang = body.lang === 'en' ? 'en' : 'tr';
   const meta = {
     lang, page: clean(body.page, 200),
-    attribution: Object.fromEntries(Object.entries(typeof body.attribution === 'object' && body.attribution ? body.attribution : {}).slice(0, 8).map(([k, val]) => [clean(k, 30), clean(val, 200)])),
+    attribution: Object.fromEntries(Object.entries(typeof body.attribution === 'object' && body.attribution ? body.attribution : {}).slice(0, 16).map(([k, val]) => [clean(k, 30), clean(val, 200)])),
   };
   try {
     const m = internalMail({ type, spec, ref, data: v.data, meta });
@@ -253,6 +254,11 @@ const server = createServer(async (req, res) => {
       return await handleForm(req, res, fm[1]);
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
+    const moved = redirectFor(url.pathname);
+    if (moved) {
+      res.writeHead(301, { Location: moved + url.search, 'Cache-Control': 'public, max-age=86400' });
+      return res.end();
+    }
     if (url.pathname.length > 1 && url.pathname.endsWith('/')) {
       res.writeHead(301, { Location: url.pathname.replace(/\/+$/, '') + url.search });
       return res.end();

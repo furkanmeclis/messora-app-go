@@ -3,7 +3,7 @@ import type { Feature } from './types';
 export const features: Feature[] = [
   {
     key: "inbox",
-    slug: "ekip-gelen-kutusu",
+    slug: "team-inbox",
     nav: "Ekip gelen kutusu",
     icon: "inbox",
     seoTitle: "WhatsApp Ekip Gelen Kutusu ve Konuşma Atama",
@@ -82,7 +82,7 @@ export const features: Feature[] = [
   },
   {
     key: "campaigns",
-    slug: "whatsapp-kampanyalari",
+    slug: "campaigns",
     nav: "Kampanyalar",
     icon: "megaphone",
     seoTitle: "WhatsApp Toplu Mesaj ve Kampanya Yönetimi",
@@ -170,7 +170,7 @@ export const features: Feature[] = [
   },
   {
     key: "ai",
-    slug: "yapay-zeka-ajanlari",
+    slug: "ai-agents",
     nav: "AI ajanları",
     icon: "sparkle",
     seoTitle: "WhatsApp Yapay Zeka Ajanı ve Chatbot",
@@ -253,7 +253,7 @@ export const features: Feature[] = [
   },
   {
     key: "automations",
-    slug: "otomasyonlar",
+    slug: "automations",
     nav: "Otomasyonlar",
     icon: "flow",
     seoTitle: "WhatsApp Otomatik Mesaj ve Akış Otomasyonu",
@@ -335,7 +335,7 @@ export const features: Feature[] = [
   },
   {
     key: "templates",
-    slug: "sablon-olusturucu",
+    slug: "template-builder",
     nav: "Şablon oluşturucu",
     icon: "template",
     seoTitle: "WhatsApp Şablon Mesaj Oluşturucu",
@@ -409,7 +409,7 @@ export const features: Feature[] = [
   },
   {
     key: "analytics",
-    slug: "analitik-ve-raporlar",
+    slug: "analytics-and-reports",
     nav: "Analitik ve raporlar",
     icon: "chart",
     seoTitle: "WhatsApp Kampanya Analitiği ve Raporları",
@@ -483,7 +483,7 @@ export const features: Feature[] = [
   },
   {
     key: "api",
-    slug: "api-ve-webhook",
+    slug: "api-and-webhooks",
     nav: "API ve webhook",
     icon: "code",
     seoTitle: "WhatsApp API ve Webhook Entegrasyonu",

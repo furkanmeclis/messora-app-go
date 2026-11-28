@@ -45,13 +45,13 @@ Bu süreçlerin sonuçlanma süresi Meta tarafından belirlenir. Meta süreçler
 
 ## 5. Hizmetin sürekliliği
 
-Hizmet, abonelik döneminiz boyunca kesintisiz sunulmaya çalışılır. Planlı bakım çalışmaları mümkün olduğunca önceden duyurulur. Hizmet seviyesine ilişkin hükümler [Kullanım Koşulları](/yasal/kullanim-kosullari)'nda yer alır.
+Hizmet, abonelik döneminiz boyunca kesintisiz sunulmaya çalışılır. Planlı bakım çalışmaları mümkün olduğunca önceden duyurulur. Hizmet seviyesine ilişkin hükümler [Kullanım Koşulları](/legal/terms)'nda yer alır.
 
 ## 6. Destek kanalları
 
 - **E-posta:** {{eposta}}
 - **Telefon:** {{telefon}}
-- **İletişim formu:** [İletişim](/iletisim)
+- **İletişim formu:** [İletişim](/contact)
 - **Panel içi yardım:** Panelde yer alan rehberler ve kurulum adımları
 
 Etkinleştirme ile ilgili bir sorun yaşarsanız, sipariş referansınızla birlikte bize ulaşın.

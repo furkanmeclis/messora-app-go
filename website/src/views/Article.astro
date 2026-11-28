@@ -49,7 +49,7 @@ if (d.faq?.length) ld.push(faqLd(d.faq) as any);
         <Content />
         {d.faq?.length > 0 && (
           <Fragment>
-            <h2 id="sss">{tr ? 'Sık sorulan sorular' : 'Frequently asked questions'}</h2>
+            <h2 id="faq">{tr ? 'Sık sorulan sorular' : 'Frequently asked questions'}</h2>
             <FaqList items={d.faq} />
           </Fragment>
         )}
