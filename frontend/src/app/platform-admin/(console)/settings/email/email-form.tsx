@@ -23,7 +23,7 @@ import type { Schemas } from '@/lib/types';
 import {
     testPlatformEmailAction,
     updatePlatformEmailAction,
-} from '../../plan-actions';
+} from '../../../plan-actions';
 
 type Input_ = Schemas['SmtpSettingsInput'];
 

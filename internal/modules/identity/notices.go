@@ -256,7 +256,7 @@ func (s *Service) SMTPTestMessage(ctx context.Context, to, server string) (maile
 	} else {
 		d.Name = firstName(name)
 		if admin := s.o.Hosts.AdminURL(); admin != "" {
-			d.SettingsURL = admin + "/email"
+			d.SettingsURL = admin + "/settings/email"
 		}
 	}
 	d.SentAt = time.Now().In(userLocation(zone))

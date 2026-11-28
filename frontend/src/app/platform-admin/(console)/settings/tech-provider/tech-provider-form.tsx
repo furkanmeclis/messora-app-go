@@ -21,11 +21,11 @@ import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { CopyField } from '../copy-field';
+import { CopyField } from '../../copy-field';
 import {
     testTechProviderAction,
     updateTechProviderAction,
-} from '../../tech-provider-actions';
+} from '../../../tech-provider-actions';
 
 type Config = Schemas['PlatformTechProvider'];
 type Check = Schemas['PlatformTechProviderCheck'];

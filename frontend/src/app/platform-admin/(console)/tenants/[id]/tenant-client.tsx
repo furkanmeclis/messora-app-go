@@ -1,5 +1,8 @@
 'use client';
 
+import { ClientDataTable } from '@/components/client-data-table';
+import { DetailSheet, EmptyState } from '../../admin-table';
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -474,6 +477,7 @@ function Domains({ tenant }: { tenant: Tenant }) {
     const ask = useConfirm();
     const fmt = useFormatDateTime();
     const [host, setHost] = useState('');
+    const [open, setOpen] = useState<Tenant['domains'][number] | null>(null);
     const [pending, start] = useTransition();
     const run = (id: string, op: 'verify' | 'primary' | 'delete') =>
         start(async () => {
@@ -489,133 +493,184 @@ function Domains({ tenant }: { tenant: Tenant }) {
             </CardHeader>
             <CardContent className="grid gap-4">
                 <Hosting tenant={tenant} />
-                <ul className="grid gap-3">
-                    {tenant.domains.map((d) => (
-                        <li
-                            key={d.id}
-                            className="rounded-lg border p-3"
-                            data-testid="domain-row"
-                        >
-                            <div className="flex flex-wrap items-center gap-2">
+                <ClientDataTable
+                    rows={tenant.domains}
+                    rowId={(d) => d.id}
+                    storageKey="admin:domains"
+                    initialSort="host"
+                    pageSize={10}
+                    rowTestId="domain-row"
+                    onRowClick={setOpen}
+                    empty={<EmptyState title={t('admin.domains.empty')} />}
+                    columns={[
+                        {
+                            id: 'host',
+                            header: t('platform.tenant.domainName'),
+                            hideable: false,
+                            sortValue: (d) => d.hostname,
+                            cell: (d) => (
                                 <span className="font-mono text-sm">
                                     {d.hostname}
                                 </span>
-                                <Badge variant="outline">
-                                    {d.kind === 'subdomain'
-                                        ? t('platform.tenant.subdomain')
-                                        : t('platform.tenant.custom')}
-                                </Badge>
-                                {d.is_primary && (
-                                    <Badge>
-                                        {t('platform.tenant.primary')}
+                            ),
+                        },
+                        {
+                            id: 'kind',
+                            header: t('admin.domains.kind'),
+                            sortValue: (d) => d.kind,
+                            cell: (d) => (
+                                <div className="flex flex-wrap gap-1">
+                                    <Badge variant="outline">
+                                        {d.kind === 'subdomain'
+                                            ? t('platform.tenant.subdomain')
+                                            : t('platform.tenant.custom')}
                                     </Badge>
-                                )}
-                                {d.verified_at && !d.serving && (
-                                    <Badge
-                                        variant="outline"
-                                        data-testid="domain-not-serving"
-                                    >
-                                        {t('platform.tenant.notServing')}
-                                    </Badge>
-                                )}
-                                {d.verified_at ? (
-                                    <Badge
-                                        variant="outline"
-                                        className="border-success/40 bg-success/10 text-success"
-                                    >
-                                        <CheckCircle2 />{' '}
-                                        {t('platform.tenant.verified')}
-                                    </Badge>
-                                ) : (
-                                    <Badge
-                                        variant="outline"
-                                        className="border-warning/40 bg-warning/10 text-warning"
-                                    >
-                                        <Clock /> {t('platform.tenant.pending')}
-                                    </Badge>
-                                )}
-                                <div className="ml-auto flex flex-wrap gap-1.5">
-                                    {!d.verified_at && (
-                                        <Button
-                                            size="sm"
-                                            variant="outline"
-                                            disabled={pending}
-                                            onClick={() => run(d.id, 'verify')}
-                                        >
-                                            {t('platform.tenant.verify')}
-                                        </Button>
-                                    )}
-                                    {d.verified_at && !d.is_primary && (
-                                        <Button
-                                            size="sm"
-                                            variant="outline"
-                                            disabled={pending}
-                                            onClick={() => run(d.id, 'primary')}
-                                        >
-                                            <Star />{' '}
-                                            {t('platform.tenant.makePrimary')}
-                                        </Button>
-                                    )}
-                                    {d.kind === 'custom' && !d.is_primary && (
-                                        <Button
-                                            size="sm"
-                                            variant="ghost"
-                                            disabled={pending}
-                                            aria-label={t(
-                                                'platform.tenant.remove',
-                                            )}
-                                            onClick={async () => {
-                                                const ok = await ask({
-                                                    title: t(
-                                                        'platform.tenant.removeTitle',
-                                                        { domain: d.hostname },
-                                                    ),
-                                                    description: t(
-                                                        'platform.tenant.removeBody',
-                                                    ),
-                                                    confirmLabel: t(
-                                                        'platform.tenant.remove',
-                                                    ),
-                                                    destructive: true,
-                                                });
-                                                if (ok) run(d.id, 'delete');
-                                            }}
-                                        >
-                                            <Trash2 />
-                                        </Button>
+                                    {d.is_primary && (
+                                        <Badge>
+                                            {t('platform.tenant.primary')}
+                                        </Badge>
                                     )}
                                 </div>
-                            </div>
-                            {d.verification && !d.verified_at && (
-                                <div className="mt-3 grid gap-2 text-sm">
-                                    <p className="text-muted-foreground">
-                                        {t('platform.tenant.txtHint')}
-                                    </p>
-                                    <div className="grid gap-2 sm:grid-cols-[auto_1fr] sm:items-center">
-                                        <span className="font-mono text-xs">
-                                            TXT
-                                        </span>
-                                        <CopyField
-                                            value={d.verification.name}
-                                        />
-                                        <span />
-                                        <CopyField
-                                            value={d.verification.value}
-                                            testId="txt-value"
-                                        />
-                                    </div>
+                            ),
+                        },
+                        {
+                            id: 'status',
+                            header: t('admin.table.status'),
+                            sortValue: (d) => (d.verified_at ? 1 : 0),
+                            cell: (d) => (
+                                <div className="flex flex-wrap gap-1">
+                                    {d.verified_at ? (
+                                        <Badge
+                                            variant="outline"
+                                            className="border-success/40 bg-success/10 text-success"
+                                        >
+                                            <CheckCircle2 />{' '}
+                                            {t('platform.tenant.verified')}
+                                        </Badge>
+                                    ) : (
+                                        <Badge
+                                            variant="outline"
+                                            className="border-warning/40 bg-warning/10 text-warning"
+                                        >
+                                            <Clock />{' '}
+                                            {t('platform.tenant.pending')}
+                                        </Badge>
+                                    )}
+                                    {d.verified_at && !d.serving && (
+                                        <Badge
+                                            variant="outline"
+                                            data-testid="domain-not-serving"
+                                        >
+                                            {t('platform.tenant.notServing')}
+                                        </Badge>
+                                    )}
+                                </div>
+                            ),
+                        },
+                        {
+                            id: 'checked',
+                            header: t('admin.domains.checked'),
+                            sortValue: (d) => d.last_checked_at ?? '',
+                            cell: (d) => (
+                                <span className="text-xs text-muted-foreground">
+                                    {d.last_checked_at
+                                        ? fmt(d.last_checked_at)
+                                        : '—'}
                                     {d.last_check_error && (
-                                        <p className="text-xs text-destructive">
+                                        <span className="block text-destructive">
                                             {d.last_check_error}
-                                            {d.last_checked_at &&
-                                                ` · ${fmt(d.last_checked_at)}`}
-                                        </p>
+                                        </span>
                                     )}
-                                </div>
+                                </span>
+                            ),
+                        },
+                    ]}
+                    rowActions={(d) => (
+                        <div className="flex justify-end gap-1.5">
+                            {!d.verified_at && (
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={pending}
+                                    onClick={() => run(d.id, 'verify')}
+                                >
+                                    {t('platform.tenant.verify')}
+                                </Button>
                             )}
-                        </li>
-                    ))}
-                </ul>
+                            {d.verified_at && !d.is_primary && (
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={pending}
+                                    onClick={() => run(d.id, 'primary')}
+                                >
+                                    <Star /> {t('platform.tenant.makePrimary')}
+                                </Button>
+                            )}
+                            {d.kind === 'custom' && !d.is_primary && (
+                                <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    disabled={pending}
+                                    aria-label={t('platform.tenant.remove')}
+                                    onClick={async () => {
+                                        const ok = await ask({
+                                            title: t(
+                                                'platform.tenant.removeTitle',
+                                                { domain: d.hostname },
+                                            ),
+                                            description: t(
+                                                'platform.tenant.removeBody',
+                                            ),
+                                            confirmLabel: t(
+                                                'platform.tenant.remove',
+                                            ),
+                                            destructive: true,
+                                        });
+                                        if (ok) run(d.id, 'delete');
+                                    }}
+                                >
+                                    <Trash2 />
+                                </Button>
+                            )}
+                        </div>
+                    )}
+                />
+                <DetailSheet
+                    open={open !== null}
+                    onOpenChange={(o) => !o && setOpen(null)}
+                    title={<span className="font-mono">{open?.hostname}</span>}
+                    description={
+                        open?.verified_at
+                            ? t('platform.tenant.verified')
+                            : t('platform.tenant.pending')
+                    }
+                >
+                    {open?.verification && !open.verified_at ? (
+                        <div className="grid gap-2 text-sm">
+                            <p className="text-muted-foreground">
+                                {t('platform.tenant.txtHint')}
+                            </p>
+                            <span className="font-mono text-xs">TXT</span>
+                            <CopyField value={open.verification.name} />
+                            <CopyField
+                                value={open.verification.value}
+                                testId="txt-value"
+                            />
+                            {open.last_check_error && (
+                                <p className="text-xs text-destructive">
+                                    {open.last_check_error}
+                                    {open.last_checked_at &&
+                                        ` · ${fmt(open.last_checked_at)}`}
+                                </p>
+                            )}
+                        </div>
+                    ) : (
+                        <p className="text-sm text-muted-foreground">
+                            {t('admin.domains.noAction')}
+                        </p>
+                    )}
+                </DetailSheet>
                 <form
                     className="flex flex-wrap gap-2"
                     onSubmit={(e) => {

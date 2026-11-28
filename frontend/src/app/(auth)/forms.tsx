@@ -493,10 +493,13 @@ function ResetExpired() {
 export function SignupForm({
     contactUrl,
     closed = false,
+    legal = LEGAL_LINKS,
 }: {
     contactUrl: string;
     /** The platform setting signup_enabled is off. */
     closed?: boolean;
+    /** The legal pages the platform admin set (capabilities). */
+    legal?: { privacy: string; terms: string };
 }) {
     const t = useT();
     const r = useCommonRules();
@@ -642,7 +645,7 @@ export function SignupForm({
                     >
                         {termsBefore}
                         <a
-                            href={LEGAL_LINKS.terms}
+                            href={legal.terms}
                             target="_blank"
                             rel="noreferrer"
                             className="font-medium text-primary underline underline-offset-2"
@@ -651,7 +654,7 @@ export function SignupForm({
                         </a>
                         {termsMid}
                         <a
-                            href={LEGAL_LINKS.privacy}
+                            href={legal.privacy}
                             target="_blank"
                             rel="noreferrer"
                             className="font-medium text-primary underline underline-offset-2"

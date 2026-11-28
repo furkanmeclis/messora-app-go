@@ -28,6 +28,7 @@ export default async function SignupPage() {
             <SignupForm
                 contactUrl={CONTACT_URL}
                 closed={!caps.signup_enabled}
+                legal={caps.links}
             />
         </AuthCard>
     );
