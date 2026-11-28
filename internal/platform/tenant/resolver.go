@@ -384,7 +384,9 @@ func notInPlan(w http.ResponseWriter, r *http.Request, hosts Hosts) {
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	http.Redirect(w, r, shared+r.URL.RequestURI(), http.StatusPermanentRedirect)
+	// The origin is the platform's own shared host; only the path and query
+	// come from the request, so the target never leaves that host.
+	http.Redirect(w, r, shared+r.URL.RequestURI(), http.StatusPermanentRedirect) //nolint:gosec // fixed origin, see above
 }
 
 // ListActive returns the IDs of every active tenant, for the per-tenant
