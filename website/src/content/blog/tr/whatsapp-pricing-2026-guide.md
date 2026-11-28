@@ -45,7 +45,7 @@ Yani +90 ile başlayan bir numaraya gönderdiğiniz pazarlama mesajı Türkiye p
 | Doğrulama (authentication) | Tek kullanımlık şifre (OTP), giriş doğrulama | Her zaman, onaylı şablonla |
 | Servis (service) | Müşteriye serbest metinli cevaplar | Yalnızca müşteri size son 24 saat içinde yazdıysa |
 
-Şablonun kategorisini siz seçersiniz, ama son sözü Meta söyler. İçinde tanıtım barındıran bir fayda şablonu pazarlama olarak onaylanır veya sonradan pazarlamaya taşınır. Kategori kuralları için [şablon mesajları ve onay süreci](/blog/whatsapp-sablon-mesajlari-onay-sureci) yazımıza bakabilirsiniz.
+Şablonun kategorisini siz seçersiniz, ama son sözü Meta söyler. İçinde tanıtım barındıran bir fayda şablonu pazarlama olarak onaylanır veya sonradan pazarlamaya taşınır. Kategori kuralları için [şablon mesajları ve onay süreci](/blog/whatsapp-template-message-approval) yazımıza bakabilirsiniz.
 
 ## Türkiye tarifesi
 
@@ -175,7 +175,7 @@ Teslim edilmeyen mesaj ücretlendirilmez, ama listenizdeki geçersiz numaralar r
 
 ### 6. Çıkanları gerçekten çıkarın
 
-Abonelikten çıkmış birine pazarlama mesajı göndermek hem yasal risk hem de boşa ücrettir. Çıkış taleplerini otomatik işleyin. Yasal çerçeve için [WhatsApp toplu mesaj ve yasal çerçeve](/blog/whatsapp-toplu-mesaj-gonderme-yasal-cerceve) yazımıza bakın.
+Abonelikten çıkmış birine pazarlama mesajı göndermek hem yasal risk hem de boşa ücrettir. Çıkış taleplerini otomatik işleyin. Yasal çerçeve için [WhatsApp toplu mesaj ve yasal çerçeve](/blog/whatsapp-bulk-messaging-legal-framework) yazımıza bakın.
 
 ### 7. Gönderim sıklığını ölçün
 
@@ -212,9 +212,9 @@ Messora'da bir kampanyayı başlatmadan önce **ön analiz** ekranını görürs
 - Meta'nın ülke ve kategori fiyat tablosuna göre **tahmini Meta maliyeti**
 - En az 3 geçmiş kampanya ve 500 alıcı varsa beklenen performans; yoksa "yeterli geçmiş yok" bilgisi
 
-Gönderim tamamlandıktan sonra her mesajın kategorisi Meta'nın bildirdiği bilgiyle eşleşir ve maliyet, gönderildiği günkü fiyattan hesaplanır. Meta'nın kendi günlük maliyet verisi de karşılaştırma için çekilir. [Kampanya](/ozellikler/whatsapp-kampanyalari) ve [analitik](/ozellikler/analitik-ve-raporlar) sayfalarında ayrıntıları bulabilirsiniz.
+Gönderim tamamlandıktan sonra her mesajın kategorisi Meta'nın bildirdiği bilgiyle eşleşir ve maliyet, gönderildiği günkü fiyattan hesaplanır. Meta'nın kendi günlük maliyet verisi de karşılaştırma için çekilir. [Kampanya](/features/campaigns) ve [analitik](/features/analytics-and-reports) sayfalarında ayrıntıları bulabilirsiniz.
 
-Messora'nın abonelik planları Meta ücretlerinden ayrıdır; plan fiyatlarını [fiyatlar sayfasında](/fiyatlar) TL olarak görebilirsiniz. Meta ücretleri gönderimden önce açıkça gösterilir.
+Messora'nın abonelik planları Meta ücretlerinden ayrıdır; plan fiyatlarını [fiyatlar sayfasında](/pricing) TL olarak görebilirsiniz. Meta ücretleri gönderimden önce açıkça gösterilir.
 
 ## Özet
 

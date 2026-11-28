@@ -19,7 +19,7 @@ faq:
 
 WhatsApp Business API, işletmelerin WhatsApp'ı yazılım üzerinden kullanmasını sağlayan resmi arayüz. Bu yazıda kavramı kısaca hatırlatıp asıl soruya odaklanıyoruz: başvuru nasıl yapılır, neler hazır olmalı, hangi adımlar nerede takılır?
 
-Kavramın tamamı için [WhatsApp Business API nedir?](/whatsapp-business-api-nedir) rehberimize bakabilirsiniz. Burada kısa bir özetle başlıyoruz.
+Kavramın tamamı için [WhatsApp Business API nedir?](/what-is-whatsapp-business-api) rehberimize bakabilirsiniz. Burada kısa bir özetle başlıyoruz.
 
 ## WhatsApp Business API kısaca nedir?
 
@@ -69,7 +69,7 @@ API'ye bağlayacağınız numara için Meta'nın şartları şöyle:
 - **WhatsApp'ta kullanılan bir numara, oradaki hesap silinmeden kaydedilemez.** Numara API'ye kaydedildikten sonra normal arama ve SMS için kullanılmaya devam eder, ama WhatsApp veya WhatsApp Business uygulamasında kullanılamaz.
 - Kayıt sırasında iki adımlı doğrulama PIN'i belirlemeniz gerekir. Bu PIN'i güvenli bir yerde saklayın; numarayı silmek veya taşımak için de istenir.
 
-Şu an WhatsApp Business uygulamasında kullandığınız numarayı taşımak istiyorsanız iki yol var. Birincisi uygulamadaki hesabı silip numarayı API'ye kaydetmek; bu durumda uygulamadaki sohbet geçmişi API tarafına gelmez. İkincisi, Meta'nın bazı çözüm ortakları üzerinden sunduğu **coexistence** seçeneği: numara hem uygulamada hem API'de çalışır ve son altı aya kadar sohbet geçmişi eşitlenebilir. Coexistence yalnızca Embedded Signup ile, bir Tech Provider veya Solution Partner üzerinden kurulabiliyor ve bazı özellikler kısıtlı. Güncel koşulları Meta'nın [coexistence sayfasından](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users) kontrol edin. Ayrıntılı karşılaştırma için [WhatsApp Business uygulaması ile API farkı](/blog/whatsapp-business-uygulamasi-ve-api-farki) yazımıza bakabilirsiniz.
+Şu an WhatsApp Business uygulamasında kullandığınız numarayı taşımak istiyorsanız iki yol var. Birincisi uygulamadaki hesabı silip numarayı API'ye kaydetmek; bu durumda uygulamadaki sohbet geçmişi API tarafına gelmez. İkincisi, Meta'nın bazı çözüm ortakları üzerinden sunduğu **coexistence** seçeneği: numara hem uygulamada hem API'de çalışır ve son altı aya kadar sohbet geçmişi eşitlenebilir. Coexistence yalnızca Embedded Signup ile, bir Tech Provider veya Solution Partner üzerinden kurulabiliyor ve bazı özellikler kısıtlı. Güncel koşulları Meta'nın [coexistence sayfasından](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users) kontrol edin. Ayrıntılı karşılaştırma için [WhatsApp Business uygulaması ile API farkı](/blog/whatsapp-business-app-vs-api) yazımıza bakabilirsiniz.
 
 Pratik öneri: yeni başlıyorsanız ve mevcut numaranızın geçmişini kaybetmek istemiyorsanız, API için ayrı bir numara almak çoğu zaman en az sürtünmeli yoldur. Müşterilerinizin zaten bildiği numarayı kullanmak istiyorsanız taşımayı sakin bir güne planlayın.
 
@@ -163,7 +163,7 @@ Kalite düştüğünde neler olabilir?
 - Kırmızıya düşen bir şablon Meta'nın belgelerine göre ilk seferde 3 saat, ikinci seferde 6 saat duraklatılır; üçüncüde devre dışı bırakılır.
 - Ağır veya tekrarlanan politika ihlallerinde hesap kısıtlanabilir ya da kapatılabilir.
 
-Kaliteyi yüksek tutmanın yolları tahmin edilebilir: yalnızca onay veren kişilere yazın, mesajı kişiye ve ilgisine göre seçin, sıklığı abartmayın, abonelikten çıkmayı kolaylaştırın ve çıkan kişiye bir daha pazarlama mesajı göndermeyin. Onay konusunun yasal tarafını [WhatsApp toplu mesaj gönderme ve yasal çerçeve](/blog/whatsapp-toplu-mesaj-gonderme-yasal-cerceve) yazımızda ayrıntılı anlattık.
+Kaliteyi yüksek tutmanın yolları tahmin edilebilir: yalnızca onay veren kişilere yazın, mesajı kişiye ve ilgisine göre seçin, sıklığı abartmayın, abonelikten çıkmayı kolaylaştırın ve çıkan kişiye bir daha pazarlama mesajı göndermeyin. Onay konusunun yasal tarafını [WhatsApp toplu mesaj gönderme ve yasal çerçeve](/blog/whatsapp-bulk-messaging-legal-framework) yazımızda ayrıntılı anlattık.
 
 ## Sık karşılaşılan ret ve takılma nedenleri
 
@@ -177,7 +177,7 @@ Başvuru sürecinde en çok vakit kaybettiren durumlar ve çözümleri:
 | Doğrulama kodu gelmiyor | Hat SMS almıyor veya santral arkasında | Sesli arama ile kod isteyin; santral numarasıysa yönlendirmeyi kontrol edin |
 | Mesajlar birkaç saat sonra durdu | Geçici token kullanıldı | Süresiz bir System User token'ı üretin |
 | Şablon gönderilemiyor | Ödeme yöntemi eklenmemiş veya şablon henüz onaylı değil | WhatsApp Manager'da ödeme yöntemini ve şablon durumunu kontrol edin |
-| Şablon reddedildi | Değişken kuralları, politika ihlali, yanlış kategori | [Şablon onay süreci rehberimizdeki](/blog/whatsapp-sablon-mesajlari-onay-sureci) kontrol listesini uygulayın |
+| Şablon reddedildi | Değişken kuralları, politika ihlali, yanlış kategori | [Şablon onay süreci rehberimizdeki](/blog/whatsapp-template-message-approval) kontrol listesini uygulayın |
 
 Bir de dolaylı bir neden var: resmi olmayan araçlarla daha önce toplu mesaj gönderilmiş ve bu nedenle yasaklanmış bir numara. Yasaklanan bir numarayı API'ye kaydetmeden önce Meta'nın itiraz sürecinden geçmeniz gerekir.
 
@@ -210,4 +210,4 @@ Kurulum bittiğinde işin asıl kısmı başlar. İlk günlerde şu sırayı ön
 
 Messora, resmi WhatsApp Business Cloud API üzerinde çalışır. Kendi Meta uygulamanızı App ID ve System User token ile bağlarsınız; panel token'ı Meta'ya sorarak kontrol eder, süresi yaklaşan token için sizi önceden uyarır, numaralarınızı ve şablonlarınızı içeri aktarır. Tek tıkla Embedded Signup yakında geliyor.
 
-Kurulum bittikten sonra [ekip gelen kutusu](/ozellikler/ekip-gelen-kutusu), [şablon oluşturucu](/ozellikler/sablon-olusturucu) ve [kampanyalar](/ozellikler/whatsapp-kampanyalari) aynı panelde hazır olur. Planları [fiyatlar sayfasında](/fiyatlar) görebilir ya da kurulumu birlikte yapmak için [demo talep edebilirsiniz](/demo).
+Kurulum bittikten sonra [ekip gelen kutusu](/features/team-inbox), [şablon oluşturucu](/features/template-builder) ve [kampanyalar](/features/campaigns) aynı panelde hazır olur. Planları [fiyatlar sayfasında](/pricing) görebilir ya da kurulumu birlikte yapmak için [demo talep edebilirsiniz](/demo).

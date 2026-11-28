@@ -54,7 +54,7 @@ The name or legal name, Turkish national identity number or tax office and numbe
 - **Exception:** Under the first paragraph of Article 15 of the Distance Contracts Regulation, the right of withdrawal cannot be exercised for services performed instantly in electronic form and for services whose performance has started with the consumer's approval before the withdrawal period expires. If you expressly approve during ordering that the service should start immediately, you lose your right of withdrawal. If you do not give this approval, your right of withdrawal continues.
 - **Withdrawal notice:** In writing or by a durable medium to {{eposta}} or to {{adres}}; also via the [Contact](/en/contact) form.
 - **Refund:** Within 14 days of the withdrawal notice being received, using the method by which payment was made and free of charge.
-- Full cancellation and refund conditions: [Cancellation, Refund and Withdrawal Terms](/en/legal/cancellation-and-refunds).
+- Full cancellation and refund conditions: [Cancellation, Refund and Withdrawal Terms](/en/legal/cancellation-refund).
 
 ## 7. Information on digital content
 
@@ -66,8 +66,8 @@ The name or legal name, Turkish national identity number or tax office and numbe
 
 - Complaints can be sent via {{eposta}}, {{telefon}}, {{kep}} or {{adres}}.
 - A Buyer who is a consumer may apply, within the monetary limits announced by the Ministry of Trade, to the Consumer Arbitration Committee (Tüketici Hakem Heyeti), and, for disputes exceeding those limits, to the Consumer Court (Tüketici Mahkemesi).
-- If the Buyer is a merchant, the Law does not apply; the [Terms of Service](/en/legal/terms-of-service) apply and the courts and enforcement offices of {{sehir}} have jurisdiction.
+- If the Buyer is a merchant, the Law does not apply; the [Terms of Service](/en/legal/terms) apply and the courts and enforcement offices of {{sehir}} have jurisdiction.
 
 ## 9. Personal data
 
-The personal data you provide during ordering are processed in accordance with the [Privacy Notice (KVKK)](/en/legal/privacy-notice).
+The personal data you provide during ordering are processed in accordance with the [Privacy Notice (KVKK)](/en/legal/kvkk-notice).

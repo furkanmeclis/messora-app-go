@@ -141,7 +141,7 @@ Bu koşullar sağlayıcılar tarafından değiştirilebilir; kullandığınız s
 
 **2. Müşteriyi bilgilendirdiniz mi?**
 
-KVKK aydınlatma metninizde, mesajların bir yapay zeka sağlayıcısı tarafından işlendiğini ve bu verilerin yurt dışına aktarılabileceğini belirtin. Yasal çerçeve için [WhatsApp toplu mesaj ve yasal çerçeve](/blog/whatsapp-toplu-mesaj-gonderme-yasal-cerceve) yazımızdaki KVKK bölümüne bakabilirsiniz.
+KVKK aydınlatma metninizde, mesajların bir yapay zeka sağlayıcısı tarafından işlendiğini ve bu verilerin yurt dışına aktarılabileceğini belirtin. Yasal çerçeve için [WhatsApp toplu mesaj ve yasal çerçeve](/blog/whatsapp-bulk-messaging-legal-framework) yazımızdaki KVKK bölümüne bakabilirsiniz.
 
 **3. Yapay zeka ne kadar bilgi topluyor?**
 
@@ -156,7 +156,7 @@ Yapay zekanın müşteriye gönderdiği cevaplar **servis mesajı** sayılır ve
 - Her işletme numarası ayda 1.000 servis mesajını ücretsiz gönderebiliyor.
 - Bu kotayı aşan servis mesajları ücretli. Türkiye'de bu ücret fayda mesajı fiyatından, yaklaşık 0,0009 USD (Meta'nın güncel fiyat sayfasından doğrulayın).
 
-Örneğin bir numaradan ayda 6.000 yapay zeka cevabı gönderiliyorsa, 5.000 mesaj ücretli olur: 5.000 × 0,0009 = 4,5 USD. 1 USD = 50,5 TL varsayımıyla yaklaşık 227 TL. Tutar küçük ama sıfır değil; yapay zekanın gereksiz uzun konuşmalar yapmaması bu yüzden de önemli. Ayrıntılar için [Meta WhatsApp ücretleri 2026 rehberi](/blog/meta-whatsapp-ucretleri-2026-rehberi).
+Örneğin bir numaradan ayda 6.000 yapay zeka cevabı gönderiliyorsa, 5.000 mesaj ücretli olur: 5.000 × 0,0009 = 4,5 USD. 1 USD = 50,5 TL varsayımıyla yaklaşık 227 TL. Tutar küçük ama sıfır değil; yapay zekanın gereksiz uzun konuşmalar yapmaması bu yüzden de önemli. Ayrıntılar için [Meta WhatsApp ücretleri 2026 rehberi](/blog/whatsapp-pricing-2026-guide).
 
 ### Yapay zeka sağlayıcısı tarafı
 
@@ -199,6 +199,6 @@ Devir nedenlerini haftalık okuyun ve bilgi metnini güncelleyin. Devir oranın�
 
 ## Messora'nın yaklaşımı
 
-Messora'da [yapay zeka ajanları](/ozellikler/yapay-zeka-ajanlari) her WhatsApp numarası için bir **yapay zeka profili** ile çalışır. Profilde talimatları, kullanılacak sağlayıcıyı (OpenAI, Anthropic, Google Gemini veya DeepSeek), otomatik cevap ya da yalnızca öneri modunu, devir kurallarını, toplanacak bilgileri ve yapay zekanın yapabileceği işlemleri belirlersiniz. Müşteri insan istediğinde devir her zaman açıktır ve kapatılamaz; temsilci, konuşmanın özetini ve toplanan bilgileri görerek devralır. "Sen bakarken AI cevapladı; emin olmadığında sana devretti."
+Messora'da [yapay zeka ajanları](/features/ai-agents) her WhatsApp numarası için bir **yapay zeka profili** ile çalışır. Profilde talimatları, kullanılacak sağlayıcıyı (OpenAI, Anthropic, Google Gemini veya DeepSeek), otomatik cevap ya da yalnızca öneri modunu, devir kurallarını, toplanacak bilgileri ve yapay zekanın yapabileceği işlemleri belirlersiniz. Müşteri insan istediğinde devir her zaman açıktır ve kapatılamaz; temsilci, konuşmanın özetini ve toplanan bilgileri görerek devralır. "Sen bakarken AI cevapladı; emin olmadığında sana devretti."
 
-Yapay zeka kullanımı aylık **AI kredisi** olarak sayılır; her planda belirli miktarda kredi bulunur. Kullanım ekranında devir oranını, maliyeti ve cevaplanan konuşmaları görürsünüz. Planları [fiyatlar sayfasında](/fiyatlar) karşılaştırabilir, [ekip gelen kutusu](/ozellikler/ekip-gelen-kutusu) ile birlikte nasıl çalıştığını görmek için [demo talep edebilirsiniz](/demo).
+Yapay zeka kullanımı aylık **AI kredisi** olarak sayılır; her planda belirli miktarda kredi bulunur. Kullanım ekranında devir oranını, maliyeti ve cevaplanan konuşmaları görürsünüz. Planları [fiyatlar sayfasında](/pricing) karşılaştırabilir, [ekip gelen kutusu](/features/team-inbox) ile birlikte nasıl çalıştığını görmek için [demo talep edebilirsiniz](/demo).

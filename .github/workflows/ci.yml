@@ -161,6 +161,41 @@ jobs:
             --excludePackagesStartingWith "@img/sharp-libvips" \
             --onlyAllow "MIT;Apache-2.0;ISC;BSD-2-Clause;BSD-3-Clause;0BSD;CC-BY-4.0;BlueOak-1.0.0;OFL-1.1" >/dev/null
 
+  website:
+    name: Website · unit tests, build, link check (site and app)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - name: Install (fails if package-lock.json is out of sync)
+        working-directory: website
+        run: npm ci --no-audit --no-fund
+      - name: Unit tests
+        working-directory: website
+        run: npm test
+      - name: Build and check dist (links, anchors, hreflang, redirects, English paths)
+        working-directory: website
+        # The plans fixture keeps the build independent of the live API.
+        env:
+          PLANS_API_URL: file:src/data/plans-fallback.json
+        run: npm run build
+      - name: Crawl the built site behind its server (200s and 301s)
+        working-directory: website
+        run: npm run linkcheck:serve
+      - name: App links to its routes and to the website
+        run: node frontend/scripts/check-links.mjs --site-dist website/dist
+      - name: External links (warnings only; third-party sites rate-limit robots)
+        working-directory: website
+        continue-on-error: true
+        run: node scripts/linkcheck.mjs --serve --external
+
   repo:
     name: Repository · workflows, Dockerfiles, secrets, config
     runs-on: ubuntu-latest

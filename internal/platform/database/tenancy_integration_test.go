@@ -45,12 +45,15 @@ var platformTables = []string{
 	// (Phase 18 P12): about the installation, never about a company.
 	"status_probes", "status_samples", "status_components", "status_daily",
 	"status_incidents", "status_incident_updates", "alert_events", "error_events",
+	// Sign-up attribution (Phase 18 P13): written by the sign-up, read by
+	// the platform panel only; a company never sees its own row.
+	"tenant_attribution",
 }
 
 // routingTables are platform tables whose tenant_id names the tenant a
 // row is about: routing (read before any tenant is known), the sign-up to
 // verify, the audit subject.
-var routingTables = []string{"tenant_domains", "meta_webhook_keys", "email_verification_tokens", "platform_audit_logs", "meta_routes", "bank_transfers"}
+var routingTables = []string{"tenant_domains", "meta_webhook_keys", "email_verification_tokens", "platform_audit_logs", "meta_routes", "bank_transfers", "tenant_attribution"}
 
 // nullableTenant may hold rows without a tenant (platform events).
 var nullableTenant = []string{"outbox_events"}

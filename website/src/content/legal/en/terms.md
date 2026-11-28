@@ -18,7 +18,7 @@ This English version is provided for convenience; the Turkish version prevails i
 ## 2. Definitions
 
 - **Service:** The platform offered by {{marka}} over the internet as software as a service (SaaS), including team inbox, campaign, template, automation, AI agent, analytics and reporting, API and webhook features.
-- **Panel:** The management interface accessed through the Customer's subdomain in the form `firma.messora.tech` or through the Customer's own domain connected by the Customer.
+- **Panel:** The management interface accessed through the shared panel at `app.messora.tech`, or, on the Enterprise plan, through the Customer's own subdomain in the form `firma.messora.tech` or a domain connected by the Customer.
 - **User:** A person authorised by the Customer to access the panel.
 - **Customer Data:** Any data uploaded to the Service by the Customer or Users or processed through the Service; in particular contact lists, telephone numbers, WhatsApp messages and media, notes, tags, campaign, template and automation data.
 - **Meta:** Meta Platforms, Inc., Meta Platforms Ireland Ltd. and their affiliates, including WhatsApp.
@@ -70,13 +70,13 @@ When using the WhatsApp Business Platform, the Customer agrees to comply with al
 
 5.3.1. With respect to commercial electronic messages sent through the Service, **the service provider is the Customer.** The obligations arising from Law No. 6563 on the Regulation of Electronic Commerce (Elektronik Ticaretin Düzenlenmesi Hakkında Kanun) and the Regulation on Commercial Communication and Commercial Electronic Messages (Ticari İletişim ve Ticari Elektronik İletiler Hakkında Yönetmelik), in particular obtaining prior consent from the recipient, retaining consent records, including identity and contact details in the message, ensuring that the right to opt out can be exercised easily and free of charge, and processing opt-out requests in time, rest with the Customer.
 
-5.3.2. Where required by the legislation, the Customer must register with İYS (İleti Yönetim Sistemi, Message Management System) ([iys.org.tr](https://www.iys.org.tr)), upload its consents to İYS and check İYS records before sending. {{marka}} does not represent that the current version of the Service provides direct integration with İYS.
+5.3.2. Where required by the legislation, the Customer must register with İYS (İleti Yönetim Sistemi, Message Management System) ([iys.org.tr](https://iys.org.tr)), upload its consents to İYS and check İYS records before sending. {{marka}} does not represent that the current version of the Service provides direct integration with İYS.
 
 5.3.3. Under certain conditions, the legislation does not require prior consent for commercial electronic messages sent to recipients who are merchants or tradespersons. However, these recipients also have the right to opt out; a merchant or tradesperson who has opted out cannot be sent messages again unless their consent is obtained. Determining whether a recipient falls within this exception and ensuring that the conditions of the exception are met are the Customer's responsibility. This exception does not remove the Meta consent requirement stated in 5.2.2.
 
 ### 5.4. Protection of personal data
 
-With respect to Customer Data, the Customer is the data controller under Law No. 6698 on the Protection of Personal Data (KVKK). Informing data subjects, obtaining explicit consent where required, collecting data lawfully and responding to data subject requests are the Customer's obligations. The parties' relationship in this respect is governed by the [Data Processing Agreement](/en/legal/data-processing-agreement), which forms an integral part of the Agreement.
+With respect to Customer Data, the Customer is the data controller under Law No. 6698 on the Protection of Personal Data (KVKK). Informing data subjects, obtaining explicit consent where required, collecting data lawfully and responding to data subject requests are the Customer's obligations. The parties' relationship in this respect is governed by the [Data Processing Agreement](/en/legal/dpa), which forms an integral part of the Agreement.
 
 ### 5.5. General obligations
 
@@ -141,7 +141,7 @@ The Service may not be used for the following purposes:
 
 11.1. All rights in Customer Data belong to the Customer. {{marka}} processes Customer Data only to provide the Service, ensure its security and carry out the Customer's instructions.
 
-11.2. Personal data processed by {{marka}} as data controller are governed by the [Privacy Notice (KVKK)](/en/legal/privacy-notice) and the [Privacy Policy](/en/legal/privacy-policy); Customer Data processed by it as data processor are governed by the [Data Processing Agreement](/en/legal/data-processing-agreement).
+11.2. Personal data processed by {{marka}} as data controller are governed by the [Privacy Notice (KVKK)](/en/legal/kvkk-notice) and the [Privacy Policy](/en/legal/privacy-policy); Customer Data processed by it as data processor are governed by the [Data Processing Agreement](/en/legal/dpa).
 
 11.3. {{marka}} may use aggregated and anonymous usage statistics that do not contain personal data to improve the Service.
 
@@ -169,7 +169,7 @@ The Agreement is concluded for the monthly or yearly period selected by the Cust
 
 ## 15. Termination and return of data
 
-15.1. The Customer may end its subscription at any time through the panel or by notifying {{eposta}}. Termination takes effect at the end of the paid period; the Customer continues to use the Service until the end of the period. Refund conditions are set out in the [Cancellation, Refund and Withdrawal Terms](/en/legal/cancellation-and-refunds).
+15.1. The Customer may end its subscription at any time through the panel or by notifying {{eposta}}. Termination takes effect at the end of the paid period; the Customer continues to use the Service until the end of the period. Refund conditions are set out in the [Cancellation, Refund and Withdrawal Terms](/en/legal/cancellation-refund).
 
 15.2. If one of the parties materially breaches the Agreement and does not remedy the breach within 15 days of written notice, the other party may terminate the Agreement with immediate effect. In the case of serious or repeated policy breaches, in particular unsolicited bulk sending or use for fraudulent purposes, {{marka}} may terminate without granting a period.
 
@@ -217,11 +217,11 @@ The parties agree that, in disputes that may arise from the Agreement, {{marka}}
 
 21.2. If the Customer is a merchant, **the courts and enforcement offices of {{sehir}}** have jurisdiction over disputes arising from the Agreement.
 
-21.3. If the Customer is a consumer within the scope of Law No. 6502 on Consumer Protection (Tüketicinin Korunması Hakkında Kanun), the **Consumer Arbitration Committees (Tüketici Hakem Heyetleri)** at the consumer's place of residence or where the transaction was carried out have jurisdiction within the monetary limits announced annually by the Ministry of Trade, and the **Consumer Courts (Tüketici Mahkemeleri)** have jurisdiction over disputes exceeding those limits. Mandatory provisions concerning consumers are reserved; in that case the [Distance Sales Agreement](/en/legal/distance-sales-agreement) and the [Pre-contract Information Form](/en/legal/pre-contract-information) also apply.
+21.3. If the Customer is a consumer within the scope of Law No. 6502 on Consumer Protection (Tüketicinin Korunması Hakkında Kanun), the **Consumer Arbitration Committees (Tüketici Hakem Heyetleri)** at the consumer's place of residence or where the transaction was carried out have jurisdiction within the monetary limits announced annually by the Ministry of Trade, and the **Consumer Courts (Tüketici Mahkemeleri)** have jurisdiction over disputes exceeding those limits. Mandatory provisions concerning consumers are reserved; in that case the [Distance Sales Agreement](/en/legal/distance-sales-agreement) and the [Pre-contract Information Form](/en/legal/pre-information-form) also apply.
 
 ## 22. Miscellaneous
 
-22.1. The annexes and integral parts of the Agreement are: the [Data Processing Agreement](/en/legal/data-processing-agreement), the [Cancellation, Refund and Withdrawal Terms](/en/legal/cancellation-and-refunds), [Service Delivery and Performance](/en/legal/service-delivery) and the order summary. In the event of a conflict, a written agreement signed for the Enterprise Plan takes precedence over this Agreement.
+22.1. The annexes and integral parts of the Agreement are: the [Data Processing Agreement](/en/legal/dpa), the [Cancellation, Refund and Withdrawal Terms](/en/legal/cancellation-refund), [Service Delivery and Performance](/en/legal/service-delivery) and the order summary. In the event of a conflict, a written agreement signed for the Enterprise Plan takes precedence over this Agreement.
 
 22.2. The invalidity of any provision of the Agreement does not affect the validity of the other provisions.
 

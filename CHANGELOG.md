@@ -41,6 +41,72 @@ All notable changes to this project are documented here. The format follows
   longer see the installation's internals (the platform admin's System
   health page replaces it).
 
+### Added (Phase 18 P0: sent templates in the inbox)
+
+- **A sent template looks like what the customer received.** Every template
+  message stores a snapshot at send time (migration 00038,
+  `messages.template_snapshot`) from the inbox composer, the API,
+  campaigns, automations and AI steps: template id, name, language and
+  category; the resolved header (text, media with id/link/file name/MIME
+  type, location); the body with its values substituted, its raw text and
+  the values; the footer; buttons with their final values (URL with its
+  dynamic end, phone, copy code, one-time code, quick reply payload, Flow);
+  carousel cards; the limited-time offer's end and the one-time code.
+- `GET /conversations/{id}/messages` returns it as `InboxMessage.template`
+  (OpenAPI and generated types). Older messages are rebuilt from the
+  template's current definition (`source: reconstructed`, unknown values as
+  `{{n}}` chips); a deleted template shows a "template content not found"
+  card.
+- The inbox bubble uses the template builder's renderer: header text or
+  media preview through the media proxy, WhatsApp formatting (bold, italic,
+  strike, monospace, links, line breaks), muted footer, full-width buttons
+  with icons (links open in a new tab, copy code and one-time code copy),
+  a scrollable carousel, the offer countdown and a
+  "Template · name · language" line, in light and dark, Turkish and
+  English.
+
+### Changed
+
+- A template message's body is a readable summary (text header or the
+  body's first line) instead of `[template] name`; the conversation list and
+  the operations centre show older rows as "Template: name".
+### Changed (Phase 18 P13: English URLs, links, attribution)
+
+- **Every public address of messora.tech is English.** Turkish pages share
+  the English slug at the root, English pages live under `/en`
+  (`/legal/privacy-policy` ↔ `/en/legal/privacy-policy`, `/pricing`,
+  `/data-request`, `/blog/<english-slug>`…). Every old Turkish address,
+  the changed English legal slugs and the `/gizlilik`, `/kosullar`,
+  `/destek` links the app used answer **301** to the new one (query kept,
+  trailing slash or not). Meta's data deletion URL is
+  `https://messora.tech/data-request#data-deletion`; the old
+  `#veri-silme` anchor still works. Google Ads final URLs follow.
+- The sign-in screens link to the website's privacy policy and terms in
+  the screen's language (they pointed at pages that never existed); the
+  e-mail footer's help link goes to `/contact`.
+
+### Added
+
+- **Link checks** (`make links-check`, CI job *Website*): the website build
+  fails on a broken internal link or `#anchor`, a one-sided hreflang pair,
+  a page at a retired path, a redirect to nowhere or a Turkish path; a
+  crawl behind the site's server requires 200 for every page and 301 for
+  every retired path (external links are checked as warnings). The app's
+  check matches every internal link against the App Router routes and
+  every messora.tech link (frontend, Go, docs) against the built site; an
+  E2E spec follows every link on the sign-in screens.
+- **Sign-up attribution.** The website keeps the first (90 days) and last
+  marketing touch in a first-party cookie (`msr_attr`: utm_*, landing
+  page, referring host; ad click IDs only with marketing consent; nothing
+  after "reject all") and adds both to every sign-up link. The sign-up
+  stores them on the new workspace (`tenant_attribution`, platform role
+  only), e-mail verification marks the funnel.
+- **Admin panel → Edinim / Acquisition:** sign-ups by first-touch source,
+  medium and campaign with e-mail confirmation and conversion to paying,
+  a date range, a searchable table and CSV export
+  (`GET /platform/acquisition`, `/platform/acquisition/export`; not in the
+  public API document).
+
 ## [0.13.0] - 2026-11-28
 
 Phase 17: Messora becomes a multi-tenant hosted service: tenants with

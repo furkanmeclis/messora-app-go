@@ -834,6 +834,7 @@ type Message struct {
 	SentBy           *string
 	AiUsageID        *uuid.UUID
 	TenantID         uuid.UUID
+	TemplateSnapshot []byte
 }
 
 type MessageTemplate struct {
@@ -1339,6 +1340,36 @@ type Tenant struct {
 	PlanKey            *string
 	PlanOverrides      []byte
 	PlanChangedAt      *time.Time
+}
+
+type TenantAttribution struct {
+	TenantID      uuid.UUID
+	FtSource      *string
+	FtMedium      *string
+	FtCampaign    *string
+	FtTerm        *string
+	FtContent     *string
+	FtGclid       *string
+	FtGbraid      *string
+	FtWbraid      *string
+	FtFbclid      *string
+	FtLandingPage *string
+	FtReferrer    *string
+	FtAt          *time.Time
+	LtSource      *string
+	LtMedium      *string
+	LtCampaign    *string
+	LtTerm        *string
+	LtContent     *string
+	LtGclid       *string
+	LtGbraid      *string
+	LtWbraid      *string
+	LtFbclid      *string
+	LtLandingPage *string
+	LtReferrer    *string
+	LtAt          *time.Time
+	SignupAt      time.Time
+	VerifiedAt    *time.Time
 }
 
 type TenantDomain struct {

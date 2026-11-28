@@ -32,7 +32,7 @@ export type CompanyKey = keyof typeof company;
 
 /** Value for display: the configured value or the bracketed placeholder. */
 export function companyText(key: CompanyKey, lang: Lang): string {
-  if (key === 'basvuruUrl') return lang === 'tr' ? 'https://messora.tech/kvkk-basvuru' : 'https://messora.tech/en/data-request';
+  if (key === 'basvuruUrl') return lang === 'tr' ? 'https://messora.tech/data-request' : 'https://messora.tech/en/data-request';
   const f = company[key] as Field;
   return f.value ?? `[${f.label[lang]}]`;
 }

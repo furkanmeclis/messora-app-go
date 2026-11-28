@@ -5,7 +5,7 @@ updated: 2026-11-28
 version: "1.0"
 ---
 
-Bu Çerez Politikası, {{unvan}} ("**{{marka}}**") tarafından işletilen {{web}} web sitesinde kullanılan çerezler ve benzeri teknolojiler hakkında sizi bilgilendirmek amacıyla, 6698 sayılı Kişisel Verilerin Korunması Kanunu ve Kişisel Verileri Koruma Kurumu'nun 2022 yılında yayımladığı Çerez Uygulamaları Hakkında Rehber dikkate alınarak hazırlanmıştır. Çerezler aracılığıyla işlenen kişisel verilere ilişkin ayrıntılı bilgi [KVKK Aydınlatma Metni](/yasal/kvkk-aydinlatma-metni)'nde yer alır.
+Bu Çerez Politikası, {{unvan}} ("**{{marka}}**") tarafından işletilen {{web}} web sitesinde kullanılan çerezler ve benzeri teknolojiler hakkında sizi bilgilendirmek amacıyla, 6698 sayılı Kişisel Verilerin Korunması Kanunu ve Kişisel Verileri Koruma Kurumu'nun 2022 yılında yayımladığı Çerez Uygulamaları Hakkında Rehber dikkate alınarak hazırlanmıştır. Çerezler aracılığıyla işlenen kişisel verilere ilişkin ayrıntılı bilgi [KVKK Aydınlatma Metni](/legal/kvkk-notice)'nde yer alır.
 
 ## 1. Çerez nedir
 
@@ -18,6 +18,10 @@ Bu Çerez Politikası, {{unvan}} ("**{{marka}}**") tarafından işletilen {{web}
 ### 2.1. Zorunlu çerezler
 
 Web sitesinin güvenli ve düzgün çalışması için gereklidir; kapatılamazlar. Bu çerezler, çerez tercihinizin kaydedilmesini ve formların kötüye kullanıma karşı korunmasını sağlar. Form gönderimi sırasında, otomatik gönderimleri ve sahte istekleri engellemek amacıyla yalnızca oturum süresince geçerli teknik bir güvenlik değeri kullanılabilir. Zorunlu çerezler için açık rızanız aranmaz; bu çerezlere dayanak, hizmetin sunulması için zorunluluk ve meşru menfaatimizdir (KVKK md. 5/2-f).
+
+### 2.1.1. İşlevsel kayıt kaynağı çerezi
+
+`msr_attr` çerezi, siteye hangi kampanya bağlantısıyla ya da hangi siteden geldiğinizi (ilk ve son ziyaretiniz için) saklar ve yalnızca siz "Ücretsiz başlayın" gibi bir kayıt bağlantısına tıkladığınızda Messora hesabınıza aktarılır. Sizi tanımlayan bir değer içermez, başka sitelerde izleme yapmaz ve üçüncü taraflarla paylaşılmaz; dayanağı, talep ettiğiniz hesabın açılmasıyla doğrudan ilgili olan meşru menfaatimizdir (KVKK md. 5/2-f). Reklam tıklama kimlikleri yalnızca pazarlama çerezlerine onay verdiğinizde eklenir. Tüm isteğe bağlı çerezleri reddederseniz bu çerez silinir.
 
 ### 2.2. Analitik çerezler
 
@@ -36,6 +40,7 @@ Web sitemiz Google etiketlerini (gtag) Google Onay Modu'nun ikinci sürümüyle 
 | Çerez | Sağlayıcı | Kategori | Amaç | Süre |
 |---|---|---|---|---|
 | `msr_consent` | {{marka}} (birinci taraf) | Zorunlu | Çerez tercihlerinizi (hangi kategorilere onay verdiğinizi) ve tercih tarihini saklar | 12 ay |
+| `msr_attr` | {{marka}} (birinci taraf) | İşlevsel | Siteye hangi kampanya bağlantısı (utm_* parametreleri), hangi sayfa ve hangi siteden (yalnızca alan adı) geldiğinizi ilk ve son ziyaret için saklar; kayıt olduğunuzda Messora hesabınıza aktarılır. Kimlik bilgisi içermez, üçüncü taraflarla paylaşılmaz. Reklam tıklama kimlikleri (gclid, gbraid, wbraid, fbclid) yalnızca pazarlama çerezlerine onay verirseniz eklenir. Tüm isteğe bağlı çerezleri reddederseniz bu çerez silinir ve yazılmaz. | 90 gün |
 | `_ga` | Google LLC (birinci taraf olarak yerleştirilir) | Analitik — yalnızca onay verirseniz | Ziyaretçileri ayırt etmek için rastgele bir tanımlayıcı atar | 2 yıl |
 | `_ga_<ID>` | Google LLC (birinci taraf olarak yerleştirilir) | Analitik — yalnızca onay verirseniz | Google Analytics 4 oturum durumunu saklar (`<ID>`, ölçüm kimliğimizdir) | 2 yıl |
 | `_gcl_au` | Google LLC (birinci taraf olarak yerleştirilir) | Pazarlama — yalnızca onay verirseniz | Google Ads reklam tıklamalarından gelen dönüşümleri ölçer | 90 gün |
@@ -61,7 +66,7 @@ Tercihlerinizi dilediğiniz zaman değiştirebilirsiniz: bu sayfada ve sitenin a
 
 ## 8. Haklarınız ve iletişim
 
-KVKK'nın 11. maddesi kapsamındaki haklarınızı kullanmak için [KVKK Aydınlatma Metni](/yasal/kvkk-aydinlatma-metni)'nde açıklanan yöntemlerle, {{basvuruUrl}} adresindeki form üzerinden veya {{kvkkEposta}} adresine başvurabilirsiniz.
+KVKK'nın 11. maddesi kapsamındaki haklarınızı kullanmak için [KVKK Aydınlatma Metni](/legal/kvkk-notice)'nde açıklanan yöntemlerle, {{basvuruUrl}} adresindeki form üzerinden veya {{kvkkEposta}} adresine başvurabilirsiniz.
 
 ## 9. Değişiklikler
 
