@@ -4,8 +4,12 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import {
+    BadgeCheck,
     Building2,
     CreditCard,
+    DollarSign,
+    Wallet,
+    Webhook,
     FileText,
     Landmark,
     ReceiptText,
@@ -80,9 +84,29 @@ const BILLING: Item[] = [
         icon: ReceiptText,
     },
     {
+        href: '/card-payments',
+        label: 'cards.admin.nav.cardPayments',
+        icon: Wallet,
+    },
+    {
+        href: '/paytr/callbacks',
+        label: 'cards.admin.nav.callbacks',
+        icon: Webhook,
+    },
+    {
+        href: '/exchange-rate',
+        label: 'cards.admin.nav.fx',
+        icon: DollarSign,
+    },
+    {
         href: '/billing-settings',
         label: 'billing.admin.nav.settings',
         icon: CreditCard,
+    },
+    {
+        href: '/paytr',
+        label: 'cards.admin.nav.paytr',
+        icon: BadgeCheck,
     },
 ];
 const CATALOGUE: Item[] = [

@@ -143,7 +143,7 @@ CREATE TABLE paytr_callbacks (
     secrets_enc     bytea,
     outcome         text NOT NULL CHECK (outcome IN ('processed', 'duplicate', 'rejected', 'failed', 'unknown_order')),
     error           text NOT NULL DEFAULT '' CHECK (length(error) <= 1000),
-    attempts        integer NOT NULL DEFAULT 1,
+    attempts        integer NOT NULL DEFAULT 0,
     processed_at    timestamptz,
     received_at     timestamptz NOT NULL DEFAULT now()
 );

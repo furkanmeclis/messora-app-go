@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/furkanmeclis/messora-app-go/internal/config"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/billing/paytr/paytrfake"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
@@ -188,6 +189,14 @@ func RunFakeMeta(ctx context.Context) error {
 	_, h := whatsapptest.NewAutoSignupHandler(appID, os.Getenv("FAKE_META_CALLBACK_URL"))
 	mux := http.NewServeMux()
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
+	// The fake PayTR (card payments) of the E2E stack: its API and the
+	// payment page the browser opens (FAKE_PAYTR_* name the merchant the
+	// test enters in the platform panel).
+	if mid := os.Getenv("FAKE_PAYTR_MERCHANT_ID"); mid != "" {
+		pt := paytrfake.New(mid, os.Getenv("FAKE_PAYTR_KEY"), os.Getenv("FAKE_PAYTR_SALT"), os.Getenv("FAKE_PAYTR_CALLBACK_URL"))
+		mux.Handle("/odeme", pt.Handler())
+		mux.Handle("/odeme/", pt.Handler())
+	}
 	mux.Handle("/", h)
 	srv := &http.Server{Addr: addr, Handler: mux, ReadHeaderTimeout: 5 * time.Second,
 		BaseContext: func(net.Listener) context.Context { return ctx }}

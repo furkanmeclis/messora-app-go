@@ -14,7 +14,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"html"
 	"html/template"
 	"net/http"
 	"net/url"
@@ -216,10 +215,8 @@ func (s *Server) pay(w http.ResponseWriter, r *http.Request) {
 	if success {
 		target = o.OKURL
 	}
-	// Leave the iFrame like PayTR's page does.
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	_, _ = fmt.Fprintf(w, `<!doctype html><meta charset="utf-8"><script>window.top.location.href=%q</script><a href="%s" target="_top">devam</a>`,
-		target, html.EscapeString(target))
+	// Like PayTR's page: the frame goes on to the shop's return page.
+	http.Redirect(w, r, target, http.StatusSeeOther)
 }
 
 func (s *Server) finish(id, status string) {

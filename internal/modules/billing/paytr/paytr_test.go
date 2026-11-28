@@ -127,11 +127,15 @@ func TestClientAgainstFake(t *testing.T) {
 	if !strings.HasSuffix(c.IFrameURL(tok), "/odeme/guvenli/"+tok) {
 		t.Fatal(c.IFrameURL(tok))
 	}
-	res, err := http.PostForm(c.IFrameURL(tok), url.Values{"result": {"success"}, "store": {"1"}})
+	noFollow := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	res, err := noFollow.PostForm(c.IFrameURL(tok), url.Values{"result": {"success"}, "store": {"1"}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	_ = res.Body.Close()
+	if res.StatusCode != http.StatusSeeOther || res.Header.Get("Location") != "https://x/ok" {
+		t.Fatalf("return: %d %s", res.StatusCode, res.Header.Get("Location"))
+	}
 	mu.Lock()
 	if len(got) != 1 || !c.Verify(got[0]) || got[0].Get("status") != "success" || got[0].Get("utoken") == "" {
 		t.Fatalf("callback %v", got)

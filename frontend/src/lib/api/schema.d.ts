@@ -4660,6 +4660,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/billing/proformas/{proformaId}/card-checkout': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proformaId: components['parameters']['ProformaId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay a proforma by card (PayTR)
+         * @description Opens PayTR's secure payment page for what the proforma still owes (3-D Secure runs inside it). Show `iframe_url` in an iframe; PayTR then sends the customer to the billing page's return addresses and confirms the payment to Messora directly, which marks the proforma paid exactly like a confirmed bank transfer. `store_card` asks PayTR to keep the card for automatic renewals (only PayTR's token is stored, never the card number). 409 CARD_PAYMENTS_DISABLED while card payments are off, 409 PROFORMA_NOT_OPEN for a paid or void proforma.
+         */
+        post: operations['createBillingCardCheckout'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/billing/card-payments/{merchantOid}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchantOid: string;
+            };
+            cookie?: never;
+        };
+        /** A card payment's state (the return page) */
+        get: operations['getBillingCardPayment'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/billing/cards': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cards stored at PayTR for automatic renewal
+         * @description Masked (last four digits), with the brand, bank and expiry; the default card pays renewals.
+         */
+        get: operations['listBillingCards'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/billing/cards/{cardId}/default': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cardId: components['parameters']['CardId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Make a stored card the one renewals charge */
+        put: operations['setDefaultBillingCard'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/billing/cards/{cardId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cardId: components['parameters']['CardId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a stored card (at PayTR too)
+         * @description Without a card left, automatic renewal is switched off.
+         */
+        delete: operations['deleteBillingCard'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/billing/auto-renew': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Switch automatic card renewal on or off
+         * @description With automatic renewal the default stored card pays the renewal proforma a few days before the period ends (platform setting), with retries; when every attempt fails the usual reminders, grace period and read-only mode follow. Needs a stored card (409 NO_SAVED_CARD).
+         */
+        put: operations['setBillingAutoRenew'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/billing/overview': {
         parameters: {
             query?: never;
@@ -4946,6 +5068,188 @@ export interface paths {
          * @description Every action needs a reason and is recorded in both audit logs.
          */
         post: operations['applyPlatformBillingAction'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/paytr': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * PayTR (card payments) settings
+         * @description The merchant key and salt are write-only (sealed); `callback_url` is what to enter as PayTR's Bildirim URL.
+         */
+        get: operations['getPlatformPaytrSettings'];
+        /**
+         * Change the PayTR settings
+         * @description Left-out fields stay. Turning card payments on needs the merchant id, key and salt. Recorded in the platform audit log.
+         */
+        put: operations['updatePlatformPaytrSettings'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/paytr/callbacks': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * PayTR callbacks, newest first
+         * @description Every callback PayTR sent, with whether its hash and sender were right, what processing did and the payload (card tokens redacted).
+         */
+        get: operations['listPlatformPaytrCallbacks'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/paytr/callbacks/{callbackId}/reprocess': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                callbackId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Process a stored callback again
+         * @description For a callback whose processing failed (or whose order was unknown): it is applied exactly as when it arrived; a payment applied before is not applied twice. A callback with a wrong hash cannot be processed (409 CALLBACK_NOT_VERIFIED).
+         */
+        post: operations['reprocessPlatformPaytrCallback'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/card-payments': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Card payments of every company */
+        get: operations['listPlatformCardPayments'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/card-payments/{cardPaymentId}/refund': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cardPaymentId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refund a card payment (all or part) through PayTR
+         * @description The refund goes back to the card. It does not undo what the payment delivered (period, credits, balance): adjust those with the company's billing actions. Recorded in both audit logs.
+         */
+        post: operations['refundPlatformCardPayment'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/card-payments/{cardPaymentId}/status': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cardPaymentId: string;
+            };
+            cookie?: never;
+        };
+        /** Ask PayTR about a card payment (status inquiry) */
+        get: operations['getPlatformCardPaymentStatus'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/fx': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The exchange rate in effect, its settings and history */
+        get: operations['getPlatformFX'];
+        /** Switch the daily TCMB rate on or off and choose its field */
+        put: operations['updatePlatformFXSettings'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/fx/fetch': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fetch TCMB's bulletin now
+         * @description Stores the bulletin (once per bulletin day) and, with the daily rate on, applies its USD rate.
+         */
+        post: operations['fetchPlatformFX'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/fx/manual': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set the USD → TL rate by hand
+         * @description Applied at once and kept in the history. With the daily TCMB rate on, the next bulletin replaces it; switch the daily rate off to keep a manual rate.
+         */
+        post: operations['setPlatformFXManual'];
         delete?: never;
         options?: never;
         head?: never;
@@ -11342,6 +11646,8 @@ export interface components {
             custom_pricing: boolean;
             /** @description The workspace is on this plan. */
             current: boolean;
+            /** @description Contact ranges; empty when the plan has none. */
+            contact_tiers: components['schemas']['ContactTier'][];
         };
         /**
          * @example {
@@ -11381,7 +11687,30 @@ export interface components {
          *             "public_api": false,
          *             "webhooks": true,
          *             "ai_agents": true
-         *           }
+         *           },
+         *           "contact_tiers": [
+         *             {
+         *               "key": "c1k",
+         *               "min_contacts": 0,
+         *               "max_contacts": 1000,
+         *               "monthly_try": 0,
+         *               "yearly_try": 0
+         *             },
+         *             {
+         *               "key": "c5k",
+         *               "min_contacts": 1001,
+         *               "max_contacts": 5000,
+         *               "monthly_try": 490,
+         *               "yearly_try": 4900
+         *             },
+         *             {
+         *               "key": "c20k",
+         *               "min_contacts": 5001,
+         *               "max_contacts": null,
+         *               "monthly_try": 1490,
+         *               "yearly_try": 14900
+         *             }
+         *           ]
          *         },
          *         {
          *           "key": "enterprise",
@@ -11418,7 +11747,8 @@ export interface components {
          *             "public_api": true,
          *             "webhooks": true,
          *             "ai_agents": true
-         *           }
+         *           },
+         *           "contact_tiers": []
          *         }
          *       ],
          *       "updated_at": "2026-11-28T09:00:00Z"
@@ -11435,6 +11765,8 @@ export interface components {
         PublicPlan: {
             /** @description Stable plan key, e.g. `starter`. */
             key: string;
+            /** @description Contact ranges the plan is sold in (empty: none). The tier's price is added to the plan's; the first tier is what the plan includes. */
+            contact_tiers: components['schemas']['PublicContactTier'][];
             name: components['schemas']['LocalizedText'];
             description: components['schemas']['LocalizedText'];
             prices: components['schemas']['PublicPlanPrices'];
@@ -11523,6 +11855,13 @@ export interface components {
             unlimited: boolean;
             /** @description More is in use than the plan allows (after a plan change): nothing stops, but no more can be created. */
             over: boolean;
+            /**
+             * Format: date-time
+             * @description contacts: the quota period. The limit counts the period's unique contacts, deleted ones too.
+             */
+            period_start?: string | null;
+            /** Format: date-time */
+            period_end?: string | null;
         };
         /** @description AI credits of the calls made with Messora's keys. Amounts are credits (up to three decimals). The plan's credits reset at resets_at (calendar month, UTC); granted lots keep their own expiry. */
         AICreditBalance: {
@@ -11593,6 +11932,8 @@ export interface components {
             trial_ends_at: string | null;
             /** @description The workspace has limits of its own (enterprise). */
             overridden: boolean;
+            /** @description The contact tier in effect (null when the plan has none). */
+            contact_tier?: string | null;
             limits: components['schemas']['PlanLimits'];
             features: components['schemas']['PlanFeatures'];
             usage: components['schemas']['PlanUsage'][];
@@ -11699,6 +12040,7 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+            contact_tiers: components['schemas']['ContactTier'][];
         };
         PlatformPlanResponse: {
             data: components['schemas']['PlatformPlan'];
@@ -11724,6 +12066,8 @@ export interface components {
             custom_pricing?: boolean;
             active?: boolean;
             public?: boolean;
+            /** @description Contact ranges, ascending; the tier's max_contacts is the plan's contact limit for a company on it. [] removes them. */
+            contact_tiers?: components['schemas']['ContactTierInput'][];
         };
         PlatformPlanPatch: {
             name_tr?: string;
@@ -11740,6 +12084,8 @@ export interface components {
             custom_pricing?: boolean;
             active?: boolean;
             public?: boolean;
+            /** @description Contact ranges, ascending; the tier's max_contacts is the plan's contact limit for a company on it. [] removes them. */
+            contact_tiers?: components['schemas']['ContactTierInput'][];
         };
         AICreditLot: {
             /** Format: uuid */
@@ -11918,8 +12264,13 @@ export interface components {
             pending_cycle: components['schemas']['BillingCycle'] | null;
             account_credit: components['schemas']['Amount'];
             custom_price: components['schemas']['Amount'] | null;
-            /** @description The price of one period of the plan and cycle (VAT excluded); null when the plan has no list price. */
+            /** @description The price of one period of the plan, its contact tier and cycle (VAT excluded); null when the plan has no list price. */
             price: components['schemas']['Amount'] | null;
+            contact_tier: components['schemas']['ContactTier'] | null;
+            /** @description A lower contact tier the next renewal switches to. */
+            pending_contact_tier: string | null;
+            /** @description The default stored card pays the renewal. */
+            auto_renew: boolean;
         };
         BillingSubscriptionResponse: {
             data: components['schemas']['BillingSubscription'];
@@ -12059,6 +12410,8 @@ export interface components {
             /** Format: int64 */
             ai_credits: number | null;
             message_amount: components['schemas']['Amount'] | null;
+            /** @description The contact tier a plan proforma pays for. */
+            contact_tier: string | null;
             buyer: {
                 [key: string]: unknown;
             };
@@ -12165,6 +12518,7 @@ export interface components {
             plans: components['schemas']['BillingOfferPlan'][];
         };
         BillingOfferPlan: {
+            contact_tiers: components['schemas']['ContactTier'][];
             key: string;
             name_tr: string;
             name_en: string;
@@ -12174,6 +12528,8 @@ export interface components {
             current: boolean;
         };
         BillingOverview: {
+            card_payments: components['schemas']['CardPaymentsInfo'];
+            cards: components['schemas']['SavedCard'][];
             subscription: components['schemas']['BillingSubscription'];
             profile: components['schemas']['BillingProfile'] | null;
             seller: components['schemas']['BillingSeller'];
@@ -12189,6 +12545,8 @@ export interface components {
         BillingPlanChangeRequest: {
             plan_key: string;
             billing_cycle: components['schemas']['BillingCycle'];
+            /** @description A contact tier of the plan (default the current tier on the same plan, else the smallest tier that fits the current one). */
+            contact_tier?: string;
         };
         BillingPlanChangeResult: {
             /** @enum {string} */
@@ -12295,7 +12653,7 @@ export interface components {
             /** Format: uuid */
             proforma_id: string;
             /** @enum {string} */
-            source: 'transfer' | 'account_credit';
+            source: 'transfer' | 'account_credit' | 'card';
             amount: components['schemas']['Amount'];
             /** Format: date */
             received_on: string;
@@ -12308,7 +12666,12 @@ export interface components {
             amount: components['schemas']['Amount'];
             balance_after: components['schemas']['Amount'];
             /** @enum {string} */
-            reason: 'overpayment' | 'unallocated' | 'applied' | 'adjustment';
+            reason:
+                | 'overpayment'
+                | 'unallocated'
+                | 'applied'
+                | 'adjustment'
+                | 'card';
             note: string;
             /** Format: date-time */
             created_at: string;
@@ -12402,6 +12765,283 @@ export interface components {
             price?: components['schemas']['Amount'] | null;
             amount?: components['schemas']['Amount'];
             reason: string;
+        };
+        /** @description A contact range of a plan; its price is added to the plan's (VAT excluded). */
+        ContactTier: {
+            key: string;
+            /** Format: int64 */
+            min_contacts: number;
+            /**
+             * Format: int64
+             * @description 0 = no limit (the last tier).
+             */
+            max_contacts: number;
+            monthly_price: components['schemas']['Amount'];
+            yearly_price: components['schemas']['Amount'];
+        };
+        ContactTierInput: {
+            key: string;
+            /**
+             * Format: int64
+             * @description 0 = no limit (only the last tier).
+             */
+            max_contacts: number;
+            monthly_price: components['schemas']['Amount'];
+            /** @description null = ten monthly prices. */
+            yearly_price?: components['schemas']['Amount'] | null;
+        };
+        PublicContactTier: {
+            key: string;
+            /** Format: int64 */
+            min_contacts: number;
+            /**
+             * Format: int64
+             * @description null = no limit.
+             */
+            max_contacts: number | null;
+            /**
+             * Format: double
+             * @description Added to the plan's monthly price, VAT excluded.
+             */
+            monthly_try: number;
+            /**
+             * Format: double
+             * @description Added to the plan's yearly price, VAT excluded.
+             */
+            yearly_try: number;
+        };
+        CardCheckoutRequest: {
+            /**
+             * @description Keep the card at PayTR for automatic renewals.
+             * @default false
+             */
+            store_card: boolean;
+            /** @enum {string} */
+            lang?: 'tr' | 'en';
+        };
+        CardCheckout: {
+            /** @description The order number at PayTR. */
+            merchant_oid: string;
+            /** @description PayTR's payment page (show it in an iframe). */
+            iframe_url: string;
+            amount: components['schemas']['Amount'];
+            test_mode: boolean;
+        };
+        CardCheckoutResponse: {
+            data: components['schemas']['CardCheckout'];
+            meta: components['schemas']['Meta'];
+        };
+        CardRefund: {
+            /** Format: uuid */
+            id: string;
+            amount: components['schemas']['Amount'];
+            reason: string;
+            /** @enum {string} */
+            status: 'succeeded' | 'failed';
+            reference_no: string;
+            error: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        CardPayment: {
+            /** Format: uuid */
+            id: string;
+            merchant_oid: string;
+            /** Format: uuid */
+            proforma_id: string;
+            proforma_number: string;
+            /**
+             * @description checkout: paid on PayTR's page; recurring: an automatic renewal charge.
+             * @enum {string}
+             */
+            kind: 'checkout' | 'recurring';
+            /** @enum {string} */
+            status: 'pending' | 'paid' | 'failed';
+            amount: components['schemas']['Amount'];
+            /** @description What PayTR collected (with installment interest). */
+            collected: components['schemas']['Amount'] | null;
+            refunded: components['schemas']['Amount'];
+            store_card: boolean;
+            attempt: number;
+            /** Format: date-time */
+            next_attempt_at: string | null;
+            failed_reason: string;
+            test_mode: boolean;
+            /** Format: date-time */
+            paid_at: string | null;
+            /** Format: date-time */
+            failed_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            refunds: components['schemas']['CardRefund'][];
+            tenant?: components['schemas']['TenantRef'];
+        };
+        CardPaymentResponse: {
+            data: components['schemas']['CardPayment'];
+            meta: components['schemas']['Meta'];
+        };
+        CardPaymentListResponse: {
+            data: components['schemas']['CardPayment'][];
+            meta: components['schemas']['Meta'];
+        };
+        CardPaymentInquiry: {
+            paid: boolean;
+            amount: components['schemas']['Amount'];
+            collected: components['schemas']['Amount'];
+            refunded: components['schemas']['Amount'];
+            reason: string;
+        };
+        CardPaymentInquiryResponse: {
+            data: components['schemas']['CardPaymentInquiry'];
+            meta: components['schemas']['Meta'];
+        };
+        CardRefundRequest: {
+            amount: components['schemas']['Amount'];
+            reason: string;
+        };
+        SavedCard: {
+            /** Format: uuid */
+            id: string;
+            last4: string;
+            brand: string;
+            bank: string;
+            card_type: string;
+            expiry_month: number | null;
+            expiry_year: number | null;
+            is_default: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        SavedCardListResponse: {
+            data: components['schemas']['SavedCard'][];
+            meta: components['schemas']['Meta'];
+        };
+        AutoRenewRequest: {
+            enabled: boolean;
+        };
+        /** @description Whether the workspace can pay by card now. */
+        CardPaymentsInfo: {
+            enabled: boolean;
+            test_mode: boolean;
+            auto_renew_days_before: number;
+        };
+        PaytrSettings: {
+            enabled: boolean;
+            merchant_id: string;
+            merchant_key_set: boolean;
+            merchant_salt_set: boolean;
+            test_mode: boolean;
+            /** @description PayTR panel → Ayarlar → Bildirim URL. */
+            callback_url: string;
+            /** @description Addresses or CIDR ranges callbacks may come from; empty = any (logged). */
+            allowed_ips: string[];
+            /** @description Days before the period ends when the stored card is charged. */
+            auto_renew_days_before: number;
+            /** @description Days after a failed charge for each retry, e.g. [1, 3, 5]. */
+            retry_days: number[];
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        PaytrSettingsResponse: {
+            data: components['schemas']['PaytrSettings'];
+            meta: components['schemas']['Meta'];
+        };
+        UpdatePaytrSettingsRequest: {
+            enabled?: boolean;
+            merchant_id?: string;
+            /** @description Write-only. */
+            merchant_key?: string;
+            /** @description Write-only. */
+            merchant_salt?: string;
+            test_mode?: boolean;
+            allowed_ips?: string[];
+            auto_renew_days_before?: number;
+            retry_days?: number[];
+        };
+        PaytrCallback: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            received_at: string;
+            merchant_oid: string;
+            tenant: components['schemas']['TenantRef'] | null;
+            /** @description PayTR's status: success or failed. */
+            status: string;
+            total: components['schemas']['Amount'] | null;
+            hash_ok: boolean;
+            remote_ip: string;
+            ip_allowed: boolean;
+            /**
+             * @description processed: applied; duplicate: applied before; rejected: wrong hash or sender; failed: processing failed (re-process); unknown_order: no such order.
+             * @enum {string}
+             */
+            outcome:
+                | 'processed'
+                | 'duplicate'
+                | 'rejected'
+                | 'failed'
+                | 'unknown_order';
+            error: string;
+            attempts: number;
+            /** Format: date-time */
+            processed_at: string | null;
+            /** @description The form PayTR sent (card tokens redacted). */
+            payload: {
+                [key: string]: unknown;
+            };
+        };
+        PaytrCallbackResponse: {
+            data: components['schemas']['PaytrCallback'];
+            meta: components['schemas']['Meta'];
+        };
+        PaytrCallbackListResponse: {
+            data: components['schemas']['PaytrCallback'][];
+            meta: components['schemas']['Meta'];
+        };
+        FXSettings: {
+            /** @description Apply TCMB's daily USD rate. */
+            auto: boolean;
+            /**
+             * @description forex_selling (döviz satış, the default): what buying dollars by transfer costs; banknote_selling: the cash rate.
+             * @enum {string}
+             */
+            rate_type: 'forex_selling' | 'banknote_selling';
+        };
+        FXRate: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            day: string;
+            currency: string;
+            /** @enum {string} */
+            source: 'tcmb' | 'manual';
+            forex_buying: string;
+            forex_selling: string;
+            banknote_buying: string;
+            banknote_selling: string;
+            rate: string;
+            bulletin: string;
+            applied: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        FXOverview: {
+            settings: components['schemas']['FXSettings'];
+            /** @description The rate in effect (message balance charges). */
+            usd_try: string;
+            /** Format: date-time */
+            updated_at: string | null;
+            /** Format: date */
+            last_bulletin_day: string | null;
+            last_fetch_error: string;
+            history: components['schemas']['FXRate'][];
+        };
+        FXOverviewResponse: {
+            data: components['schemas']['FXOverview'];
+            meta: components['schemas']['Meta'];
+        };
+        ManualFXRequest: {
+            usd_try: string;
         };
     };
     responses: {
@@ -12559,6 +13199,7 @@ export interface components {
         TenantId: string;
         DomainId: string;
         GrantId: string;
+        CardId: string;
         PlanKey: string;
         RequestId: string;
         UserId: string;
@@ -20272,6 +20913,148 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    createBillingCardCheckout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proformaId: components['parameters']['ProformaId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CardCheckoutRequest'];
+            };
+        };
+        responses: {
+            /** @description The payment page */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CardCheckoutResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getBillingCardPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchantOid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The payment */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CardPaymentResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listBillingCards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stored cards, the default first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SavedCardListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    setDefaultBillingCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cardId: components['parameters']['CardId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cards */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SavedCardListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    deleteBillingCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cardId: components['parameters']['CardId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The remaining cards */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SavedCardListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    setBillingAutoRenew: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AutoRenewRequest'];
+            };
+        };
+        responses: {
+            /** @description The subscription */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['BillingSubscriptionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
     getPlatformBillingOverview: {
         parameters: {
             query?: never;
@@ -20709,6 +21492,270 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformTenantBillingResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformPaytrSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PaytrSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformPaytrSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdatePaytrSettingsRequest'];
+            };
+        };
+        responses: {
+            /** @description The settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PaytrSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformPaytrCallbacks: {
+        parameters: {
+            query?: {
+                outcome?:
+                    | 'processed'
+                    | 'duplicate'
+                    | 'rejected'
+                    | 'failed'
+                    | 'unknown_order';
+                merchant_oid?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Callbacks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PaytrCallbackListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    reprocessPlatformPaytrCallback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                callbackId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The callback with its new outcome */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PaytrCallbackResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformCardPayments: {
+        parameters: {
+            query?: {
+                status?: 'pending' | 'paid' | 'failed';
+                tenant_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Card payments, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CardPaymentListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    refundPlatformCardPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cardPaymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CardRefundRequest'];
+            };
+        };
+        responses: {
+            /** @description The payment with its refunds */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CardPaymentResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformCardPaymentStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cardPaymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PayTR's view of the order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CardPaymentInquiryResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformFX: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Exchange rates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['FXOverviewResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformFXSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['FXSettings'];
+            };
+        };
+        responses: {
+            /** @description Exchange rates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['FXOverviewResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    fetchPlatformFX: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Exchange rates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['FXOverviewResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    setPlatformFXManual: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ManualFXRequest'];
+            };
+        };
+        responses: {
+            /** @description Exchange rates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['FXOverviewResponse'];
                 };
             };
             default: components['responses']['Error'];

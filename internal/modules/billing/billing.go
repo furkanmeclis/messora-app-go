@@ -144,6 +144,14 @@ func (s *Service) SetClock(now func() time.Time) {
 	s.InvalidateSettings()
 }
 
+// SetPaytrEndpoints points the PayTR client at another server (tests).
+func (s *Service) SetPaytrEndpoints(base, iframe string) {
+	s.o.PaytrBaseURL, s.o.PaytrIFrameURL = base, iframe
+}
+
+// SetTCMBURL points the exchange rate fetch at another bulletin (tests).
+func (s *Service) SetTCMBURL(u string) { s.o.TCMBURL = u }
+
 // SetNotify replaces the e-mail sender.
 func (s *Service) SetNotify(fn func(ctx context.Context, n identity.BillingNotice) int) {
 	s.o.Notify = fn

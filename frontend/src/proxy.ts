@@ -7,6 +7,11 @@ import {
     workspaceImageSource,
 } from '@/lib/platform-host';
 import { isSignupPage, SDK_CSP } from '@/lib/embedded-signup';
+import {
+    isBillingPage,
+    isPaymentReturnPage,
+    paytrFrameOrigin,
+} from '@/lib/paytr';
 import { sharedOriginFor } from '@/lib/server/host-status';
 import { WORKSPACE_PARAM, workspaceId } from '@/lib/workspace-link';
 
@@ -124,6 +129,12 @@ export async function proxy(req: NextRequest) {
     // Meta's JavaScript SDK (Embedded Signup) runs only on its settings
     // page: its script, frames and calls are allowed there and nowhere else.
     const meta = isSignupPage(pathname);
+    // PayTR's payment page is framed only on the billing pages; its return
+    // pages may be loaded inside that frame (by the billing page itself).
+    const paytr = isBillingPage(pathname)
+        ? paytrFrameOrigin(process.env.PAYTR_FRAME_ORIGIN)
+        : '';
+    const framedBySelf = isPaymentReturnPage(pathname);
     const csp = [
         `default-src 'self'`,
         `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${meta ? ' ' + SDK_CSP.script : ''}${dev ? " 'unsafe-eval'" : ''}`,
@@ -131,12 +142,13 @@ export async function proxy(req: NextRequest) {
         `img-src 'self' data: blob:${logos ? ' ' + logos : ''}${meta ? ' ' + SDK_CSP.img : ''}`,
         `font-src 'self'`,
         `connect-src 'self'${socket ? ' ' + socket : ''}${meta ? ' ' + SDK_CSP.connect : ''}${dev ? ' ws: wss:' : ''}`,
-        `frame-src 'self'${meta ? ' ' + SDK_CSP.frame : ''}`,
+        `frame-src 'self'${meta ? ' ' + SDK_CSP.frame : ''}${paytr ? ' ' + paytr : ''}`,
         `object-src 'none'`,
         `base-uri 'self'`,
         `form-action 'self'`,
-        // Nothing frames the panel, not even its own pages.
-        `frame-ancestors 'none'`,
+        // Nothing frames the panel, not even its own pages; only a card
+        // payment's return page may be opened in the payment frame.
+        framedBySelf ? `frame-ancestors 'self'` : `frame-ancestors 'none'`,
     ].join('; ');
 
     const requestHeaders = new Headers(req.headers);

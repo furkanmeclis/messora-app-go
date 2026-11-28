@@ -37,6 +37,12 @@ import {
 } from '@/lib/plan';
 import type { Schemas } from '@/lib/types';
 import { createPlanAction, updatePlanAction } from '../../plan-actions';
+import {
+    ContactTiersEditor,
+    tierDrafts,
+    tierInputs,
+    type TierDraft,
+} from './contact-tiers';
 
 type Plan = Schemas['PlatformPlan'];
 type Limits = Schemas['PlanLimits'];
@@ -213,6 +219,7 @@ type Draft = {
     custom_pricing: boolean;
     active: boolean;
     public: boolean;
+    contact_tiers: TierDraft[];
 };
 
 function draftOf(p: Plan | null): Draft {
@@ -231,6 +238,7 @@ function draftOf(p: Plan | null): Draft {
         custom_pricing: p?.custom_pricing ?? false,
         active: p?.active ?? true,
         public: p?.public ?? true,
+        contact_tiers: tierDrafts(p?.contact_tiers),
     };
 }
 
@@ -263,6 +271,7 @@ function PlanDialog({
                 custom_pricing: d.custom_pricing,
                 active: d.active,
                 public: d.public,
+                contact_tiers: tierInputs(d.contact_tiers),
             };
             const r = plan
                 ? await updatePlanAction(plan.key, common)
@@ -526,6 +535,10 @@ function PlanDialog({
                             </Label>
                         </div>
                     </fieldset>
+                    <ContactTiersEditor
+                        value={d.contact_tiers}
+                        onChange={(v) => set('contact_tiers', v)}
+                    />
                 </form>
                 <DialogFooter>
                     <Button variant="outline" onClick={onClose} type="button">
