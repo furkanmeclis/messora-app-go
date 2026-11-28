@@ -20,8 +20,9 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { useT } from '@/i18n/client';
-import { AUTH_ERROR_CODES, LEGAL_LINKS } from '@/lib/auth/contracts';
+import { useLocale, useT } from '@/i18n/client';
+import { AUTH_ERROR_CODES, legalLinks } from '@/lib/auth/contracts';
+import type { SignupAttribution } from '@/lib/attribution';
 import { PASSWORD_MIN } from '@/lib/auth/password-strength';
 import {
     AuthField,
@@ -493,12 +494,16 @@ function ResetExpired() {
 export function SignupForm({
     contactUrl,
     closed = false,
+    attribution,
 }: {
     contactUrl: string;
     /** The platform setting signup_enabled is off. */
     closed?: boolean;
+    /** How the person reached the sign-up (lib/attribution.ts), sent with it. */
+    attribution?: SignupAttribution;
 }) {
     const t = useT();
+    const legal = legalLinks(useLocale());
     const r = useCommonRules();
     const f = useAuthForm(signupAction, {
         name: r.required,
@@ -568,6 +573,13 @@ export function SignupForm({
 
     return (
         <form {...f.formProps} className="flex flex-col gap-5">
+            {attribution && (
+                <input
+                    type="hidden"
+                    name="attribution"
+                    value={JSON.stringify(attribution)}
+                />
+            )}
             <ErrorSummary
                 title={t('auth.validation.summary', {
                     count: Object.values(f.summaryErrors).filter(Boolean)
@@ -642,7 +654,7 @@ export function SignupForm({
                     >
                         {termsBefore}
                         <a
-                            href={LEGAL_LINKS.terms}
+                            href={legal.terms}
                             target="_blank"
                             rel="noreferrer"
                             className="font-medium text-primary underline underline-offset-2"
@@ -651,7 +663,7 @@ export function SignupForm({
                         </a>
                         {termsMid}
                         <a
-                            href={LEGAL_LINKS.privacy}
+                            href={legal.privacy}
                             target="_blank"
                             rel="noreferrer"
                             className="font-medium text-primary underline underline-offset-2"

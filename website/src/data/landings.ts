@@ -27,9 +27,9 @@ export const landings: Record<string, LandingData> = {
       { h: 'Maliyet ortada', p: 'Meta’nın ücreti kampanya başlamadan önce ülke ve kategoriye göre hesaplanır.' },
     ],
   },
-  'whatsapp-toplu-mesaj': {
+  'whatsapp-bulk-messaging': {
     ...common,
-    path: '/lp/whatsapp-toplu-mesaj',
+    path: '/lp/whatsapp-bulk-messaging',
     title: 'WhatsApp toplu mesaj — izinli ve resmi API ile',
     description: 'WhatsApp toplu mesajı resmi API ile, yalnızca izin verenlere gönderin. Maliyet ve bitiş saati göndermeden önce görünür. 14 gün ücretsiz deneyin.',
     eyebrow: 'WhatsApp toplu mesaj',

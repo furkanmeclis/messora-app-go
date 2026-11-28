@@ -163,6 +163,12 @@ web-lint: ## Lint and type-check the frontend
 web-build: ## Production build of the frontend
 	cd frontend && npm run build
 
+## ── Links ────────────────────────────────────────────────────────────────────
+.PHONY: links-check
+links-check: ## No broken links: build + crawl the website (links, anchors, hreflang, 301s), then the app's links to its routes and the site
+	cd website && npm ci --no-audit --no-fund && PLANS_API_URL=file:src/data/plans-fallback.json npm run build && npm run linkcheck:serve
+	node frontend/scripts/check-links.mjs --site-dist website/dist
+
 ## ── Repository hygiene ───────────────────────────────────────────────────────
 .PHONY: secrets-scan
 secrets-scan: ## Scan the working tree for committed secrets

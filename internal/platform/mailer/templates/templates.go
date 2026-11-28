@@ -118,7 +118,7 @@ func DefaultBrand() Brand {
 		ProductName:  "Messora",
 		CompanyName:  "Messora",
 		WebsiteURL:   "https://messora.tech",
-		SupportURL:   "https://messora.tech/destek",
+		SupportURL:   "https://messora.tech/contact",
 		AssetBaseURL: DefaultAssetBaseURL,
 	}
 }

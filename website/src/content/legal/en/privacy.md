@@ -9,7 +9,7 @@ This Privacy Policy explains in general terms how personal data are processed an
 
 This English version is provided for convenience; the Turkish version prevails in case of any discrepancy.
 
-Detailed information for data subjects in Türkiye is provided in the [Privacy Notice (KVKK)](/en/legal/privacy-notice). For visitors located in the European Union or the European Economic Area, explanations relating to the General Data Protection Regulation (EU) 2016/679 ("**GDPR**") are given in section 9, to the extent applicable.
+Detailed information for data subjects in Türkiye is provided in the [Privacy Notice (KVKK)](/en/legal/kvkk-notice). For visitors located in the European Union or the European Economic Area, explanations relating to the General Data Protection Regulation (EU) 2016/679 ("**GDPR**") are given in section 9, to the extent applicable.
 
 ## 1. Scope
 
@@ -24,7 +24,7 @@ This Policy does not cover **customer data** that our Customers upload to the Se
 ## 2. Our roles: data controller and data processor
 
 - **{{marka}} is the data controller** for the account, contact, contract, payment and security data of website visitors, form submitters, Customer representatives and Users.
-- **{{marka}} is the data processor** for customer data that the Customer uploads to the panel or processes through the Service. For such data, the data controller is the relevant Customer company. The Customer decides which persons will be sent messages, which data will be uploaded, how long they will be retained and how data subjects will be informed. We process such data only on the Customer's instructions and for the purpose of providing the Service. This relationship is governed by the [Data Processing Agreement](/en/legal/data-processing-agreement).
+- **{{marka}} is the data processor** for customer data that the Customer uploads to the panel or processes through the Service. For such data, the data controller is the relevant Customer company. The Customer decides which persons will be sent messages, which data will be uploaded, how long they will be retained and how data subjects will be informed. We process such data only on the Customer's instructions and for the purpose of providing the Service. This relationship is governed by the [Data Processing Agreement](/en/legal/dpa).
 
 If you have received a WhatsApp message from a business through {{marka}} and have a request concerning your data, please contact the business that sent the message first. If your request reaches us, we will forward it to the relevant business and support it in responding.
 
@@ -38,7 +38,7 @@ WhatsApp messages are delivered by Meta Platforms Ireland Ltd. (WhatsApp) under 
 - **Commercial data:** plan, order, invoice details (legal name, tax office and number, address; for sole proprietorships, Turkish national identity number), payment records.
 - **Usage and security data:** features used, limit consumption, AI credit usage, error logs, audit log.
 
-Data categories, purposes and legal grounds are shown in detail for each data subject group in the [Privacy Notice (KVKK)](/en/legal/privacy-notice).
+Data categories, purposes and legal grounds are shown in detail for each data subject group in the [Privacy Notice (KVKK)](/en/legal/kvkk-notice).
 
 ## 4. Purposes for which we use data
 
@@ -80,7 +80,7 @@ The main technical and organisational measures we take are:
 - Message contents and telephone numbers are not written to application logs.
 - Outgoing webhook requests are signed with HMAC-SHA256; requests targeting the server's internal network (SSRF) are blocked.
 
-No system provides absolute security. If we become aware of a personal data breach, we make the necessary notifications in accordance with the KVKK and the decisions of the Personal Data Protection Board (Kurul). For breaches affecting customer data, we inform the Customer within the period specified in the [Data Processing Agreement](/en/legal/data-processing-agreement).
+No system provides absolute security. If we become aware of a personal data breach, we make the necessary notifications in accordance with the KVKK and the decisions of the Personal Data Protection Board (Kurul). For breaches affecting customer data, we inform the Customer within the period specified in the [Data Processing Agreement](/en/legal/dpa).
 
 ## 7. Sharing and international transfers
 
@@ -90,7 +90,7 @@ International transfers are made under Article 9 of the KVKK, as a rule using th
 
 ## 8. Retention periods
 
-We retain data for as long as the purpose of processing requires and the legislation provides. The main periods are: contract and invoice records 10 years; form records not converted into a contract 2 years; website traffic logs at least 1 and at most 2 years. After the contract ends, Customer data can be exported for 30 days and are then deleted; they may remain in encrypted backups for up to a further 35 days. All periods are set out in the [Privacy Notice (KVKK)](/en/legal/privacy-notice).
+We retain data for as long as the purpose of processing requires and the legislation provides. The main periods are: contract and invoice records 10 years; form records not converted into a contract 2 years; website traffic logs at least 1 and at most 2 years. After the contract ends, Customer data can be exported for 30 days and are then deleted; they may remain in encrypted backups for up to a further 35 days. All periods are set out in the [Privacy Notice (KVKK)](/en/legal/kvkk-notice).
 
 ## 9. Additional information for visitors in the European Union (GDPR)
 
@@ -104,7 +104,7 @@ Where the GDPR applies:
 
 ## 10. Your rights and requests
 
-You can find your rights under Article 11 of the KVKK and the methods of submitting a request in the [Privacy Notice (KVKK)](/en/legal/privacy-notice). You may submit your request through the form at {{basvuruUrl}}, to the KEP (registered electronic mail) address {{kep}}, or from your e-mail address registered in our system to {{kvkkEposta}}.
+You can find your rights under Article 11 of the KVKK and the methods of submitting a request in the [Privacy Notice (KVKK)](/en/legal/kvkk-notice). You may submit your request through the form at {{basvuruUrl}}, to the KEP (registered electronic mail) address {{kep}}, or from your e-mail address registered in our system to {{kvkkEposta}}.
 
 ## 11. Children's privacy
 

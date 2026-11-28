@@ -33,6 +33,7 @@ import platform from './platform';
 import plans from './plans';
 import billing from './billing';
 import cards from './cards';
+import acquisition from './acquisition';
 
 /**
  * The English dictionary defines the shape every language must match.
@@ -68,6 +69,7 @@ export const en = {
     plans,
     billing,
     cards,
+    acquisition,
     auth,
     overview,
     inbox,

@@ -57,6 +57,7 @@ import {
     priorityLabel,
 } from './campaigns/campaign-ui';
 import { assignAction, takeOverAction } from './inbox/actions';
+import { legacyTemplateName } from '@/lib/template-snapshot';
 import {
     loadOpsAction,
     type OpsOverview,
@@ -1212,7 +1213,14 @@ function Recent({
                                     {m.contact_name || m.phone_e164}
                                 </span>
                                 <span className="min-w-0 flex-1 truncate text-muted-foreground">
-                                    {m.preview ||
+                                    {(m.type === 'template' &&
+                                        legacyTemplateName(m.preview) &&
+                                        t('inbox.template.listLabel', {
+                                            name: legacyTemplateName(
+                                                m.preview,
+                                            )!,
+                                        })) ||
+                                        m.preview ||
                                         t('overview.ops.conversations.media', {
                                             type: m.type,
                                         })}

@@ -5,7 +5,7 @@ updated: 2026-11-28
 version: "1.0"
 ---
 
-This page explains the cancellation, refund and withdrawal terms of the {{marka}} software service provided by {{unvan}} ("**{{marka}}**"). These terms form an integral part of the [Terms of Service](/en/legal/terms-of-service) and the [Distance Sales Agreement](/en/legal/distance-sales-agreement). For buyers who are consumers, the mandatory provisions of Law No. 6502 on Consumer Protection (Tüketicinin Korunması Hakkında Kanun) and the related regulations are reserved in all cases.
+This page explains the cancellation, refund and withdrawal terms of the {{marka}} software service provided by {{unvan}} ("**{{marka}}**"). These terms form an integral part of the [Terms of Service](/en/legal/terms) and the [Distance Sales Agreement](/en/legal/distance-sales-agreement). For buyers who are consumers, the mandatory provisions of Law No. 6502 on Consumer Protection (Tüketicinin Korunması Hakkında Kanun) and the related regulations are reserved in all cases.
 
 This English version is provided for convenience; the Turkish version prevails in case of any discrepancy.
 
@@ -26,7 +26,7 @@ The 14-day trial period is free and no card details are required. You can close 
 - In the following cases, the price for the unused period is refunded proportionally:
   - {{marka}} discontinuing the Service entirely;
   - you terminating the contract due to a material breach of contract by {{marka}};
-  - you ending your subscription before the effective date because you do not accept changes to the [Terms of Service](/en/legal/terms-of-service), or a force majeure event lasting more than 30 days;
+  - you ending your subscription before the effective date because you do not accept changes to the [Terms of Service](/en/legal/terms), or a force majeure event lasting more than 30 days;
   - other cases where the legislation requires a refund.
 
 ## 4. Right of withdrawal (for consumers)
@@ -50,7 +50,7 @@ The fees charged by Meta for WhatsApp messages are collected by Meta directly fr
 
 ## 7. Suspension and termination by {{marka}}
 
-If the account is suspended or the contract is terminated because of use contrary to the [Terms of Service](/en/legal/terms-of-service), Meta policies or the legislation, the price paid is not refunded. Mandatory provisions concerning consumers are reserved.
+If the account is suspended or the contract is terminated because of use contrary to the [Terms of Service](/en/legal/terms), Meta policies or the legislation, the price paid is not refunded. Mandatory provisions concerning consumers are reserved.
 
 ## 8. Refund method and period
 
@@ -62,7 +62,7 @@ If the account is suspended or the contract is terminated because of use contrar
 ## 9. How to request a cancellation or refund
 
 - **Through the panel:** You can cancel your subscription in the billing section of the panel.
-- **By e-mail:** To {{eposta}}, stating your account address (`firma.messora.tech`), your legal name or name, your order reference and your request.
+- **By e-mail:** To {{eposta}}, stating your company name in the panel (or, on Enterprise, your own address such as `firma.messora.tech`), your legal name or name, your order reference and your request.
 - **Using the contact form:** Through the form on the [Contact](/en/contact) page.
 - **By KEP (registered electronic mail):** To {{kep}}.
 
@@ -70,4 +70,4 @@ When your request is received, you are sent a confirmation, and your request is 
 
 ## 10. Your data
 
-You can export your data for 30 days after your subscription ends. At the end of this period the data are deleted; encrypted backups are renewed on a cycle of at most 35 days. Details are set out in the [Terms of Service](/en/legal/terms-of-service) and the [Data Processing Agreement](/en/legal/data-processing-agreement).
+You can export your data for 30 days after your subscription ends. At the end of this period the data are deleted; encrypted backups are renewed on a cycle of at most 35 days. Details are set out in the [Terms of Service](/en/legal/terms) and the [Data Processing Agreement](/en/legal/dpa).

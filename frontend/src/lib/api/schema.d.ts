@@ -4437,6 +4437,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/acquisition': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sign-ups by marketing source
+         * @description Workspaces opened in the date range (inclusive, UTC; default the last 30 days) with the first and last marketing touch of their sign-up, whether the owner confirmed the e-mail address and whether the company pays; plus totals by source, medium and campaign. At most 5000 rows (`truncated` says so).
+         */
+        get: operations['getPlatformAcquisition'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/acquisition/export': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download the sign-ups by marketing source as CSV
+         * @description The rows of GET /platform/acquisition for the same range, as UTF-8 CSV with a header row.
+         */
+        get: operations['exportPlatformAcquisition'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/plan-requests/{requestId}/resolve': {
         parameters: {
             query?: never;
@@ -8023,6 +8063,97 @@ export interface components {
             /** @enum {string} */
             status: 'pending' | 'stored' | 'failed';
         };
+        TemplateSnapshotText: {
+            /** @description The text with its parameters substituted; a variable without a known value stays as {{name}}. */
+            text: string;
+            /** @description The template's text with its variables. */
+            raw_text: string;
+            /** @description Value of each variable ("1", "2" … or the parameter's name). */
+            params?: {
+                [key: string]: string;
+            };
+        };
+        TemplateSnapshotMedia: {
+            /** @description Meta media id the header was sent with. */
+            id?: string;
+            /** @description https link the header was sent with. */
+            link?: string;
+            filename?: string;
+            mime_type?: string;
+            /**
+             * Format: uuid
+             * @description Messora's copy of the file, served by GET /conversations/{conversationId}/media/{mediaId} (absent until it is recorded; campaign messages have none).
+             */
+            readonly file_id?: string;
+        };
+        TemplateSnapshotHeader: {
+            /** @enum {string} */
+            format: 'TEXT' | 'IMAGE' | 'VIDEO' | 'DOCUMENT' | 'LOCATION';
+            text?: components['schemas']['TemplateSnapshotText'];
+            media?: components['schemas']['TemplateSnapshotMedia'];
+            location?: {
+                latitude: string;
+                longitude: string;
+                name?: string;
+                address?: string;
+            };
+        };
+        TemplateSnapshotButton: {
+            /** @description QUICK_REPLY, URL, PHONE_NUMBER, COPY_CODE, OTP, FLOW, VOICE_CALL, CATALOG, MPM … */
+            type: string;
+            text?: string;
+            /** @description The address the button opens, its dynamic part filled. */
+            url?: string;
+            phone_number?: string;
+            /** @description What a copy code or one-time password button copies. */
+            code?: string;
+            /** @description What a quick reply reports when tapped. */
+            payload?: string;
+            /** @description COPY_CODE, ONE_TAP or ZERO_TAP. */
+            otp_type?: string;
+            flow_id?: string;
+            flow_action?: string;
+            flow_token?: string;
+        };
+        TemplateSnapshotCard: {
+            header?: components['schemas']['TemplateSnapshotHeader'];
+            body?: components['schemas']['TemplateSnapshotText'];
+            buttons?: components['schemas']['TemplateSnapshotButton'][];
+        };
+        /** @description What a template message showed the customer. `source` is `sent` when it was captured as the message was queued (exactly what was sent), `reconstructed` when it was rebuilt from the template's current definition and the parameters stored with an older message (`missing_params` marks variables whose value is unknown), and `missing` when the template no longer exists (only name and language). */
+        TemplateSnapshot: {
+            version: number;
+            /** @enum {string} */
+            source: 'sent' | 'reconstructed' | 'missing';
+            /** Format: uuid */
+            template_id?: string;
+            meta_template_id?: string;
+            name: string;
+            language: string;
+            category?: string;
+            parameter_format?: string;
+            missing_params?: boolean;
+            header?: components['schemas']['TemplateSnapshotHeader'];
+            body?: components['schemas']['TemplateSnapshotText'];
+            footer?: string;
+            buttons?: components['schemas']['TemplateSnapshotButton'][];
+            cards?: components['schemas']['TemplateSnapshotCard'][];
+            limited_time_offer?: {
+                text?: string;
+                has_expiration: boolean;
+                /**
+                 * Format: int64
+                 * @description The offer's end as Unix milliseconds.
+                 */
+                expiration_time_ms?: number;
+            };
+            authentication?: {
+                /** @description The one-time password that was sent. */
+                code?: string;
+                security_recommendation?: boolean;
+                code_expiration_minutes?: number;
+            };
+        };
         /**
          * @example {
          *       "id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000011",
@@ -8039,6 +8170,7 @@ export interface components {
          *       "error_code": null,
          *       "error_title": null,
          *       "media": null,
+         *       "template": null,
          *       "occurred_at": "2026-11-25T08:45:00Z",
          *       "sent_at": "2026-11-25T08:45:01Z",
          *       "delivered_at": "2026-11-25T08:45:03Z",
@@ -8087,6 +8219,8 @@ export interface components {
             error_code: string | null;
             error_title: string | null;
             media: components['schemas']['InboxMedia'] | null;
+            /** @description Template messages: what the customer saw (header, body with its parameters, footer, buttons, carousel cards …); null for other types. */
+            template: components['schemas']['TemplateSnapshot'] | null;
             /** Format: date-time */
             occurred_at: string;
             /** Format: date-time */
@@ -11084,6 +11218,7 @@ export interface components {
             locale: components['schemas']['Locale'];
             /** @enum {boolean} */
             accept_terms: true;
+            attribution?: components['schemas']['SignupAttribution'];
         };
         TenantRef: {
             /** Format: uuid */
@@ -12211,6 +12346,80 @@ export interface components {
         };
         PlatformPlanRequestResponse: {
             data: components['schemas']['PlatformPlanRequest'];
+            meta: components['schemas']['Meta'];
+        };
+        /** @description One marketing touch: campaign parameters (utm_*), ad click IDs (kept only with marketing consent), the landing path, the referring site's host name and when. */
+        AttributionTouch: {
+            source?: string;
+            medium?: string;
+            campaign?: string;
+            term?: string;
+            content?: string;
+            gclid?: string;
+            gbraid?: string;
+            wbraid?: string;
+            fbclid?: string;
+            landing_page?: string;
+            referrer?: string;
+            /** Format: date-time */
+            at?: string;
+        };
+        /** @description How the person reached the sign-up (the website's first and last touch). */
+        SignupAttribution: {
+            first_touch?: components['schemas']['AttributionTouch'];
+            last_touch?: components['schemas']['AttributionTouch'];
+        };
+        PlatformAcquisitionRow: {
+            /** Format: uuid */
+            tenant_id: string;
+            slug: string;
+            name: string;
+            plan_key?: string | null;
+            status: components['schemas']['TenantStatus'];
+            subscription_status: components['schemas']['SubscriptionStatus'];
+            /** Format: date-time */
+            created_at: string;
+            /** @description false: opened by a platform admin (no attribution). */
+            self_signup: boolean;
+            /** @description The first touch's channel as reported: utm_source, else google for an ad click ID of Google, facebook for fbclid, else the referring host, else "(direct)"; "(admin)" for a workspace a platform admin opened. */
+            source: string;
+            /** @description utm_medium, else cpc (Google click ID), social (fbclid), referral (a referrer) or (none). */
+            medium: string;
+            /** @description utm_campaign, else (none). */
+            campaign: string;
+            first_touch: components['schemas']['AttributionTouch'];
+            last_touch: components['schemas']['AttributionTouch'];
+            /** Format: date-time */
+            verified_at?: string | null;
+            paying: boolean;
+            /** Format: date-time */
+            first_paid_at?: string | null;
+        };
+        AcquisitionBucket: {
+            /** @description The source, medium or campaign; "(direct)" without one, "(admin)" for workspaces a platform admin opened. */
+            key: string;
+            /** Format: int64 */
+            signups: number;
+            /** Format: int64 */
+            verified: number;
+            /** Format: int64 */
+            paying: number;
+        };
+        PlatformAcquisition: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            items: components['schemas']['PlatformAcquisitionRow'][];
+            truncated: boolean;
+            totals: components['schemas']['AcquisitionBucket'];
+            /** @description First-touch source, most sign-ups first. */
+            by_source: components['schemas']['AcquisitionBucket'][];
+            by_medium: components['schemas']['AcquisitionBucket'][];
+            by_campaign: components['schemas']['AcquisitionBucket'][];
+        };
+        PlatformAcquisitionResponse: {
+            data: components['schemas']['PlatformAcquisition'];
             meta: components['schemas']['Meta'];
         };
         PlatformPlanRequestListResponse: {
@@ -20607,6 +20816,54 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformPlanRequestListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformAcquisition: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sign-ups and totals */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformAcquisitionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    exportPlatformAcquisition: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV (UTF-8 with header row) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'text/csv': string;
                 };
             };
             default: components['responses']['Error'];

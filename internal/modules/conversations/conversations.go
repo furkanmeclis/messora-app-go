@@ -32,6 +32,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
@@ -192,15 +193,15 @@ func (s *Service) Get(ctx context.Context, p *principal.Principal, id uuid.UUID)
 
 // Messages returns a page of the conversation's history, newest first,
 // with the media files of those messages.
-func (s *Service) Messages(ctx context.Context, p *principal.Principal, id uuid.UUID, before *uuid.UUID, limit int) ([]db.Message, map[uuid.UUID]db.MediaFile, error) {
+func (s *Service) Messages(ctx context.Context, p *principal.Principal, id uuid.UUID, before *uuid.UUID, limit int) ([]db.Message, ThreadExtras, error) {
 	c, err := s.load(ctx, s.q, p, id)
 	if err != nil {
-		return nil, nil, err
+		return nil, ThreadExtras{}, err
 	}
 	rows, err := s.q.ListThreadMessages(ctx, db.ListThreadMessagesParams{ContactID: c.ContactID, PhoneNumberID: c.PhoneNumberID,
 		BeforeID: before, Lim: int32(min(limit, 201))}) //nolint:gosec // bounded above
 	if err != nil {
-		return nil, nil, err
+		return nil, ThreadExtras{}, err
 	}
 	ids := make([]uuid.UUID, len(rows))
 	for i, m := range rows {
@@ -208,15 +209,79 @@ func (s *Service) Messages(ctx context.Context, p *principal.Principal, id uuid.
 	}
 	files, err := s.q.ListMediaForMessages(ctx, ids)
 	if err != nil {
-		return nil, nil, err
+		return nil, ThreadExtras{}, err
 	}
-	media := make(map[uuid.UUID]db.MediaFile, len(files))
+	x := ThreadExtras{Media: make(map[uuid.UUID][]db.MediaFile, len(files))}
 	for _, f := range files {
 		if f.MessageID != nil {
-			media[*f.MessageID] = f
+			x.Media[*f.MessageID] = append(x.Media[*f.MessageID], f)
 		}
 	}
-	return rows, media, nil
+	x.Templates, err = s.rebuildTemplates(ctx, c.PhoneNumberID, rows)
+	return rows, x, err
+}
+
+// ThreadExtras is what a page of messages shows besides the rows: each
+// message's media files and the rebuilt look of older template messages.
+type ThreadExtras struct {
+	Media     map[uuid.UUID][]db.MediaFile
+	Templates map[uuid.UUID]messaging.TemplateSnapshot
+}
+
+// rebuildTemplates renders template messages stored without a snapshot
+// (queued before snapshots existed) from the template's current definition
+// and the parameters kept in the message's payload, best effort.
+func (s *Service) rebuildTemplates(ctx context.Context, phoneNumberID uuid.UUID, rows []db.Message) (map[uuid.UUID]messaging.TemplateSnapshot, error) {
+	out := map[uuid.UUID]messaging.TemplateSnapshot{}
+	var account *uuid.UUID
+	defs := map[[2]string]*db.MessageTemplate{}
+	for _, m := range rows {
+		if m.Type != "template" || len(m.TemplateSnapshot) > 0 {
+			continue
+		}
+		sent := messaging.SentTemplate(m.Payload)
+		if sent == nil {
+			sent = legacyTemplateName(m.Body)
+		}
+		if sent == nil {
+			continue
+		}
+		if account == nil {
+			pn, err := s.q.GetPhoneNumber(ctx, phoneNumberID)
+			if err != nil {
+				return nil, err
+			}
+			account = &pn.AccountID
+		}
+		key := [2]string{sent.Name, sent.Language.Code}
+		def, seen := defs[key]
+		if !seen {
+			t, err := s.q.FindApprovedTemplate(ctx, db.FindApprovedTemplateParams{AccountID: *account, Name: sent.Name, Language: sent.Language.Code})
+			switch {
+			case err == nil:
+				def = &t
+			case !errors.Is(err, pgx.ErrNoRows):
+				return nil, err
+			}
+			defs[key] = def
+		}
+		if def == nil {
+			out[m.ID] = messaging.MissingTemplateSnapshot(sent.Name, sent.Language.Code)
+			continue
+		}
+		out[m.ID] = messaging.BuildTemplateSnapshot(*def, sent, messaging.SnapshotReconstructed)
+	}
+	return out, nil
+}
+
+// legacyTemplateName reads the name from an old "[template] name" body
+// (the language is unknown).
+func legacyTemplateName(body string) *whatsapp.Template {
+	name, ok := strings.CutPrefix(body, "[template] ")
+	if !ok || strings.TrimSpace(name) == "" {
+		return nil
+	}
+	return &whatsapp.Template{Name: strings.TrimSpace(name)}
 }
 
 // Reply queues a message in the conversation, from its number. The window

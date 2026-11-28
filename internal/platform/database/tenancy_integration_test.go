@@ -44,13 +44,16 @@ var platformTables = []string{
 	// PayTR's callbacks (Phase 18 P1): recorded before the order's company
 	// is known; tenant_id names it once found. TCMB's exchange rates.
 	"paytr_callbacks", "fx_rates",
+	// Sign-up attribution (Phase 18 P13): written by the sign-up, read by
+	// the platform panel only; a company never sees its own row.
+	"tenant_attribution",
 }
 
 // routingTables are platform tables whose tenant_id names the tenant a
 // row is about: routing (read before any tenant is known), the sign-up to
 // verify, the audit subject.
 var routingTables = []string{"tenant_domains", "meta_webhook_keys", "email_verification_tokens", "platform_audit_logs", "meta_routes", "bank_transfers",
-	"paytr_callbacks"}
+	"tenant_attribution", "paytr_callbacks"}
 
 // nullableTenant may hold rows without a tenant (platform events).
 var nullableTenant = []string{"outbox_events"}

@@ -41,7 +41,7 @@ WhatsApp'ın işletmeler için üç farklı yüzü var:
 
 Bugün yeni başlayan bir işletme için WhatsApp Business API, pratikte **Cloud API** demektir. Mesajlarınız Meta'nın altyapısı üzerinden gider; güncellemeler ve kapasite Meta tarafından yönetilir.
 
-Uygulama ile API arasındaki farkları ayrıntılı karşılaştırdığımız yazı için: [WhatsApp Business uygulaması ile API arasındaki fark](/blog/whatsapp-business-uygulamasi-ve-api-farki).
+Uygulama ile API arasındaki farkları ayrıntılı karşılaştırdığımız yazı için: [WhatsApp Business uygulaması ile API arasındaki fark](/blog/whatsapp-business-app-vs-api).
 
 ## Kimler için uygun?
 
@@ -58,13 +58,13 @@ Sektör örnekleri:
 
 | Sektör | Tipik kullanım |
 |---|---|
-| [E-ticaret](/cozumler/e-ticaret) | Sipariş ve kargo bildirimi, sepet hatırlatma, iade talepleri |
-| [Perakende](/cozumler/perakende) | Kampanya duyuruları, mağaza stok soruları, sadakat programı |
-| [Sağlık ve klinikler](/cozumler/saglik-ve-klinikler) | Randevu alma ve hatırlatma, ön bilgi toplama |
-| [Eğitim](/cozumler/egitim) | Kayıt süreçleri, veli bilgilendirme, ders hatırlatma |
-| [Turizm ve otel](/cozumler/turizm-ve-otel) | Rezervasyon onayı, check-in bilgisi, misafir talepleri |
-| [Emlak](/cozumler/emlak) | Portföy sorularına cevap, talep toplama, randevu |
-| [Hizmet işletmeleri](/cozumler/hizmet-isletmeleri) | Teklif, randevu, servis takibi |
+| [E-ticaret](/solutions/ecommerce) | Sipariş ve kargo bildirimi, sepet hatırlatma, iade talepleri |
+| [Perakende](/solutions/retail) | Kampanya duyuruları, mağaza stok soruları, sadakat programı |
+| [Sağlık ve klinikler](/solutions/healthcare-and-clinics) | Randevu alma ve hatırlatma, ön bilgi toplama |
+| [Eğitim](/solutions/education) | Kayıt süreçleri, veli bilgilendirme, ders hatırlatma |
+| [Turizm ve otel](/solutions/travel-and-hotels) | Rezervasyon onayı, check-in bilgisi, misafir talepleri |
+| [Emlak](/solutions/real-estate) | Portföy sorularına cevap, talep toplama, randevu |
+| [Hizmet işletmeleri](/solutions/service-businesses) | Teklif, randevu, servis takibi |
 
 ## Neler yapabilirsiniz?
 
@@ -74,7 +74,7 @@ Tüm temsilciler aynı numaranın konuşmalarını tarayıcıdan yönetir. Konu�
 
 ### Kampanyalar ve toplu mesaj
 
-Onay vermiş müşterilerinize Meta'nın onayladığı şablonlarla kampanya gönderirsiniz. Segment, etiket veya yüklenen bir listeye göre hedefleme yapılır; teslim, okunma, cevap ve abonelikten çıkış ölçülür. WhatsApp toplu mesaj gönderiminin yasal tarafı için [yasal çerçeve rehberimize](/blog/whatsapp-toplu-mesaj-gonderme-yasal-cerceve) bakabilirsiniz.
+Onay vermiş müşterilerinize Meta'nın onayladığı şablonlarla kampanya gönderirsiniz. Segment, etiket veya yüklenen bir listeye göre hedefleme yapılır; teslim, okunma, cevap ve abonelikten çıkış ölçülür. WhatsApp toplu mesaj gönderiminin yasal tarafı için [yasal çerçeve rehberimize](/blog/whatsapp-bulk-messaging-legal-framework) bakabilirsiniz.
 
 ### Bildirimler
 
@@ -86,11 +86,11 @@ Yeni müşteriyi karşılama, abonelikten çıkma talebini işleme, cevapsız m�
 
 ### Yapay zeka ajanları
 
-Yapay zeka, sık sorulan soruları cevaplar, müşteriden bilgi toplar ve emin olmadığında konuşmayı bir temsilciye devreder. Ayrıntılar için [WhatsApp'ta yapay zeka ile müşteri hizmetleri](/blog/whatsapp-yapay-zeka-musteri-hizmetleri).
+Yapay zeka, sık sorulan soruları cevaplar, müşteriden bilgi toplar ve emin olmadığında konuşmayı bir temsilciye devreder. Ayrıntılar için [WhatsApp'ta yapay zeka ile müşteri hizmetleri](/blog/whatsapp-ai-customer-service).
 
 ### Entegrasyonlar
 
-API ve webhook'larla WhatsApp'ı CRM, e-ticaret ve diğer sistemlere bağlarsınız. Bkz. [WhatsApp CRM entegrasyonu](/blog/whatsapp-crm-entegrasyonu).
+API ve webhook'larla WhatsApp'ı CRM, e-ticaret ve diğer sistemlere bağlarsınız. Bkz. [WhatsApp CRM entegrasyonu](/blog/whatsapp-crm-integration).
 
 ## Temel kurallar
 
@@ -102,7 +102,7 @@ Müşteri size mesaj yazdığında 24 saatlik bir pencere açılır. Bu pencered
 
 ### Şablon mesajları
 
-Şablonlar Meta'ya önceden onaylatılan mesaj kalıplarıdır. Pazarlama, fayda ve doğrulama olmak üzere üç kategoriye ayrılır; onay kararı 24 saate kadar sürebilir. Ayrıntılar: [WhatsApp şablon mesajları ve onay süreci](/blog/whatsapp-sablon-mesajlari-onay-sureci).
+Şablonlar Meta'ya önceden onaylatılan mesaj kalıplarıdır. Pazarlama, fayda ve doğrulama olmak üzere üç kategoriye ayrılır; onay kararı 24 saate kadar sürebilir. Ayrıntılar: [WhatsApp şablon mesajları ve onay süreci](/blog/whatsapp-template-message-approval).
 
 ### Onay (opt-in)
 
@@ -129,7 +129,7 @@ WhatsApp Business API maliyeti iki parçadan oluşur.
 | Doğrulama | ≈ 0,0009 |
 | Servis (müşteriye cevap) | Numara başına ayda 1.000 ücretsiz; aşan kısım ücretli (1 Ekim 2026'dan beri) |
 
-Meta fiyatları yalnızca 1 Ocak, 1 Nisan, 1 Temmuz ve 1 Ekim'de değiştirebiliyor ve TRY fatura para birimleri arasında yok. Güncel fiyatları her zaman [Meta'nın resmi sayfasından](https://developers.facebook.com/docs/whatsapp/pricing) kontrol edin. TL hesap örnekleri için: [Meta WhatsApp ücretleri 2026 rehberi](/blog/meta-whatsapp-ucretleri-2026-rehberi).
+Meta fiyatları yalnızca 1 Ocak, 1 Nisan, 1 Temmuz ve 1 Ekim'de değiştirebiliyor ve TRY fatura para birimleri arasında yok. Güncel fiyatları her zaman [Meta'nın resmi sayfasından](https://developers.facebook.com/docs/whatsapp/pricing) kontrol edin. TL hesap örnekleri için: [Meta WhatsApp ücretleri 2026 rehberi](/blog/whatsapp-pricing-2026-guide).
 
 **2. Platform ücreti.** API'yi kullandığınız yazılımın aylık aboneliği. Ekip gelen kutusu, kampanya aracı, otomasyon ve yapay zeka bu katmanda gelir.
 
@@ -142,7 +142,7 @@ Meta fiyatları yalnızca 1 Ocak, 1 Nisan, 1 Temmuz ve 1 Ekim'de değiştirebili
 - **Ödeme yöntemi:** Meta'nın mesaj ücretleri için WhatsApp hesabınıza tanımlı bir ödeme yöntemi.
 - **Onaylı şablonlar:** İlk mesajları başlatabilmek için.
 
-Başvuru adımlarını ayrıntılı anlattığımız rehber: [WhatsApp Business API nedir, nasıl başvurulur?](/blog/whatsapp-business-api-nedir-nasil-basvurulur)
+Başvuru adımlarını ayrıntılı anlattığımız rehber: [WhatsApp Business API nedir, nasıl başvurulur?](/blog/what-is-whatsapp-business-api-how-to-apply)
 
 ## Bağlanma yolları
 
@@ -156,14 +156,14 @@ Başvuru adımlarını ayrıntılı anlattığımız rehber: [WhatsApp Business 
 
 Messora, resmi WhatsApp Business Cloud API üzerinde çalışan, Türkiye'deki KOBİ'ler için hazırlanmış bir platform. Meta'nın altyapısını kullanır; üstüne şunları ekler:
 
-- [Ekip gelen kutusu](/ozellikler/ekip-gelen-kutusu): konuşma atama, sahiplik, ekibe özel notlar, 24 saat penceresinin takibi
-- [WhatsApp kampanyaları](/ozellikler/whatsapp-kampanyalari): segment ve liste bazlı gönderim, onay ve çıkış yönetimi, gönderimden önce Meta maliyeti ve ön analiz
-- [Şablon oluşturucu](/ozellikler/sablon-olusturucu): medya başlıkları, butonlar, sınırlı süreli teklif, kaydırmalı kartlar, OTP ve Flows
-- [Otomasyonlar](/ozellikler/otomasyonlar): görsel akış editörü ve hazır otomasyon şablonları
-- [Yapay zeka ajanları](/ozellikler/yapay-zeka-ajanlari): numara başına yapay zeka profili, insana devir, bilgi toplama
-- [Analitik ve raporlar](/ozellikler/analitik-ve-raporlar): kampanya sonuçları, tahmin ve gerçekleşen karşılaştırması, dışa aktarım
-- [API ve webhook](/ozellikler/api-ve-webhook): yetki kapsamlı API anahtarları, imzalı webhook'lar
+- [Ekip gelen kutusu](/features/team-inbox): konuşma atama, sahiplik, ekibe özel notlar, 24 saat penceresinin takibi
+- [WhatsApp kampanyaları](/features/campaigns): segment ve liste bazlı gönderim, onay ve çıkış yönetimi, gönderimden önce Meta maliyeti ve ön analiz
+- [Şablon oluşturucu](/features/template-builder): medya başlıkları, butonlar, sınırlı süreli teklif, kaydırmalı kartlar, OTP ve Flows
+- [Otomasyonlar](/features/automations): görsel akış editörü ve hazır otomasyon şablonları
+- [Yapay zeka ajanları](/features/ai-agents): numara başına yapay zeka profili, insana devir, bilgi toplama
+- [Analitik ve raporlar](/features/analytics-and-reports): kampanya sonuçları, tahmin ve gerçekleşen karşılaştırması, dışa aktarım
+- [API ve webhook](/features/api-and-webhooks): yetki kapsamlı API anahtarları, imzalı webhook'lar
 
-Meta bağlantısı şu an kendi Meta uygulamanızla (App ID ve sistem kullanıcısı token'ı) yapılıyor; panel adımları sırayla gösteriyor. Tek tıkla Embedded Signup yakında geliyor. Meta'nın mesaj ücretleri plan ücretinden ayrıdır ve gönderimden önce açıkça gösterilir. Veriler AWS Frankfurt (AB) bölgesinde barındırılır; güvenlik ayrıntıları [güvenlik sayfasında](/guvenlik).
+Meta bağlantısı şu an kendi Meta uygulamanızla (App ID ve sistem kullanıcısı token'ı) yapılıyor; panel adımları sırayla gösteriyor. Tek tıkla Embedded Signup yakında geliyor. Meta'nın mesaj ücretleri plan ücretinden ayrıdır ve gönderimden önce açıkça gösterilir. Veriler AWS Frankfurt (AB) bölgesinde barındırılır; güvenlik ayrıntıları [güvenlik sayfasında](/security).
 
-Planları [fiyatlar sayfasında](/fiyatlar) inceleyebilir, kart bilgisi vermeden 14 günlük denemeyi başlatabilir ya da [demo talep edebilirsiniz](/demo).
+Planları [fiyatlar sayfasında](/pricing) inceleyebilir, kart bilgisi vermeden 14 günlük denemeyi başlatabilir ya da [demo talep edebilirsiniz](/demo).
