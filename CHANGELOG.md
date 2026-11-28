@@ -30,7 +30,7 @@ All notable changes to this project are documented here. The format follows
 - **Tech Provider onboarding tracking**: every company's Embedded Signup
   with its step timeline, error and attempts; the platform can retry a
   failed onboarding (past the code exchange) or mark it abandoned, as the
-  company (migration 00038: the platform role reads `meta_onboardings`).
+  company (migration 00040: the platform role reads `meta_onboardings`).
 - **Runtime settings in the admin panel** (`/platform/runtime-settings`):
   sign-up trial length, fair use (worker share, campaign rate), media
   limits (import, logo, stored customer files; they only tighten the
