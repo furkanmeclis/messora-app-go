@@ -75,7 +75,7 @@ func (w *where) dateRange(col string, from, to *openapi_types.Date) {
 		w.add(col+" >= $?", from.Time)
 	}
 	if to != nil {
-		w.add(col+" < $?", to.Time.AddDate(0, 0, 1))
+		w.add(col+" < $?", to.AddDate(0, 0, 1))
 	}
 }
 

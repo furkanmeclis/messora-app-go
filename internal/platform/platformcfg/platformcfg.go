@@ -67,9 +67,13 @@ const (
 	MaxInboundMB = 100
 )
 
-// Bytes helpers.
-func (m Media) ImportBytes() int64  { return int64(m.ImportMaxMB) << 20 }
-func (m Media) LogoBytes() int64    { return int64(m.LogoMaxKB) << 10 }
+// ImportBytes is ImportMaxMB in bytes.
+func (m Media) ImportBytes() int64 { return int64(m.ImportMaxMB) << 20 }
+
+// LogoBytes is LogoMaxKB in bytes.
+func (m Media) LogoBytes() int64 { return int64(m.LogoMaxKB) << 10 }
+
+// InboundBytes is InboundMaxMB in bytes.
 func (m Media) InboundBytes() int64 { return int64(m.InboundMaxMB) << 20 }
 
 // Branding is the platform identity in e-mails and on the sign-in screens.

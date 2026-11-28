@@ -799,14 +799,14 @@ func platformRequestToAPI(r db.ListPlanChangeRequestsRow) api.PlatformPlanReques
 	return out
 }
 
-// Requests lists every company's plan change requests (optionally one
-// status), newest first.
 // RequestFilter narrows the platform's request list.
 type RequestFilter struct {
 	Q        *string
 	From, To pgtype.Date
 }
 
+// Requests lists every company's plan change requests (optionally one
+// status, a search and a date range), newest first.
 func (s *Service) Requests(ctx context.Context, status *string, f ...RequestFilter) ([]api.PlatformPlanRequest, error) {
 	p := db.ListPlanChangeRequestsParams{Status: status, Lim: 200}
 	if len(f) > 0 {
