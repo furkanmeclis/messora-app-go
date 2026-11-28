@@ -60,7 +60,7 @@ function renderNodes(nodes: WaNode[], key: string, leaf: Leaf): ReactNode[] {
                                 'rounded bg-black/5 px-1 dark:bg-white/10',
                         )}
                     >
-                        {n.text}
+                        {leaf(n.text, k)}
                     </code>
                 );
             case 'link': {
@@ -811,6 +811,10 @@ function ImageHeader({ src, label }: { src?: string; label: string }) {
         <img
             src={src}
             alt=""
+            // An error before hydration fires no onError: catch it here.
+            ref={(img) => {
+                if (img?.complete && img.naturalWidth === 0) setFailed(src);
+            }}
             onError={() => setFailed(src)}
             className="m-1 mb-0 aspect-[1.91/1] w-[calc(100%-0.5rem)] rounded-md object-cover"
         />
