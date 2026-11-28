@@ -1,0 +1,11 @@
+{{define "subject"}}Test e-postası: SMTP ayarlarınız çalışıyor{{end}}
+{{define "preheader"}}Bu e-posta {{with .D.Server}}{{.}} üzerinden {{end}}{{datetime .D.SentAt}} tarihinde gönderildi.{{end}}
+{{define "title"}}SMTP ayarlarınız çalışıyor{{end}}
+{{define "reason"}}Bu e-postayı, {{with .C.TenantName}}{{.}} çalışma alanının{{else}}Messora platformunun{{end}} e-posta ayarlarından bu adrese bir test gönderildiği için aldınız.{{end}}
+{{define "content"}}Bu bir test e-postasıdır. Size ulaştıysa {{with .C.TenantName}}{{.}} çalışma alanının{{else}}Messora platformunun{{end}} e-posta ayarları doğru çalışıyor.
+{{template "rows" (rows "Sunucu" .D.Server "Gönderim zamanı" (datetime .D.SentAt))}}
+Yapmanız gereken başka bir şey yok; e-postalar bu ayarlarla gönderilecek.
+{{- with .D.SettingsURL}}
+
+E-posta ayarları: {{.}}{{end}}
+{{end}}

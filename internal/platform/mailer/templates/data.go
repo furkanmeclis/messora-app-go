@@ -129,12 +129,16 @@ type EmailChangeConfirmData struct {
 // InvoiceIssuedData is the payload for a new invoice.
 type InvoiceIssuedData struct {
 	Common
-	InvoiceNo  string
-	Period     string // optional, e.g. "Kasım 2026"
-	Amount     Money
-	DueDate    time.Time
-	Bank       *BankTransfer // optional
-	InvoiceURL string
+	InvoiceNo string
+	// Period is optional free text ("Kasım 2026"); without it PeriodStart and
+	// PeriodEnd (both days inclusive, optional) are shown as a date range in
+	// the recipient's language.
+	Period                 string
+	PeriodStart, PeriodEnd time.Time
+	Amount                 Money
+	DueDate                time.Time
+	Bank                   *BankTransfer // optional
+	InvoiceURL             string
 }
 
 // PaymentReminderData is the payload for upcoming (Overdue=false) or overdue invoice.
@@ -152,10 +156,12 @@ type PaymentReminderData struct {
 // PaymentReceivedData is the payload for payment confirmation.
 type PaymentReceivedData struct {
 	Common
-	InvoiceNo  string
-	Amount     Money
-	PaidAt     time.Time
-	Method     string // optional, localised ("Havale/EFT")
+	InvoiceNo string
+	Amount    Money
+	PaidAt    time.Time
+	// Method is optional: MethodBankTransfer (localised by the template)
+	// or free text.
+	Method     string
 	InvoiceURL string
 }
 
@@ -235,6 +241,45 @@ func (SubscriptionSuspendedData) kind() Kind { return SubscriptionSuspended }
 func (CreditLowData) kind() Kind             { return CreditLow }
 func (WebhookDisabledData) kind() Kind       { return WebhookDisabled }
 func (PlanChangeRequestData) kind() Kind     { return PlanChangeRequest }
+func (ChannelAttentionData) kind() Kind      { return ChannelAttention }
+func (SMTPTestData) kind() Kind              { return SMTPTest }
+
+// MethodBankTransfer is PaymentReceivedData.Method for a bank transfer
+// ("Havale / EFT", "Bank transfer").
+const MethodBankTransfer = "bank_transfer"
+
+// ChannelAttentionData is the payload for a WhatsApp account that needs
+// attention (sent to the workspace's owners and admins).
+type ChannelAttentionData struct {
+	Common
+	AccountName string
+	WabaID      string // optional
+	// Reason is the problem in plain words (Meta's answer).
+	Reason string
+	// ManageURL opens the Meta connection settings.
+	ManageURL string
+}
+
+func (d ChannelAttentionData) validate(v *validator) {
+	v.str("AccountName", d.AccountName)
+	v.str("Reason", d.Reason)
+	v.url("ManageURL", d.ManageURL, true)
+}
+
+// SMTPTestData is the payload for the test message of an SMTP server: a
+// workspace's own server, or the platform sender when TenantName is empty.
+type SMTPTestData struct {
+	Common
+	Server string // optional, the host it went through
+	SentAt time.Time
+	// SettingsURL opens the e-mail settings (optional).
+	SettingsURL string
+}
+
+func (d SMTPTestData) validate(v *validator) {
+	v.time("SentAt", d.SentAt)
+	v.url("SettingsURL", d.SettingsURL, false)
+}
 
 func (d VerifyEmailData) validate(v *validator) {
 	v.url("VerifyURL", d.VerifyURL, true)

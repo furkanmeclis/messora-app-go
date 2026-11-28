@@ -51,6 +51,11 @@ const (
 	// PlanChangeRequest tells the platform admins about a workspace's
 	// request for another plan (Phase 17 WP8).
 	PlanChangeRequest Kind = "plan_change_request"
+	// ChannelAttention tells owners and admins that a WhatsApp account
+	// needs attention (token or Meta problem).
+	ChannelAttention Kind = "channel_attention"
+	// SMTPTest is the test message of an SMTP server.
+	SMTPTest Kind = "smtp_test"
 )
 
 // kinds lists every kind in a stable order (preview gallery, tests).
@@ -58,7 +63,7 @@ var kinds = []Kind{
 	VerifyEmail, PasswordReset, PasswordChanged, Invitation, Welcome,
 	LoginAlert, TwoFactorCode, EmailChangeConfirm, InvoiceIssued,
 	PaymentReminder, PaymentReceived, SubscriptionSuspended, CreditLow,
-	WebhookDisabled, PlanChangeRequest,
+	WebhookDisabled, PlanChangeRequest, ChannelAttention, SMTPTest,
 }
 
 // unsubscribable kinds are notifications the recipient may opt out of; only

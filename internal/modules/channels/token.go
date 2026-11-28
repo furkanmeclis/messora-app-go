@@ -33,8 +33,13 @@ const ExpiryNotice = 7 * 24 * time.Hour
 // about an hour, "temporary" dashboard tokens 24 hours).
 const shortLived = 3 * 24 * time.Hour
 
+// Attention is a WhatsApp account that needs attention, and why.
+type Attention struct {
+	AccountName, WabaID, Reason string
+}
+
 // Notifier tells the owners and admins that an account needs attention.
-type Notifier func(ctx context.Context, subject, body string)
+type Notifier func(ctx context.Context, a Attention)
 
 // SetNotifier installs the notifier (e-mail to owners and admins).
 func (s *Service) SetNotifier(n Notifier) { s.notify = n }
@@ -246,8 +251,7 @@ func (s *Service) attention(ctx context.Context, acc db.WhatsappAccount, reason 
 		return
 	}
 	if s.notify != nil {
-		s.notify(ctx, fmt.Sprintf("WhatsApp account %q needs attention", acc.Name),
-			fmt.Sprintf("Hello,\n\nMessora's WhatsApp account %q (WABA %s) needs attention:\n\n%s\n\nOpen Channels in the panel to fix it.\n", acc.Name, acc.WabaID, reason))
+		s.notify(ctx, Attention{AccountName: acc.Name, WabaID: acc.WabaID, Reason: reason})
 	}
 }
 

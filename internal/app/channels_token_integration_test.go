@@ -78,7 +78,7 @@ func TestWhatsAppTokenLifecycle(t *testing.T) {
 	if r.data()["status"] != "error" || !strings.Contains(r.data()["last_error"].(string), "not valid") {
 		t.Fatalf("flagged: %s", r.raw)
 	}
-	if len(h.mail.sent) != sentBefore+1 || !strings.Contains(h.mail.last().Subject, "needs attention") {
+	if len(h.mail.sent) != sentBefore+1 || !strings.Contains(h.mail.last().Subject, "WhatsApp") || !strings.Contains(h.mail.last().Body, "/settings/meta") || h.mail.last().HTML == "" {
 		t.Fatalf("admins not notified: %d → %d", sentBefore, len(h.mail.sent))
 	}
 	h.do(call{method: "POST", path: path + "/check", token: owner})

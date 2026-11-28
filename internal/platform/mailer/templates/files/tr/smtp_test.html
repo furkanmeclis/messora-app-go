@@ -1,0 +1,6 @@
+{{define "content"}}
+<p {{ui "p"}}>Bu bir test e-postasıdır. Size ulaştıysa {{with .C.TenantName}}<strong>{{.}}</strong> çalışma alanının{{else}}Messora platformunun{{end}} e-posta ayarları doğru çalışıyor.</p>
+{{template "rows" (rows "Sunucu" (mono .D.Server) "Gönderim zamanı" (datetime .D.SentAt))}}
+{{template "notice" (notice "success" "Her şey yolunda." "Yapmanız gereken başka bir şey yok; e-postalar bu ayarlarla gönderilecek.")}}
+{{with .D.SettingsURL}}{{template "button" (dict "URL" . "Label" "E-posta ayarlarını aç")}}{{end}}
+{{end}}

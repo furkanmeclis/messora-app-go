@@ -41,6 +41,8 @@ const (
 	catCredits  category = "credits"
 	catWebhooks category = "webhooks"
 	catPlatform category = "platform"
+	catChannels category = "channels"
+	catEmail    category = "email"
 )
 
 // categories maps every kind to its eyebrow; TestEveryKindHasACategory
@@ -51,6 +53,7 @@ var categories = map[Kind]category{
 	Invitation: catTeam, Welcome: catStart,
 	InvoiceIssued: catBilling, PaymentReminder: catBilling, PaymentReceived: catBilling, SubscriptionSuspended: catBilling,
 	CreditLow: catCredits, WebhookDisabled: catWebhooks, PlanChangeRequest: catPlatform,
+	ChannelAttention: catChannels, SMTPTest: catEmail,
 }
 
 var chromes = map[string]chrome{
@@ -65,6 +68,7 @@ var chromes = map[string]chrome{
 		Category: map[category]string{
 			catAccount: "Hesap", catSecurity: "Güvenlik", catTeam: "Davet", catStart: "Başlangıç",
 			catBilling: "Fatura ve ödeme", catCredits: "Krediler", catWebhooks: "Webhook'lar", catPlatform: "Platform yönetimi",
+			catChannels: "Kanallar", catEmail: "E-posta",
 		},
 		BankTitle:     "Havale / EFT bilgileri",
 		BankName:      "Banka",
@@ -83,6 +87,7 @@ var chromes = map[string]chrome{
 		Category: map[category]string{
 			catAccount: "Account", catSecurity: "Security", catTeam: "Invitation", catStart: "Getting started",
 			catBilling: "Billing", catCredits: "Credits", catWebhooks: "Webhooks", catPlatform: "Platform admin",
+			catChannels: "Channels", catEmail: "E-mail",
 		},
 		BankTitle:     "Bank transfer details",
 		BankName:      "Bank",
@@ -251,6 +256,37 @@ func funcs(locale string) map[string]any {
 				return fmt.Sprintf("%d %s %d", t.Day(), trMonths[t.Month()-1], t.Year())
 			}
 			return t.Format("2 January 2006")
+		},
+		// span renders a range of days, both inclusive: "1 – 31 Aralık 2026",
+		// "1 December 2026 – 31 January 2027"; "" when either end is zero.
+		"span": func(a, b time.Time) string {
+			if a.IsZero() || b.IsZero() {
+				return ""
+			}
+			month := func(t time.Time) string {
+				if tr {
+					return trMonths[t.Month()-1]
+				}
+				return t.Month().String()
+			}
+			switch {
+			case a.Year() == b.Year() && a.Month() == b.Month():
+				return fmt.Sprintf("%d – %d %s %d", a.Day(), b.Day(), month(b), b.Year())
+			case a.Year() == b.Year():
+				return fmt.Sprintf("%d %s – %d %s %d", a.Day(), month(a), b.Day(), month(b), b.Year())
+			default:
+				return fmt.Sprintf("%d %s %d – %d %s %d", a.Day(), month(a), a.Year(), b.Day(), month(b), b.Year())
+			}
+		},
+		// method localises a known payment method; free text passes through.
+		"method": func(m string) string {
+			if m == MethodBankTransfer {
+				if tr {
+					return "Havale / EFT"
+				}
+				return "Bank transfer"
+			}
+			return m
 		},
 		"datetime": func(t time.Time) string {
 			zone := "UTC" + t.Format("-07:00")

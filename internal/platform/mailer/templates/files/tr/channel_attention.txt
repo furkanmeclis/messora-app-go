@@ -1,0 +1,13 @@
+{{define "subject"}}WhatsApp hesabınız ilgilenmenizi bekliyor: {{.D.AccountName}}{{end}}
+{{define "preheader"}}Meta bu hesabın bilgilerini kabul etmiyor; mesaj gönderimi aksayabilir.{{end}}
+{{define "title"}}WhatsApp hesabınız ilgilenmenizi bekliyor{{end}}
+{{define "reason"}}Bu e-postayı, Messora'da {{with .C.TenantName}}{{.}} çalışma alanının {{end}}sahibi ya da yöneticisi olduğunuz için aldınız.{{end}}
+{{define "content"}}{{with .C.TenantName}}{{.}} çalışma alanındaki{{else}}Çalışma alanınızdaki{{end}} {{.D.AccountName}} WhatsApp hesabında bir sorun var; Meta bu hesabın bilgilerini kabul etmiyor.
+{{template "rows" (rows "Hesap" .D.AccountName "WABA kimliği" .D.WabaID)}}
+Sorun: {{.D.Reason}}
+
+Sorun giderilene kadar bu hesaptan mesaj gönderimi aksayabilir. Meta bağlantısını açıp hesabın bilgilerini yenileyin:
+{{.D.ManageURL}}
+
+Aynı hesap için bu uyarıyı en fazla günde bir kez göndeririz.
+{{end}}

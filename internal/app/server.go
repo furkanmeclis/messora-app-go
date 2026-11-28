@@ -212,6 +212,9 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	platOpts := platform.Options{Hosts: hosts, Invalidate: resolver.Invalidate, Logger: log, Plans: planOf,
 		Sender: platform.Sender{Configured: cfg.SMTP.Host != "", From: cfg.SMTP.From, Host: cfg.SMTP.Host}}
 	if mailSettings != nil {
+		// Test e-mails are the branded smtp_test template, in the asker's
+		// language.
+		mailSettings.SetTestMessage(idsvc.SMTPTestMessage)
 		// The platform settings page shows the sender in effect (the
 		// admin panel's, else SMTP_*).
 		platOpts.CurrentSender = func(ctx context.Context) platform.Sender {
@@ -234,23 +237,8 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	idsvc.SetTenantOpened(func(ctx context.Context) error { _, err := ch.Connection(ctx); return err })
 	// Token problems reach the owners and admins by e-mail (when SMTP is
 	// set up); the panel shows them regardless.
-	ch.SetNotifier(func(ctx context.Context, subject, body string) {
-		if !mail.Enabled(ctx) {
-			return
-		}
-		users, err := q.ListUsersWithRole(ctx)
-		if err != nil {
-			log.ErrorContext(ctx, "list admins for a channel notice", "err", err)
-			return
-		}
-		for _, u := range users {
-			if u.Status != "active" || (u.RoleKey != "owner" && u.RoleKey != "admin") {
-				continue
-			}
-			if err := mail.Send(ctx, mailer.Message{To: u.Email, Subject: subject, Body: body}); err != nil {
-				log.ErrorContext(ctx, "channel notice e-mail failed", "user_id", u.ID, "err", err)
-			}
-		}
+	ch.SetNotifier(func(ctx context.Context, a channels.Attention) {
+		idsvc.NotifyChannelAttention(ctx, identity.ChannelAttentionNotice{AccountName: a.AccountName, WabaID: a.WabaID, Reason: a.Reason})
 	})
 	media := messaging.NewMediaStore(stores.Private)
 	msg := messaging.New(pool, ch, media, log)

@@ -3,7 +3,7 @@
 {{define "title"}}Ödemeniz alındı{{end}}
 {{define "reason"}}Bu e-postayı, Messora aboneliğinizin fatura bildirimleri bu adrese gönderildiği için aldınız.{{end}}
 {{define "content"}}Ödemeniz bize ulaştı, teşekkür ederiz.
-{{template "rows" (rows "Fatura no" .D.InvoiceNo "Tutar" (money .D.Amount) "Ödeme tarihi" (date .D.PaidAt) "Yöntem" .D.Method)}}
+{{template "rows" (rows "Fatura no" .D.InvoiceNo "Tutar" (money .D.Amount) "Ödeme tarihi" (date .D.PaidAt) "Yöntem" (method .D.Method))}}
 Faturanızı ve makbuzunuzu buradan görüntüleyebilirsiniz:
 {{.D.InvoiceURL}}
 {{end}}

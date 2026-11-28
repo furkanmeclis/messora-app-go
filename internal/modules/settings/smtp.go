@@ -6,7 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/mail"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -95,6 +97,24 @@ type Mail struct {
 	platform mailer.Sender
 	from     string
 	expires  time.Time
+
+	testMsg TestMessageFunc
+}
+
+// TestMessageFunc builds the test e-mail to "to" sent through server
+// (host:port); ctx names the workspace, or the platform for its sender.
+type TestMessageFunc func(ctx context.Context, to, server string) (mailer.Message, error)
+
+// SetTestMessage installs the builder of the (branded) test e-mail.
+func (m *Mail) SetTestMessage(f TestMessageFunc) { m.testMsg = f }
+
+// testMessage is the test e-mail to "to" through server.
+func (m *Mail) testMessage(ctx context.Context, to, org, server string) (mailer.Message, error) {
+	if m.testMsg != nil {
+		return m.testMsg(ctx, to, server)
+	}
+	return mailer.Message{To: to, Subject: org + ": test e-mail",
+		Body: "This is a test message from " + org + ". E-mail delivery works.\n"}, nil
 }
 
 // sendIdentity is how a company's mail looks through the platform sender.
@@ -474,9 +494,10 @@ func (m *Mail) Save(ctx context.Context, q db.Querier, c SMTP, updatedBy *uuid.U
 // one, or the unsaved one when in is not nil. A test never falls back.
 func (m *Mail) Test(ctx context.Context, in *SMTPInput, to, org string) error {
 	var s mailer.Sender
+	var c SMTP
+	var err error
 	if in == nil {
-		c, err := m.load(ctx, m.q)
-		if err != nil {
+		if c, err = m.load(ctx, m.q); err != nil {
 			return err
 		}
 		if c.Host == "" {
@@ -486,8 +507,7 @@ func (m *Mail) Test(ctx context.Context, in *SMTPInput, to, org string) error {
 			return err
 		}
 	} else {
-		c, err := m.Prepare(ctx, m.q, *in)
-		if err != nil {
+		if c, err = m.Prepare(ctx, m.q, *in); err != nil {
 			return err
 		}
 		if c.Host == "" {
@@ -497,19 +517,15 @@ func (m *Mail) Test(ctx context.Context, in *SMTPInput, to, org string) error {
 			return err
 		}
 	}
-	if err := s.Send(ctx, testMessage(to, org)); err != nil {
+	msg, err := m.testMessage(ctx, to, org, serverOf(c.Host, c.Port))
+	if err != nil {
+		return err
+	}
+	if err := s.Send(ctx, msg); err != nil {
 		return err
 	}
 	m.clearFailure(ctx)
 	return nil
-}
-
-func testMessage(to, org string) mailer.Message {
-	return mailer.Message{
-		To:      to,
-		Subject: org + ": test e-mail",
-		Body:    "This is a test message from " + org + ". E-mail delivery works.\n",
-	}
 }
 
 // ── The platform sender (admin panel; platform transactions) ───────────────
@@ -570,9 +586,13 @@ func (m *Mail) SavePlatform(ctx context.Context, q db.Querier, in SMTPInput) (SM
 // or through an unsaved configuration.
 func (m *Mail) TestPlatform(ctx context.Context, q db.Querier, in *SMTPInput, to string) error {
 	var s mailer.Sender
+	server := ""
 	if in == nil {
 		m.Invalidate()
 		s = m.Platform(ctx)
+		if v, err := m.PlatformView(ctx, q); err == nil && v.Host != "" {
+			server = serverOf(v.Host, v.Port)
+		}
 	} else {
 		prev, err := m.loadPlatform(ctx, q)
 		if err != nil {
@@ -588,9 +608,25 @@ func (m *Mail) TestPlatform(ctx context.Context, q db.Querier, in *SMTPInput, to
 		if s, err = m.build(c, platformSMTPAD); err != nil {
 			return err
 		}
+		server = serverOf(c.Host, c.Port)
 	}
 	if !s.Enabled(ctx) {
 		return fmt.Errorf("%w: e-mail is not configured", ErrInvalid)
 	}
-	return s.Send(ctx, testMessage(to, "Messora"))
+	msg, err := m.testMessage(ctx, to, "Messora", server)
+	if err != nil {
+		return err
+	}
+	return s.Send(ctx, msg)
+}
+
+// serverOf is host:port for the test e-mail ("" without a host).
+func serverOf(host string, port int) string {
+	if host == "" {
+		return ""
+	}
+	if port == 0 {
+		return host
+	}
+	return net.JoinHostPort(host, strconv.Itoa(port))
 }

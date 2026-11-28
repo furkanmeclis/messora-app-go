@@ -1,6 +1,6 @@
 {{define "content"}}
-<p {{ui "p"}}>{{with .D.Period}}<strong>{{.}}</strong> dönemine ait faturanız{{else}}Yeni faturanız{{end}} hazır. Ödemeyi son ödeme tarihine kadar yapabilirsiniz.</p>
-{{template "rows" (rows "Fatura no" .D.InvoiceNo "Dönem" .D.Period "Tutar" (money .D.Amount) "Son ödeme tarihi" (date .D.DueDate))}}
+<p {{ui "p"}}>{{with or .D.Period (span .D.PeriodStart .D.PeriodEnd)}}<strong>{{.}}</strong> dönemine ait faturanız{{else}}Yeni faturanız{{end}} hazır. Ödemeyi son ödeme tarihine kadar yapabilirsiniz.</p>
+{{template "rows" (rows "Fatura no" .D.InvoiceNo "Dönem" (or .D.Period (span .D.PeriodStart .D.PeriodEnd)) "Tutar" (money .D.Amount) "Son ödeme tarihi" (date .D.DueDate))}}
 {{with .D.Bank}}{{template "bank" (dict "B" . "L" $.L)}}{{end}}
 {{template "button" (dict "URL" .D.InvoiceURL "Label" "Faturayı görüntüle")}}
 <p {{ui "small"}}>Ödemeniz ulaştığında size ayrıca haber vereceğiz.</p>

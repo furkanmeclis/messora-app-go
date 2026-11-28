@@ -1,5 +1,5 @@
 {{define "content"}}
 <p {{ui "p"}}>Your payment has arrived. Thank you.</p>
-{{template "rows" (rows "Invoice no." .D.InvoiceNo "Amount" (money .D.Amount) "Paid on" (date .D.PaidAt) "Method" .D.Method)}}
+{{template "rows" (rows "Invoice no." .D.InvoiceNo "Amount" (money .D.Amount) "Paid on" (date .D.PaidAt) "Method" (method .D.Method))}}
 {{template "button" (dict "URL" .D.InvoiceURL "Label" "View invoice")}}
 {{end}}

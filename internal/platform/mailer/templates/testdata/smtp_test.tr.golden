@@ -1,0 +1,23 @@
+Subject: Test e-postası: SMTP ayarlarınız çalışıyor
+Preheader: Bu e-posta smtp.acmegida.com.tr:465 üzerinden 27 Kasım 2026, 14:05 (UTC+03:00) tarihinde gönderildi.
+
+Messora · Acme Gıda
+========================================
+
+SMTP ayarlarınız çalışıyor
+
+Merhaba Ayşe,
+
+Bu bir test e-postasıdır. Size ulaştıysa Acme Gıda çalışma alanının e-posta ayarları doğru çalışıyor.
+
+  Sunucu: smtp.acmegida.com.tr:465
+  Gönderim zamanı: 27 Kasım 2026, 14:05 (UTC+03:00)
+
+Yapmanız gereken başka bir şey yok; e-postalar bu ayarlarla gönderilecek.
+
+E-posta ayarları: https://acme.messora.tech/settings/email
+
+----------------------------------------
+Bu e-postayı, Acme Gıda çalışma alanının e-posta ayarlarından bu adrese bir test gönderildiği için aldınız.
+Bir sorunuz mu var? Destek ekibimize yazın: https://messora.tech/destek
+Bu e-posta otomatik gönderildi. © Messora · https://messora.tech

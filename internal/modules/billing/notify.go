@@ -49,16 +49,20 @@ func bankOf(f db.Proforma) *templates.BankTransfer {
 	return &templates.BankTransfer{BankName: b.BankName, AccountHolder: b.AccountHolder, IBAN: FormatIBAN(b.IBAN), Reference: DisplayReference(f.Reference)}
 }
 
-func periodOf(f db.Proforma) string {
+// periodOf is a proforma's service period as its first and last day (the
+// end is exclusive in the database), on the Istanbul calendar like the
+// proforma itself; the template writes it in the recipient's language.
+func periodOf(f db.Proforma) (start, end time.Time) {
 	if f.PeriodStart == nil || f.PeriodEnd == nil {
-		return ""
+		return time.Time{}, time.Time{}
 	}
-	return dateTR(*f.PeriodStart) + " – " + dateTR(f.PeriodEnd.Add(-time.Second))
+	return f.PeriodStart.In(istanbul), f.PeriodEnd.Add(-time.Second).In(istanbul)
 }
 
 func (s *Service) mailIssued(ctx context.Context, f db.Proforma) {
 	s.notify(ctx, f.TenantID, templates.InvoiceIssued, func(c templates.Common, link func(string) string, loc *time.Location) templates.Data {
-		return templates.InvoiceIssuedData{Common: c, InvoiceNo: f.Number, Period: periodOf(f), Amount: money(f.TotalKurus - f.PaidKurus),
+		start, end := periodOf(f)
+		return templates.InvoiceIssuedData{Common: c, InvoiceNo: f.Number, PeriodStart: start, PeriodEnd: end, Amount: money(f.TotalKurus - f.PaidKurus),
 			DueDate: f.DueAt.In(loc), Bank: bankOf(f), InvoiceURL: link(BillingPath)}
 	})
 }
@@ -81,7 +85,7 @@ func (s *Service) mailPaid(ctx context.Context, id uuid.UUID, f db.Proforma) {
 	}
 	s.notify(ctx, id, templates.PaymentReceived, func(c templates.Common, link func(string) string, loc *time.Location) templates.Data {
 		return templates.PaymentReceivedData{Common: c, InvoiceNo: f.Number, Amount: money(f.TotalKurus), PaidAt: at.In(loc),
-			Method: "Havale/EFT", InvoiceURL: link(BillingPath)}
+			Method: templates.MethodBankTransfer, InvoiceURL: link(BillingPath)}
 	})
 }
 

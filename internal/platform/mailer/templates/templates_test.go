@@ -209,6 +209,8 @@ func TestMissingFields(t *testing.T) {
 		{PaymentReceived, PaymentReceivedData{}, []string{"missing InvoiceNo", "missing Amount.Minor", "missing PaidAt"}},
 		{SubscriptionSuspended, SubscriptionSuspendedData{}, []string{"missing SuspendedAt", "missing BillingURL"}},
 		{CreditLow, CreditLowData{CreditType: "sms", Balance: -1}, []string{"CreditType", "Balance", "missing Threshold", "missing TopUpURL"}},
+		{ChannelAttention, ChannelAttentionData{ManageURL: "http://a.example.com"}, []string{"missing AccountName", "missing Reason", "ManageURL must be an absolute https URL"}},
+		{SMTPTest, SMTPTestData{SettingsURL: "/settings/email"}, []string{"missing SentAt", "SettingsURL must be an absolute https URL"}},
 		// Security mail must never carry an unsubscribe link.
 		{TwoFactorCode, TwoFactorCodeData{Common: Common{UnsubscribeURL: "https://a.example.com/u"}, Code: "1", ExpiresIn: time.Minute}, []string{"UnsubscribeURL is not allowed"}},
 		{Welcome, func() Data {
@@ -321,6 +323,10 @@ func TestFormatting(t *testing.T) {
 	tr, en := funcs("tr"), funcs("en")
 	dur := func(f map[string]any, d time.Duration) string { return f["dur"].(func(time.Duration) string)(d) }
 	money := func(f map[string]any, m Money) string { return f["money"].(func(Money) string)(m) }
+	span := func(f map[string]any, a, b time.Time) string {
+		return f["span"].(func(time.Time, time.Time) string)(a, b)
+	}
+	day := func(y int, m time.Month, d int) time.Time { return time.Date(y, m, d, 0, 0, 0, 0, time.UTC) }
 	for _, c := range []struct{ got, want string }{
 		{dur(tr, 30*time.Minute), "30 dakika"},
 		{dur(tr, 90*time.Minute), "1 saat 30 dakika"},
@@ -332,6 +338,13 @@ func TestFormatting(t *testing.T) {
 		{money(en, Money{Minor: 123456789, Currency: "TRY"}), "₺1,234,567.89"},
 		{money(en, Money{Minor: 5, Currency: "CHF"}), "0.05 CHF"},
 		{tr["num"].(func(int64) string)(12500), "12.500"},
+		{span(tr, day(2026, 12, 1), day(2026, 12, 31)), "1 – 31 Aralık 2026"},
+		{span(en, day(2026, 11, 15), day(2026, 12, 14)), "15 November – 14 December 2026"},
+		{span(en, day(2026, 12, 15), day(2027, 1, 14)), "15 December 2026 – 14 January 2027"},
+		{span(tr, time.Time{}, day(2026, 1, 1)), ""},
+		{tr["method"].(func(string) string)(MethodBankTransfer), "Havale / EFT"},
+		{en["method"].(func(string) string)(MethodBankTransfer), "Bank transfer"},
+		{en["method"].(func(string) string)("Card"), "Card"},
 		{tr["iban"].(func(string) string)("tr33 0006 1005 1978 6457 8413 26"), "TR33 0006 1005 1978 6457 8413 26"},
 		{tr["datetime"].(func(time.Time) string)(time.Date(2026, 2, 1, 9, 5, 0, 0, time.FixedZone("", 3*3600))), "1 Şubat 2026, 09:05 (UTC+03:00)"},
 	} {

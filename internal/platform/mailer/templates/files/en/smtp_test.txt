@@ -1,0 +1,11 @@
+{{define "subject"}}Test e-mail: your SMTP settings work{{end}}
+{{define "preheader"}}This e-mail was sent {{with .D.Server}}through {{.}} {{end}}on {{datetime .D.SentAt}}.{{end}}
+{{define "title"}}Your SMTP settings work{{end}}
+{{define "reason"}}You're receiving this because a test was sent to this address from the e-mail settings {{with .C.TenantName}}of {{.}}{{else}}of the Messora platform{{end}}.{{end}}
+{{define "content"}}This is a test e-mail. If it reached you, the e-mail settings {{with .C.TenantName}}of the {{.}} workspace{{else}}of the Messora platform{{end}} work.
+{{template "rows" (rows "Server" .D.Server "Sent at" (datetime .D.SentAt))}}
+There's nothing else to do; e-mail will be sent with these settings.
+{{- with .D.SettingsURL}}
+
+E-mail settings: {{.}}{{end}}
+{{end}}
