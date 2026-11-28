@@ -6116,6 +6116,48 @@ paths:
               schema: { $ref: "#/components/schemas/PlatformPlanRequestListResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /platform/acquisition:
+    get:
+      operationId: getPlatformAcquisition
+      tags: [platform]
+      summary: Sign-ups by marketing source
+      description: >-
+        Workspaces opened in the date range (inclusive, UTC; default the last 30 days)
+        with the first and last marketing touch of their sign-up, whether the owner
+        confirmed the e-mail address and whether the company pays; plus totals by
+        source, medium and campaign. At most 5000 rows (`truncated` says so).
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: Sign-ups and totals
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformAcquisitionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/acquisition/export:
+    get:
+      operationId: exportPlatformAcquisition
+      tags: [platform]
+      summary: Download the sign-ups by marketing source as CSV
+      description: The rows of GET /platform/acquisition for the same range, as UTF-8 CSV with a header row.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: CSV (UTF-8 with header row)
+          content:
+            text/csv:
+              schema: { type: string }
+        default: { $ref: "#/components/responses/Error" }
+
   /platform/plan-requests/{requestId}/resolve:
     parameters: [{ $ref: "#/components/parameters/RequestId" }]
     post:
@@ -12156,6 +12198,7 @@ components:
             up by the platform for Kurumsal plans.
         locale: { $ref: "#/components/schemas/Locale" }
         accept_terms: { type: boolean, enum: [true] }
+        attribution: { $ref: "#/components/schemas/SignupAttribution" }
 
     TenantRef:
       type: object
@@ -13266,6 +13309,81 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/PlatformPlanRequest" }, meta: { $ref: "#/components/schemas/Meta" } }
+    AttributionTouch:
+      type: object
+      additionalProperties: false
+      description: >-
+        One marketing touch: campaign parameters (utm_*), ad click IDs (kept only with
+        marketing consent), the landing path, the referring site's host name and when.
+      properties:
+        source: { type: string, maxLength: 100 }
+        medium: { type: string, maxLength: 100 }
+        campaign: { type: string, maxLength: 100 }
+        term: { type: string, maxLength: 100 }
+        content: { type: string, maxLength: 100 }
+        gclid: { type: string, maxLength: 200 }
+        gbraid: { type: string, maxLength: 200 }
+        wbraid: { type: string, maxLength: 200 }
+        fbclid: { type: string, maxLength: 200 }
+        landing_page: { type: string, maxLength: 200 }
+        referrer: { type: string, maxLength: 100 }
+        at: { type: string, format: date-time }
+    SignupAttribution:
+      type: object
+      additionalProperties: false
+      description: How the person reached the sign-up (the website's first and last touch).
+      properties:
+        first_touch: { $ref: "#/components/schemas/AttributionTouch" }
+        last_touch: { $ref: "#/components/schemas/AttributionTouch" }
+    PlatformAcquisitionRow:
+      type: object
+      required: [tenant_id, slug, name, status, subscription_status, created_at, self_signup, source, medium, campaign, first_touch, last_touch, paying]
+      properties:
+        tenant_id: { type: string, format: uuid }
+        slug: { type: string }
+        name: { type: string }
+        plan_key: { type: [string, "null"] }
+        status: { $ref: "#/components/schemas/TenantStatus" }
+        subscription_status: { $ref: "#/components/schemas/SubscriptionStatus" }
+        created_at: { type: string, format: date-time }
+        self_signup: { type: boolean, description: "false: opened by a platform admin (no attribution)." }
+        source:
+          type: string
+          description: >-
+            The first touch's channel as reported: utm_source, else google for an ad click
+            ID of Google, facebook for fbclid, else the referring host, else "(direct)";
+            "(admin)" for a workspace a platform admin opened.
+        medium: { type: string, description: "utm_medium, else cpc (Google click ID), social (fbclid), referral (a referrer) or (none)." }
+        campaign: { type: string, description: "utm_campaign, else (none)." }
+        first_touch: { $ref: "#/components/schemas/AttributionTouch" }
+        last_touch: { $ref: "#/components/schemas/AttributionTouch" }
+        verified_at: { type: [string, "null"], format: date-time }
+        paying: { type: boolean }
+        first_paid_at: { type: [string, "null"], format: date-time }
+    AcquisitionBucket:
+      type: object
+      required: [key, signups, verified, paying]
+      properties:
+        key: { type: string, description: "The source, medium or campaign; \"(direct)\" without one, \"(admin)\" for workspaces a platform admin opened." }
+        signups: { type: integer, format: int64 }
+        verified: { type: integer, format: int64 }
+        paying: { type: integer, format: int64 }
+    PlatformAcquisition:
+      type: object
+      required: [from, to, items, truncated, totals, by_source, by_medium, by_campaign]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        items: { type: array, items: { $ref: "#/components/schemas/PlatformAcquisitionRow" } }
+        truncated: { type: boolean }
+        totals: { $ref: "#/components/schemas/AcquisitionBucket" }
+        by_source: { type: array, items: { $ref: "#/components/schemas/AcquisitionBucket" }, description: "First-touch source, most sign-ups first." }
+        by_medium: { type: array, items: { $ref: "#/components/schemas/AcquisitionBucket" } }
+        by_campaign: { type: array, items: { $ref: "#/components/schemas/AcquisitionBucket" } }
+    PlatformAcquisitionResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformAcquisition" }, meta: { $ref: "#/components/schemas/Meta" } }
     PlatformPlanRequestListResponse:
       type: object
       required: [data, meta]

@@ -26,6 +26,7 @@ import {
     type SwitchWorkspaceResponse,
     type VerifyEmailResponse,
 } from '@/lib/auth/contracts';
+import { parseAttribution } from '@/lib/attribution';
 import { PASSWORD_MIN } from '@/lib/auth/password-strength';
 import { workspaceId, workspaceOfPath } from '@/lib/workspace-link';
 
@@ -179,6 +180,9 @@ export async function signupAction(
         locale: await getLocale(),
         accept_terms: true,
     };
+    // How the person reached the sign-up; checked again here (hidden field).
+    const attribution = parseAttribution(String(form.get('attribution') ?? ''));
+    if (attribution) body.attribution = attribution;
     // The form checks all of this first; this covers requests without it.
     const fieldErrors: Record<string, string> = {};
     for (const k of ['name', 'email', 'company_name'] as const) {

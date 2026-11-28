@@ -4437,6 +4437,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/acquisition': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sign-ups by marketing source
+         * @description Workspaces opened in the date range (inclusive, UTC; default the last 30 days) with the first and last marketing touch of their sign-up, whether the owner confirmed the e-mail address and whether the company pays; plus totals by source, medium and campaign. At most 5000 rows (`truncated` says so).
+         */
+        get: operations['getPlatformAcquisition'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/acquisition/export': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download the sign-ups by marketing source as CSV
+         * @description The rows of GET /platform/acquisition for the same range, as UTF-8 CSV with a header row.
+         */
+        get: operations['exportPlatformAcquisition'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/plan-requests/{requestId}/resolve': {
         parameters: {
             query?: never;
@@ -10874,6 +10914,7 @@ export interface components {
             locale: components['schemas']['Locale'];
             /** @enum {boolean} */
             accept_terms: true;
+            attribution?: components['schemas']['SignupAttribution'];
         };
         TenantRef: {
             /** Format: uuid */
@@ -11959,6 +12000,80 @@ export interface components {
         };
         PlatformPlanRequestResponse: {
             data: components['schemas']['PlatformPlanRequest'];
+            meta: components['schemas']['Meta'];
+        };
+        /** @description One marketing touch: campaign parameters (utm_*), ad click IDs (kept only with marketing consent), the landing path, the referring site's host name and when. */
+        AttributionTouch: {
+            source?: string;
+            medium?: string;
+            campaign?: string;
+            term?: string;
+            content?: string;
+            gclid?: string;
+            gbraid?: string;
+            wbraid?: string;
+            fbclid?: string;
+            landing_page?: string;
+            referrer?: string;
+            /** Format: date-time */
+            at?: string;
+        };
+        /** @description How the person reached the sign-up (the website's first and last touch). */
+        SignupAttribution: {
+            first_touch?: components['schemas']['AttributionTouch'];
+            last_touch?: components['schemas']['AttributionTouch'];
+        };
+        PlatformAcquisitionRow: {
+            /** Format: uuid */
+            tenant_id: string;
+            slug: string;
+            name: string;
+            plan_key?: string | null;
+            status: components['schemas']['TenantStatus'];
+            subscription_status: components['schemas']['SubscriptionStatus'];
+            /** Format: date-time */
+            created_at: string;
+            /** @description false: opened by a platform admin (no attribution). */
+            self_signup: boolean;
+            /** @description The first touch's channel as reported: utm_source, else google for an ad click ID of Google, facebook for fbclid, else the referring host, else "(direct)"; "(admin)" for a workspace a platform admin opened. */
+            source: string;
+            /** @description utm_medium, else cpc (Google click ID), social (fbclid), referral (a referrer) or (none). */
+            medium: string;
+            /** @description utm_campaign, else (none). */
+            campaign: string;
+            first_touch: components['schemas']['AttributionTouch'];
+            last_touch: components['schemas']['AttributionTouch'];
+            /** Format: date-time */
+            verified_at?: string | null;
+            paying: boolean;
+            /** Format: date-time */
+            first_paid_at?: string | null;
+        };
+        AcquisitionBucket: {
+            /** @description The source, medium or campaign; "(direct)" without one, "(admin)" for workspaces a platform admin opened. */
+            key: string;
+            /** Format: int64 */
+            signups: number;
+            /** Format: int64 */
+            verified: number;
+            /** Format: int64 */
+            paying: number;
+        };
+        PlatformAcquisition: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            items: components['schemas']['PlatformAcquisitionRow'][];
+            truncated: boolean;
+            totals: components['schemas']['AcquisitionBucket'];
+            /** @description First-touch source, most sign-ups first. */
+            by_source: components['schemas']['AcquisitionBucket'][];
+            by_medium: components['schemas']['AcquisitionBucket'][];
+            by_campaign: components['schemas']['AcquisitionBucket'][];
+        };
+        PlatformAcquisitionResponse: {
+            data: components['schemas']['PlatformAcquisition'];
             meta: components['schemas']['Meta'];
         };
         PlatformPlanRequestListResponse: {
@@ -20060,6 +20175,54 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformPlanRequestListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformAcquisition: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sign-ups and totals */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformAcquisitionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    exportPlatformAcquisition: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV (UTF-8 with header row) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'text/csv': string;
                 };
             };
             default: components['responses']['Error'];

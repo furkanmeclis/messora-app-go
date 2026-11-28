@@ -5,7 +5,7 @@ updated: 2026-11-28
 version: "1.0"
 ---
 
-This Cookie Policy has been prepared to inform you about the cookies and similar technologies used on the {{web}} website operated by {{unvan}} ("**{{marka}}**"), taking into account Law No. 6698 on the Protection of Personal Data (KVKK) and the Guidelines on Cookie Practices (Çerez Uygulamaları Hakkında Rehber) published by the Personal Data Protection Authority (Kişisel Verileri Koruma Kurumu) in 2022. Detailed information on personal data processed through cookies is provided in the [Privacy Notice (KVKK)](/en/legal/privacy-notice).
+This Cookie Policy has been prepared to inform you about the cookies and similar technologies used on the {{web}} website operated by {{unvan}} ("**{{marka}}**"), taking into account Law No. 6698 on the Protection of Personal Data (KVKK) and the Guidelines on Cookie Practices (Çerez Uygulamaları Hakkında Rehber) published by the Personal Data Protection Authority (Kişisel Verileri Koruma Kurumu) in 2022. Detailed information on personal data processed through cookies is provided in the [Privacy Notice (KVKK)](/en/legal/kvkk-notice).
 
 This English version is provided for convenience; the Turkish version prevails in case of any discrepancy.
 
@@ -20,6 +20,10 @@ A cookie is a **first-party** cookie if it is placed by the site itself, and a *
 ### 2.1. Essential cookies
 
 These are necessary for the website to work securely and properly; they cannot be switched off. These cookies record your cookie preference and protect forms against misuse. When a form is submitted, a technical security value valid only for the duration of the session may be used to block automated submissions and forged requests. Your explicit consent is not required for essential cookies; their basis is necessity for providing the service and our legitimate interest (KVKK Art. 5/2-f).
+
+### 2.1.1. Functional sign-up source cookie
+
+The `msr_attr` cookie stores which campaign link or site brought you to the website (for your first and latest visit) and is passed to your Messora account only when you click a sign-up link such as "Start free". It holds no value that identifies you, does not track you on other sites and is not shared with third parties; its basis is our legitimate interest directly related to opening the account you ask for (KVKK Art. 5/2-f). Ad click identifiers are added only if you consent to marketing cookies. If you reject all optional cookies, it is deleted.
 
 ### 2.2. Analytics cookies
 
@@ -38,6 +42,7 @@ Our website uses Google tags (gtag) with version two of Google Consent Mode. Whe
 | Cookie | Provider | Category | Purpose | Duration |
 |---|---|---|---|---|
 | `msr_consent` | {{marka}} (first party) | Essential | Stores your cookie preferences (which categories you have consented to) and the date of your preference | 12 months |
+| `msr_attr` | {{marka}} (first party) | Functional | Stores which campaign link (utm_* parameters), landing page and referring site (host name only) brought you to the site, for your first and latest visit; passed to your Messora account when you sign up. Holds no identifier and is not shared with third parties. Ad click identifiers (gclid, gbraid, wbraid, fbclid) are added only if you consent to marketing cookies. If you reject all optional cookies, it is deleted and not set. | 90 days |
 | `_ga` | Google LLC (placed as first party) | Analytics — only if you consent | Assigns a random identifier to distinguish visitors | 2 years |
 | `_ga_<ID>` | Google LLC (placed as first party) | Analytics — only if you consent | Stores the Google Analytics 4 session state (`<ID>` is our measurement ID) | 2 years |
 | `_gcl_au` | Google LLC (placed as first party) | Marketing — only if you consent | Measures conversions from Google Ads ad clicks | 90 days |
@@ -63,7 +68,7 @@ You can also manage, delete or block cookies through your browser settings. In c
 
 ## 8. Your rights and contact
 
-To exercise your rights under Article 11 of the KVKK, you can apply using the methods described in the [Privacy Notice (KVKK)](/en/legal/privacy-notice), through the form at {{basvuruUrl}} or to {{kvkkEposta}}.
+To exercise your rights under Article 11 of the KVKK, you can apply using the methods described in the [Privacy Notice (KVKK)](/en/legal/kvkk-notice), through the form at {{basvuruUrl}} or to {{kvkkEposta}}.
 
 ## 9. Changes
 

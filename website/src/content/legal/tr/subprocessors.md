@@ -5,7 +5,7 @@ updated: 2026-11-28
 version: "1.0"
 ---
 
-Bu sayfa, {{unvan}} ("**{{marka}}**") tarafından Hizmet'in sunulması sırasında kişisel verileri işleyen üçüncü taraf hizmet sağlayıcıları listeler. Liste, [Veri İşleme Sözleşmesi](/yasal/veri-isleme-sozlesmesi)'nin 8. maddesi kapsamında yayımlanır.
+Bu sayfa, {{unvan}} ("**{{marka}}**") tarafından Hizmet'in sunulması sırasında kişisel verileri işleyen üçüncü taraf hizmet sağlayıcıları listeler. Liste, [Veri İşleme Sözleşmesi](/legal/dpa)'nin 8. maddesi kapsamında yayımlanır.
 
 **Son güncelleme:** 28 Kasım 2026
 
@@ -47,16 +47,16 @@ PayTR, ödeme hizmetleri mevzuatı kapsamında kendi yükümlülükleri bakımı
 
 | Sağlayıcı | Konum | Hizmet | Ne zaman |
 |---|---|---|---|
-| Google LLC — Google Analytics, Google Ads | Amerika Birleşik Devletleri | {{web}} web sitesinde kullanım ve reklam dönüşümü ölçümü | Yalnızca çerezlere onay veren ziyaretçiler için. Panelde ve Müşteri Verisinde kullanılmaz. Ayrıntılar: [Çerez Politikası](/yasal/cerez-politikasi) |
+| Google LLC — Google Analytics, Google Ads | Amerika Birleşik Devletleri | {{web}} web sitesinde kullanım ve reklam dönüşümü ölçümü | Yalnızca çerezlere onay veren ziyaretçiler için. Panelde ve Müşteri Verisinde kullanılmaz. Ayrıntılar: [Çerez Politikası](/legal/cookie-policy) |
 
 ## 6. Yurt dışına aktarım
 
-Yurt dışında bulunan alt işleyenlere aktarımlar, KVKK'nın 9. maddesi uyarınca Kişisel Verileri Koruma Kurulu'nun ilan ettiği standart sözleşmeler, GDPR'nin uygulandığı hâllerde Avrupa Komisyonu'nun standart sözleşme hükümleri ile yapılır. Ayrıntılar [Veri İşleme Sözleşmesi](/yasal/veri-isleme-sozlesmesi)'nin 10. maddesinde yer alır.
+Yurt dışında bulunan alt işleyenlere aktarımlar, KVKK'nın 9. maddesi uyarınca Kişisel Verileri Koruma Kurulu'nun ilan ettiği standart sözleşmeler, GDPR'nin uygulandığı hâllerde Avrupa Komisyonu'nun standart sözleşme hükümleri ile yapılır. Ayrıntılar [Veri İşleme Sözleşmesi](/legal/dpa)'nin 10. maddesinde yer alır.
 
 ## 7. Değişikliklerin bildirilmesi
 
 - Yeni bir alt işleyen eklemeden veya mevcut bir alt işleyeni değiştirmeden **en az 30 gün** önce Müşterilerimizi Sahip (Owner) e-posta adresine veya panel bildirimiyle bilgilendiririz ve bu sayfayı güncelleriz.
-- Müşteri, bildirimden itibaren 30 gün içinde veri korumaya ilişkin makul gerekçelerle {{kvkkEposta}} adresine yazılı olarak itiraz edebilir. İtirazın sonuçları [Veri İşleme Sözleşmesi](/yasal/veri-isleme-sozlesmesi)'nin 8.3. maddesinde düzenlenmiştir.
+- Müşteri, bildirimden itibaren 30 gün içinde veri korumaya ilişkin makul gerekçelerle {{kvkkEposta}} adresine yazılı olarak itiraz edebilir. İtirazın sonuçları [Veri İşleme Sözleşmesi](/legal/dpa)'nin 8.3. maddesinde düzenlenmiştir.
 - Bir alt işleyenin kaldırılması veya mevcut bir alt işleyenin işlediği veri kapsamının daraltılması için önceden bildirim yapılmaz; bu sayfa güncellenir.
 
 Sorularınız için: {{kvkkEposta}}

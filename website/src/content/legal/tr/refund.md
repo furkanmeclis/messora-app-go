@@ -5,7 +5,7 @@ updated: 2026-11-28
 version: "1.0"
 ---
 
-Bu sayfa, {{unvan}} ("**{{marka}}**") tarafından sunulan {{marka}} yazılım hizmetinin iptal, iade ve cayma koşullarını açıklar. Bu koşullar [Kullanım Koşulları](/yasal/kullanim-kosullari) ve [Mesafeli Satış Sözleşmesi](/yasal/mesafeli-satis-sozlesmesi)'nin ayrılmaz parçasıdır. Tüketici sıfatına sahip alıcılar bakımından 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve ilgili yönetmeliklerin emredici hükümleri her durumda saklıdır.
+Bu sayfa, {{unvan}} ("**{{marka}}**") tarafından sunulan {{marka}} yazılım hizmetinin iptal, iade ve cayma koşullarını açıklar. Bu koşullar [Kullanım Koşulları](/legal/terms) ve [Mesafeli Satış Sözleşmesi](/legal/distance-sales-agreement)'nin ayrılmaz parçasıdır. Tüketici sıfatına sahip alıcılar bakımından 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve ilgili yönetmeliklerin emredici hükümleri her durumda saklıdır.
 
 ## 1. Ücretsiz deneme süresi
 
@@ -24,7 +24,7 @@ Bu sayfa, {{unvan}} ("**{{marka}}**") tarafından sunulan {{marka}} yazılım hi
 - Aşağıdaki hâllerde kullanılmamış döneme ait bedel orantılı olarak iade edilir:
   - Hizmet'in {{marka}} tarafından tamamen sona erdirilmesi;
   - {{marka}}'nın esaslı bir sözleşme ihlali nedeniyle sözleşmenin sizin tarafınızdan feshedilmesi;
-  - [Kullanım Koşulları](/yasal/kullanim-kosullari)'ndaki değişiklikleri kabul etmeyerek yürürlük tarihinden önce aboneliğinizi sona erdirmeniz veya 30 günü aşan mücbir sebep hâli;
+  - [Kullanım Koşulları](/legal/terms)'ndaki değişiklikleri kabul etmeyerek yürürlük tarihinden önce aboneliğinizi sona erdirmeniz veya 30 günü aşan mücbir sebep hâli;
   - mevzuatın iadeyi zorunlu kıldığı diğer hâller.
 
 ## 4. Cayma hakkı (tüketiciler için)
@@ -48,7 +48,7 @@ WhatsApp mesajları için Meta'nın uyguladığı ücretler Meta tarafından do�
 
 ## 7. {{marka}} tarafından askıya alma ve fesih
 
-[Kullanım Koşulları](/yasal/kullanim-kosullari)'na, Meta politikalarına veya mevzuata aykırı kullanım nedeniyle hesabın askıya alınması veya sözleşmenin feshedilmesi hâlinde ödenmiş bedel iade edilmez. Tüketicilere ilişkin emredici hükümler saklıdır.
+[Kullanım Koşulları](/legal/terms)'na, Meta politikalarına veya mevzuata aykırı kullanım nedeniyle hesabın askıya alınması veya sözleşmenin feshedilmesi hâlinde ödenmiş bedel iade edilmez. Tüketicilere ilişkin emredici hükümler saklıdır.
 
 ## 8. İade yöntemi ve süresi
 
@@ -60,12 +60,12 @@ WhatsApp mesajları için Meta'nın uyguladığı ücretler Meta tarafından do�
 ## 9. İptal ve iade talebi nasıl yapılır
 
 - **Panelden:** Aboneliğinizi panelin faturalandırma bölümünden iptal edebilirsiniz.
-- **E-posta ile:** {{eposta}} adresine, hesap adresinizi (`firma.messora.tech`), unvanınızı veya adınızı, sipariş referansınızı ve talebinizi yazarak.
-- **İletişim formu ile:** [İletişim](/iletisim) sayfasındaki form üzerinden.
+- **E-posta ile:** {{eposta}} adresine, paneldeki firma adınızı (Kurumsal pakette `firma.messora.tech` gibi kendi adresinizi), unvanınızı veya adınızı, sipariş referansınızı ve talebinizi yazarak.
+- **İletişim formu ile:** [İletişim](/contact) sayfasındaki form üzerinden.
 - **KEP ile:** {{kep}} adresine.
 
 Talebiniz alındığında size bir onay iletilir ve talebiniz en geç 15 gün içinde sonuçlandırılır.
 
 ## 10. Verileriniz
 
-Aboneliğinizin sona ermesinden itibaren 30 gün boyunca verilerinizi dışa aktarabilirsiniz. Bu sürenin sonunda veriler silinir; şifreli yedekler en fazla 35 günlük döngüyle yenilenir. Ayrıntılar [Kullanım Koşulları](/yasal/kullanim-kosullari) ve [Veri İşleme Sözleşmesi](/yasal/veri-isleme-sozlesmesi)'nde yer alır.
+Aboneliğinizin sona ermesinden itibaren 30 gün boyunca verilerinizi dışa aktarabilirsiniz. Bu sürenin sonunda veriler silinir; şifreli yedekler en fazla 35 günlük döngüyle yenilenir. Ayrıntılar [Kullanım Koşulları](/legal/terms) ve [Veri İşleme Sözleşmesi](/legal/dpa)'nde yer alır.

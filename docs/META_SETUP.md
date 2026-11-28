@@ -20,6 +20,7 @@ Panelde: **Ayarlar → WhatsApp / Meta**. Sayfadaki adımlar bu rehberle aynı s
 4. **App settings → Basic** sayfasından şunları not edin:
    - **App ID** (yalnızca rakam)
    - **App secret** (Show ile görünür). Bu, webhook imzalarını doğrulayan sırdır; kimseyle paylaşmayın.
+5. Aynı sayfada uygulamanın yasal adresleri istenir. Messora'nın kendi uygulaması için: **Privacy Policy URL** `https://messora.tech/legal/privacy-policy`, **Terms of Service URL** `https://messora.tech/legal/terms`, **User data deletion** (Data deletion instructions URL) `https://messora.tech/data-request#data-deletion`. Kendi kurulumunuzda kendi sitenizin adreslerini girin.
 
 ## 2. Süresi dolmayan bir System User token'ı oluşturun
 
