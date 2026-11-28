@@ -121,6 +121,22 @@ func (s *Source) read(ctx context.Context) (Settings, error) {
 	return v.normalized(), nil
 }
 
+// Invalidate makes the next Get read the row again (the admin panel just
+// changed it on this replica).
+func (s *Source) Invalidate() {
+	if s == nil {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.pool != nil {
+		s.expires = time.Time{}
+	}
+}
+
+// Normalized replaces out-of-range values with the defaults.
+func Normalized(v Settings) Settings { return v.normalized() }
+
 // TenantShare is Get(ctx).TenantShare, the shape queue.NewTenantLimiter
 // takes.
 func (s *Source) TenantShare(ctx context.Context) float64 { return s.Get(ctx).TenantShare }

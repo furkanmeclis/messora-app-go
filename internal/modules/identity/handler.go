@@ -41,8 +41,9 @@ func (h *Handler) GetAuthCapabilities(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
-	httpx.JSON(w, r, http.StatusOK, api.AuthCapabilities{PasswordReset: h.svc.PasswordResetEnabled(r.Context()),
-		SignupEnabled: signup && h.svc.o.Hosts.Base != ""})
+	out := api.AuthCapabilities{PasswordReset: h.svc.PasswordResetEnabled(r.Context()), SignupEnabled: signup && h.svc.o.Hosts.Base != ""}
+	h.svc.PublicLinks(r.Context(), &out)
+	httpx.JSON(w, r, http.StatusOK, out)
 }
 
 // Login implements api.ServerInterface.

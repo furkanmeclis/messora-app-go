@@ -111,7 +111,7 @@ func (s *Service) sendTo(ctx context.Context, w workspace, to, locale string, ki
 	if !s.mail.Enabled(mctx) {
 		return false
 	}
-	msg, err := s.tpl.Message(to, kind, locale, data)
+	msg, err := s.renderer(ctx).Message(to, kind, locale, data)
 	if err != nil {
 		s.o.Logger.ErrorContext(ctx, "render e-mail", "kind", kind, "err", err)
 		return false

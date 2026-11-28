@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
@@ -61,12 +62,8 @@ func (h *Handler) GetPlatformOverview(w http.ResponseWriter, r *http.Request) {
 
 // ListPlatformTenants implements api.ServerInterface.
 func (h *Handler) ListPlatformTenants(w http.ResponseWriter, r *http.Request, params api.ListPlatformTenantsParams) {
-	out, next, err := h.svc.ListTenants(r.Context(), params)
-	if err != nil {
-		h.fail(w, r, err)
-		return
-	}
-	httpx.JSONPage(w, r, http.StatusOK, out, next)
+	page, err := h.svc.TenantPage(r.Context(), params)
+	writePage(h, w, r, page, err)
 }
 
 // CreatePlatformTenant implements api.ServerInterface.
@@ -173,12 +170,8 @@ func (h *Handler) DeletePlatformDomain(w http.ResponseWriter, r *http.Request, i
 
 // ListPlatformUsers implements api.ServerInterface.
 func (h *Handler) ListPlatformUsers(w http.ResponseWriter, r *http.Request, params api.ListPlatformUsersParams) {
-	out, next, err := h.svc.SearchUsers(r.Context(), params.Q, params.Cursor, params.Limit)
-	if err != nil {
-		h.fail(w, r, err)
-		return
-	}
-	httpx.JSONPage(w, r, http.StatusOK, out, next)
+	page, err := h.svc.UserPage(r.Context(), params)
+	writePage(h, w, r, page, err)
 }
 
 // GetPlatformUser implements api.ServerInterface.
@@ -217,7 +210,18 @@ func (h *Handler) StartSupportSession(w http.ResponseWriter, r *http.Request, id
 
 // ListSupportSessions implements api.ServerInterface.
 func (h *Handler) ListSupportSessions(w http.ResponseWriter, r *http.Request, params api.ListSupportSessionsParams) {
-	v, err := h.svc.ListGrants(r.Context(), params.TenantId)
+	f := GrantFilter{}
+	if params.Status != nil {
+		on := *params.Status == api.ListSupportSessionsParamsStatusActive
+		f.Active = &on
+	}
+	if params.From != nil {
+		f.From = pgtype.Date{Time: params.From.Time, Valid: true}
+	}
+	if params.To != nil {
+		f.To = pgtype.Date{Time: params.To.Time, Valid: true}
+	}
+	v, err := h.svc.ListGrants(r.Context(), params.TenantId, f)
 	respond(h, w, r, http.StatusOK, v, err)
 }
 
@@ -269,12 +273,8 @@ func (h *Handler) UpdatePlatformSettings(w http.ResponseWriter, r *http.Request)
 
 // ListPlatformAuditLogs implements api.ServerInterface.
 func (h *Handler) ListPlatformAuditLogs(w http.ResponseWriter, r *http.Request, params api.ListPlatformAuditLogsParams) {
-	out, next, err := h.svc.AuditLogs(r.Context(), params.TenantId, params.Cursor, params.Limit)
-	if err != nil {
-		h.fail(w, r, err)
-		return
-	}
-	httpx.JSONPage(w, r, http.StatusOK, out, next)
+	page, err := h.svc.AuditPage(r.Context(), params)
+	writePage(h, w, r, page, err)
 }
 
 // ListPlatformMetaRates implements api.ServerInterface.

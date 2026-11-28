@@ -619,13 +619,20 @@ FROM plan_change_requests r
 JOIN tenants t ON t.id = r.tenant_id
 LEFT JOIN users u ON u.id = r.requested_by
 WHERE ($1::text IS NULL OR r.status = $1::text)
+  AND ($2::text IS NULL OR t.name ILIKE '%' || $2::text || '%' OR t.slug ILIKE '%' || $2::text || '%'
+       OR coalesce(u.email::text, '') ILIKE '%' || $2::text || '%')
+  AND ($3::date IS NULL OR r.created_at >= $3::date)
+  AND ($4::date IS NULL OR r.created_at < $4::date + 1)
 ORDER BY r.created_at DESC, r.id DESC
-LIMIT $2
+LIMIT $5
 `
 
 type ListPlanChangeRequestsParams struct {
-	Status *string
-	Lim    int32
+	Status   *string
+	Q        *string
+	FromDate pgtype.Date
+	ToDate   pgtype.Date
+	Lim      int32
 }
 
 type ListPlanChangeRequestsRow struct {
@@ -649,7 +656,13 @@ type ListPlanChangeRequestsRow struct {
 
 // Every tenant's requests (platform role), newest first.
 func (q *Queries) ListPlanChangeRequests(ctx context.Context, arg ListPlanChangeRequestsParams) ([]ListPlanChangeRequestsRow, error) {
-	rows, err := q.db.Query(ctx, listPlanChangeRequests, arg.Status, arg.Lim)
+	rows, err := q.db.Query(ctx, listPlanChangeRequests,
+		arg.Status,
+		arg.Q,
+		arg.FromDate,
+		arg.ToDate,
+		arg.Lim,
+	)
 	if err != nil {
 		return nil, err
 	}

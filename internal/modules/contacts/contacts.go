@@ -33,7 +33,9 @@ type Service struct {
 	pool *pgxpool.Pool
 	q    *db.Queries
 	log  *slog.Logger
-	imp  *ImportStore
+	// importLimit is the platform's import size limit (≤ MaxImportBytes).
+	importLimit func(ctx context.Context) int64
+	imp         *ImportStore
 	// plans caps contacts (fair use: no plan caps them today, the hook
 	// stays) and the storage of import files (Phase 17 WP8).
 	plans entitlements.Provider
@@ -41,6 +43,19 @@ type Service struct {
 
 // SetPlans installs the plan provider.
 func (s *Service) SetPlans(p entitlements.Provider) { s.plans = p }
+
+// SetImportLimit installs the platform's import size limit (runtime
+// settings); it never exceeds MaxImportBytes.
+func (s *Service) SetImportLimit(fn func(ctx context.Context) int64) { s.importLimit = fn }
+
+func (s *Service) maxImport(ctx context.Context) int64 {
+	if s.importLimit != nil {
+		if n := s.importLimit(ctx); n > 0 && n < MaxImportBytes {
+			return n
+		}
+	}
+	return MaxImportBytes
+}
 
 // New returns the service; import files are kept in the private object
 // store, temporary files in its scratch directory.

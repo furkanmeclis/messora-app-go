@@ -280,7 +280,7 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 		if err != nil {
 			return err
 		}
-		if t, err = s.createTenant(pctx, q, NewTenant{Name: company, Slug: slug, Locale: locale, Trial: trialDays * 24 * time.Hour}, &u.ID); err != nil {
+		if t, err = s.createTenant(pctx, q, NewTenant{Name: company, Slug: slug, Locale: locale, Trial: s.trial(ctx)}, &u.ID); err != nil {
 			return err
 		}
 		if err := q.CreateMembershipIn(pctx, db.CreateMembershipInParams{TenantID: t.ID, UserID: u.ID, RoleKey: "owner"}); err != nil {

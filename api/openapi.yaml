@@ -5138,6 +5138,9 @@ paths:
       operationId: listPlatformTenants
       tags: [platform]
       summary: Companies, newest first
+      description: >-
+        Paged with `cursor` (newest first), or with `page` for numbered pages
+        sorted by `sort` (then `meta.total` is set).
       security: [{ platform: [] }]
       x-messora-host: platform
       parameters:
@@ -5147,6 +5150,12 @@ paths:
         - name: status
           in: query
           schema: { $ref: "#/components/schemas/TenantStatus" }
+        - { name: plan, in: query, description: "Plan key; `none` = companies without a plan.", schema: { type: string, maxLength: 40 } }
+        - { name: subscription_status, in: query, schema: { $ref: "#/components/schemas/SubscriptionStatus" } }
+        - { $ref: "#/components/parameters/PlatformFrom" }
+        - { $ref: "#/components/parameters/PlatformTo" }
+        - { name: sort, in: query, schema: { $ref: "#/components/schemas/PlatformTenantSort" } }
+        - { $ref: "#/components/parameters/PlatformPage" }
         - { $ref: "#/components/parameters/Cursor" }
         - { $ref: "#/components/parameters/Limit" }
       responses:
@@ -5389,12 +5398,20 @@ paths:
       operationId: listPlatformUsers
       tags: [platform]
       summary: Search accounts across every company
+      description: >-
+        Paged with `cursor` (newest first), or with `page` for numbered pages
+        sorted by `sort` (then `meta.total` is set).
       security: [{ platform: [] }]
       x-messora-host: platform
       parameters:
         - name: q
           in: query
           schema: { type: string, maxLength: 100 }
+        - { name: status, in: query, schema: { type: string, enum: [active, disabled] } }
+        - { name: platform_admin, in: query, schema: { type: boolean } }
+        - { name: mfa, in: query, description: Two-factor authentication set up., schema: { type: boolean } }
+        - { name: sort, in: query, schema: { $ref: "#/components/schemas/PlatformUserSort" } }
+        - { $ref: "#/components/parameters/PlatformPage" }
         - { $ref: "#/components/parameters/Cursor" }
         - { $ref: "#/components/parameters/Limit" }
       responses:
@@ -5480,6 +5497,9 @@ paths:
         - name: tenant_id
           in: query
           schema: { type: string, format: uuid }
+        - { name: status, in: query, schema: { type: string, enum: [active, ended] } }
+        - { $ref: "#/components/parameters/PlatformFrom" }
+        - { $ref: "#/components/parameters/PlatformTo" }
       responses:
         "200":
           description: Grants
@@ -5538,12 +5558,22 @@ paths:
       operationId: listPlatformAuditLogs
       tags: [platform]
       summary: What platform admins did, newest first
+      description: >-
+        Paged with `cursor`, or with `page` for numbered pages (then
+        `meta.total` is set).
       security: [{ platform: [] }]
       x-messora-host: platform
       parameters:
         - name: tenant_id
           in: query
           schema: { type: string, format: uuid }
+        - { name: action, in: query, description: "Action, or a prefix ending with a dot (`tenant.`).", schema: { type: string, maxLength: 80 } }
+        - { name: entity_type, in: query, schema: { type: string, maxLength: 40 } }
+        - { name: plan_key, in: query, description: "Entries about this plan (entity type plan).", schema: { type: string, maxLength: 40 } }
+        - { name: q, in: query, description: "The admin's e-mail address, the action or the changes contain.", schema: { type: string, maxLength: 100 } }
+        - { $ref: "#/components/parameters/PlatformFrom" }
+        - { $ref: "#/components/parameters/PlatformTo" }
+        - { $ref: "#/components/parameters/PlatformPage" }
         - { $ref: "#/components/parameters/Cursor" }
         - { $ref: "#/components/parameters/Limit" }
       responses:
@@ -5814,6 +5844,157 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PlatformTechProviderTestResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/runtime-settings:
+    get:
+      operationId: getPlatformRuntimeSettings
+      tags: [platform]
+      summary: The platform's runtime settings
+      description: >-
+        Sign-up trial, fairness, media limits, branding, legal links and
+        feature flags, with the catalogue the admin panel lists
+        (docs/PHASE-18.md §P2). Server secrets and infrastructure stay in
+        the environment.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformRuntimeSettingsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updatePlatformRuntimeSettings
+      tags: [platform]
+      summary: Change runtime settings
+      description: Each section given replaces that section; the others stay. Every change is in the platform audit log.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdatePlatformRuntimeSettingsRequest" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformRuntimeSettingsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/entitlements/catalogue:
+    get:
+      operationId: getPlatformEntitlementCatalogue
+      tags: [platform]
+      summary: Every plan feature and limit the platform knows
+      description: The plan editor lists features and limits from here, so a new one appears without a panel change.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Catalogue
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformEntitlementCatalogueResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/tech-provider/onboardings:
+    get:
+      operationId: listPlatformOnboardings
+      tags: [platform]
+      summary: Embedded Signup onboardings of every company, newest first
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/OnboardingStatus" } }
+        - { name: tenant_id, in: query, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/PlatformSearch" }
+        - { $ref: "#/components/parameters/PlatformFrom" }
+        - { $ref: "#/components/parameters/PlatformTo" }
+        - { $ref: "#/components/parameters/PlatformPage" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Onboardings (meta.total is set)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformOnboardingListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/tech-provider/onboarding-stats:
+    get:
+      operationId: getPlatformOnboardingStats
+      tags: [platform]
+      summary: Onboardings by status, and whether Tech Provider is switched on
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Counts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformOnboardingStatsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/tech-provider/onboardings/{onboardingId}:
+    parameters: [{ $ref: "#/components/parameters/OnboardingId" }]
+    get:
+      operationId: getPlatformOnboarding
+      tags: [platform]
+      summary: One onboarding with its step timeline
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Onboarding
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformOnboardingResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/tech-provider/onboardings/{onboardingId}/retry:
+    parameters: [{ $ref: "#/components/parameters/OnboardingId" }]
+    post:
+      operationId: retryPlatformOnboarding
+      tags: [platform]
+      summary: Run a failed onboarding again from its failed step
+      description: >-
+        Runs as the company, exactly like its own retry. A failure at the
+        code exchange needs a new code from Meta's popup, so only the company
+        can retry it (`409 ONBOARDING_CODE_REQUIRED`).
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: The onboarding after the run (failed again, or completed)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformOnboardingResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/tech-provider/onboardings/{onboardingId}/abandon:
+    parameters: [{ $ref: "#/components/parameters/OnboardingId" }]
+    post:
+      operationId: abandonPlatformOnboarding
+      tags: [platform]
+      summary: Mark an unfinished onboarding abandoned
+      description: Cancels it as the company would (Messora's app leaves the WABA, the route and an account without history are removed).
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AbandonOnboardingRequest" }
+      responses:
+        "200":
+          description: The cancelled onboarding
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformOnboardingResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   /platform/plans:
@@ -6108,6 +6289,9 @@ paths:
           in: query
           required: false
           schema: { type: string, enum: [open, done, declined] }
+        - { $ref: "#/components/parameters/PlatformSearch" }
+        - { $ref: "#/components/parameters/PlatformFrom" }
+        - { $ref: "#/components/parameters/PlatformTo" }
       responses:
         "200":
           description: Requests, newest first
@@ -6379,6 +6563,8 @@ paths:
       x-messora-host: platform
       parameters:
         - { name: status, in: query, schema: { $ref: "#/components/schemas/SubscriptionStatus" } }
+        - { name: plan, in: query, schema: { type: string, maxLength: 40 } }
+        - { $ref: "#/components/parameters/PlatformSearch" }
       responses:
         "200":
           description: Subscriptions
@@ -6431,6 +6617,9 @@ paths:
       parameters:
         - { name: status, in: query, schema: { $ref: "#/components/schemas/ProformaStatus" } }
         - { name: tenant_id, in: query, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/PlatformSearch" }
+        - { $ref: "#/components/parameters/PlatformFrom" }
+        - { $ref: "#/components/parameters/PlatformTo" }
       responses:
         "200":
           description: Proformas
@@ -6486,6 +6675,9 @@ paths:
       x-messora-host: platform
       parameters:
         - { name: status, in: query, schema: { type: string, enum: [unmatched, matched, ignored] } }
+        - { $ref: "#/components/parameters/PlatformSearch" }
+        - { $ref: "#/components/parameters/PlatformFrom" }
+        - { $ref: "#/components/parameters/PlatformTo" }
       responses:
         "200":
           description: Transfers
@@ -6597,6 +6789,9 @@ paths:
       parameters:
         - { name: status, in: query, schema: { type: string, enum: [pending, issued] } }
         - { name: tenant_id, in: query, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/PlatformSearch" }
+        - { $ref: "#/components/parameters/PlatformFrom" }
+        - { $ref: "#/components/parameters/PlatformTo" }
       responses:
         "200":
           description: Invoices
@@ -6906,6 +7101,26 @@ components:
       name: limit
       in: query
       schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+    PlatformPage:
+      name: page
+      in: query
+      description: 1-based page number. With it the list is paged by offset (cursor is ignored) and meta.total is set.
+      schema: { type: integer, minimum: 1, maximum: 100000 }
+    PlatformSearch:
+      name: q
+      in: query
+      description: Free-text search (company name or address, numbers, references, e-mail addresses).
+      schema: { type: string, maxLength: 100 }
+    PlatformFrom:
+      name: from
+      in: query
+      description: Created (or occurred) at or after this date (UTC).
+      schema: { type: string, format: date }
+    PlatformTo:
+      name: to
+      in: query
+      description: Created (or occurred) on or before this date (UTC).
+      schema: { type: string, format: date }
     QueuePath:
       name: queue
       in: path
@@ -7194,7 +7409,7 @@ components:
 
     AuthCapabilities:
       type: object
-      required: [password_reset, signup_enabled]
+      required: [password_reset, signup_enabled, links]
       properties:
         password_reset:
           type: boolean
@@ -7202,6 +7417,15 @@ components:
         signup_enabled:
           type: boolean
           description: Self sign-up is open (platform setting).
+        links:
+          type: object
+          description: Legal and help pages the sign-in screens link to (platform settings).
+          required: [privacy, terms, help, support]
+          properties:
+            privacy: { type: string }
+            terms: { type: string }
+            help: { type: string }
+            support: { type: string }
 
     UpdateMeRequest:
       type: object
@@ -12685,7 +12909,9 @@ components:
         campaign_messages_per_second: { type: integer, format: int64, minimum: 0, maximum: 100000 }
     PlanFeatures:
       type: object
+      description: Every feature of the catalogue; features added later appear as further keys.
       required: [custom_smtp, byo_ai_keys, custom_domain, public_api, webhooks, ai_agents]
+      additionalProperties: { type: boolean }
       properties:
         custom_smtp: { type: boolean }
         byo_ai_keys: { type: boolean }
@@ -12695,7 +12921,8 @@ components:
         ai_agents: { type: boolean }
     PlanFeaturesInput:
       type: object
-      additionalProperties: false
+      description: Features to switch; keys outside the catalogue are refused.
+      additionalProperties: { type: boolean }
       properties:
         custom_smtp: { type: boolean }
         byo_ai_keys: { type: boolean }
@@ -12978,6 +13205,188 @@ components:
       properties:
         data: { type: array, items: { $ref: "#/components/schemas/PlatformPlan" } }
         meta: { $ref: "#/components/schemas/Meta" }
+    PlatformTenantSort:
+      type: string
+      enum: [newest, oldest, name_asc, name_desc, members_desc, trial_ends]
+    PlatformUserSort:
+      type: string
+      enum: [newest, oldest, email_asc, email_desc, last_login]
+
+    PlatformSignupSettings:
+      type: object
+      additionalProperties: false
+      required: [trial_days]
+      properties:
+        trial_days: { type: integer, minimum: 1, maximum: 90, description: Trial of new workspaces. }
+    PlatformFairnessSettings:
+      type: object
+      additionalProperties: false
+      required: [tenant_share, tenant_campaign_mps]
+      properties:
+        tenant_share: { type: number, format: double, exclusiveMinimum: 0, maximum: 1, description: "Largest share of a worker's slots one company may hold." }
+        tenant_campaign_mps: { type: number, format: double, minimum: 0, maximum: 100000, description: "All campaigns of one company together, messages per second (0 = no cap)." }
+    PlatformMediaSettings:
+      type: object
+      additionalProperties: false
+      required: [import_max_mb, logo_max_kb, inbound_max_mb]
+      properties:
+        import_max_mb: { type: integer, minimum: 1, maximum: 50 }
+        logo_max_kb: { type: integer, minimum: 50, maximum: 2048 }
+        inbound_max_mb: { type: integer, minimum: 1, maximum: 100 }
+    PlatformBrandingSettings:
+      type: object
+      additionalProperties: false
+      required: [product_name, company_name, company_address, website_url, support_url, support_email, help_url, status_url]
+      properties:
+        product_name: { type: string, maxLength: 40 }
+        company_name: { type: string, maxLength: 120, description: Legal name in e-mail footers. }
+        company_address: { type: string, maxLength: 300 }
+        website_url: { type: string, maxLength: 500 }
+        support_url: { type: string, maxLength: 500 }
+        support_email: { type: string, maxLength: 254 }
+        help_url: { type: string, maxLength: 500 }
+        status_url: { type: string, maxLength: 500 }
+    PlatformLegalSettings:
+      type: object
+      additionalProperties: false
+      required: [privacy_url, terms_url, cookies_url, data_request_url]
+      properties:
+        privacy_url: { type: string, maxLength: 500 }
+        terms_url: { type: string, maxLength: 500 }
+        cookies_url: { type: string, maxLength: 500 }
+        data_request_url: { type: string, maxLength: 500 }
+    PlatformRuntimeSettings:
+      type: object
+      required: [signup, fairness, media, branding, legal, flags, catalogue]
+      properties:
+        signup: { $ref: "#/components/schemas/PlatformSignupSettings" }
+        fairness: { $ref: "#/components/schemas/PlatformFairnessSettings" }
+        media: { $ref: "#/components/schemas/PlatformMediaSettings" }
+        branding: { $ref: "#/components/schemas/PlatformBrandingSettings" }
+        legal: { $ref: "#/components/schemas/PlatformLegalSettings" }
+        flags: { type: object, additionalProperties: { type: boolean }, description: "Feature flag key → on." }
+        catalogue:
+          type: object
+          required: [flags]
+          properties:
+            flags:
+              type: array
+              items:
+                type: object
+                required: [key, phase]
+                properties:
+                  key: { type: string }
+                  phase: { type: string, description: The Phase 18 package that brings it. }
+    PlatformRuntimeSettingsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformRuntimeSettings" }, meta: { $ref: "#/components/schemas/Meta" } }
+    UpdatePlatformRuntimeSettingsRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        signup: { $ref: "#/components/schemas/PlatformSignupSettings" }
+        fairness: { $ref: "#/components/schemas/PlatformFairnessSettings" }
+        media: { $ref: "#/components/schemas/PlatformMediaSettings" }
+        branding: { $ref: "#/components/schemas/PlatformBrandingSettings" }
+        legal: { $ref: "#/components/schemas/PlatformLegalSettings" }
+        flags: { type: object, additionalProperties: { type: boolean } }
+
+    PlatformEntitlementCatalogue:
+      type: object
+      required: [features, limits]
+      properties:
+        features:
+          type: array
+          items:
+            type: object
+            required: [key, group, status, phase]
+            properties:
+              key: { type: string }
+              group: { type: string, enum: [messaging, ai, integrations, workspace, automation] }
+              status: { type: string, enum: [available, planned], description: "planned: shown for later, not switchable yet." }
+              phase: { type: [string, "null"] }
+        limits:
+          type: array
+          items:
+            type: object
+            required: [key, group, unit]
+            properties:
+              key: { type: string, description: A PlanLimits field. }
+              group: { type: string, enum: [workspace, messaging, ai, api] }
+              unit: { type: string, enum: [count, per_second, per_minute, per_month, bytes, credits] }
+    PlatformEntitlementCatalogueResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformEntitlementCatalogue" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    OnboardingStatus:
+      type: string
+      enum: [running, failed, completed, cancelled]
+    OnboardingStep:
+      type: string
+      enum: [exchange, claim, subscribe, register, finish, done]
+    PlatformOnboarding:
+      type: object
+      required: [id, tenant, waba_id, phone_number_id, business_id, name, status, step, attempts, error_code, error_message,
+                 account_id, pin_generated, can_retry, created_at, updated_at, completed_at]
+      properties:
+        id: { type: string, format: uuid }
+        tenant: { $ref: "#/components/schemas/TenantRef" }
+        waba_id: { type: string }
+        phone_number_id: { type: string }
+        business_id: { type: [string, "null"] }
+        name: { type: string }
+        status: { $ref: "#/components/schemas/OnboardingStatus" }
+        step: { $ref: "#/components/schemas/OnboardingStep" }
+        attempts: { type: integer, format: int64 }
+        error_code: { type: [string, "null"] }
+        error_message: { type: [string, "null"] }
+        account_id: { type: [string, "null"], format: uuid }
+        pin_generated: { type: boolean }
+        can_retry: { type: boolean, description: "Failed past the code exchange: the platform can run it again." }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        completed_at: { type: [string, "null"], format: date-time }
+        timeline:
+          type: array
+          description: The five steps in order (detail only).
+          items:
+            type: object
+            required: [step, state]
+            properties:
+              step: { $ref: "#/components/schemas/OnboardingStep" }
+              state: { type: string, enum: [done, running, failed, pending, skipped] }
+    PlatformOnboardingResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformOnboarding" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformOnboardingListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PlatformOnboarding" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    PlatformOnboardingStats:
+      type: object
+      required: [enabled, running, failed, completed, cancelled]
+      properties:
+        enabled: { type: boolean, description: Tech Provider is switched on and configured. }
+        running: { type: integer, format: int64 }
+        failed: { type: integer, format: int64 }
+        completed: { type: integer, format: int64 }
+        cancelled: { type: integer, format: int64 }
+    PlatformOnboardingStatsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformOnboardingStats" }, meta: { $ref: "#/components/schemas/Meta" } }
+    AbandonOnboardingRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        reason: { type: string, maxLength: 300 }
+
     PlatformPlanInput:
       type: object
       additionalProperties: false

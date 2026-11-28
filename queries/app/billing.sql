@@ -68,6 +68,8 @@ FROM tenants t
 LEFT JOIN subscriptions s ON s.tenant_id = t.id
 LEFT JOIN plans p ON p.key = t.plan_key
 WHERE t.status <> 'deleted' AND (sqlc.narg(status)::text IS NULL OR t.subscription_status = sqlc.narg(status)::text)
+  AND (sqlc.narg(plan)::text IS NULL OR t.plan_key = sqlc.narg(plan)::text)
+  AND (sqlc.narg(q)::text IS NULL OR t.name ILIKE '%' || sqlc.narg(q)::text || '%' OR t.slug ILIKE '%' || sqlc.narg(q)::text || '%')
 ORDER BY t.created_at
 LIMIT @lim;
 
@@ -123,6 +125,10 @@ SELECT f.*, t.slug AS tenant_slug, t.name AS tenant_name
 FROM proformas f JOIN tenants t ON t.id = f.tenant_id
 WHERE (sqlc.narg(status)::text IS NULL OR f.status = sqlc.narg(status)::text)
   AND (sqlc.narg(tenant_id)::uuid IS NULL OR f.tenant_id = sqlc.narg(tenant_id)::uuid)
+  AND (sqlc.narg(q)::text IS NULL OR f.number ILIKE '%' || sqlc.narg(q)::text || '%' OR f.reference ILIKE '%' || sqlc.narg(q)::text || '%'
+       OR t.name ILIKE '%' || sqlc.narg(q)::text || '%' OR t.slug ILIKE '%' || sqlc.narg(q)::text || '%')
+  AND (sqlc.narg(from_date)::date IS NULL OR f.created_at >= sqlc.narg(from_date)::date)
+  AND (sqlc.narg(to_date)::date IS NULL OR f.created_at < sqlc.narg(to_date)::date + 1)
 ORDER BY f.created_at DESC
 LIMIT @lim;
 
@@ -217,6 +223,10 @@ JOIN proformas f ON f.tenant_id = i.tenant_id AND f.id = i.proforma_id
 JOIN tenants t ON t.id = i.tenant_id
 WHERE (sqlc.narg(status)::text IS NULL OR i.status = sqlc.narg(status)::text)
   AND (sqlc.narg(tenant_id)::uuid IS NULL OR i.tenant_id = sqlc.narg(tenant_id)::uuid)
+  AND (sqlc.narg(q)::text IS NULL OR coalesce(i.official_number, '') ILIKE '%' || sqlc.narg(q)::text || '%' OR f.number ILIKE '%' || sqlc.narg(q)::text || '%'
+       OR t.name ILIKE '%' || sqlc.narg(q)::text || '%' OR t.slug ILIKE '%' || sqlc.narg(q)::text || '%')
+  AND (sqlc.narg(from_date)::date IS NULL OR i.created_at >= sqlc.narg(from_date)::date)
+  AND (sqlc.narg(to_date)::date IS NULL OR i.created_at < sqlc.narg(to_date)::date + 1)
 ORDER BY i.created_at DESC
 LIMIT @lim;
 
@@ -258,6 +268,10 @@ SELECT * FROM bank_transfers WHERE id = @id FOR UPDATE;
 SELECT b.*, t.slug AS tenant_slug, t.name AS tenant_name
 FROM bank_transfers b LEFT JOIN tenants t ON t.id = b.tenant_id
 WHERE (sqlc.narg(status)::text IS NULL OR b.status = sqlc.narg(status)::text)
+  AND (sqlc.narg(q)::text IS NULL OR b.sender_name ILIKE '%' || sqlc.narg(q)::text || '%' OR b.description ILIKE '%' || sqlc.narg(q)::text || '%'
+       OR coalesce(b.reference, '') ILIKE '%' || sqlc.narg(q)::text || '%' OR coalesce(t.name, '') ILIKE '%' || sqlc.narg(q)::text || '%')
+  AND (sqlc.narg(from_date)::date IS NULL OR b.received_on >= sqlc.narg(from_date)::date)
+  AND (sqlc.narg(to_date)::date IS NULL OR b.received_on <= sqlc.narg(to_date)::date)
 ORDER BY b.received_on DESC, b.created_at DESC
 LIMIT @lim;
 

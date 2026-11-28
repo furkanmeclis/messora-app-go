@@ -3642,7 +3642,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Companies, newest first */
+        /**
+         * Companies, newest first
+         * @description Paged with `cursor` (newest first), or with `page` for numbered pages sorted by `sort` (then `meta.total` is set).
+         */
         get: operations['listPlatformTenants'];
         put?: never;
         /** Create a company at <slug>.<base domain>, optionally inviting its owner */
@@ -3857,7 +3860,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Search accounts across every company */
+        /**
+         * Search accounts across every company
+         * @description Paged with `cursor` (newest first), or with `page` for numbered pages sorted by `sort` (then `meta.total` is set).
+         */
         get: operations['listPlatformUsers'];
         put?: never;
         post?: never;
@@ -4004,7 +4010,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What platform admins did, newest first */
+        /**
+         * What platform admins did, newest first
+         * @description Paged with `cursor`, or with `page` for numbered pages (then `meta.total` is set).
+         */
         get: operations['listPlatformAuditLogs'];
         put?: never;
         post?: never;
@@ -4210,6 +4219,147 @@ export interface paths {
          * @description debug_token of the system user token with the app token (proves the App secret), the configuration ID, and the app's webhook subscription (GET /{app-id}/subscriptions), which must point at the platform webhook address.
          */
         post: operations['testPlatformTechProvider'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/runtime-settings': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The platform's runtime settings
+         * @description Sign-up trial, fairness, media limits, branding, legal links and feature flags, with the catalogue the admin panel lists (docs/PHASE-18.md §P2). Server secrets and infrastructure stay in the environment.
+         */
+        get: operations['getPlatformRuntimeSettings'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change runtime settings
+         * @description Each section given replaces that section; the others stay. Every change is in the platform audit log.
+         */
+        patch: operations['updatePlatformRuntimeSettings'];
+        trace?: never;
+    };
+    '/platform/entitlements/catalogue': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every plan feature and limit the platform knows
+         * @description The plan editor lists features and limits from here, so a new one appears without a panel change.
+         */
+        get: operations['getPlatformEntitlementCatalogue'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/tech-provider/onboardings': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Embedded Signup onboardings of every company, newest first */
+        get: operations['listPlatformOnboardings'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/tech-provider/onboarding-stats': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Onboardings by status, and whether Tech Provider is switched on */
+        get: operations['getPlatformOnboardingStats'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/tech-provider/onboardings/{onboardingId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                onboardingId: components['parameters']['OnboardingId'];
+            };
+            cookie?: never;
+        };
+        /** One onboarding with its step timeline */
+        get: operations['getPlatformOnboarding'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/tech-provider/onboardings/{onboardingId}/retry': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                onboardingId: components['parameters']['OnboardingId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run a failed onboarding again from its failed step
+         * @description Runs as the company, exactly like its own retry. A failure at the code exchange needs a new code from Meta's popup, so only the company can retry it (`409 ONBOARDING_CODE_REQUIRED`).
+         */
+        post: operations['retryPlatformOnboarding'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/tech-provider/onboardings/{onboardingId}/abandon': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                onboardingId: components['parameters']['OnboardingId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark an unfinished onboarding abandoned
+         * @description Cancels it as the company would (Messora's app leaves the WABA, the route and an account without history are removed).
+         */
+        post: operations['abandonPlatformOnboarding'];
         delete?: never;
         options?: never;
         head?: never;
@@ -5100,6 +5250,13 @@ export interface components {
             password_reset: boolean;
             /** @description Self sign-up is open (platform setting). */
             signup_enabled: boolean;
+            /** @description Legal and help pages the sign-in screens link to (platform settings). */
+            links: {
+                privacy: string;
+                terms: string;
+                help: string;
+                support: string;
+            };
         };
         UpdateMeRequest: {
             name?: components['schemas']['PersonName'];
@@ -11307,6 +11464,7 @@ export interface components {
             /** Format: int64 */
             campaign_messages_per_second?: number;
         };
+        /** @description Every feature of the catalogue; features added later appear as further keys. */
         PlanFeatures: {
             custom_smtp: boolean;
             byo_ai_keys: boolean;
@@ -11314,7 +11472,10 @@ export interface components {
             public_api: boolean;
             webhooks: boolean;
             ai_agents: boolean;
+        } & {
+            [key: string]: boolean;
         };
+        /** @description Features to switch; keys outside the catalogue are refused. */
         PlanFeaturesInput: {
             custom_smtp?: boolean;
             byo_ai_keys?: boolean;
@@ -11322,6 +11483,8 @@ export interface components {
             public_api?: boolean;
             webhooks?: boolean;
             ai_agents?: boolean;
+        } & {
+            [key: string]: boolean;
         };
         /** @description A list price as a decimal string (VAT excluded); null = not shown. */
         Price: string | null;
@@ -11707,6 +11870,187 @@ export interface components {
         PlatformPlanListResponse: {
             data: components['schemas']['PlatformPlan'][];
             meta: components['schemas']['Meta'];
+        };
+        /** @enum {string} */
+        PlatformTenantSort:
+            | 'newest'
+            | 'oldest'
+            | 'name_asc'
+            | 'name_desc'
+            | 'members_desc'
+            | 'trial_ends';
+        /** @enum {string} */
+        PlatformUserSort:
+            'newest' | 'oldest' | 'email_asc' | 'email_desc' | 'last_login';
+        PlatformSignupSettings: {
+            /** @description Trial of new workspaces. */
+            trial_days: number;
+        };
+        PlatformFairnessSettings: {
+            /**
+             * Format: double
+             * @description Largest share of a worker's slots one company may hold.
+             */
+            tenant_share: number;
+            /**
+             * Format: double
+             * @description All campaigns of one company together, messages per second (0 = no cap).
+             */
+            tenant_campaign_mps: number;
+        };
+        PlatformMediaSettings: {
+            import_max_mb: number;
+            logo_max_kb: number;
+            inbound_max_mb: number;
+        };
+        PlatformBrandingSettings: {
+            product_name: string;
+            /** @description Legal name in e-mail footers. */
+            company_name: string;
+            company_address: string;
+            website_url: string;
+            support_url: string;
+            support_email: string;
+            help_url: string;
+            status_url: string;
+        };
+        PlatformLegalSettings: {
+            privacy_url: string;
+            terms_url: string;
+            cookies_url: string;
+            data_request_url: string;
+        };
+        PlatformRuntimeSettings: {
+            signup: components['schemas']['PlatformSignupSettings'];
+            fairness: components['schemas']['PlatformFairnessSettings'];
+            media: components['schemas']['PlatformMediaSettings'];
+            branding: components['schemas']['PlatformBrandingSettings'];
+            legal: components['schemas']['PlatformLegalSettings'];
+            /** @description Feature flag key → on. */
+            flags: {
+                [key: string]: boolean;
+            };
+            catalogue: {
+                flags: {
+                    key: string;
+                    /** @description The Phase 18 package that brings it. */
+                    phase: string;
+                }[];
+            };
+        };
+        PlatformRuntimeSettingsResponse: {
+            data: components['schemas']['PlatformRuntimeSettings'];
+            meta: components['schemas']['Meta'];
+        };
+        UpdatePlatformRuntimeSettingsRequest: {
+            signup?: components['schemas']['PlatformSignupSettings'];
+            fairness?: components['schemas']['PlatformFairnessSettings'];
+            media?: components['schemas']['PlatformMediaSettings'];
+            branding?: components['schemas']['PlatformBrandingSettings'];
+            legal?: components['schemas']['PlatformLegalSettings'];
+            flags?: {
+                [key: string]: boolean;
+            };
+        };
+        PlatformEntitlementCatalogue: {
+            features: {
+                key: string;
+                /** @enum {string} */
+                group:
+                    | 'messaging'
+                    | 'ai'
+                    | 'integrations'
+                    | 'workspace'
+                    | 'automation';
+                /**
+                 * @description planned: shown for later, not switchable yet.
+                 * @enum {string}
+                 */
+                status: 'available' | 'planned';
+                phase: string | null;
+            }[];
+            limits: {
+                /** @description A PlanLimits field. */
+                key: string;
+                /** @enum {string} */
+                group: 'workspace' | 'messaging' | 'ai' | 'api';
+                /** @enum {string} */
+                unit:
+                    | 'count'
+                    | 'per_second'
+                    | 'per_minute'
+                    | 'per_month'
+                    | 'bytes'
+                    | 'credits';
+            }[];
+        };
+        PlatformEntitlementCatalogueResponse: {
+            data: components['schemas']['PlatformEntitlementCatalogue'];
+            meta: components['schemas']['Meta'];
+        };
+        /** @enum {string} */
+        OnboardingStatus: 'running' | 'failed' | 'completed' | 'cancelled';
+        /** @enum {string} */
+        OnboardingStep:
+            'exchange' | 'claim' | 'subscribe' | 'register' | 'finish' | 'done';
+        PlatformOnboarding: {
+            /** Format: uuid */
+            id: string;
+            tenant: components['schemas']['TenantRef'];
+            waba_id: string;
+            phone_number_id: string;
+            business_id: string | null;
+            name: string;
+            status: components['schemas']['OnboardingStatus'];
+            step: components['schemas']['OnboardingStep'];
+            /** Format: int64 */
+            attempts: number;
+            error_code: string | null;
+            error_message: string | null;
+            /** Format: uuid */
+            account_id: string | null;
+            pin_generated: boolean;
+            /** @description Failed past the code exchange: the platform can run it again. */
+            can_retry: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: date-time */
+            completed_at: string | null;
+            /** @description The five steps in order (detail only). */
+            timeline?: {
+                step: components['schemas']['OnboardingStep'];
+                /** @enum {string} */
+                state: 'done' | 'running' | 'failed' | 'pending' | 'skipped';
+            }[];
+        };
+        PlatformOnboardingResponse: {
+            data: components['schemas']['PlatformOnboarding'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformOnboardingListResponse: {
+            data: components['schemas']['PlatformOnboarding'][];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformOnboardingStats: {
+            /** @description Tech Provider is switched on and configured. */
+            enabled: boolean;
+            /** Format: int64 */
+            running: number;
+            /** Format: int64 */
+            failed: number;
+            /** Format: int64 */
+            completed: number;
+            /** Format: int64 */
+            cancelled: number;
+        };
+        PlatformOnboardingStatsResponse: {
+            data: components['schemas']['PlatformOnboardingStats'];
+            meta: components['schemas']['Meta'];
+        };
+        AbandonOnboardingRequest: {
+            reason?: string;
         };
         PlatformPlanInput: {
             key: string;
@@ -12591,6 +12935,14 @@ export interface components {
         /** @description Opaque cursor from `meta.next_cursor`. */
         Cursor: string;
         Limit: number;
+        /** @description 1-based page number. With it the list is paged by offset (cursor is ignored) and meta.total is set. */
+        PlatformPage: number;
+        /** @description Free-text search (company name or address, numbers, references, e-mail addresses). */
+        PlatformSearch: string;
+        /** @description Created (or occurred) at or after this date (UTC). */
+        PlatformFrom: string;
+        /** @description Created (or occurred) on or before this date (UTC). */
+        PlatformTo: string;
         QueuePath: components['schemas']['QueueName'];
         JobId: string;
         /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
@@ -18701,6 +19053,16 @@ export interface operations {
             query?: {
                 q?: string;
                 status?: components['schemas']['TenantStatus'];
+                /** @description Plan key; `none` = companies without a plan. */
+                plan?: string;
+                subscription_status?: components['schemas']['SubscriptionStatus'];
+                /** @description Created (or occurred) at or after this date (UTC). */
+                from?: components['parameters']['PlatformFrom'];
+                /** @description Created (or occurred) on or before this date (UTC). */
+                to?: components['parameters']['PlatformTo'];
+                sort?: components['schemas']['PlatformTenantSort'];
+                /** @description 1-based page number. With it the list is paged by offset (cursor is ignored) and meta.total is set. */
+                page?: components['parameters']['PlatformPage'];
                 /** @description Opaque cursor from `meta.next_cursor`. */
                 cursor?: components['parameters']['Cursor'];
                 limit?: components['parameters']['Limit'];
@@ -19027,6 +19389,13 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string;
+                status?: 'active' | 'disabled';
+                platform_admin?: boolean;
+                /** @description Two-factor authentication set up. */
+                mfa?: boolean;
+                sort?: components['schemas']['PlatformUserSort'];
+                /** @description 1-based page number. With it the list is paged by offset (cursor is ignored) and meta.total is set. */
+                page?: components['parameters']['PlatformPage'];
                 /** @description Opaque cursor from `meta.next_cursor`. */
                 cursor?: components['parameters']['Cursor'];
                 limit?: components['parameters']['Limit'];
@@ -19145,6 +19514,11 @@ export interface operations {
         parameters: {
             query?: {
                 tenant_id?: string;
+                status?: 'active' | 'ended';
+                /** @description Created (or occurred) at or after this date (UTC). */
+                from?: components['parameters']['PlatformFrom'];
+                /** @description Created (or occurred) on or before this date (UTC). */
+                to?: components['parameters']['PlatformTo'];
             };
             header?: never;
             path?: never;
@@ -19235,6 +19609,19 @@ export interface operations {
         parameters: {
             query?: {
                 tenant_id?: string;
+                /** @description Action, or a prefix ending with a dot (`tenant.`). */
+                action?: string;
+                entity_type?: string;
+                /** @description Entries about this plan (entity type plan). */
+                plan_key?: string;
+                /** @description The admin's e-mail address, the action or the changes contain. */
+                q?: string;
+                /** @description Created (or occurred) at or after this date (UTC). */
+                from?: components['parameters']['PlatformFrom'];
+                /** @description Created (or occurred) on or before this date (UTC). */
+                to?: components['parameters']['PlatformTo'];
+                /** @description 1-based page number. With it the list is paged by offset (cursor is ignored) and meta.total is set. */
+                page?: components['parameters']['PlatformPage'];
                 /** @description Opaque cursor from `meta.next_cursor`. */
                 cursor?: components['parameters']['Cursor'];
                 limit?: components['parameters']['Limit'];
@@ -19561,6 +19948,200 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformTechProviderTestResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformRuntimeSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformRuntimeSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformRuntimeSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdatePlatformRuntimeSettingsRequest'];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformRuntimeSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformEntitlementCatalogue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Catalogue */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformEntitlementCatalogueResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformOnboardings: {
+        parameters: {
+            query?: {
+                status?: components['schemas']['OnboardingStatus'];
+                tenant_id?: string;
+                /** @description Free-text search (company name or address, numbers, references, e-mail addresses). */
+                q?: components['parameters']['PlatformSearch'];
+                /** @description Created (or occurred) at or after this date (UTC). */
+                from?: components['parameters']['PlatformFrom'];
+                /** @description Created (or occurred) on or before this date (UTC). */
+                to?: components['parameters']['PlatformTo'];
+                /** @description 1-based page number. With it the list is paged by offset (cursor is ignored) and meta.total is set. */
+                page?: components['parameters']['PlatformPage'];
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Onboardings (meta.total is set) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformOnboardingListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformOnboardingStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformOnboardingStatsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformOnboarding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                onboardingId: components['parameters']['OnboardingId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Onboarding */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformOnboardingResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    retryPlatformOnboarding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                onboardingId: components['parameters']['OnboardingId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The onboarding after the run (failed again, or completed) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformOnboardingResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    abandonPlatformOnboarding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                onboardingId: components['parameters']['OnboardingId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                'application/json': components['schemas']['AbandonOnboardingRequest'];
+            };
+        };
+        responses: {
+            /** @description The cancelled onboarding */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformOnboardingResponse'];
                 };
             };
             default: components['responses']['Error'];
@@ -19952,6 +20533,12 @@ export interface operations {
         parameters: {
             query?: {
                 status?: 'open' | 'done' | 'declined';
+                /** @description Free-text search (company name or address, numbers, references, e-mail addresses). */
+                q?: components['parameters']['PlatformSearch'];
+                /** @description Created (or occurred) at or after this date (UTC). */
+                from?: components['parameters']['PlatformFrom'];
+                /** @description Created (or occurred) on or before this date (UTC). */
+                to?: components['parameters']['PlatformTo'];
             };
             header?: never;
             path?: never;
@@ -20297,6 +20884,9 @@ export interface operations {
         parameters: {
             query?: {
                 status?: components['schemas']['SubscriptionStatus'];
+                plan?: string;
+                /** @description Free-text search (company name or address, numbers, references, e-mail addresses). */
+                q?: components['parameters']['PlatformSearch'];
             };
             header?: never;
             path?: never;
@@ -20367,6 +20957,12 @@ export interface operations {
             query?: {
                 status?: components['schemas']['ProformaStatus'];
                 tenant_id?: string;
+                /** @description Free-text search (company name or address, numbers, references, e-mail addresses). */
+                q?: components['parameters']['PlatformSearch'];
+                /** @description Created (or occurred) at or after this date (UTC). */
+                from?: components['parameters']['PlatformFrom'];
+                /** @description Created (or occurred) on or before this date (UTC). */
+                to?: components['parameters']['PlatformTo'];
             };
             header?: never;
             path?: never;
@@ -20440,6 +21036,12 @@ export interface operations {
         parameters: {
             query?: {
                 status?: 'unmatched' | 'matched' | 'ignored';
+                /** @description Free-text search (company name or address, numbers, references, e-mail addresses). */
+                q?: components['parameters']['PlatformSearch'];
+                /** @description Created (or occurred) at or after this date (UTC). */
+                from?: components['parameters']['PlatformFrom'];
+                /** @description Created (or occurred) on or before this date (UTC). */
+                to?: components['parameters']['PlatformTo'];
             };
             header?: never;
             path?: never;
@@ -20568,6 +21170,12 @@ export interface operations {
             query?: {
                 status?: 'pending' | 'issued';
                 tenant_id?: string;
+                /** @description Free-text search (company name or address, numbers, references, e-mail addresses). */
+                q?: components['parameters']['PlatformSearch'];
+                /** @description Created (or occurred) at or after this date (UTC). */
+                from?: components['parameters']['PlatformFrom'];
+                /** @description Created (or occurred) on or before this date (UTC). */
+                to?: components['parameters']['PlatformTo'];
             };
             header?: never;
             path?: never;

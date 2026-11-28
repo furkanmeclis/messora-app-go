@@ -1212,13 +1212,20 @@ const listBankTransfers = `-- name: ListBankTransfers :many
 SELECT b.id, b.amount_kurus, b.currency, b.received_on, b.sender_name, b.sender_iban, b.description, b.reference, b.source, b.fingerprint, b.status, b.suggested_proforma_id, b.suggestion, b.match_method, b.tenant_id, b.proforma_id, b.note, b.created_by, b.matched_by, b.matched_at, b.created_at, b.updated_at, t.slug AS tenant_slug, t.name AS tenant_name
 FROM bank_transfers b LEFT JOIN tenants t ON t.id = b.tenant_id
 WHERE ($1::text IS NULL OR b.status = $1::text)
+  AND ($2::text IS NULL OR b.sender_name ILIKE '%' || $2::text || '%' OR b.description ILIKE '%' || $2::text || '%'
+       OR coalesce(b.reference, '') ILIKE '%' || $2::text || '%' OR coalesce(t.name, '') ILIKE '%' || $2::text || '%')
+  AND ($3::date IS NULL OR b.received_on >= $3::date)
+  AND ($4::date IS NULL OR b.received_on <= $4::date)
 ORDER BY b.received_on DESC, b.created_at DESC
-LIMIT $2
+LIMIT $5
 `
 
 type ListBankTransfersParams struct {
-	Status *string
-	Lim    int32
+	Status   *string
+	Q        *string
+	FromDate pgtype.Date
+	ToDate   pgtype.Date
+	Lim      int32
 }
 
 type ListBankTransfersRow struct {
@@ -1249,7 +1256,13 @@ type ListBankTransfersRow struct {
 }
 
 func (q *Queries) ListBankTransfers(ctx context.Context, arg ListBankTransfersParams) ([]ListBankTransfersRow, error) {
-	rows, err := q.db.Query(ctx, listBankTransfers, arg.Status, arg.Lim)
+	rows, err := q.db.Query(ctx, listBankTransfers,
+		arg.Status,
+		arg.Q,
+		arg.FromDate,
+		arg.ToDate,
+		arg.Lim,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -1339,12 +1352,16 @@ FROM tenants t
 LEFT JOIN subscriptions s ON s.tenant_id = t.id
 LEFT JOIN plans p ON p.key = t.plan_key
 WHERE t.status <> 'deleted' AND ($1::text IS NULL OR t.subscription_status = $1::text)
+  AND ($2::text IS NULL OR t.plan_key = $2::text)
+  AND ($3::text IS NULL OR t.name ILIKE '%' || $3::text || '%' OR t.slug ILIKE '%' || $3::text || '%')
 ORDER BY t.created_at
-LIMIT $2
+LIMIT $4
 `
 
 type ListBillingSubscriptionsParams struct {
 	Status *string
+	Plan   *string
+	Q      *string
 	Lim    int32
 }
 
@@ -1376,7 +1393,12 @@ type ListBillingSubscriptionsRow struct {
 // Every company with its subscription (platform panel), optionally one
 // status.
 func (q *Queries) ListBillingSubscriptions(ctx context.Context, arg ListBillingSubscriptionsParams) ([]ListBillingSubscriptionsRow, error) {
-	rows, err := q.db.Query(ctx, listBillingSubscriptions, arg.Status, arg.Lim)
+	rows, err := q.db.Query(ctx, listBillingSubscriptions,
+		arg.Status,
+		arg.Plan,
+		arg.Q,
+		arg.Lim,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -1530,13 +1552,20 @@ JOIN proformas f ON f.tenant_id = i.tenant_id AND f.id = i.proforma_id
 JOIN tenants t ON t.id = i.tenant_id
 WHERE ($1::text IS NULL OR i.status = $1::text)
   AND ($2::uuid IS NULL OR i.tenant_id = $2::uuid)
+  AND ($3::text IS NULL OR coalesce(i.official_number, '') ILIKE '%' || $3::text || '%' OR f.number ILIKE '%' || $3::text || '%'
+       OR t.name ILIKE '%' || $3::text || '%' OR t.slug ILIKE '%' || $3::text || '%')
+  AND ($4::date IS NULL OR i.created_at >= $4::date)
+  AND ($5::date IS NULL OR i.created_at < $5::date + 1)
 ORDER BY i.created_at DESC
-LIMIT $3
+LIMIT $6
 `
 
 type ListPlatformInvoicesParams struct {
 	Status   *string
 	TenantID *uuid.UUID
+	Q        *string
+	FromDate pgtype.Date
+	ToDate   pgtype.Date
 	Lim      int32
 }
 
@@ -1564,7 +1593,14 @@ type ListPlatformInvoicesRow struct {
 }
 
 func (q *Queries) ListPlatformInvoices(ctx context.Context, arg ListPlatformInvoicesParams) ([]ListPlatformInvoicesRow, error) {
-	rows, err := q.db.Query(ctx, listPlatformInvoices, arg.Status, arg.TenantID, arg.Lim)
+	rows, err := q.db.Query(ctx, listPlatformInvoices,
+		arg.Status,
+		arg.TenantID,
+		arg.Q,
+		arg.FromDate,
+		arg.ToDate,
+		arg.Lim,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -1609,13 +1645,20 @@ SELECT f.id, f.tenant_id, f.number, f.reference, f.kind, f.status, f.renewal, f.
 FROM proformas f JOIN tenants t ON t.id = f.tenant_id
 WHERE ($1::text IS NULL OR f.status = $1::text)
   AND ($2::uuid IS NULL OR f.tenant_id = $2::uuid)
+  AND ($3::text IS NULL OR f.number ILIKE '%' || $3::text || '%' OR f.reference ILIKE '%' || $3::text || '%'
+       OR t.name ILIKE '%' || $3::text || '%' OR t.slug ILIKE '%' || $3::text || '%')
+  AND ($4::date IS NULL OR f.created_at >= $4::date)
+  AND ($5::date IS NULL OR f.created_at < $5::date + 1)
 ORDER BY f.created_at DESC
-LIMIT $3
+LIMIT $6
 `
 
 type ListPlatformProformasParams struct {
 	Status   *string
 	TenantID *uuid.UUID
+	Q        *string
+	FromDate pgtype.Date
+	ToDate   pgtype.Date
 	Lim      int32
 }
 
@@ -1656,7 +1699,14 @@ type ListPlatformProformasRow struct {
 }
 
 func (q *Queries) ListPlatformProformas(ctx context.Context, arg ListPlatformProformasParams) ([]ListPlatformProformasRow, error) {
-	rows, err := q.db.Query(ctx, listPlatformProformas, arg.Status, arg.TenantID, arg.Lim)
+	rows, err := q.db.Query(ctx, listPlatformProformas,
+		arg.Status,
+		arg.TenantID,
+		arg.Q,
+		arg.FromDate,
+		arg.ToDate,
+		arg.Lim,
+	)
 	if err != nil {
 		return nil, err
 	}

@@ -22,6 +22,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
@@ -29,6 +30,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/identity"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/platformcfg"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
@@ -60,6 +62,13 @@ type Options struct {
 	// LookupTXT resolves TXT records (net.DefaultResolver.LookupTXT when nil).
 	LookupTXT func(ctx context.Context, name string) ([]string, error)
 	Logger    *slog.Logger
+	// Runtime caches the runtime settings (dropped after a change).
+	Runtime *platformcfg.Source
+	// Fairness caches the fairness setting (dropped after a change).
+	Fairness interface{ Invalidate() }
+	// Onboardings retries and cancels Embedded Signup onboardings as
+	// their company (channels.Service); nil = no Tech Provider.
+	Onboardings Onboardings
 }
 
 // Service implements the platform admin panel.
@@ -139,49 +148,6 @@ func tenantView(t db.Tenant) api.PlatformTenant {
 	return api.PlatformTenant{Id: t.ID, Slug: t.Slug, Name: t.Name, PlanKey: t.PlanKey, Status: api.TenantStatus(t.Status),
 		SubscriptionStatus: api.SubscriptionStatus(t.SubscriptionStatus), TrialEndsAt: t.TrialEndsAt,
 		SuspendedAt: t.SuspendedAt, SuspendedReason: t.SuspendedReason, CreatedAt: t.CreatedAt}
-}
-
-// ListTenants searches companies, newest first.
-func (s *Service) ListTenants(ctx context.Context, p api.ListPlatformTenantsParams) ([]api.PlatformTenant, string, error) {
-	limit := int32(50)
-	if p.Limit != nil {
-		limit = pageLimit(*p.Limit)
-	}
-	var after *uuid.UUID
-	if p.Cursor != nil && *p.Cursor != "" {
-		id, err := uuid.Parse(*p.Cursor)
-		if err != nil {
-			return nil, "", apperr.Validation("cursor", "Invalid cursor")
-		}
-		after = &id
-	}
-	var status *string
-	if p.Status != nil {
-		v := string(*p.Status)
-		status = &v
-	}
-	var q *string
-	if p.Q != nil && strings.TrimSpace(*p.Q) != "" {
-		v := strings.TrimSpace(*p.Q)
-		q = &v
-	}
-	rows, err := s.q.ListTenants(pctx(ctx), db.ListTenantsParams{Query: q, Status: status, After: after, Lim: limit + 1})
-	if err != nil {
-		return nil, "", err
-	}
-	next := ""
-	if len(rows) > int(limit) {
-		rows = rows[:limit]
-		next = rows[len(rows)-1].ID.String()
-	}
-	out := make([]api.PlatformTenant, len(rows))
-	for i, r := range rows {
-		t := tenantView(db.Tenant{ID: r.ID, Slug: r.Slug, Name: r.Name, Status: r.Status, SuspendedAt: r.SuspendedAt,
-			CreatedAt: r.CreatedAt, SubscriptionStatus: r.SubscriptionStatus, TrialEndsAt: r.TrialEndsAt, SuspendedReason: r.SuspendedReason, PlanKey: r.PlanKey})
-		t.MemberCount, t.PrimaryHost, t.Url = r.MemberCount, strPtr(r.PrimaryHost), s.linksURL(ctx, r.ID, r.PrimaryHost)
-		out[i] = t
-	}
-	return out, next, nil
 }
 
 func (s *Service) domainView(ctx context.Context, d db.TenantDomain) api.PlatformDomain {
@@ -390,7 +356,7 @@ func (s *Service) CreateTenant(ctx context.Context, admin *principal.Principal, 
 	if req.Locale != nil {
 		locale = string(*req.Locale)
 	}
-	trial := 14 * 24 * time.Hour
+	trial := time.Duration(s.o.Runtime.Get(ctx).Signup.TrialDays) * 24 * time.Hour
 	if req.TrialDays != nil {
 		trial = time.Duration(*req.TrialDays) * 24 * time.Hour
 	}
@@ -714,43 +680,6 @@ func userView(u db.User, memberships int64) api.PlatformUser {
 		MembershipCount: memberships, LockedUntil: u.LockedUntil, LastLoginAt: u.LastLoginAt, CreatedAt: u.CreatedAt}
 }
 
-// SearchUsers finds accounts by address or name across every company.
-func (s *Service) SearchUsers(ctx context.Context, query *string, cursor *api.Cursor, lim *api.Limit) ([]api.PlatformUser, string, error) {
-	limit := int32(50)
-	if lim != nil {
-		limit = pageLimit(*lim)
-	}
-	var after *uuid.UUID
-	if cursor != nil && *cursor != "" {
-		id, err := uuid.Parse(*cursor)
-		if err != nil {
-			return nil, "", apperr.Validation("cursor", "Invalid cursor")
-		}
-		after = &id
-	}
-	var q *string
-	if query != nil && strings.TrimSpace(*query) != "" {
-		v := strings.TrimSpace(*query)
-		q = &v
-	}
-	rows, err := s.q.SearchUsers(pctx(ctx), db.SearchUsersParams{Query: q, After: after, Lim: limit + 1})
-	if err != nil {
-		return nil, "", err
-	}
-	next := ""
-	if len(rows) > int(limit) {
-		rows = rows[:limit]
-		next = rows[len(rows)-1].ID.String()
-	}
-	out := make([]api.PlatformUser, len(rows))
-	for i, r := range rows {
-		out[i] = userView(db.User{ID: r.ID, Email: r.Email, Name: r.Name, Status: r.Status, TotpConfirmedAt: r.TotpConfirmedAt,
-			LockedUntil: r.LockedUntil, LastLoginAt: r.LastLoginAt, CreatedAt: r.CreatedAt, EmailVerifiedAt: r.EmailVerifiedAt,
-			IsPlatformAdmin: r.IsPlatformAdmin, PasswordResetRequired: r.PasswordResetRequired}, r.MembershipCount)
-	}
-	return out, next, nil
-}
-
 // User returns an account with its memberships.
 func (s *Service) User(ctx context.Context, id uuid.UUID) (api.PlatformUserDetail, error) {
 	ctx = pctx(ctx)
@@ -914,10 +843,20 @@ func (s *Service) StartSupport(ctx context.Context, admin *principal.Principal, 
 	return api.SupportSessionStarted{Grant: grantView(full, s.now()), RedirectUrl: link}, nil
 }
 
+// GrantFilter narrows the platform's support session list.
+type GrantFilter struct {
+	Active   *bool
+	From, To pgtype.Date
+}
+
 // ListGrants returns support grants, newest first (all companies, or one).
 // On a tenant's host row-level security limits it to that tenant.
-func (s *Service) ListGrants(ctx context.Context, tenantID *uuid.UUID) ([]api.SupportGrant, error) {
-	rows, err := s.q.ListSupportGrants(ctx, db.ListSupportGrantsParams{TenantID: tenantID, Lim: 100})
+func (s *Service) ListGrants(ctx context.Context, tenantID *uuid.UUID, f ...GrantFilter) ([]api.SupportGrant, error) {
+	p := db.ListSupportGrantsParams{TenantID: tenantID, Lim: 100}
+	if len(f) > 0 {
+		p.Active, p.FromDate, p.ToDate, p.Lim = f[0].Active, f[0].From, f[0].To, 500
+	}
+	rows, err := s.q.ListSupportGrants(ctx, p)
 	if err != nil {
 		return nil, err
 	}
@@ -1012,47 +951,4 @@ func (s *Service) UpdateSettings(ctx context.Context, p SettingsPatch) (api.Plat
 		return api.PlatformSettings{}, err
 	}
 	return s.Settings(ctx)
-}
-
-// AuditLogs lists platform audit entries, newest first.
-func (s *Service) AuditLogs(ctx context.Context, tenantID *uuid.UUID, cursor *api.Cursor, lim *api.Limit) ([]api.PlatformAuditLog, string, error) {
-	limit := int32(50)
-	if lim != nil {
-		limit = pageLimit(*lim)
-	}
-	var after *uuid.UUID
-	if cursor != nil && *cursor != "" {
-		id, err := uuid.Parse(*cursor)
-		if err != nil {
-			return nil, "", apperr.Validation("cursor", "Invalid cursor")
-		}
-		after = &id
-	}
-	rows, err := s.q.ListPlatformAuditLogs(pctx(ctx), db.ListPlatformAuditLogsParams{TenantID: tenantID, After: after, Lim: limit + 1})
-	if err != nil {
-		return nil, "", err
-	}
-	next := ""
-	if len(rows) > int(limit) {
-		rows = rows[:limit]
-		next = rows[len(rows)-1].ID.String()
-	}
-	out := make([]api.PlatformAuditLog, len(rows))
-	for i, r := range rows {
-		e := api.PlatformAuditLog{Id: r.ID, OccurredAt: r.OccurredAt, ActorId: r.ActorID, ActorEmail: r.ActorEmail, Action: r.Action,
-			EntityType: r.EntityType, EntityId: r.EntityID, Changes: map[string]any{}}
-		_ = json.Unmarshal(r.Changes, &e.Changes)
-		if r.Ip != nil {
-			ip := r.Ip.String()
-			e.Ip = &ip
-		}
-		if r.TenantID != nil && r.TenantSlug != nil {
-			e.Tenant = &struct {
-				Id   uuid.UUID `json:"id"`
-				Slug string    `json:"slug"`
-			}{Id: *r.TenantID, Slug: *r.TenantSlug}
-		}
-		out[i] = e
-	}
-	return out, next, nil
 }
