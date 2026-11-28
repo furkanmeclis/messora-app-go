@@ -248,3 +248,43 @@ func TestInventoryIsUpToDate(t *testing.T) {
 		t.Fatal("inventory lacks POST /messages")
 	}
 }
+
+// An anonymous operation (the plan catalogue) is published without any
+// security requirement, with its own per-address budget, and linted for
+// its 429 and budget instead of 401/403 and a scope.
+func TestAnonymousOperations(t *testing.T) {
+	op := publicDoc(t)["paths"].(map[string]any)["/plans"].(map[string]any)["get"].(map[string]any)
+	if sec, ok := op["security"].([]any); !ok || len(sec) != 0 {
+		t.Fatalf("security = %v", op["security"])
+	}
+	if desc, _ := op["description"].(string); !strings.Contains(desc, "no authentication needed") || !strings.Contains(desc, "per client address") {
+		t.Fatalf("description: %s", desc)
+	}
+	ok := op["responses"].(map[string]any)["200"].(map[string]any)["headers"].(map[string]any)
+	if _, has := ok["RateLimit-Limit"]; has {
+		t.Fatal("the per-key budget headers do not apply")
+	}
+
+	d, err := apidocs.Load([]byte(`
+openapi: 3.1.0
+info: { title: t, version: "1" }
+paths:
+  /open:
+    get:
+      operationId: open
+      summary: s
+      description: d
+      tags: [t]
+      security: []
+      x-messora-public: true
+      responses: { "204": { description: ok } }
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := strings.Join(apidocs.Lint(d), "\n")
+	if !strings.Contains(got, "missing 429 response") || !strings.Contains(got, "without x-rate-limit") ||
+		strings.Contains(got, "401") || strings.Contains(got, "scopes") {
+		t.Fatalf("lint: %s", got)
+	}
+}

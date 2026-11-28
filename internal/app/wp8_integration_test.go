@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/credits"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/settings"
@@ -277,6 +278,97 @@ func TestPlansAndEntitlements(t *testing.T) {
 		}
 		if code, _ := hb.rawAt(hb.host, "POST", "/api/v1/platform/meta-rates/import", ownerB, true); code != 404 {
 			t.Fatalf("tenant import: %d", code)
+		}
+	})
+
+	t.Run("the plan catalogue is public", func(t *testing.T) {
+		get := func(host, ip string, hdr map[string]string) resp {
+			t.Helper()
+			if hdr == nil {
+				hdr = map[string]string{}
+			}
+			hdr["X-Forwarded-For"] = ip
+			return h.do(call{host: host, method: "GET", path: PublicPlansPath, noBFF: true, headers: hdr})
+		}
+		keys := func(r resp) string {
+			var out []string
+			for _, p := range r.list() {
+				out = append(out, p.(map[string]any)["key"].(string))
+			}
+			return strings.Join(out, ",")
+		}
+		// Anonymous on every kind of host, even with the panel's own
+		// credentials absent; the guard never sees it.
+		for _, host := range []string{h.host, hb.host, adminHost, "app.messora.test", "unknown.example"} {
+			r := get(host, "198.51.100.1", nil)
+			if r.status != 200 || keys(r) != "starter,growth,pro,enterprise" || r.header.Get("Access-Control-Allow-Origin") != "*" ||
+				r.header.Get("Cache-Control") != "public, max-age=300, stale-while-revalidate=600" || r.header.Get("ETag") == "" ||
+				r.header.Get("Last-Modified") == "" || r.body["updated_at"] == nil {
+				t.Fatalf("%s: %d %v %s", host, r.status, r.header, r.raw)
+			}
+		}
+		r := get(h.host, "198.51.100.1", nil)
+		pro := r.list()[2].(map[string]any)
+		ent := r.list()[3].(map[string]any)
+		if pro["features"].(map[string]any)["custom_domain"] != false || ent["features"].(map[string]any)["custom_domain"] != true {
+			t.Fatalf("custom_domain is enterprise only (00036): %v / %v", pro["features"], ent["features"])
+		}
+		if p := ent["prices"].(map[string]any); p["custom_pricing"] != true || p["monthly_try"] != float64(14990) || p["yearly_try"] != nil ||
+			p["vat_rate"] != 0.2 || p["currency"] != "TRY" {
+			t.Fatalf("enterprise prices: %v", p)
+		}
+		if l := ent["limits"].(map[string]any); l["users"] != nil || l["webhook_endpoints"] != float64(50) {
+			t.Fatalf("enterprise limits: %v", l)
+		}
+		// Starter has no public API: its API calls are 0, not unlimited.
+		if l := r.list()[0].(map[string]any)["limits"].(map[string]any); l["api_calls_per_month"] != float64(0) || l["phone_numbers"] != float64(1) {
+			t.Fatalf("starter limits: %v", l)
+		}
+		for _, leak := range []string{"session_requests_per_minute", "overrides", `"active"`, `"public"`, "tenant", "sort_order"} {
+			if strings.Contains(string(r.raw), leak) {
+				t.Fatalf("leaks %s: %s", leak, r.raw)
+			}
+		}
+		// Conditional requests.
+		etag, lastMod := r.header.Get("ETag"), r.header.Get("Last-Modified")
+		if c := get(hb.host, "198.51.100.1", map[string]string{"If-None-Match": etag}); c.status != 304 || len(c.raw) != 0 {
+			t.Fatalf("If-None-Match: %d %s", c.status, c.raw)
+		}
+		if c := get(hb.host, "198.51.100.1", map[string]string{"If-Modified-Since": lastMod}); c.status != 304 {
+			t.Fatalf("If-Modified-Since: %d", c.status)
+		}
+		// A platform admin's edit is served by the next request (no server
+		// cache; HTTP caches see it within max-age): hiding a plan drops it
+		// and changes the ETag, a switched-off plan is not listed either.
+		h.expect(h.adminDo(call{method: "PATCH", path: "/plans/growth", body: map[string]any{"public": false}}), 200, "")
+		h.expect(h.adminDo(call{method: "PATCH", path: "/plans/pro", body: map[string]any{"active": false}}), 200, "")
+		c := get(h.host, "198.51.100.1", map[string]string{"If-None-Match": etag})
+		if c.status != 200 || keys(c) != "starter,enterprise" || c.header.Get("ETag") == etag {
+			t.Fatalf("after edits: %d %s", c.status, c.raw)
+		}
+		h.expect(h.adminDo(call{method: "PATCH", path: "/plans/growth", body: map[string]any{"public": true}}), 200, "")
+		h.expect(h.adminDo(call{method: "PATCH", path: "/plans/pro", body: map[string]any{"active": true}}), 200, "")
+		if c := get(h.host, "198.51.100.1", nil); keys(c) != "starter,growth,pro,enterprise" {
+			t.Fatalf("restored: %s", c.raw)
+		}
+		// The workspace's own comparison moved to /plan/catalog.
+		if w := hb.do(call{method: "GET", path: "/api/v1/plan/catalog", token: ownerB}); w.status != 200 || len(w.list()) != 4 {
+			t.Fatalf("workspace catalogue: %d %s", w.status, w.raw)
+		}
+		// Limited per client address, as the spec states.
+		spec, err := api.GetSpec()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if rl := spec.Paths.Find("/plans").Get.Extensions["x-rate-limit"].(map[string]any); rl["limit"] != float64(publicPerMinute) {
+			t.Fatalf("spec x-rate-limit %v, server %d", rl, publicPerMinute)
+		}
+		limited := false
+		for i := 0; i <= publicPerMinute && !limited; i++ {
+			limited = get(adminHost, "203.0.113.9", nil).status == 429
+		}
+		if !limited || get(adminHost, "203.0.113.10", nil).status != 200 {
+			t.Fatal("no per-address limit")
 		}
 	})
 

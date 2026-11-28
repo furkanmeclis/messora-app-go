@@ -14,7 +14,7 @@ export default async function PlanSettingsPage() {
     const me = await requirePermission('settings.read');
     const [overview, plans] = await Promise.all([
         api<Schemas['PlanOverview']>('/plan').then((r) => r.data),
-        api<Schemas['CatalogPlan'][]>('/plans').then((r) => r.data),
+        api<Schemas['CatalogPlan'][]>('/plan/catalog').then((r) => r.data),
     ]);
     return (
         <div className="max-w-6xl">

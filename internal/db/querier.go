@@ -737,6 +737,9 @@ type Querier interface {
 	PhoneNumberExists(ctx context.Context, id uuid.UUID) (bool, error)
 	// ── Usage meters (tenant context) ──────────────────────────────────────────
 	PlanUsageCounts(ctx context.Context) (PlanUsageCountsRow, error)
+	// The last change of any plan (the public catalogue's Last-Modified; a
+	// plan hidden or switched off changes it too).
+	PlansUpdatedAt(ctx context.Context) (time.Time, error)
 	PlatformCounts(ctx context.Context) (PlatformCountsRow, error)
 	// Campaign messages of the account that are queued or being sent: they
 	// count once accepted.

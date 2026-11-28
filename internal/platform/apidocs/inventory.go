@@ -56,12 +56,18 @@ func Inventory(pub Doc) []byte {
 			for _, o := range list {
 				scopes := Scopes(o.Op)
 				scope := "any key"
-				if len(scopes) > 0 {
+				if IsAnonymous(o.Op) {
+					scope = "none (no authentication)"
+				} else if len(scopes) > 0 {
 					scope = "`" + strings.Join(scopes, "`, `") + "`"
 				}
 				limit := ""
 				if rl := asMap(o.Op[RateLimitExtension]); rl != nil {
-					limit = fmt.Sprintf("%v/min per key", rl["limit"])
+					per := fmt.Sprint(rl["per"])
+					if per == "api key" {
+						per = "key"
+					}
+					limit = fmt.Sprintf("%v/min per %s", rl["limit"], per)
 				}
 				fmt.Fprintf(&b, "| %s | `%s` | %s | %s | %s |\n", strings.ToUpper(o.Method), o.Path,
 					cell(o.Op["summary"]), scope, limit)

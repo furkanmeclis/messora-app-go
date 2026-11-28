@@ -77,6 +77,47 @@ func TestSpecHostRules(t *testing.T) {
 	}
 }
 
+// Only an operation marked x-messora-public may go without a security
+// requirement, and only on any host; the guard itself never serves it.
+func TestSpecPublicOperations(t *testing.T) {
+	load := func(ext string) *openapi3.T {
+		doc := `openapi: 3.0.3
+info: {title: t, version: "1"}
+paths:
+  /plans:
+    get:
+      operationId: op
+      security: []` + ext + `
+      responses:
+        "200": {description: ok}
+`
+		s, err := openapi3.NewLoader().LoadFromData([]byte(doc))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	for ext, ok := range map[string]bool{
+		"":                               false, // anonymous without the marker
+		"\n      x-messora-public: true": false, // tenant host
+		"\n      x-messora-public: true\n      x-messora-host: any": true,
+	} {
+		g, err := New(load(ext), Options{})
+		if (err == nil) != ok {
+			t.Fatalf("%q: err=%v, want ok=%v", ext, err, ok)
+		}
+		if g == nil {
+			continue
+		}
+		rec := httptest.NewRecorder()
+		g.Middleware(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { t.Fatal("served by the guard") })).
+			ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/plans", nil))
+		if rec.Code != http.StatusNotFound {
+			t.Fatalf("public op through the guard: %d", rec.Code)
+		}
+	}
+}
+
 func TestCheckHost(t *testing.T) {
 	req := func(ctx context.Context) *http.Request {
 		return httptest.NewRequest(http.MethodGet, "/", nil).WithContext(ctx)

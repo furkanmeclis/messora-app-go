@@ -129,8 +129,24 @@ func requirements(op map[string]any) []map[string]any {
 // (/platform/…), which the public document never contains.
 func IsPlatformPath(path string) bool { return strings.HasPrefix(path, "/platform/") }
 
-// IsPublic reports whether an API key may call the operation.
+// AnonymousExtension marks an operation anyone may call without credentials
+// ("x-messora-public: true" with security: [], kept in sync with
+// apiguard.PublicExtension), e.g. the plan catalogue. It is published with
+// its own per-address budget (RateLimitExtension in the spec).
+const AnonymousExtension = "x-messora-public"
+
+// IsAnonymous reports whether the operation needs no credentials at all.
+func IsAnonymous(op map[string]any) bool {
+	v, _ := op[AnonymousExtension].(bool)
+	return v && len(requirements(op)) == 0
+}
+
+// IsPublic reports whether the operation is published: an API key may call
+// it, or it needs no credentials at all.
 func IsPublic(op map[string]any) bool {
+	if IsAnonymous(op) {
+		return true
+	}
 	for _, r := range requirements(op) {
 		if _, ok := r[SchemeAPIKey]; ok {
 			return true
@@ -178,6 +194,7 @@ var TagGroups = []struct {
 	{"Campaigns", []string{"campaigns"}},
 	{"Automation & integrations", []string{"automations", "webhooks"}},
 	{"Account", []string{"api-keys"}},
+	{"Plans", []string{"catalog"}},
 }
 
 // Public derives the public document from the full one. full is not
@@ -292,6 +309,10 @@ func Public(full Doc, o Options) (Doc, error) {
 
 // publishOperation rewrites one public operation for outside readers.
 func publishOperation(op map[string]any, o Options) {
+	if IsAnonymous(op) {
+		publishAnonymous(op)
+		return
+	}
 	var reqs []any
 	for _, r := range requirements(op) {
 		if v, ok := r[SchemeAPIKey]; ok {
@@ -344,6 +365,23 @@ func publishOperation(op map[string]any, o Options) {
 			}
 		}
 	}
+}
+
+// publishAnonymous rewrites an operation without credentials: no security
+// (overriding the document's apiKey default) and the spec's own budget.
+func publishAnonymous(op map[string]any) {
+	op["security"] = []any{}
+	op[ScopesExtension] = []any{}
+	delete(op, "x-messora-host") // internal routing; the marker stays
+	note := "**Scope:** none, no authentication needed."
+	if rl := asMap(op[RateLimitExtension]); rl != nil {
+		note += fmt.Sprintf(" **Rate limit:** %v requests per minute per %v.", rl["limit"], rl["per"])
+	}
+	desc, _ := op["description"].(string)
+	if desc = strings.TrimSpace(desc); desc != "" {
+		desc += "\n\n"
+	}
+	op["description"] = desc + note
 }
 
 var intro = template.Must(template.New("intro").Parse(introTemplate))

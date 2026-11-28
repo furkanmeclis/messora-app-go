@@ -140,8 +140,16 @@ TRY, VAT excluded; billing charges them, docs/BILLING.md). `0` = no limit.
 | Contacts | 0 (fair use) | 0 | 0 | 0 |
 | `webhooks`, `ai_agents` | ✓ | ✓ | ✓ | ✓ |
 | `public_api` | – | ✓ | ✓ | ✓ |
-| `custom_domain` | – | – | ✓ | ✓ |
+| `custom_domain` (own sub-domain and custom domain) | – | – | – | ✓ |
 | `custom_smtp`, `byo_ai_keys` | – | – | – | ✓ |
+
+Own sub-domain and custom domain are **enterprise only** (owner's decision,
+2026-11-28): migration 00034 seeded `custom_domain` on pro too; migration
+00036 takes it off pro (and drops "a custom domain" from pro's description)
+only where the plan still has the seeded features, so a platform admin's
+edits stay. How non-enterprise companies are addressed (a shared host) is a
+separate, later package; today every company still gets its
+`<slug>.<base>` sub-domain.
 
 Session and API key budgets are 600 / 300 per minute on every plan. Who gets
 what:
@@ -158,7 +166,8 @@ what:
   own limits (`PUT /platform/tenants/{id}/plan`; `tenant.plan_change` in the
   platform log and `plan.change` in the company's) and grants AI credits.
   `active = false` plans cannot be assigned; `public = false` plans are not
-  in the workspaces' comparison (`GET /plans`).
+  in the workspaces' comparison (`GET /plan/catalog`) nor in the public
+  catalogue (`GET /plans`, below).
 - Workspaces see their plan, limits, usage and credits on Settings → Plan
   (`GET /plan`) and ask for another plan (`POST /plan/change-requests`, one
   open request, the platform admins get a `plan_change_request` e-mail; the
@@ -166,6 +175,36 @@ what:
   `tenant.plan` (key, names, included features, `ai_credits_exhausted`) so
   the panel hides what the plan lacks; the backend checks stay
   authoritative.
+
+## Public catalogue
+
+`GET /api/v1/plans` serves the plans to the marketing website (messora.tech)
+and anyone else, on any host (app, admin, a workspace's), without
+authentication: only plans that are `active` **and** `public`, by sort
+order. Each plan has `key`, `name` / `description` (`tr`, `en`), `prices`
+(`monthly_try`, `yearly_try` VAT excluded, `vat_rate` from the billing
+pricing setting, 0.2 by default, `currency`, `custom_pricing`: priced per
+offer, `monthly_try` is the starting price), `limits` (phone numbers, users,
+AI agents, active automation flows, AI credits per month, API calls per
+month, webhook endpoints, storage bytes, campaign messages per second;
+`null` = no limit or set per offer, `0` = the plan lacks the feature, e.g.
+API calls without `public_api`) and `features`; plus `updated_at`, the last
+change of any plan. Overrides, tenants, request budgets and the
+`active`/`public` flags are never part of it.
+
+Caching: `ETag` (digest of the body) and `Last-Modified`, `304 Not
+Modified` on `If-None-Match` (or, without it, `If-Modified-Since`),
+`Cache-Control: public, max-age=300, stale-while-revalidate=600`,
+`Access-Control-Allow-Origin: *`, 60 requests per minute per client
+address. The server keeps no cache of its own: a platform admin's edit is
+served by the next request; a browser or CDN shows it within the cache
+lifetime (at most 5 minutes, 15 with stale-while-revalidate).
+
+It is the spec operation `listPublicPlans` (`security: []`,
+`x-messora-public: true`, `x-messora-host: any`), published in the API
+reference as needing no authentication. The API guard accepts such marked
+operations in the spec but never serves them; `internal/app` serves the
+route outside the guard like the Meta rate card.
 
 ## Downgrades: nothing is deleted
 
