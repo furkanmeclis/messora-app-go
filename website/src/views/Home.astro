@@ -288,7 +288,7 @@ const faqs: Faq[] = tr ? [
   .why > div + div { padding-left: 32px; border-left: 1px solid var(--line); }
   .why .h3 { margin-bottom: 8px; }
   .why p { color: var(--muted); font-size: .97rem; }
-  @media (max-width: 860px) { .why { grid-template-columns: 1fr; } .why > div, .why > div + div { padding: 28px 0; border-left: 0; border-bottom: 1px solid var(--line); } .why > div:last-child { border-bottom: 0; } }
+  @media (max-width: 860px) { .why { grid-template-columns: minmax(0, 1fr); } .why > div, .why > div + div { padding: 28px 0; border-left: 0; border-bottom: 1px solid var(--line); } .why > div:last-child { border-bottom: 0; } }
 
   /* Sticky story */
   .story-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 6vw, 96px); }
@@ -312,7 +312,7 @@ const faqs: Faq[] = tr ? [
   .story-vis { grid-area: 1 / 1; opacity: 0; transform: translateY(24px) scale(.97); filter: blur(6px); transition: opacity .6s var(--ease-out), transform .8s var(--ease-out), filter .6s var(--ease-out); pointer-events: none; }
   .story-vis.on { opacity: 1; transform: none; filter: none; }
   @media (max-width: 960px) {
-    .story-grid { grid-template-columns: 1fr; }
+    .story-grid { grid-template-columns: minmax(0, 1fr); }
     .story-stage { display: none; }
     .story-step { min-height: 0; padding: 0; }
     .story-step::before { display: none; }
@@ -360,5 +360,5 @@ const faqs: Faq[] = tr ? [
   .post:hover .post-art :global(.ic) { transform: scale(1.08) rotate(-4deg); }
   .faq-wrap { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(32px, 6vw, 96px); align-items: start; }
   .faq-wrap .sec-head { position: sticky; top: 110px; margin-bottom: 0; }
-  @media (max-width: 900px) { .faq-wrap { grid-template-columns: 1fr; } .faq-wrap .sec-head { position: static; margin-bottom: 8px; } .row-head { flex-direction: column; align-items: flex-start; } }
+  @media (max-width: 900px) { .faq-wrap { grid-template-columns: minmax(0, 1fr); } .faq-wrap .sec-head { position: static; margin-bottom: 8px; } .row-head { flex-direction: column; align-items: flex-start; } }
 </style>
