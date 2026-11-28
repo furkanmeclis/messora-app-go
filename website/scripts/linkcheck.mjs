@@ -3,6 +3,7 @@
 //
 //   node scripts/linkcheck.mjs                      check dist/ (run by postbuild)
 //   node scripts/linkcheck.mjs --base <url>         crawl a running server
+//   node scripts/linkcheck.mjs --serve              start server/server.mjs on dist/ and crawl it
 //          [--external] [--strict-external]         … and check external links
 //
 // dist/ (static, fails the build):
@@ -208,11 +209,31 @@ export async function crawl(base, { external = false } = {}) {
 }
 
 // ── CLI ────────────────────────────────────────────────────────────────────
+/** Starts server/server.mjs on dist/ (live plans off) and returns its base URL and a stop function. */
+async function serve() {
+  const { spawn } = await import('node:child_process');
+  const port = 4300 + Math.floor(Math.random() * 600);
+  const child = spawn(process.execPath, [new URL('../server/server.mjs', import.meta.url).pathname], {
+    env: { ...process.env, PORT: String(port), PLANS_API_URL: 'off', GTAG_ID: '', ADS_ID: '' }, stdio: 'ignore',
+  });
+  const base = `http://127.0.0.1:${port}`;
+  for (let i = 0; i < 50; i++) {
+    try { if ((await fetch(`${base}/healthz`)).ok) return { base, stop: () => child.kill() }; } catch { /* starting */ }
+    await sleep(100);
+  }
+  child.kill();
+  throw new Error('website server did not start');
+}
+
 const isMain = import.meta.url === `file://${process.argv[1]}`;
 if (isMain) {
-  const base = opt('--base');
+  let base = opt('--base');
+  let stop = () => {};
+  if (flag('--serve')) ({ base, stop } = await serve());
+  process.on('exit', () => stop());
   if (base) {
-    const r = await crawl(base, { external: flag('--external') || flag('--strict-external') });
+    let r;
+    try { r = await crawl(base, { external: flag('--external') || flag('--strict-external') }); } finally { stop(); }
     for (const w of r.warnings) console.warn(`warning: ${w}`);
     if (flag('--strict-external')) r.errors.push(...r.warnings.map((w) => `external: ${w}`));
     for (const e of r.errors) console.error(`error: ${e}`);
