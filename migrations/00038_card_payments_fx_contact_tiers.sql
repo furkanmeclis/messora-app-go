@@ -48,6 +48,7 @@ CREATE TABLE card_payments (
     store_card         boolean NOT NULL DEFAULT false,
     card_id            uuid,
     -- Automatic renewal: the attempt number and when the next one is due.
+    -- squawk-ignore prefer-bigint-over-int
     attempt            integer NOT NULL DEFAULT 1 CHECK (attempt BETWEEN 1 AND 20),
     next_attempt_at    timestamptz,
     failed_reason_code text NOT NULL DEFAULT '' CHECK (length(failed_reason_code) <= 40),
@@ -79,7 +80,9 @@ CREATE TABLE saved_cards (
     brand         text NOT NULL DEFAULT '' CHECK (length(brand) <= 40),
     bank          text NOT NULL DEFAULT '' CHECK (length(bank) <= 100),
     card_type     text NOT NULL DEFAULT '' CHECK (length(card_type) <= 20),
+    -- squawk-ignore prefer-bigint-over-int
     expiry_month  integer CHECK (expiry_month BETWEEN 1 AND 12),
+    -- squawk-ignore prefer-bigint-over-int
     expiry_year   integer CHECK (expiry_year BETWEEN 2000 AND 2100),
     require_cvv   boolean NOT NULL DEFAULT false,
     is_default    boolean NOT NULL DEFAULT false,
@@ -143,6 +146,7 @@ CREATE TABLE paytr_callbacks (
     secrets_enc     bytea,
     outcome         text NOT NULL CHECK (outcome IN ('processed', 'duplicate', 'rejected', 'failed', 'unknown_order')),
     error           text NOT NULL DEFAULT '' CHECK (length(error) <= 1000),
+    -- squawk-ignore prefer-bigint-over-int
     attempts        integer NOT NULL DEFAULT 0,
     processed_at    timestamptz,
     received_at     timestamptz NOT NULL DEFAULT now()
@@ -259,6 +263,7 @@ REVOKE UPDATE ON contact_quota_members FROM messora_app;
 -- +goose Down
 -- Down migrations intentionally drop what Up created.
 DROP TRIGGER IF EXISTS contacts_quota_track ON contacts;
+-- squawk-ignore ban-drop-function
 DROP FUNCTION IF EXISTS contact_quota_track();
 -- squawk-ignore ban-drop-table
 DROP TABLE IF EXISTS contact_quota_members;
@@ -289,7 +294,14 @@ ALTER TABLE billing_payments ADD CONSTRAINT billing_payments_source_check
 -- squawk-ignore ban-drop-column
 ALTER TABLE proformas DROP COLUMN IF EXISTS contact_tier;
 -- squawk-ignore ban-drop-column
-ALTER TABLE subscriptions DROP COLUMN IF EXISTS paytr_utoken_enc, DROP COLUMN IF EXISTS auto_renew,
-    DROP COLUMN IF EXISTS pending_contact_tier, DROP COLUMN IF EXISTS contact_tier;
+ALTER TABLE subscriptions DROP COLUMN IF EXISTS paytr_utoken_enc;
 -- squawk-ignore ban-drop-column
-ALTER TABLE plans DROP CONSTRAINT IF EXISTS plans_contact_tiers_array, DROP COLUMN IF EXISTS contact_tiers;
+ALTER TABLE subscriptions DROP COLUMN IF EXISTS auto_renew;
+-- squawk-ignore ban-drop-column
+ALTER TABLE subscriptions DROP COLUMN IF EXISTS pending_contact_tier;
+-- squawk-ignore ban-drop-column
+ALTER TABLE subscriptions DROP COLUMN IF EXISTS contact_tier;
+-- squawk-ignore ban-drop-constraint
+ALTER TABLE plans DROP CONSTRAINT IF EXISTS plans_contact_tiers_array;
+-- squawk-ignore ban-drop-column
+ALTER TABLE plans DROP COLUMN IF EXISTS contact_tiers;
