@@ -7758,7 +7758,7 @@ export interface components {
             /** @description QUICK_REPLY, URL, PHONE_NUMBER, COPY_CODE, OTP, FLOW, VOICE_CALL, CATALOG, MPM … */
             type: string;
             text?: string;
-            /** @description The address the button opens */
+            /** @description The address the button opens, its dynamic part filled. */
             url?: string;
             phone_number?: string;
             /** @description What a copy code or one-time password button copies. */

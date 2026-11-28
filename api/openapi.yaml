@@ -9839,7 +9839,7 @@ components:
       properties:
         type: { type: string, description: "QUICK_REPLY, URL, PHONE_NUMBER, COPY_CODE, OTP, FLOW, VOICE_CALL, CATALOG, MPM …" }
         text: { type: string }
-        url: { type: string, description: The address the button opens, its dynamic part filled. }
+        url: { type: string, description: "The address the button opens, its dynamic part filled." }
         phone_number: { type: string }
         code: { type: string, description: What a copy code or one-time password button copies. }
         payload: { type: string, description: What a quick reply reports when tapped. }
