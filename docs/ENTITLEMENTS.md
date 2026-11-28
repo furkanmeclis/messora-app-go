@@ -181,6 +181,42 @@ what:
   the panel hides what the plan lacks; the backend checks stay
   authoritative.
 
+## Contact tiers and quota
+
+Phase 18 P1 (owner's decision, docs/PHASE-18.md §1). A plan may be sold in
+contact tiers (docs/BILLING.md "Contact tiers"); the company's tier sets
+the plan's `contacts` limit.
+
+**What counts: the unique contacts of the billing period**, not the
+contacts that exist now. The period is the paid billing period while one
+runs, otherwise the calendar month (Istanbul). It counts the contacts that
+existed when the period opened plus every contact created during it,
+**whether or not it was deleted since**: "import 20,000, send, delete,
+import another 20,000" stops at the limit. A number deleted and created
+again counts once (members are sha256 digests of the phone number). A new
+period starts from the contacts that exist then.
+
+- Storage: `contact_quota_periods` (the open period, opened on first use and
+  seeded with the existing contacts; older ones are dropped) and
+  `contact_quota_members`. A trigger on `contacts` adds every new contact
+  to the newest period, whatever created it, so no path is missed.
+- **Refused at the limit** (409 `PLAN_LIMIT_REACHED`, resource `contacts`,
+  details `limit` and `current` = the period's count): creating a contact
+  (panel, API), imports (rows that would add a contact fail with "the
+  plan's contact limit is reached (n of m this period)", updates of
+  existing contacts pass, and the import's `last_error` says how many rows
+  were left out and why), sends that would create a contact for a new
+  number (API, automations: `messaging` contact gate). Checks run under the
+  tenant's contacts lock, so concurrent creations cannot both take the last
+  slot (`entitlements.ReserveContacts`).
+- **Never refused: inbound customers.** A customer writing in is stored and
+  counted; the quota may then be exceeded, and so may a lower tier. Over
+  the quota a **campaign cannot start** (409 `PLAN_LIMIT_REACHED`
+  contacts): its audience would reach contacts beyond the quota.
+- The plan page (`GET /plan`) shows the period's count with
+  `period_start`/`period_end` on the contacts usage and the tier in effect
+  (`contact_tier`).
+
 ## Public catalogue
 
 `GET /api/v1/plans` serves the plans to the marketing website (messora.tech)
@@ -189,7 +225,9 @@ authentication: only plans that are `active` **and** `public`, by sort
 order. Each plan has `key`, `name` / `description` (`tr`, `en`), `prices`
 (`monthly_try`, `yearly_try` VAT excluded, `vat_rate` from the billing
 pricing setting, 0.2 by default, `currency`, `custom_pricing`: priced per
-offer, `monthly_try` is the starting price), `limits` (phone numbers, users,
+offer, `monthly_try` is the starting price), `contact_tiers` (key, first
+and last contact (`null` = no limit), monthly and yearly price added to the
+plan's; empty without tiers), `limits` (phone numbers, users,
 AI agents, active automation flows, AI credits per month, API calls per
 month, webhook endpoints, storage bytes, campaign messages per second;
 `null` = no limit or set per offer, `0` = the plan lacks the feature, e.g.
@@ -240,7 +278,7 @@ read-only mode (docs/BILLING.md).
 | Hook | Where | Answer |
 |---|---|---|
 | users | `identity.invite` (seats = active members + open invitations; the platform's owner invitation is not capped) and `AcceptInvitation` (active members) | 409 `users` |
-| contacts | `contacts.Create`; imports refuse the rows that would create contacts past the limit (failed rows "the plan's contact limit is reached"; existing ones still update) | 409 `contacts` |
+| contacts | the period's unique contacts (Phase 18 P1, "Contact tiers and quota"): `contacts.Create`, imports (rows past the quota fail; existing ones still update), sends creating a contact for a new number, campaign starts over the quota | 409 `contacts` |
 | phone numbers | `channels.Connect` (all numbers of the WABA, numbers of disabled accounts do not count) and Tech Provider `StartOnboarding` (one number) | 409 `phone_numbers` |
 | AI agents | `ai.CreateProfile` (also needs `ai_agents`) | 409 `ai_agents` / 403 |
 | active flows | creating a flow switched on, switching a flow on (`PATCH active: true`); presets install switched off | 409 `automation_flows` |

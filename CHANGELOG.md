@@ -6,6 +6,39 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 18 P1: card payments, exchange rate, contact tiers)
+
+- **Card payments through PayTR** (docs/BILLING.md "Card payments"): "Pay
+  by card" on every open proforma opens PayTR's secure page (3-D Secure)
+  in a dialog; PayTR's callback (`/webhooks/paytr`, hash and sender
+  checked, recorded, applied once per order) pays the proforma through the
+  same path as a confirmed bank transfer. Return pages at
+  `/settings/billing/payment-success` and `/payment-failed`.
+- **Saved cards and automatic renewal**: only PayTR's tokens are kept,
+  sealed (never a card number or CVV); the default card pays the renewal
+  three days before the period ends, retried after 1, 3 and 5 days with a
+  new `card_payment_failed` e-mail; then the usual grace and read-only
+  timeline.
+- **Platform panel**: PayTR settings (merchant id, sealed key and salt,
+  test mode, callback URL, address allowlist, renewal and retry days), the
+  callback log with payloads and re-processing, card payments with refunds
+  and PayTR's status inquiry, and the **exchange rate** page.
+- **TCMB daily rate**: an hourly platform job applies each new TCMB
+  bulletin's USD forex selling rate to the message balance (history kept,
+  last rate on failure, weekends and holidays change nothing); the admin
+  can set a rate by hand.
+- **Contact tiers**: a plan may be sold in contact ranges priced on top of
+  it (plans editor, `contact_tiers` in `GET /api/v1/plans`); upgrades are
+  prorated, a lower tier waits for the renewal.
+
+### Changed
+
+- **The contact limit counts the billing period's unique contacts**
+  (docs/ENTITLEMENTS.md "Contact tiers and quota"): deleting contacts no
+  longer frees room within the period. Creating, importing and sending to a
+  new number stop at the limit with `409 PLAN_LIMIT_REACHED`; inbound
+  customers are always stored; a campaign cannot start over the quota.
+
 ## [0.13.0] - 2026-11-28
 
 Phase 17: Messora becomes a multi-tenant hosted service: tenants with
