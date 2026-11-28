@@ -75,7 +75,7 @@ export function PlatformSidebar({
                                                     {t(i.label)}
                                                 </span>
                                                 {i.goKey && (
-                                                    <span className="hidden gap-0.5 opacity-0 transition-opacity group-hover/menu-item:opacity-60 group-data-[collapsible=icon]:hidden md:flex">
+                                                    <span aria-hidden className="hidden gap-0.5 opacity-0 transition-opacity group-hover/menu-item:opacity-60 group-data-[collapsible=icon]:hidden md:flex">
                                                         <Kbd>G</Kbd>
                                                         <Kbd>
                                                             {i.goKey.toUpperCase()}

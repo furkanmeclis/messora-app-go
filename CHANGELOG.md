@@ -6,6 +6,40 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed (Phase 18 P2: the platform admin panel)
+
+- **A new admin shell** (docs/PHASE-18.md §P2): the Messora logo with
+  “Platform admin”, one navigation config for the sidebar, breadcrumbs,
+  `G` + key shortcuts (`?` lists them) and the Platform settings
+  sub-navigation; Turkish/English and light/dark/system switches in the
+  top bar.
+- **Every admin list is a data table**: companies, accounts, support
+  sessions, audit log, failed jobs (new page), plan requests, payments
+  inbox, subscriptions, proformas, invoices, AI keys and a company's
+  domains, with quick filters, search, date ranges, sorting, CSV export,
+  row menus and detail drawers. The platform list APIs gained filters,
+  sorting and numbered pages with a total (`page`, `sort`, `q`, `from`,
+  `to` and per-list filters; platform scope only).
+- **Plan editor**: plan cards with price, companies and key limits, and a
+  tabbed editor (general, pricing, limits grouped with units and
+  “unlimited”, features from the new entitlement catalogue — MCP and the
+  AI assistant shown as coming —, a contact tiers slot, a pricing-page
+  preview and the plan's history) with validation and an unsaved-changes
+  guard. Plan features accept every catalogue feature
+  (`GET /platform/entitlements/catalogue`); others are refused.
+- **Tech Provider onboarding tracking**: every company's Embedded Signup
+  with its step timeline, error and attempts; the platform can retry a
+  failed onboarding (past the code exchange) or mark it abandoned, as the
+  company (migration 00038: the platform role reads `meta_onboardings`).
+- **Runtime settings in the admin panel** (`/platform/runtime-settings`):
+  sign-up trial length, fair use (worker share, campaign rate), media
+  limits (import, logo, stored customer files; they only tighten the
+  built-in ceilings), brand and support links of every e-mail, legal page
+  addresses of the sign-in screens (English defaults) and feature flags.
+  Each change is audited. The old admin addresses (`/email`,
+  `/tech-provider`, `/ai-keys`, `/billing-settings`) redirect into
+  Platform settings.
+
 ## [0.13.0] - 2026-11-28
 
 Phase 17: Messora becomes a multi-tenant hosted service: tenants with

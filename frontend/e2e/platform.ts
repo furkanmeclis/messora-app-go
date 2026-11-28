@@ -1,6 +1,34 @@
 import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { Page } from '@playwright/test';
+import { totp } from './totp';
+
+/**
+ * Signs the platform admin in on the admin host (English): the current
+ * TOTP code, else (spent by an earlier spec) the next one.
+ */
+export async function signInAdmin(page: Page): Promise<void> {
+    await page.goto(PLATFORM.adminUrl + '/login');
+    await page.getByLabel('E-mail').fill(PLATFORM.email);
+    await page.getByLabel('Password', { exact: true }).fill(PLATFORM.password);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await page.waitForURL(/\/login\/verify$/);
+    for (let attempt = 0; ; attempt++) {
+        await page
+            .getByLabel('Digit 1 of 6')
+            .fill(totp(platformSecret().secret, Date.now()));
+        await page.getByRole('button', { name: 'Verify' }).click();
+        const ok = await page
+            .getByRole('heading', { name: 'Overview' })
+            .waitFor({ timeout: 5_000 })
+            .then(() => true)
+            .catch(() => false);
+        if (ok) return;
+        if (attempt > 0) throw new Error('platform admin sign-in failed');
+        await page.waitForTimeout(31_000 - (Date.now() % 30_000));
+    }
+}
 
 /**
  * The platform admin of the E2E stack: scripts/e2e.sh creates it with

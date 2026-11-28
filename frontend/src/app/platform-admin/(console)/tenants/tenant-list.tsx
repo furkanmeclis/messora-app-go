@@ -107,7 +107,7 @@ export function TenantList({
             header: t('plans.admin.tenants.plan'),
             csv: (r) => r.plan_key,
             cell: (r) => (
-                <span className="text-sm" data-testid="tenant-plan">
+                <span className="text-sm" data-testid="tenant-row-plan">
                     {planName(r.plan_key)}
                 </span>
             ),
