@@ -38,13 +38,19 @@ func (s *Service) ListMemberships(ctx context.Context, p *principal.Principal) (
 	}
 	out := make([]api.Membership, 0, len(rows))
 	for _, r := range rows {
-		if r.Status != "active" || r.TenantStatus != tenant.StatusActive || r.Host == "" {
+		if r.Status != "active" || r.TenantStatus != tenant.StatusActive {
 			continue
 		}
-		m := api.Membership{Current: r.TenantID == p.TenantID, Url: s.o.Hosts.URL(r.Host)}
+		// Url is where the workspace is used: its own address on the
+		// Kurumsal plan, else the shared app host.
+		m := api.Membership{Current: r.TenantID == p.TenantID, Url: s.o.Hosts.SharedURL()}
+		if r.Host != "" && m.Url == "" {
+			m.Url = s.o.Hosts.URL(r.Host)
+		}
 		m.Role.Key, m.Role.Name = r.RoleKey, r.RoleName
 		m.Tenant.Id, m.Tenant.Slug, m.Tenant.Name = r.TenantID, r.Slug, r.TenantName
 		if w, err := s.workspaceOf(ctx, r.TenantID); err == nil {
+			m.Url = w.URL
 			m.Tenant.Name = w.Name
 			if w.LogoURL != "" {
 				logo := w.LogoURL
@@ -92,12 +98,16 @@ func (s *Service) newHandoff(ctx context.Context, h handoff) (string, error) {
 	return w.link("/auth/handoff", "token", token), nil
 }
 
-// SwitchWorkspace hands the person over to another workspace they belong
-// to: sessions stay bound to one workspace, so the target signs them in
-// with a one-time token.
-func (s *Service) SwitchWorkspace(ctx context.Context, p *principal.Principal, target uuid.UUID) (string, error) {
+// SwitchWorkspace moves the person to another workspace they belong to.
+// Sessions stay bound to one workspace. When the target is used at the
+// shared app host and the request came there too, the answer is a new
+// session for the target on the same host (the current session ends);
+// otherwise it is a link with a one-time token that signs them in at the
+// target's own address (a Kurumsal workspace, or the shared host when the
+// switch starts at a Kurumsal address).
+func (s *Service) SwitchWorkspace(ctx context.Context, p *principal.Principal, target uuid.UUID) (string, *api.SessionCreated, error) {
 	if p.Support != nil {
-		return "", apperr.Forbidden("FORBIDDEN", "Support sessions cannot switch workspaces")
+		return "", nil, apperr.Forbidden("FORBIDDEN", "Support sessions cannot switch workspaces")
 	}
 	var m db.GetMembershipInRow
 	err := s.platformTx(ctx, func(q *db.Queries) error {
@@ -107,15 +117,54 @@ func (s *Service) SwitchWorkspace(ctx context.Context, p *principal.Principal, t
 	})
 	switch {
 	case isNoRows(err):
-		return "", apperr.Forbidden("FORBIDDEN", "You are not a member of this workspace")
+		return "", nil, apperr.Forbidden("FORBIDDEN", "You are not a member of this workspace")
 	case err != nil:
-		return "", err
+		return "", nil, err
 	case m.Status != "active":
-		return "", apperr.Forbidden("ACCOUNT_DISABLED", "Your access to this workspace was disabled")
+		return "", nil, apperr.Forbidden("ACCOUNT_DISABLED", "Your access to this workspace was disabled")
 	case m.TenantStatus != tenant.StatusActive:
-		return "", apperr.Forbidden("TENANT_SUSPENDED", "This workspace is suspended")
+		return "", nil, apperr.Forbidden("TENANT_SUSPENDED", "This workspace is suspended")
 	}
-	return s.newHandoff(ctx, handoff{UserID: p.ID, TenantID: target})
+	if onSharedHost(ctx) {
+		if _, shared, err := s.linkOrigin(ctx, target); err != nil {
+			return "", nil, err
+		} else if shared {
+			sess, err := s.switchHere(ctx, p, target)
+			if err != nil {
+				return "", nil, err
+			}
+			return "/", &sess, nil
+		}
+	}
+	link, err := s.newHandoff(ctx, handoff{UserID: p.ID, TenantID: target})
+	return link, nil, err
+}
+
+// switchHere opens a session of target at the shared app host for the
+// person of p and ends p's session: one browser, one session per host.
+func (s *Service) switchHere(ctx context.Context, p *principal.Principal, target uuid.UUID) (api.SessionCreated, error) {
+	tctx := tenant.Enter(ctx, target)
+	u, err := s.q.GetUserByID(tctx, p.ID)
+	if err != nil || u.Status != "active" {
+		return api.SessionCreated{}, errInvalidSession
+	}
+	if role, err := s.q.GetUserRole(tctx, u.ID); err != nil || role.MembershipStatus != "active" {
+		return api.SessionCreated{}, apperr.Forbidden("FORBIDDEN", "You are not a member of this workspace")
+	}
+	sess, err := s.memberSession(tctx, u)
+	if err != nil {
+		return api.SessionCreated{}, err
+	}
+	if err := s.tx(ctx, func(q *db.Queries) error {
+		if _, err := q.RevokeSession(ctx, db.RevokeSessionParams{ID: p.SessionID, UserID: p.ID}); err != nil {
+			return err
+		}
+		return audit.Record(ctx, q, audit.Entry{Action: "user.workspace_switch", EntityType: "user", EntityID: uuidPtr(p.ID),
+			Changes: map[string]any{"to_tenant": target}})
+	}); err != nil {
+		s.o.Logger.WarnContext(ctx, "end the session after a workspace switch", "err", err)
+	}
+	return sess, nil
 }
 
 var errHandoffInvalid = apperr.Unauthorized("HANDOFF_INVALID", "This sign-in link is invalid or has expired. Sign in again.")

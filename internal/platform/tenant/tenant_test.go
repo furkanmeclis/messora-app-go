@@ -113,7 +113,7 @@ func TestHosts(t *testing.T) {
 	h := NewHosts("https://app.messora.tech", "Messora.Tech")
 	for host, want := range map[string]HostKind{
 		"admin.messora.tech": HostAdmin, "messora.tech": HostPlatform, "www.messora.tech": HostPlatform,
-		"app.messora.tech:443": HostPlatform, "acme.messora.tech": HostTenant, "panel.acme.com": HostTenant,
+		"app.messora.tech:443": HostShared, "acme.messora.tech": HostTenant, "panel.acme.com": HostTenant,
 	} {
 		if got := h.Kind(host); got != want {
 			t.Errorf("Kind(%q) = %v, want %v", host, got, want)
@@ -129,7 +129,20 @@ func TestHosts(t *testing.T) {
 	if !h.IsPlatformLabel("app.messora.tech") || !h.IsPlatformLabel("support.messora.tech") || h.IsPlatformLabel("acme.messora.tech") {
 		t.Fatal("platform labels")
 	}
+	if h.SharedURL() != "https://app.messora.tech" || dev.SharedURL() != "http://app.messora.localhost:8090" {
+		t.Fatalf("shared urls: %s %s", h.SharedURL(), dev.SharedURL())
+	}
+	// Links: own hosts only with the plan; else the shared host (named).
+	if o, shared := h.LinkOrigin(true, "acme.messora.tech", ""); o != "https://acme.messora.tech" || shared {
+		t.Fatalf("own link origin %s %v", o, shared)
+	}
+	if o, shared := h.LinkOrigin(false, "acme.messora.tech", ""); o != "https://app.messora.tech" || !shared {
+		t.Fatalf("shared link origin %s %v", o, shared)
+	}
 	none := NewHosts("http://localhost", "")
+	if o, shared := none.LinkOrigin(false, "", "http://localhost/"); o != "http://localhost" || shared {
+		t.Fatalf("no base domain link origin %s %v", o, shared)
+	}
 	if none.Kind("admin.localhost") != HostTenant || none.AdminURL() != "" {
 		t.Fatal("no base domain: no platform hosts")
 	}
@@ -302,8 +315,11 @@ func TestMiddleware(t *testing.T) {
 	if code, _ := do("messora-api:8080", "admin.messora.tech", true); code != http.StatusNoContent || seen != uuid.Nil || kind != HostAdmin || !platform {
 		t.Fatalf("admin host: %d %s %v %v", code, seen, kind, platform)
 	}
-	if code, _ := do("app.messora.tech", "", false); code != http.StatusNoContent || seen != uuid.Nil || kind != HostPlatform || platform {
+	if code, _ := do("www.messora.tech", "", false); code != http.StatusNoContent || seen != uuid.Nil || kind != HostPlatform || platform {
 		t.Fatalf("platform host: %d %s %v %v", code, seen, kind, platform)
+	}
+	if code, _ := do("app.messora.tech", "", false); code != http.StatusNoContent || seen != uuid.Nil || kind != HostShared || platform {
+		t.Fatalf("shared host: %d %s %v %v", code, seen, kind, platform)
 	}
 	if code, _ := do("acme.messora.tech", "", false); code != http.StatusNoContent || kind != HostTenant || platform {
 		t.Fatalf("tenant host kind: %d %v %v", code, kind, platform)

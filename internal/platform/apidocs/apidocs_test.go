@@ -154,13 +154,13 @@ func TestPublicMetadata(t *testing.T) {
 			t.Errorf("info.description lacks %q", want)
 		}
 	}
-	// Outside a workspace the server is the per-workspace address pattern;
-	// there is no shared API host.
-	if s := pub["servers"].([]any)[0].(map[string]any); s["url"] != "https://{workspace}.messora.tech/api/v1" || s["variables"] == nil {
+	// Outside a Kurumsal workspace's own address the server is the shared
+	// app host, where the API key names the workspace.
+	if s := pub["servers"].([]any)[0].(map[string]any); s["url"] != "https://app.messora.tech/api/v1" || s["variables"] != nil {
 		t.Fatalf("servers = %v", pub["servers"])
 	}
-	if !strings.Contains(desc, "https://<workspace>.messora.tech/api/v1") || !strings.Contains(desc, "no shared API host") {
-		t.Errorf("generic introduction does not explain the per-workspace address:\n%s", desc)
+	if !strings.Contains(desc, "curl https://app.messora.tech/api/v1/api-keys/whoami") || !strings.Contains(desc, "your API key tells Messora") {
+		t.Errorf("generic introduction does not explain the shared address:\n%s", desc)
 	}
 	groups := pub["x-tagGroups"].([]any)
 	grouped := map[string]bool{}

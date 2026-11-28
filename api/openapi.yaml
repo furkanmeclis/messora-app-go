@@ -832,7 +832,11 @@ paths:
       operationId: getAppearance
       tags: [settings]
       summary: Look and regional defaults for every page, including sign-in
-      security: [{ panel: [] }]
+      description: >-
+        At a company's own address, that company's. At the shared app host,
+        the signed-in session's company (or the company a workspace link
+        names), else Messora's defaults.
+      security: [{ session: [] }, { panel: [] }]
       x-messora-host: any
       responses:
         "200":
@@ -847,7 +851,7 @@ paths:
       operationId: getLogo
       tags: [settings]
       summary: The organisation logo
-      security: [{ panel: [] }]
+      security: [{ session: [] }, { panel: [] }]
       x-messora-host: any
       responses:
         "200":
@@ -4603,10 +4607,11 @@ paths:
       tags: [auth]
       summary: Create a workspace and its owner account (self sign-up)
       description: >-
-        Creates the company (tenant) at `<workspace_slug>.<base domain>`, its
-        owner and a verification e-mail. No session yet: the address has to
-        be verified first. Errors: 409 EMAIL_TAKEN, 409 SLUG_TAKEN,
-        422 SLUG_RESERVED, 403 SIGNUP_DISABLED, 429 RATE_LIMITED.
+        Creates the company (tenant), its owner and a verification e-mail.
+        The company is used at the shared app host (`app.<base domain>`);
+        its internal slug is generated from the company name. No session
+        yet: the address has to be verified first. Errors: 409 EMAIL_TAKEN,
+        403 SIGNUP_DISABLED, 429 RATE_LIMITED.
       security: [{ panel: [] }]
       x-messora-host: any
       requestBody:
@@ -4627,6 +4632,10 @@ paths:
       operationId: getSlugAvailability
       tags: [auth]
       summary: Whether a workspace address is free
+      deprecated: true
+      description: >-
+        Sign-up no longer asks for an address (the slug is generated). Kept
+        for older clients; it will be removed.
       security: [{ panel: [] }]
       x-messora-host: any
       parameters:
@@ -5278,6 +5287,36 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PlatformDomainResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/tenants/{tenantId}/subdomain:
+    parameters: [{ $ref: "#/components/parameters/TenantId" }]
+    put:
+      operationId: setPlatformTenantSubdomain
+      tags: [platform]
+      summary: Turn on (or rename) the company's own sub-domain <slug>.<base domain>
+      description: >-
+        Only companies whose plan includes own addresses (custom_domain, the
+        Kurumsal plan) are served at their sub-domain and custom domains;
+        every other company works at the shared app host. This sets the
+        company's slug (optional; reserved, malformed and taken slugs are
+        refused) and makes `<slug>.<base domain>` its verified sub-domain
+        (its main address when it has none). A renamed slug moves the
+        sub-domain; the old address stops answering. Errors: 403
+        FEATURE_NOT_IN_PLAN, 409 SLUG_TAKEN, 422 SLUG_RESERVED.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SetTenantSubdomainRequest" }
+      responses:
+        "200":
+          description: The company with its addresses
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformTenantDetailResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   /platform/tenants/{tenantId}/support-sessions:
@@ -11995,13 +12034,21 @@ components:
     SignupRequest:
       type: object
       additionalProperties: false
-      required: [name, email, password, company_name, workspace_slug, locale, accept_terms]
+      required: [name, email, password, company_name, locale, accept_terms]
       properties:
         name: { $ref: "#/components/schemas/PersonName" }
         email: { $ref: "#/components/schemas/Email" }
         password: { $ref: "#/components/schemas/Password" }
         company_name: { type: string, minLength: 1, maxLength: 120 }
-        workspace_slug: { type: string, minLength: 1, maxLength: 63 }
+        workspace_slug:
+          type: string
+          minLength: 1
+          maxLength: 63
+          deprecated: true
+          description: >-
+            Ignored. Workspaces are used at the shared app host; the internal
+            slug is generated from the company name, and a sub-domain is set
+            up by the platform for Kurumsal plans.
         locale: { $ref: "#/components/schemas/Locale" }
         accept_terms: { type: boolean, enum: [true] }
 
@@ -12088,7 +12135,18 @@ components:
       type: object
       required: [redirect_url]
       properties:
-        redirect_url: { type: string, description: "https://<slug>.<base domain>/auth/handoff?token=…" }
+        redirect_url:
+          type: string
+          description: >-
+            Where to go: a hand-over link of the target's own address
+            (`https://<address>/auth/handoff?token=…`), or `/` with
+            `session` when the switch stays at the shared app host.
+        session:
+          description: >-
+            At the shared app host, when the target is used there too: the
+            new session of the target (the current one has ended). The panel
+            stores it in place of the old one.
+          allOf: [{ $ref: "#/components/schemas/SessionCreated" }]
 
     WorkspaceHandoffRequest:
       type: object
@@ -12238,13 +12296,19 @@ components:
 
     PlatformDomain:
       type: object
-      required: [id, tenant_id, hostname, kind, is_primary, verified_at, created_at, verification]
+      required: [id, tenant_id, hostname, kind, is_primary, serving, verified_at, created_at, verification]
       properties:
         id: { type: string, format: uuid }
         tenant_id: { type: string, format: uuid }
         hostname: { type: string }
         kind: { type: string, enum: [subdomain, custom] }
         is_primary: { type: boolean }
+        serving:
+          type: boolean
+          description: >-
+            Whether the address answers now: verified, and the company's plan
+            includes own addresses (Kurumsal). Addresses of other plans are
+            kept and answer again after an upgrade.
         verified_at: { type: [string, "null"], format: date-time }
         last_checked_at: { type: [string, "null"], format: date-time }
         last_check_error: { type: [string, "null"] }
@@ -12264,8 +12328,9 @@ components:
       allOf:
         - { $ref: "#/components/schemas/PlatformTenant" }
         - type: object
-          required: [domains, owners]
+          required: [domains, owners, hosting]
           properties:
+            hosting: { $ref: "#/components/schemas/PlatformTenantHosting" }
             domains:
               type: array
               items: { $ref: "#/components/schemas/PlatformDomain" }
@@ -12278,6 +12343,30 @@ components:
                   id: { type: string, format: uuid }
                   email: { type: string }
                   name: { type: string }
+
+    PlatformTenantHosting:
+      type: object
+      description: Where the company is used (docs/PHASE-17.md §5.14).
+      required: [own_hosts, shared_url, links_url, subdomain]
+      properties:
+        own_hosts:
+          type: boolean
+          description: The plan includes own addresses (custom_domain, Kurumsal); its sub-domain and custom domains answer.
+        shared_url: { type: string, description: "The shared app host, e.g. https://app.messora.tech: every company works there." }
+        links_url: { type: string, description: "Where its links and e-mails point: its main own address with own_hosts, else the shared app host." }
+        subdomain:
+          type: [string, "null"]
+          description: Its sub-domain (<slug>.<base domain>) when one was turned on, whether or not it answers now.
+
+    SetTenantSubdomainRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 63
+          description: A new slug (3–30 lowercase letters, digits and inner hyphens); omitted keeps the current one.
 
     CreatePlatformTenantRequest:
       type: object

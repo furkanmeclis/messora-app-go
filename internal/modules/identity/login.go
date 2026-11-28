@@ -90,11 +90,18 @@ func (s *Service) checkPassword(ctx context.Context, rawEmail, password string) 
 
 // Login verifies credentials for the request's workspace. With two-factor
 // authentication enabled it returns an MFA challenge token (valid only at
-// this workspace) instead of a session.
+// this workspace) instead of a session. At the shared app host the
+// workspace is the person's: the one a workspace link names when they
+// belong to it, else the one they used last (sharedLogin).
 func (s *Service) Login(ctx context.Context, req api.LoginRequest) (api.LoginResult, error) {
 	u, err := s.checkPassword(ctx, string(req.Email), req.Password)
 	if err != nil {
 		return api.LoginResult{}, err
+	}
+	if onSharedHost(ctx) {
+		if ctx, err = s.sharedLogin(ctx, u.ID); err != nil {
+			return api.LoginResult{}, err
+		}
 	}
 	// An account that is not a member here fails like a wrong password,
 	// so a workspace's address reveals nothing about other workspaces.
@@ -117,7 +124,11 @@ func (s *Service) Login(ctx context.Context, req api.LoginRequest) (api.LoginRes
 		return api.LoginResult{}, errResetRequired
 	}
 	if u.TotpConfirmedAt != nil {
-		token, err := s.newMFAChallenge(ctx, u.ID, scopeOf(ctx))
+		scope := scopeOf(ctx)
+		if onSharedHost(ctx) {
+			scope = sharedMFAScope
+		}
+		token, err := s.newMFAChallenge(ctx, u.ID, scope)
 		if err != nil {
 			return api.LoginResult{}, err
 		}
@@ -180,15 +191,39 @@ type mfaChallenge struct {
 	UserID   uuid.UUID `json:"user_id"`
 	Scope    string    `json:"scope"`
 	Attempts int       `json:"attempts"`
+	// TenantID is the workspace a challenge of the shared app host signs
+	// in to.
+	TenantID uuid.UUID `json:"tenant_id,omitzero"`
 }
 
-// scopeOf names where a sign-in happens: "tenant:<id>" or "platform".
+// scopeOf names where a sign-in happens: "tenant:<id>" (a workspace's own
+// address, or the shared app host once the workspace is chosen) or
+// "platform".
 func scopeOf(ctx context.Context) string {
 	if id, ok := tenant.FromCtx(ctx); ok {
 		return "tenant:" + id.String()
 	}
 	return "platform"
 }
+
+// sharedLogin moves a sign-in at the shared app host into the workspace it
+// opens (signInTenant). An account without an active membership fails
+// like a wrong password, as at a workspace's address.
+func (s *Service) sharedLogin(ctx context.Context, userID uuid.UUID) (context.Context, error) {
+	id, ok, err := s.signInTenant(ctx, userID, tenant.ID(ctx))
+	if err != nil {
+		return ctx, err
+	}
+	if !ok {
+		return ctx, errInvalidCredentials
+	}
+	return tenant.Enter(ctx, id), nil
+}
+
+// sharedMFAScope is the scope of second-factor challenges started at the
+// shared app host: the code step names no workspace, so the challenge
+// (under its own global key) carries the workspace it signs in to.
+const sharedMFAScope = "shared"
 
 // mfaKey is the Redis key of a pending sign-in: under the workspace's
 // prefix (tenant.RedisKey) for a workspace sign-in, platform-global for the
@@ -200,6 +235,9 @@ func mfaKey(scope, token string) string {
 			return tenant.RedisPrefix(tid) + "mfa:" + hash
 		}
 	}
+	if scope == sharedMFAScope {
+		return tenant.GlobalRedisKey("mfa:shared:" + hash)
+	}
 	return tenant.GlobalRedisKey("mfa:platform:" + hash)
 }
 
@@ -208,7 +246,11 @@ func (s *Service) newMFAChallenge(ctx context.Context, userID uuid.UUID, scope s
 	if err != nil {
 		return "", err
 	}
-	b, _ := json.Marshal(mfaChallenge{UserID: userID, Scope: scope})
+	ch := mfaChallenge{UserID: userID, Scope: scope}
+	if scope == sharedMFAScope {
+		ch.TenantID = tenant.ID(ctx)
+	}
+	b, _ := json.Marshal(ch)
 	return token, s.rdb.Set(ctx, mfaKey(scope, token), b, mfaChallengeTTL).Err()
 }
 
@@ -220,45 +262,64 @@ var (
 // passMFA checks the second factor of a pending sign-in of scope and
 // consumes the challenge. It returns the account.
 func (s *Service) passMFA(ctx context.Context, scope string, req api.LoginMfaRequest) (db.User, error) {
+	u, _, err := s.passMFAChallenge(ctx, scope, req)
+	return u, err
+}
+
+// passMFAChallenge is passMFA that also returns the challenge.
+func (s *Service) passMFAChallenge(ctx context.Context, scope string, req api.LoginMfaRequest) (db.User, mfaChallenge, error) {
 	if (req.Code == nil) == (req.RecoveryCode == nil) {
-		return db.User{}, apperr.Validation("code", "Enter either an authenticator code or a recovery code")
+		return db.User{}, mfaChallenge{}, apperr.Validation("code", "Enter either an authenticator code or a recovery code")
 	}
 	key := mfaKey(scope, req.MfaToken)
 	raw, err := s.rdb.Get(ctx, key).Bytes()
 	if err != nil {
-		return db.User{}, errMFAExpired
+		return db.User{}, mfaChallenge{}, errMFAExpired
 	}
 	var ch mfaChallenge
 	if err := json.Unmarshal(raw, &ch); err != nil || ch.Scope != scope {
-		return db.User{}, errMFAExpired
+		return db.User{}, mfaChallenge{}, errMFAExpired
 	}
 	u, err := s.q.GetUserByID(ctx, ch.UserID)
 	if err != nil {
-		return db.User{}, err
+		return db.User{}, mfaChallenge{}, err
 	}
 	ok, err := s.checkSecondFactor(ctx, s.q, u, req.Code, req.RecoveryCode)
 	if err != nil {
-		return db.User{}, err
+		return db.User{}, mfaChallenge{}, err
 	}
 	if !ok {
 		ch.Attempts++
 		if ch.Attempts >= mfaMaxAttempts {
 			s.rdb.Del(ctx, key)
-			return db.User{}, s.loginFailed(ctx, u, "mfa")
+			return db.User{}, mfaChallenge{}, s.loginFailed(ctx, u, "mfa")
 		}
 		b, _ := json.Marshal(ch)
 		s.rdb.Set(ctx, key, b, goredisKeepTTL)
-		return db.User{}, errMFAInvalid
+		return db.User{}, mfaChallenge{}, errMFAInvalid
 	}
 	// Single use: a concurrent second request with the same token fails.
 	if n, err := s.rdb.Del(ctx, key).Result(); err != nil || n == 0 {
-		return db.User{}, errMFAExpired
+		return db.User{}, mfaChallenge{}, errMFAExpired
 	}
-	return u, nil
+	return u, ch, nil
 }
 
 // LoginMFA completes a workspace sign-in that required a second factor.
+// At the shared app host the challenge names the workspace; the membership
+// is checked again, since it may have ended in the meantime.
 func (s *Service) LoginMFA(ctx context.Context, req api.LoginMfaRequest) (api.SessionCreated, error) {
+	if onSharedHost(ctx) {
+		u, ch, err := s.passMFAChallenge(ctx, sharedMFAScope, req)
+		if err != nil {
+			return api.SessionCreated{}, err
+		}
+		ctx = tenant.Enter(ctx, ch.TenantID)
+		if role, err := s.q.GetUserRole(ctx, u.ID); err != nil || role.MembershipStatus != "active" || ch.TenantID == uuid.Nil {
+			return api.SessionCreated{}, errMFAExpired
+		}
+		return s.memberSession(ctx, u)
+	}
 	u, err := s.passMFA(ctx, scopeOf(ctx), req)
 	if err != nil {
 		return api.SessionCreated{}, err
@@ -371,8 +432,10 @@ func (s *Service) Me(ctx context.Context, p *principal.Principal) (api.Me, error
 		if s.mePlan != nil {
 			me.Tenant.Plan = s.mePlan(ctx, t.ID)
 		}
-		// Every workspace has its own API address (docs/PHASE-17.md §2).
-		if origin := s.tenantOrigin(ctx, t.ID, t.Slug); origin != "" {
+		// The API address the workspace's keys are shown with: its own
+		// address on the Kurumsal plan, else the shared app host (keys
+		// name their workspace; docs/PHASE-17.md §5.14).
+		if origin := s.tenantOrigin(ctx, t.ID); origin != "" {
 			apiBase := origin + "/api/v1"
 			me.Tenant.Url, me.Tenant.ApiBaseUrl = &origin, &apiBase
 		}
@@ -504,6 +567,14 @@ func (s *Service) RequestPasswordReset(ctx context.Context, req api.ForgotPasswo
 	}
 	if err != nil {
 		return err
+	}
+	// At the shared app host the link goes to a workspace of the person's
+	// (the one a workspace link names, else the last used); the password
+	// is the account's, wherever it is reset.
+	if onSharedHost(ctx) {
+		if ctx, err = s.sharedLogin(ctx, u.ID); err != nil {
+			return nil // no workspace: nothing to reset here
+		}
 	}
 	if role, err := s.q.GetUserRole(ctx, u.ID); err != nil || role.MembershipStatus != "active" {
 		if isNoRows(err) {

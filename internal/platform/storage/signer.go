@@ -56,6 +56,24 @@ func WithRequestHost(ctx context.Context, host string) context.Context {
 	return context.WithValue(ctx, hostCtxKey{}, host)
 }
 
+type sharedCtxKey struct{}
+
+// WithSharedHost marks a request to the shared app host (app.<base>),
+// where every tenant without hosts of its own is served. There a signed
+// link is a capability, like a presigned S3 URL: its signature covers the
+// object's tenant, the key and the expiry, and only a request of that
+// tenant could mint it, so it is served without comparing tenants (a
+// browser fetches it directly, without a session). At a tenant's own
+// address the link must still be that tenant's (Handler).
+func WithSharedHost(ctx context.Context) context.Context {
+	return context.WithValue(ctx, sharedCtxKey{}, true)
+}
+
+func isSharedHost(ctx context.Context) bool {
+	v, _ := ctx.Value(sharedCtxKey{}).(bool)
+	return v
+}
+
 // RequestHost returns the host stored by WithRequestHost, "" without one.
 func RequestHost(ctx context.Context) string { return requestHost(ctx) }
 

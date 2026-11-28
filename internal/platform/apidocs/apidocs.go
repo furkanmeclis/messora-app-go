@@ -46,10 +46,10 @@ type Options struct {
 	Version string
 	// APIKeyPerMinute is the request budget of one API key.
 	APIKeyPerMinute int
-	// WorkspaceOrigin is the origin of a workspace's sub-domain with the
-	// placeholder {workspace}, e.g. https://{workspace}.messora.tech (the
-	// default when empty). Only the generic document uses it.
-	WorkspaceOrigin string
+	// SharedOrigin is the origin of the shared app host, e.g.
+	// https://app.messora.tech (the default when empty): the generic
+	// document's server, where an API key names its workspace.
+	SharedOrigin string
 }
 
 // Doc is a parsed OpenAPI document as plain JSON values.

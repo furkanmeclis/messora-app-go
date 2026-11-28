@@ -106,6 +106,8 @@ type Service struct {
 	// summary /me shows (both set by the application, Phase 17 WP8).
 	plans  entitlements.Provider
 	mePlan func(ctx context.Context, tenantID uuid.UUID) *api.MePlan
+	// credTenants caches the tenant of credentials seen at the shared host.
+	credTenants credentialTenants
 }
 
 // SetPlans installs the plan provider (seats are counted against it).

@@ -5,22 +5,22 @@ panel itself uses the same API.
 
 ## Your API address
 
-{{if .Workspace}}This is the API of the **{{.Workspace}}** workspace. Its base URL is
+{{if .Workspace}}This is the API of the **{{.Workspace}}** workspace at its own address. Its base URL is
 
 ```
 {{.BaseURL}}
 ```
 
-and every path below is relative to it.{{else}}Every workspace has its own API address: its Messora sub-domain or its
-custom domain, followed by `/api/v1`:
+and every path below is relative to it. The same keys also work at the
+shared address `{{.SharedBase}}`.{{else}}Every workspace uses the same API address; your API key tells Messora
+which workspace a request is for:
 
 ```
 {{.BaseURL}}
 ```
 
-Open this reference at your workspace's address (`/docs/api`) to see your
-own base URL in every example.{{end}} There is no shared API host: a request
-goes to the address of the workspace whose data it reads or changes.
+Workspaces on the Kurumsal (Enterprise) plan can also use their own address
+(their Messora sub-domain or custom domain, followed by `/api/v1`).{{end}}
 
 ## Authentication
 
@@ -32,11 +32,13 @@ curl {{.BaseURL}}/api-keys/whoami \
   -H "Authorization: Bearer msk_live_…"
 ```
 
-A key belongs to exactly one workspace and works only at that workspace's
-address; sent to another workspace's address it answers
-`401 API_KEY_INVALID`, like an unknown key. The secret is shown once, when
-the key is created. Keys can expire and can be revoked at any time; a
-revoked or expired key answers `401 API_KEY_INVALID`. Call
+A key belongs to exactly one workspace: every request with it reads and
+changes that workspace's data only. It works at the shared address and,
+for a Kurumsal workspace, at the workspace's own address; sent to another
+workspace's own address it answers `401 API_KEY_INVALID`, like an unknown
+key. The secret is shown once, when the key is created. Keys can expire
+and can be revoked at any time; a revoked or expired key answers
+`401 API_KEY_INVALID`. Call
 `GET /api-keys/whoami` to check a key and see its scopes.
 
 ## Scopes

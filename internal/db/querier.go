@@ -21,6 +21,9 @@ type Querier interface {
 	// (model | provider | purpose | campaign | day | total). Costs are summed
 	// per currency.
 	AIUsageSummary(ctx context.Context, arg AIUsageSummaryParams) ([]AIUsageSummaryRow, error)
+	// The tenant of an API key, for the shared app host (platform role,
+	// migration 00037's read-only policy).
+	APIKeyTenantByHash(ctx context.Context, keyHash []byte) (uuid.UUID, error)
 	AcceptConversationHandoff(ctx context.Context, arg AcceptConversationHandoffParams) (ConversationHandoff, error)
 	AcceptInvitation(ctx context.Context, id uuid.UUID) (int64, error)
 	AccountConnectionMethod(ctx context.Context, phoneNumberID uuid.UUID) (string, error)
@@ -607,6 +610,9 @@ type Querier interface {
 	ListRoles(ctx context.Context) ([]Role, error)
 	// ── Segments ────────────────────────────────────────────────────────────────
 	ListSegments(ctx context.Context) ([]Segment, error)
+	// The workspaces a person can sign in to at the shared app host, the one
+	// they signed in to most recently first (support sessions do not count).
+	ListSignInMemberships(ctx context.Context, userID uuid.UUID) ([]ListSignInMembershipsRow, error)
 	ListStaleUpgrades(ctx context.Context, now time.Time) ([]Proforma, error)
 	ListSupportGrants(ctx context.Context, arg ListSupportGrantsParams) ([]ListSupportGrantsRow, error)
 	// ── Tags ────────────────────────────────────────────────────────────────────
@@ -795,6 +801,7 @@ type Querier interface {
 	RemapQuickReplyReactions(ctx context.Context, arg RemapQuickReplyReactionsParams) (int64, error)
 	RemoveContactTagByName(ctx context.Context, arg RemoveContactTagByNameParams) (int64, error)
 	RemoveGroupMembers(ctx context.Context, arg RemoveGroupMembersParams) (int64, error)
+	RenameTenantDomain(ctx context.Context, arg RenameTenantDomainParams) (TenantDomain, error)
 	ReplaceRole(ctx context.Context, arg ReplaceRoleParams) error
 	RequestImportCancel(ctx context.Context, id uuid.UUID) (ContactImport, error)
 	RequirePasswordReset(ctx context.Context, id uuid.UUID) error
@@ -820,6 +827,10 @@ type Querier interface {
 	ScheduleRecipientResend(ctx context.Context, arg ScheduleRecipientResendParams) (ScheduleRecipientResendRow, error)
 	// ── Accounts ────────────────────────────────────────────────────────────────
 	SearchUsers(ctx context.Context, arg SearchUsersParams) ([]SearchUsersRow, error)
+	// ── The shared app host (Phase 17 WP10) ────────────────────────────────────
+	// The tenant of a workspace session, for the shared app host (platform
+	// role, migration 00031's policy). Authentication follows in that tenant.
+	SessionTenantByHash(ctx context.Context, tokenHash []byte) (uuid.UUID, error)
 	SetAIProviderStatus(ctx context.Context, arg SetAIProviderStatusParams) (AiProvider, error)
 	// Fills the campaign of a usage row once; a row already attributed keeps
 	// its campaign (a request is never counted for two campaigns).
@@ -886,6 +897,7 @@ type Querier interface {
 	SetTenantLocal(ctx context.Context, tenantID string) error
 	SetTenantPlan(ctx context.Context, arg SetTenantPlanParams) (Tenant, error)
 	SetTenantPlanKey(ctx context.Context, arg SetTenantPlanKeyParams) (Tenant, error)
+	SetTenantSlug(ctx context.Context, arg SetTenantSlugParams) (Tenant, error)
 	// The platform role (the tenant registry).
 	SetTenantSubscriptionStatus(ctx context.Context, arg SetTenantSubscriptionStatusParams) (Tenant, error)
 	SetTotpSecret(ctx context.Context, arg SetTotpSecretParams) error
@@ -923,6 +935,7 @@ type Querier interface {
 	TagsForContacts(ctx context.Context, contactIds []uuid.UUID) ([]TagsForContactsRow, error)
 	TakeDirtyCampaigns(ctx context.Context) ([]Campaign, error)
 	TenantOwners(ctx context.Context, tenantID uuid.UUID) ([]TenantOwnersRow, error)
+	TenantSubdomain(ctx context.Context, tenantID uuid.UUID) (TenantDomain, error)
 	// Updates at most once a minute to avoid write amplification under load.
 	TouchApiKey(ctx context.Context, id uuid.UUID) error
 	TouchCampaign(ctx context.Context, id uuid.UUID) error

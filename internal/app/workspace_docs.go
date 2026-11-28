@@ -11,11 +11,13 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
 
-// workspaceDocs returns the workspace whose address r came to, for the
-// public API document: its name, the origin of its primary address and,
-// when r came to another of its addresses, that origin too. ok is false on
-// platform and unknown hosts (and for suspended workspaces), which get the
-// generic document.
+// workspaceDocs returns the workspace whose own address r came to, for
+// the public API document: its name, the origin of its primary address
+// and, when r came to another of its addresses, that origin too. ok is
+// false on the shared app host, platform and unknown hosts, for suspended
+// workspaces and for workspaces whose plan has no own addresses (their
+// address is not served): those get the generic document of the shared
+// host.
 func (s *services) workspaceDocs(r *http.Request) (apidocs.Workspace, bool, error) {
 	host := tenant.NormalizeHost(tenant.RequestHost(r))
 	if host == "" || s.hosts.Kind(host) != tenant.HostTenant {
@@ -26,6 +28,9 @@ func (s *services) workspaceDocs(r *http.Request) (apidocs.Workspace, bool, erro
 		if errors.Is(err, tenant.ErrUnknownHost) || errors.Is(err, tenant.ErrSuspended) {
 			return apidocs.Workspace{}, false, nil
 		}
+		return apidocs.Workspace{}, false, err
+	}
+	if own, err := s.tenants.OwnHost(r.Context(), info.ID); err != nil || !own {
 		return apidocs.Workspace{}, false, err
 	}
 	primary, err := s.queries.PrimaryHost(tenant.System(r.Context()), info.ID)

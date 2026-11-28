@@ -269,6 +269,27 @@ func Overlay(base Plan, raw []byte) (Plan, error) {
 	return p, nil
 }
 
+// OwnHosts reports whether tenant id may serve hosts of its own: its
+// sub-domain <slug>.<base> and its verified custom domains (Phase 17
+// WP10). That is the custom_domain feature, which only the Kurumsal
+// (Enterprise) plan includes; every other plan and every trial works at
+// the shared app host (app.<base>). A tenant that loses the feature keeps
+// its domains, which stop answering until it gets the feature back. A nil
+// provider allows every tenant; an unknown tenant has no hosts.
+func OwnHosts(ctx context.Context, p Provider, id uuid.UUID) (bool, error) {
+	if p == nil {
+		return true, nil
+	}
+	plan, err := p.Limits(ctx, id)
+	if errors.Is(err, ErrUnknownTenant) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return plan.Has(CustomDomain), nil
+}
+
 // For returns the plan of the context's tenant. Without a tenant (platform
 // work) it answers Default: platform operations are not metered.
 func For(ctx context.Context, p Provider) (Plan, error) {

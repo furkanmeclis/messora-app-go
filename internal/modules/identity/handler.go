@@ -444,12 +444,12 @@ func (h *Handler) SwitchWorkspace(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	url, err := h.svc.SwitchWorkspace(r.Context(), principal.From(r.Context()), req.TenantId)
+	url, sess, err := h.svc.SwitchWorkspace(r.Context(), principal.From(r.Context()), req.TenantId)
 	if err != nil {
 		h.fail(w, r, err)
 		return
 	}
-	httpx.JSON(w, r, http.StatusOK, api.SwitchWorkspace{RedirectUrl: url})
+	httpx.JSON(w, r, http.StatusOK, api.SwitchWorkspace{RedirectUrl: url, Session: sess})
 }
 
 // CompleteHandoff implements api.ServerInterface.

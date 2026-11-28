@@ -103,10 +103,10 @@ func TestPerWorkspaceAPIDocs(t *testing.T) {
 		t.Fatalf("custom domain servers: %v", got)
 	}
 	generic := h.docAt("app." + testBaseDomain)
-	if got := serverURLs(generic); len(got) != 1 || got[0] != "https://{workspace}."+testBaseDomain+"/api/v1" {
+	if got := serverURLs(generic); len(got) != 1 || got[0] != "https://app."+testBaseDomain+"/api/v1" {
 		t.Fatalf("platform host servers: %v", got)
 	}
-	if got := serverURLs(h.docAt("unknown.example")); got[0] != "https://{workspace}."+testBaseDomain+"/api/v1" {
+	if got := serverURLs(h.docAt("unknown.example")); got[0] != "https://app."+testBaseDomain+"/api/v1" {
 		t.Fatalf("unknown host servers: %v", got)
 	}
 	for _, d := range []map[string]any{a, b, custom, generic} {

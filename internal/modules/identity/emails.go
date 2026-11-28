@@ -21,8 +21,13 @@ type workspace struct {
 	// Name is the company's display name (its organisation name setting,
 	// else the tenant's name).
 	Name string
-	// URL is the origin of its primary address, e.g. https://acme.messora.tech.
+	// URL is the origin its links point at: its own primary address on the
+	// Kurumsal plan (https://acme.messora.tech), else the shared app host
+	// (https://app.messora.tech).
 	URL string
+	// Shared reports that URL is the shared app host: links then name the
+	// workspace (?workspace=<id>), which the host does not.
+	Shared bool
 	// LogoURL is an absolute link to its logo, or "".
 	LogoURL string
 }
@@ -35,7 +40,7 @@ func (s *Service) workspaceOf(ctx context.Context, id uuid.UUID) (workspace, err
 		return workspace{}, err
 	}
 	w := workspace{ID: id, Slug: t.Slug, Name: t.Name}
-	w.URL, err = s.originOf(ctx, id, t.Slug)
+	w.URL, w.Shared, err = s.linkOrigin(ctx, id)
 	if err != nil {
 		return workspace{}, err
 	}
@@ -44,32 +49,15 @@ func (s *Service) workspaceOf(ctx context.Context, id uuid.UUID) (workspace, err
 			w.Name = n
 		}
 		if st.Logo != nil {
-			w.LogoURL = w.URL + "/bff/logo?v=" + url.QueryEscape(st.Logo.Version)
+			w.LogoURL = w.link("/bff/logo", "v", st.Logo.Version)
 		}
 	}
 	return w, nil
 }
 
-// originOf is the origin of the tenant's primary address (its oldest
-// verified one without a primary), else its platform sub-domain, else
-// PUBLIC_APP_URL.
-func (s *Service) originOf(ctx context.Context, id uuid.UUID, slug string) (string, error) {
-	host, err := s.q.PrimaryHost(tenant.System(ctx), id)
-	switch {
-	case err == nil:
-		return s.o.Hosts.URL(host), nil
-	case isNoRows(err):
-		if h := s.o.Hosts.TenantHost(slug); h != "" {
-			return s.o.Hosts.URL(h), nil
-		}
-		return strings.TrimRight(s.o.PublicAppURL, "/"), nil
-	}
-	return "", err
-}
-
-// tenantOrigin is originOf, "" when it cannot be read (best effort).
-func (s *Service) tenantOrigin(ctx context.Context, id uuid.UUID, slug string) string {
-	o, err := s.originOf(ctx, id, slug)
+// tenantOrigin is linkOrigin, "" when it cannot be read (best effort).
+func (s *Service) tenantOrigin(ctx context.Context, id uuid.UUID) string {
+	o, _, err := s.linkOrigin(ctx, id)
 	if err != nil {
 		s.o.Logger.WarnContext(ctx, "workspace address", "tenant_id", id, "err", err)
 		return ""
@@ -77,14 +65,19 @@ func (s *Service) tenantOrigin(ctx context.Context, id uuid.UUID, slug string) s
 	return o
 }
 
-// link returns an absolute link into the workspace.
+// link returns an absolute link into the workspace. At the shared app host
+// it names the workspace (tenant.WorkspaceParam), so a reset, invitation
+// or hand-over token is looked up in it, and a panel page opens it.
 func (w workspace) link(path string, query ...string) string {
 	u := w.URL + path
-	if len(query) >= 2 {
-		v := url.Values{}
-		for i := 0; i+1 < len(query); i += 2 {
-			v.Set(query[i], query[i+1])
-		}
+	v := url.Values{}
+	for i := 0; i+1 < len(query); i += 2 {
+		v.Set(query[i], query[i+1])
+	}
+	if w.Shared && w.ID != uuid.Nil {
+		v.Set(tenant.WorkspaceParam, w.ID.String())
+	}
+	if len(v) > 0 {
 		u += "?" + v.Encode()
 	}
 	return u

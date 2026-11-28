@@ -3,12 +3,14 @@
 //
 //   - GET /internal/tls/allow?domain=<host> is Caddy's on-demand TLS "ask"
 //     endpoint (EDGE_MODE=caddy). It answers 200 only for the platform's own
-//     hosts and for verified domains of active tenants, so a stranger
-//     pointing DNS at the server cannot make Caddy request certificates.
+//     hosts and for verified domains of active tenants whose plan includes
+//     own addresses (Kurumsal), so a stranger pointing DNS at the server
+//     cannot make Caddy request certificates.
 //   - GET /internal/edge/traefik is a Traefik HTTP-provider document with
-//     one HTTP-01 router per verified custom domain (EDGE_MODE=proxy behind
-//     Dokploy's Traefik), so a domain verified in the platform panel gets a
-//     certificate without editing the proxy by hand.
+//     one HTTP-01 router per verified custom domain of such a tenant
+//     (EDGE_MODE=proxy behind Dokploy's Traefik), so a domain verified in
+//     the platform panel gets a certificate without editing the proxy by
+//     hand.
 package edge
 
 import (
@@ -26,6 +28,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/time/rate"
@@ -75,6 +78,11 @@ type Options struct {
 	// BaseDomain is TENANT_BASE_DOMAIN: its platform hosts are always
 	// allowed, and domains under it are left to the wildcard certificate.
 	BaseDomain string
+	// OwnHost reports whether a tenant may serve hosts of its own (its
+	// plan's custom_domain feature, Kurumsal; tenant.Resolver.OwnHost).
+	// Other tenants' domains are kept but get no certificate and no
+	// route. Nil allows every tenant.
+	OwnHost func(ctx context.Context, id uuid.UUID) (bool, error)
 	// AskRate and AskBurst bound the ask endpoint (default 10/s, burst 50).
 	// Caddy calls it once per new host name, not per request; a flood of
 	// handshakes for random names must not become a flood of queries.
@@ -122,7 +130,14 @@ func AllowHandler(o Options) http.HandlerFunc {
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 		defer cancel()
-		_, err := o.Resolver.Resolve(ctx, host)
+		info, err := o.Resolver.Resolve(ctx, host)
+		if err == nil && o.OwnHost != nil {
+			var own bool
+			if own, err = o.OwnHost(ctx, info.ID); err == nil && !own {
+				http.Error(w, "the workspace's plan has no own addresses", http.StatusForbidden)
+				return
+			}
+		}
 		switch {
 		case err == nil:
 			w.WriteHeader(http.StatusOK)
@@ -137,25 +152,47 @@ func AllowHandler(o Options) http.HandlerFunc {
 
 // CustomDomains returns the verified custom domains of active tenants that
 // lie outside baseDomain (those under it are covered by the wildcard
-// certificate), sorted.
-func CustomDomains(ctx context.Context, pool *pgxpool.Pool, baseDomain string) ([]string, error) {
+// certificate) and whose tenant may serve them (own; nil = every tenant),
+// sorted.
+func CustomDomains(ctx context.Context, pool *pgxpool.Pool, baseDomain string, own func(context.Context, uuid.UUID) (bool, error)) ([]string, error) {
 	rows, err := pool.Query(tenant.System(ctx), `
-		SELECT d.hostname
+		SELECT d.hostname, d.tenant_id
 		FROM tenant_domains d JOIN tenants t ON t.id = d.tenant_id
 		WHERE d.kind = 'custom' AND d.verified_at IS NOT NULL AND t.status = 'active'
 		ORDER BY d.hostname`)
 	if err != nil {
 		return nil, err
 	}
-	hosts, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	type row struct {
+		Host     string
+		TenantID uuid.UUID
+	}
+	all, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (row, error) {
+		var v row
+		return v, r.Scan(&v.Host, &v.TenantID)
+	})
 	if err != nil {
 		return nil, err
 	}
 	base := tenant.NormalizeHost(baseDomain)
-	return slices.DeleteFunc(hosts, func(h string) bool {
+	hosts := make([]string, 0, len(all))
+	for _, r := range all {
 		// Single-label names (localhost) never get a public certificate.
-		return !strings.Contains(h, ".") || (base != "" && (h == base || strings.HasSuffix(h, "."+base)))
-	}), nil
+		if !strings.Contains(r.Host, ".") || (base != "" && (r.Host == base || strings.HasSuffix(r.Host, "."+base))) {
+			continue
+		}
+		if own != nil {
+			ok, err := own(ctx, r.TenantID)
+			if err != nil {
+				return nil, err
+			}
+			if !ok {
+				continue
+			}
+		}
+		hosts = append(hosts, r.Host)
+	}
+	return hosts, nil
 }
 
 // TraefikOptions are the names of the proxy's own objects, given as query
@@ -243,7 +280,7 @@ func TraefikHandler(o Options) http.HandlerFunc {
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 		defer cancel()
-		hosts, err := CustomDomains(ctx, o.Pool, o.BaseDomain)
+		hosts, err := CustomDomains(ctx, o.Pool, o.BaseDomain, o.OwnHost)
 		if err != nil {
 			// A 5xx makes Traefik keep its last good configuration.
 			log.ErrorContext(r.Context(), "traefik provider: list custom domains", "err", err)

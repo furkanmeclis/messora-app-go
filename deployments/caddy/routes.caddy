@@ -1,12 +1,16 @@
 # Routes shared by every edge mode; each site block imports messora_routes.
 #
-# Hosts (TENANT_BASE_DOMAIN = messora.tech):
-#   <slug>.messora.tech, custom domains  a company's panel, API (/api/v1),
-#                                        webhooks and realtime
+# Hosts (TENANT_BASE_DOMAIN = messora.tech; docs/PHASE-17.md §5.14):
+#   app.messora.tech                     the shared app host: every company's
+#                                        panel, API, realtime; sign-in, sign-up
+#   <slug>.messora.tech, custom domains  a Kurumsal company's own address
+#                                        (others redirect to app.)
 #   admin.messora.tech                   platform admin panel (the BFF)
-#   messora.tech, app., www.             sign-up (the BFF)
+#   messora.tech, www.                   the marketing site (routed away in
+#                                        front; the BFF if they reach here)
 #   hooks.messora.tech                   webhooks only (/meta/<key>, /webhooks/*)
-# The API resolves the company from the host; nothing here knows tenants.
+# The API resolves the company from the host (app.: from the session or
+# API key); nothing here knows tenants.
 
 (messora_routes) {
 	encode zstd gzip
@@ -16,11 +20,13 @@
 		Strict-Transport-Security "max-age=31536000"
 	}
 
-	# Headers only the internal network may set: the BFF's secret and the
-	# host it forwards. The API believes the host only together with the
-	# secret; dropping both here keeps them out of every upstream.
+	# Headers only the internal network may set: the BFF's secret, the host
+	# and the workspace (shared app host) it forwards. The API believes them
+	# only together with the secret; dropping all three here keeps them out
+	# of every upstream.
 	request_header -X-Messora-BFF
 	request_header -X-Messora-Tenant-Host
+	request_header -X-Messora-Workspace
 
 	# The webhook host answers webhooks and nothing else.
 	@hooks_other {
