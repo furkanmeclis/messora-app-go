@@ -32,6 +32,7 @@ import analytics from './analytics';
 import platform from './platform';
 import plans from './plans';
 import billing from './billing';
+import ops from './ops';
 
 /**
  * The English dictionary defines the shape every language must match.
@@ -66,6 +67,7 @@ export const en = {
     platform,
     plans,
     billing,
+    ops,
     auth,
     overview,
     inbox,

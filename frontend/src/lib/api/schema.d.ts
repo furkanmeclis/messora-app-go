@@ -849,23 +849,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    '/system/status': {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Health of every component of the installation */
-        get: operations['getSystemStatus'];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     '/system/failed-jobs': {
         parameters: {
             query?: never;
@@ -3421,6 +3404,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/status': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Service status
+         * @description The state of Messora's services as customers see them (the status page, status.messora.tech): one overall state, each user-facing component, and the incidents and maintenance windows that are open or scheduled. States are coarse on purpose (`operational`, `degraded`, `partial_outage`, `major_outage`, `maintenance`); no internal detail is ever part of it. No authentication is needed and any host answers, so any website can fetch it from the browser (`Access-Control-Allow-Origin: *`).
+         *
+         *     Responses may be cached for 30 seconds and served stale for 30 more while revalidating; send `If-None-Match` with the last `ETag` to get `304 Not Modified`.
+         */
+        get: operations['getPublicStatus'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/status/history': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Uptime of the last 90 days and past incidents
+         * @description For each component, the share of the last 90 days it was available and the worst state of each day (UTC), and the published incidents and maintenance windows of those days, newest first. Public like `GET /status`; cached for 60 seconds.
+         */
+        get: operations['getPublicStatusHistory'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/plan/change-requests': {
         parameters: {
             query?: never;
@@ -4952,6 +4977,169 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/system/health': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Health of every component of the installation, queues, failed jobs, versions and the monitor */
+        get: operations['getPlatformSystemHealth'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/status/incidents': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Incidents and maintenance windows of the status page, newest first (drafts included) */
+        get: operations['listStatusIncidents'];
+        put?: never;
+        /** Open an incident or schedule a maintenance window */
+        post: operations['createStatusIncident'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/status/incidents/{incidentId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incidentId: components['parameters']['IncidentId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete an incident (and its updates) */
+        delete: operations['deleteStatusIncident'];
+        options?: never;
+        head?: never;
+        /** Edit, publish or hide an incident */
+        patch: operations['updateStatusIncident'];
+        trace?: never;
+    };
+    '/platform/status/incidents/{incidentId}/updates': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incidentId: components['parameters']['IncidentId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post an update; its status becomes the incident's */
+        post: operations['addStatusIncidentUpdate'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/alerts': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Alert recipients, rules, quiet hours, cooldown and monitor targets */
+        get: operations['getAlertSettings'];
+        /** Change the alert settings */
+        put: operations['updateAlertSettings'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/alerts/test': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a test alert to every recipient (or one address), ignoring quiet hours and cooldown */
+        post: operations['sendTestAlert'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/alerts/events': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Alerts raised, newest first, with what became of each */
+        get: operations['listAlertEvents'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/errors': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Server and panel errors grouped by fingerprint, most recently seen first */
+        get: operations['listErrorGroups'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/errors/{errorId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                errorId: components['parameters']['ErrorId'];
+            };
+            cookie?: never;
+        };
+        /** One error group with its latest sample (scrubbed stack) */
+        get: operations['getErrorGroup'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Resolve, ignore or reopen an error group */
+        patch: operations['updateErrorGroup'];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5427,20 +5615,6 @@ export interface components {
             detail?: unknown;
             error?: string;
         };
-        SystemStatus: {
-            version: string;
-            healthy: boolean;
-            components: {
-                [key: string]: components['schemas']['ComponentStatus'];
-            };
-            /** Format: date-time */
-            checked_at: string;
-            /**
-             * Format: int64
-             * @description Background jobs that ran out of retries (see /system/failed-jobs); 0 when Redis is unreachable.
-             */
-            failed_jobs: number;
-        };
         /** @enum {string} */
         QueueName: 'critical' | 'campaigns' | 'ai' | 'default' | 'bulk';
         FailedJob: {
@@ -5532,10 +5706,6 @@ export interface components {
         };
         ApiKeyCreatedResponse: {
             data: components['schemas']['ApiKeyCreated'];
-            meta: components['schemas']['Meta'];
-        };
-        SystemStatusResponse: {
-            data: components['schemas']['SystemStatus'];
             meta: components['schemas']['Meta'];
         };
         FailedJobListResponse: {
@@ -12403,6 +12573,475 @@ export interface components {
             amount?: components['schemas']['Amount'];
             reason: string;
         };
+        /**
+         * @description The coarse state of a service: `operational`, `degraded` (slower or partly failing), `partial_outage` (some of it is down), `major_outage` (down) or `maintenance` (planned work).
+         * @enum {string}
+         */
+        StatusLevel:
+            | 'operational'
+            | 'degraded'
+            | 'partial_outage'
+            | 'major_outage'
+            | 'maintenance';
+        /**
+         * @description `app` (the panel), `api` (the developer API), `webhooks` (messages and events from Meta), `realtime` (live updates in the panel), `email` (Messora's e-mails), `website` (messora.tech).
+         * @enum {string}
+         */
+        StatusComponentKey:
+            'app' | 'api' | 'webhooks' | 'realtime' | 'email' | 'website';
+        /** @enum {string} */
+        StatusIncidentKind: 'incident' | 'maintenance';
+        /**
+         * @description An incident is `investigating`, `identified`, `monitoring` or `resolved`; a maintenance window `scheduled`, `in_progress` or `completed`.
+         * @enum {string}
+         */
+        StatusIncidentStatus:
+            | 'investigating'
+            | 'identified'
+            | 'monitoring'
+            | 'resolved'
+            | 'scheduled'
+            | 'in_progress'
+            | 'completed';
+        /** @enum {string} */
+        StatusIncidentImpact:
+            'degraded' | 'partial_outage' | 'major_outage' | 'maintenance';
+        StatusText: {
+            tr: string;
+            en: string;
+        };
+        StatusTitle: {
+            tr: string;
+            en: string;
+        };
+        PublicStatusComponent: {
+            key: components['schemas']['StatusComponentKey'];
+            name: components['schemas']['LocalizedText'];
+            status: components['schemas']['StatusLevel'];
+        };
+        PublicStatusIncidentUpdate: {
+            status: components['schemas']['StatusIncidentStatus'];
+            body: components['schemas']['StatusText'];
+            /** Format: date-time */
+            created_at: string;
+        };
+        PublicStatusIncident: {
+            /** Format: uuid */
+            id: string;
+            kind: components['schemas']['StatusIncidentKind'];
+            status: components['schemas']['StatusIncidentStatus'];
+            impact: components['schemas']['StatusIncidentImpact'];
+            title: components['schemas']['StatusTitle'];
+            components: components['schemas']['StatusComponentKey'][];
+            /** Format: date-time */
+            starts_at: string;
+            /**
+             * Format: date-time
+             * @description The planned end of a maintenance window.
+             */
+            ends_at: string | null;
+            /** Format: date-time */
+            resolved_at: string | null;
+            /** Format: date-time */
+            updated_at: string;
+            /** @description Newest first. */
+            updates: components['schemas']['PublicStatusIncidentUpdate'][];
+        };
+        /**
+         * @example {
+         *       "status": "operational",
+         *       "updated_at": "2026-11-28T09:00:00Z",
+         *       "components": [
+         *         {
+         *           "key": "app",
+         *           "name": {
+         *             "tr": "Panel",
+         *             "en": "Panel"
+         *           },
+         *           "status": "operational"
+         *         },
+         *         {
+         *           "key": "api",
+         *           "name": {
+         *             "tr": "API",
+         *             "en": "API"
+         *           },
+         *           "status": "operational"
+         *         }
+         *       ],
+         *       "incidents": [],
+         *       "maintenances": []
+         *     }
+         */
+        PublicStatus: {
+            status: components['schemas']['StatusLevel'];
+            /**
+             * Format: date-time
+             * @description When the services were last checked.
+             */
+            updated_at: string;
+            components: components['schemas']['PublicStatusComponent'][];
+            /** @description Published incidents not yet resolved. */
+            incidents: components['schemas']['PublicStatusIncident'][];
+            /** @description Published maintenance windows in progress or scheduled. */
+            maintenances: components['schemas']['PublicStatusIncident'][];
+        };
+        PublicStatusDay: {
+            /** Format: date */
+            date: string;
+            /**
+             * @description The worst state of the day; `no_data` before monitoring began.
+             * @enum {string}
+             */
+            status:
+                | 'operational'
+                | 'degraded'
+                | 'partial_outage'
+                | 'major_outage'
+                | 'maintenance'
+                | 'no_data';
+            /**
+             * Format: double
+             * @description Percentage of the day the component was available (null without data).
+             */
+            uptime: number | null;
+        };
+        PublicStatusUptime: {
+            key: components['schemas']['StatusComponentKey'];
+            name: components['schemas']['LocalizedText'];
+            /**
+             * Format: double
+             * @description Percentage of the period the component was available (null without data).
+             */
+            uptime: number | null;
+            /** @description Oldest first, one per UTC day. */
+            days: components['schemas']['PublicStatusDay'][];
+        };
+        /**
+         * @example {
+         *       "days": 90,
+         *       "components": [
+         *         {
+         *           "key": "app",
+         *           "name": {
+         *             "tr": "Panel",
+         *             "en": "Panel"
+         *           },
+         *           "uptime": 99.982,
+         *           "days": [
+         *             {
+         *               "date": "2026-11-27",
+         *               "status": "operational",
+         *               "uptime": 100
+         *             },
+         *             {
+         *               "date": "2026-11-28",
+         *               "status": "degraded",
+         *               "uptime": 99.931
+         *             }
+         *           ]
+         *         }
+         *       ],
+         *       "incidents": [
+         *         {
+         *           "id": "019a8c2e-4f1b-7a20-9c3d-5e7a10000020",
+         *           "kind": "incident",
+         *           "status": "resolved",
+         *           "impact": "degraded",
+         *           "title": {
+         *             "tr": "Panel: yavaşlama",
+         *             "en": "Panel: degraded performance"
+         *           },
+         *           "components": [
+         *             "app"
+         *           ],
+         *           "starts_at": "2026-11-28T09:12:00Z",
+         *           "ends_at": null,
+         *           "resolved_at": "2026-11-28T09:31:00Z",
+         *           "updated_at": "2026-11-28T09:31:00Z",
+         *           "updates": [
+         *             {
+         *               "status": "resolved",
+         *               "body": {
+         *                 "tr": "Sorun giderildi.",
+         *                 "en": "The issue is resolved."
+         *               },
+         *               "created_at": "2026-11-28T09:31:00Z"
+         *             },
+         *             {
+         *               "status": "investigating",
+         *               "body": {
+         *                 "tr": "İnceliyoruz.",
+         *                 "en": "We are investigating."
+         *               },
+         *               "created_at": "2026-11-28T09:12:00Z"
+         *             }
+         *           ]
+         *         }
+         *       ]
+         *     }
+         */
+        PublicStatusHistory: {
+            days: number;
+            components: components['schemas']['PublicStatusUptime'][];
+            /** @description Published incidents and maintenance windows of the period, newest first. */
+            incidents: components['schemas']['PublicStatusIncident'][];
+        };
+        StatusIncident: components['schemas']['PublicStatusIncident'] & {
+            /** @description Shown on the status page. */
+            published: boolean;
+            /** @description Opened by the monitor. */
+            auto: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        CreateStatusIncidentRequest: {
+            kind: components['schemas']['StatusIncidentKind'];
+            title: components['schemas']['StatusTitle'];
+            impact: components['schemas']['StatusIncidentImpact'];
+            /** @description Defaults to `investigating` (incident) or `scheduled` (maintenance). */
+            status?: components['schemas']['StatusIncidentStatus'];
+            components: components['schemas']['StatusComponentKey'][];
+            /** Format: date-time */
+            starts_at?: string;
+            /** Format: date-time */
+            ends_at?: string;
+            message: components['schemas']['StatusText'];
+            /** @default false */
+            published: boolean;
+        };
+        UpdateStatusIncidentRequest: {
+            title?: components['schemas']['StatusTitle'];
+            impact?: components['schemas']['StatusIncidentImpact'];
+            components?: components['schemas']['StatusComponentKey'][];
+            /** Format: date-time */
+            starts_at?: string;
+            /** Format: date-time */
+            ends_at?: string;
+            published?: boolean;
+        };
+        StatusIncidentUpdateInput: {
+            status: components['schemas']['StatusIncidentStatus'];
+            message: components['schemas']['StatusText'];
+        };
+        MonitorProbe: {
+            /** @description e.g. postgres, http_app, cert:app.messora.tech */
+            key: string;
+            /**
+             * @description The level after hysteresis (what alerts and the status page use).
+             * @enum {string}
+             */
+            level: 'unknown' | 'ok' | 'warn' | 'fail' | 'skip';
+            /**
+             * @description The last check's own result.
+             * @enum {string}
+             */
+            raw_level: 'unknown' | 'ok' | 'warn' | 'fail' | 'skip';
+            /** @description Consecutive results that disagree with level. */
+            streak: number;
+            latency_ms?: number | null;
+            detail: string;
+            /** Format: date-time */
+            last_checked_at?: string | null;
+            /** Format: date-time */
+            changed_at: string;
+        };
+        QueueHealth: {
+            name: string;
+            pending: number;
+            active: number;
+            scheduled: number;
+            retry: number;
+            archived: number;
+            /**
+             * Format: double
+             * @description Age of the oldest pending task.
+             */
+            latency_seconds: number;
+            paused: boolean;
+        };
+        PlatformSystemHealth: {
+            version: string;
+            healthy: boolean;
+            /** Format: date-time */
+            checked_at: string;
+            components: {
+                [key: string]: components['schemas']['ComponentStatus'];
+            };
+            queues: components['schemas']['QueueHealth'][];
+            failed_jobs: {
+                /** Format: int64 */
+                total: number;
+                by_queue: {
+                    [key: string]: number;
+                };
+            };
+            versions: {
+                app: string;
+                /** Format: int64 */
+                schema_current?: number;
+                /** Format: int64 */
+                schema_target?: number;
+                postgres?: string;
+                redis?: string;
+                centrifugo?: string;
+            };
+            /** @description The uptime monitor's checks (every minute, from the worker). */
+            probes: components['schemas']['MonitorProbe'][];
+            status: components['schemas']['PublicStatus'];
+        };
+        /** @enum {string} */
+        AlertEventKind:
+            | 'component_down'
+            | 'component_degraded'
+            | 'component_recovered'
+            | 'certificate_expiring'
+            | 'backup_stale'
+            | 'disk_low'
+            | 'queue_backlog'
+            | 'failed_jobs_spike'
+            | 'payment_callback_failed'
+            | 'error_new';
+        /**
+         * @description Only `critical` alerts are sent during the quiet hours.
+         * @enum {string}
+         */
+        AlertSeverity: 'critical' | 'warning' | 'info';
+        AlertRule: {
+            event: components['schemas']['AlertEventKind'];
+            enabled: boolean;
+            severity: components['schemas']['AlertSeverity'];
+        };
+        /** @description Addresses the monitor checks from the outside. An empty value uses the installation's own address (see `defaults`). */
+        MonitorTargets: {
+            app_url?: string;
+            admin_url?: string;
+            api_url?: string;
+            hooks_url?: string;
+            website_url?: string;
+            cert_hosts?: string[];
+        };
+        MonitorSettings: components['schemas']['MonitorTargets'] & {
+            /** @description Consecutive failed checks before a probe counts as failing. */
+            failure_threshold?: number;
+            /** @description Consecutive good checks before it counts as recovered. */
+            recovery_threshold?: number;
+            /** @description Pending tasks in one queue that count as a backlog. */
+            queue_backlog?: number;
+            /** @description New failed jobs within 15 minutes that count as a spike. */
+            failed_jobs_spike?: number;
+            cert_warn_days?: number;
+            backup_stale_hours?: number;
+            disk_free_percent?: number;
+        };
+        AlertSettings: {
+            recipients: string[];
+            /** @description An alert with the same subject is sent at most once per cooldown. */
+            cooldown_minutes: number;
+            quiet_hours: {
+                enabled: boolean;
+                start: string;
+                end: string;
+                timezone: string;
+            };
+            rules: components['schemas']['AlertRule'][];
+            monitor: components['schemas']['MonitorSettings'];
+        };
+        AlertSettingsView: components['schemas']['AlertSettings'] & {
+            defaults: components['schemas']['MonitorTargets'];
+            /** @description Whether the platform's e-mail sender is set up. */
+            sender_configured: boolean;
+        };
+        TestAlertRequest: {
+            /** Format: email */
+            to?: string;
+        };
+        AlertEvent: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            severity: components['schemas']['AlertSeverity'];
+            title: string;
+            recovered: boolean;
+            /** @enum {string} */
+            outcome:
+                | 'sent'
+                | 'quiet_hours'
+                | 'cooldown'
+                | 'disabled'
+                | 'no_recipients'
+                | 'no_sender'
+                | 'failed';
+            recipients: number;
+            detail: {
+                [key: string]: string;
+            };
+            /** Format: date-time */
+            created_at: string;
+        };
+        /** @enum {string} */
+        ErrorSource: 'server' | 'worker' | 'web';
+        /** @enum {string} */
+        ErrorGroupStatus: 'open' | 'resolved' | 'ignored';
+        ErrorGroup: {
+            /** Format: uuid */
+            id: string;
+            fingerprint: string;
+            source: components['schemas']['ErrorSource'];
+            /** @enum {string} */
+            kind: 'panic' | 'error' | 'unhandled' | 'rejection';
+            message: string;
+            route: string;
+            /** Format: int64 */
+            count: number;
+            status: components['schemas']['ErrorGroupStatus'];
+            release: string;
+            /** Format: date-time */
+            first_seen: string;
+            /** Format: date-time */
+            last_seen: string;
+        };
+        ErrorGroupDetail: components['schemas']['ErrorGroup'] & {
+            /** @description The latest stack, scrubbed of secrets and personal data. */
+            sample_stack: string;
+            /** @description The latest request ID. */
+            sample_request: string;
+        };
+        UpdateErrorGroupRequest: {
+            status: components['schemas']['ErrorGroupStatus'];
+        };
+        PlatformSystemHealthResponse: {
+            data: components['schemas']['PlatformSystemHealth'];
+            meta: components['schemas']['Meta'];
+        };
+        StatusIncidentResponse: {
+            data: components['schemas']['StatusIncident'];
+            meta: components['schemas']['Meta'];
+        };
+        StatusIncidentListResponse: {
+            data: components['schemas']['StatusIncident'][];
+            meta: components['schemas']['Meta'];
+        };
+        AlertSettingsResponse: {
+            data: components['schemas']['AlertSettingsView'];
+            meta: components['schemas']['Meta'];
+        };
+        AlertEventResponse: {
+            data: components['schemas']['AlertEvent'];
+            meta: components['schemas']['Meta'];
+        };
+        AlertEventListResponse: {
+            data: components['schemas']['AlertEvent'][];
+            meta: components['schemas']['Meta'];
+        };
+        ErrorGroupListResponse: {
+            data: components['schemas']['ErrorGroup'][];
+            meta: components['schemas']['Meta'];
+        };
+        ErrorGroupResponse: {
+            data: components['schemas']['ErrorGroupDetail'];
+            meta: components['schemas']['Meta'];
+        };
     };
     responses: {
         /** @description Error */
@@ -12558,6 +13197,8 @@ export interface components {
         TransferId: string;
         TenantId: string;
         DomainId: string;
+        IncidentId: string;
+        ErrorId: string;
         GrantId: string;
         PlanKey: string;
         RequestId: string;
@@ -13969,27 +14610,6 @@ export interface operations {
             401: components['responses']['Unauthorized'];
             403: components['responses']['Forbidden'];
             429: components['responses']['RateLimited'];
-            default: components['responses']['Error'];
-        };
-    };
-    getSystemStatus: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Component status */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    'application/json': components['schemas']['SystemStatusResponse'];
-                };
-            };
             default: components['responses']['Error'];
         };
     };
@@ -18401,6 +19021,94 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    getPublicStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current status */
+            200: {
+                headers: {
+                    /** @description Identifies this version of the status. */
+                    ETag?: string;
+                    /** @description `public, max-age=30, stale-while-revalidate=30` */
+                    'Cache-Control'?: string;
+                    /** @description `*`: any website may read it. */
+                    'Access-Control-Allow-Origin'?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PublicStatus'];
+                };
+            };
+            /** @description Not modified since the `ETag` sent. */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many requests from this client address (60 per minute). Wait `Retry-After` seconds. */
+            429: {
+                headers: {
+                    'Retry-After': components['headers']['Retry-After'];
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ErrorEnvelope'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPublicStatusHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description History */
+            200: {
+                headers: {
+                    /** @description Identifies this version of the history. */
+                    ETag?: string;
+                    /** @description `public, max-age=60, stale-while-revalidate=60` */
+                    'Cache-Control'?: string;
+                    /** @description `*`: any website may read it. */
+                    'Access-Control-Allow-Origin'?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PublicStatusHistory'];
+                };
+            };
+            /** @description Not modified since the `ETag` sent. */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many requests from this client address (60 per minute). Wait `Retry-After` seconds. */
+            429: {
+                headers: {
+                    'Retry-After': components['headers']['Retry-After'];
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ErrorEnvelope'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
     createPlanChangeRequest: {
         parameters: {
             query?: never;
@@ -20709,6 +21417,323 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformTenantBillingResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformSystemHealth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description System health */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformSystemHealthResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listStatusIncidents: {
+        parameters: {
+            query?: {
+                /** @description Only those not resolved or completed. */
+                open?: boolean;
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Incidents */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['StatusIncidentListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createStatusIncident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CreateStatusIncidentRequest'];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['StatusIncidentResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    deleteStatusIncident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incidentId: components['parameters']['IncidentId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updateStatusIncident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incidentId: components['parameters']['IncidentId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdateStatusIncidentRequest'];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['StatusIncidentResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    addStatusIncidentUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incidentId: components['parameters']['IncidentId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['StatusIncidentUpdateInput'];
+            };
+        };
+        responses: {
+            /** @description The incident with the update */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['StatusIncidentResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getAlertSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AlertSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updateAlertSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AlertSettings'];
+            };
+        };
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AlertSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    sendTestAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['TestAlertRequest'];
+            };
+        };
+        responses: {
+            /** @description What became of the test alert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AlertEventResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listAlertEvents: {
+        parameters: {
+            query?: {
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Alerts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AlertEventListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listErrorGroups: {
+        parameters: {
+            query?: {
+                status?: components['schemas']['ErrorGroupStatus'];
+                source?: components['schemas']['ErrorSource'];
+                /** @description Text in the message or route. */
+                q?: string;
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Error groups */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ErrorGroupListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getErrorGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                errorId: components['parameters']['ErrorId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Error group */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ErrorGroupResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updateErrorGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                errorId: components['parameters']['ErrorId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdateErrorGroupRequest'];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ErrorGroupResponse'];
                 };
             };
             default: components['responses']['Error'];

@@ -32,6 +32,7 @@ import analytics from './analytics';
 import platform from './platform';
 import plans from './plans';
 import billing from './billing';
+import ops from './ops';
 
 export const tr: Messages = {
     common,
@@ -62,6 +63,7 @@ export const tr: Messages = {
     platform,
     plans,
     billing,
+    ops,
     auth,
     overview,
     inbox,
