@@ -66,6 +66,9 @@ tags:
   - name: billing
     x-displayName: Billing
     description: Subscription, proformas, invoices and balances (the panel; bank transfer payments).
+  - name: catalog
+    x-displayName: Plans and prices
+    description: Messora's plans and list prices; public, without authentication.
   - name: platform
     x-displayName: Platform admin
     description: The platform admin panel (admin host only; never part of the public API).
@@ -4811,12 +4814,15 @@ paths:
               schema: { $ref: "#/components/schemas/PlanOverviewResponse" }
         default: { $ref: "#/components/responses/Error" }
 
-  /plans:
+  /plan/catalog:
     get:
       operationId: listPlans
       tags: [settings]
       summary: The plans a workspace can compare and request
-      description: Public, active plans of the catalogue with their limits, features and list prices (VAT excluded).
+      description: >-
+        Public, active plans of the catalogue with their limits, features and
+        list prices (VAT excluded), marking the workspace's own. The same
+        catalogue without a workspace is public at `GET /plans`.
       security: [{ session: [settings.read] }]
       responses:
         "200":
@@ -4824,6 +4830,68 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/CatalogPlanListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /plans:
+    get:
+      operationId: listPublicPlans
+      tags: [catalog]
+      summary: Plans and list prices
+      description: >-
+        The plans Messora offers, as the platform admin set them up: names and
+        descriptions in Turkish and English, monthly and yearly list prices
+        (VAT excluded; `vat_rate` is the VAT added on top), the limits that
+        matter when choosing a plan and the included features, in display
+        order. Only active, public plans are listed. No authentication is
+        needed and any host answers, so a website can fetch it straight from
+        the browser (`Access-Control-Allow-Origin: *`).
+
+
+        In `limits`, `null` means no limit (on a plan with `custom_pricing`:
+        set per offer) and `0` means the plan does not include it (for
+        example API calls without the `public_api` feature). A plan with
+        `custom_pricing` is priced per offer: `monthly_try` is its starting
+        price.
+
+
+        Responses may be cached for five minutes and served stale for ten
+        more while revalidating; send `If-None-Match` with the last `ETag`
+        (or `If-Modified-Since`) to get `304 Not Modified`. A change in the
+        platform admin panel is served at once; caches see it within the
+        cache lifetime.
+      security: []
+      x-messora-public: true
+      x-messora-host: any
+      x-rate-limit: { limit: 60, window: 1m, per: client address }
+      responses:
+        "200":
+          description: Plans in display order
+          headers:
+            ETag:
+              description: Identifies this version of the catalogue.
+              schema: { type: string, example: '"3f9a1c2b7d4e5f60a1b2c3d4"' }
+            Last-Modified:
+              description: When a plan was last changed.
+              schema: { type: string, example: "Sat, 28 Nov 2026 09:00:00 GMT" }
+            Cache-Control:
+              description: "`public, max-age=300, stale-while-revalidate=600`"
+              schema: { type: string }
+            Access-Control-Allow-Origin:
+              description: "`*`: any website may read it."
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicPlanCatalog" }
+        "304":
+          description: Not modified since the `ETag` or date sent.
+        "429":
+          description: Too many requests from this client address (60 per minute). Wait `Retry-After` seconds.
+          headers:
+            Retry-After: { $ref: "#/components/headers/Retry-After" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+              example: {"error": {"code": "RATE_LIMITED", "message": "Too many requests", "details": []}, "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
         default: { $ref: "#/components/responses/Error" }
 
   /plan/change-requests:
@@ -12567,6 +12635,66 @@ components:
         price_yearly: { $ref: "#/components/schemas/Price" }
         custom_pricing: { type: boolean, description: "Priced per offer; price_monthly is the starting price." }
         current: { type: boolean, description: The workspace is on this plan. }
+    PublicPlanCatalog:
+      type: object
+      required: [data, updated_at]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PublicPlan" } }
+        updated_at:
+          type: [string, "null"]
+          format: date-time
+          description: When a plan was last changed (null without plans).
+      example:
+        data:
+          - key: starter
+            name: { tr: "Başlangıç", en: "Starter" }
+            description: { tr: "Tek numara ve küçük ekipler için gelen kutusu, kampanya ve otomasyon.", en: "Inbox, campaigns and automations for one number and a small team." }
+            prices: { monthly_try: 1290, yearly_try: 12900, vat_rate: 0.2, currency: TRY, custom_pricing: false }
+            limits: { phone_numbers: 1, users: 2, ai_agents: 1, automation_flows: 3, ai_credits_per_month: 300, api_calls_per_month: 0,
+                      webhook_endpoints: 3, storage_bytes: 5368709120, campaign_messages_per_second: 20 }
+            features: { custom_smtp: false, byo_ai_keys: false, custom_domain: false, public_api: false, webhooks: true, ai_agents: true }
+          - key: enterprise
+            name: { tr: "Kurumsal", en: "Enterprise" }
+            description: { tr: "Özel limitler, kendi alan adınız, SMTP sunucunuz ve AI anahtarlarınız; teklifle.", en: "Custom limits, your own domain, SMTP server and AI keys; priced per offer." }
+            prices: { monthly_try: 14990, yearly_try: null, vat_rate: 0.2, currency: TRY, custom_pricing: true }
+            limits: { phone_numbers: null, users: null, ai_agents: null, automation_flows: null, ai_credits_per_month: 20000, api_calls_per_month: null,
+                      webhook_endpoints: 50, storage_bytes: null, campaign_messages_per_second: null }
+            features: { custom_smtp: true, byo_ai_keys: true, custom_domain: true, public_api: true, webhooks: true, ai_agents: true }
+        updated_at: "2026-11-28T09:00:00Z"
+    PublicPlan:
+      type: object
+      required: [key, name, description, prices, limits, features]
+      properties:
+        key: { type: string, description: "Stable plan key, e.g. `starter`." }
+        name: { $ref: "#/components/schemas/LocalizedText" }
+        description: { $ref: "#/components/schemas/LocalizedText" }
+        prices: { $ref: "#/components/schemas/PublicPlanPrices" }
+        limits: { $ref: "#/components/schemas/PublicPlanLimits" }
+        features: { $ref: "#/components/schemas/PlanFeatures" }
+    PublicPlanPrices:
+      type: object
+      required: [monthly_try, yearly_try, vat_rate, currency, custom_pricing]
+      properties:
+        monthly_try: { type: [number, "null"], format: double, description: "Monthly list price, VAT excluded; null = not shown." }
+        yearly_try: { type: [number, "null"], format: double, description: "Yearly list price, VAT excluded; null = not shown." }
+        vat_rate: { type: number, format: double, description: "VAT added to the list prices (0.2 = 20%)." }
+        currency: { type: string, description: "ISO 4217 code of the prices (TRY)." }
+        custom_pricing: { type: boolean, description: "Priced per offer; monthly_try is the starting price." }
+    PublicPlanLimits:
+      type: object
+      description: "null = no limit (or set per offer); 0 = not included."
+      required: [phone_numbers, users, ai_agents, automation_flows, ai_credits_per_month, api_calls_per_month,
+                 webhook_endpoints, storage_bytes, campaign_messages_per_second]
+      properties:
+        phone_numbers: { type: [integer, "null"], format: int64, description: WhatsApp numbers. }
+        users: { type: [integer, "null"], format: int64, description: Users (seats). }
+        ai_agents: { type: [integer, "null"], format: int64, description: AI agents (profiles). }
+        automation_flows: { type: [integer, "null"], format: int64, description: Automation flows active at once. }
+        ai_credits_per_month: { type: [integer, "null"], format: int64, description: AI credits included per calendar month. }
+        api_calls_per_month: { type: [integer, "null"], format: int64, description: Public API calls per calendar month. }
+        webhook_endpoints: { type: [integer, "null"], format: int64 }
+        storage_bytes: { type: [integer, "null"], format: int64, description: Media and file storage. }
+        campaign_messages_per_second: { type: [integer, "null"], format: int64, description: Campaign send rate. }
     CatalogPlanListResponse:
       type: object
       required: [data, meta]

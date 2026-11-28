@@ -414,7 +414,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	// Meta's rate card, published (docs/WHATSAPP.md "Rate card"): the one
 	// platform-wide card with its effective dates, on any host, without
 	// authentication; limited per client address.
-	rates := httpx.ClientMeta(publicMetaRates(ch.ListMetaRates, ratelimit.New(rdb, "messora:rl"), log))
+	rates := publicMetaRates(ch.ListMetaRates, ratelimit.New(rdb, "messora:rl"), log)
 	r.Method(http.MethodGet, MetaRatesPath, rates)
 	r.Method(http.MethodHead, MetaRatesPath, rates)
 	// Everything below runs as the tenant of the request's host (unknown
@@ -452,6 +452,15 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 			},
 		})
 	})
+	// The plan catalogue for the marketing website (docs/ENTITLEMENTS.md
+	// "Public catalogue"): anonymous on any host, like the rate card. It is
+	// an operation of the spec (x-messora-public, published in the API
+	// reference), so the generated router above registers it too, behind
+	// the guard that refuses it; registered after the group, this route
+	// takes over that endpoint (TestPlansAndEntitlements checks it).
+	catalog := publicRoute("plans", srv.ListPublicPlans, ratelimit.New(rdb, "messora:rl"), log)
+	r.Method(http.MethodGet, PublicPlansPath, catalog)
+	r.Method(http.MethodHead, PublicPlansPath, catalog)
 	return nil
 }
 
@@ -529,24 +538,36 @@ func campaignCap(fair *fairness.Source, plans entitlements.Provider) func(contex
 // MetaRatesPath is the public Meta rate card.
 const MetaRatesPath = "/api/v1/meta-rates"
 
-// publicMetaRatesPerMinute bounds one client address.
-const publicMetaRatesPerMinute = 60
+// PublicPlansPath is the public plan catalogue (operation listPublicPlans,
+// x-messora-public; the spec's x-rate-limit states publicPerMinute).
+const PublicPlansPath = "/api/v1/plans"
+
+// publicPerMinute bounds one client address on each public route.
+const publicPerMinute = 60
 
 // publicMetaRates serves the rate card without a session: the card is
 // platform data, read without a tenant; responses may be cached for five
 // minutes by anyone.
 func publicMetaRates(list http.HandlerFunc, lim *ratelimit.Limiter, log *slog.Logger) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return publicRoute("meta-rates", func(w http.ResponseWriter, r *http.Request) { list(cacheable{w}, r) }, lim, log)
+}
+
+// publicRoute serves platform data without a session or a tenant on any
+// host (outside the guarded API, whose operations all need credentials):
+// limited per client address, readable by any website. The handler sets
+// its own caching headers.
+func publicRoute(name string, next http.HandlerFunc, lim *ratelimit.Limiter, log *slog.Logger) http.Handler {
+	return httpx.ClientMeta(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if ip := principal.Meta(r.Context()).IP; ip.IsValid() && lim != nil {
-			res, err := lim.Allow(r.Context(), tenant.GlobalRedisKey("rl:meta-rates:"+ip.String()), ratelimit.PerMinute(publicMetaRatesPerMinute))
+			res, err := lim.Allow(r.Context(), tenant.GlobalRedisKey("rl:"+name+":"+ip.String()), ratelimit.PerMinute(publicPerMinute))
 			if err == nil && !res.Allowed {
 				httpx.WriteError(w, r, apperr.RateLimited("RATE_LIMITED", "Too many requests", res.RetryAfter), log)
 				return
 			}
 		}
 		w.Header().Set("Access-Control-Allow-Origin", "*")
-		list(cacheable{w}, r.WithContext(tenant.System(r.Context())))
-	})
+		next(w, r.WithContext(tenant.System(r.Context())))
+	}))
 }
 
 // cacheable marks a successful response as cacheable by anyone for five

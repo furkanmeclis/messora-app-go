@@ -77,6 +77,18 @@ func hostScope(op *openapi3.Operation) string {
 	return HostTenant
 }
 
+// PublicExtension ("x-messora-public: true") marks an anonymous operation:
+// no security requirement (security: []), any host, served outside the
+// guarded API by its own handler with its own per-address limit
+// (internal/app). The guard never serves it; every other operation must
+// require credentials.
+const PublicExtension = "x-messora-public"
+
+func isPublicOp(op *openapi3.Operation) bool {
+	v, _ := op.Extensions[PublicExtension].(bool)
+	return v
+}
+
 // PlatformTokenPrefix distinguishes platform admin sessions.
 const PlatformTokenPrefix = "msp_"
 
@@ -206,6 +218,15 @@ func New(spec *openapi3.T, o Options) (*Guard, error) {
 			if op.Security == nil {
 				return nil, fmt.Errorf("apiguard: %s %s has no explicit security requirement", method, path)
 			}
+			if isPublicOp(op) {
+				if len(*op.Security) != 0 || hostScope(op) != HostAny || strings.HasPrefix(path, "/platform/") {
+					return nil, fmt.Errorf("apiguard: %s %s: %s operations declare security: [] and %s: any", method, path, PublicExtension, HostExtension)
+				}
+				continue
+			}
+			if len(*op.Security) == 0 {
+				return nil, fmt.Errorf("apiguard: %s %s allows anonymous access; use the panel scheme or %s", method, path, PublicExtension)
+			}
 			for _, req := range *op.Security {
 				if len(req) == 0 {
 					return nil, fmt.Errorf("apiguard: %s %s allows anonymous access; use the panel scheme", method, path)
@@ -264,6 +285,10 @@ func (g *Guard) Middleware(next http.Handler) http.Handler {
 			return
 		}
 		op := route.Operation
+		if isPublicOp(op) { // served by its own handler, never here
+			httpx.NotFound(w, r)
+			return
+		}
 		if span := trace.SpanFromContext(r.Context()); span.IsRecording() {
 			span.SetName(r.Method + " /api/v1" + route.Path)
 			span.SetAttributes(attribute.String("http.route", "/api/v1"+route.Path), attribute.String("messora.operation", op.OperationID))

@@ -9,8 +9,9 @@ import (
 // well enough to publish: operationId, summary, description and tags; an
 // example for each JSON request body and for a JSON success response; the
 // error responses every API key caller can get (401, 403, 429, plus 404 with
-// path parameters and 422 with a body or parameters); and a scope. It
-// returns one line per problem.
+// path parameters and 422 with a body or parameters); and a scope. An
+// anonymous operation needs a 429 and its own x-rate-limit instead of 401,
+// 403 and a scope. It returns one line per problem.
 func Lint(full Doc) []string {
 	var out []string
 	for _, o := range Operations(full) {
@@ -29,7 +30,11 @@ func Lint(full Doc) []string {
 		if len(asList(o.Op["tags"])) == 0 {
 			bad("missing tags")
 		}
-		if Scopes(o.Op) == nil && !anyKey(o.Op) {
+		anonymous := IsAnonymous(o.Op)
+		if anonymous && asMap(o.Op[RateLimitExtension])["limit"] == nil {
+			bad("anonymous operation without %s", RateLimitExtension)
+		}
+		if !anonymous && Scopes(o.Op) == nil && !anyKey(o.Op) {
 			bad("apiKey requirement without scopes")
 		}
 
@@ -63,6 +68,9 @@ func Lint(full Doc) []string {
 		}
 
 		want := []string{"401", "403", "429"}
+		if anonymous {
+			want = []string{"429"}
+		}
 		params := parameters(full, o)
 		if hasPathParam(params) {
 			want = append(want, "404")

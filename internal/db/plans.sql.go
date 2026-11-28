@@ -1016,6 +1016,19 @@ func (q *Queries) PlanUsageCounts(ctx context.Context) (PlanUsageCountsRow, erro
 	return i, err
 }
 
+const plansUpdatedAt = `-- name: PlansUpdatedAt :one
+SELECT coalesce(max(updated_at), 'epoch'::timestamptz)::timestamptz AS updated_at FROM plans
+`
+
+// The last change of any plan (the public catalogue's Last-Modified; a
+// plan hidden or switched off changes it too).
+func (q *Queries) PlansUpdatedAt(ctx context.Context) (time.Time, error) {
+	row := q.db.QueryRow(ctx, plansUpdatedAt)
+	var updated_at time.Time
+	err := row.Scan(&updated_at)
+	return updated_at, err
+}
+
 const resolvePlanChangeRequest = `-- name: ResolvePlanChangeRequest :one
 UPDATE plan_change_requests SET status = $1, resolution_note = $2, resolved_by = $3, resolved_at = now()
 WHERE id = $4 AND status = 'open'

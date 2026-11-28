@@ -3370,7 +3370,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    '/plans': {
+    '/plan/catalog': {
         parameters: {
             query?: never;
             header?: never;
@@ -3379,9 +3379,33 @@ export interface paths {
         };
         /**
          * The plans a workspace can compare and request
-         * @description Public, active plans of the catalogue with their limits, features and list prices (VAT excluded).
+         * @description Public, active plans of the catalogue with their limits, features and list prices (VAT excluded), marking the workspace's own. The same catalogue without a workspace is public at `GET /plans`.
          */
         get: operations['listPlans'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/plans': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plans and list prices
+         * @description The plans Messora offers, as the platform admin set them up: names and descriptions in Turkish and English, monthly and yearly list prices (VAT excluded; `vat_rate` is the VAT added on top), the limits that matter when choosing a plan and the included features, in display order. Only active, public plans are listed. No authentication is needed and any host answers, so a website can fetch it straight from the browser (`Access-Control-Allow-Origin: *`).
+         *
+         *     In `limits`, `null` means no limit (on a plan with `custom_pricing`: set per offer) and `0` means the plan does not include it (for example API calls without the `public_api` feature). A plan with `custom_pricing` is priced per offer: `monthly_try` is its starting price.
+         *
+         *     Responses may be cached for five minutes and served stale for ten more while revalidating; send `If-None-Match` with the last `ETag` (or `If-Modified-Since`) to get `304 Not Modified`. A change in the platform admin panel is served at once; caches see it within the cache lifetime.
+         */
+        get: operations['listPublicPlans'];
         put?: never;
         post?: never;
         delete?: never;
@@ -11266,6 +11290,170 @@ export interface components {
             /** @description The workspace is on this plan. */
             current: boolean;
         };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "key": "starter",
+         *           "name": {
+         *             "tr": "Başlangıç",
+         *             "en": "Starter"
+         *           },
+         *           "description": {
+         *             "tr": "Tek numara ve küçük ekipler için gelen kutusu, kampanya ve otomasyon.",
+         *             "en": "Inbox, campaigns and automations for one number and a small team."
+         *           },
+         *           "prices": {
+         *             "monthly_try": 1290,
+         *             "yearly_try": 12900,
+         *             "vat_rate": 0.2,
+         *             "currency": "TRY",
+         *             "custom_pricing": false
+         *           },
+         *           "limits": {
+         *             "phone_numbers": 1,
+         *             "users": 2,
+         *             "ai_agents": 1,
+         *             "automation_flows": 3,
+         *             "ai_credits_per_month": 300,
+         *             "api_calls_per_month": 0,
+         *             "webhook_endpoints": 3,
+         *             "storage_bytes": 5368709120,
+         *             "campaign_messages_per_second": 20
+         *           },
+         *           "features": {
+         *             "custom_smtp": false,
+         *             "byo_ai_keys": false,
+         *             "custom_domain": false,
+         *             "public_api": false,
+         *             "webhooks": true,
+         *             "ai_agents": true
+         *           }
+         *         },
+         *         {
+         *           "key": "enterprise",
+         *           "name": {
+         *             "tr": "Kurumsal",
+         *             "en": "Enterprise"
+         *           },
+         *           "description": {
+         *             "tr": "Özel limitler, kendi alan adınız, SMTP sunucunuz ve AI anahtarlarınız; teklifle.",
+         *             "en": "Custom limits, your own domain, SMTP server and AI keys; priced per offer."
+         *           },
+         *           "prices": {
+         *             "monthly_try": 14990,
+         *             "yearly_try": null,
+         *             "vat_rate": 0.2,
+         *             "currency": "TRY",
+         *             "custom_pricing": true
+         *           },
+         *           "limits": {
+         *             "phone_numbers": null,
+         *             "users": null,
+         *             "ai_agents": null,
+         *             "automation_flows": null,
+         *             "ai_credits_per_month": 20000,
+         *             "api_calls_per_month": null,
+         *             "webhook_endpoints": 50,
+         *             "storage_bytes": null,
+         *             "campaign_messages_per_second": null
+         *           },
+         *           "features": {
+         *             "custom_smtp": true,
+         *             "byo_ai_keys": true,
+         *             "custom_domain": true,
+         *             "public_api": true,
+         *             "webhooks": true,
+         *             "ai_agents": true
+         *           }
+         *         }
+         *       ],
+         *       "updated_at": "2026-11-28T09:00:00Z"
+         *     }
+         */
+        PublicPlanCatalog: {
+            data: components['schemas']['PublicPlan'][];
+            /**
+             * Format: date-time
+             * @description When a plan was last changed (null without plans).
+             */
+            updated_at: string | null;
+        };
+        PublicPlan: {
+            /** @description Stable plan key, e.g. `starter`. */
+            key: string;
+            name: components['schemas']['LocalizedText'];
+            description: components['schemas']['LocalizedText'];
+            prices: components['schemas']['PublicPlanPrices'];
+            limits: components['schemas']['PublicPlanLimits'];
+            features: components['schemas']['PlanFeatures'];
+        };
+        PublicPlanPrices: {
+            /**
+             * Format: double
+             * @description Monthly list price, VAT excluded; null = not shown.
+             */
+            monthly_try: number | null;
+            /**
+             * Format: double
+             * @description Yearly list price, VAT excluded; null = not shown.
+             */
+            yearly_try: number | null;
+            /**
+             * Format: double
+             * @description VAT added to the list prices (0.2 = 20%).
+             */
+            vat_rate: number;
+            /** @description ISO 4217 code of the prices (TRY). */
+            currency: string;
+            /** @description Priced per offer; monthly_try is the starting price. */
+            custom_pricing: boolean;
+        };
+        /** @description null = no limit (or set per offer); 0 = not included. */
+        PublicPlanLimits: {
+            /**
+             * Format: int64
+             * @description WhatsApp numbers.
+             */
+            phone_numbers: number | null;
+            /**
+             * Format: int64
+             * @description Users (seats).
+             */
+            users: number | null;
+            /**
+             * Format: int64
+             * @description AI agents (profiles).
+             */
+            ai_agents: number | null;
+            /**
+             * Format: int64
+             * @description Automation flows active at once.
+             */
+            automation_flows: number | null;
+            /**
+             * Format: int64
+             * @description AI credits included per calendar month.
+             */
+            ai_credits_per_month: number | null;
+            /**
+             * Format: int64
+             * @description Public API calls per calendar month.
+             */
+            api_calls_per_month: number | null;
+            /** Format: int64 */
+            webhook_endpoints: number | null;
+            /**
+             * Format: int64
+             * @description Media and file storage.
+             */
+            storage_bytes: number | null;
+            /**
+             * Format: int64
+             * @description Campaign send rate.
+             */
+            campaign_messages_per_second: number | null;
+        };
         CatalogPlanListResponse: {
             data: components['schemas']['CatalogPlan'][];
             meta: components['schemas']['Meta'];
@@ -18097,6 +18285,64 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['CatalogPlanListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPublicPlans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Plans in display order */
+            200: {
+                headers: {
+                    /** @description Identifies this version of the catalogue. */
+                    ETag?: string;
+                    /** @description When a plan was last changed. */
+                    'Last-Modified'?: string;
+                    /** @description `public, max-age=300, stale-while-revalidate=600` */
+                    'Cache-Control'?: string;
+                    /** @description `*`: any website may read it. */
+                    'Access-Control-Allow-Origin'?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PublicPlanCatalog'];
+                };
+            };
+            /** @description Not modified since the `ETag` or date sent. */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many requests from this client address (60 per minute). Wait `Retry-After` seconds. */
+            429: {
+                headers: {
+                    'Retry-After': components['headers']['Retry-After'];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "RATE_LIMITED",
+                     *         "message": "Too many requests",
+                     *         "details": []
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['ErrorEnvelope'];
                 };
             };
             default: components['responses']['Error'];

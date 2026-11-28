@@ -22,6 +22,11 @@ ORDER BY p.sort_order, p.key;
 -- name: ListPublicPlans :many
 SELECT * FROM plans WHERE public AND active ORDER BY sort_order, key;
 
+-- name: PlansUpdatedAt :one
+-- The last change of any plan (the public catalogue's Last-Modified; a
+-- plan hidden or switched off changes it too).
+SELECT coalesce(max(updated_at), 'epoch'::timestamptz)::timestamptz AS updated_at FROM plans;
+
 -- name: GetPlan :one
 SELECT * FROM plans WHERE key = @key;
 
