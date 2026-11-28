@@ -54,7 +54,8 @@ PORT=4321 RESEND_API_KEY=… FORMS_TO=… npm start
 
 `npm run build` checks `dist/`: every internal link and `#anchor` resolves, hreflang
 pairs link back, canonicals are pages, redirects point at pages, paths are English.
-`npm run linkcheck:crawl -- http://localhost:4321` crawls a running server (`npm start`)
+`npm run linkcheck:serve` starts the server on `dist/` and crawls it;
+`npm run linkcheck:crawl -- <url>` crawls a running server
 from `/`, `/en`, the sitemaps and the ad landing pages: every internal answer must be 200,
 every retired path must answer 301 to its new address. Add `--external` to request links
 to other sites (one request per host at a time, 4xx/5xx are warnings; `--strict-external`
