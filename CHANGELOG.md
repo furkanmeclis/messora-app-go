@@ -6,6 +6,30 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed (Phase 17 WP10: the shared app host)
+
+- **Every company works at `app.<base domain>`** (docs/PHASE-17.md §5.14).
+  There the company comes from the session or the API key, not from the
+  host; sign-in opens the company a link names or the one used last, and
+  switching companies issues a new session on the same host.
+- **Own addresses are Kurumsal only.** A company's `<slug>.<base>`
+  sub-domain and custom domains answer only on a plan with
+  `custom_domain`. Otherwise they are kept but not served: pages and media
+  links redirect (308) to the shared host, the API answers
+  `404 TENANT_HOST_NOT_IN_PLAN`, the TLS check and the Traefik provider
+  leave them out. Meta's host webhook paths keep working. The platform
+  admin turns a Kurumsal company's sub-domain on (and can rename its slug)
+  on the company page (`PUT /platform/tenants/{id}/subdomain`), which also
+  shows where the company is served.
+- **Sign-up asks for no address**: the slug is generated from the company
+  name; `workspace_slug` and `GET /auth/signup/slug-availability` are
+  deprecated. `custom` is a reserved slug (migration 00037).
+- **Links** in e-mails and `/me` (`tenant.url`, `tenant.api_base_url`)
+  point at the shared host with `?workspace=<id>` for companies without own
+  addresses; signed-in visitors of such a link are moved to that company.
+- The public API document's server is `https://app.<base>/api/v1`; a
+  Kurumsal company's own address keeps its own document.
+
 ### Added (Phase 17 WP9: subscriptions and billing)
 
 - **Subscriptions** (docs/BILLING.md): plan, monthly or yearly cycle

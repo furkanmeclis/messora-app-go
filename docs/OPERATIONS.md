@@ -29,7 +29,9 @@ single-domain path.
    run `docker compose exec -T messora-api messora admin create --email you@example.com --password-stdin`.
    Platform admins must set up two-factor authentication at their first
    sign-in. Companies are created in the admin panel (with an owner
-   invitation) or by self sign-up on `app.<TENANT_BASE_DOMAIN>`.
+   invitation) or by self sign-up on `app.<TENANT_BASE_DOMAIN>`, the shared
+   app host where every company works; only Kurumsal companies also get
+   their own sub-domain and custom domains (docs/PHASE-17.md §5.14).
 4. Connect WhatsApp: Channels → connect account, then enter the webhook values
    from Channels → Webhook in the Meta App dashboard. See
    [WHATSAPP.md](WHATSAPP.md) — including the manual smoke test with a test

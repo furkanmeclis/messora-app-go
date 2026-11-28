@@ -147,9 +147,14 @@ Own sub-domain and custom domain are **enterprise only** (owner's decision,
 2026-11-28): migration 00034 seeded `custom_domain` on pro too; migration
 00036 takes it off pro (and drops "a custom domain" from pro's description)
 only where the plan still has the seeded features, so a platform admin's
-edits stay. How non-enterprise companies are addressed (a shared host) is a
-separate, later package; today every company still gets its
-`<slug>.<base>` sub-domain.
+edits stay. Every other plan and every trial is used at the shared app
+host `app.<base>` (Phase 17 WP10, PHASE-17 §5.14): `custom_domain` is the
+one gate of **own addresses**, the sub-domain and custom domains alike
+(`entitlements.OwnHosts`). Without it they are kept but not served (pages
+redirect to `app.`, the API answers `404 TENANT_HOST_NOT_IN_PLAN`, no
+certificate, no Traefik route) and answer again on re-upgrade; the
+sub-domain is turned on by the platform admin
+(`PUT /platform/tenants/{id}/subdomain`).
 
 Session and API key budgets are 600 / 300 per minute on every plan. Who gets
 what:
