@@ -103,7 +103,8 @@ export function decode(raw: string | undefined | null): Attribution | null {
 
 /** Query parameters for a sign-up link: the last touch as the standard
  * names (utm_*, click identifiers, lp, ref, at) and the first touch with an
- * ft_ prefix. The app (frontend/src/lib/attribution.ts) reads the same. */
+ * ft_ prefix, left out while both are the same touch. The app
+ * (frontend/src/lib/attribution.ts) reads the same names. */
 export function signupParams(a: Attribution): Record<string, string> {
   const out: Record<string, string> = {};
   const put = (t: Touch, prefix: string) => {
@@ -114,7 +115,8 @@ export function signupParams(a: Attribution): Record<string, string> {
     out[prefix + 'at'] = new Date(t.at).toISOString();
   };
   put(a.lt, '');
-  put(a.ft, 'ft_');
+  // One touch so far: the app takes the last touch as the first one too.
+  if (JSON.stringify(a.ft) !== JSON.stringify(a.lt)) put(a.ft, 'ft_');
   return out;
 }
 

@@ -73,3 +73,9 @@ test('sign-up parameters: last touch plain, first touch ft_', () => {
   assert.equal(p.ft_at, new Date(T0).toISOString());
   assert.equal(formSummary(a).first_source, 'google');
 });
+
+test('a single touch is sent once (no ft_ copy)', () => {
+  const p = signupParams(update(null, visit({ search: '?utm_source=google' })));
+  assert.equal(p.utm_source, 'google');
+  assert.equal(Object.keys(p).some((k) => k.startsWith('ft_')), false);
+});
