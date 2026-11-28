@@ -1,6 +1,7 @@
 import './ui';
+import { COOKIE, WINDOW_DAYS, decode, encode, formSummary, signupParams, update, withoutClickIds, type Attribution } from './attribution';
 // Site behaviour (interface motion lives in ui.ts): consent + Google tag, signup link
-// tracking (UTM pass-through, cross-domain linker) and forms.
+// attribution (first/last touch, see attribution.ts), cross-domain linker and forms.
 type Cfg = { gtag?: string; ads?: string; leadLabel?: string; signupLabel?: string; mode?: 'basic' | 'advanced' };
 type Consent = { a: boolean; m: boolean; v: 1; t: number };
 
@@ -60,6 +61,7 @@ function decide(a: boolean, m: boolean) {
   const c: Consent = { a, m, v: 1, t: Date.now() };
   writeConsent(c);
   applyConsent(c);
+  track();
   cc?.classList.remove('show', 'more');
 }
 cc?.addEventListener('click', (e) => {
@@ -77,23 +79,46 @@ else if (tagIds.length) {
   showBanner();
 }
 
-/* ── Signup links: UTM pass-through + conversion event ──── */
-const KEEP = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'gbraid', 'wbraid'];
-const params = new URLSearchParams(location.search);
-let attrib: Record<string, string> = {};
-try { attrib = JSON.parse(sessionStorage.getItem('msr_attr') || '{}'); } catch { /* storage blocked */ }
-KEEP.forEach((k) => { const v = params.get(k); if (v) attrib[k] = v.slice(0, 200); });
-try { sessionStorage.setItem('msr_attr', JSON.stringify(attrib)); } catch { /* storage blocked */ }
-document.querySelectorAll<HTMLAnchorElement>('a[href^="https://app.messora.tech/signup"]').forEach((a) => {
-  const u = new URL(a.href);
-  Object.entries(attrib).forEach(([k, v]) => u.searchParams.set(k, v));
-  if (!u.searchParams.has('lang')) u.searchParams.set('lang', lang);
-  a.href = u.toString();
-  a.addEventListener('click', () => {
-    window.gtag('event', 'sign_up_click', { link_url: a.href, page_path: location.pathname });
-    if (cfg.ads && cfg.signupLabel) window.gtag('event', 'conversion', { send_to: `${cfg.ads}/${cfg.signupLabel}` });
+/* ── Attribution + signup links (scripts/attribution.ts) ── */
+function readAttr(): Attribution | null {
+  const m = document.cookie.match(/(?:^|; )msr_attr=([^;]+)/);
+  return decode(m?.[1]);
+}
+function writeAttr(a: Attribution | null) {
+  const secure = location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = a
+    ? `${COOKIE}=${encode(a)}; Max-Age=${60 * 60 * 24 * WINDOW_DAYS}; Path=/; SameSite=Lax${secure}`
+    : `${COOKIE}=; Max-Age=0; Path=/; SameSite=Lax${secure}`;
+}
+const visitNow = Date.now();
+let attrib: Attribution | null = null;
+/** Recompute after a page view or a consent decision. */
+function track() {
+  const c = readConsent();
+  if (c && !c.a && !c.m) { attrib = null; writeAttr(null); return; } // rejected: keep nothing
+  const clickIds = !!c?.m;
+  const prev = readAttr();
+  attrib = update(prev && !clickIds ? withoutClickIds(prev) : prev, {
+    search: location.search, referrer: document.referrer, path: location.pathname, now: visitNow, clickIds,
   });
-});
+  try { writeAttr(attrib); } catch { /* cookies blocked */ }
+  decorateSignupLinks();
+}
+const signupLinks = [...document.querySelectorAll<HTMLAnchorElement>('a[href^="https://app.messora.tech/signup"]')];
+const signupBase = new Map(signupLinks.map((a) => [a, a.href]));
+function decorateSignupLinks() {
+  for (const a of signupLinks) {
+    const u = new URL(signupBase.get(a)!);
+    if (attrib) for (const [k, v] of Object.entries(signupParams(attrib))) u.searchParams.set(k, v);
+    if (!u.searchParams.has('lang')) u.searchParams.set('lang', lang);
+    a.href = u.toString();
+  }
+}
+signupLinks.forEach((a) => a.addEventListener('click', () => {
+  window.gtag('event', 'sign_up_click', { link_url: a.href, page_path: location.pathname });
+  if (cfg.ads && cfg.signupLabel) window.gtag('event', 'conversion', { send_to: `${cfg.ads}/${cfg.signupLabel}` });
+}));
+track();
 
 /* ── Forms ─────────────────────────────────────────────── */
 document.querySelectorAll<HTMLFormElement>('form[data-form]').forEach((form) => {
@@ -116,7 +141,7 @@ document.querySelectorAll<HTMLFormElement>('form[data-form]').forEach((form) => 
     data.t = started;
     data.lang = lang;
     data.page = location.pathname;
-    data.attribution = attrib;
+    data.attribution = formSummary(attrib);
     btn.disabled = true;
     btn.textContent = form.dataset.sending || '…';
     status.className = 'form-status';
