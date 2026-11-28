@@ -1,0 +1,26 @@
+Subject: [CRITICAL] Redis is not responding
+Preheader: Component down · 27 November 2026 at 14:05 (UTC+03:00)
+
+Messora
+========================================
+
+Operations alert
+
+Hi there,
+
+Redis is not responding (27 November 2026 at 14:05 (UTC+03:00)).
+
+  Event: Component down
+  Severity: Critical
+
+  Check: redis
+  Detail: dial tcp 10.0.3.7:6379: connect: connection refused
+  Affected: Panel, API, Webhooks (Meta)
+
+Details are in the platform admin panel:
+https://admin.messora.tech/system
+
+----------------------------------------
+You're receiving this because you are a recipient of Messora's platform alerts.
+Questions? Write to our support team: https://messora.tech/destek
+This e-mail was sent automatically. © Messora · https://messora.tech

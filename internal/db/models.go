@@ -130,6 +130,19 @@ type AiUsage struct {
 	Credits            *int64
 }
 
+type AlertEvent struct {
+	ID         uuid.UUID
+	Kind       string
+	DedupKey   string
+	Severity   string
+	Title      string
+	Detail     []byte
+	Recovered  bool
+	Outcome    string
+	Recipients int64
+	CreatedAt  time.Time
+}
+
 type ApiKey struct {
 	ID         uuid.UUID
 	Name       string
@@ -718,6 +731,22 @@ type EmailVerificationToken struct {
 	UsedAt    *time.Time
 }
 
+type ErrorEvent struct {
+	ID            uuid.UUID
+	Fingerprint   string
+	Source        string
+	Kind          string
+	Message       string
+	Route         string
+	SampleStack   string
+	SampleRequest string
+	Release       string
+	Count         int64
+	Status        string
+	FirstSeen     time.Time
+	LastSeen      time.Time
+}
+
 type IdempotencyKey struct {
 	Principal      string
 	Key            string
@@ -1193,6 +1222,69 @@ type Setting struct {
 	UpdatedBy *uuid.UUID
 	UpdatedAt time.Time
 	TenantID  uuid.UUID
+}
+
+type StatusComponent struct {
+	Key       string
+	State     string
+	ChangedAt time.Time
+	UpdatedAt time.Time
+}
+
+type StatusDaily struct {
+	Component   string
+	Day         pgtype.Date
+	Samples     int64
+	Degraded    int64
+	Down        int64
+	Maintenance int64
+	Worst       string
+}
+
+type StatusIncident struct {
+	ID         uuid.UUID
+	Kind       string
+	Status     string
+	Impact     string
+	TitleTr    string
+	TitleEn    string
+	Components []string
+	Published  bool
+	Auto       bool
+	StartsAt   time.Time
+	EndsAt     *time.Time
+	ResolvedAt *time.Time
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
+type StatusIncidentUpdate struct {
+	ID         uuid.UUID
+	IncidentID uuid.UUID
+	Status     string
+	BodyTr     string
+	BodyEn     string
+	CreatedAt  time.Time
+}
+
+type StatusProbe struct {
+	Key           string
+	Level         string
+	RawLevel      string
+	Streak        int64
+	LatencyMs     *int64
+	Value         *float64
+	Detail        string
+	LastCheckedAt *time.Time
+	ChangedAt     time.Time
+}
+
+type StatusSample struct {
+	Probe     string
+	At        time.Time
+	Level     string
+	LatencyMs *int64
+	Value     *float64
 }
 
 type Subscription struct {

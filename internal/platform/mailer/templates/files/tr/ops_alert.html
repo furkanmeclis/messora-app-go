@@ -1,0 +1,12 @@
+{{define "content"}}
+{{if .D.Test}}<p {{ui "p"}}>Bu bir test uyarısıdır: uyarı e-postaları size ulaşıyor.</p>
+{{else}}<p {{ui "p"}}><strong>{{.D.Title}}</strong> ({{datetime .D.OccurredAt}}).</p>
+{{end}}
+{{if .D.Test}}{{template "notice" (notice "success" "Her şey yolunda." "Gerçek uyarılar, kurallarınıza göre bu adrese gönderilecek.")}}
+{{else if eq .D.Severity "critical"}}{{template "notice" (notice "danger" "Kritik." "Kullanıcılar etkileniyor olabilir; hemen bakmanız önerilir.")}}
+{{else if eq .D.Severity "warning"}}{{template "notice" (notice "warning" "Uyarı." "Henüz kesinti yok, ancak ilgilenilmesi gerekiyor.")}}
+{{end}}
+{{template "rows" (rows "Olay" .D.Event "Önem" (index (dict "critical" "Kritik" "warning" "Uyarı" "info" "Bilgi") .D.Severity))}}
+{{template "rows" .D.Fields}}
+{{template "button" (dict "URL" .D.PanelURL "Label" "Yönetici panelini aç")}}
+{{end}}

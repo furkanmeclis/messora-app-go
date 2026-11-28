@@ -1,5 +1,7 @@
-// Package system exposes installation status to the panel: whether every
-// component of the stack is up and talking to each other.
+// Package system checks the installation: whether every component of the
+// stack is up and talking to each other (the platform admin's system
+// health page and the internal /status endpoint), and the failed jobs.
+// Companies never see it: the installation's internals are the platform's.
 package system
 
 import (
@@ -7,6 +9,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/hibiken/asynq"
@@ -22,15 +25,25 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/lock"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/queue"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/scheduler"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
 
-// Handler serves system status and the failed-jobs (dead letter) view.
+// Monitor answers the uptime monitor's probes and the public status
+// (internal/modules/status) for the system health page.
+type Monitor func(ctx context.Context) ([]api.MonitorProbe, api.PublicStatus, error)
+
+// Handler serves the system health page and the failed-jobs (dead letter)
+// view.
 type Handler struct {
 	version string
 	checker *health.Checker
 	jobs    *FailedJobs
 	q       *db.Queries
 	log     *slog.Logger
+	pool    *pgxpool.Pool
+	rdb     goredis.UniversalClient
+	insp    *asynq.Inspector
+	monitor Monitor
 }
 
 // NewHandler wires every component check.
@@ -42,8 +55,15 @@ func NewHandler(version string, pool *pgxpool.Pool, rdb goredis.UniversalClient,
 		Add("worker", workerCheck(insp)).
 		Add("scheduler", schedulerCheck(rdb)).
 		Add("centrifugo", centrifugoCheck(cf))
-	return &Handler{version: version, checker: c, jobs: NewFailedJobs(insp), q: db.New(pool), log: log}
+	return &Handler{version: version, checker: c, jobs: NewFailedJobs(insp), q: db.New(pool), log: log, pool: pool, rdb: rdb, insp: insp}
 }
+
+// AddCheck adds a component check (e.g. storage) to the health page and
+// the internal /status endpoint. Call it before serving.
+func (h *Handler) AddCheck(name string, c health.Check) { h.checker.Add(name, c) }
+
+// SetMonitor connects the uptime monitor. Call it before serving.
+func (h *Handler) SetMonitor(m Monitor) { h.monitor = m }
 
 // FailedJobs is the dead letter, for the platform admin panel
 // (PlatformScope) and tests.
@@ -64,23 +84,83 @@ func (h *Handler) FailedJobsTotal(ctx context.Context) (int, error) {
 	return total, err
 }
 
-// GetSystemStatus implements api.ServerInterface.
-func (h *Handler) GetSystemStatus(w http.ResponseWriter, r *http.Request) {
-	var failed int64
-	if n, err := h.FailedJobsTotal(r.Context()); err == nil { // Redis trouble shows in the redis check
-		failed = int64(n)
-	}
-	results, ok := h.checker.Run(r.Context())
-	comps := make(map[string]api.ComponentStatus, len(results))
+// GetPlatformSystemHealth implements api.ServerInterface: every component
+// check with its detail, the queues, the failed jobs of every company,
+// versions and the monitor's probes. Platform admins only (the guard).
+func (h *Handler) GetPlatformSystemHealth(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	results, ok := h.checker.Run(ctx)
+	out := api.PlatformSystemHealth{Version: h.version, Healthy: ok, CheckedAt: time.Now().UTC(),
+		Components: make(map[string]api.ComponentStatus, len(results)), Probes: []api.MonitorProbe{}}
+	out.Versions.App = h.version
+	out.FailedJobs.ByQueue = map[string]int{}
 	for k, v := range results {
 		c := api.ComponentStatus{Status: api.ComponentStatusStatus(v.Status), Detail: v.Detail}
 		if v.Error != "" {
 			e := v.Error
 			c.Error = &e
 		}
-		comps[k] = c
+		out.Components[k] = c
+		switch d := v.Detail.(type) {
+		case database.SchemaStatus:
+			out.Versions.SchemaCurrent, out.Versions.SchemaTarget = &d.Current, &d.Target
+		case []centrifugo.NodeInfo:
+			if len(d) > 0 {
+				out.Versions.Centrifugo = &d[0].Version
+			}
+		}
 	}
-	httpx.JSON(w, r, http.StatusOK, api.SystemStatus{Version: h.version, Healthy: ok, Components: comps, CheckedAt: time.Now().UTC(), FailedJobs: failed})
+	if counts, err := h.jobs.Count(PlatformScope()); err == nil {
+		for q, n := range counts {
+			out.FailedJobs.ByQueue[q] = n
+			out.FailedJobs.Total += int64(n)
+		}
+	}
+	out.Queues = h.queues()
+	out.Versions.Postgres, out.Versions.Redis = h.serverVersions(ctx)
+	if h.monitor != nil {
+		probes, st, err := h.monitor(ctx)
+		if err != nil {
+			h.log.WarnContext(ctx, "monitor state", "err", err)
+		} else {
+			out.Probes, out.Status = probes, st
+		}
+	}
+	if out.Status.Components == nil {
+		out.Status = api.PublicStatus{Status: api.StatusLevelOperational, Components: []api.PublicStatusComponent{},
+			Incidents: []api.PublicStatusIncident{}, Maintenances: []api.PublicStatusIncident{}, UpdatedAt: out.CheckedAt}
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// queues reads every queue's counters (the inspector takes no context).
+func (h *Handler) queues() []api.QueueHealth {
+	out := []api.QueueHealth{}
+	for _, q := range queue.AllQueues {
+		info, err := h.insp.GetQueueInfo(q)
+		if err != nil {
+			continue // a queue that never had a task does not exist yet
+		}
+		out = append(out, api.QueueHealth{Name: q, Pending: info.Pending, Active: info.Active, Scheduled: info.Scheduled,
+			Retry: info.Retry, Archived: info.Archived, LatencySeconds: info.Latency.Seconds(), Paused: info.Paused})
+	}
+	return out
+}
+
+// serverVersions are PostgreSQL's and Redis's versions (nil when unknown).
+func (h *Handler) serverVersions(ctx context.Context) (pg, redis *string) {
+	var v string
+	if err := h.pool.QueryRow(tenant.System(ctx), "SHOW server_version").Scan(&v); err == nil {
+		pg = &v
+	}
+	if info, err := h.rdb.Info(ctx, "server").Result(); err == nil {
+		for _, line := range strings.Split(info, "\n") {
+			if rv, ok := strings.CutPrefix(strings.TrimSpace(line), "redis_version:"); ok {
+				redis = &rv
+			}
+		}
+	}
+	return pg, redis
 }
 
 // ReadyHandler serves the same checks on the internal port: 200 only when
@@ -168,5 +248,27 @@ func centrifugoCheck(cf *centrifugo.Client) health.Check {
 			return nil, errors.New("no centrifugo nodes reported")
 		}
 		return nodes, nil
+	}
+}
+
+// WorkerCheck fails when no worker process is connected to the queue.
+func WorkerCheck(insp *asynq.Inspector) health.Check { return workerCheck(insp) }
+
+// SchedulerCheck fails when no scheduler holds the leader lease.
+func SchedulerCheck(rdb goredis.UniversalClient) health.Check { return schedulerCheck(rdb) }
+
+// CentrifugoCheck fails when Centrifugo does not answer.
+func CentrifugoCheck(cf *centrifugo.Client) health.Check { return centrifugoCheck(cf) }
+
+// Pending is each queue's pending tasks (queues never used are left out).
+func Pending(insp *asynq.Inspector) func() (map[string]int, error) {
+	return func() (map[string]int, error) {
+		out := map[string]int{}
+		for _, q := range queue.AllQueues {
+			if info, err := insp.GetQueueInfo(q); err == nil {
+				out[q] = info.Pending
+			}
+		}
+		return out, nil
 	}
 }

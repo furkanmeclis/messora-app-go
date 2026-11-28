@@ -21,11 +21,13 @@ const TypeTenantFanOut = "platform:tenant_fanout"
 
 // platformTasks may run without a tenant header. They run as tenant.System
 // and touch only platform tables or, on the system pool, do cross-tenant
-// maintenance of infrastructure tables (the outbox). Every other task
+// maintenance of infrastructure tables (the outbox); the uptime monitor
+// writes only the platform's status tables. Every other task
 // without a tenant is refused (TenantMiddleware). Keep the list short.
 var platformTasks = map[string]bool{
 	TypeTenantFanOut:  true,
 	TypeOutboxCleanup: true,
+	TypeStatusMonitor: true,
 }
 
 // IsPlatformTask reports whether taskType may run without a tenant.
