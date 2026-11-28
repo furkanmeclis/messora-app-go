@@ -2,7 +2,13 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { serverConfig } from '@/lib/server/config';
 import { streamUpload } from '@/lib/server/stream';
 import { invalidateAppearance } from '@/lib/server/appearance';
-import { forwardHost } from '@/lib/server/tenant-host';
+import {
+    forwardHost,
+    WORKSPACE_HEADER,
+    WORKSPACE_PARAM,
+    workspaceId,
+} from '@/lib/server/tenant-host';
+import { getSessionToken } from '@/lib/server/session';
 
 /**
  * The organisation logo. Public (the sign-in page shows it); the API sets
@@ -15,6 +21,14 @@ export async function GET(req: NextRequest) {
         'X-Request-ID': crypto.randomUUID(),
     });
     forwardHost(req.headers, h);
+    // At the shared app host the logo is the named workspace's (links in
+    // e-mails and the workspace picker), else the signed-in session's.
+    const workspace = workspaceId(
+        req.nextUrl.searchParams.get(WORKSPACE_PARAM),
+    );
+    const token = workspace ? undefined : await getSessionToken();
+    if (workspace) h.set(WORKSPACE_HEADER, workspace);
+    if (token) h.set('Authorization', `Bearer ${token}`);
     let res: Response;
     try {
         res = await fetch(`${apiInternalUrl}/api/v1/appearance/logo`, {
@@ -36,9 +50,12 @@ export async function GET(req: NextRequest) {
     return new NextResponse(res.body, {
         headers: {
             'Content-Type': type,
-            // Each company's address has its own logo.
-            'Cache-Control': 'public, max-age=300',
-            Vary: 'Host',
+            // Each company's address has its own logo; a session's logo
+            // (the shared app host) is the browser's alone.
+            'Cache-Control': token
+                ? 'private, max-age=300'
+                : 'public, max-age=300',
+            Vary: token ? 'Host, Cookie' : 'Host',
             'X-Content-Type-Options': 'nosniff',
             'Content-Security-Policy':
                 "default-src 'none'; style-src 'unsafe-inline'; sandbox",

@@ -56,6 +56,7 @@ import type { Schemas } from '@/lib/types';
 import {
     addDomainAction,
     domainAction,
+    setSubdomainAction,
     inviteOwnerAction,
     startSupportAction,
     suspendTenantAction,
@@ -487,6 +488,7 @@ function Domains({ tenant }: { tenant: Tenant }) {
                 </CardTitle>
             </CardHeader>
             <CardContent className="grid gap-4">
+                <Hosting tenant={tenant} />
                 <ul className="grid gap-3">
                     {tenant.domains.map((d) => (
                         <li
@@ -506,6 +508,14 @@ function Domains({ tenant }: { tenant: Tenant }) {
                                 {d.is_primary && (
                                     <Badge>
                                         {t('platform.tenant.primary')}
+                                    </Badge>
+                                )}
+                                {d.verified_at && !d.serving && (
+                                    <Badge
+                                        variant="outline"
+                                        data-testid="domain-not-serving"
+                                    >
+                                        {t('platform.tenant.notServing')}
                                     </Badge>
                                 )}
                                 {d.verified_at ? (
@@ -639,6 +649,94 @@ function Domains({ tenant }: { tenant: Tenant }) {
                 </form>
             </CardContent>
         </Card>
+    );
+}
+
+/**
+ * Where the company is used: every company at the shared app host, a
+ * Kurumsal one also at its own sub-domain and custom domains, which the
+ * platform turns on here. After a downgrade they are kept but stop
+ * answering until the plan includes them again.
+ */
+function Hosting({ tenant }: { tenant: Tenant }) {
+    const t = useT();
+    const router = useRouter();
+    const h = tenant.hosting;
+    const [slug, setSlug] = useState(tenant.slug);
+    const [pending, start] = useTransition();
+    return (
+        <div className="grid gap-3 rounded-lg border p-3" data-testid="hosting">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="font-medium">
+                    {t('platform.tenant.hosting')}
+                </span>
+                <Badge variant="outline" data-testid="hosting-mode">
+                    {h.own_hosts
+                        ? t('platform.tenant.ownHosts')
+                        : t('platform.tenant.sharedOnly')}
+                </Badge>
+            </div>
+            <dl className="grid gap-1 text-sm sm:grid-cols-[auto_1fr] sm:gap-x-4">
+                <dt className="text-muted-foreground">
+                    {t('platform.tenant.sharedUrl')}
+                </dt>
+                <dd className="font-mono break-all">{h.shared_url}</dd>
+                <dt className="text-muted-foreground">
+                    {t('platform.tenant.linksUrl')}
+                </dt>
+                <dd className="font-mono break-all" data-testid="links-url">
+                    {h.links_url}
+                </dd>
+            </dl>
+            {h.own_hosts ? (
+                <form
+                    className="flex flex-wrap items-center gap-2"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        start(async () => {
+                            if (
+                                notify(
+                                    await setSubdomainAction(
+                                        tenant.id,
+                                        slug.trim().toLowerCase(),
+                                    ),
+                                )
+                            )
+                                router.refresh();
+                        });
+                    }}
+                >
+                    <Input
+                        value={slug}
+                        onChange={(e) => setSlug(e.target.value)}
+                        aria-label={t('platform.tenant.subdomainSlug')}
+                        className="max-w-56 font-mono"
+                        maxLength={30}
+                    />
+                    <span className="font-mono text-sm text-muted-foreground">
+                        .
+                        {(h.shared_url.split('//')[1] ?? '')
+                            .replace(/^app\./, '')
+                            .replace(/:\d+$/, '')}
+                    </span>
+                    <Button
+                        type="submit"
+                        variant="outline"
+                        disabled={pending || !slug.trim()}
+                    >
+                        {h.subdomain
+                            ? t('platform.tenant.subdomainRename')
+                            : t('platform.tenant.subdomainEnable')}
+                    </Button>
+                </form>
+            ) : (
+                <p className="text-xs text-muted-foreground">
+                    {h.subdomain
+                        ? t('platform.tenant.ownHostsPaused')
+                        : t('platform.tenant.ownHostsKurumsal')}
+                </p>
+            )}
+        </div>
     );
 }
 

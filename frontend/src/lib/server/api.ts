@@ -4,7 +4,12 @@ import { headers } from 'next/headers';
 import { serverConfig } from './config';
 import { getPlatformToken, getSessionToken } from './session';
 import { meCache, meKey } from './me-cache';
-import { forwardHost, requestHost } from './tenant-host';
+import {
+    forwardHost,
+    requestHost,
+    WORKSPACE_HEADER,
+    workspaceId,
+} from './tenant-host';
 import type { ApiErrorBody } from '@/lib/types';
 
 export class ApiError extends Error {
@@ -59,6 +64,12 @@ type Options = {
     token?: string;
     idempotencyKey?: string;
     timeoutMs?: number;
+    /**
+     * The workspace a link names (`?workspace=<id>`), for calls without a
+     * session at the shared app host: reset, invitation, hand-over and
+     * confirmation tokens live in that workspace.
+     */
+    workspace?: string;
 };
 
 /**
@@ -104,6 +115,8 @@ export async function api<T>(
     }
     if (o.body !== undefined) h.set('Content-Type', 'application/json');
     if (o.idempotencyKey) h.set('Idempotency-Key', o.idempotencyKey);
+    const workspace = workspaceId(o.workspace);
+    if (workspace) h.set(WORKSPACE_HEADER, workspace);
 
     let res: Response;
     try {

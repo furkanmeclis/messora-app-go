@@ -148,6 +148,20 @@ const platform: Messages['platform'] = {
         verified: 'Doğrulandı',
         pending: 'DNS bekleniyor',
         subdomain: 'Alt alan adı',
+        notServing: 'Yanıt vermiyor (plan)',
+        hosting: 'Adresler',
+        ownHosts: 'Kendi adresleri (Kurumsal)',
+        sharedOnly: 'Yalnızca ortak adres',
+        sharedUrl: 'Ortak adres',
+        linksUrl: 'Bağlantılar ve e-postalar',
+        subdomainSlug: 'Alt alan adı',
+        subdomainEnable: 'Alt alan adını aç',
+        subdomainRename: 'Alt alan adını değiştir',
+        subdomainSaved: 'Alt alan adı kaydedildi.',
+        ownHostsKurumsal:
+            'Kendi adresleri (alt alan adı ve özel alan adları) Kurumsal plana özeldir. Bu firma ortak adreste çalışır.',
+        ownHostsPaused:
+            'Plan artık kendi adreslerini içermiyor: adresler saklanır ama yanıt vermez, Kurumsal planla geri gelir.',
         custom: 'Özel',
         txtHint:
             'Bu TXT kaydını alan adının DNS sağlayıcısına ekleyin, ardından "Şimdi doğrula"ya basın:',

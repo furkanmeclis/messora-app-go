@@ -107,10 +107,6 @@ const auth: Messages['auth'] = {
         password: 'Şifre',
         company: 'Firma adı',
         companyPlaceholder: 'Örn. Easy Trade',
-        slug: 'Panel adresi',
-        slugHint:
-            'Ekibiniz buradan giriş yapar. Kendi alan adınızı sonra ekleyebilirsiniz.',
-        preview: 'Paneliniz:',
         terms: '{terms} ve {privacy} kabul ediyorum.',
         termsLink: 'Kullanım koşullarını',
         privacyLink: 'aydınlatma metnini',

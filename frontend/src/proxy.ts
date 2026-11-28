@@ -7,6 +7,8 @@ import {
     workspaceImageSource,
 } from '@/lib/platform-host';
 import { isSignupPage, SDK_CSP } from '@/lib/embedded-signup';
+import { sharedOriginFor } from '@/lib/server/host-status';
+import { WORKSPACE_PARAM, workspaceId } from '@/lib/workspace-link';
 
 /** Routes of a workspace reachable without a session. */
 const PUBLIC = [
@@ -28,6 +30,9 @@ const PUBLIC = [
 ];
 const SESSION_COOKIES = ['__Host-messora_session', 'messora_session'];
 
+/** Opens the workspace a link names (app/auth/switch/route.ts). */
+const SWITCH_ROUTE = '/auth/switch';
+
 /** Routes of the platform admin panel reachable without a session. */
 const PLATFORM_PUBLIC = ['/login', '/bootstrap', '/logout'];
 const PLATFORM_COOKIES = ['__Host-messora_platform', 'messora_platform'];
@@ -44,7 +49,7 @@ function matches(pathname: string, list: string[]) {
  * admin host serves nothing else. Authorization itself is always decided
  * by the Go API.
  */
-export function proxy(req: NextRequest) {
+export async function proxy(req: NextRequest) {
     const { pathname, search } = req.nextUrl;
     // The browser's host (see requestHost: X-Forwarded-Host first).
     const host = requestHost(req.headers) ?? req.nextUrl.host;
@@ -61,12 +66,38 @@ export function proxy(req: NextRequest) {
 
     // Served as they are on every host (no platform version needed).
     const shared = pathname === '/api/health' || pathname === '/bff/favicon';
+
+    // A workspace address whose plan has no own addresses (only Kurumsal
+    // has them) sends the browser to the same page at the shared app host.
+    if (!admin && pathname !== '/api/health') {
+        const target = await sharedOriginFor(host, base);
+        if (target) {
+            const res = NextResponse.redirect(target + pathname + search, 308);
+            res.headers.set('Cache-Control', 'no-store');
+            return res;
+        }
+    }
     const isPublic = admin
         ? shared || matches(pathname, PLATFORM_PUBLIC)
         : matches(pathname, PUBLIC);
     const signedIn = (admin ? PLATFORM_COOKIES : SESSION_COOKIES).some((c) =>
         req.cookies.has(c),
     );
+    // A link into the shared app host names its workspace: a signed-in
+    // visitor of another workspace is moved there first (if a member).
+    const linked = workspaceId(req.nextUrl.searchParams.get(WORKSPACE_PARAM));
+    if (
+        !admin &&
+        signedIn &&
+        linked &&
+        !isPublic &&
+        pathname !== SWITCH_ROUTE
+    ) {
+        const url = req.nextUrl.clone();
+        url.pathname = SWITCH_ROUTE;
+        url.search = `?to=${linked}&next=${encodeURIComponent(pathname + search)}`;
+        return NextResponse.redirect(url, 303);
+    }
     if (!isPublic && !signedIn) {
         const url = req.nextUrl.clone();
         url.pathname = '/login';

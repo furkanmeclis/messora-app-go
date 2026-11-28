@@ -145,6 +145,20 @@ const platform = {
         verified: 'Verified',
         pending: 'Waiting for DNS',
         subdomain: 'Sub-domain',
+        notServing: 'Not answering (plan)',
+        hosting: 'Addresses',
+        ownHosts: 'Own addresses (Kurumsal)',
+        sharedOnly: 'Shared address only',
+        sharedUrl: 'Shared address',
+        linksUrl: 'Links and e-mails',
+        subdomainSlug: 'Sub-domain name',
+        subdomainEnable: 'Turn on sub-domain',
+        subdomainRename: 'Rename sub-domain',
+        subdomainSaved: 'Sub-domain saved.',
+        ownHostsKurumsal:
+            'Own addresses (sub-domain and custom domains) are for the Kurumsal plan. This company works at the shared address.',
+        ownHostsPaused:
+            'The plan no longer includes own addresses: they are kept but do not answer, and come back with the Kurumsal plan.',
         custom: 'Custom',
         txtHint:
             'Add this TXT record at the domain’s DNS provider, then press "Verify now":',
