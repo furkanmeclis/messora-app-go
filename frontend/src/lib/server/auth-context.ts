@@ -5,7 +5,7 @@ import { cookies, headers } from 'next/headers';
 import { api, ApiError } from './api';
 import { getAppearance } from './appearance';
 import type { Schemas } from '@/lib/types';
-import { LEGAL_LINKS } from '@/lib/auth/contracts';
+import { legalLinks } from '@/lib/auth/contracts';
 import { tenantSlugFromHost } from '@/lib/auth/tenant-host';
 import { configuredBaseDomain } from '@/lib/platform-host';
 
@@ -47,7 +47,7 @@ export const getCapabilities = cache(async (): Promise<Capabilities> => {
         return {
             password_reset: true,
             signup_enabled: true,
-            links: { ...LEGAL_LINKS, help: '', support: '' },
+            links: { ...legalLinks('tr'), help: '', support: '' },
         };
     }
 });

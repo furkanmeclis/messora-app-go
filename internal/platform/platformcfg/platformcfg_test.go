@@ -72,7 +72,7 @@ func TestDecode(t *testing.T) {
 	if s.Media != Defaults().Media {
 		t.Errorf("out-of-range media kept: %+v", s.Media)
 	}
-	if s.Branding.ProductName != "Acme" || s.Branding.HelpURL != "https://messora.tech/help" {
+	if s.Branding.ProductName != "Acme" || s.Branding.HelpURL != "" {
 		t.Errorf("branding %+v", s.Branding)
 	}
 	if s.Legal != Defaults().Legal {

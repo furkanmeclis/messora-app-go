@@ -5,7 +5,7 @@ updated: 2026-11-28
 version: "1.0"
 ---
 
-Bu Veri İşleme Sözleşmesi ("**VİS**"), {{marka}} [Kullanım Koşulları ve Hizmet Sözleşmesi](/yasal/kullanim-kosullari)'nin ("**Ana Sözleşme**") ayrılmaz bir parçasıdır ve Ana Sözleşme'nin kabul edilmesiyle birlikte yürürlüğe girer. VİS, 6698 sayılı Kişisel Verilerin Korunması Kanunu ("**KVKK**") md. 12/2 ve, uygulandığı ölçüde, (AB) 2016/679 sayılı Genel Veri Koruma Tüzüğü ("**GDPR**") md. 28 kapsamında tarafların yükümlülüklerini düzenler.
+Bu Veri İşleme Sözleşmesi ("**VİS**"), {{marka}} [Kullanım Koşulları ve Hizmet Sözleşmesi](/legal/terms)'nin ("**Ana Sözleşme**") ayrılmaz bir parçasıdır ve Ana Sözleşme'nin kabul edilmesiyle birlikte yürürlüğe girer. VİS, 6698 sayılı Kişisel Verilerin Korunması Kanunu ("**KVKK**") md. 12/2 ve, uygulandığı ölçüde, (AB) 2016/679 sayılı Genel Veri Koruma Tüzüğü ("**GDPR**") md. 28 kapsamında tarafların yükümlülüklerini düzenler.
 
 ## 1. Taraflar ve roller
 
@@ -15,7 +15,7 @@ Bu Veri İşleme Sözleşmesi ("**VİS**"), {{marka}} [Kullanım Koşulları ve 
 
 1.3. Müşterinin panele yüklediği veya Hizmet aracılığıyla işlediği kişisel veriler ("**Müşteri Kişisel Verileri**") bakımından Müşteri veri sorumlusu, {{marka}} veri işleyendir. Bu veriler özellikle şunlardır: kişi kayıtları, telefon numaraları, WhatsApp mesajları ve medya dosyaları, notlar, etiketler, izin (consent) kayıtları, kampanya, şablon, otomasyon ve yapay zekâ temsilcisi verileri.
 
-1.4. Müşteri yetkililerinin ve Kullanıcıların hesap, iletişim, faturalandırma, ödeme ve güvenlik verileri bakımından {{marka}} **veri sorumlusudur**; bu veriler VİS'in kapsamı dışındadır ve [KVKK Aydınlatma Metni](/yasal/kvkk-aydinlatma-metni) ile [Gizlilik Politikası](/yasal/gizlilik-politikasi)'na tabidir.
+1.4. Müşteri yetkililerinin ve Kullanıcıların hesap, iletişim, faturalandırma, ödeme ve güvenlik verileri bakımından {{marka}} **veri sorumlusudur**; bu veriler VİS'in kapsamı dışındadır ve [KVKK Aydınlatma Metni](/legal/kvkk-notice) ile [Gizlilik Politikası](/legal/privacy-policy)'na tabidir.
 
 ## 2. Tanımlar
 
@@ -114,7 +114,7 @@ kabul ve taahhüt eder. Müşteri, VERBİS kayıt yükümlülüğü kapsamınday
 
 ## 8. Alt işleyenler
 
-8.1. Müşteri, {{marka}}'nın Hizmet'i sunmak için alt işleyen görevlendirmesine genel olarak yetki verir. Güncel liste [Alt İşleyenler](/yasal/alt-isleyenler) sayfasında yayımlanır.
+8.1. Müşteri, {{marka}}'nın Hizmet'i sunmak için alt işleyen görevlendirmesine genel olarak yetki verir. Güncel liste [Alt İşleyenler](/legal/subprocessors) sayfasında yayımlanır.
 
 8.2. {{marka}}, yeni bir alt işleyen eklemeden veya mevcut bir alt işleyeni değiştirmeden **en az 30 gün** önce Müşteriyi e-posta veya panel bildirimiyle bilgilendirir ve listeyi günceller.
 
@@ -128,11 +128,11 @@ kabul ve taahhüt eder. Müşteri, VERBİS kayıt yükümlülüğü kapsamınday
 
 9.1. WhatsApp mesajlarının iletimi, Meta Platforms Ireland Ltd. ve bağlı şirketleri ("**Meta**") tarafından WhatsApp Business Cloud API üzerinden gerçekleştirilir. Müşteri, kendi Meta Business ve WhatsApp Business hesabını Hizmet'e bağlar ve Meta ile doğrudan WhatsApp Business koşullarını kabul eder.
 
-9.2. Meta, mesaj verilerini Müşteri ile Meta arasındaki WhatsApp Business koşulları ve Meta'nın veri işleme koşulları kapsamında işler. Meta, {{marka}}'nın görevlendirdiği bir alt işleyen değildir; Meta ile ilişki Müşterinin kendi sözleşmesine dayanır. {{marka}}, Müşterinin talimatıyla mesajları Meta'ya iletir ve Meta'dan gelen mesajları alır. Meta'nın bu verileri işleme biçiminden, Meta'nın veri merkezlerinin konumundan ve Meta'nın koşullarından {{marka}} sorumlu değildir. Meta şeffaflık amacıyla [Alt İşleyenler](/yasal/alt-isleyenler) sayfasında ayrıca belirtilir.
+9.2. Meta, mesaj verilerini Müşteri ile Meta arasındaki WhatsApp Business koşulları ve Meta'nın veri işleme koşulları kapsamında işler. Meta, {{marka}}'nın görevlendirdiği bir alt işleyen değildir; Meta ile ilişki Müşterinin kendi sözleşmesine dayanır. {{marka}}, Müşterinin talimatıyla mesajları Meta'ya iletir ve Meta'dan gelen mesajları alır. Meta'nın bu verileri işleme biçiminden, Meta'nın veri merkezlerinin konumundan ve Meta'nın koşullarından {{marka}} sorumlu değildir. Meta şeffaflık amacıyla [Alt İşleyenler](/legal/subprocessors) sayfasında ayrıca belirtilir.
 
 ## 10. Yurt dışına aktarım
 
-10.1. Müşteri Kişisel Verileri, Hizmet'in barındırıldığı AWS Frankfurt bölgesinde ve [Alt İşleyenler](/yasal/alt-isleyenler) sayfasında belirtilen alt işleyenlerin ülkelerinde işlenir.
+10.1. Müşteri Kişisel Verileri, Hizmet'in barındırıldığı AWS Frankfurt bölgesinde ve [Alt İşleyenler](/legal/subprocessors) sayfasında belirtilen alt işleyenlerin ülkelerinde işlenir.
 
 10.2. Türkiye'den yurt dışına aktarımlar, 7499 sayılı Kanun ile değiştirilen KVKK md. 9 ve Kişisel Verilerin Yurt Dışına Aktarılmasına İlişkin Usul ve Esaslar Hakkında Yönetmelik uyarınca yapılır. Yeterlilik kararı bulunmayan ülkelere aktarımlarda, Kişisel Verileri Koruma Kurulu'nun ilan ettiği **standart sözleşmeler** kullanılır: Müşteri ile {{marka}} arasında veri sorumlusundan veri işleyene aktarım modülü, {{marka}} ile alt işleyenler arasında veri işleyenden veri işleyene aktarım modülü. Standart sözleşmeler, imzadan itibaren beş iş günü içinde ilgili tarafça Kişisel Verileri Koruma Kurumu'na bildirilir. Taraflar, bu sözleşmelerin imzalanması ve bildirimi için birbirleriyle iş birliği yapar.
 

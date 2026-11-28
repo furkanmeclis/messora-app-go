@@ -290,6 +290,10 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 			TokenHash: crypto.HashToken(token), ExpiresAt: s.now().Add(verificationTTL)}); err != nil {
 			return err
 		}
+		// How the sign-up reached us (first and last marketing touch).
+		if err := q.InsertTenantAttribution(pctx, attributionParams(t.ID, req.Attribution, s.now())); err != nil {
+			return err
+		}
 		actor := &principal.Principal{Kind: principal.KindUser, ID: u.ID, Name: u.Name, Email: u.Email}
 		if err := audit.RecordInTenant(pctx, q, audit.Entry{Action: "tenant.signup", EntityType: "tenant", EntityID: &t.ID, Actor: actor,
 			Changes: map[string]any{"slug": t.Slug, "name": t.Name, "email": email}}); err != nil {
@@ -345,6 +349,10 @@ func (s *Service) VerifyEmail(ctx context.Context, token string) (api.VerifyEmai
 			return err
 		}
 		if err := q.UseEmailVerification(pctx, row.UserID); err != nil {
+			return err
+		}
+		// The sign-up funnel: the workspace's owner confirmed the address.
+		if err := q.MarkTenantAttributionVerified(pctx, row.TenantID); err != nil {
 			return err
 		}
 		return audit.Record(pctx, q, audit.Entry{Action: "user.email_verify", EntityType: "user", EntityID: &row.UserID, Tenant: &row.TenantID,

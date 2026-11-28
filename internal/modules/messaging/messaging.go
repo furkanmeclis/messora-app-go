@@ -310,6 +310,7 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 	// The consent category: a template's own, otherwise a reply inside the
 	// customer's window.
 	category := consent.Service
+	var snapshot *TemplateSnapshot
 	if in.Type == "template" {
 		t, err := s.q.FindApprovedTemplate(ctx, db.FindApprovedTemplateParams{AccountID: pn.AccountID, Name: in.Template.Name, Language: in.Template.Language.Code})
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -322,6 +323,8 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 			return db.Message{}, apperr.Validation("template.name", fmt.Sprintf("Template is %s; only approved templates can be sent.", t.Status))
 		}
 		category = consent.MessageCategory(t.Category)
+		snap := BuildTemplateSnapshot(t, in.Template, SnapshotSent)
+		snapshot, body = &snap, snap.Summary()
 	}
 	if in.Source == "" {
 		in.Source = "api"
@@ -329,6 +332,12 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 	payload, err := json.Marshal(msg)
 	if err != nil {
 		return db.Message{}, err
+	}
+	var snapJSON []byte
+	if snapshot != nil {
+		if snapJSON, err = json.Marshal(snapshot); err != nil {
+			return db.Message{}, err
+		}
 	}
 	var out db.Message
 	q := db.New(tx)
@@ -359,12 +368,18 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 		}
 		out, err = q.InsertOutboundMessage(ctx, db.InsertOutboundMessageParams{ID: uuid.Must(uuid.NewV7()), PhoneNumberID: pn.ID,
 			ContactID: c.ID, Type: in.Type, Body: body, Payload: payload, ReplyToWamid: nonEmpty(in.ReplyTo),
-			Source: in.Source, CreatedBy: in.CreatedBy, ConsentCategory: &category, SentBy: nonEmpty(in.SentBy), AiUsageID: in.AIUsageID})
+			Source: in.Source, CreatedBy: in.CreatedBy, ConsentCategory: &category, SentBy: nonEmpty(in.SentBy), AiUsageID: in.AIUsageID,
+			TemplateSnapshot: snapJSON})
 		if err != nil {
 			return err
 		}
 		if _, err = outbox.Write(ctx, tx, outbox.TaskTopic(TypeSend), SendPayload(out.ID, nil), 0); err != nil {
 			return err
+		}
+		if snapshot != nil {
+			if err := keepTemplateMedia(ctx, tx, q, out.ID, *snapshot); err != nil {
+				return err
+			}
 		}
 		_, err = recordNew(ctx, tx, q, out)
 		return err

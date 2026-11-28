@@ -60,7 +60,7 @@ Yönetmelik bazı iletileri onay şartının dışında tutuyor. WhatsApp açıs
 - **Alıcının sizden aldığı mal veya hizmetle ilgili değişiklik, kullanım ve bakım iletileri** (alıcı iletişim bilgisini bu amaçla verdiyse)
 - **Devam eden abonelik, üyelik veya ortaklık ilişkisine, tahsilata, borç hatırlatmaya, bilgi güncellemeye, satın alma ve teslimata dair bilgilendirmeler**
 
-Sipariş onayı, kargo bildirimi, randevu hatırlatma, fatura bildirimi bu gruba girer. Ancak koşul açık: **bu iletilerde tanıtım yapılamaz.** "Siparişiniz yola çıktı, bu arada yeni sezonda %20 indirim var" gibi bir mesaj, istisnayı kaybettirir. Aynı ayrım Meta'da da var: tanıtım içeren bir fayda (utility) şablonu, Meta tarafından pazarlama kategorisine alınır. Kategoriler için [şablon onay süreci](/blog/whatsapp-sablon-mesajlari-onay-sureci) yazımıza bakabilirsiniz.
+Sipariş onayı, kargo bildirimi, randevu hatırlatma, fatura bildirimi bu gruba girer. Ancak koşul açık: **bu iletilerde tanıtım yapılamaz.** "Siparişiniz yola çıktı, bu arada yeni sezonda %20 indirim var" gibi bir mesaj, istisnayı kaybettirir. Aynı ayrım Meta'da da var: tanıtım içeren bir fayda (utility) şablonu, Meta tarafından pazarlama kategorisine alınır. Kategoriler için [şablon onay süreci](/blog/whatsapp-template-message-approval) yazımıza bakabilirsiniz.
 
 ### Tacir ve esnaf istisnası (B2B)
 
@@ -202,6 +202,6 @@ Resmi WhatsApp Business API'de gönderim kapasitesi limitlerle sınırlı ve mes
 
 ## Messora bu kuralları nasıl uygular?
 
-[Messora'nın kampanya modülünde](/ozellikler/whatsapp-kampanyalari) her kişinin onayı pazarlama ve hizmet mesajları için ayrı tutulur; ne zaman, nereden ve neden değiştiği kayıt altındadır. Pazarlamadan çıkmış bir kişiye pazarlama şablonu, tüm mesajlardan çıkmış bir kişiye hiçbir şablon gönderilmez; bu engeli hiçbir ayar, API çağrısı veya otomasyon aşamaz. DUR, STOP, İPTAL gibi kelimeler Türkçe karakter farkları dikkate alınarak tanınır; "bana tekrar yazmayın" gibi cümleler temsilciye bildirilir. Gönderimden önce kaç kişinin gönderilebilir, kaç kişinin engelli olduğunu ve nedenini görürsünüz: "Kampanyanız 1.200 kişiye ulaştı; 85'i mesaj almak istemiyor, onlara göndermedik."
+[Messora'nın kampanya modülünde](/features/campaigns) her kişinin onayı pazarlama ve hizmet mesajları için ayrı tutulur; ne zaman, nereden ve neden değiştiği kayıt altındadır. Pazarlamadan çıkmış bir kişiye pazarlama şablonu, tüm mesajlardan çıkmış bir kişiye hiçbir şablon gönderilmez; bu engeli hiçbir ayar, API çağrısı veya otomasyon aşamaz. DUR, STOP, İPTAL gibi kelimeler Türkçe karakter farkları dikkate alınarak tanınır; "bana tekrar yazmayın" gibi cümleler temsilciye bildirilir. Gönderimden önce kaç kişinin gönderilebilir, kaç kişinin engelli olduğunu ve nedenini görürsünüz: "Kampanyanız 1.200 kişiye ulaştı; 85'i mesaj almak istemiyor, onlara göndermedik."
 
-İYS kaydı ve sorgulaması ise hizmet sağlayıcı olarak sizin yükümlülüğünüzdür; Messora'daki onay geçmişi bu süreci yürütürken elinizdeki kaydı düzenli tutmanıza yardımcı olur. Ayrıntılar için [demo talep edebilir](/demo) veya planları [fiyatlar sayfasında](/fiyatlar) inceleyebilirsiniz.
+İYS kaydı ve sorgulaması ise hizmet sağlayıcı olarak sizin yükümlülüğünüzdür; Messora'daki onay geçmişi bu süreci yürütürken elinizdeki kaydı düzenli tutmanıza yardımcı olur. Ayrıntılar için [demo talep edebilir](/demo) veya planları [fiyatlar sayfasında](/pricing) inceleyebilirsiniz.

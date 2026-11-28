@@ -139,8 +139,8 @@ func Defaults() Settings {
 		Signup: Signup{TrialDays: 14},
 		Media:  Media{ImportMaxMB: MaxImportMB, LogoMaxKB: MaxLogoKB, InboundMaxMB: MaxInboundMB},
 		Branding: Branding{ProductName: "Messora", CompanyName: "Messora", WebsiteURL: "https://messora.tech",
-			SupportURL: "https://messora.tech/help", HelpURL: "https://messora.tech/help"},
-		Legal: Legal{PrivacyURL: "https://messora.tech/legal/privacy-policy", TermsURL: "https://messora.tech/legal/terms-of-service",
+			SupportURL: "https://messora.tech/contact"},
+		Legal: Legal{PrivacyURL: "https://messora.tech/legal/privacy-policy", TermsURL: "https://messora.tech/legal/terms",
 			CookiesURL: "https://messora.tech/legal/cookie-policy", DataRequestURL: "https://messora.tech/data-request"},
 		Flags: fl,
 	}

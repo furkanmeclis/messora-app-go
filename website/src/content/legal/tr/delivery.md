@@ -15,7 +15,7 @@ version: "1.0"
 
 - Kayıt [app.messora.tech/signup](https://app.messora.tech/signup) adresinden yapılır.
 - E-posta adresiniz doğrulandıktan sonra hesabınız **hemen** açılır ve 14 günlük ücretsiz deneme süresi başlar. Kart bilgisi istenmez.
-- Hesabınıza size ait `firma.messora.tech` biçimindeki alt alan adından erişirsiniz. Dilerseniz kendi alan adınızı bağlayabilirsiniz; bu durumda TLS sertifikası otomatik olarak düzenlenir. Kendi alan adınızın DNS ayarlarını yapmak sizin sorumluluğunuzdadır ve DNS değişikliklerinin yayılması alan adı sağlayıcınıza bağlıdır.
+- Hesabınıza `app.messora.tech` ortak panelinden erişirsiniz. Kurumsal pakette size ait `firma.messora.tech` biçiminde bir alt alan adı verilir ve kendi alan adınızı bağlayabilirsiniz; bu durumda TLS sertifikası otomatik olarak düzenlenir. Kendi alan adınızın DNS ayarlarını yapmak sizin sorumluluğunuzdadır ve DNS değişikliklerinin yayılması alan adı sağlayıcınıza bağlıdır.
 
 ## 3. Ücretli planın etkinleştirilmesi
 
@@ -45,13 +45,13 @@ Bu süreçlerin sonuçlanma süresi Meta tarafından belirlenir. Meta süreçler
 
 ## 5. Hizmetin sürekliliği
 
-Hizmet, abonelik döneminiz boyunca kesintisiz sunulmaya çalışılır. Planlı bakım çalışmaları mümkün olduğunca önceden duyurulur. Hizmet seviyesine ilişkin hükümler [Kullanım Koşulları](/yasal/kullanim-kosullari)'nda yer alır.
+Hizmet, abonelik döneminiz boyunca kesintisiz sunulmaya çalışılır. Planlı bakım çalışmaları mümkün olduğunca önceden duyurulur. Hizmet seviyesine ilişkin hükümler [Kullanım Koşulları](/legal/terms)'nda yer alır.
 
 ## 6. Destek kanalları
 
 - **E-posta:** {{eposta}}
 - **Telefon:** {{telefon}}
-- **İletişim formu:** [İletişim](/iletisim)
+- **İletişim formu:** [İletişim](/contact)
 - **Panel içi yardım:** Panelde yer alan rehberler ve kurulum adımları
 
 Etkinleştirme ile ilgili bir sorun yaşarsanız, sipariş referansınızla birlikte bize ulaşın.

@@ -13,6 +13,7 @@ import {
     Landmark,
     LifeBuoy,
     Mail,
+    Megaphone,
     Palette,
     ReceiptText,
     Repeat,
@@ -75,6 +76,11 @@ export const NAV: NavGroup[] = [
                 label: 'plans.admin.nav.planRequests',
                 icon: Inbox,
                 goKey: 'r',
+            },
+            {
+                href: '/acquisition',
+                label: 'acquisition.nav',
+                icon: Megaphone,
             },
             {
                 href: '/support',
@@ -248,8 +254,8 @@ export const SETTINGS_NAV: SettingsGroup[] = [
         ],
     },
     {
-        // P12 (monitoring) adds "Alerts" here: { href: '/settings/alerts',
-        // label: 'admin.settings.nav.alerts', icon: Bell }.
+        // P12 (monitoring) adds its Alerts page here (settings/alerts,
+        // label admin.settings.nav.alerts, a Bell icon).
         id: 'alerts',
         label: 'admin.settings.groups.alerts',
         items: [],

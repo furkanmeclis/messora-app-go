@@ -5,7 +5,7 @@ updated: 2026-11-28
 version: "1.0"
 ---
 
-This Data Processing Agreement (the "**DPA**") forms an integral part of the {{marka}} [Terms of Service and Service Agreement](/en/legal/terms-of-service) (the "**Main Agreement**") and enters into force upon acceptance of the Main Agreement. The DPA governs the parties' obligations under Article 12/2 of Law No. 6698 on the Protection of Personal Data ("**KVKK**") and, to the extent applicable, Article 28 of the General Data Protection Regulation (EU) 2016/679 ("**GDPR**").
+This Data Processing Agreement (the "**DPA**") forms an integral part of the {{marka}} [Terms of Service and Service Agreement](/en/legal/terms) (the "**Main Agreement**") and enters into force upon acceptance of the Main Agreement. The DPA governs the parties' obligations under Article 12/2 of Law No. 6698 on the Protection of Personal Data ("**KVKK**") and, to the extent applicable, Article 28 of the General Data Protection Regulation (EU) 2016/679 ("**GDPR**").
 
 This English version is provided for convenience; the Turkish version prevails in case of any discrepancy.
 
@@ -17,7 +17,7 @@ This English version is provided for convenience; the Turkish version prevails i
 
 1.3. With respect to personal data that the Customer uploads to the panel or processes through the Service (the "**Customer Personal Data**"), the Customer is the data controller and {{marka}} is the data processor. Such data include in particular: contact records, telephone numbers, WhatsApp messages and media files, notes, tags, consent records, campaign, template, automation and AI agent data.
 
-1.4. With respect to the account, contact, invoicing, payment and security data of Customer representatives and Users, {{marka}} is the **data controller**; such data are outside the scope of the DPA and are subject to the [Privacy Notice (KVKK)](/en/legal/privacy-notice) and the [Privacy Policy](/en/legal/privacy-policy).
+1.4. With respect to the account, contact, invoicing, payment and security data of Customer representatives and Users, {{marka}} is the **data controller**; such data are outside the scope of the DPA and are subject to the [Privacy Notice (KVKK)](/en/legal/kvkk-notice) and the [Privacy Policy](/en/legal/privacy-policy).
 
 ## 2. Definitions
 
