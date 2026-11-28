@@ -10,7 +10,12 @@ Messora'nın kendi işletme hesabında (Meta Business Portfolio) yapılır.
 
 1. **İşletme doğrulaması:** Business Settings → Security Center → **Start verification**. Tech Provider olmak ve App Review için zorunludur (resmî şirket belgeleri, alan adı doğrulaması `messora.tech`).
 2. **Uygulama:** [developers.facebook.com/apps](https://developers.facebook.com/apps) → **Create app** → türü **Business**, Messora'nın portföyüne bağlı. **Add product → WhatsApp**.
-3. **Uygulama ayarları (App settings → Basic):** gizlilik politikası ve hizmet koşulları adresleri, uygulama simgesi, kategori, **App domains: `messora.tech`**. App ID ve App secret'ı not edin.
+3. **Uygulama ayarları (App settings → Basic):** uygulama simgesi, kategori, **App domains: `messora.tech`** ve şu adresler (hepsi İngilizce yol; Türkçe eski adresler 301 ile yönlenir):
+   - **Privacy Policy URL:** `https://messora.tech/legal/privacy-policy`
+   - **Terms of Service URL:** `https://messora.tech/legal/terms`
+   - **User data deletion → Data deletion instructions URL:** `https://messora.tech/data-request#data-deletion`
+
+   App ID ve App secret'ı not edin.
 4. **Facebook Login for Business** ürününü ekleyin → Settings:
    - **Allowed domains for the JavaScript SDK:** firmaların panel adresleri. Alt alan adları için `messora.tech` ve kullanılan özel alan adları (Meta joker kabul etmiyorsa her firma alan adı ayrı eklenir; bkz. "Riskler").
    - **Valid OAuth Redirect URIs:** aynı alan adları (`https://<firma>.messora.tech/`). Embedded Signup kodu sunucuda `redirect_uri` olmadan takas edilir, ama Meta alan adının listede olmasını ister.
