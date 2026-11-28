@@ -259,6 +259,8 @@ GRANT SELECT, INSERT, UPDATE ON paytr_callbacks, fx_rates TO messora_platform;
 -- The contact quota is kept by the application role (contact creation and
 -- its trigger); nothing updates a member.
 REVOKE UPDATE ON contact_quota_members FROM messora_app;
+-- The platform panel shows a company's plan usage (in its context).
+GRANT SELECT ON contact_quota_periods, contact_quota_members TO messora_platform;
 
 -- +goose Down
 -- Down migrations intentionally drop what Up created.
