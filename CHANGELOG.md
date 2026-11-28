@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-11-28
+
+Phase 17: Messora becomes a multi-tenant hosted service: tenants with
+row-level security, global accounts and a platform admin panel, per-company
+API and Meta connections, Messora as Meta Tech Provider (off by default),
+plans and entitlements, subscriptions with bank-transfer billing, and the
+shared app host with own addresses for Kurumsal. Licensing, the theme engine,
+the installable web app and desktop mode are removed.
+
 ### Changed (Phase 17 WP10: the shared app host)
 
 - **Every company works at `app.<base domain>`** (docs/PHASE-17.md §5.14).

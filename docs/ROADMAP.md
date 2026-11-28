@@ -130,7 +130,7 @@ Güvenlik denetimi (SECURITY.md checklist, bağımlılık taraması, CSP doğrul
 ## Phase 16C — Gelişmiş kampanya yönetimi, AI otomasyonu ve sohbet zekâsı ✅ (v0.12.0, 2026-11-26)
 Teknik analiz, doğrulanmış Meta/AI sağlayıcı gerçekleri, mimari riskler ve iş paketleri (P0–P10): **docs/PHASE-16C.md**. Phase 17 bu faz tamamlanmadan başlamaz.
 
-## Phase 17 — Çok kiracılı SaaS (Messora Cloud) (planlandı)
+## Phase 17 — Çok kiracılı SaaS (Messora Cloud) ✅ (2026-11-28, 0.13.0)
 Kapsam ve kararlar: **docs/PHASE-17.md**. Özet:
 - Yalnızca çok kiracılı mod; lisans modu kapatılır.
 - Firma bazında tema ve PWA kaldırılır.
