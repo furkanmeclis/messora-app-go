@@ -302,9 +302,11 @@ hash `merchant_id + user_ip + merchant_oid + email + payment_amount +
 user_basket + no_installment + max_installment + currency + test_mode`,
 HMAC-SHA256 with the key, salt appended). The panel shows PayTR's page in a
 dialog (3-D Secure runs there); the billing pages' CSP frames PayTR only
-there. PayTR returns the customer to `/settings/billing/payment-success`
-or `/payment-failed` (`?order=`; the page reads the result from Messora,
-never from the address, and breaks out of the frame).
+there. PayTR sends its frame to `/payment/return?status=…&order=…` (public,
+frameable only by the panel itself), which takes the whole window to the
+signed-in result page `/settings/billing/payment-success` or
+`/payment-failed`; that page reads the result from Messora (the
+callback), never from the address.
 
 **Callback** (`POST /webhooks/paytr`, any host, outside the API guard):
 every callback is stored in `paytr_callbacks` first (the form, card tokens

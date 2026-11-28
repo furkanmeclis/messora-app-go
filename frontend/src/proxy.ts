@@ -32,6 +32,9 @@ const PUBLIC = [
     // The organisation logo appears on the sign-in page.
     '/bff/logo',
     '/bff/favicon',
+    // PayTR's return page inside its payment frame (it only takes the
+    // window to the signed-in result page).
+    '/payment/return',
 ];
 const SESSION_COOKIES = ['__Host-messora_session', 'messora_session'];
 
@@ -130,7 +133,7 @@ export async function proxy(req: NextRequest) {
     // page: its script, frames and calls are allowed there and nowhere else.
     const meta = isSignupPage(pathname);
     // PayTR's payment page is framed only on the billing pages; its return
-    // pages may be loaded inside that frame (by the billing page itself).
+    // page (/payment/return) may be loaded inside that frame.
     const paytr = isBillingPage(pathname)
         ? paytrFrameOrigin(process.env.PAYTR_FRAME_ORIGIN)
         : '';
@@ -146,8 +149,8 @@ export async function proxy(req: NextRequest) {
         `object-src 'none'`,
         `base-uri 'self'`,
         `form-action 'self'`,
-        // Nothing frames the panel, not even its own pages; only a card
-        // payment's return page may be opened in the payment frame.
+        // Nothing frames the panel, not even its own pages; only the card
+        // payment's frame-exit page may be opened in the payment frame.
         framedBySelf ? `frame-ancestors 'self'` : `frame-ancestors 'none'`,
     ].join('; ');
 

@@ -322,25 +322,36 @@ func randomRef(prefix string) string {
 	return prefix + strings.ToUpper(hex.EncodeToString(b))
 }
 
-// Return pages of the panel (English addresses).
+// Return pages of the panel (English addresses). PayTR opens
+// PaymentReturnPath inside its payment frame (merchant_ok_url,
+// merchant_fail_url): a public page that only takes the whole window to
+// the signed-in result page (PaymentSuccessPath, PaymentFailedPath), where
+// the session cookie is sent again.
 const (
+	PaymentReturnPath  = "/payment/return"
 	PaymentSuccessPath = BillingPath + "/payment-success"
 	PaymentFailedPath  = BillingPath + "/payment-failed"
 )
 
-// returnURL is a return page of the workspace's panel for order.
-func (s *Service) returnURL(ctx context.Context, id uuid.UUID, path, order string) string {
+// Return statuses of PaymentReturnPath.
+const (
+	ReturnSuccess = "success"
+	ReturnFailed  = "failed"
+)
+
+// returnURL is the return address of order on the workspace's panel.
+func (s *Service) returnURL(ctx context.Context, id uuid.UUID, status, order string) string {
 	origin, shared := "", false
 	if s.o.LinkOrigin != nil {
 		if o, sh, err := s.o.LinkOrigin(ctx, id); err == nil {
 			origin, shared = o, sh
 		}
 	}
-	v := url.Values{"order": {order}}
+	v := url.Values{"status": {status}, "order": {order}}
 	if shared {
 		v.Set("workspace", id.String())
 	}
-	return strings.TrimRight(origin, "/") + path + "?" + v.Encode()
+	return strings.TrimRight(origin, "/") + PaymentReturnPath + "?" + v.Encode()
 }
 
 type buyerInfo struct {
@@ -435,7 +446,7 @@ func (s *Service) Checkout(ctx context.Context, actor *principal.Principal, id u
 	c := s.client(cfg)
 	token, err := c.IFrameToken(ctx, paytr.Checkout{OrderID: cp.MerchantOid, Email: b.email, UserIP: userIP(ctx), Kurus: cp.AmountKurus,
 		Basket: basketOf(f), UserName: b.name, Address: b.address, Phone: b.phone, Lang: lang, StoreCard: storeCard, UToken: utoken,
-		OKURL: s.returnURL(ctx, tid, PaymentSuccessPath, cp.MerchantOid), FailURL: s.returnURL(ctx, tid, PaymentFailedPath, cp.MerchantOid),
+		OKURL: s.returnURL(ctx, tid, ReturnSuccess, cp.MerchantOid), FailURL: s.returnURL(ctx, tid, ReturnFailed, cp.MerchantOid),
 		TimeoutMinutes: 30})
 	if err != nil {
 		s.o.Logger.WarnContext(ctx, "PayTR payment page", "merchant_oid", cp.MerchantOid, "err", err)
@@ -1070,7 +1081,7 @@ func (s *Service) charge(ctx context.Context, cfg PaytrConfig, cp db.CardPayment
 	}
 	res, err := s.client(cfg).ChargeStored(ctx, paytr.Charge{OrderID: cp.MerchantOid, Email: b.email, UserIP: "127.0.0.1", Kurus: cp.AmountKurus,
 		Basket: basketOf(f), UserName: b.name, Address: b.address, Phone: b.phone, UToken: utoken, CToken: ctoken, Lang: "tr",
-		OKURL: s.returnURL(ctx, tid, PaymentSuccessPath, cp.MerchantOid), FailURL: s.returnURL(ctx, tid, PaymentFailedPath, cp.MerchantOid)})
+		OKURL: s.returnURL(ctx, tid, ReturnSuccess, cp.MerchantOid), FailURL: s.returnURL(ctx, tid, ReturnFailed, cp.MerchantOid)})
 	switch {
 	case err != nil:
 		// Unknown result: the callback (or a status inquiry from the

@@ -5,6 +5,7 @@ import {
     isPaymentReturnPage,
     PAYTR_ORIGIN,
     paytrFrameOrigin,
+    resultPath,
 } from './paytr.ts';
 
 test('only the billing pages may frame PayTR', () => {
@@ -15,19 +16,32 @@ test('only the billing pages may frame PayTR', () => {
     assert.equal(isBillingPage('/inbox'), false);
 });
 
-test('the return pages have English addresses', () => {
+test('the frame-exit page has an English address', () => {
+    assert.equal(isPaymentReturnPage('/payment/return'), true);
+    assert.equal(isPaymentReturnPage('/payment/return/'), true);
     assert.equal(
         isPaymentReturnPage('/settings/billing/payment-success'),
-        true,
-    );
-    assert.equal(
-        isPaymentReturnPage('/settings/billing/payment-failed/'),
-        true,
-    );
-    assert.equal(isPaymentReturnPage('/settings/billing'), false);
-    assert.equal(
-        isPaymentReturnPage('/settings/billing/odeme-basarili'),
         false,
+    );
+    assert.equal(isPaymentReturnPage('/odeme/sonuc'), false);
+});
+
+test('the frame-exit page goes to the result page and keeps only safe values', () => {
+    assert.equal(
+        resultPath(
+            new URLSearchParams(
+                'status=success&order=CMSR1&workspace=0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b',
+            ),
+        ),
+        '/settings/billing/payment-success?order=CMSR1&workspace=0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b',
+    );
+    assert.equal(
+        resultPath(new URLSearchParams('status=failed&order=X1')),
+        '/settings/billing/payment-failed?order=X1',
+    );
+    assert.equal(
+        resultPath(new URLSearchParams('order=<x>&next=//evil.test')),
+        '/settings/billing/payment-failed',
     );
 });
 

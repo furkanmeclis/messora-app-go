@@ -157,7 +157,8 @@ func TestCardPaymentsPaytr(t *testing.T) {
 			t.Fatalf("checkout: %s", r.raw)
 		}
 		o, ok := fake.Order(oid)
-		if !ok || o.Kurus != 358800 || !o.StoreCard || !strings.Contains(o.OKURL, billing.PaymentSuccessPath) || !strings.Contains(o.FailURL, billing.PaymentFailedPath) {
+		if !ok || o.Kurus != 358800 || !o.StoreCard || !strings.Contains(o.OKURL, billing.PaymentReturnPath+"?") || !strings.Contains(o.OKURL, "status=success") ||
+			!strings.Contains(o.FailURL, "status=failed") || !strings.Contains(o.OKURL, "workspace="+hc.tenantID.String()) {
 			t.Fatalf("PayTR order: %+v", o)
 		}
 		basket, err := paytrfake.DecodeBasket(o.Basket)
