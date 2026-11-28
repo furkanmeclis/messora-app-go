@@ -2,7 +2,7 @@ import { headers } from 'next/headers';
 import { NextResponse, type NextRequest } from 'next/server';
 import { api } from '@/lib/server/api';
 import { clearMfaToken, setSessionToken } from '@/lib/server/session';
-import { requestOrigin } from '@/lib/server/tenant-host';
+import { requestOrigin, WORKSPACE_PARAM } from '@/lib/server/tenant-host';
 import type { Schemas } from '@/lib/types';
 
 /**
@@ -21,6 +21,8 @@ export async function GET(req: NextRequest) {
                 method: 'POST',
                 auth: 'none',
                 body: { token },
+                // At the shared app host the link names the workspace.
+                workspace: req.nextUrl.searchParams.get(WORKSPACE_PARAM) ?? '',
             })
         ).data;
         await setSessionToken(s.session_token, s.expires_at, false);

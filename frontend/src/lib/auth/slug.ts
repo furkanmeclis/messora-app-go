@@ -21,6 +21,7 @@ export const RESERVED_SLUGS: readonly string[] = [
     'status',
     'help',
     'support',
+    'custom',
 ];
 
 export type SlugError =

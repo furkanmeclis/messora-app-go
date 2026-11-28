@@ -6,12 +6,14 @@
 # admin, runs Playwright and tears the stack down again (keep it with
 # KEEP_STACK=1).
 #
-# Host routing: tenant #1 answers at http://localhost:$PORT, the admin panel
-# at http://admin.e2e.localhost:$PORT and new workspaces at
-# http://<slug>.e2e.localhost:$PORT (Chromium resolves *.localhost to the
-# loopback address; Caddy, EDGE_MODE=proxy, serves every host). Tenant #1
-# is also at http://default.e2e.localhost:$PORT, and a second company
-# ("beta") at http://beta.e2e.localhost:$PORT for tenant-hosts.spec.ts.
+# Host routing (docs/PHASE-17.md §5.14): the shared app host, where every
+# company works and sign-up happens, is http://app.e2e.localhost:$PORT; the
+# admin panel http://admin.e2e.localhost:$PORT. Kurumsal companies also
+# answer at their own address: tenant #1 at http://localhost:$PORT and
+# http://default.e2e.localhost:$PORT, a second company ("beta") at
+# http://beta.e2e.localhost:$PORT for tenant-hosts.spec.ts (Chromium
+# resolves *.localhost to the loopback address; Caddy, EDGE_MODE=proxy,
+# serves every host).
 #
 #   scripts/e2e.sh            # port 8090
 #   E2E_PORT=9000 scripts/e2e.sh

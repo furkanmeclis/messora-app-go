@@ -13,6 +13,19 @@ import (
 	"github.com/google/uuid"
 )
 
+const aPIKeyTenantByHash = `-- name: APIKeyTenantByHash :one
+SELECT tenant_id FROM api_keys WHERE key_hash = $1
+`
+
+// The tenant of an API key, for the shared app host (platform role,
+// migration 00037's read-only policy).
+func (q *Queries) APIKeyTenantByHash(ctx context.Context, keyHash []byte) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, aPIKeyTenantByHash, keyHash)
+	var tenant_id uuid.UUID
+	err := row.Scan(&tenant_id)
+	return tenant_id, err
+}
+
 const countPlatformAdmins = `-- name: CountPlatformAdmins :one
 SELECT count(*) FROM users WHERE is_platform_admin AND status = 'active'
 `
@@ -791,6 +804,44 @@ func (q *Queries) ListPlatformAuditLogs(ctx context.Context, arg ListPlatformAud
 	return items, nil
 }
 
+const listSignInMemberships = `-- name: ListSignInMemberships :many
+SELECT m.tenant_id,
+       coalesce((SELECT max(s.created_at) FROM user_sessions s
+                 WHERE s.tenant_id = m.tenant_id AND s.user_id = m.user_id AND s.support_grant_id IS NULL),
+                'epoch'::timestamptz)::timestamptz AS last_sign_in
+FROM tenant_memberships m
+JOIN tenants t ON t.id = m.tenant_id
+WHERE m.user_id = $1 AND m.status = 'active' AND t.status = 'active'
+ORDER BY last_sign_in DESC, m.created_at, m.tenant_id
+`
+
+type ListSignInMembershipsRow struct {
+	TenantID   uuid.UUID
+	LastSignIn time.Time
+}
+
+// The workspaces a person can sign in to at the shared app host, the one
+// they signed in to most recently first (support sessions do not count).
+func (q *Queries) ListSignInMemberships(ctx context.Context, userID uuid.UUID) ([]ListSignInMembershipsRow, error) {
+	rows, err := q.db.Query(ctx, listSignInMemberships, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListSignInMembershipsRow{}
+	for rows.Next() {
+		var i ListSignInMembershipsRow
+		if err := rows.Scan(&i.TenantID, &i.LastSignIn); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listSupportGrants = `-- name: ListSupportGrants :many
 SELECT g.id, g.tenant_id, g.admin_id, g.reason, g.read_only, g.created_at, g.expires_at, g.ended_at, u.email AS admin_email, u.name AS admin_name, t.name AS tenant_name, t.slug
 FROM support_access_grants g JOIN users u ON u.id = g.admin_id JOIN tenants t ON t.id = g.tenant_id
@@ -1066,6 +1117,34 @@ func (q *Queries) RecordDomainCheck(ctx context.Context, arg RecordDomainCheckPa
 	return i, err
 }
 
+const renameTenantDomain = `-- name: RenameTenantDomain :one
+UPDATE tenant_domains SET hostname = $1, verified_at = coalesce(verified_at, now())
+WHERE id = $2 RETURNING id, tenant_id, hostname, kind, verified_at, is_primary, created_at, verification_token, last_checked_at, last_check_error
+`
+
+type RenameTenantDomainParams struct {
+	Hostname string
+	ID       uuid.UUID
+}
+
+func (q *Queries) RenameTenantDomain(ctx context.Context, arg RenameTenantDomainParams) (TenantDomain, error) {
+	row := q.db.QueryRow(ctx, renameTenantDomain, arg.Hostname, arg.ID)
+	var i TenantDomain
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Hostname,
+		&i.Kind,
+		&i.VerifiedAt,
+		&i.IsPrimary,
+		&i.CreatedAt,
+		&i.VerificationToken,
+		&i.LastCheckedAt,
+		&i.LastCheckError,
+	)
+	return i, err
+}
+
 const requirePasswordReset = `-- name: RequirePasswordReset :exec
 UPDATE users SET password_reset_required = true, updated_at = now() WHERE id = $1
 `
@@ -1216,6 +1295,20 @@ func (q *Queries) SearchUsers(ctx context.Context, arg SearchUsersParams) ([]Sea
 	return items, nil
 }
 
+const sessionTenantByHash = `-- name: SessionTenantByHash :one
+SELECT tenant_id FROM user_sessions WHERE token_hash = $1
+`
+
+// ── The shared app host (Phase 17 WP10) ────────────────────────────────────
+// The tenant of a workspace session, for the shared app host (platform
+// role, migration 00031's policy). Authentication follows in that tenant.
+func (q *Queries) SessionTenantByHash(ctx context.Context, tokenHash []byte) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, sessionTenantByHash, tokenHash)
+	var tenant_id uuid.UUID
+	err := row.Scan(&tenant_id)
+	return tenant_id, err
+}
+
 const setPlatformAdmin = `-- name: SetPlatformAdmin :exec
 UPDATE users SET is_platform_admin = $1, updated_at = now() WHERE id = $2
 `
@@ -1254,6 +1347,37 @@ SELECT set_config('app.tenant_id', $1::text, true)
 func (q *Queries) SetTenantLocal(ctx context.Context, tenantID string) error {
 	_, err := q.db.Exec(ctx, setTenantLocal, tenantID)
 	return err
+}
+
+const setTenantSlug = `-- name: SetTenantSlug :one
+UPDATE tenants SET slug = $1, updated_at = now() WHERE id = $2 RETURNING id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at
+`
+
+type SetTenantSlugParams struct {
+	Slug string
+	ID   uuid.UUID
+}
+
+func (q *Queries) SetTenantSlug(ctx context.Context, arg SetTenantSlugParams) (Tenant, error) {
+	row := q.db.QueryRow(ctx, setTenantSlug, arg.Slug, arg.ID)
+	var i Tenant
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Name,
+		&i.Status,
+		&i.SuspendedAt,
+		&i.DeletedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.SubscriptionStatus,
+		&i.TrialEndsAt,
+		&i.SuspendedReason,
+		&i.PlanKey,
+		&i.PlanOverrides,
+		&i.PlanChangedAt,
+	)
+	return i, err
 }
 
 const setUserStatus = `-- name: SetUserStatus :exec
@@ -1352,6 +1476,29 @@ func (q *Queries) TenantOwners(ctx context.Context, tenantID uuid.UUID) ([]Tenan
 		return nil, err
 	}
 	return items, nil
+}
+
+const tenantSubdomain = `-- name: TenantSubdomain :one
+SELECT id, tenant_id, hostname, kind, verified_at, is_primary, created_at, verification_token, last_checked_at, last_check_error FROM tenant_domains WHERE tenant_id = $1 AND kind = 'subdomain'
+ORDER BY created_at LIMIT 1
+`
+
+func (q *Queries) TenantSubdomain(ctx context.Context, tenantID uuid.UUID) (TenantDomain, error) {
+	row := q.db.QueryRow(ctx, tenantSubdomain, tenantID)
+	var i TenantDomain
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Hostname,
+		&i.Kind,
+		&i.VerifiedAt,
+		&i.IsPrimary,
+		&i.CreatedAt,
+		&i.VerificationToken,
+		&i.LastCheckedAt,
+		&i.LastCheckError,
+	)
+	return i, err
 }
 
 const touchPlatformSession = `-- name: TouchPlatformSession :exec

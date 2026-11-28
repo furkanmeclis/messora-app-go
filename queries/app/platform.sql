@@ -278,3 +278,37 @@ LIMIT @lim;
 -- the tenant tables). Only for platform transactions that create or touch
 -- that tenant's rows.
 SELECT set_config('app.tenant_id', @tenant_id::text, true);
+
+-- ── The shared app host (Phase 17 WP10) ────────────────────────────────────
+-- name: SessionTenantByHash :one
+-- The tenant of a workspace session, for the shared app host (platform
+-- role, migration 00031's policy). Authentication follows in that tenant.
+SELECT tenant_id FROM user_sessions WHERE token_hash = @token_hash;
+
+-- name: APIKeyTenantByHash :one
+-- The tenant of an API key, for the shared app host (platform role,
+-- migration 00037's read-only policy).
+SELECT tenant_id FROM api_keys WHERE key_hash = @key_hash;
+
+-- name: ListSignInMemberships :many
+-- The workspaces a person can sign in to at the shared app host, the one
+-- they signed in to most recently first (support sessions do not count).
+SELECT m.tenant_id,
+       coalesce((SELECT max(s.created_at) FROM user_sessions s
+                 WHERE s.tenant_id = m.tenant_id AND s.user_id = m.user_id AND s.support_grant_id IS NULL),
+                'epoch'::timestamptz)::timestamptz AS last_sign_in
+FROM tenant_memberships m
+JOIN tenants t ON t.id = m.tenant_id
+WHERE m.user_id = @user_id AND m.status = 'active' AND t.status = 'active'
+ORDER BY last_sign_in DESC, m.created_at, m.tenant_id;
+
+-- name: SetTenantSlug :one
+UPDATE tenants SET slug = @slug, updated_at = now() WHERE id = @id RETURNING *;
+
+-- name: TenantSubdomain :one
+SELECT * FROM tenant_domains WHERE tenant_id = @tenant_id AND kind = 'subdomain'
+ORDER BY created_at LIMIT 1;
+
+-- name: RenameTenantDomain :one
+UPDATE tenant_domains SET hostname = @hostname, verified_at = coalesce(verified_at, now())
+WHERE id = @id RETURNING *;

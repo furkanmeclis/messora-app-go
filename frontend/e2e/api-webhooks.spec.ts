@@ -122,13 +122,14 @@ test("the API keys page and the reference show the workspace's own address", asy
         `curl ${origin}/api/v1/api-keys/whoami`,
     );
     expect(doc.paths['/platform/tenants']).toBeUndefined();
-    // The platform address shows the per-workspace pattern.
+    // The shared app host's document names the shared address (the key
+    // names the workspace).
     const platform = process.env.E2E_PLATFORM_URL;
     if (platform) {
         const generic = await (
             await request.get(`${platform}/api/v1/openapi.json`)
         ).json();
-        expect(generic.servers[0].url).toMatch(/\{workspace\}/);
+        expect(generic.servers[0].url).toBe(`${platform}/api/v1`);
     }
 
     await page.goto('/docs/api');

@@ -9,9 +9,10 @@ import (
 	"time"
 )
 
-// Workspace is the company a public document is served for: every company
-// has its own API address (docs/PHASE-17.md §2), so its document names that
-// address as the server, and the introduction and code samples use it.
+// Workspace is the Kurumsal company a public document is served for at its
+// own address (docs/PHASE-17.md §5.14): its document names that address as
+// the server, and the introduction and code samples use it. Every other
+// address serves the generic document of the shared app host.
 type Workspace struct {
 	// Name is the company's display name.
 	Name string
@@ -34,31 +35,30 @@ type introData struct {
 	BaseURL string
 	// Workspace is the company's name ("" in the generic document).
 	Workspace string
+	// SharedBase is the shared API base (a Kurumsal workspace's document
+	// names it next to the workspace's own address).
+	SharedBase string
 }
 
-// workspaceOrigin is the origin pattern of a workspace's sub-domain.
-func (o Options) workspaceOrigin() string {
-	if o.WorkspaceOrigin != "" {
-		return strings.TrimRight(o.WorkspaceOrigin, "/")
+// sharedOrigin is the origin of the shared app host.
+func (o Options) sharedOrigin() string {
+	if o.SharedOrigin != "" {
+		return strings.TrimRight(o.SharedOrigin, "/")
 	}
-	return "https://{workspace}.messora.tech"
+	return "https://app.messora.tech"
 }
 
-// genericBase is the placeholder address in the introduction of the
-// document served outside a workspace (platform hosts, the generated
-// bin/openapi.public.json).
-func (o Options) genericBase() string {
-	return strings.Replace(o.workspaceOrigin(), "{workspace}", "<workspace>", 1) + "/api/v1"
-}
+// genericBase is the API base of the document served outside a Kurumsal
+// workspace's own address (the shared app host, platform hosts, the
+// generated bin/openapi.public.json): the shared app host, where the API
+// key names the workspace.
+func (o Options) genericBase() string { return o.sharedOrigin() + "/api/v1" }
 
-// genericServers name the address pattern with a server variable.
+// genericServers name the shared API address.
 func (o Options) genericServers() []any {
 	return []any{map[string]any{
-		"url":         o.workspaceOrigin() + "/api/v1",
-		"description": "Your workspace's own API address (or its custom domain)",
-		"variables": map[string]any{"workspace": map[string]any{
-			"default": "acme", "description": "Your workspace's sub-domain",
-		}},
+		"url":         o.genericBase(),
+		"description": "The Messora API: your API key names your workspace",
 	}}
 }
 
@@ -85,7 +85,7 @@ func ForWorkspace(pub Doc, o Options, w Workspace) Doc {
 	if info == nil {
 		info = map[string]any{}
 	}
-	info["description"] = renderIntro(introData{APIKeyPerMinute: o.APIKeyPerMinute, BaseURL: base, Workspace: w.Name})
+	info["description"] = renderIntro(introData{APIKeyPerMinute: o.APIKeyPerMinute, BaseURL: base, Workspace: w.Name, SharedBase: o.genericBase()})
 	out["info"] = info
 	if comps, ok := pub["components"].(map[string]any); ok {
 		c := maps.Clone(comps)
@@ -94,8 +94,9 @@ func ForWorkspace(pub Doc, o Options, w Workspace) Doc {
 			if k, ok := ss2[SchemeAPIKey].(map[string]any); ok {
 				k2 := maps.Clone(k)
 				k2["description"] = fmt.Sprintf("An API key of the **%s** workspace, created under **API keys** in its panel: "+
-					"`Authorization: Bearer msk_live_…`. Keys work only at this workspace's address (%s); "+
-					"the key's scopes decide which operations it may call.", w.Name, w.APIBase())
+					"`Authorization: Bearer msk_live_…`. Keys work at this workspace's own address (%s) and at the shared "+
+					"address (%s), never at another workspace's address; the key's scopes decide which operations it may call.",
+					w.Name, w.APIBase(), o.genericBase())
 				ss2[SchemeAPIKey] = k2
 			}
 			c["securitySchemes"] = ss2

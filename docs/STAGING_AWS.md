@@ -17,9 +17,10 @@ repository.
 | Credentials for S3 | EC2 instance role with read/write on both buckets; IMDSv2 hop limit 2, so containers reach it |
 | Mail | Resend SMTP `smtp.resend.com:465`, TLS, user `resend` |
 
-Resulting addresses: companies `https://<slug>.messora.tech`, platform
-admin `https://admin.messora.tech`, sign-up `https://app.messora.tech`,
-webhooks `https://hooks.messora.tech/meta/<key>`.
+Resulting addresses: every company and sign-up at `https://app.messora.tech`
+(Kurumsal companies also at `https://<slug>.messora.tech` and their custom
+domains), platform admin `https://admin.messora.tech`, webhooks
+`https://hooks.messora.tech/meta/<key>`.
 
 ## 2. What the owner provides
 
@@ -177,8 +178,10 @@ minutes (Go, Next.js and the Caddy build with the name.com module). Order:
    deploy; the `backup` container log names the S3 key. Add the lifecycle
    rule of [OPERATIONS.md](OPERATIONS.md#2-backups) (30 days) once.
 4. **A company and a custom domain** (end-to-end check of the edge): open a
-   company in the admin panel, sign in on `https://<slug>.messora.tech`,
-   see "Live". For a custom domain, CNAME it to `custom.messora.tech`,
+   company in the admin panel, sign in on `https://app.messora.tech`, see
+   "Live"; give it the Kurumsal plan and turn its sub-domain on (company
+   page → Addresses), sign in on `https://<slug>.messora.tech`. For a
+   custom domain (Kurumsal only), CNAME it to `custom.messora.tech`,
    verify it in the admin panel, wait one provider poll (30 s), open it
    over HTTPS.
 5. **CloudFront**, once AWS verifies the account: CNAME `cdn.messora.tech`

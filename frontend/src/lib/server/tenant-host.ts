@@ -14,6 +14,17 @@ export { requestHost };
  */
 export const TENANT_HOST_HEADER = 'X-Messora-Tenant-Host';
 
+/**
+ * The header that names, on the shared app host (`app.<base>`), the
+ * workspace a request without a session acts for: links into the shared
+ * host carry `?workspace=<id>`. The API believes it only next to the panel
+ * secret, and it grants nothing (every token is looked up within that
+ * workspace); a session always acts in its own workspace.
+ */
+export const WORKSPACE_HEADER = 'X-Messora-Workspace';
+
+export { WORKSPACE_PARAM, workspaceId } from '@/lib/workspace-link';
+
 /** Sets the tenant host header on `out` from the incoming headers. */
 export function forwardHost(incoming: Headers, out: Headers): void {
     const host = requestHost(incoming);

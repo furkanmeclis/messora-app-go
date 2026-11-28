@@ -138,25 +138,31 @@ func TestSignupVerifyAndLogin(t *testing.T) {
 	if r.data()["signup_enabled"] != true {
 		t.Fatalf("capabilities %s", r.raw)
 	}
+	// Deprecated, still answering.
 	r = h.do(call{host: platformHost, method: "GET", path: "/api/v1/auth/signup/slug-availability?slug=acme"})
 	h.expect(r, 200, "")
 	if r.data()["available"] != true {
 		t.Fatalf("free slug: %s", r.raw)
 	}
 
+	// The address field is ignored: the slug comes from the company name
+	// and the workspace gets no sub-domain (it works at the shared host).
 	id := h.signup("acme", "Kurucu@Example.com")
-	host := "acme." + testBaseDomain
 	tid := uuid.MustParse(id)
+	shared := "https://" + sharedHost
 
-	// The tenant, its sub-domain, the trial and the owner exist; the e-mail
-	// link points at the new workspace's address.
-	var status, sub string
+	var status, sub, slug string
 	var trialEnds *time.Time
-	if err := h.owner.QueryRow(context.Background(), `SELECT t.status, t.subscription_status, t.trial_ends_at FROM tenants t WHERE t.id = $1`, tid).Scan(&status, &sub, &trialEnds); err != nil {
+	var domains int
+	if err := h.owner.QueryRow(context.Background(), `SELECT t.status, t.subscription_status, t.trial_ends_at, t.slug,
+		(SELECT count(*) FROM tenant_domains d WHERE d.tenant_id = t.id) FROM tenants t WHERE t.id = $1`, tid).Scan(&status, &sub, &trialEnds, &slug, &domains); err != nil {
 		t.Fatal(err)
 	}
 	if status != "active" || sub != "trial" || trialEnds == nil || time.Until(*trialEnds) < 13*24*time.Hour || time.Until(*trialEnds) > 15*24*time.Hour {
 		t.Fatalf("tenant %s %s %v", status, sub, trialEnds)
+	}
+	if slug != "firma-acme" || domains != 0 {
+		t.Fatalf("slug %q, %d domains", slug, domains)
 	}
 	// Its Meta connection (webhook address, verify token) exists at once.
 	var conns int
@@ -164,42 +170,35 @@ func TestSignupVerifyAndLogin(t *testing.T) {
 		t.Fatalf("meta connection of the new workspace: %d %v", conns, err)
 	}
 	msg, tok := h.mailTo("kurucu@example.com")
-	if !strings.Contains(msg.Body, "https://"+host+"/verify-email?token=msv_") || msg.HTML == "" || !strings.HasPrefix(tok, "msv_") {
+	if !strings.Contains(msg.Body, shared+"/verify-email?token=msv_") || !strings.Contains(msg.Body, "workspace="+id) || msg.HTML == "" || !strings.HasPrefix(tok, "msv_") {
 		t.Fatalf("verification e-mail: %q", msg.Body)
 	}
 	if !strings.Contains(msg.Subject, "doğrulayın") {
 		t.Fatalf("verification e-mail is not in the sign-up language: %q", msg.Subject)
 	}
 
-	// Taken, reserved and malformed addresses; a second account for the
-	// same e-mail address.
-	r = h.do(call{host: platformHost, method: "GET", path: "/api/v1/auth/signup/slug-availability?slug=acme"})
-	if r.data()["available"] != false || r.data()["reason"] != "taken" {
-		t.Fatalf("taken slug: %s", r.raw)
+	// The same company name gets another slug; a second account for the
+	// same e-mail address is refused.
+	body := func(company, email string) map[string]any {
+		return map[string]any{"name": "X", "email": email, "password": ownerPassword, "company_name": company, "locale": "en", "accept_terms": true}
 	}
-	r = h.do(call{host: platformHost, method: "GET", path: "/api/v1/auth/signup/slug-availability?slug=admin"})
-	if r.data()["available"] != false || r.data()["reason"] != "reserved" {
-		t.Fatalf("reserved slug: %s", r.raw)
+	r = h.do(fromNewIP(call{host: platformHost, method: "POST", path: "/api/v1/auth/signup", body: body("Firma acme", "other@example.com")}))
+	h.expect(r, 201, "")
+	if s := r.data()["tenant"].(map[string]any)["slug"].(string); s == "firma-acme" || !strings.HasPrefix(s, "firma-acme-") {
+		t.Fatalf("second slug %q", s)
 	}
-	h.expect(h.do(call{host: platformHost, method: "GET", path: "/api/v1/auth/signup/slug-availability?slug=a--b"}), 422, "VALIDATION_ERROR")
-	body := func(slug, email string) map[string]any {
-		return map[string]any{"name": "X", "email": email, "password": ownerPassword, "company_name": "X", "workspace_slug": slug, "locale": "en", "accept_terms": true}
-	}
-	h.expect(h.do(fromNewIP(call{host: platformHost, method: "POST", path: "/api/v1/auth/signup", body: body("acme", "other@example.com")})), 409, "SLUG_TAKEN")
-	h.expect(h.do(fromNewIP(call{host: platformHost, method: "POST", path: "/api/v1/auth/signup", body: body("support", "other@example.com")})), 422, "SLUG_RESERVED")
-	h.expect(h.do(fromNewIP(call{host: platformHost, method: "POST", path: "/api/v1/auth/signup", body: body("-bad-", "other@example.com")})), 422, "VALIDATION_ERROR")
-	h.expect(h.do(fromNewIP(call{host: platformHost, method: "POST", path: "/api/v1/auth/signup", body: body("acme-two", "KURUCU@example.com")})), 409, "EMAIL_TAKEN")
+	h.expect(h.do(fromNewIP(call{host: platformHost, method: "POST", path: "/api/v1/auth/signup", body: body("Acme Two", "KURUCU@example.com")})), 409, "EMAIL_TAKEN")
 	var tenants int
-	if err := h.owner.QueryRow(context.Background(), `SELECT count(*) FROM tenants`).Scan(&tenants); err != nil || tenants != 2 {
+	if err := h.owner.QueryRow(context.Background(), `SELECT count(*) FROM tenants`).Scan(&tenants); err != nil || tenants != 3 {
 		t.Fatalf("failed sign-ups left tenants behind: %d %v", tenants, err)
 	}
 
 	// Not verified yet: the right password is not enough.
-	h.expect(h.login(host, "kurucu@example.com"), 403, "EMAIL_NOT_VERIFIED")
+	h.expect(h.login(platformHost, "kurucu@example.com"), 403, "EMAIL_NOT_VERIFIED")
 
 	r = h.verify("kurucu@example.com")
 	h.expect(r, 200, "")
-	if r.data()["login_url"] != "https://"+host+"/login?verified=1" || r.data()["tenant"].(map[string]any)["slug"] != "acme" {
+	if r.data()["login_url"] != shared+"/login?verified=1&workspace="+id || r.data()["tenant"].(map[string]any)["slug"] != "firma-acme" {
 		t.Fatalf("verify: %s", r.raw)
 	}
 	if h.countMailTo("kurucu@example.com", "hoş geldiniz") != 1 {
@@ -207,13 +206,14 @@ func TestSignupVerifyAndLogin(t *testing.T) {
 	}
 	h.expect(h.do(call{host: platformHost, method: "POST", path: "/api/v1/auth/verify-email", body: map[string]any{"token": tok}}), 409, "EMAIL_ALREADY_VERIFIED")
 
-	r = h.login(host, "kurucu@example.com")
+	// Sign-in at the shared host opens the new workspace.
+	r = h.login(platformHost, "kurucu@example.com")
 	h.expect(r, 200, "")
 	session := r.data()["session"].(map[string]any)["session_token"].(string)
-	acme := h.at(host, tid)
+	acme := h.at(platformHost, tid)
 	r = acme.do(call{method: "GET", path: "/api/v1/me", token: session})
 	h.expect(r, 200, "")
-	if r.data()["user"].(map[string]any)["role"].(map[string]any)["key"] != "owner" || r.data()["tenant"].(map[string]any)["slug"] != "acme" {
+	if r.data()["user"].(map[string]any)["role"].(map[string]any)["key"] != "owner" || r.data()["tenant"].(map[string]any)["id"] != id {
 		t.Fatalf("me: %s", r.raw)
 	}
 	r = acme.do(call{method: "GET", path: "/api/v1/settings", token: session})
@@ -281,7 +281,8 @@ func TestMembershipsHandoffAndHostBoundSessions(t *testing.T) {
 	ownerA, _ := h.setupOwner() // tenant #1 at messora.test
 	idB := uuid.MustParse(h.signup("beta", "deniz@example.com"))
 	h.expect(h.verify("deniz@example.com"), 200, "")
-	hostB := "beta." + testBaseDomain
+	// Kurumsal with its own sub-domain: sessions there are bound to it.
+	hostB := h.kurumsal(idB, "beta")
 	hb := h.at(hostB, idB)
 
 	// Tenant #1 invites the person who already has an account (from the
@@ -540,7 +541,9 @@ func TestPlatformTenantsDomainsAndSuspension(t *testing.T) {
 	h.expect(r, 201, "")
 	id := r.data()["tenant"].(map[string]any)["id"].(string)
 	inv := r.data()["owner_invitation"].(map[string]any)
-	if !strings.HasPrefix(inv["accept_url"].(string), "https://kappa."+testBaseDomain+"/invite?token=msi_") || inv["email_sent"] != true {
+	// A new company (trial, Growth) is used at the shared host: the link
+	// names it.
+	if !strings.HasPrefix(inv["accept_url"].(string), "https://"+sharedHost+"/invite?token=msi_") || !strings.HasSuffix(inv["accept_url"].(string), "&workspace="+id) || inv["email_sent"] != true {
 		t.Fatalf("owner invitation %v", inv)
 	}
 	h.expect(h.admin(admin, "POST", "/tenants", map[string]any{"name": "Dup", "slug": "kappa"}), 409, "SLUG_TAKEN")
@@ -548,14 +551,15 @@ func TestPlatformTenantsDomainsAndSuspension(t *testing.T) {
 
 	r = h.admin(admin, "GET", "/tenants?q=kap", nil)
 	h.expect(r, 200, "")
-	if len(r.list()) != 1 || r.list()[0].(map[string]any)["url"] != "https://kappa."+testBaseDomain {
+	if len(r.list()) != 1 || r.list()[0].(map[string]any)["url"] != "https://"+sharedHost {
 		t.Fatalf("search %s", r.raw)
 	}
 
-	// The owner accepts at the workspace's address.
-	kappa := h.at("kappa."+testBaseDomain, uuid.MustParse(id))
+	// The owner accepts at the shared host, naming the workspace.
+	kappa := h.at(sharedHost, uuid.MustParse(id))
 	invTok := inv["accept_url"].(string)[strings.Index(inv["accept_url"].(string), "token=")+6:]
-	r = kappa.do(call{method: "POST", path: "/api/v1/invitations/accept", body: map[string]any{"token": invTok, "name": "Boss", "password": ownerPassword}})
+	invTok, _, _ = strings.Cut(invTok, "&")
+	r = kappa.do(kappa.hint(call{method: "POST", path: "/api/v1/invitations/accept", body: map[string]any{"token": invTok, "name": "Boss", "password": ownerPassword}}))
 	h.expect(r, 201, "")
 	boss := r.data()["session_token"].(string)
 	r = h.admin(admin, "GET", "/tenants/"+id, nil)

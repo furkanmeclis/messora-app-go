@@ -9,6 +9,7 @@ import type { Schemas } from '@/lib/types';
 import { FormAlert } from '../_components/fields';
 import { AuthCard } from '../_components/shell';
 import { AcceptInvitationForm } from '../forms';
+import { workspaceId } from '@/lib/workspace-link';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -27,7 +28,9 @@ export default async function InvitePage({
         getLocale(),
         getAppearance(),
     ]);
-    const token = (await searchParams).token ?? '';
+    const sp = await searchParams;
+    const token = sp.token ?? '';
+    const workspaceLink = workspaceId(sp.workspace);
     let invitation: Preview | null = null;
     let error = t('auth.invite.incomplete');
     if (token) {
@@ -36,6 +39,7 @@ export default async function InvitePage({
                 await api<Preview>('/invitations/lookup', {
                     method: 'POST',
                     auth: 'none',
+                    workspace: workspaceLink,
                     body: { token },
                 })
             ).data;
@@ -134,6 +138,7 @@ export default async function InvitePage({
                     token={token}
                     email={invitation.email}
                     accountExists={invitation.account_exists}
+                    workspace={workspaceLink}
                 />
             </div>
         </AuthCard>

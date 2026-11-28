@@ -352,3 +352,13 @@ func (h *Handler) auditJob(r *http.Request, action string, j system.FailedJob) e
 			Changes: map[string]any{"queue": j.Queue, "job_id": j.ID, "task_type": j.Type}})
 	})
 }
+
+// SetPlatformTenantSubdomain implements api.ServerInterface.
+func (h *Handler) SetPlatformTenantSubdomain(w http.ResponseWriter, r *http.Request, id api.TenantId) {
+	req, ok := decode[api.SetTenantSubdomainRequest](h, w, r)
+	if !ok {
+		return
+	}
+	v, err := h.svc.SetSubdomain(r.Context(), principal.From(r.Context()), id, req.Slug)
+	respond(h, w, r, http.StatusOK, v, err)
+}

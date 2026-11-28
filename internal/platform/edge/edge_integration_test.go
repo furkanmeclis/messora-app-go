@@ -85,7 +85,7 @@ func TestEdgeAgainstTenantDomains(t *testing.T) {
 		}
 	}
 
-	hosts, err := edge.CustomDomains(ctx, db.App, "messora.tech")
+	hosts, err := edge.CustomDomains(ctx, db.App, "messora.tech", nil)
 	if err != nil {
 		t.Fatal(err)
 	}

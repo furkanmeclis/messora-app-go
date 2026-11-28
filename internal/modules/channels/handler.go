@@ -11,6 +11,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
@@ -201,10 +202,17 @@ func (h *Handler) connectionToAPI(r *http.Request, c Connection) (api.MetaConnec
 		return api.MetaConnection{}, err
 	}
 	row := c.Row
+	keyed := h.opts.WebhookBaseURL + WebhookKeyPath + c.WebhookKey
+	host := h.hostCallbackURL(r)
+	if tenant.HostKindOf(r.Context()) == tenant.HostShared {
+		// The shared app host names no workspace: only the keyed address
+		// reaches this one (docs/PHASE-17.md §5.14).
+		host = keyed
+	}
 	return api.MetaConnection{
 		Method:                api.MetaConnectionMethod(row.Method),
-		CallbackUrl:           h.opts.WebhookBaseURL + WebhookKeyPath + c.WebhookKey,
-		HostCallbackUrl:       h.hostCallbackURL(r),
+		CallbackUrl:           keyed,
+		HostCallbackUrl:       host,
 		VerifyToken:           c.VerifyToken,
 		Fields:                append([]string(nil), WebhookFields...),
 		SignatureVerification: len(secrets) > 0,

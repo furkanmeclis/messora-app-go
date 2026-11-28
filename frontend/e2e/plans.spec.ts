@@ -84,8 +84,16 @@ async function assignPlan(page: Page, name: string) {
     await expect(page.getByTestId('tenant-plan-key')).toHaveText(name);
 }
 
-/** Opens beta's panel through read-only support access. */
-async function supportPanel(page: Page, ctx: BrowserContext): Promise<Page> {
+/**
+ * Opens beta's panel through read-only support access: at its own address
+ * on Enterprise, at the shared app host on other plans (docs/PHASE-17.md
+ * §5.14). Paths are opened at the origin the panel opened on.
+ */
+async function supportPanel(
+    page: Page,
+    ctx: BrowserContext,
+    origin: string,
+): Promise<Page> {
     await page
         .getByLabel('Reason (shown to the company)')
         .fill('E2E plan check');
@@ -93,7 +101,9 @@ async function supportPanel(page: Page, ctx: BrowserContext): Promise<Page> {
         ctx.waitForEvent('page'),
         page.getByRole('button', { name: 'Open panel' }).click(),
     ]);
-    await support.waitForURL(new RegExp(`^${workspaceUrl('beta')}/$`));
+    await support.waitForURL(
+        new RegExp(`^${origin.replace(/\./g, '\\.')}/(\\?|$)`),
+    );
     await expect(support.getByTestId('support-banner')).toBeVisible();
     return support;
 }
@@ -180,28 +190,29 @@ test("own SMTP and AI keys appear only on beta's Enterprise plan", async ({
     // Growth: Messora's sender and keys only.
     await openBeta(page);
     await assignPlan(page, 'Growth');
-    let panel = await supportPanel(page, ctx);
-    await panel.goto(workspaceUrl('beta') + '/settings/email');
+    let panel = await supportPanel(page, ctx, PLATFORM.platformUrl);
+    await panel.goto(PLATFORM.platformUrl + '/settings/email');
     await expect(panel.getByTestId('email-mode')).toHaveAttribute(
         'data-mode',
         'platform',
     );
     await expect(panel.getByTestId('smtp-locked')).toBeVisible();
     await expect(panel.locator('#smtp-host')).toHaveCount(0);
-    await panel.goto(workspaceUrl('beta') + '/settings/ai/providers');
+    await panel.goto(PLATFORM.platformUrl + '/settings/ai/providers');
     await expect(panel.getByTestId('platform-ai-providers')).toBeVisible();
     await expect(panel.getByTestId('byo-locked')).toBeVisible();
-    await panel.goto(workspaceUrl('beta') + '/settings/plan');
+    await panel.goto(PLATFORM.platformUrl + '/settings/plan');
     await expect(panel.getByTestId('plan-name')).toHaveAttribute(
         'data-plan',
         'growth',
     );
     await panel.close();
 
-    // Enterprise: the company's own server and keys.
+    // Enterprise: the company's own server and keys, at its own address
+    // (beta stays on Enterprise: tenant-hosts.spec.ts visits that address).
     await page.reload();
     await assignPlan(page, 'Enterprise');
-    panel = await supportPanel(page, ctx);
+    panel = await supportPanel(page, ctx, workspaceUrl('beta'));
     await panel.goto(workspaceUrl('beta') + '/settings/email');
     await expect(panel.getByTestId('smtp-locked')).toHaveCount(0);
     await expect(panel.locator('#smtp-host')).toBeVisible();
@@ -210,9 +221,6 @@ test("own SMTP and AI keys appear only on beta's Enterprise plan", async ({
     await expect(panel.getByTestId('own-ai-keys')).toBeVisible();
     await panel.close();
 
-    // Back to Growth, as other specs expect nothing of beta's plan.
-    await page.reload();
-    await assignPlan(page, 'Growth');
     await ctx.close();
 });
 

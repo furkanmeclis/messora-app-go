@@ -23,8 +23,6 @@ import { Spinner } from '@/components/ui/spinner';
 import { useT } from '@/i18n/client';
 import { AUTH_ERROR_CODES, LEGAL_LINKS } from '@/lib/auth/contracts';
 import { PASSWORD_MIN } from '@/lib/auth/password-strength';
-import { sanitizeSlugInput, slugify, validateSlug } from '@/lib/auth/slug';
-import { cn } from '@/lib/utils';
 import {
     AuthField,
     AuthSubmit,
@@ -36,7 +34,6 @@ import {
 import { rules, useAuthForm } from './_components/use-auth-form';
 import {
     acceptInvitationAction,
-    checkSlugAction,
     confirmEmailChangeAction,
     forgotPasswordAction,
     loginAction,
@@ -91,12 +88,25 @@ function useCommonRules() {
     };
 }
 
+/**
+ * The workspace a link into the shared app host names (`?workspace=<id>`):
+ * its tokens are looked up there.
+ */
+function WorkspaceField({ workspace }: { workspace?: string }) {
+    return workspace ? (
+        <input type="hidden" name="workspace" value={workspace} />
+    ) : null;
+}
+
 export function LoginForm({
     next,
     canReset,
+    workspace,
 }: {
     next: string;
     canReset: boolean;
+    /** The workspace a link names (shared app host). */
+    workspace?: string;
 }) {
     const t = useT();
     const r = useCommonRules();
@@ -149,6 +159,7 @@ export function LoginForm({
             )}
             <form {...f.formProps} className="flex flex-col gap-5">
                 <input type="hidden" name="next" value={next} />
+                <WorkspaceField workspace={workspace} />
                 <ErrorSummary
                     title={t('auth.validation.summary', {
                         count: Object.values(f.summaryErrors).filter(Boolean)
@@ -275,10 +286,12 @@ export function AcceptInvitationForm({
     token,
     email,
     accountExists = false,
+    workspace,
 }: {
     token: string;
     email: string;
     accountExists?: boolean;
+    workspace?: string;
 }) {
     const t = useT();
     const r = useCommonRules();
@@ -292,6 +305,7 @@ export function AcceptInvitationForm({
     return (
         <form {...f.formProps} className="flex flex-col gap-5">
             <input type="hidden" name="token" value={token} />
+            <WorkspaceField workspace={workspace} />
             <ErrorSummary
                 title={t('auth.validation.summary', {
                     count: Object.values(f.summaryErrors).filter(Boolean)
@@ -414,7 +428,13 @@ export function ForgotPasswordForm() {
     );
 }
 
-export function ResetPasswordForm({ token }: { token: string }) {
+export function ResetPasswordForm({
+    token,
+    workspace,
+}: {
+    token: string;
+    workspace?: string;
+}) {
     const t = useT();
     const r = useCommonRules();
     const f = useAuthForm(resetPasswordAction, { password: r.newPassword });
@@ -428,6 +448,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
     return (
         <form {...f.formProps} className="flex flex-col gap-5">
             <input type="hidden" name="token" value={token} />
+            <WorkspaceField workspace={workspace} />
             <ServerAlert state={f.state} />
             <PasswordField
                 label={t('auth.newPassword')}
@@ -469,36 +490,10 @@ function ResetExpired() {
     );
 }
 
-/** Live check of a workspace address against the API (debounced). */
-function useSlugAvailability(slug: string) {
-    const [result, setResult] = useState<{
-        slug: string;
-        available: boolean | null;
-        reason?: 'taken' | 'reserved';
-    } | null>(null);
-    useEffect(() => {
-        if (validateSlug(slug)) return;
-        let live = true;
-        const id = setTimeout(() => {
-            checkSlugAction(slug).then((r) => {
-                if (live) setResult({ slug, ...r });
-            });
-        }, 400);
-        return () => {
-            live = false;
-            clearTimeout(id);
-        };
-    }, [slug]);
-    if (!result || result.slug !== slug || validateSlug(slug)) return null;
-    return result;
-}
-
 export function SignupForm({
-    baseDomain,
     contactUrl,
     closed = false,
 }: {
-    baseDomain: string;
     contactUrl: string;
     /** The platform setting signup_enabled is off. */
     closed?: boolean;
@@ -510,10 +505,6 @@ export function SignupForm({
         email: r.email,
         password: r.newPassword,
         company_name: r.required,
-        workspace_slug: (v) => {
-            const e = validateSlug(v);
-            return e ? t(`auth.slug.${e}`) : undefined;
-        },
         accept_terms: (_v, form) =>
             form.get('accept_terms') === 'on'
                 ? undefined
@@ -522,11 +513,6 @@ export function SignupForm({
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [company, setCompany] = useState(f.values.company_name ?? '');
-    const [slugEdited, setSlugEdited] = useState(!!f.values.workspace_slug);
-    const [slugInput, setSlugInput] = useState(f.values.workspace_slug ?? '');
-    const slug = slugEdited ? slugInput : slugify(company);
-    const slugError = slug ? validateSlug(slug) : null;
-    const availability = useSlugAvailability(slug);
 
     if (
         closed ||
@@ -568,14 +554,12 @@ export function SignupForm({
         );
     }
 
-    const slugMessage = f.errorFor('workspace_slug');
     const termsError = f.errorFor('accept_terms');
     const labels = {
         name: t('auth.signup.name'),
         email: t('auth.signup.email'),
         password: t('auth.signup.password'),
         company_name: t('auth.signup.company'),
-        workspace_slug: t('auth.signup.slug'),
         accept_terms: t('auth.signup.termsLink'),
     };
     const [termsBefore, termsMid, termsAfter] = splitTerms(
@@ -640,64 +624,6 @@ export function SignupForm({
                 maxLength={120}
                 error={f.errorFor('company_name')}
             />
-            <AuthField
-                label={labels.workspace_slug}
-                name="workspace_slug"
-                value={slug}
-                onChange={(e) => {
-                    setSlugEdited(true);
-                    setSlugInput(sanitizeSlugInput(e.target.value));
-                }}
-                autoComplete="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                inputMode="url"
-                maxLength={30}
-                required
-                className="pr-32 font-medium"
-                trailing={
-                    <span
-                        aria-hidden
-                        className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-[15px] text-muted-foreground"
-                    >
-                        .{baseDomain}
-                    </span>
-                }
-                error={slugMessage}
-                hint={
-                    <span className="flex flex-col gap-1">
-                        <span
-                            aria-live="polite"
-                            className="flex flex-wrap items-center gap-x-1.5"
-                        >
-                            <span>{t('auth.signup.preview')}</span>
-                            <span
-                                className={cn(
-                                    'rounded-md bg-muted px-1.5 py-0.5 font-mono text-[13px] text-foreground',
-                                    !slug && 'text-muted-foreground',
-                                )}
-                            >
-                                {(slug || 'firma') + '.' + baseDomain}
-                            </span>
-                            {!slugMessage &&
-                                slug &&
-                                !slugError &&
-                                availability && (
-                                    <SlugBadge
-                                        available={availability.available}
-                                        reason={availability.reason}
-                                    />
-                                )}
-                            {!slugMessage && slugError && slug.length >= 3 && (
-                                <span className="text-destructive">
-                                    {t(`auth.slug.${slugError}`)}
-                                </span>
-                            )}
-                        </span>
-                        <span>{t('auth.signup.slugHint')}</span>
-                    </span>
-                }
-            />
             <div className="flex flex-col gap-1.5">
                 <div className="flex items-start gap-3">
                     <Checkbox
@@ -755,30 +681,6 @@ function splitTerms(s: string): [string, string, string] {
     const b = s.indexOf('{privacy}');
     if (a < 0 || b < 0 || b < a) return [s + ' ', ' ', ''];
     return [s.slice(0, a), s.slice(a + 7, b), s.slice(b + 9)];
-}
-
-function SlugBadge({
-    available,
-    reason,
-}: {
-    available: boolean | null;
-    reason?: 'taken' | 'reserved';
-}) {
-    const t = useT();
-    if (available === null) return null;
-    return available ? (
-        <span className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-mint">
-            <CheckCircle2 className="size-3.5" aria-hidden />
-            {t('auth.slug.available')}
-        </span>
-    ) : (
-        <span className="inline-flex items-center gap-1 font-medium text-destructive">
-            <AlertCircle className="size-3.5" aria-hidden />
-            {reason === 'reserved'
-                ? t('auth.slug.reserved')
-                : t('auth.slug.taken')}
-        </span>
-    );
 }
 
 /** Seconds left until `state` allows another send. */
@@ -1001,7 +903,13 @@ function VerifyEmailResult({
 }
 
 /** Confirms a new e-mail address from the e-mailed link (on request). */
-export function ConfirmEmailForm({ token }: { token: string }) {
+export function ConfirmEmailForm({
+    token,
+    workspace,
+}: {
+    token: string;
+    workspace?: string;
+}) {
     const t = useT();
     const [state, action] = useActionState(confirmEmailChangeAction, null);
     if (state?.status === 'changed') {
@@ -1031,6 +939,7 @@ export function ConfirmEmailForm({ token }: { token: string }) {
     return (
         <form action={action} className="flex flex-col gap-5">
             <input type="hidden" name="token" value={token} />
+            <WorkspaceField workspace={workspace} />
             {state?.status === 'invalid' && (
                 <FormAlert>
                     <AlertCircle

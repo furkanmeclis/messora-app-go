@@ -46,6 +46,18 @@ func WithID(ctx context.Context, id uuid.UUID) context.Context {
 	return storage.WithTenant(context.WithValue(ctx, idKey, id), id.String())
 }
 
+// Enter is WithID for a request that started tenant-less (the shared app
+// host) and now acts for tenant id, chosen by its credentials or by the
+// workspace it names: it also drops the System marker, so the request is
+// tenant work exactly as at the tenant's own address (plans, the
+// company's mail settings). A nil id is ignored.
+func Enter(ctx context.Context, id uuid.UUID) context.Context {
+	if id == uuid.Nil {
+		return ctx
+	}
+	return WithID(context.WithValue(ctx, systemKey, false), id)
+}
+
 // FromCtx returns the tenant of ctx.
 func FromCtx(ctx context.Context) (uuid.UUID, bool) {
 	id, ok := ctx.Value(idKey).(uuid.UUID)

@@ -18,22 +18,22 @@ the server.
 
 | Host | Serves |
 |---|---|
-| `<slug>.messora.tech` | a company's panel, its public API (`/api/v1`), its API docs (`/docs/api`), its domain-bound webhooks and realtime |
+| `app.messora.tech` | **the shared app host** (Phase 17 WP10, PHASE-17 §5.14): every company's panel, public API (`/api/v1`), API docs (`/docs/api`) and realtime; sign-in, sign-up, e-mail verification and password reset. The company comes from the session or the API key, never from the host |
+| `<slug>.messora.tech` | a **Kurumsal** company's own address (the same panel, API, docs, host webhooks and realtime), once the platform admin turns it on. Other plans: kept but not served; pages redirect (308) to `app.`, the API answers `404 TENANT_HOST_NOT_IN_PLAN` |
 | `admin.messora.tech` | the platform admin panel (Phase 17 WP2) |
-| `app.messora.tech`, `www.`, the bare `messora.tech` | the platform address: sign-up and e-mail verification (WP2). The bare domain is served like `app.`; a marketing site can take it over later with one router in front |
+| `www.`, the bare `messora.tech` | the marketing site (Dokploy routes them away from the stack); if they reach the stack they are served tenant-less like before |
 | `hooks.messora.tech` | incoming Meta webhooks only: `/meta/<key>` (a company's keyed address) and `/webhooks/*`; everything else is 404 |
-| a company's custom domain | the same as its sub-domain, once verified in the platform panel (TXT record, WP2). The company points it at `custom.messora.tech` (CNAME, covered by the wildcard record) or at the server's address (A) |
+| a company's custom domain | Kurumsal only: the same as its sub-domain, once verified in the platform panel (TXT record, WP2). The company points it at `custom.messora.tech` (CNAME, covered by the wildcard record) or at the server's address (A) |
 | `cdn.messora.tech` | public files (logos, template images) from the public bucket via CloudFront (`PUBLIC_ASSET_BASE_URL`), not this stack |
 
-**No `api.` host.** The public API lives on each company's own address
-(`https://<slug>.messora.tech/api/v1`, PHASE-17 §2): the tenant is the
-host's and the key's, and both must agree. `api.messora.tech` is not
-routed and gets no certificate from the on-demand check.
+**No `api.` host.** The public API is `https://app.messora.tech/api/v1`
+for everyone (the key names the company) and, for a Kurumsal company, also
+its own address; a key sent to another company's own address answers 401.
+`api.messora.tech` is not routed and gets no certificate from the
+on-demand check.
 
-The labels above are reserved slugs (`tenant.ReservedSlugs`), so no company
-can take them. `custom` is not reserved yet; it only has to resolve (the
-wildcard record does that), but it should join the list with the next
-identity migration so no company is called that.
+The labels above and `custom` are reserved slugs (`tenant.ReservedSlugs`,
+migration 00037), so no company can take them.
 
 ## 2. Edge and TLS
 
@@ -145,18 +145,20 @@ values and API calls).
    Two-factor authentication is set up at the first sign-in on
    `admin.messora.tech`.
 8. **Companies** are opened in the admin panel or by sign-up on
-   `app.messora.tech`; each is at `<slug>.messora.tech` at once. A custom
-   domain is added and verified in the admin panel; within one provider
-   poll (30 s) Traefik routes it and obtains its certificate by HTTP-01.
+   `app.messora.tech` and work there at once. A Kurumsal company's own
+   sub-domain is turned on in the admin panel (company page → Addresses);
+   a custom domain is added and verified there too, and within one
+   provider poll (30 s) Traefik routes it and obtains its certificate by
+   HTTP-01 (only for Kurumsal companies).
 9. **Meta:** each company enters its own app in Settings → WhatsApp / Meta
    and gets `https://hooks.messora.tech/meta/<key>` as its callback URL
    ([META_SETUP.md](META_SETUP.md)).
 
 `PUBLIC_APP_URL` is the platform address (`https://app.messora.tech`): the
 origin of platform e-mails and the first realtime origin. Tenant #1 (the
-data from before tenants) answers at `<slug>.<base>` (`default` on a fresh
-database) and at the
-`PUBLIC_APP_URL` host unless that is a platform host.
+data from before tenants, on the Kurumsal plan) answers at `<slug>.<base>`
+(`default` on a fresh database) and at the `PUBLIC_APP_URL` host unless
+that is a platform host; like every company it also works at `app.`.
 
 ## 4. Caddy as the edge (own server)
 

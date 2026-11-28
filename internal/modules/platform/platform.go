@@ -16,6 +16,7 @@ import (
 	"errors"
 	"log/slog"
 	"net"
+	"net/http"
 	"strings"
 	"time"
 
@@ -127,14 +128,6 @@ func (s *Service) Overview(ctx context.Context) (api.PlatformOverview, error) {
 
 // ── Tenants ────────────────────────────────────────────────────────────────
 
-func (s *Service) tenantURL(host string) *string {
-	if host == "" {
-		return nil
-	}
-	u := s.o.Hosts.URL(host)
-	return &u
-}
-
 func strPtr(v string) *string {
 	if v == "" {
 		return nil
@@ -185,15 +178,16 @@ func (s *Service) ListTenants(ctx context.Context, p api.ListPlatformTenantsPara
 	for i, r := range rows {
 		t := tenantView(db.Tenant{ID: r.ID, Slug: r.Slug, Name: r.Name, Status: r.Status, SuspendedAt: r.SuspendedAt,
 			CreatedAt: r.CreatedAt, SubscriptionStatus: r.SubscriptionStatus, TrialEndsAt: r.TrialEndsAt, SuspendedReason: r.SuspendedReason, PlanKey: r.PlanKey})
-		t.MemberCount, t.PrimaryHost, t.Url = r.MemberCount, strPtr(r.PrimaryHost), s.tenantURL(r.PrimaryHost)
+		t.MemberCount, t.PrimaryHost, t.Url = r.MemberCount, strPtr(r.PrimaryHost), s.linksURL(ctx, r.ID, r.PrimaryHost)
 		out[i] = t
 	}
 	return out, next, nil
 }
 
-func (s *Service) domainView(d db.TenantDomain) api.PlatformDomain {
+func (s *Service) domainView(ctx context.Context, d db.TenantDomain) api.PlatformDomain {
 	v := api.PlatformDomain{Id: d.ID, TenantId: d.TenantID, Hostname: d.Hostname, Kind: api.PlatformDomainKind(d.Kind),
-		IsPrimary: d.IsPrimary, VerifiedAt: d.VerifiedAt, LastCheckedAt: d.LastCheckedAt, LastCheckError: d.LastCheckError, CreatedAt: d.CreatedAt}
+		IsPrimary: d.IsPrimary, VerifiedAt: d.VerifiedAt, LastCheckedAt: d.LastCheckedAt, LastCheckError: d.LastCheckError, CreatedAt: d.CreatedAt,
+		Serving: d.VerifiedAt != nil && s.ownHosts(ctx, d.TenantID)}
 	if d.Kind == "custom" && d.VerificationToken != nil {
 		v.Verification = &struct {
 			Name  string                             `json:"name"`
@@ -238,13 +232,142 @@ func (s *Service) Tenant(ctx context.Context, id uuid.UUID) (api.PlatformTenantD
 	for i, o := range owners {
 		out.Owners[i].Email, out.Owners[i].Id, out.Owners[i].Name = o.Email, o.ID, o.Name
 	}
+	primary := ""
 	for _, d := range domains {
-		out.Domains = append(out.Domains, s.domainView(d))
+		out.Domains = append(out.Domains, s.domainView(ctx, d))
 		if d.IsPrimary && d.VerifiedAt != nil {
-			out.PrimaryHost, out.Url = strPtr(d.Hostname), s.tenantURL(d.Hostname)
+			primary = d.Hostname
+			out.PrimaryHost = strPtr(d.Hostname)
+		}
+		if d.Kind == "subdomain" && out.Hosting.Subdomain == nil {
+			out.Hosting.Subdomain = strPtr(d.Hostname)
 		}
 	}
+	out.Hosting.OwnHosts = s.ownHosts(ctx, id)
+	out.Hosting.SharedUrl = s.o.Hosts.SharedURL()
+	out.Hosting.LinksUrl, _ = s.o.Hosts.LinkOrigin(out.Hosting.OwnHosts, primary, "")
+	out.Url = strPtr(out.Hosting.LinksUrl)
 	return out, nil
+}
+
+// ownHosts reports whether the company's plan includes own addresses
+// (entitlements.OwnHosts; unknown counts as no).
+func (s *Service) ownHosts(ctx context.Context, id uuid.UUID) bool {
+	own, err := entitlements.OwnHosts(tenant.WithID(ctx, id), s.o.Plans, id)
+	if err != nil {
+		s.o.Logger.WarnContext(ctx, "plan of a company's addresses", "tenant_id", id, "err", err)
+		return false
+	}
+	return own
+}
+
+// linksURL is where a company's links point (Hosts.LinkOrigin).
+func (s *Service) linksURL(ctx context.Context, id uuid.UUID, primary string) *string {
+	u, _ := s.o.Hosts.LinkOrigin(s.ownHosts(ctx, id), primary, "")
+	return strPtr(u)
+}
+
+var (
+	errSubdomainSlugTaken    = &apperr.Error{Status: http.StatusConflict, Code: "SLUG_TAKEN", Message: "This address is already taken", Field: "slug"}
+	errSubdomainSlugReserved = &apperr.Error{Status: http.StatusUnprocessableEntity, Code: "SLUG_RESERVED", Message: "This address is reserved", Field: "slug"}
+)
+
+// SetSubdomain turns on the company's own sub-domain <slug>.<base> (Phase
+// 17 WP10), optionally under a new slug. Only a plan with own addresses
+// (custom_domain, Kurumsal) may: every other company works at the shared
+// app host. The sub-domain becomes the main address when there is none; a
+// renamed slug moves it (the old address stops answering at once on this
+// replica, within the resolver's TTL elsewhere). Nothing is ever deleted:
+// after a downgrade the sub-domain stays and answers again on re-upgrade.
+func (s *Service) SetSubdomain(ctx context.Context, admin *principal.Principal, id uuid.UUID, rawSlug *string) (api.PlatformTenantDetail, error) {
+	if s.o.Hosts.Base == "" {
+		return api.PlatformTenantDetail{}, apperr.Unavailable("NO_BASE_DOMAIN", "Sub-domains need TENANT_BASE_DOMAIN to be set")
+	}
+	t, err := s.q.GetTenant(pctx(ctx), id)
+	if isNoRows(err) {
+		return api.PlatformTenantDetail{}, errTenantNotFound
+	}
+	if err != nil {
+		return api.PlatformTenantDetail{}, err
+	}
+	if !s.ownHosts(ctx, id) {
+		return api.PlatformTenantDetail{}, entitlements.ErrFeature(entitlements.CustomDomain)
+	}
+	slug := t.Slug
+	if rawSlug != nil {
+		slug = strings.ToLower(strings.TrimSpace(*rawSlug))
+	}
+	switch err := tenant.ValidateSlug(slug); {
+	case errors.Is(err, tenant.ErrSlugReserved):
+		return api.PlatformTenantDetail{}, errSubdomainSlugReserved
+	case err != nil:
+		return api.PlatformTenantDetail{}, apperr.Validation("slug", "Use 3–30 lowercase letters, digits or single hyphens inside")
+	}
+	host := s.o.Hosts.TenantHost(slug)
+	oldHost := ""
+	err = s.inTenant(ctx, id, func(q *db.Queries) error {
+		c := pctx(ctx)
+		if slug != t.Slug {
+			taken, err := q.SlugInUse(c, db.SlugInUseParams{Slug: slug, Hostname: host})
+			if err != nil {
+				return err
+			}
+			if taken {
+				return errSubdomainSlugTaken
+			}
+			if _, err := q.SetTenantSlug(c, db.SetTenantSlugParams{ID: id, Slug: slug}); err != nil {
+				if strings.Contains(err.Error(), "tenants_slug_key") {
+					return errSubdomainSlugTaken
+				}
+				return err
+			}
+		}
+		sub, err := q.TenantSubdomain(c, id)
+		switch {
+		case isNoRows(err):
+			domains, err := q.ListTenantDomains(c, id)
+			if err != nil {
+				return err
+			}
+			primary := false
+			for _, d := range domains {
+				primary = primary || (d.IsPrimary && d.VerifiedAt != nil)
+			}
+			now := s.now()
+			if _, err := q.CreateTenantDomain(c, db.CreateTenantDomainParams{TenantID: id, Hostname: host, Kind: "subdomain", VerifiedAt: &now, IsPrimary: !primary}); err != nil {
+				if strings.Contains(err.Error(), "tenant_domains_hostname_key") {
+					return errSubdomainSlugTaken
+				}
+				return err
+			}
+		case err != nil:
+			return err
+		case sub.Hostname != host:
+			oldHost = sub.Hostname
+			if _, err := q.RenameTenantDomain(c, db.RenameTenantDomainParams{ID: sub.ID, Hostname: host}); err != nil {
+				if strings.Contains(err.Error(), "tenant_domains_hostname_key") {
+					return errSubdomainSlugTaken
+				}
+				return err
+			}
+		}
+		ch := map[string]any{"hostname": host}
+		if slug != t.Slug {
+			ch["slug"] = []string{t.Slug, slug}
+		}
+		if oldHost != "" {
+			ch["previous_hostname"] = oldHost
+		}
+		if err := audit.RecordInTenant(c, q, audit.Entry{Action: "tenant.subdomain", EntityType: "tenant", EntityID: &id, Actor: admin, Changes: ch}); err != nil {
+			return err
+		}
+		return audit.Record(c, q, audit.Entry{Action: "tenant.subdomain", EntityType: "tenant", EntityID: &id, Tenant: &id, Changes: ch})
+	})
+	if err != nil {
+		return api.PlatformTenantDetail{}, err
+	}
+	s.o.Invalidate(host, oldHost)
+	return s.Tenant(ctx, id)
 }
 
 // hostsOf lists a tenant's host names (to drop them from the resolver cache).
@@ -472,7 +595,7 @@ func (s *Service) AddDomain(ctx context.Context, tenantID uuid.UUID, raw string)
 	if err != nil {
 		return api.PlatformDomain{}, err
 	}
-	return s.domainView(d), nil
+	return s.domainView(ctx, d), nil
 }
 
 // VerifyDomain looks the domain's TXT record up and marks it verified when
@@ -486,7 +609,7 @@ func (s *Service) VerifyDomain(ctx context.Context, id uuid.UUID) (api.PlatformD
 		return api.PlatformDomain{}, err
 	}
 	if d.VerifiedAt != nil || d.VerificationToken == nil {
-		return s.domainView(d), nil
+		return s.domainView(ctx, d), nil
 	}
 	lctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	records, lerr := s.o.LookupTXT(lctx, "_messora."+d.Hostname)
@@ -523,7 +646,7 @@ func (s *Service) VerifyDomain(ctx context.Context, id uuid.UUID) (api.PlatformD
 		return api.PlatformDomain{}, err
 	}
 	s.o.Invalidate(d.Hostname)
-	return s.domainView(d), nil
+	return s.domainView(ctx, d), nil
 }
 
 // SetPrimaryDomain makes a verified domain the company's main address.
@@ -549,7 +672,7 @@ func (s *Service) SetPrimaryDomain(ctx context.Context, id uuid.UUID) (api.Platf
 		return api.PlatformDomain{}, err
 	}
 	d.IsPrimary = true
-	return s.domainView(d), nil
+	return s.domainView(ctx, d), nil
 }
 
 // DeleteDomain removes a custom domain (not the primary one).

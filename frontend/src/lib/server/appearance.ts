@@ -2,7 +2,9 @@ import 'server-only';
 
 import { cache } from 'react';
 import { headers } from 'next/headers';
+import { createHash } from 'node:crypto';
 import { api } from './api';
+import { getSessionToken } from './session';
 import { requestHost } from './tenant-host';
 import type { Appearance } from '@/lib/types';
 
@@ -33,12 +35,19 @@ export function invalidateAppearance() {
  * not take the sign-in page down, so errors fall back to the defaults.
  */
 export const getAppearance = cache(async (): Promise<Appearance> => {
-    const host = requestHost(await headers()) ?? '';
+    // At the shared app host the signed-in session decides the company
+    // (anonymous visitors get Messora's defaults), so a session's copy is
+    // kept apart from the host's.
+    const token = await getSessionToken();
+    const host =
+        (requestHost(await headers()) ?? '') +
+        (token
+            ? '|' + createHash('sha256').update(token).digest('base64url')
+            : '');
     const hit = shared.get(host);
     if (hit && hit.expires > Date.now()) return hit.value;
     try {
-        const value = (await api<Appearance>('/appearance', { auth: 'none' }))
-            .data;
+        const value = (await api<Appearance>('/appearance')).data;
         if (shared.size >= MAX_HOSTS) shared.clear();
         shared.set(host, { value, expires: Date.now() + TTL_MS });
         return value;

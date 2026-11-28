@@ -23,12 +23,11 @@ import {
     type ResendVerificationRequest,
     type SignupRequest,
     type SignupResponse,
-    type SlugAvailability,
     type SwitchWorkspaceResponse,
     type VerifyEmailResponse,
 } from '@/lib/auth/contracts';
 import { PASSWORD_MIN } from '@/lib/auth/password-strength';
-import { validateSlug } from '@/lib/auth/slug';
+import { workspaceId, workspaceOfPath } from '@/lib/workspace-link';
 
 type SessionCreated = Schemas['SessionCreated'];
 type LoginResult = Schemas['LoginResult'];
@@ -50,6 +49,9 @@ export async function loginAction(
                 await api<LoginResult>('/auth/login', {
                     method: 'POST',
                     auth: 'none',
+                    workspace:
+                        workspaceId(field(form, 'workspace')) ??
+                        workspaceOfPath(next),
                     body: {
                         email: field(form, 'email'),
                         password: String(form.get('password') ?? ''),
@@ -114,6 +116,7 @@ export async function acceptInvitationAction(
                 await api<SessionCreated>('/invitations/accept', {
                     method: 'POST',
                     auth: 'none',
+                    workspace: field(form, 'workspace'),
                     body: {
                         token: field(form, 'token'),
                         name: field(form, 'name') || undefined,
@@ -152,6 +155,7 @@ export async function resetPasswordAction(
         api('/auth/password/reset', {
             method: 'POST',
             auth: 'none',
+            workspace: field(form, 'workspace'),
             body: {
                 token: field(form, 'token'),
                 password: String(form.get('password') ?? ''),
@@ -172,7 +176,6 @@ export async function signupAction(
         email: field(form, 'email'),
         password: String(form.get('password') ?? ''),
         company_name: field(form, 'company_name'),
-        workspace_slug: field(form, 'workspace_slug').toLowerCase(),
         locale: await getLocale(),
         accept_terms: true,
     };
@@ -184,8 +187,6 @@ export async function signupAction(
     if ([...body.password].length < PASSWORD_MIN) {
         fieldErrors.password = t('auth.validation.passwordMin');
     }
-    const slugError = validateSlug(body.workspace_slug);
-    if (slugError) fieldErrors.workspace_slug = t(`auth.slug.${slugError}`);
     if (form.get('accept_terms') !== 'on') {
         fieldErrors.accept_terms = t('auth.validation.terms');
     }
@@ -212,17 +213,7 @@ export async function signupAction(
     } catch (err) {
         const res = await runAction(() => Promise.reject(err));
         if (res.ok) throw err;
-        if (res.code === AUTH_ERROR_CODES.slugTaken) {
-            res.fieldErrors = {
-                ...res.fieldErrors,
-                workspace_slug: t('auth.slug.taken'),
-            };
-        } else if (res.code === AUTH_ERROR_CODES.slugReserved) {
-            res.fieldErrors = {
-                ...res.fieldErrors,
-                workspace_slug: t('auth.slug.reserved'),
-            };
-        } else if (res.code === AUTH_ERROR_CODES.emailTaken) {
+        if (res.code === AUTH_ERROR_CODES.emailTaken) {
             res.fieldErrors = { ...res.fieldErrors, email: res.message };
         }
         return res;
@@ -235,26 +226,6 @@ export async function signupAction(
         maxAge: 60 * 60 * 24,
     });
     redirect('/verify-email/sent');
-}
-
-/**
- * Whether a workspace address is free. `available: null` means the API
- * cannot tell (unreachable); the form then says nothing.
- */
-export async function checkSlugAction(
-    slug: string,
-): Promise<{ available: boolean | null; reason?: 'taken' | 'reserved' }> {
-    const s = String(slug ?? '').toLowerCase();
-    if (validateSlug(s)) return { available: null };
-    try {
-        const r = await api<SlugAvailability>(
-            `/auth/signup/slug-availability?slug=${encodeURIComponent(s)}`,
-            { auth: 'none', timeoutMs: 4000 },
-        );
-        return { available: r.data.available, reason: r.data.reason };
-    } catch {
-        return { available: null };
-    }
 }
 
 export type ResendState = {
@@ -353,15 +324,24 @@ function safeLoginUrl(raw: string | undefined): string {
 }
 
 /**
- * Hands the person over to another of their workspaces: sessions belong to
- * one workspace, so the target address signs them in with a one-time
- * token (`/auth/handoff`).
+ * Moves the person to another of their workspaces. Sessions belong to one
+ * workspace: at the shared app host the API answers with the target's new
+ * session (stored in place of this one); otherwise with a hand-over link
+ * to the target's own address (`/auth/handoff`).
  */
 export async function switchWorkspaceAction(form: FormData): Promise<void> {
     const r = await api<SwitchWorkspaceResponse>('/auth/switch-workspace', {
         method: 'POST',
         body: { tenant_id: field(form, 'tenant_id') },
     });
+    if (r.data.session) {
+        await setSessionToken(
+            r.data.session.session_token,
+            r.data.session.expires_at,
+            false,
+        );
+        redirect(safeNext(field(form, 'next')));
+    }
     redirect(safeLoginUrl(r.data.redirect_url));
 }
 
@@ -379,6 +359,7 @@ export async function confirmEmailChangeAction(
         await api('/auth/email-change/confirm', {
             method: 'POST',
             auth: 'none',
+            workspace: field(form, 'workspace'),
             body: { token },
         });
     } catch (err) {

@@ -6,6 +6,7 @@ import { getAuthContext, getCapabilities } from '@/lib/server/auth-context';
 import { FormAlert } from '../_components/fields';
 import { AuthCard, AuthLink } from '../_components/shell';
 import { LoginForm } from '../forms';
+import { workspaceId } from '@/lib/workspace-link';
 
 export async function generateMetadata(): Promise<Metadata> {
     const [t, { tenant }] = await Promise.all([getT(), getAuthContext()]);
@@ -75,6 +76,7 @@ export default async function LoginPage({
                 <LoginForm
                     next={safeNext(sp.next)}
                     canReset={caps.password_reset}
+                    workspace={workspaceId(sp.workspace)}
                 />
             </div>
         </AuthCard>

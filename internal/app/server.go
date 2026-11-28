@@ -103,7 +103,7 @@ type apiServer struct {
 var _ api.ServerInterface = apiServer{}
 
 // mfaEnrolmentOps are reachable while a mandatory second factor is not set up.
-var mfaEnrolmentOps = []string{"getMe", "logout", "reauthenticate", "startTotpSetup", "confirmTotp", "getAuthCapabilities",
+var mfaEnrolmentOps = []string{"getMe", "logout", "reauthenticate", "startTotpSetup", "confirmTotp", "getAuthCapabilities", "getAppearance", "getLogo",
 	"getPlatformMe", "platformLogout", "startPlatformTotpSetup", "confirmPlatformTotp"}
 
 // services holds what the API and CLI commands need.
@@ -206,6 +206,12 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	}
 	hosts := tenant.NewHosts(cfg.PublicAppURL, cfg.TenantBaseDomain)
 	resolver := tenant.NewResolver(pool, 15*time.Second)
+	// Only tenants whose plan includes own addresses (custom_domain,
+	// Kurumsal) are served at their sub-domain and custom domains; every
+	// tenant works at the shared app host (docs/PHASE-17.md §5.14).
+	resolver.SetOwnHost(func(ctx context.Context, id uuid.UUID) (bool, error) {
+		return entitlements.OwnHosts(ctx, planOf, id)
+	})
 	idsvc := identity.New(pool, rdb, sealer, st, mail, identity.Options{PublicAppURL: cfg.PublicAppURL, Hosts: hosts, Logger: log, Argon2: argon,
 		InvalidateHosts: resolver.Invalidate})
 	idsvc.SetPlans(planOf)
@@ -331,6 +337,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	}
 	guard, err := apiguard.New(spec, apiguard.Options{
 		Auth:            svc.identity,
+		Tenants:         svc.tenants,
 		Limiter:         ratelimit.New(rdb, "messora:rl"),
 		Queries:         svc.queries,
 		Logger:          log,
@@ -380,13 +387,13 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		return fmt.Errorf("load embedded spec: %w", err)
 	}
 	public, err := apidocs.NewPublished(raw, apidocs.Options{Version: Version, APIKeyPerMinute: apiguard.APIKeyPerMinute,
-		WorkspaceOrigin: svc.hosts.WorkspaceOrigin()})
+		SharedOrigin: svc.hosts.SharedURL()})
 	if err != nil {
 		return err
 	}
-	// Each workspace's address serves the document with that workspace's
-	// own API address (docs/PHASE-17.md §2); platform and unknown hosts the
-	// generic one.
+	// A Kurumsal workspace's own address serves the document with that
+	// address; the shared app host, platform and unknown hosts the generic
+	// one, whose server is the shared host (the key names the workspace).
 	docs := apidocs.PerRequest(func(r *http.Request) ([]byte, error) {
 		w, ok, err := svc.workspaceDocs(r)
 		if err != nil {
@@ -406,8 +413,14 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	r.Method(http.MethodGet, MetaRatesPath, rates)
 	r.Method(http.MethodHead, MetaRatesPath, rates)
 	// Everything below runs as the tenant of the request's host (unknown
-	// hosts get 404, suspended tenants 403).
+	// hosts get 404, suspended tenants 403; the own host of a tenant
+	// without own addresses in its plan 404 TENANT_HOST_NOT_IN_PLAN for
+	// the API, a redirect to the shared host otherwise). At the shared
+	// host the credentials bring the tenant (the API guard).
 	byHost := tenant.Middleware(svc.tenants, svc.hosts, log)
+	// Meta's host webhook paths keep answering at an address configured
+	// before a downgrade: they authenticate by the tenant's own secrets.
+	byHostAnyPlan := tenant.Middleware(svc.tenants, svc.hosts, log, tenant.AnyPlan())
 	// Presigned local downloads and public assets without a CDN:
 	// authenticated by signature (or public), not by the API guard. The
 	// key names its tenant (t/<tenant>/…) and the signature covers it; a
@@ -427,8 +440,8 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	keyed := svc.messaging.KeyedWebhookHandler(func(r *http.Request) string { return chi.URLParam(r, "webhookKey") })
 	r.Handle(channels.WebhookKeyPath+"{webhookKey}", keyed)
 	r.Handle("/webhooks"+channels.WebhookKeyPath+"{webhookKey}", keyed)
-	r.With(byHost).Handle("/webhooks/whatsapp", svc.messaging.WebhookHandler())
-	r.With(byHost).Handle("/webhooks/meta", svc.messaging.WebhookHandler())
+	r.With(byHostAnyPlan).Handle("/webhooks/whatsapp", svc.messaging.WebhookHandler())
+	r.With(byHostAnyPlan).Handle("/webhooks/meta", svc.messaging.WebhookHandler())
 	r.Group(func(g chi.Router) {
 		g.Use(byHost, httpx.ClientMeta, guard.Middleware) // the guard applies per-operation body limits
 		api.HandlerWithOptions(srv, api.ChiServerOptions{

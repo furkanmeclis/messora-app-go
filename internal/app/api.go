@@ -81,7 +81,7 @@ func RunAPI(ctx context.Context) error {
 	internal.Handler.(chi.Router).Get("/status", sys.ReadyHandler)
 	// The edge proxy's questions: may Caddy get a certificate for a host
 	// (on-demand TLS), which custom domains Traefik routes.
-	edge.Mount(internal.Handler.(chi.Router), edge.Options{Resolver: svc.tenants, Pool: pool, BaseDomain: cfg.TenantBaseDomain, Logger: log})
+	edge.Mount(internal.Handler.(chi.Router), edge.Options{Resolver: svc.tenants, OwnHost: svc.tenants.OwnHost, Pool: pool, BaseDomain: cfg.TenantBaseDomain, Logger: log})
 
 	g, gctx := errgroup.WithContext(ctx)
 	var handler http.Handler = r

@@ -340,20 +340,25 @@ function WebhookValues({ connection: c }: { connection: MetaConnection }) {
                 <RotateKeyButton />
                 <RotateVerifyTokenButton />
             </div>
-            <details className="rounded-lg border px-3 py-2">
-                <summary className="cursor-pointer text-xs font-medium text-foreground">
-                    {t('channels.meta.hostUrl')}
-                </summary>
-                <div className="mt-2 space-y-2">
-                    <p className="text-xs">{t('channels.meta.hostUrlHint')}</p>
-                    <code
-                        className="block rounded bg-muted px-2 py-1 font-mono text-xs break-all text-foreground"
-                        data-testid="host-callback-url"
-                    >
-                        {c.host_callback_url}
-                    </code>
-                </div>
-            </details>
+            {/* The shared app host has only the keyed address. */}
+            {c.host_callback_url !== c.callback_url && (
+                <details className="rounded-lg border px-3 py-2">
+                    <summary className="cursor-pointer text-xs font-medium text-foreground">
+                        {t('channels.meta.hostUrl')}
+                    </summary>
+                    <div className="mt-2 space-y-2">
+                        <p className="text-xs">
+                            {t('channels.meta.hostUrlHint')}
+                        </p>
+                        <code
+                            className="block rounded bg-muted px-2 py-1 font-mono text-xs break-all text-foreground"
+                            data-testid="host-callback-url"
+                        >
+                            {c.host_callback_url}
+                        </code>
+                    </div>
+                </details>
+            )}
         </div>
     );
 }

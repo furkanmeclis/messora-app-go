@@ -268,6 +268,27 @@ export async function addDomainAction(
     return r;
 }
 
+/**
+ * Turns on (or renames) a Kurumsal company's own sub-domain
+ * `<slug>.<base>`; other plans work at the shared app host only.
+ */
+export async function setSubdomainAction(
+    id: string,
+    slug: string,
+): Promise<ActionResult> {
+    const t = await getT();
+    const r = await runAction(
+        () =>
+            papi(`/platform/tenants/${id}/subdomain`, {
+                method: 'PUT',
+                body: slug ? { slug } : {},
+            }).then(() => undefined),
+        t('platform.tenant.subdomainSaved'),
+    );
+    refresh();
+    return r;
+}
+
 export async function domainAction(
     domainId: string,
     op: 'verify' | 'primary' | 'delete',

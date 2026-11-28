@@ -116,9 +116,12 @@ type NewTenant struct {
 	Trial time.Duration
 }
 
-// createTenant opens a workspace in a platform transaction: the tenant,
-// its sub-domain and its first settings. The transaction is left scoped to
-// the new tenant (app.tenant_id), so the caller can write its rows.
+// createTenant opens a workspace in a platform transaction: the tenant and
+// its first settings. It gets no sub-domain: workspaces are used at the
+// shared app host, and only a Kurumsal workspace's sub-domain is turned on
+// by the platform admin (docs/PHASE-17.md §5.14). The transaction is left
+// scoped to the new tenant (app.tenant_id), so the caller can write its
+// rows.
 func (s *Service) createTenant(ctx context.Context, q *db.Queries, nt NewTenant, by *uuid.UUID) (db.Tenant, error) {
 	if s.o.Hosts.Base == "" {
 		return db.Tenant{}, apperr.Unavailable("NO_BASE_DOMAIN", "Workspaces need TENANT_BASE_DOMAIN to be set")
@@ -147,13 +150,6 @@ func (s *Service) createTenant(ctx context.Context, q *db.Queries, nt NewTenant,
 	t, err := q.CreateTenant(ctx, params)
 	if err != nil {
 		if strings.Contains(err.Error(), "tenants_slug_key") {
-			return db.Tenant{}, errSlugTaken
-		}
-		return db.Tenant{}, err
-	}
-	now := s.now()
-	if _, err := q.CreateTenantDomain(ctx, db.CreateTenantDomainParams{TenantID: t.ID, Hostname: host, Kind: "subdomain", VerifiedAt: &now, IsPrimary: true}); err != nil {
-		if strings.Contains(err.Error(), "tenant_domains_hostname_key") {
 			return db.Tenant{}, errSlugTaken
 		}
 		return db.Tenant{}, err
@@ -243,15 +239,9 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 			verr.add("password", e.Message)
 		}
 	}
-	slug := strings.ToLower(strings.TrimSpace(req.WorkspaceSlug))
-	if err := validateNewSlug(slug); err != nil {
-		if errors.Is(err, errSlugReserved) && verr.empty() {
-			return api.Signup{}, err
-		}
-		if !errors.Is(err, errSlugReserved) {
-			verr.add("workspace_slug", "Use 3–30 lowercase letters, digits or single hyphens inside")
-		}
-	}
+	// workspace_slug is ignored (deprecated): the workspace is used at the
+	// shared app host and its slug is an internal handle, generated from
+	// the company name (generateSlug).
 	if !verr.empty() {
 		return api.Signup{}, verr.err()
 	}
@@ -269,7 +259,7 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 		u db.User
 	)
 	pctx := tenant.Platform(ctx)
-	err = s.platformTx(ctx, func(q *db.Queries) error {
+	signup := func(q *db.Queries) error {
 		if _, err := q.GetUserByEmail(pctx, email); err == nil {
 			return errEmailTaken
 		} else if !isNoRows(err) {
@@ -284,6 +274,10 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 			if strings.Contains(err.Error(), "users_email_key") {
 				return errEmailTaken
 			}
+			return err
+		}
+		slug, err := s.generateSlug(pctx, q, company)
+		if err != nil {
 			return err
 		}
 		if t, err = s.createTenant(pctx, q, NewTenant{Name: company, Slug: slug, Locale: locale, Trial: trialDays * 24 * time.Hour}, &u.ID); err != nil {
@@ -303,7 +297,14 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 		}
 		return audit.Record(pctx, q, audit.Entry{Action: "tenant.signup", EntityType: "tenant", EntityID: &t.ID, Tenant: &t.ID, Actor: actor,
 			Changes: map[string]any{"slug": t.Slug, "trial_ends_at": t.TrialEndsAt}})
-	})
+	}
+	// Two sign-ups racing for the same generated slug: the loser tries
+	// again with another one.
+	for range 3 {
+		if err = s.platformTx(ctx, signup); !errors.Is(err, errSlugTaken) {
+			break
+		}
+	}
 	if err != nil {
 		return api.Signup{}, err
 	}

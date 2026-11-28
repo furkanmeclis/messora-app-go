@@ -30,6 +30,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/logger"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/ratelimit"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -116,11 +117,26 @@ type Authenticator interface {
 	AuthenticateSession(ctx context.Context, token string) (*principal.Principal, error)
 	AuthenticateAPIKey(ctx context.Context, key string) (*principal.Principal, error)
 	AuthenticatePlatformSession(ctx context.Context, token string) (*principal.Principal, error)
+	// CredentialTenant returns the tenant a workspace session or API key
+	// belongs to (uuid.Nil when unknown), for the shared app host, where
+	// the host names no tenant. It decides only where the credential is
+	// then authenticated (under that tenant's row-level security); it is
+	// not authentication.
+	CredentialTenant(ctx context.Context, token string) (uuid.UUID, error)
+}
+
+// Tenants answers the status of a tenant by ID (tenant.Resolver).
+type Tenants interface {
+	ByID(ctx context.Context, id uuid.UUID) (tenant.Info, error)
 }
 
 // Options configures the guard.
 type Options struct {
-	Auth    Authenticator
+	Auth Authenticator
+	// Tenants checks the tenant a credential brings on the shared app host
+	// (suspended: 403 TENANT_SUSPENDED, deleted: as an unknown token).
+	// Without it the shared host serves no credentials.
+	Tenants Tenants
 	Limiter *ratelimit.Limiter
 	Queries db.Querier // idempotency storage
 	Logger  *slog.Logger
@@ -300,12 +316,17 @@ func (g *Guard) Middleware(next http.Handler) http.Handler {
 			return
 		}
 
-		p, err := g.authorize(r, *op.Security)
+		p, ctx, err := g.authorize(r, *op.Security)
 		if err != nil {
 			httpx.WriteError(w, r, err, g.o.Logger)
 			return
 		}
-		ctx := r.Context()
+		// On the shared app host a tenant operation needs a tenant: the
+		// credentials' own, or the workspace an anonymous link names.
+		if err := checkTenant(ctx, op); err != nil {
+			httpx.WriteError(w, r, err, g.o.Logger)
+			return
+		}
 		if p != nil {
 			ctx = principal.With(ctx, p)
 			// The embedded spec may change the case of operation IDs.
@@ -379,9 +400,35 @@ func checkHost(r *http.Request, scope string) error {
 			return &apperr.Error{Status: http.StatusNotFound, Code: "NOT_FOUND", Message: "Not found"}
 		}
 	default:
-		if _, ok := tenant.FromCtx(r.Context()); !ok || kind == tenant.HostAdmin || kind == tenant.HostPlatform {
-			return &apperr.Error{Status: http.StatusNotFound, Code: "TENANT_NOT_FOUND", Message: "There is no Messora workspace at this address"}
+		if kind == tenant.HostShared {
+			return nil // the tenant comes with the credentials (checkTenant)
 		}
+		if _, ok := tenant.FromCtx(r.Context()); !ok || kind == tenant.HostAdmin || kind == tenant.HostPlatform {
+			return errNoWorkspace
+		}
+	}
+	return nil
+}
+
+var errNoWorkspace = &apperr.Error{Status: http.StatusNotFound, Code: "TENANT_NOT_FOUND", Message: "There is no Messora workspace at this address"}
+
+// sharedAccountOps are the tenant operations the shared app host serves
+// without a tenant: signing in and asking for a password reset belong to
+// the account, and choose its workspace themselves (identity).
+var sharedAccountOps = []string{"login", "loginMfa", "requestPasswordReset"}
+
+// checkTenant refuses a tenant operation on the shared app host that ended
+// up without a tenant (no credentials and no workspace link), with 404 as
+// at an unknown address.
+func checkTenant(ctx context.Context, op *openapi3.Operation) error {
+	if hostScope(op) != HostTenant || tenant.HostKindOf(ctx) != tenant.HostShared {
+		return nil
+	}
+	if slices.ContainsFunc(sharedAccountOps, func(id string) bool { return strings.EqualFold(id, op.OperationID) }) {
+		return nil
+	}
+	if _, ok := tenant.FromCtx(ctx); !ok {
+		return errNoWorkspace
 	}
 	return nil
 }
@@ -396,9 +443,13 @@ func errWrongTenant(isKey bool) error {
 }
 
 // authorize evaluates the alternatives of the security requirement (OR of
-// ANDs) and returns the authenticated principal, if any.
-func (g *Guard) authorize(r *http.Request, reqs openapi3.SecurityRequirements) (*principal.Principal, error) {
+// ANDs) and returns the authenticated principal, if any, with the context
+// the request continues in: on the shared app host a workspace credential
+// moves it into its own tenant.
+func (g *Guard) authorize(r *http.Request, reqs openapi3.SecurityRequirements) (*principal.Principal, context.Context, error) {
 	ctx := r.Context()
+	// tctx is ctx moved into the credential's tenant (shared host only).
+	tctx := ctx
 	token := bearer(r)
 	fromPanel := httpx.FromBFF(ctx)
 
@@ -433,19 +484,35 @@ func (g *Guard) authorize(r *http.Request, reqs openapi3.SecurityRequirements) (
 				authenticated, authErr = nil, errWrongTenant(false)
 			}
 			return authenticated, authErr
-		case isKey:
-			authenticated, authErr = g.o.Auth.AuthenticateAPIKey(ctx, token)
-		default:
-			authenticated, authErr = g.o.Auth.AuthenticateSession(ctx, token)
 		}
-		// A session or key works only at its own tenant's address. The
-		// lookup already ran as the host's tenant (row-level security), so
-		// a mismatch here means a bug; it is refused all the same.
+		actx := ctx
+		if tenant.HostKindOf(ctx) == tenant.HostShared {
+			// The shared host names no tenant: the credential's own tenant
+			// is authoritative (a workspace link's is ignored), and the
+			// credential is then authenticated as at that tenant's address.
+			var err error
+			if actx, err = g.sharedTenant(ctx, token, isKey); err != nil {
+				authErr = err
+				return nil, authErr
+			}
+		}
+		if isKey {
+			authenticated, authErr = g.o.Auth.AuthenticateAPIKey(actx, token)
+		} else {
+			authenticated, authErr = g.o.Auth.AuthenticateSession(actx, token)
+		}
+		// A session or key works only in its own tenant: at that tenant's
+		// address, or at the shared host. The lookup already ran as that
+		// tenant (row-level security), so a mismatch here means a bug; it
+		// is refused all the same.
 		if authenticated != nil {
-			if host, ok := tenant.FromCtx(ctx); !ok || authenticated.TenantID != host || authenticated.Platform {
+			if want, ok := tenant.FromCtx(actx); !ok || authenticated.TenantID != want || authenticated.Platform {
 				authenticated = nil
 				authErr = errWrongTenant(isKey)
 			}
+		}
+		if authenticated != nil {
+			tctx = actx
 		}
 		return authenticated, authErr
 	}
@@ -482,24 +549,55 @@ func (g *Guard) authorize(r *http.Request, reqs openapi3.SecurityRequirements) (
 			}
 		}
 		if ok {
-			return who, nil
+			if who == nil {
+				return nil, ctx, nil // an anonymous alternative: the request's own context
+			}
+			return who, tctx, nil
 		}
 	}
 	switch {
 	case authErr != nil:
-		return nil, authErr
+		return nil, ctx, authErr
 	case authenticated != nil && len(missing) > 0:
 		slices.Sort(missing)
-		return nil, apperr.Forbidden("FORBIDDEN", "Missing permission: "+strings.Join(slices.Compact(missing), ", "))
+		return nil, ctx, apperr.Forbidden("FORBIDDEN", "Missing permission: "+strings.Join(slices.Compact(missing), ", "))
 	case authenticated != nil:
-		return nil, apperr.Forbidden("FORBIDDEN", "These credentials cannot be used for this operation")
+		return nil, ctx, apperr.Forbidden("FORBIDDEN", "These credentials cannot be used for this operation")
 	case strings.HasPrefix(token, APIKeyPrefix) && !acceptsScheme(reqs, SchemeAPIKey):
-		return nil, apperr.Forbidden("FORBIDDEN", "API keys cannot be used for this operation")
+		return nil, ctx, apperr.Forbidden("FORBIDDEN", "API keys cannot be used for this operation")
 	case panelOnly && token == "":
-		return nil, apperr.Forbidden("FORBIDDEN", "This endpoint is only available to the Messora panel")
+		return nil, ctx, apperr.Forbidden("FORBIDDEN", "This endpoint is only available to the Messora panel")
 	default:
-		return nil, apperr.Unauthorized("UNAUTHORIZED", "Authentication required")
+		return nil, ctx, apperr.Unauthorized("UNAUTHORIZED", "Authentication required")
 	}
+}
+
+// sharedTenant moves ctx (a request to the shared app host) into the
+// tenant of a workspace session or API key. An unknown credential, or one
+// of a deleted tenant, is refused like an unknown token; a suspended
+// tenant's with 403 TENANT_SUSPENDED, as at its own address.
+func (g *Guard) sharedTenant(ctx context.Context, token string, isKey bool) (context.Context, error) {
+	if g.o.Tenants == nil {
+		return ctx, errWrongTenant(isKey)
+	}
+	id, err := g.o.Auth.CredentialTenant(ctx, token)
+	if err != nil {
+		return ctx, err
+	}
+	if id == uuid.Nil {
+		return ctx, errWrongTenant(isKey)
+	}
+	info, err := g.o.Tenants.ByID(ctx, id)
+	switch {
+	case errors.Is(err, tenant.ErrSuspended):
+		return ctx, apperr.Forbidden("TENANT_SUSPENDED", "This workspace is suspended")
+	case errors.Is(err, tenant.ErrUnknownHost):
+		return ctx, errWrongTenant(isKey)
+	case err != nil:
+		return ctx, err
+	}
+	ctx = tenant.Enter(ctx, info.ID)
+	return logger.WithAttrs(ctx, slog.String("tenant_id", info.ID.String())), nil
 }
 
 func acceptsScheme(reqs openapi3.SecurityRequirements, scheme string) bool {

@@ -667,7 +667,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Look and regional defaults for every page, including sign-in */
+        /**
+         * Look and regional defaults for every page, including sign-in
+         * @description At a company's own address, that company's. At the shared app host, the signed-in session's company (or the company a workspace link names), else Messora's defaults.
+         */
         get: operations['getAppearance'];
         put?: never;
         post?: never;
@@ -3173,7 +3176,7 @@ export interface paths {
         put?: never;
         /**
          * Create a workspace and its owner account (self sign-up)
-         * @description Creates the company (tenant) at `<workspace_slug>.<base domain>`, its owner and a verification e-mail. No session yet: the address has to be verified first. Errors: 409 EMAIL_TAKEN, 409 SLUG_TAKEN, 422 SLUG_RESERVED, 403 SIGNUP_DISABLED, 429 RATE_LIMITED.
+         * @description Creates the company (tenant), its owner and a verification e-mail. The company is used at the shared app host (`app.<base domain>`); its internal slug is generated from the company name. No session yet: the address has to be verified first. Errors: 409 EMAIL_TAKEN, 403 SIGNUP_DISABLED, 429 RATE_LIMITED.
          */
         post: operations['signup'];
         delete?: never;
@@ -3189,7 +3192,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Whether a workspace address is free */
+        /**
+         * Whether a workspace address is free
+         * @deprecated
+         * @description Sign-up no longer asks for an address (the slug is generated). Kept for older clients; it will be removed.
+         */
         get: operations['getSlugAvailability'];
         put?: never;
         post?: never;
@@ -3739,6 +3746,28 @@ export interface paths {
         put?: never;
         /** Add a custom domain (answers once its TXT record is verified) */
         post: operations['addPlatformTenantDomain'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/tenants/{tenantId}/subdomain': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components['parameters']['TenantId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Turn on (or rename) the company's own sub-domain <slug>.<base domain>
+         * @description Only companies whose plan includes own addresses (custom_domain, the Kurumsal plan) are served at their sub-domain and custom domains; every other company works at the shared app host. This sets the company's slug (optional; reserved, malformed and taken slugs are refused) and makes `<slug>.<base domain>` its verified sub-domain (its main address when it has none). A renamed slug moves the sub-domain; the old address stops answering. Errors: 403 FEATURE_NOT_IN_PLAN, 409 SLUG_TAKEN, 422 SLUG_RESERVED.
+         */
+        put: operations['setPlatformTenantSubdomain'];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -10743,7 +10772,11 @@ export interface components {
             email: components['schemas']['Email'];
             password: components['schemas']['Password'];
             company_name: string;
-            workspace_slug: string;
+            /**
+             * @deprecated
+             * @description Ignored. Workspaces are used at the shared app host; the internal slug is generated from the company name, and a sub-domain is set up by the platform for Kurumsal plans.
+             */
+            workspace_slug?: string;
             locale: components['schemas']['Locale'];
             /** @enum {boolean} */
             accept_terms: true;
@@ -10802,8 +10835,10 @@ export interface components {
             tenant_id: string;
         };
         SwitchWorkspace: {
-            /** @description https://<slug>.<base domain>/auth/handoff?token=… */
+            /** @description Where to go: a hand-over link of the target's own address (`https://<address>/auth/handoff?token=…`), or `/` with `session` when the switch stays at the shared app host. */
             redirect_url: string;
+            /** @description At the shared app host, when the target is used there too: the new session of the target (the current one has ended). The panel stores it in place of the old one. */
+            session?: components['schemas']['SessionCreated'];
         };
         WorkspaceHandoffRequest: {
             token: string;
@@ -10936,6 +10971,8 @@ export interface components {
             /** @enum {string} */
             kind: 'subdomain' | 'custom';
             is_primary: boolean;
+            /** @description Whether the address answers now: verified, and the company's plan includes own addresses (Kurumsal). Addresses of other plans are kept and answer again after an upgrade. */
+            serving: boolean;
             /** Format: date-time */
             verified_at: string | null;
             /** Format: date-time */
@@ -10952,6 +10989,7 @@ export interface components {
             } | null;
         };
         PlatformTenantDetail: components['schemas']['PlatformTenant'] & {
+            hosting: components['schemas']['PlatformTenantHosting'];
             domains: components['schemas']['PlatformDomain'][];
             owners: {
                 /** Format: uuid */
@@ -10959,6 +10997,21 @@ export interface components {
                 email: string;
                 name: string;
             }[];
+        };
+        /** @description Where the company is used (docs/PHASE-17.md §5.14). */
+        PlatformTenantHosting: {
+            /** @description The plan includes own addresses (custom_domain, Kurumsal); its sub-domain and custom domains answer. */
+            own_hosts: boolean;
+            /** @description The shared app host, e.g. https://app.messora.tech: every company works there. */
+            shared_url: string;
+            /** @description Where its links and e-mails point: its main own address with own_hosts, else the shared app host. */
+            links_url: string;
+            /** @description Its sub-domain (<slug>.<base domain>) when one was turned on, whether or not it answers now. */
+            subdomain: string | null;
+        };
+        SetTenantSubdomainRequest: {
+            /** @description A new slug (3–30 lowercase letters, digits and inner hyphens); omitted keeps the current one. */
+            slug?: string;
         };
         CreatePlatformTenantRequest: {
             name: string;
@@ -18844,6 +18897,33 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformDomainResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    setPlatformTenantSubdomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components['parameters']['TenantId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['SetTenantSubdomainRequest'];
+            };
+        };
+        responses: {
+            /** @description The company with its addresses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformTenantDetailResponse'];
                 };
             };
             default: components['responses']['Error'];

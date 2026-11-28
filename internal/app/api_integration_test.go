@@ -116,6 +116,10 @@ func newHarness(t *testing.T) *harness {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// A tenant's own address answers whatever its plan here: the tests of
+	// plans, billing and the rest call their tenants there. Only the tests
+	// of the shared app host (WP10) let the plan decide (ownHostsByPlan).
+	svc.tenants.SetOwnHost(func(context.Context, uuid.UUID) (bool, error) { return true, nil })
 	cf, _ := centrifugo.New(config.CentrifugoConfig{APIURL: "http://127.0.0.1:1/api", APIKey: "x"})
 	sys := newSystemHandler(pool, rdb, queue.NewInspector(rdb), cf, testutil.DiscardLogger())
 

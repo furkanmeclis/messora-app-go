@@ -1,6 +1,7 @@
 /**
- * The platform's own addresses. Workspaces live at `<slug>.<base>`, the
- * platform admin panel at `admin.<base>`. The base domain comes from
+ * The platform's own addresses. Every workspace is used at the shared app
+ * host `app.<base>`; Kurumsal workspaces also at `<slug>.<base>` and their
+ * custom domains; the platform admin panel lives at `admin.<base>`. The base domain comes from
  * MESSORA_BASE_DOMAIN (or TENANT_BASE_DOMAIN, the API's name for it).
  */
 
@@ -25,6 +26,42 @@ function hostName(host: string): string {
 /** Whether host (with or without port) is the admin panel's address. */
 export function isAdminHost(host: string | null | undefined, base: string) {
     return !!host && !!base && hostName(host) === `admin.${base}`;
+}
+
+/**
+ * What host is (docs/PHASE-17.md §5.14): the admin panel, the shared app
+ * host `app.<base>` (every workspace; the public sign-in and sign-up
+ * address), the bare domain and `www.` (the marketing site in front of
+ * the app), the webhook host, or a workspace's own address (a Kurumsal
+ * sub-domain or custom domain). Without a base domain every host is a
+ * workspace address.
+ */
+export type PlatformHostKind =
+    'admin' | 'shared' | 'platform' | 'hooks' | 'workspace';
+
+export function platformHostKind(
+    host: string | null | undefined,
+    base: string,
+): PlatformHostKind {
+    const name = host ? hostName(host) : '';
+    if (!base) return 'workspace';
+    switch (name) {
+        case `admin.${base}`:
+            return 'admin';
+        case `app.${base}`:
+            return 'shared';
+        case base:
+        case `www.${base}`:
+            return 'platform';
+        case `hooks.${base}`:
+            return 'hooks';
+    }
+    return 'workspace';
+}
+
+/** Whether host is the shared app host (`app.<base>`). */
+export function isSharedHost(host: string | null | undefined, base: string) {
+    return platformHostKind(host, base) === 'shared';
 }
 
 /**
