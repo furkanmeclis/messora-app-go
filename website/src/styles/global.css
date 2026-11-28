@@ -360,6 +360,7 @@ a.card:hover .ibox { transform: translateY(-2px) rotate(-4deg); }
 .prose > * + * { margin-top: 1.1em; }
 .prose h2 { font-size: clamp(1.4rem, 1.1rem + 1vw, 1.8rem); margin-top: 2.2em; color: var(--ink); scroll-margin-top: 96px; letter-spacing: -.025em; }
 .prose h3 { font-size: 1.2rem; margin-top: 1.8em; color: var(--ink); scroll-margin-top: 96px; }
+.anchor-alias { display: block; height: 0; scroll-margin-top: 96px; }
 .prose h2 + *, .prose h3 + * { margin-top: .7em; }
 .prose ul, .prose ol { padding-left: 1.3em; }
 .prose li + li { margin-top: .45em; }

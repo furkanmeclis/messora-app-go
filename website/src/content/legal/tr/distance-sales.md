@@ -44,12 +44,12 @@ Sözleşme'nin konusu, Alıcının Satıcıya ait {{marka}} yazılım hizmetine 
 | | |
 |---|---|
 | Hizmet | {{marka}} — resmi WhatsApp Business Cloud API üzerinde çalışan ekip gelen kutusu, kampanya, şablon, otomasyon, yapay zekâ ve raporlama yazılımı (SaaS) |
-| Plan | Sipariş özetinde belirtilen plan (Başlangıç, Büyüme veya Pro) ve [Fiyatlar](/fiyatlar) sayfasında sipariş tarihinde yayımlanan plan içeriği ve limitleri |
+| Plan | Sipariş özetinde belirtilen plan (Başlangıç, Büyüme veya Pro) ve [Fiyatlar](/pricing) sayfasında sipariş tarihinde yayımlanan plan içeriği ve limitleri |
 | Abonelik dönemi | Sipariş özetinde belirtilen aylık veya yıllık dönem |
 | Sunuluş şekli | İnternet üzerinden; `app.messora.tech` ortak paneli üzerinden erişim; Kurumsal pakette Alıcıya ait `firma.messora.tech` alt alan adı veya Alıcının bağladığı alan adı üzerinden erişim |
 | Çalışma ortamı | Güncel sürümlü bir web tarayıcısı ve internet bağlantısı. Mesaj gönderimi için Alıcının kendi Meta Business ve WhatsApp Business hesabının bağlanması gerekir. |
 
-Hizmet'in ayrıntılı koşulları, Sözleşme'nin ayrılmaz parçası olan [Kullanım Koşulları](/yasal/kullanim-kosullari)'nda düzenlenmiştir.
+Hizmet'in ayrıntılı koşulları, Sözleşme'nin ayrılmaz parçası olan [Kullanım Koşulları](/legal/terms)'nda düzenlenmiştir.
 
 ## 4. Fiyat ve ödeme
 
@@ -69,7 +69,7 @@ Hizmet'in ayrıntılı koşulları, Sözleşme'nin ayrılmaz parçası olan [Kul
 
 5.2. Havale veya EFT ile yapılan ödemelerde plan, **havalenin Satıcının hesabına geçip eşleştirilmesinin ardından en geç 1 iş günü içinde** Alıcının hesabında etkinleştirilir. Kartla ödeme devreye alındığında, onaylanan kartlı ödemelerde etkinleştirme anında yapılır.
 
-5.3. Ayrıntılar [Teslimat ve Hizmetin İfası](/yasal/teslimat-ve-hizmetin-ifasi) sayfasında yer alır. Meta işletme doğrulaması, numara bağlama ve şablon onayı süreçleri Meta'ya bağlıdır ve Satıcının kontrolü dışındadır.
+5.3. Ayrıntılar [Teslimat ve Hizmetin İfası](/legal/service-delivery) sayfasında yer alır. Meta işletme doğrulaması, numara bağlama ve şablon onayı süreçleri Meta'ya bağlıdır ve Satıcının kontrolü dışındadır.
 
 ## 6. Cayma hakkı
 
@@ -77,7 +77,7 @@ Hizmet'in ayrıntılı koşulları, Sözleşme'nin ayrılmaz parçası olan [Kul
 
 6.2. **Cayma hakkının istisnası:** Yönetmelik'in 15. maddesinin birinci fıkrası uyarınca; **elektronik ortamda anında ifa edilen hizmetler** ile **cayma hakkı süresi sona ermeden önce tüketicinin onayı ile ifasına başlanan hizmetlere** ilişkin sözleşmelerde cayma hakkı kullanılamaz. Hizmet, ödemenin onaylanmasıyla birlikte elektronik ortamda etkinleştirilir. Alıcı, sipariş sırasında ayrı bir onay kutusu işaretleyerek hizmetin cayma süresi içinde ifasına başlanmasını talep ettiğini ve bu nedenle cayma hakkını kaybedeceğini bildiğini açıkça onaylar. Bu onay verilmeden siparişte, cayma hakkı 6.1. madde uyarınca geçerlidir.
 
-6.3. Cayma hakkının kullanılabildiği hâllerde Alıcı, cayma bildirimini süresi içinde yazılı olarak veya kalıcı veri saklayıcısı ile {{eposta}} adresine ya da {{adres}} adresine yöneltir. Bildirimde ad soyad veya unvan, hesap adresi ve sipariş referansının belirtilmesi yeterlidir. Alıcı ayrıca [İletişim](/iletisim) formunu kullanabilir.
+6.3. Cayma hakkının kullanılabildiği hâllerde Alıcı, cayma bildirimini süresi içinde yazılı olarak veya kalıcı veri saklayıcısı ile {{eposta}} adresine ya da {{adres}} adresine yöneltir. Bildirimde ad soyad veya unvan, hesap adresi ve sipariş referansının belirtilmesi yeterlidir. Alıcı ayrıca [İletişim](/contact) formunu kullanabilir.
 
 6.4. Satıcı, cayma bildiriminin kendisine ulaştığı tarihten itibaren **14 gün** içinde tahsil ettiği bedeli, ödemenin yapıldığı yöntemle (havale ile ödemelerde ödemenin yapıldığı hesaba) ve Alıcıya herhangi bir masraf yüklemeksizin iade eder.
 
@@ -85,13 +85,13 @@ Hizmet'in ayrıntılı koşulları, Sözleşme'nin ayrılmaz parçası olan [Kul
 
 ## 7. Aboneliğin sona erdirilmesi
 
-Alıcı aboneliğini panelden veya {{eposta}} adresine bildirimde bulunarak dilediği zaman sona erdirebilir. Fesih, ödenmiş dönemin sonunda hüküm doğurur. Tüketici sıfatına sahip Alıcılar bakımından Kanun'un 51. maddesi ve ilgili mevzuatın abonelik sözleşmelerine ilişkin emredici hükümleri saklıdır. İade koşulları [İptal, İade ve Cayma Koşulları](/yasal/iptal-iade-ve-cayma)'nda düzenlenir.
+Alıcı aboneliğini panelden veya {{eposta}} adresine bildirimde bulunarak dilediği zaman sona erdirebilir. Fesih, ödenmiş dönemin sonunda hüküm doğurur. Tüketici sıfatına sahip Alıcılar bakımından Kanun'un 51. maddesi ve ilgili mevzuatın abonelik sözleşmelerine ilişkin emredici hükümleri saklıdır. İade koşulları [İptal, İade ve Cayma Koşulları](/legal/cancellation-refund)'nda düzenlenir.
 
 ## 8. Tarafların yükümlülükleri
 
-8.1. Satıcı, Hizmet'i sipariş özetinde ve [Kullanım Koşulları](/yasal/kullanim-kosullari)'nda belirtilen niteliklere uygun olarak sunmakla yükümlüdür.
+8.1. Satıcı, Hizmet'i sipariş özetinde ve [Kullanım Koşulları](/legal/terms)'nda belirtilen niteliklere uygun olarak sunmakla yükümlüdür.
 
-8.2. Alıcı, Hizmet'i [Kullanım Koşulları](/yasal/kullanim-kosullari)'na, Meta ve WhatsApp politikalarına ve mevzuata uygun kullanmakla, bedeli süresinde ödemekle yükümlüdür.
+8.2. Alıcı, Hizmet'i [Kullanım Koşulları](/legal/terms)'na, Meta ve WhatsApp politikalarına ve mevzuata uygun kullanmakla, bedeli süresinde ödemekle yükümlüdür.
 
 ## 9. Şikâyet ve itiraz
 
@@ -101,12 +101,12 @@ Alıcı aboneliğini panelden veya {{eposta}} adresine bildirimde bulunarak dile
 
 ## 10. Alıcının tacir olması hâlinde
 
-Alıcının Hizmet'i ticari veya mesleki amaçlarla satın alan bir tacir veya tüzel kişi olması hâlinde Alıcı tüketici sayılmaz; bu durumda Kanun ve Yönetmelik'in tüketiciye tanıdığı haklar, özellikle cayma hakkı uygulanmaz ve taraflar arasındaki ilişkiye [Kullanım Koşulları](/yasal/kullanim-kosullari) ile genel hükümler uygulanır. Uyuşmazlıklarda {{sehir}} mahkemeleri ve icra daireleri yetkilidir.
+Alıcının Hizmet'i ticari veya mesleki amaçlarla satın alan bir tacir veya tüzel kişi olması hâlinde Alıcı tüketici sayılmaz; bu durumda Kanun ve Yönetmelik'in tüketiciye tanıdığı haklar, özellikle cayma hakkı uygulanmaz ve taraflar arasındaki ilişkiye [Kullanım Koşulları](/legal/terms) ile genel hükümler uygulanır. Uyuşmazlıklarda {{sehir}} mahkemeleri ve icra daireleri yetkilidir.
 
 ## 11. Delil ve yürürlük
 
 11.1. Taraflar, Satıcının elektronik kayıtlarının ve sipariş kayıtlarının 6100 sayılı Hukuk Muhakemeleri Kanunu'nun 193. maddesi uyarınca delil teşkil edeceğini kabul eder.
 
-11.2. Alıcı, siparişi onaylamadan önce [Ön Bilgilendirme Formu](/yasal/on-bilgilendirme-formu)'nu ve bu Sözleşme'yi okuduğunu, Hizmet'in temel nitelikleri, toplam bedeli, ödeme şekli ve cayma hakkına ilişkin bilgileri edindiğini elektronik ortamda teyit eder.
+11.2. Alıcı, siparişi onaylamadan önce [Ön Bilgilendirme Formu](/legal/pre-information-form)'nu ve bu Sözleşme'yi okuduğunu, Hizmet'in temel nitelikleri, toplam bedeli, ödeme şekli ve cayma hakkına ilişkin bilgileri edindiğini elektronik ortamda teyit eder.
 
 11.3. Sözleşme, Alıcının siparişi elektronik ortamda onaylamasıyla kurulur ve yürürlüğe girer. Satıcı, Sözleşme'yi ve ön bilgilendirme metnini Alıcının e-posta adresine gönderir ve Sözleşme'yi sözleşme süresince ve sona ermesinden sonra mevzuatta öngörülen süre boyunca saklar.

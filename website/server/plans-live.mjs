@@ -17,7 +17,7 @@ export function createPlans({ dist, log, url = process.env.PLANS_API_URL || PLAN
   let live = null, liveHash = '', etag = '', fetchedAt = 0, inflight = null;
   const planPages = new Set();
   const cache = new Map(); // file -> { hash, body, gz, br, etag }
-  const contact = (l) => (l === 'tr' ? '/iletisim' : '/en/contact');
+  const contact = (l) => (l === 'tr' ? '/contact' : '/en/contact');
 
   async function init() {
     try {

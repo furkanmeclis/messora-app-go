@@ -38,7 +38,7 @@ Her şablon üç kategoriden birine girer. Kategori hem fiyatı hem de hangi iç
 
 ### Pazarlama (Marketing)
 
-En esnek kategori. Bilinirlikten satışa ve yeniden etkileşime kadar her pazarlama amacını kapsar: kampanya duyurusu, yeni ürün, sepet hatırlatma, doğum günü indirimi, etkinlik daveti. Türkiye'de en pahalı kategori budur. Ücretler için [Meta WhatsApp ücretleri 2026 rehberimize](/blog/meta-whatsapp-ucretleri-2026-rehberi) bakabilirsiniz.
+En esnek kategori. Bilinirlikten satışa ve yeniden etkileşime kadar her pazarlama amacını kapsar: kampanya duyurusu, yeni ürün, sepet hatırlatma, doğum günü indirimi, etkinlik daveti. Türkiye'de en pahalı kategori budur. Ücretler için [Meta WhatsApp ücretleri 2026 rehberimize](/blog/whatsapp-pricing-2026-guide) bakabilirsiniz.
 
 ### Fayda (Utility)
 
@@ -200,7 +200,7 @@ Kaliteyi korumak için:
 - Çıkış için bir buton veya "DUR yazın" satırı ekleyin.
 - Yeni bir şablonu önce küçük bir grupla deneyin.
 
-Onay ve çıkış kurallarının yasal tarafı için [WhatsApp toplu mesaj ve yasal çerçeve](/blog/whatsapp-toplu-mesaj-gonderme-yasal-cerceve) yazımıza bakabilirsiniz.
+Onay ve çıkış kurallarının yasal tarafı için [WhatsApp toplu mesaj ve yasal çerçeve](/blog/whatsapp-bulk-messaging-legal-framework) yazımıza bakabilirsiniz.
 
 ## Türkçe şablon örnekleri
 
@@ -253,4 +253,4 @@ Yalnızca belirli bir işleme dair geri bildirim isteyen ve tanıtım içermeyen
 
 ## Messora'da şablon oluşturma
 
-[Messora'nın şablon oluşturucusunda](/ozellikler/sablon-olusturucu) metin ve medya başlıkları, butonlar, değişkenler, sınırlı süreli teklif, kaydırmalı kartlar, doğrulama (OTP) şablonları ve WhatsApp Flows hazırlayıp doğrudan Meta'ya onaya gönderebilirsiniz. Onay durumu, duraklatma ve kalite puanı panelde senkron kalır. Onaylanan şablonu [kampanyalarda](/ozellikler/whatsapp-kampanyalari) ve otomasyonlarda kullanabilirsiniz. Denemek için [fiyatlar sayfasından](/fiyatlar) 14 günlük ücretsiz denemeyi başlatabilirsiniz.
+[Messora'nın şablon oluşturucusunda](/features/template-builder) metin ve medya başlıkları, butonlar, değişkenler, sınırlı süreli teklif, kaydırmalı kartlar, doğrulama (OTP) şablonları ve WhatsApp Flows hazırlayıp doğrudan Meta'ya onaya gönderebilirsiniz. Onay durumu, duraklatma ve kalite puanı panelde senkron kalır. Onaylanan şablonu [kampanyalarda](/features/campaigns) ve otomasyonlarda kullanabilirsiniz. Denemek için [fiyatlar sayfasından](/pricing) 14 günlük ücretsiz denemeyi başlatabilirsiniz.

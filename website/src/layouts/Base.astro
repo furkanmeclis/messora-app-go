@@ -37,7 +37,7 @@ const org = {
   '@type': 'Organization', '@id': `${SITE}/#org`, name: 'Messora', url: SITE,
   logo: { '@type': 'ImageObject', url: `${SITE}/icons/icon-512.png`, width: 512, height: 512 },
   slogan: lang === 'tr' ? 'Konuşmak, satmanın en kısa yolu.' : 'Talking is the shortest way to sell.',
-  contactPoint: [{ '@type': 'ContactPoint', contactType: 'customer support', url: `${SITE}${lang === 'tr' ? '/iletisim' : '/en/contact'}`, availableLanguage: ['Turkish', 'English'] }],
+  contactPoint: [{ '@type': 'ContactPoint', contactType: 'customer support', url: `${SITE}${lang === 'tr' ? '/contact' : '/en/contact'}`, availableLanguage: ['Turkish', 'English'] }],
 };
 const website = { '@type': 'WebSite', '@id': `${SITE}/#website`, url: SITE, name: 'Messora', inLanguage: ['tr-TR', 'en'], publisher: { '@id': `${SITE}/#org` } };
 const graph: Record<string, unknown>[] = [org, website, ...jsonLd];

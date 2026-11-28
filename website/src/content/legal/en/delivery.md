@@ -47,7 +47,7 @@ The time these processes take is determined by Meta. Delays in Meta's processes 
 
 ## 5. Continuity of the Service
 
-We aim to provide the Service without interruption throughout your subscription period. Planned maintenance is announced in advance wherever possible. Provisions on the service level are set out in the [Terms of Service](/en/legal/terms-of-service).
+We aim to provide the Service without interruption throughout your subscription period. Planned maintenance is announced in advance wherever possible. Provisions on the service level are set out in the [Terms of Service](/en/legal/terms).
 
 ## 6. Support channels
 

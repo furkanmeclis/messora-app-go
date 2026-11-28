@@ -259,7 +259,7 @@ export function teaser(plans, lang) {
 }
 
 // ── Structured data ────────────────────────────────────────
-const pricingUrl = (lang) => `${SITE}${lang === 'tr' ? '/fiyatlar' : '/en/pricing'}`;
+const pricingUrl = (lang) => `${SITE}${lang === 'tr' ? '/pricing' : '/en/pricing'}`;
 export function softwareLd(plans, lang) {
   const pp = plans.filter((p) => p.monthly);
   return {

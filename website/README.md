@@ -3,6 +3,13 @@
 Marketing site: Turkish at `/`, English under `/en/`. Static pages built with
 Astro, served by a small Node server (`server/`) that also handles the forms.
 
+**Every public path is English** (docs/PHASE-18.md): a Turkish page and its English
+version share the slug, the English one under `/en` (`/legal/privacy-policy` ↔
+`/en/legal/privacy-policy`). Retired Turkish paths answer **301** from
+`server/redirects.mjs` (query kept, with or without a trailing slash); add an entry
+there whenever a path changes. The build fails if a page lives at a retired path, a
+redirect target is not a page, or a path contains a Turkish route word.
+
 ## Structure
 
 ```
@@ -21,9 +28,12 @@ src/
   styles/global.css      design tokens (colour, type scale, motion), components, page styles
   scripts/ui.ts          header states, mega menu, mobile sheet, reveals, spotlight, count-ups,
                          FAQ animation, sticky feature story, hero animation, reading progress
-  scripts/site.ts        consent + Google tag, signup link tracking, forms
+  scripts/site.ts        consent + Google tag, attribution cookie + signup links, forms
+  scripts/attribution.ts first/last-touch attribution (pure; attribution.test.ts)
 scripts/postbuild.mjs    sitemaps with hreflang, robots.txt, favicons, link check, gzip/brotli
-server/server.mjs        static server, www → apex redirect, /api/forms/<type>, /api/config.js
+scripts/linkcheck.mjs    link checker: dist/ (links, anchors, hreflang, redirects) or a live crawl
+server/server.mjs        static server, www → apex redirect, 301s, /api/forms/<type>, /api/config.js
+server/redirects.mjs     retired path → new path (301)
 server/forms-spec.mjs    form fields (used by the page markup and the server validation)
 server/plans-core.mjs    plan data shape check, formatting and HTML blocks (build + server)
 server/plans-live.mjs    live plans cache and page re-rendering
@@ -35,13 +45,36 @@ server/mail.mjs          notification and confirmation e-mails
 ```
 npm ci
 npm run dev           # http://localhost:4321 (forms need the server, see below)
-npm run build         # dist/ + postbuild (fails on broken internal links)
+npm run build         # dist/ + postbuild (fails on broken links/anchors, see Link check)
+npm test              # unit tests (attribution)
 PORT=4321 RESEND_API_KEY=… FORMS_TO=… npm start
 ```
 
+## Link check
+
+`npm run build` checks `dist/`: every internal link and `#anchor` resolves, hreflang
+pairs link back, canonicals are pages, redirects point at pages, paths are English.
+`npm run linkcheck:crawl -- http://localhost:4321` crawls a running server (`npm start`)
+from `/`, `/en`, the sitemaps and the ad landing pages: every internal answer must be 200,
+every retired path must answer 301 to its new address. Add `--external` to request links
+to other sites (one request per host at a time, 4xx/5xx are warnings; `--strict-external`
+makes them errors). CI runs the crawl on every change of `website/`; after a deploy run it
+against `https://messora.tech`.
+
+## Attribution
+
+`src/scripts/attribution.ts` keeps the first touch (90 days) and the last touch of a
+visitor in the first-party cookie `msr_attr`: `utm_source/medium/campaign/term/content`,
+the landing path, the referring site's host name and times. Ad click IDs (`gclid`,
+`gbraid`, `wbraid`, `fbclid`) are kept only with marketing consent; rejecting all optional
+cookies deletes the cookie. Every link to `https://app.messora.tech/signup` carries the last
+touch as `utm_*`, click IDs, `lp`, `ref`, `at` and the first touch as `ft_*`; the app stores
+both on the new workspace (admin panel → Edinim). KVKK reasoning: docs/PHASE-18.md §5.
+
 ## Add a blog post
 
-1. Create `src/content/blog/tr/<slug>.md` (the file name becomes `/blog/<slug>`).
+1. Create `src/content/blog/tr/<slug>.md` (the file name becomes `/blog/<slug>`; use an
+   English slug, the same as the English version's if there is one).
 2. Front matter:
    ```yaml
    ---
@@ -115,8 +148,8 @@ The legal texts must be reviewed by a lawyer before they are relied on.
 | `PLANS_API_URL` | Plans API (build and server). Default `https://app.messora.tech/api/v1/plans`; `file:<path>` at build; `off` on the server |
 
 Consent Mode v2 defaults everything to `denied`; the cookie banner appears only
-when a tag ID is configured. Signup links keep `utm_*`/`gclid` parameters and use
-the cross-domain linker for app.messora.tech.
+when a tag ID is configured. Signup links carry the attribution (see Attribution) and
+use the cross-domain linker for app.messora.tech.
 
 ## Forms
 

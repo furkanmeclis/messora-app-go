@@ -9,7 +9,7 @@ This Privacy Notice has been prepared pursuant to Article 10 of Law No. 6698 on 
 
 This English version is provided for convenience; the Turkish version prevails in case of any discrepancy.
 
-This notice concerns the personal data processed by {{unvan}} in its capacity as **data controller**. With respect to personal data that our customers upload to the Service for their own business or process through the Service (for example, phone numbers of our customers' own customers, WhatsApp messages, contact lists and campaign data), the data controller is the relevant customer company; {{unvan}} acts as a **data processor** with respect to such data. The obligation to inform data subjects about such data rests with the relevant customer. This relationship is governed by the [Data Processing Agreement](/en/legal/data-processing-agreement).
+This notice concerns the personal data processed by {{unvan}} in its capacity as **data controller**. With respect to personal data that our customers upload to the Service for their own business or process through the Service (for example, phone numbers of our customers' own customers, WhatsApp messages, contact lists and campaign data), the data controller is the relevant customer company; {{unvan}} acts as a **data processor** with respect to such data. The obligation to inform data subjects about such data rests with the relevant customer. This relationship is governed by the [Data Processing Agreement](/en/legal/dpa).
 
 ## 1. Data controller
 
@@ -138,7 +138,7 @@ The servers of some service providers that make up the infrastructure of the Ser
 | Resend, Inc. | United States of America | Sending transactional e-mails (verification, password reset, notifications, form replies): name, e-mail address, e-mail content | Standard contract (KVKK Art. 9/4-c) |
 | Google LLC (Google Analytics, Google Ads) | United States of America | Usage and conversion measurement only for website visitors who consent to cookies: online identifiers, usage data | Processing based on explicit consent; standard contract for the transfer (KVKK Art. 9/4-c) |
 | AI providers (OpenAI, L.L.C.; Anthropic, PBC; Google LLC – Gemini API; DeepSeek) | United States of America; for DeepSeek, possibly the People's Republic of China | Only when the Customer enables AI features and selects the provider, and an AI feature is used: the content of the relevant request (conversation text, Customer instructions) | Standard contract (KVKK Art. 9/4-c); in these transfers the Company mostly acts as the Customer's data processor |
-| Meta Platforms Ireland Ltd. (WhatsApp) | Ireland, the United States of America and other countries where Meta's data centres are located | Delivery of messages through the WhatsApp Business Cloud API; within the scope of the Customer connecting its own Meta account and its agreement with Meta | WhatsApp Business terms between Meta and the Customer; for details see the [Data Processing Agreement](/en/legal/data-processing-agreement) |
+| Meta Platforms Ireland Ltd. (WhatsApp) | Ireland, the United States of America and other countries where Meta's data centres are located | Delivery of messages through the WhatsApp Business Cloud API; within the scope of the Customer connecting its own Meta account and its agreement with Meta | WhatsApp Business terms between Meta and the Customer; for details see the [Data Processing Agreement](/en/legal/dpa) |
 
 The current list of sub-processors is published on the [Sub-processors](/en/legal/subprocessors) page. That page is updated if providers change.
 
