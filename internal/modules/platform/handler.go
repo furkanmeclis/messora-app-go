@@ -362,3 +362,24 @@ func (h *Handler) SetPlatformTenantSubdomain(w http.ResponseWriter, r *http.Requ
 	v, err := h.svc.SetSubdomain(r.Context(), principal.From(r.Context()), id, req.Slug)
 	respond(h, w, r, http.StatusOK, v, err)
 }
+
+// GetPlatformAcquisition implements api.ServerInterface.
+func (h *Handler) GetPlatformAcquisition(w http.ResponseWriter, r *http.Request, p api.GetPlatformAcquisitionParams) {
+	v, err := h.svc.Acquisition(r.Context(), p.From, p.To)
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// ExportPlatformAcquisition implements api.ServerInterface.
+func (h *Handler) ExportPlatformAcquisition(w http.ResponseWriter, r *http.Request, p api.ExportPlatformAcquisitionParams) {
+	// The export carries data of every company: on the platform audit trail.
+	err := h.svc.tx(r.Context(), func(q *db.Queries) error {
+		return audit.Record(pctx(r.Context()), q, audit.Entry{Action: "acquisition.export", EntityType: "acquisition",
+			Changes: map[string]any{"from": p.From, "to": p.To}})
+	})
+	if err == nil {
+		err = h.svc.WriteAcquisitionCSV(r.Context(), w, p.From, p.To)
+	}
+	if err != nil {
+		h.fail(w, r, err)
+	}
+}

@@ -3,7 +3,7 @@ import { Check, Sparkles } from 'lucide-react';
 import { MessoraLogo } from '@/components/messora-logo';
 import { localeNames, type Locale } from '@/i18n/config';
 import { getLocale, getT } from '@/i18n/server';
-import { LEGAL_LINKS } from '@/lib/auth/contracts';
+import { legalLinks } from '@/lib/auth/contracts';
 import { cn } from '@/lib/utils';
 import { setLocaleAction } from '../actions';
 
@@ -183,11 +183,11 @@ async function AuthFooter() {
                 aria-label={t('auth.shell.legal')}
                 className="-mx-2 flex items-center"
             >
-                <a href={LEGAL_LINKS.privacy} className={link}>
+                <a href={legalLinks(locale).privacy} className={link}>
                     {t('auth.shell.privacy')}
                 </a>
                 <span aria-hidden>·</span>
-                <a href={LEGAL_LINKS.terms} className={link}>
+                <a href={legalLinks(locale).terms} className={link}>
                     {t('auth.shell.terms')}
                 </a>
             </nav>
