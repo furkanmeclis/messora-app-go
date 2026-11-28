@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
 )
 
@@ -75,7 +77,7 @@ func TestTemplateSnapshotInboxAndAPI(t *testing.T) {
 	up := h.rawUpload("POST", "/api/v1/media?filename=offer.png", key, "image/png", []byte("\x89PNG\r\n\x1a\nheader image"))
 	h.expect(up, 201, "")
 	mediaID := up.data()["id"].(string)
-	r = h.send(key, map[string]any{"to": "+" + testCustomer, "type": "template", "template": map[string]any{"name": "photo_offer", "language": map[string]any{"code": "tr"},
+	r = h.send(key, map[string]any{"to": "+" + testCustomer, "type": "template", "template": map[string]any{"name": "photo_offer", "language": "tr",
 		"components": []any{
 			map[string]any{"type": "header", "parameters": []any{map[string]any{"type": "image", "image": map[string]any{"id": mediaID}}}},
 			map[string]any{"type": "body", "parameters": []any{map[string]any{"type": "text", "text": "Can"}, map[string]any{"type": "text", "text": "Kış"}}},
@@ -115,6 +117,10 @@ func TestTemplateSnapshotInboxAndAPI(t *testing.T) {
 	fileID, _ := dig(api, "header", "media", "file_id").(string)
 	if fileID == "" {
 		t.Fatalf("api header has no stored copy: %v", api["header"])
+	}
+	// The worker's download task (pump leaves media to the test).
+	if err := h.svc.messaging.DownloadMedia(h.ctx(), uuid.MustParse(fileID)); err != nil {
+		t.Fatal(err)
 	}
 	d, b := h.download("/api/v1/conversations/"+conv+"/media/"+fileID, owner)
 	if d.StatusCode != 200 || !strings.Contains(string(b), "header image") {
