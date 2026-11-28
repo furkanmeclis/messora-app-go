@@ -13,13 +13,13 @@ Durum: planlandı (2026-11-28). Temel: `main` = v0.13.0. Dal: `phase-18`.
 - **Yardım merkezi:** `messora.tech/help` (EN: `/en/help`), ekran görüntüleri yerelde, TR ve EN.
 - **e-Fatura:** bu fazda yok.
 - **GitHub/Google ile giriş:** altyapı + admin ayarı, varsayılan kapalı.
-- **Şablon mesajlarının render edilmesi:** devam eder (dal `worktree-agent-a54cf384bc660557c`, commit 7244a54).
+- **Şablon mesajlarının render edilmesi:** P0 olarak tamamlandı.
 
 ## 2. İş paketleri
 
 | # | Paket | Kapsam |
 |---|---|---|
-| P0 | Şablon render | Gönderilen şablonun anlık kaydı, WhatsApp benzeri balon, eski mesajlar için yedek görünüm (devam eden iş) |
+| P0 | Şablon render | Gönderilen şablonun anlık kaydı, WhatsApp benzeri balon, eski mesajlar için yedek görünüm |
 | P1 | Ödeme | PayTR iFrame + kart saklama + otomatik yenileme, callback/webhook doğrulama ve admin kayıtları; TCMB günlük kur; kişi aralıklı fiyatlandırma ve dönem bazlı benzersiz kişi kotası |
 | P2 | Admin paneli | Her listede DataTable, gerçek Messora logosu, plan yönetimi yeniden tasarım (limit, özellik, fiyat, kişi aralıkları), Tech Provider onboarding takibi, tüm ayarların panelden yönetimi, uyarı alıcıları |
 | P3 | Firma paneli düzeni | Ayarlar kendi kenar çubuğuyla bölümlere ayrılır; webhook formu yeniden (gruplu olaylar, Türkçe açıklama, örnek veri, test); plan dışı modüllere kilit + tanıtım penceresi; sistem durumu sayfası firmadan kaldırılır |
@@ -49,4 +49,5 @@ Kritik işlemler (MCP ve AI asistanında kapalı): firma/hesap silme, sahiplik d
 
 | Paket | Durum |
 |---|---|
-| Hepsi | planlandı |
+| P0 | tamamlandı (2026-11-28): her şablon mesajıyla gönderim anında anlık kayıt (`messages.template_snapshot`, migration 00038; gelen kutusu, API, kampanya, otomasyon, AI adımı), mesaj API'sinde `InboxMessage.template`, eski mesajlar için güncel tanımdan yeniden çizim (`{{n}}` çipleri) ve "şablon içeriği bulunamadı" kartı, şablon oluşturucunun önizlemesiyle ortak WhatsApp benzeri balon; konuşma listesi ve operasyon merkezinde `[template] ad` yerine okunur özet. Ayrıntı: docs/WHATSAPP.md "Sent templates in the inbox" |
+| P1–P14 | planlandı |

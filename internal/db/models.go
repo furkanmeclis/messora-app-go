@@ -805,6 +805,7 @@ type Message struct {
 	SentBy           *string
 	AiUsageID        *uuid.UUID
 	TenantID         uuid.UUID
+	TemplateSnapshot []byte
 }
 
 type MessageTemplate struct {

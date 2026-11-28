@@ -6,6 +6,36 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 18 P0: sent templates in the inbox)
+
+- **A sent template looks like what the customer received.** Every template
+  message stores a snapshot at send time (migration 00038,
+  `messages.template_snapshot`) from the inbox composer, the API,
+  campaigns, automations and AI steps: template id, name, language and
+  category; the resolved header (text, media with id/link/file name/MIME
+  type, location); the body with its values substituted, its raw text and
+  the values; the footer; buttons with their final values (URL with its
+  dynamic end, phone, copy code, one-time code, quick reply payload, Flow);
+  carousel cards; the limited-time offer's end and the one-time code.
+- `GET /conversations/{id}/messages` returns it as `InboxMessage.template`
+  (OpenAPI and generated types). Older messages are rebuilt from the
+  template's current definition (`source: reconstructed`, unknown values as
+  `{{n}}` chips); a deleted template shows a "template content not found"
+  card.
+- The inbox bubble uses the template builder's renderer: header text or
+  media preview through the media proxy, WhatsApp formatting (bold, italic,
+  strike, monospace, links, line breaks), muted footer, full-width buttons
+  with icons (links open in a new tab, copy code and one-time code copy),
+  a scrollable carousel, the offer countdown and a
+  "Template · name · language" line, in light and dark, Turkish and
+  English.
+
+### Changed
+
+- A template message's body is a readable summary (text header or the
+  body's first line) instead of `[template] name`; the conversation list and
+  the operations centre show older rows as "Template: name".
+
 ## [0.13.0] - 2026-11-28
 
 Phase 17: Messora becomes a multi-tenant hosted service: tenants with

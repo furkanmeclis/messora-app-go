@@ -7719,6 +7719,97 @@ export interface components {
             /** @enum {string} */
             status: 'pending' | 'stored' | 'failed';
         };
+        TemplateSnapshotText: {
+            /** @description The text with its parameters substituted; a variable without a known value stays as {{name}}. */
+            text: string;
+            /** @description The template's text with its variables. */
+            raw_text: string;
+            /** @description Value of each variable ("1", "2" … or the parameter's name). */
+            params?: {
+                [key: string]: string;
+            };
+        };
+        TemplateSnapshotMedia: {
+            /** @description Meta media id the header was sent with. */
+            id?: string;
+            /** @description https link the header was sent with. */
+            link?: string;
+            filename?: string;
+            mime_type?: string;
+            /**
+             * Format: uuid
+             * @description Messora's copy of the file, served by GET /conversations/{conversationId}/media/{mediaId} (absent until it is recorded; campaign messages have none).
+             */
+            readonly file_id?: string;
+        };
+        TemplateSnapshotHeader: {
+            /** @enum {string} */
+            format: 'TEXT' | 'IMAGE' | 'VIDEO' | 'DOCUMENT' | 'LOCATION';
+            text?: components['schemas']['TemplateSnapshotText'];
+            media?: components['schemas']['TemplateSnapshotMedia'];
+            location?: {
+                latitude: string;
+                longitude: string;
+                name?: string;
+                address?: string;
+            };
+        };
+        TemplateSnapshotButton: {
+            /** @description QUICK_REPLY, URL, PHONE_NUMBER, COPY_CODE, OTP, FLOW, VOICE_CALL, CATALOG, MPM … */
+            type: string;
+            text?: string;
+            /** @description The address the button opens, its dynamic part filled. */
+            url?: string;
+            phone_number?: string;
+            /** @description What a copy code or one-time password button copies. */
+            code?: string;
+            /** @description What a quick reply reports when tapped. */
+            payload?: string;
+            /** @description COPY_CODE, ONE_TAP or ZERO_TAP. */
+            otp_type?: string;
+            flow_id?: string;
+            flow_action?: string;
+            flow_token?: string;
+        };
+        TemplateSnapshotCard: {
+            header?: components['schemas']['TemplateSnapshotHeader'];
+            body?: components['schemas']['TemplateSnapshotText'];
+            buttons?: components['schemas']['TemplateSnapshotButton'][];
+        };
+        /** @description What a template message showed the customer. `source` is `sent` when it was captured as the message was queued (exactly what was sent), `reconstructed` when it was rebuilt from the template's current definition and the parameters stored with an older message (`missing_params` marks variables whose value is unknown), and `missing` when the template no longer exists (only name and language). */
+        TemplateSnapshot: {
+            version: number;
+            /** @enum {string} */
+            source: 'sent' | 'reconstructed' | 'missing';
+            /** Format: uuid */
+            template_id?: string;
+            meta_template_id?: string;
+            name: string;
+            language: string;
+            category?: string;
+            parameter_format?: string;
+            missing_params?: boolean;
+            header?: components['schemas']['TemplateSnapshotHeader'];
+            body?: components['schemas']['TemplateSnapshotText'];
+            footer?: string;
+            buttons?: components['schemas']['TemplateSnapshotButton'][];
+            cards?: components['schemas']['TemplateSnapshotCard'][];
+            limited_time_offer?: {
+                text?: string;
+                has_expiration: boolean;
+                /**
+                 * Format: int64
+                 * @description The offer's end as Unix milliseconds.
+                 */
+                expiration_time_ms?: number;
+            };
+            authentication?: {
+                /** @description The one-time password that was sent. */
+                code?: string;
+                security_recommendation?: boolean;
+                code_expiration_minutes?: number;
+            };
+        };
         /**
          * @example {
          *       "id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000011",
@@ -7735,6 +7826,7 @@ export interface components {
          *       "error_code": null,
          *       "error_title": null,
          *       "media": null,
+         *       "template": null,
          *       "occurred_at": "2026-11-25T08:45:00Z",
          *       "sent_at": "2026-11-25T08:45:01Z",
          *       "delivered_at": "2026-11-25T08:45:03Z",
@@ -7783,6 +7875,8 @@ export interface components {
             error_code: string | null;
             error_title: string | null;
             media: components['schemas']['InboxMedia'] | null;
+            /** @description Template messages: what the customer saw (header, body with its parameters, footer, buttons, carousel cards …); null for other types. */
+            template: components['schemas']['TemplateSnapshot'] | null;
             /** Format: date-time */
             occurred_at: string;
             /** Format: date-time */

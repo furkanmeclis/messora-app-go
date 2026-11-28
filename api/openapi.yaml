@@ -9793,6 +9793,103 @@ components:
         filename: { type: string }
         size_bytes: { type: [integer, "null"], format: int64 }
         status: { type: string, enum: [pending, stored, failed] }
+    TemplateSnapshotText:
+      type: object
+      required: [text, raw_text]
+      properties:
+        text: { type: string, description: "The text with its parameters substituted; a variable without a known value stays as {{name}}." }
+        raw_text: { type: string, description: The template's text with its variables. }
+        params:
+          type: object
+          additionalProperties: { type: string }
+          description: Value of each variable ("1", "2" … or the parameter's name).
+    TemplateSnapshotMedia:
+      type: object
+      properties:
+        id: { type: string, description: Meta media id the header was sent with. }
+        link: { type: string, description: https link the header was sent with. }
+        filename: { type: string }
+        mime_type: { type: string }
+        file_id:
+          type: string
+          format: uuid
+          readOnly: true
+          description: >-
+            Messora's copy of the file, served by
+            GET /conversations/{conversationId}/media/{mediaId} (absent until it is
+            recorded; campaign messages have none).
+    TemplateSnapshotHeader:
+      type: object
+      required: [format]
+      properties:
+        format: { type: string, enum: [TEXT, IMAGE, VIDEO, DOCUMENT, LOCATION] }
+        text: { $ref: "#/components/schemas/TemplateSnapshotText" }
+        media: { $ref: "#/components/schemas/TemplateSnapshotMedia" }
+        location:
+          type: object
+          required: [latitude, longitude]
+          properties:
+            latitude: { type: string }
+            longitude: { type: string }
+            name: { type: string }
+            address: { type: string }
+    TemplateSnapshotButton:
+      type: object
+      required: [type]
+      properties:
+        type: { type: string, description: "QUICK_REPLY, URL, PHONE_NUMBER, COPY_CODE, OTP, FLOW, VOICE_CALL, CATALOG, MPM …" }
+        text: { type: string }
+        url: { type: string, description: "The address the button opens, its dynamic part filled." }
+        phone_number: { type: string }
+        code: { type: string, description: What a copy code or one-time password button copies. }
+        payload: { type: string, description: What a quick reply reports when tapped. }
+        otp_type: { type: string, description: "COPY_CODE, ONE_TAP or ZERO_TAP." }
+        flow_id: { type: string }
+        flow_action: { type: string }
+        flow_token: { type: string }
+    TemplateSnapshotCard:
+      type: object
+      properties:
+        header: { $ref: "#/components/schemas/TemplateSnapshotHeader" }
+        body: { $ref: "#/components/schemas/TemplateSnapshotText" }
+        buttons: { type: array, items: { $ref: "#/components/schemas/TemplateSnapshotButton" } }
+    TemplateSnapshot:
+      description: >-
+        What a template message showed the customer. `source` is `sent` when it was captured
+        as the message was queued (exactly what was sent), `reconstructed` when it was
+        rebuilt from the template's current definition and the parameters stored with an
+        older message (`missing_params` marks variables whose value is unknown), and
+        `missing` when the template no longer exists (only name and language).
+      type: object
+      required: [version, source, name, language]
+      properties:
+        version: { type: integer }
+        source: { type: string, enum: [sent, reconstructed, missing] }
+        template_id: { type: string, format: uuid }
+        meta_template_id: { type: string }
+        name: { type: string }
+        language: { type: string }
+        category: { type: string }
+        parameter_format: { type: string }
+        missing_params: { type: boolean }
+        header: { $ref: "#/components/schemas/TemplateSnapshotHeader" }
+        body: { $ref: "#/components/schemas/TemplateSnapshotText" }
+        footer: { type: string }
+        buttons: { type: array, items: { $ref: "#/components/schemas/TemplateSnapshotButton" } }
+        cards: { type: array, items: { $ref: "#/components/schemas/TemplateSnapshotCard" } }
+        limited_time_offer:
+          type: object
+          required: [has_expiration]
+          properties:
+            text: { type: string }
+            has_expiration: { type: boolean }
+            expiration_time_ms: { type: integer, format: int64, description: The offer's end as Unix milliseconds. }
+        authentication:
+          type: object
+          properties:
+            code: { type: string, description: The one-time password that was sent. }
+            security_recommendation: { type: boolean }
+            code_expiration_minutes: { type: integer }
     InboxMessage:
       example:
         id: 019a8c2e-4f1b-7a11-9c3d-5e7a10000011
@@ -9809,6 +9906,7 @@ components:
         error_code: null
         error_title: null
         media: null
+        template: null
         occurred_at: "2026-11-25T08:45:00Z"
         sent_at: "2026-11-25T08:45:01Z"
         delivered_at: "2026-11-25T08:45:03Z"
@@ -9817,7 +9915,7 @@ components:
         created_at: "2026-11-25T08:45:00Z"
       type: object
       required: [id, direction, type, body, status, wamid, reply_to_wamid, source, sent_by, ai_usage_id, error_code, error_title, media,
-                 occurred_at, sent_at, delivered_at, read_at, failed_at, created_at]
+                 template, occurred_at, sent_at, delivered_at, read_at, failed_at, created_at]
       properties:
         id: { type: string, format: uuid }
         direction: { type: string, enum: [inbound, outbound] }
@@ -9835,6 +9933,13 @@ components:
         media:
           oneOf:
             - { $ref: "#/components/schemas/InboxMedia" }
+            - { type: "null" }
+        template:
+          description: >-
+            Template messages: what the customer saw (header, body with its parameters,
+            footer, buttons, carousel cards …); null for other types.
+          oneOf:
+            - { $ref: "#/components/schemas/TemplateSnapshot" }
             - { type: "null" }
         occurred_at: { type: string, format: date-time }
         sent_at: { type: [string, "null"], format: date-time }

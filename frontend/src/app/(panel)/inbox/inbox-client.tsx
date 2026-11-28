@@ -75,6 +75,7 @@ import {
 } from '@/components/display-preferences';
 import { formatTime } from '@/lib/format';
 import { WhatsAppPreview } from '@/components/whatsapp-preview';
+import { legacyTemplateName } from '@/lib/template-snapshot';
 import { useT } from '@/i18n/client';
 import type { MessageKey, Translate } from '@/i18n/translate';
 import {
@@ -95,6 +96,7 @@ import type {
     Template,
 } from '@/lib/types';
 import type { ThreadData } from './page';
+import { TemplateBubble } from './template-bubble';
 import {
     ActivityTimeline,
     AutomationRuns,
@@ -127,6 +129,13 @@ function kindLabel(t: Translate, type: string): string {
     const key = `overview.live.kinds.${type}` as MessageKey;
     const text = t(key);
     return text === key ? type : text;
+}
+
+/** A message's one-line preview; old template rows carried only a name. */
+function previewText(t: Translate, type: string, body: string): string {
+    const name = type === 'template' ? legacyTemplateName(body) : undefined;
+    if (name) return t('inbox.template.listLabel', { name });
+    return body || `[${kindLabel(t, type)}]`;
 }
 
 function inboxHref(query: string, extra: Record<string, string>): string {
@@ -482,8 +491,11 @@ export function ConversationList({
                                                       'outbound'
                                                           ? t('inbox.list.you')
                                                           : '') +
-                                                      (last.body ||
-                                                          `[${kindLabel(t, last.type)}]`)
+                                                      previewText(
+                                                          t,
+                                                          last.type,
+                                                          last.body,
+                                                      )
                                                     : '—'}
                                             </span>
                                         </span>
@@ -656,6 +668,43 @@ function Bubble({
     const out = m.direction === 'outbound';
     const byAI = isAIMessage(m);
     const at = m.direction === 'inbound' ? m.occurred_at : m.created_at;
+    const aiLabel = byAI && (
+        <p
+            className="flex items-center gap-1 text-[11px] font-medium text-violet-700 dark:text-violet-300"
+            data-testid="ai-label"
+        >
+            <Sparkles className="size-3" />
+            {t('inbox.ai.aiLabel')}
+        </p>
+    );
+    const footer = (
+        <>
+            {m.status === 'skipped' && (
+                <p
+                    className="flex items-start gap-1 text-xs text-destructive"
+                    data-testid="message-skipped"
+                >
+                    <Ban className="mt-0.5 size-3 shrink-0" />
+                    {isConsentReason(m.error_code)
+                        ? t(`consent.reasons.${m.error_code}`)
+                        : t('inbox.status.skipped')}
+                </p>
+            )}
+            {m.status === 'failed' && m.error_title && (
+                <p className="flex items-start gap-1 text-xs text-destructive">
+                    <AlertCircle className="mt-0.5 size-3 shrink-0" />
+                    {m.error_title}
+                </p>
+            )}
+            <p className="flex items-center justify-end gap-1 text-[11px] opacity-60">
+                <time dateTime={at} title={formatDateTime(at)}>
+                    {formatTime(at, prefs)}
+                </time>
+                {out && <Ticks status={m.status} />}
+            </p>
+        </>
+    );
+    const template = m.type === 'template' ? m.template : null;
     return (
         <li
             className={cn('flex', out ? 'justify-end' : 'justify-start')}
@@ -666,7 +715,10 @@ function Bubble({
         >
             <div
                 className={cn(
-                    'max-w-[78%] space-y-1 rounded-lg px-2.5 py-1.5 text-sm shadow-sm',
+                    'max-w-[78%] rounded-lg text-sm shadow-sm',
+                    template
+                        ? 'w-[20rem] overflow-hidden'
+                        : 'space-y-1 px-2.5 py-1.5',
                     out
                         ? 'rounded-tr-none bg-[#d9fdd3] text-[#111b21] dark:bg-[#005c4b] dark:text-[#e9edef]'
                         : 'rounded-tl-none bg-white text-[#111b21] dark:bg-[#202c33] dark:text-[#e9edef]',
@@ -676,45 +728,28 @@ function Bubble({
                         'ring-1 ring-destructive/60',
                 )}
             >
-                {byAI && (
-                    <p
-                        className="flex items-center gap-1 text-[11px] font-medium text-violet-700 dark:text-violet-300"
-                        data-testid="ai-label"
-                    >
-                        <Sparkles className="size-3" />
-                        {t('inbox.ai.aiLabel')}
-                    </p>
+                {template ? (
+                    <TemplateBubble
+                        conversationId={conversationId}
+                        snapshot={template}
+                        top={aiLabel}
+                        chrome={footer}
+                    />
+                ) : (
+                    <>
+                        {aiLabel}
+                        <MediaView conversationId={conversationId} m={m} />
+                        {m.body && (
+                            <p className="break-words whitespace-pre-wrap">
+                                {m.body}
+                            </p>
+                        )}
+                        {!m.body && !m.media && (
+                            <p className="italic opacity-80">[{m.type}]</p>
+                        )}
+                        {footer}
+                    </>
                 )}
-                <MediaView conversationId={conversationId} m={m} />
-                {m.body && (
-                    <p className="break-words whitespace-pre-wrap">{m.body}</p>
-                )}
-                {!m.body && !m.media && (
-                    <p className="italic opacity-80">[{m.type}]</p>
-                )}
-                {m.status === 'skipped' && (
-                    <p
-                        className="flex items-start gap-1 text-xs text-destructive"
-                        data-testid="message-skipped"
-                    >
-                        <Ban className="mt-0.5 size-3 shrink-0" />
-                        {isConsentReason(m.error_code)
-                            ? t(`consent.reasons.${m.error_code}`)
-                            : t('inbox.status.skipped')}
-                    </p>
-                )}
-                {m.status === 'failed' && m.error_title && (
-                    <p className="flex items-start gap-1 text-xs text-destructive">
-                        <AlertCircle className="mt-0.5 size-3 shrink-0" />
-                        {m.error_title}
-                    </p>
-                )}
-                <p className="flex items-center justify-end gap-1 text-[11px] opacity-60">
-                    <time dateTime={at} title={formatDateTime(at)}>
-                        {formatTime(at, prefs)}
-                    </time>
-                    {out && <Ticks status={m.status} />}
-                </p>
             </div>
         </li>
     );

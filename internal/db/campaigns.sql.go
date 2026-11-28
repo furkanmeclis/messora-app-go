@@ -826,20 +826,21 @@ func (q *Queries) InsertCampaignEvent(ctx context.Context, arg InsertCampaignEve
 }
 
 const insertCampaignMessage = `-- name: InsertCampaignMessage :one
-INSERT INTO messages (id, phone_number_id, contact_id, direction, type, body, payload, status, status_rank, source, campaign_id, consent_category, retry_of)
-VALUES ($1, $2, $3, 'outbound', 'template', $4, $5, 'pending', 0, 'campaign', $6, $7, $8)
-RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id
+INSERT INTO messages (id, phone_number_id, contact_id, direction, type, body, payload, status, status_rank, source, campaign_id, consent_category, retry_of, template_snapshot)
+VALUES ($1, $2, $3, 'outbound', 'template', $4, $5, 'pending', 0, 'campaign', $6, $7, $8, $9)
+RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot
 `
 
 type InsertCampaignMessageParams struct {
-	ID              uuid.UUID
-	PhoneNumberID   uuid.UUID
-	ContactID       uuid.UUID
-	Body            string
-	Payload         []byte
-	CampaignID      *uuid.UUID
-	ConsentCategory *string
-	RetryOf         *uuid.UUID
+	ID               uuid.UUID
+	PhoneNumberID    uuid.UUID
+	ContactID        uuid.UUID
+	Body             string
+	Payload          []byte
+	CampaignID       *uuid.UUID
+	ConsentCategory  *string
+	RetryOf          *uuid.UUID
+	TemplateSnapshot []byte
 }
 
 func (q *Queries) InsertCampaignMessage(ctx context.Context, arg InsertCampaignMessageParams) (Message, error) {
@@ -852,6 +853,7 @@ func (q *Queries) InsertCampaignMessage(ctx context.Context, arg InsertCampaignM
 		arg.CampaignID,
 		arg.ConsentCategory,
 		arg.RetryOf,
+		arg.TemplateSnapshot,
 	)
 	var i Message
 	err := row.Scan(
@@ -895,6 +897,7 @@ func (q *Queries) InsertCampaignMessage(ctx context.Context, arg InsertCampaignM
 		&i.SentBy,
 		&i.AiUsageID,
 		&i.TenantID,
+		&i.TemplateSnapshot,
 	)
 	return i, err
 }

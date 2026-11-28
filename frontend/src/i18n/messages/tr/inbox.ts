@@ -48,6 +48,14 @@ const inbox: Messages['inbox'] = {
         voice: 'Sesli mesaj',
         download: 'Dosyayı indir',
     },
+    template: {
+        meta: 'Şablon · {name} · {language}',
+        notFound: 'Şablon içeriği bulunamadı',
+        reconstructed: 'Şablonun güncel hâlinden gösteriliyor',
+        unknownParams: 'Bazı değerler bilinmiyor',
+        copied: 'Kopyalandı',
+        listLabel: 'Şablon: {name}',
+    },
     thread: {
         notFound: 'Konuşma bulunamadı',
         select: 'Bir konuşma seçin',
