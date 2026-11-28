@@ -96,7 +96,7 @@ const list = [
 
 <style>
   .hv { position: relative; z-index: 2; max-width: 1160px; margin: 0 auto; font-size: 13px; line-height: 1.45; color: var(--on-dark); }
-  .hv::before { content: ""; position: absolute; left: -6%; right: -6%; top: -4%; bottom: -14%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(91,107,240,.42), rgba(45,212,167,.08) 65%, transparent); pointer-events: none; }
+  .hv::before { content: ""; position: absolute; left: 0; right: 0; top: -4%; bottom: -14%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(91,107,240,.42), rgba(45,212,167,.08) 65%, transparent); pointer-events: none; }
   .hv-stage { position: relative; transform: perspective(1800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .8s var(--ease-out); transform-style: preserve-3d; }
   :global(.js) .hv-stage { animation: hvIn 1.4s var(--ease-out) .25s backwards; }
   @keyframes hvIn { from { opacity: 0; transform: perspective(1800px) rotateX(14deg) translateY(40px) scale(.96); } }

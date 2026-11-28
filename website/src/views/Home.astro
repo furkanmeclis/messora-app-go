@@ -273,7 +273,7 @@ const faqs: Faq[] = tr ? [
 </Base>
 
 <style>
-  .hero-home { padding: calc(var(--hdr-h) + clamp(56px, 9vw, 120px)) 0 0; overflow: visible; z-index: 2; }
+  .hero-home { padding: calc(var(--hdr-h) + var(--safe-t) + clamp(56px, 9vw, 120px)) 0 0; overflow: visible; z-index: 2; }
   .hh-copy { text-align: center; display: flex; flex-direction: column; align-items: center; }
   .hh-copy .pill-eyebrow { margin-bottom: 28px; }
   .hero-home h1 { font-size: var(--fs-display); letter-spacing: -.045em; line-height: 1; color: #F4F6FB; max-width: 1000px; }

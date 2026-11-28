@@ -101,7 +101,7 @@ const links = [['pricing', u.nav.pricing], ['security', u.nav.security], ['resou
     <div class="hdr-r">
       {!minimal && <a class="lang" href={langHref} hreflang={tr ? 'en' : 'tr'} lang={tr ? 'en' : 'tr'} aria-label={u.switchLangLabel}><Icon name="globe" />{tr ? 'EN' : 'TR'}</a>}
       <a class="login" href={appUrls.login}>{u.login}</a>
-      <a class="btn btn-sm" href={appUrls.signup} data-signup>{u.trial}</a>
+      <a class="btn btn-sm" href={appUrls.signup} data-signup><span class="l">{u.trial}</span><span class="s">{T('Ücretsiz dene', 'Try free')}</span></a>
       {!minimal && <button class="burger" type="button" aria-expanded="false" aria-controls="mnav" aria-label={u.menu} data-burger><span></span><span></span></button>}
     </div>
   </div>
