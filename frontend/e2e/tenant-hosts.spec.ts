@@ -152,6 +152,10 @@ test('realtime connections are accepted only from their own origin', async () =>
         (await websocket(`localhost:${PORT}`, `http://localhost:${PORT}`))
             .upgraded,
     ).toBe(true);
+    // The shared app host (every company without own addresses) too.
+    const app = hostOf('app');
+    expect((await websocket(app, `http://${app}`)).upgraded).toBe(true);
+    expect((await websocket(app, `http://${A}`)).status).toBe(403);
     // Another company's page, or any other site, may not use this host's
     // realtime endpoint (it is refused by the edge before Centrifugo).
     for (const origin of [

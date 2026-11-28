@@ -55,11 +55,17 @@ test('a company is opened, visited through support access, suspended and restore
     await expect(
         page.getByRole('heading', { name: COMPANY.name }),
     ).toBeVisible();
-    await expect(
-        page.getByText(`${COMPANY.slug}.${PLATFORM.baseDomain}`).first(),
-    ).toBeVisible();
+    // A new company (trial, Growth) is used at the shared app host; its
+    // own sub-domain is for Kurumsal (Enterprise) only.
+    await expect(page.getByTestId('hosting-mode')).toHaveText(
+        'Shared address only',
+    );
+    await expect(page.getByTestId('links-url')).toHaveText(
+        PLATFORM.platformUrl,
+    );
 
-    // Read-only support access opens the company's panel in a new tab.
+    // Read-only support access opens the company's panel in a new tab, at
+    // the shared host.
     await page
         .getByLabel('Reason (shown to the company)')
         .fill('E2E support check');
@@ -67,7 +73,9 @@ test('a company is opened, visited through support access, suspended and restore
         context.waitForEvent('page'),
         page.getByRole('button', { name: 'Open panel' }).click(),
     ]);
-    await support.waitForURL(new RegExp(`^${workspaceUrl(COMPANY.slug)}/$`));
+    await support.waitForURL(
+        new RegExp(`^${PLATFORM.platformUrl.replace(/\./g, '\\.')}/$`),
+    );
     const banner = support.getByTestId('support-banner');
     await expect(banner).toBeVisible();
     await expect(banner).toContainText('Read-only');
@@ -82,9 +90,24 @@ test('a company is opened, visited through support access, suspended and restore
     await row.getByRole('button', { name: 'End now' }).click();
     await expect(row.getByText('Active')).toHaveCount(0);
 
-    // Suspension: every address of the company says so.
+    // Kurumsal: the platform turns its own sub-domain on.
     await page.goto(PLATFORM.adminUrl + '/tenants?q=' + COMPANY.slug);
     await page.getByRole('link', { name: COMPANY.name }).click();
+    await page.getByTestId('tenant-plan-select').click();
+    await page.getByRole('option', { name: 'Enterprise', exact: true }).click();
+    await page.getByTestId('tenant-plan-save').click();
+    await expect(page.getByText('Plan saved.')).toBeVisible();
+    await page.reload();
+    await expect(page.getByTestId('hosting-mode')).toHaveText(
+        'Own addresses (Kurumsal)',
+    );
+    await page.getByRole('button', { name: 'Turn on sub-domain' }).click();
+    await expect(page.getByText('Sub-domain saved.')).toBeVisible();
+    await expect(page.getByTestId('links-url')).toHaveText(
+        workspaceUrl(COMPANY.slug),
+    );
+
+    // Suspension: every address of the company says so.
     await page.getByRole('button', { name: 'Suspend' }).click();
     await page.getByRole('dialog').getByLabel('Reason').fill('Unpaid invoice');
     await page
@@ -117,6 +140,7 @@ test('a company is opened, visited through support access, suspended and restore
     await page.goto(PLATFORM.adminUrl + '/audit');
     for (const action of [
         'tenant.create',
+        'tenant.subdomain',
         'support.grant',
         'support.end',
         'tenant.suspend',

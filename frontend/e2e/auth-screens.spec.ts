@@ -108,27 +108,16 @@ test('a broken invitation link explains what to do', async ({ page }) => {
     ).toBeVisible();
 });
 
-test('sign-up previews the panel address and checks its rules', async ({
-    page,
-}) => {
+test('sign-up asks for no address and checks its fields', async ({ page }) => {
     const noErrors = watchErrors(page);
     await page.goto('/signup');
     await expect(
         page.getByRole('heading', { name: 'Start with Messora' }),
     ).toBeVisible();
+    // Workspaces are used at the shared app host: no panel address to pick.
+    await expect(page.getByLabel('Panel address')).toHaveCount(0);
 
     await page.getByLabel('Company name').fill('Easy Trade A.Ş.');
-    const slug = page.getByLabel('Panel address');
-    await expect(slug).toHaveValue('easy-trade-a-s');
-    await expect(page.getByText(/^easy-trade-a-s\./)).toBeVisible();
-
-    await slug.fill('Admin');
-    await expect(slug).toHaveValue('admin');
-    await slug.blur();
-    await expect(
-        page.getByText('This address is reserved. Try another.').first(),
-    ).toBeVisible();
-
     await page.getByRole('button', { name: 'Create account' }).click();
     await expect(
         page.getByText(/^Check \d+ fields before continuing:/),
@@ -142,9 +131,6 @@ test('sign-up previews the panel address and checks its rules', async ({
     await page
         .getByLabel('Password', { exact: true })
         .fill('Mavi-deniz-kahve-42');
-    const address = `easytrade-${Date.now().toString(36)}`;
-    await slug.fill(address);
-    await expect(page.getByText('Available.')).toBeVisible();
     await page.getByRole('checkbox').click();
     await page.getByRole('button', { name: 'Create account' }).click();
     await expect(

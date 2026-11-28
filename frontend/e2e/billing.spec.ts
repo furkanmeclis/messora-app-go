@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
-import { PLATFORM, platformSecret, workspaceUrl } from './platform';
+import { PLATFORM, platformSecret } from './platform';
 import { totp } from './totp';
 
 /**
@@ -17,6 +17,8 @@ import { totp } from './totp';
 
 const PROJECT = process.env.E2E_PROJECT ?? 'messora-e2e';
 const SLUG = 'gamma';
+// gamma is on trial (Growth): it is used at the shared app host.
+const APP = PLATFORM.platformUrl;
 const USER = { email: 'bea@example.com', password: 'Another-strong-pass-73' };
 const IBAN = 'TR330006100519786457841326';
 const SCREENS = process.env.WP9_SCREENS;
@@ -53,7 +55,7 @@ async function shoot(page: Page, name: string) {
 }
 
 async function signIn(page: Page) {
-    await page.goto(workspaceUrl(SLUG) + '/login');
+    await page.goto(APP + '/login');
     await page.getByLabel('E-mail').fill(USER.email);
     await page.getByLabel('Password', { exact: true }).fill(USER.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -137,7 +139,7 @@ test('a trial company enters its invoice details and gets a proforma', async ({
     page,
 }) => {
     await signIn(page);
-    await page.goto(workspaceUrl(SLUG) + '/settings/billing');
+    await page.goto(APP + '/settings/billing');
     await expect(page.getByTestId('billing-page')).toBeVisible();
     await expect(page.getByTestId('billing-status')).toHaveAttribute(
         'data-status',
@@ -173,7 +175,7 @@ test('a trial company enters its invoice details and gets a proforma', async ({
     expect(reference).toMatch(/^MSR[0-9A-Z]{9}$/);
     // The PDF downloads through the panel.
     const pdf = await page.request.get(
-        `${workspaceUrl(SLUG)}/bff/billing/proformas/${await card.getAttribute('data-id')}/pdf`,
+        `${APP}/bff/billing/proformas/${await card.getAttribute('data-id')}/pdf`,
     );
     expect(pdf.ok()).toBe(true);
     expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
@@ -210,7 +212,7 @@ test('the admin records the transfer and confirms the match', async ({
 
 test('the company is active with an invoice record', async ({ page }) => {
     await signIn(page);
-    await page.goto(workspaceUrl(SLUG) + '/settings/billing');
+    await page.goto(APP + '/settings/billing');
     await expect(page.getByTestId('billing-status')).toHaveAttribute(
         'data-status',
         'active',
@@ -243,7 +245,7 @@ test('a read-only company sees the banner', async ({ page, browser }) => {
 
     const tenant = await (await browser.newContext()).newPage();
     await signIn(tenant);
-    await tenant.goto(workspaceUrl(SLUG) + '/settings/billing');
+    await tenant.goto(APP + '/settings/billing');
     await expect(tenant.getByTestId('billing-banner')).toHaveAttribute(
         'data-kind',
         'read_only',
