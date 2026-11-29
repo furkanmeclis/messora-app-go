@@ -44,10 +44,18 @@ export default async function AdminTicketPage({
         papi<Schemas['CannedResponse'][]>(
             '/platform/support/canned-responses',
         ).then((r) => r.data),
+        // Merging stays within one company (or among e-mail tickets).
         papi<Schemas['PlatformSupportTicketList']>(
-            `/platform/support/tickets?tenant_id=${ticket.tenant.id}`,
+            ticket.tenant
+                ? `/platform/support/tickets?tenant_id=${ticket.tenant.id}`
+                : '/platform/support/tickets?source=email',
         ).then((r) =>
-            r.data.tickets.filter((x) => x.id !== ticket.id && !x.merged_into),
+            r.data.tickets.filter(
+                (x) =>
+                    x.id !== ticket.id &&
+                    !x.merged_into &&
+                    (ticket.tenant ? true : !x.tenant),
+            ),
         ),
     ]);
     return (
@@ -55,7 +63,7 @@ export default async function AdminTicketPage({
             <Heading
                 icon={<LifeBuoy />}
                 title={ticket.subject}
-                description={`${ticket.number} · ${ticket.tenant.name}`}
+                description={`${ticket.number} · ${ticket.tenant?.name ?? ticket.requester?.email ?? ''}`}
             />
             <AdminTicket
                 ticket={ticket}

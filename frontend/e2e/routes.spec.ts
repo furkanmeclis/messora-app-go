@@ -159,6 +159,7 @@ const routes: [string, () => string][] = [
     ['/settings/meta', () => '/settings/meta'],
     ['/settings/meta-rates', () => '/settings/meta-rates'],
     ['/settings/campaign-protection', () => '/settings/campaign-protection'],
+    ['/settings/template-defaults', () => '/settings/template-defaults'],
     ['/settings/ai/usage', () => '/settings/ai/usage'],
     ['/recommendations', () => '/recommendations'],
     ['/system/failed-jobs', () => '/system/failed-jobs'],

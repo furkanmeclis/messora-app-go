@@ -119,8 +119,23 @@ header still shows the workspace. The eyebrow is "Destek" / "Support".
 | Kind | Sent when | Link |
 | --- | --- | --- |
 | `support_ticket_received` | a ticket is opened (or a feedback item turned into one), to its creator | `<workspace>/support/<id>` |
-| `support_reply` | the support team replies, changes the status or the ticket closes automatically, to its creator (the agent's first name, the start of the reply as plain text and/or the new status) | `<workspace>/support/<id>` |
-| `support_new_ticket` | a new ticket (all, high-priority only or none: the support settings), to the configured addresses or every active platform admin, in their language | `https://admin.<base>/tickets/<id>` |
+| `support_reply` | the support team replies, changes the status or the ticket closes automatically, to its creator (the agent's first name, the start of the reply as plain text and/or the new status; under a reply the team's signature) | `<workspace>/support/<id>` |
+| `support_new_ticket` | a new ticket (all, high-priority only or none: the support settings), to the configured addresses or every active platform admin, in their language; for an e-mail ticket "Workspace" is the address it came to | `https://admin.<base>/tickets/<id>` |
+| `support_email_reply` | Phase 18 P15: the support team answers an e-mail ticket; to the requester, in their language, from the address the mail came to, threaded (`In-Reply-To`, `References`), with the reply's files and the signature, without `Auto-Submitted` | none (answered by replying) |
+| `support_email_received` | an e-mail became a new ticket (setting `inbound.acknowledge`); the number, the category, the answer period (KVKK: 30 days) | none |
+
+**Rich text in e-mail (P15).** `rich.go` renders Markdown (a reply, the
+signature) into the design system: paragraphs, headings, lists and
+checklists (☐/☑), quotes, code, rules, simple tables, bold, italic,
+strikethrough, http(s)/mailto links and — signatures only — https images;
+everything else is escaped text. Partials `rich` (body) and `sig` (a rule
+and smaller text); the text part gets `MarkdownText` and the signature
+after `-- `.
+
+**Message options (P15).** `mailer.Message` also takes `FromAddress` (an
+address on the sender's domain; another domain becomes the Reply-To),
+`MessageID`, `InReplyTo`, `References`, `Personal` (no `Auto-Submitted`)
+and `Attachments` (multipart/mixed, at most 15 MB together).
 
 ## Templates
 
@@ -145,6 +160,8 @@ header still shows the workspace. The eyebrow is "Destek" / "Support".
 | `support_ticket_received` | Support ticket confirmation: number, subject, category, priority, first-response target, view button | no |
 | `support_reply` | The support team replied (agent, excerpt in an info notice) or the status changed; open button | no |
 | `support_new_ticket` | Platform support team: a new or high-priority ticket (company, number, subject, category, priority, who, excerpt) | no |
+| `support_email_reply` | The support team's reply to an e-mail ticket's sender: the whole reply, ticket number, attachments, signature (no button) | no |
+| `support_email_received` | "We received your request" to the sender of an e-mail ticket: number, category, answer period (no button) | no |
 | `notification` | One notification at once (Phase 18 P6, `internal/modules/notify`): title, text, time, button to the object, link to the notification settings; in the recipient's language | yes |
 | `notification_digest` | The hourly or daily summary of a person's notifications (20 listed, "and N more"), and immediate e-mails held back by quiet hours | yes |
 | `smtp_test` | The test e-mail of a workspace's own SMTP server (button to `/settings/email`) or of the platform sender (button to the admin panel's `/email`), in the asker's language (`identity.SMTPTestMessage`) | no |

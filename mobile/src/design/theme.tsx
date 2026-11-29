@@ -1,0 +1,69 @@
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { useColorScheme } from 'react-native';
+
+import { usePreferences } from '@/preferences/preferences';
+
+import { withAccent } from './color';
+import {
+    elevation,
+    motion,
+    palettes,
+    radius,
+    spacing,
+    typography,
+    type ColorScheme,
+    type Palette,
+} from './tokens';
+
+export type Theme = {
+    scheme: ColorScheme;
+    colors: Palette;
+    spacing: typeof spacing;
+    radius: typeof radius;
+    typography: typeof typography;
+    elevation: typeof elevation;
+    motion: typeof motion;
+};
+
+export function makeTheme(scheme: ColorScheme, accent?: string | null): Theme {
+    return {
+        scheme,
+        colors: withAccent(palettes[scheme], accent, scheme),
+        spacing,
+        radius,
+        typography,
+        elevation,
+        motion,
+    };
+}
+
+const ThemeContext = createContext<Theme>(makeTheme('light'));
+
+/**
+ * Light or dark following the system unless the person chose one in
+ * Settings; the workspace accent (if any) replaces Messora's indigo.
+ */
+export function ThemeProvider({
+    children,
+    accent,
+}: {
+    children: ReactNode;
+    accent?: string | null;
+}) {
+    const system = useColorScheme();
+    const { preferences } = usePreferences();
+    const scheme: ColorScheme =
+        preferences.theme === 'system'
+            ? system === 'dark'
+                ? 'dark'
+                : 'light'
+            : preferences.theme;
+    const theme = useMemo(() => makeTheme(scheme, accent), [scheme, accent]);
+    return (
+        <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>
+    );
+}
+
+export function useTheme(): Theme {
+    return useContext(ThemeContext);
+}

@@ -490,7 +490,8 @@ func TestSharedChrome(t *testing.T) {
 				t.Fatal(err)
 			}
 			must := []string{`class="m-header"`, `alt="Messora" border="0" class="m-logo-light"`, `class="m-logo-dark"`, `class="m-footer m-muted"`, `<h1 class="m-text"`}
-			if k != TwoFactorCode { // a code, no action
+			// A code, or mail to someone outside Messora (answered by e-mail): no action.
+			if k != TwoFactorCode && k != SupportEmailReply && k != SupportEmailReceived {
 				must = append(must, "<!--[if mso]><v:roundrect", `class="m-btn m-btn-a"`, "<!--<![endif]-->")
 			}
 			for _, m := range must {

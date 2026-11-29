@@ -334,3 +334,89 @@ func serveSMTP(c net.Conn, ch chan<- string) {
 		}
 	}
 }
+
+func TestTemplateDefaults(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.setupOwner()
+	const path = "/api/v1/settings/template-defaults"
+
+	r := h.do(call{method: "GET", path: path, token: owner})
+	h.expect(r, 200, "")
+	if d := r.data(); d["language"] != "tr" || d["category"] != "MARKETING" || d["footer"] != "" {
+		t.Fatalf("defaults before any change: %s", r.raw)
+	}
+
+	r = h.do(call{method: "PUT", path: path, token: owner, body: map[string]any{
+		"language": "en_US", "category": "UTILITY", "footer": "  Reply STOP to opt out  "}})
+	h.expect(r, 200, "")
+	if d := r.data(); d["language"] != "en_US" || d["category"] != "UTILITY" || d["footer"] != "Reply STOP to opt out" {
+		t.Fatalf("saved defaults: %s", r.raw)
+	}
+	if n := h.count(`SELECT count(*) FROM audit_logs WHERE action = 'settings.update' AND changes ? 'template_defaults.footer'`); n != 1 {
+		t.Fatalf("audit entries: %d", n)
+	}
+	// The workspace settings document keeps its other fields.
+	r = h.do(call{method: "PATCH", path: "/api/v1/settings", token: owner, body: map[string]any{"date_format": "yyyy-MM-dd"}})
+	h.expect(r, 200, "")
+	r = h.do(call{method: "GET", path: path, token: owner})
+	if d := r.data(); d["language"] != "en_US" || d["footer"] != "Reply STOP to opt out" {
+		t.Fatalf("a settings change dropped the template defaults: %s", r.raw)
+	}
+
+	t.Run("validation", func(t *testing.T) {
+		for _, body := range []map[string]any{
+			{"language": "English", "category": "UTILITY", "footer": ""},
+			{"language": "tr", "category": "AUTHENTICATION", "footer": ""},
+			{"language": "tr", "category": "UTILITY", "footer": strings.Repeat("ş", 61)},
+			{"language": "tr", "category": "UTILITY", "footer": "Hi {{1}}"},
+			{"language": "tr", "category": "UTILITY"},
+		} {
+			r := h.do(call{method: "PUT", path: path, token: owner, body: body})
+			if r.status != 422 && r.status != 400 {
+				t.Fatalf("%v: %d %s", body, r.status, r.raw)
+			}
+		}
+		// 60 characters (not bytes) fit.
+		h.expect(h.do(call{method: "PUT", path: path, token: owner, body: map[string]any{
+			"language": "tr", "category": "MARKETING", "footer": strings.Repeat("ş", 60)}}), 200, "")
+	})
+
+	t.Run("permissions", func(t *testing.T) {
+		// Agents read the defaults (templates.read, for the builder) but
+		// cannot change them; managers read settings but cannot update.
+		agent, _ := h.invite(owner, "agent@example.com", "agent")
+		h.expect(h.do(call{method: "GET", path: path, token: agent}), 200, "")
+		r := h.do(call{method: "PUT", path: path, token: agent, body: map[string]any{"language": "de", "category": "UTILITY", "footer": ""}})
+		h.expect(r, 403, "FORBIDDEN")
+		if !strings.Contains(string(r.raw), "settings.update") {
+			t.Fatalf("error must name the missing permission: %s", r.raw)
+		}
+		manager, _ := h.invite(owner, "manager@example.com", "manager")
+		h.expect(h.do(call{method: "PUT", path: path, token: manager, body: map[string]any{"language": "de", "category": "UTILITY", "footer": ""}}), 403, "FORBIDDEN")
+		r = h.do(call{method: "GET", path: path, token: owner})
+		if r.data()["language"] != "tr" {
+			t.Fatalf("a refused change was saved: %s", r.raw)
+		}
+	})
+
+	t.Run("tenant isolation", func(t *testing.T) {
+		hb := h.tenant("tpldefaults")
+		ownerB := hb.ownerSession("owner@tpldefaults.test", "Beta Owner")
+		hb.enrolTOTP(ownerB)
+		r := hb.do(call{method: "GET", path: path, token: ownerB})
+		hb.expect(r, 200, "")
+		if d := r.data(); d["language"] != "tr" || d["category"] != "MARKETING" || d["footer"] != "" {
+			t.Fatalf("B sees A's defaults: %s", r.raw)
+		}
+		hb.expect(hb.do(call{method: "PUT", path: path, token: ownerB, body: map[string]any{
+			"language": "de", "category": "UTILITY", "footer": "Beta"}}), 200, "")
+		r = h.do(call{method: "GET", path: path, token: owner})
+		if d := r.data(); d["language"] != "tr" || d["footer"] != strings.Repeat("ş", 60) {
+			t.Fatalf("B's change reached A: %s", r.raw)
+		}
+		// A's session is not valid at B's address.
+		if r := hb.do(call{method: "GET", path: path, token: owner}); r.status != 401 && r.status != 403 {
+			t.Fatalf("A's session read B's defaults: %d %s", r.status, r.raw)
+		}
+	})
+}

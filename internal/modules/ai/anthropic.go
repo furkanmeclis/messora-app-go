@@ -45,7 +45,23 @@ func anthropicParams(req Request) anthropic.MessageNewParams {
 		case RoleUser:
 			p.Messages = append(p.Messages, anthropic.NewUserMessage(anthropic.NewTextBlock(m.Text)))
 		case RoleAssistant:
-			p.Messages = append(p.Messages, anthropic.NewAssistantMessage(anthropic.NewTextBlock(m.Text)))
+			var blocks []anthropic.ContentBlockParamUnion
+			if m.Text != "" || len(m.ToolCalls) == 0 {
+				blocks = append(blocks, anthropic.NewTextBlock(m.Text))
+			}
+			for _, c := range m.ToolCalls {
+				blocks = append(blocks, anthropic.NewToolUseBlock(c.ID, json.RawMessage(argsOrEmpty(c.Arguments)), c.Name))
+			}
+			p.Messages = append(p.Messages, anthropic.NewAssistantMessage(blocks...))
+		case RoleTool:
+			// Tool results are a user turn of tool_result blocks.
+			blocks := make([]anthropic.ContentBlockParamUnion, 0, len(m.ToolResults))
+			for _, r := range m.ToolResults {
+				blocks = append(blocks, anthropic.NewToolResultBlock(r.CallID, r.Content, r.IsError))
+			}
+			if len(blocks) > 0 {
+				p.Messages = append(p.Messages, anthropic.NewUserMessage(blocks...))
+			}
 		}
 	}
 	for _, t := range req.Tools {
@@ -89,6 +105,38 @@ func (c *anthropicClient) Generate(ctx context.Context, req Request) (Response, 
 	resp, err := parseAnthropic([]byte(msg.RawJSON()), req.Output != nil)
 	resp.Latency = time.Since(start)
 	return resp, err
+}
+
+// Stream implements Streamer: the Messages API's server-sent events,
+// accumulated into the same message Generate reads.
+func (c *anthropicClient) Stream(ctx context.Context, req Request, onText func(string)) (Response, error) {
+	start := time.Now()
+	stream := c.sdk.Messages.NewStreaming(ctx, anthropicParams(req))
+	defer func() { _ = stream.Close() }()
+	var acc anthropic.Message
+	for stream.Next() {
+		ev := stream.Current()
+		if err := acc.Accumulate(ev); err != nil {
+			return Response{Latency: time.Since(start), Model: req.Model}, &Error{Kind: KindUnavailable, Provider: KindAnthropic, Message: "unexpected stream from the provider"}
+		}
+		if ev.Type == "content_block_delta" && ev.Delta.Type == "text_delta" && ev.Delta.Text != "" && onText != nil {
+			onText(ev.Delta.Text)
+		}
+	}
+	if err := stream.Err(); err != nil {
+		return Response{Latency: time.Since(start), Model: req.Model}, anthropicError(err, c.cfg.APIKey)
+	}
+	resp, err := parseAnthropic([]byte(acc.RawJSON()), req.Output != nil)
+	resp.Latency = time.Since(start)
+	return resp, err
+}
+
+// argsOrEmpty is a tool call's arguments, {} when the model sent none.
+func argsOrEmpty(a json.RawMessage) []byte {
+	if len(a) == 0 || !json.Valid(a) {
+		return []byte("{}")
+	}
+	return a
 }
 
 // anthropicMessage is the documented response shape we bill and read from.

@@ -33,7 +33,15 @@ var platformTasks = map[string]bool{
 	// The TCMB exchange rate fetch (billing, platform settings only).
 	TypeFXFetch:       true,
 	TypeStatusMonitor: true,
+	// The support inbox's e-mail tickets (no company) and KVKK deadline
+	// alerts (support.TypeInboxTick; platform role).
+	TypeSupportInboxTick: true,
 }
+
+// TypeSupportInboxTick is the support inbox's platform job
+// (support.TypeInboxTick; named here so the allowlist does not import
+// support).
+const TypeSupportInboxTick = "support:inbox_tick"
 
 // TypeFXFetch is billing's exchange rate job (billing.TypeFXFetch; named
 // here so the allowlist does not import billing).

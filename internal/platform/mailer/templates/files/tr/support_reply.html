@@ -5,4 +5,5 @@
 {{end}}{{template "rows" (rows "Talep numarası" (mono .D.TicketNumber) "Konu" .D.Subject "Durum" (index (dict "" "" "open" "Açık" "pending" "Yanıtınız bekleniyor" "resolved" "Çözüldü" "closed" "Kapatıldı") .D.Status))}}
 <p {{ui "p"}}>{{if eq .D.Status "resolved" "closed"}}Sorununuz çözüldüyse desteğimizi değerlendirebilirsiniz; devam ediyorsa talebi yeniden açın.{{else}}Yanıtın tamamını görmek ve yanıt vermek için talebi açın.{{end}}</p>
 {{template "button" (dict "URL" .D.TicketURL "Label" "Talebi aç")}}
+{{template "sig" .D.Signature}}
 {{end}}

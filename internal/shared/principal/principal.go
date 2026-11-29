@@ -53,6 +53,14 @@ type Principal struct {
 	// the device record the session is bound to. Such a session may call
 	// the operations of the mobile subset only (x-mobile).
 	DeviceID uuid.UUID
+	// Assistant is set while the in-panel AI assistant runs a tool for the
+	// member (docs/ASSISTANT.md); the member's role still decides.
+	Assistant *Assistant
+}
+
+// Assistant describes the assistant thread a member's tool call came from.
+type Assistant struct {
+	ThreadID uuid.UUID
 }
 
 // Mobile reports whether the principal is a session of the mobile app.

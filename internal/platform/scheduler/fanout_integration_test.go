@@ -57,6 +57,11 @@ func TestPeriodicJobsFanOutPerActiveTenant(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The run must stay inside one minute slot: a run across a minute
+	// boundary would rightly enqueue two slots.
+	if left := time.Until(time.Now().Truncate(time.Minute).Add(time.Minute)); left < time.Second {
+		time.Sleep(left + 50*time.Millisecond)
+	}
 	runCtx, cancel := context.WithTimeout(ctx, 700*time.Millisecond)
 	_ = s.Run(runCtx)
 	cancel()

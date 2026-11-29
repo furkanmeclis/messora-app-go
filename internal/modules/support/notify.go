@@ -19,10 +19,10 @@ import (
 func (s *Service) afterCreate(ctx context.Context, st api.SupportSettings, t db.SupportTicket, creator uuid.UUID) {
 	ctx = context.WithoutCancel(ctx)
 	number := Number(t.Number)
-	if s.o.Identity == nil {
+	if s.o.Identity == nil || t.TenantID == nil {
 		return
 	}
-	tctx := tenant.WithID(ctx, t.TenantID)
+	tctx := tenant.WithID(ctx, *t.TenantID)
 	locale := "tr"
 	if u, err := s.q.GetUserByID(tenant.System(ctx), creator); err == nil {
 		locale = u.Locale
@@ -30,7 +30,7 @@ func (s *Service) afterCreate(ctx context.Context, st api.SupportSettings, t db.
 	s.o.Identity.NotifySupportCustomer(tctx, creator, templates.SupportTicketReceived, func(c templates.Common, link func(string) string) templates.Data {
 		return templates.SupportTicketReceivedData{Common: c, TicketNumber: number, Subject: t.Subject,
 			Category: categoryLabel(st, t.Category, locale), Priority: t.Priority,
-			ResponseHours: target(st, t.Priority).FirstResponseHours, TicketURL: link("/support/" + t.ID.String())}
+			ResponseHours: target(st, t.Category, t.Priority).FirstResponseHours, TicketURL: link("/support/" + t.ID.String())}
 	})
 	switch st.Notify.NewTickets {
 	case api.SupportSettingsNotifyNewTicketsNone:
@@ -43,17 +43,30 @@ func (s *Service) afterCreate(ctx context.Context, st api.SupportSettings, t db.
 	s.notifyTeam(tctx, st, t)
 }
 
-// notifyTeam e-mails the support team about ticket t of ctx's company.
+// notifyTeam e-mails the support team about ticket t (of ctx's company,
+// or an e-mail ticket: then the address it came to and the sender).
 func (s *Service) notifyTeam(ctx context.Context, st api.SupportSettings, t db.SupportTicket) {
 	workspace := ""
-	if tn, err := s.q.GetTenant(tenant.System(ctx), t.TenantID); err == nil {
-		workspace = tn.Name
+	switch {
+	case t.TenantID != nil:
+		if tn, err := s.q.GetTenant(tenant.System(ctx), *t.TenantID); err == nil {
+			workspace = tn.Name
+		}
+	case t.LinkedTenantID != nil:
+		if tn, err := s.q.GetTenant(tenant.System(ctx), *t.LinkedTenantID); err == nil {
+			workspace = deref(t.InboundAddress) + " · " + tn.Name
+		}
+	default:
+		workspace = deref(t.InboundAddress)
 	}
 	who := "—"
 	if t.CreatedBy != nil {
 		if u, err := s.q.GetUserByID(tenant.System(ctx), *t.CreatedBy); err == nil {
 			who = strings.TrimSpace(u.Name + " <" + u.Email + ">")
 		}
+	}
+	if e := deref(t.RequesterEmail); e != "" {
+		who = strings.TrimSpace(deref(t.RequesterName) + " <" + e + ">")
 	}
 	rec := make([]string, len(st.Notify.Recipients))
 	for i, r := range st.Notify.Recipients {
@@ -71,12 +84,12 @@ func (s *Service) notifyTeam(ctx context.Context, st api.SupportSettings, t db.S
 // or a status change (status): e-mail, the in-app notice and the hook.
 func (s *Service) notifyCustomer(ctx context.Context, t db.SupportTicket, agent, excerptText, status string) {
 	ctx = context.WithoutCancel(ctx)
-	if t.CreatedBy == nil {
-		return
+	if t.CreatedBy == nil || t.TenantID == nil {
+		return // an e-mail ticket's replies go out by e-mail (emailReply)
 	}
 	creator := *t.CreatedBy
 	number := Number(t.Number)
-	tctx := tenant.WithID(ctx, t.TenantID)
+	tctx := tenant.WithID(ctx, *t.TenantID)
 	// In-app and push through the notification centre (P6); the branded
 	// e-mail below is the support module's own (the catalogue's e-mail
 	// channel for support.reply is off by default).
@@ -84,16 +97,26 @@ func (s *Service) notifyCustomer(ctx context.Context, t db.SupportTicket, agent,
 		ev := notify.Event{Kind: notify.SupportReply, Users: []uuid.UUID{creator}, Link: "/support/" + t.ID.String(),
 			Params: map[string]string{"subject": number + " · " + t.Subject}, GroupKey: "support:" + t.ID.String(),
 			Data: map[string]string{"ticket_id": t.ID.String(), "number": number}}
-		if err := notify.Send(tenant.Enter(ctx, t.TenantID), s.pool, ev); err != nil {
+		if err := notify.Send(tenant.Enter(ctx, *t.TenantID), s.pool, ev); err != nil {
 			s.o.Logger.WarnContext(ctx, "queue support notification", "err", err)
 		}
 	}
 	if s.o.Identity == nil {
 		return
 	}
+	signature := ""
+	if excerptText != "" { // a reply, not a status change
+		locale := "tr"
+		if u, err := s.q.GetUserByID(tenant.System(ctx), creator); err == nil {
+			locale = templates.Locale(u.Locale)
+		}
+		if st, err := s.Settings(ctx); err == nil {
+			signature = signatureFor(st, locale)
+		}
+	}
 	s.o.Identity.NotifySupportCustomer(tctx, creator, templates.SupportReply, func(c templates.Common, link func(string) string) templates.Data {
 		return templates.SupportReplyData{Common: c, TicketNumber: number, Subject: t.Subject, Agent: firstName(agent),
-			Excerpt: excerptText, Status: status, TicketURL: link("/support/" + t.ID.String())}
+			Excerpt: excerptText, Status: status, TicketURL: link("/support/" + t.ID.String()), Signature: signature}
 	})
 }
 

@@ -47,6 +47,9 @@ const (
 	// MCPServer lets the workspace's members connect AI clients (Claude,
 	// ChatGPT, Cursor …) to the MCP endpoint (docs/MCP.md).
 	MCPServer Feature = "mcp_server"
+	// AIAssistant is the in-panel AI assistant (docs/ASSISTANT.md): it
+	// works with the plan's MCP tool packs and Messora's AI keys.
+	AIAssistant Feature = "ai_assistant"
 )
 
 // MCP tool packs: each category of MCP tools needs its feature next to
@@ -68,7 +71,7 @@ var MCPPacks = []Feature{MCPContacts, MCPInbox, MCPMessaging, MCPTemplates, MCPC
 	MCPLibrary, MCPInsights}
 
 // AllFeatures lists every feature in a stable order.
-var AllFeatures = append([]Feature{CustomSMTP, BYOAIKeys, CustomDomain, PublicAPI, Webhooks, AIAgents, MCPServer}, MCPPacks...)
+var AllFeatures = append([]Feature{CustomSMTP, BYOAIKeys, CustomDomain, PublicAPI, Webhooks, AIAgents, MCPServer, AIAssistant}, MCPPacks...)
 
 // Resource is something a plan counts.
 type Resource string

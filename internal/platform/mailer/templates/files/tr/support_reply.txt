@@ -9,4 +9,7 @@
 {{end}}{{template "rows" (rows "Talep numarası" .D.TicketNumber "Konu" .D.Subject "Durum" (index (dict "" "" "open" "Açık" "pending" "Yanıtınız bekleniyor" "resolved" "Çözüldü" "closed" "Kapatıldı") .D.Status))}}
 {{if eq .D.Status "resolved" "closed"}}Sorununuz çözüldüyse desteğimizi değerlendirebilirsiniz; devam ediyorsa talebi yeniden açın:{{else}}Yanıtın tamamını görmek ve yanıt vermek için talebi açın:{{end}}
 {{.D.TicketURL}}
-{{end}}
+{{with .D.Signature}}
+--
+{{mdtext .}}
+{{end}}{{end}}

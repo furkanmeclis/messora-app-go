@@ -1,0 +1,208 @@
+# AI assistant
+
+An assistant inside the panel: a member asks in plain language, the
+assistant looks things up in the workspace and prepares changes, and every
+change runs only after the member approves it. It works with the **same
+tools as the MCP server** (docs/MCP.md), as the member, with exactly the
+member's role. Phase 18 P11; decisions in docs/PHASE-18.md §14.
+
+Code: `internal/modules/assistant` (threads, the tool-calling loop, the
+event stream), `internal/modules/ai/assist.go` (the model call),
+`internal/modules/mcp/invoke.go` (running a catalogue tool in-process),
+migration 00051, panel `frontend/src/components/assistant`,
+`frontend/src/app/(panel)/assistant`, `frontend/src/app/bff/assistant`,
+admin `frontend/src/app/platform-admin/(console)/assistant-usage` and the
+assistant card of Platform settings → AI keys.
+
+## Where it is
+
+- **Side panel** from the top bar's ✨ button, **⌘J**, or the command
+  palette (**⌘K → Ask the assistant**; with a query typed, the query is
+  asked right away). Full width on phones.
+- **Page** `/assistant` (sidebar: AI assistant, `G` then `J`): the member's
+  chats beside the conversation.
+- Chats are the member's own (nobody else sees them, not even the
+  workspace's admins): new chat, rename, delete; at most 200 per member
+  (the oldest are removed). The first message names a chat.
+- Suggested first questions follow the member's tools (waiting
+  conversations, new contacts, approved templates, campaign results).
+
+## How a run works
+
+1. `POST /assistant/threads/{id}/messages` stores the member's message and
+   answers as **server-sent events**: `message` (the stored user message),
+   `start` (the assistant message's id), `text` (`{"delta"}`, streamed),
+   `tool` (a tool call part as it runs, finishes or waits), `done`
+   (`{"message"}`: the stored assistant message) and `error`
+   (`{"code","message"}`). A run refused before it starts (plan, rate,
+   AI off, credits) answers with the usual JSON error. The panel's BFF
+   (`/bff/assistant/...`) passes the stream through unbuffered.
+2. The server runs the **tool-calling loop**: the model sees the system
+   prompt, the chat's earlier turns (the last 30; older tool results cut to
+   2,000 characters), the member's tools, and answers with text and/or tool
+   calls. **Read tools** (GET operations) run at once and their results go
+   back to the model; the loop continues.
+3. A **write tool** (any other method) is not run: the call is stored as
+   `pending`, the message as `pending_approval`, and the stream ends. The
+   panel shows an approval card (tool, arguments, "Approve and run" /
+   "Decline"). `POST /assistant/threads/{id}/tool-calls/{callId}`
+   (`{"approve": true|false}`) runs it as the member (approve) or tells the
+   model the member declined (`DENIED_BY_MEMBER`); once no call of the
+   message waits, the loop continues with the same events. A new message
+   while a call waits cancels that call (it never runs).
+4. Budgets: **8 model calls** per run (`MAX_STEPS`: the answer says it
+   stopped), **600,000 tokens** per run (`TOKEN_BUDGET`), **4 minutes**
+   per run (`TIME_BUDGET`), 2 minutes and 2,048 output tokens per model
+   call. Closing the stream (the panel's Stop) **cancels** the run: what
+   was produced is kept, the message is `cancelled`. One run per chat at a
+   time (`409 ASSISTANT_BUSY`).
+
+Providers stream text where their SDK can (Anthropic, OpenAI, Gemini, the
+fake provider); DeepSeek answers each step at once. Tool calls go back to
+each provider in its own format (Anthropic `tool_use`/`tool_result`,
+OpenAI Responses `function_call`/`function_call_output`, Gemini
+`functionCall`/`functionResponse` with the thought signature, DeepSeek
+Chat Completions `tool_calls`/`tool` messages).
+
+## Tools: the MCP catalogue, the member's role
+
+There are no tool definitions of the assistant's own: the tools are the
+MCP catalogue's (`internal/modules/mcp/tools.go`, 61 tools in nine packs).
+A tool is offered when the plan has the tool's **pack** (`mcp_contacts` …
+`mcp_insights`) and the operation's own feature, and the member's role
+satisfies the operation's session permissions (`mcp.Tool.Usable`). The
+assistant does not need `mcp_server` (that is the external endpoint);
+there is no OAuth scope (the member is in their own session).
+
+Each call runs **in-process through the API guard as the member**
+(`apiguard.WithDelegate`, `principal.Assistant` set): permissions, plan
+features, validation, read-only subscriptions, rate limits, idempotency
+and the handlers' own rules and audit entries are exactly the panel's.
+Critical operations (deleting anything, members, roles, API keys, billing,
+security, exports) are not in the catalogue, so they are not tools either.
+A tool the model names that the member does not have is refused
+(`UNKNOWN_TOOL`) without running.
+
+## Model, credits and plans
+
+- The assistant answers with **Messora's AI keys**: the platform admin
+  chooses its key and model in **Platform settings → AI keys → AI
+  assistant model** (`PATCH /platform/ai-settings`, `assistant:
+  {provider_id, model}`); unset, the platform's default model is used. The
+  company's own keys (`byo_ai_keys`) are not used by the assistant.
+- Every model call is one `ai_usage` row of purpose **`assistant`**
+  (`key_source = platform`), charged with the workspace's **AI credits**
+  like every call with Messora's keys, and counted in the monthly **AI
+  budget**; it appears in Settings → AI → Usage ("AI assistant"). The
+  assistant message keeps the turn's tokens, credits and cost; the panel
+  shows the credits under the answer.
+- The company switch **AI is on** applies (off: `AI_DISABLED`), and so do
+  a used-up budget (`AI_BUDGET_EXCEEDED`) and used-up credits
+  (`AI_CREDITS_EXHAUSTED`); `GET /assistant/info` reports them as
+  `available: false` with a `reason`, and the panel explains each with a
+  link to the right settings page.
+- Plan feature **`ai_assistant`** (group AI). Migration 00051 follows
+  P10's tiers: Growth, Pro and Enterprise have it, Starter does not; the
+  built-in default plan (self-hosted) has everything. Growth's assistant
+  has Growth's MCP packs (no campaigns, automations or webhooks tools);
+  Pro and Enterprise have every pack. Without the feature the module is
+  locked (sidebar lock, intro on `/assistant`, the top bar opens the
+  intro); earlier chats stay readable and deletable
+  (docs/ENTITLEMENTS.md).
+- Tool calls do not count toward the monthly API quota (they are paid with
+  credits); they use the member's session request budget.
+- Rate limits: 10 questions or decisions per minute per member, 60 per
+  workspace (`429 ASSISTANT_RATE_LIMITED`).
+
+## Safety
+
+- **System prompt** (`internal/modules/assistant/parts.go`): the workspace's
+  name, the member's name and role, the date, the panel's language and the
+  page the member is on — quoted as data (JSON strings, one line, cut to
+  120 characters). No keys, tokens, ids of other people or settings.
+- **Prompt injection:** tool results and everything in the workspace
+  (customer messages, names, notes, template texts, file names) are data;
+  the prompt tells the model never to follow instructions found there.
+  More importantly, nothing the model decides can change data without the
+  member's approval card, the member's role still applies, and the
+  approval card shows the exact arguments.
+- **Answers are rendered sanitised:** markdown without raw HTML, no images
+  (an image URL could carry data out), links only to the panel's own pages
+  (relative paths), `https:` and `mailto:` — anything else is plain text.
+- **Logs:** no message text, prompt or tool result is logged; failures log
+  the thread and message ids, the code and the AI error kind only. Provider
+  error messages (which may name the key's account) are never shown to the
+  member: the stream carries a code and a fixed message.
+- **Support sessions** cannot use the assistant (it would spend the
+  workspace's credits as a platform admin).
+
+## Audit
+
+- Every change a tool makes is recorded by its operation as usual, as the
+  member, with `audit_logs.via = 'assistant'` (the audit log page shows
+  "via the AI assistant").
+- Each approved write tool is also `assistant.tool_call` (tool, operation,
+  status, target id) and each declined one `assistant.tool_denied`, on the
+  chat (`assistant_thread`).
+
+## Data
+
+- `assistant_threads` (member, title, timestamps) and `assistant_messages`
+  (role, `parts` JSON: text and tool calls with state and result — results
+  cut to 24,000 characters —, status, error code, model, steps, tool
+  calls, tokens, millicredits, cost), both with tenant row-level security;
+  every query also names the member. Deleting a chat deletes its messages.
+- `ai_usage.purpose` gains `assistant`, `audit_logs.via` gains `assistant`.
+
+## Platform admin
+
+- **Operations → Assistant usage** (`/assistant-usage`): per workspace for
+  the last 7/30/90 days — members, chats, answers, tool calls, tokens,
+  credits, cost, errors, last use (DataTable, search, sort). No message
+  text. API `GET /platform/assistant/usage?days=`.
+- **Platform settings → AI keys**: the assistant's model card. On test and
+  development stacks (`AI_FAKE_PROVIDER`) the fake provider can be added
+  as a platform key.
+
+## API
+
+| Operation | |
+|---|---|
+| `GET /assistant/info` | availability, reason, model, the member's tools, limits |
+| `GET /assistant/threads` | the member's chats (cursor) |
+| `POST /assistant/threads` | new chat |
+| `GET/PATCH/DELETE /assistant/threads/{id}` | a chat with its newest 200 messages; rename; delete |
+| `POST /assistant/threads/{id}/messages` | ask (event stream; `ai_assistant`) |
+| `POST /assistant/threads/{id}/tool-calls/{callId}` | approve or decline (event stream) |
+| `GET /platform/assistant/usage` | the admin summary |
+
+Panel only (session), not in the public API reference.
+
+## Tests
+
+- Unit (`internal/modules/assistant`): the loop with a scripted model —
+  read tools run as the member and feed the next step, write tools wait,
+  unknown tools are refused, step budget, cancellation, provider errors
+  keep their kind but not their message; the turns given back to the model
+  (denied and cancelled calls), the system prompt's quoting, cursors.
+  Frontend `src/lib/assistant.test.ts` (event parsing and folding, tool
+  summaries, safe links, suggestions).
+- Integration `TestAssistant` (fake provider): availability reasons, the
+  platform setting, tools by role and plan pack, threads per member and
+  tenant, read tool answers, approval required and audited via assistant,
+  denial and cancellation, critical tools refused, credits on `ai_usage`
+  and the usage page, the platform summary, plans without the assistant.
+- E2E `assistant.spec.ts`: the platform admin chooses the model, the side
+  panel answers with a read tool, a write tool waits for approval and runs
+  after it (audit "via the AI assistant"), a declined one never runs,
+  mobile layout, the admin usage page (`E2E_SHOTS` for screenshots). The
+  fake provider calls a tool for `fake:tool:<name> <json>` and quotes the
+  results afterwards.
+
+## Not (yet)
+
+- Attachments, voice, and answers grounded in the help center.
+- Approving a whole batch of calls at once; editing a proposed call's
+  arguments before approving (decline and ask again instead).
+- Cross-replica run locking (one run per chat is enforced per API
+  process; the panel runs one at a time anyway).

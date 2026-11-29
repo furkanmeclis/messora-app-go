@@ -1,0 +1,6 @@
+{{define "content"}}
+{{template "rich" .D.Body}}
+{{template "rows" (rows "Ticket number" (mono .D.TicketNumber) "Subject" .D.Subject "Attachments" (join .D.Attachments))}}
+<p {{ui "small"}}>To answer, just reply to this e-mail; keep the number <strong>{{.D.TicketNumber}}</strong> in the subject line.</p>
+{{template "sig" .D.Signature}}
+{{end}}

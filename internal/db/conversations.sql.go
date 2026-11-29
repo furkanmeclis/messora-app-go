@@ -814,6 +814,31 @@ func (q *Queries) SetConversationStatus(ctx context.Context, arg SetConversation
 	return i, err
 }
 
+const threadHasTemplateAsset = `-- name: ThreadHasTemplateAsset :one
+SELECT EXISTS (
+    SELECT 1 FROM messages
+    WHERE contact_id = $1 AND phone_number_id = $2 AND template_snapshot IS NOT NULL
+      AND (template_snapshot @> jsonb_build_object('header', jsonb_build_object('media', jsonb_build_object('asset_id', $3::text)))
+        OR template_snapshot @> jsonb_build_object('cards', jsonb_build_array(
+             jsonb_build_object('header', jsonb_build_object('media', jsonb_build_object('asset_id', $3::text))))))
+)::boolean AS found
+`
+
+type ThreadHasTemplateAssetParams struct {
+	ContactID     uuid.UUID
+	PhoneNumberID uuid.UUID
+	AssetID       string
+}
+
+// Whether a template message of the thread showed the library file as its
+// header or a carousel card's (messages.template_snapshot).
+func (q *Queries) ThreadHasTemplateAsset(ctx context.Context, arg ThreadHasTemplateAssetParams) (bool, error) {
+	row := q.db.QueryRow(ctx, threadHasTemplateAsset, arg.ContactID, arg.PhoneNumberID, arg.AssetID)
+	var found bool
+	err := row.Scan(&found)
+	return found, err
+}
+
 const touchConversation = `-- name: TouchConversation :one
 INSERT INTO conversations (contact_id, phone_number_id, last_message_id, last_message_at, last_inbound_at, unread_count)
 VALUES ($1, $2, $3, $4,

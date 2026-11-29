@@ -397,8 +397,8 @@ transaction that queues the message, on every path (inbox composer,
 definition and the parameters actually sent:
 
 - identity: template id, Meta id, name, language, category, parameter format;
-- header: text (resolved text, raw text and values), media (Meta id or link,
-  file name, MIME type) or location;
+- header: text (resolved text, raw text and values), media (Meta id, link or
+  media library `asset_id`, file name, MIME type) or location;
 - body: resolved text, raw text and the value of each variable; footer;
 - buttons with their final values: URL with its dynamic end filled, phone
   number, copy code, one-time code, quick reply payload, Flow id/action/token;
@@ -421,6 +421,11 @@ gives `source: missing` with only name and language, which the panel shows
 as a "template content not found" card. Header media sent from the inbox by
 Meta id is copied like inbound media and served through the conversation
 media endpoint (`file_id`); campaign messages keep only the id or link.
+A header sent from the media library keeps the library file (`asset_id`
+with its MIME type and name, never the Meta id it became nor a signed
+link) on every path; the panel shows an image through the library
+(docs/LIBRARY.md "Template headers in the inbox"), a video or document
+with its placeholder and file name.
 
 The panel draws the snapshot with the same renderer as the template
 builder's preview (`TemplateMessage` in `components/whatsapp-preview.tsx`):

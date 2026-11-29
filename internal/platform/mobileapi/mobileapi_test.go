@@ -123,3 +123,14 @@ func TestRealSpec(t *testing.T) {
 		t.Fatalf("only %d mobile operations", marked)
 	}
 }
+
+// A public operation (the service status the app checks a host with) may
+// be marked; one without any security requirement list may not.
+func TestEligiblePublic(t *testing.T) {
+	if why := Eligible("/status", map[string]any{"security": []any{}}); why != "" {
+		t.Errorf("public: %s", why)
+	}
+	if why := Eligible("/status", map[string]any{}); why == "" {
+		t.Error("no security list: eligible")
+	}
+}

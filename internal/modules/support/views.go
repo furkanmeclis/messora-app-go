@@ -79,9 +79,20 @@ func thread(msgs []db.ListSupportMessagesRow, atts []db.SupportAttachment, platf
 			email = r.AuthorEmail
 		}
 		author := person(m.AuthorID, r.AuthorName, email)
-		out = append(out, api.SupportMessage{Id: m.ID, AuthorKind: api.SupportMessageAuthorKind(m.AuthorKind),
+		v := api.SupportMessage{Id: m.ID, AuthorKind: api.SupportMessageAuthorKind(m.AuthorKind),
 			Author: author, Body: m.Body, Internal: m.Internal, Event: m.Event, EventData: data, Attachments: files,
-			CreatedAt: m.CreatedAt})
+			CreatedAt: m.CreatedAt}
+		if platform && len(m.EmailMeta) > 0 {
+			var e api.SupportMessageEmail
+			if json.Unmarshal(m.EmailMeta, &e) == nil {
+				e.HasHtml = m.BodyHtml != nil
+				if e.To == nil {
+					e.To = []string{}
+				}
+				v.Email = &e
+			}
+		}
+		out = append(out, v)
 	}
 	return out, top
 }

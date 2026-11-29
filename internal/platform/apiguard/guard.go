@@ -425,13 +425,15 @@ func (g *Guard) Middleware(next http.Handler) http.Handler {
 
 type delegateKey struct{}
 
-// WithDelegate marks ctx as an in-process call of the MCP server
-// (internal/modules/mcp) for p, a member already authenticated by an
-// OAuth access token of a connected app. The guard then serves the
+// WithDelegate marks ctx as an in-process call for p, a member already
+// authenticated: by an OAuth access token of a connected app (the MCP
+// server, internal/modules/mcp) or by the panel session (the in-panel
+// assistant, internal/modules/assistant). The guard then serves the
 // operation as for p's panel session (the session scheme and its
-// permissions; nothing that only the panel or only API keys may call),
-// with the budget and monthly quota of an API key. A context value set by
-// Go code only: no request can carry it.
+// permissions; nothing that only the panel or only API keys may call);
+// a connected app has the budget and monthly quota of an API key, the
+// assistant the member's session budget. A context value set by Go code
+// only: no request can carry it.
 func WithDelegate(ctx context.Context, p *principal.Principal) context.Context {
 	return context.WithValue(ctx, delegateKey{}, p)
 }
@@ -763,6 +765,13 @@ func (g *Guard) entitled(w http.ResponseWriter, r *http.Request, p *principal.Pr
 	metered := p.Kind == principal.KindAPIKey || p.MCP != nil
 	if p.MCP != nil {
 		if err := plan.Require(entitlements.MCPServer); err != nil {
+			return err
+		}
+	}
+	// The in-panel assistant's tool calls need the assistant in the plan
+	// (they are paid with AI credits, not counted as API calls).
+	if p.Assistant != nil {
+		if err := plan.Require(entitlements.AIAssistant); err != nil {
 			return err
 		}
 	}

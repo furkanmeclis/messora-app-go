@@ -2,10 +2,12 @@ package identity
 
 import (
 	"context"
+	"errors"
 	"strings"
 
 	"github.com/google/uuid"
 
+	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer/templates"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
@@ -88,6 +90,38 @@ func (s *Service) NotifySupportTeam(ctx context.Context, to []SupportRecipient, 
 	}
 	return sent
 }
+
+// SendSupportEmail renders kind for an address outside any workspace
+// (the sender of an e-mail ticket, Phase 18 P15) and sends it through the
+// platform sender; edit sets what the support module decides (the From
+// address, threading, attachments). Unlike the notices above it returns
+// the error: a reply that did not go out is shown to the support team.
+func (s *Service) SendSupportEmail(ctx context.Context, to, locale string, kind templates.Kind, data templates.Data,
+	edit func(*mailer.Message)) error {
+	pctx := tenant.System(context.WithoutCancel(ctx))
+	if !s.mail.Enabled(pctx) {
+		return errMailOff
+	}
+	msg, err := s.tpl.Message(to, kind, locale, data)
+	if err != nil {
+		return err
+	}
+	msg.ReplyTo = s.replyTo(pctx)
+	if edit != nil {
+		edit(&msg)
+	}
+	return s.mail.Send(pctx, msg)
+}
+
+// RenderSupportEmail renders kind as SendSupportEmail would (previews).
+func (s *Service) RenderSupportEmail(kind templates.Kind, locale string, data templates.Data) (templates.Email, error) {
+	return s.tpl.Email(kind, locale, data)
+}
+
+var errMailOff = errors.New("identity: e-mail is not configured")
+
+// ErrMailOff reports that no platform sender is configured.
+func ErrMailOff(err error) bool { return errors.Is(err, errMailOff) }
 
 // sendPlatform renders and sends one e-mail through the platform sender.
 func (s *Service) sendPlatform(ctx context.Context, to, locale string, kind templates.Kind, data templates.Data) bool {

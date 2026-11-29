@@ -11,6 +11,7 @@ export const PLAN_FEATURES = [
     'webhooks',
     'ai_agents',
     'mcp_server',
+    'ai_assistant',
 ] as const;
 export type PlanFeature = (typeof PLAN_FEATURES)[number];
 

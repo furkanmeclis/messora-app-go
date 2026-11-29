@@ -1,6 +1,9 @@
 'use client';
 
-import { useOpenFromQuery } from '@/hooks/use-open-from-query';
+import {
+    useOpenFromQuery,
+    useOpenRecordFromQuery,
+} from '@/hooks/use-open-from-query';
 import { useActionState, useState, useTransition } from 'react';
 import { Ban, Copy, Mail, UserCheck, UserPlus, UserX } from 'lucide-react';
 import { toast } from 'sonner';
@@ -79,6 +82,13 @@ export function UserTable({
     const t = useT();
     const formatDateTime = useFormatDateTime();
     const [pending, startTransition] = useTransition();
+    // ?id= (search results) marks the member's row.
+    const [highlight, setHighlight] = useState<string>();
+    // The page holds every member, so a miss is a real "not found".
+    useOpenRecordFromQuery(
+        (id) => users.find((u) => u.id === id),
+        (u: User) => setHighlight(u.id),
+    );
     const update = (
         id: string,
         patch: Parameters<typeof updateUserAction>[1],
@@ -99,6 +109,7 @@ export function UserTable({
             rowId={(u) => u.id}
             storageKey="users"
             initialSort="name"
+            highlightId={highlight}
             searchText={(u) => `${u.name} ${u.email}`}
             searchPlaceholder={t('table.search')}
             noMatch={

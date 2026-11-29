@@ -3,6 +3,7 @@ import type { Messages } from '../en';
 const search: Messages['search'] = {
     placeholder: 'Kişi, konuşma, kampanya ara… ya da bir komut yaz',
     label: 'Ara',
+    notFound: 'Kayıt bulunamadı. Silinmiş olabilir ya da görme yetkiniz yok.',
     sections: {
         recent: 'Son aramalar',
         contacts: 'Kişiler',
@@ -21,6 +22,7 @@ const search: Messages['search'] = {
         settings: 'Ayarlar',
     },
     quick: {
+        askAssistant: 'Asistana sor: “{q}”',
         campaign_create: 'Yeni kampanya',
         contact_create: 'Kişi ekle',
         contact_import: 'Kişileri içe aktar',

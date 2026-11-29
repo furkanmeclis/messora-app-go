@@ -188,6 +188,8 @@ func (h *Handler) aiSettings(r *http.Request) (api.PlatformAISettings, error) {
 			return out, err
 		}
 		out.DefaultProviderId, out.DefaultModel = def.DefaultProviderID, def.DefaultModel
+		out.Assistant = api.PlatformAssistantModel{ProviderId: def.AssistantProviderID, Model: def.AssistantModel}
+		out.FakeProviderAvailable = h.svc.o.AI.FakeAllowed()
 		models, err := h.svc.o.AI.PlatformModels(ctx)
 		if err != nil {
 			return out, err
@@ -230,22 +232,27 @@ func (h *Handler) UpdatePlatformAISettings(w http.ResponseWriter, r *http.Reques
 		if err := credits.SaveSettings(ctx, q, st); err != nil {
 			return err
 		}
-		if h.svc.o.AI != nil && (req.DefaultModel != nil || req.DefaultProviderId != nil) {
+		defaults := req.DefaultModel != nil || req.DefaultProviderId != nil
+		if h.svc.o.AI != nil && (defaults || req.Assistant != nil) {
 			def, err := h.svc.o.AI.PlatformDefaults(ctx)
 			if err != nil {
 				return err
 			}
-			def.DefaultProviderID = req.DefaultProviderId
-			if req.DefaultModel != nil {
-				def.DefaultModel = *req.DefaultModel
+			if defaults {
+				def.DefaultProviderID = req.DefaultProviderId
+				if req.DefaultModel != nil {
+					def.DefaultModel = *req.DefaultModel
+				}
+				changes["default_provider_id"], changes["default_model"] = def.DefaultProviderID, def.DefaultModel
 			}
-			if req.DefaultProviderId == nil && req.DefaultModel == nil {
-				def.DefaultModel = ""
+			if req.Assistant != nil {
+				// The in-panel assistant's key and model (docs/ASSISTANT.md).
+				def.AssistantProviderID, def.AssistantModel = req.Assistant.ProviderId, req.Assistant.Model
+				changes["assistant_provider_id"], changes["assistant_model"] = def.AssistantProviderID, def.AssistantModel
 			}
 			if err := h.svc.o.AI.SavePlatformDefaults(ctx, q, def); err != nil {
 				return err
 			}
-			changes["default_provider_id"], changes["default_model"] = def.DefaultProviderID, def.DefaultModel
 		}
 		return audit.Record(ctx, q, audit.Entry{Action: "platform.ai_settings_update", EntityType: "platform_settings", Changes: changes})
 	})

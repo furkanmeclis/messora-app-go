@@ -1,0 +1,6 @@
+{{define "content"}}
+{{template "rich" .D.Body}}
+{{template "rows" (rows "Talep numarası" (mono .D.TicketNumber) "Konu" .D.Subject "Ekler" (join .D.Attachments))}}
+<p {{ui "small"}}>Yanıtlamak için bu e-postayı yanıtlamanız yeterli; konu satırındaki <strong>{{.D.TicketNumber}}</strong> numarasını koruyun.</p>
+{{template "sig" .D.Signature}}
+{{end}}

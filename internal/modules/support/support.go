@@ -17,6 +17,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"net/mail"
 	"slices"
 	"strings"
@@ -29,6 +30,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/alerts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/identity"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
@@ -59,6 +61,27 @@ type Options struct {
 	StartSupport StartSupportFunc
 	AppVersion   string
 	Logger       *slog.Logger
+
+	// Inbound e-mail (Phase 18 P15).
+	// Sealer seals the Resend signing secret and API key.
+	Sealer Sealer
+	// BaseDomain is the domain whose addresses are received
+	// (TENANT_BASE_DOMAIN: kvkk@messora.tech).
+	BaseDomain string
+	// HooksURL is the webhook host's public origin (the webhook address
+	// shown in the admin panel).
+	HooksURL string
+	// ResendAPI is Resend's API (DefaultResendAPI when empty);
+	// HTTPClient talks to it; AllowHTTP accepts http download links
+	// (test servers only).
+	ResendAPI  string
+	HTTPClient *http.Client
+	AllowHTTP  bool
+	// ResendKey is the fallback API key: the platform sender's password
+	// when it sends through smtp.resend.com ("" otherwise).
+	ResendKey func(ctx context.Context) string
+	// Raise raises an operations alert (P12; the KVKK deadline alert).
+	Raise func(ctx context.Context, a alerts.Alert) (alerts.Event, error)
 }
 
 // Service implements the support module.
@@ -98,6 +121,8 @@ func DefaultSettings() api.SupportSettings {
 			{Key: "feature", LabelTr: "Özellik isteği", LabelEn: "Feature request", Active: true},
 			{Key: "billing", LabelTr: "Faturalama", LabelEn: "Billing", Active: true},
 			{Key: "account", LabelTr: "Hesap", LabelEn: "Account", Active: true},
+			{Key: CategoryGeneral, LabelTr: "Genel", LabelEn: "General", Active: true},
+			kvkkCategory(),
 		},
 		AutoCloseDays: 7,
 		Attachments: api.SupportAttachmentLimits{MaxBytes: 10 << 20, MaxFiles: 5, AllowedTypes: []string{
@@ -110,7 +135,49 @@ func DefaultSettings() api.SupportSettings {
 	s.Sla.High = api.SupportSLATarget{FirstResponseHours: 4, ResolutionHours: 24}
 	s.Notify.NewTickets = api.SupportSettingsNotifyNewTicketsAll
 	s.Notify.Recipients = []api.Email{}
+	s.Inbound = DefaultInbound()
 	return s
+}
+
+// The categories inbound e-mail lands in by default (Phase 18 P15).
+const (
+	CategoryGeneral = "general"
+	CategoryKVKK    = "kvkk"
+)
+
+// kvkkCategory is the KVKK request category: the law gives the data
+// controller 30 days to answer (KVKK m. 13), so the resolution target is
+// 720 hours whatever the priority, with an alert five days before.
+func kvkkCategory() api.SupportCategory {
+	return api.SupportCategory{Key: CategoryKVKK, LabelTr: "KVKK başvurusu", LabelEn: "KVKK request", Active: true,
+		FirstResponseHours: ptr(72), ResolutionHours: ptr(720), AlertBeforeHours: ptr(120)}
+}
+
+// DefaultInbound are the inbound e-mail settings before an admin changes
+// them: merhaba@ is general, kvkk@ a KVKK request (high priority).
+func DefaultInbound() api.SupportInboundSettings {
+	return api.SupportInboundSettings{Enabled: true, DefaultCategory: CategoryGeneral, RateLimitPerHour: 10,
+		MaxTotalBytes: 25 << 20, DropFailedAuth: true, Acknowledge: true,
+		Addresses: []api.SupportInboundAddress{
+			{LocalPart: "merhaba", Category: CategoryGeneral, Priority: api.SupportPriorityNormal},
+			{LocalPart: "kvkk", Category: CategoryKVKK, Priority: api.SupportPriorityHigh},
+		}}
+}
+
+// upgrade completes a settings document saved before inbound e-mail
+// (Phase 18 P15): the general and KVKK categories and the inbound
+// defaults.
+func upgrade(v *api.SupportSettings) {
+	if v.Inbound.DefaultCategory != "" {
+		return
+	}
+	if _, ok := category(*v, CategoryGeneral); !ok {
+		v.Categories = append(v.Categories, api.SupportCategory{Key: CategoryGeneral, LabelTr: "Genel", LabelEn: "General", Active: true})
+	}
+	if _, ok := category(*v, CategoryKVKK); !ok {
+		v.Categories = append(v.Categories, kvkkCategory())
+	}
+	v.Inbound = DefaultInbound()
 }
 
 const settingsTTL = 15 * time.Second
@@ -132,7 +199,7 @@ func (s *Service) Settings(ctx context.Context) (api.SupportSettings, error) {
 		return v, err
 	default:
 		var stored api.SupportSettings
-		if err := json.Unmarshal(raw, &stored); err == nil && validateSettings(&stored) == nil {
+		if err := json.Unmarshal(raw, &stored); err == nil && validateSettings(upgraded(&stored)) == nil {
 			v = stored
 		}
 	}
@@ -164,6 +231,18 @@ func validateSettings(v *api.SupportSettings) error {
 		}
 		if c.LabelTr == "" || c.LabelEn == "" {
 			return apperr.Validation(fmt.Sprintf("categories[%d]", i), "Both labels are required")
+		}
+		for name, h := range map[string]*int{"first_response_hours": c.FirstResponseHours, "resolution_hours": c.ResolutionHours,
+			"alert_before_hours": c.AlertBeforeHours} {
+			if h != nil && (*h < 1 || *h > 8760) {
+				return apperr.Validation(fmt.Sprintf("categories[%d].%s", i, name), "Between 1 and 8760 hours")
+			}
+		}
+		if c.FirstResponseHours != nil && c.ResolutionHours != nil && *c.ResolutionHours < *c.FirstResponseHours {
+			return apperr.Validation(fmt.Sprintf("categories[%d].resolution_hours", i), "The resolution target cannot be shorter than the first response target")
+		}
+		if c.AlertBeforeHours != nil && c.ResolutionHours != nil && *c.AlertBeforeHours >= *c.ResolutionHours {
+			return apperr.Validation(fmt.Sprintf("categories[%d].alert_before_hours", i), "The alert must come before the resolution target")
 		}
 		seen[c.Key] = true
 		if c.Active {
@@ -215,7 +294,67 @@ func validateSettings(v *api.SupportSettings) error {
 		}
 	}
 	v.Notify.Recipients = rec
+	return validateInbound(v)
+}
+
+func upgraded(v *api.SupportSettings) *api.SupportSettings {
+	upgrade(v)
+	return v
+}
+
+// validateInbound checks the inbound e-mail block and the signatures.
+func validateInbound(v *api.SupportSettings) error {
+	in := &v.Inbound
+	in.DefaultCategory = strings.TrimSpace(in.DefaultCategory)
+	if _, ok := category(*v, in.DefaultCategory); !ok {
+		return apperr.Validation("inbound.default_category", "Unknown category")
+	}
+	if in.RateLimitPerHour < 1 || in.RateLimitPerHour > 1000 {
+		return apperr.Validation("inbound.rate_limit_per_hour", "Between 1 and 1000")
+	}
+	if in.MaxTotalBytes < 1<<20 || in.MaxTotalBytes > 40<<20 {
+		return apperr.Validation("inbound.max_total_bytes", "Between 1 MB and 40 MB")
+	}
+	if in.Addresses == nil {
+		in.Addresses = []api.SupportInboundAddress{}
+	}
+	seen := map[string]bool{}
+	for i := range in.Addresses {
+		a := &in.Addresses[i]
+		a.LocalPart = strings.ToLower(strings.TrimSpace(a.LocalPart))
+		if !validLocalPart(a.LocalPart) {
+			return apperr.Validation(fmt.Sprintf("inbound.addresses[%d].local_part", i), "Letters, digits and . _ + - before the @")
+		}
+		if seen[a.LocalPart] {
+			return apperr.Validation(fmt.Sprintf("inbound.addresses[%d].local_part", i), "Each address once")
+		}
+		seen[a.LocalPart] = true
+		if _, ok := category(*v, a.Category); !ok {
+			return apperr.Validation(fmt.Sprintf("inbound.addresses[%d].category", i), "Unknown category")
+		}
+		switch a.Priority {
+		case api.SupportPriorityLow, api.SupportPriorityNormal, api.SupportPriorityHigh:
+		default:
+			a.Priority = api.SupportPriorityNormal
+		}
+	}
+	v.Signature.Tr, v.Signature.En = strings.TrimSpace(v.Signature.Tr), strings.TrimSpace(v.Signature.En)
+	if len([]rune(v.Signature.Tr)) > 4000 || len([]rune(v.Signature.En)) > 4000 {
+		return apperr.Validation("signature", "At most 4000 characters")
+	}
 	return nil
+}
+
+func validLocalPart(s string) bool {
+	if s == "" || len(s) > 64 || strings.ContainsAny(s[:1], "._+-") {
+		return false
+	}
+	for _, r := range s {
+		if (r < 'a' || r > 'z') && (r < '0' || r > '9') && !strings.ContainsRune("._+-", r) {
+			return false
+		}
+	}
+	return true
 }
 
 func validKey(k string) bool {
@@ -252,20 +391,32 @@ func categoryLabel(st api.SupportSettings, key, locale string) string {
 	return c.LabelEn
 }
 
-// target is the SLA target of a priority.
-func target(st api.SupportSettings, priority string) api.SupportSLATarget {
+// target is the SLA target of a category and priority: the priority's,
+// unless the category sets its own (KVKK requests: 30 days).
+func target(st api.SupportSettings, cat, priority string) api.SupportSLATarget {
+	var t api.SupportSLATarget
 	switch priority {
 	case "high":
-		return st.Sla.High
+		t = st.Sla.High
 	case "low":
-		return st.Sla.Low
+		t = st.Sla.Low
+	default:
+		t = st.Sla.Normal
 	}
-	return st.Sla.Normal
+	if c, ok := category(st, cat); ok {
+		if c.FirstResponseHours != nil {
+			t.FirstResponseHours = *c.FirstResponseHours
+		}
+		if c.ResolutionHours != nil {
+			t.ResolutionHours = *c.ResolutionHours
+		}
+	}
+	return t
 }
 
 // dueDates are a ticket's first response and resolution due times.
-func dueDates(st api.SupportSettings, priority string, created time.Time) (first, resolution time.Time) {
-	t := target(st, priority)
+func dueDates(st api.SupportSettings, cat, priority string, created time.Time) (first, resolution time.Time) {
+	t := target(st, cat, priority)
 	return created.Add(time.Duration(t.FirstResponseHours) * time.Hour), created.Add(time.Duration(t.ResolutionHours) * time.Hour)
 }
 
@@ -291,7 +442,7 @@ func slaState(due, done *time.Time, span time.Duration, now time.Time) api.Suppo
 
 // sla is a ticket's SLA timers.
 func sla(st api.SupportSettings, t db.SupportTicket, now time.Time) api.SupportSLA {
-	tg := target(st, t.Priority)
+	tg := target(st, t.Category, t.Priority)
 	done := t.ResolvedAt
 	if done == nil {
 		done = t.ClosedAt
@@ -320,15 +471,40 @@ func (s *Service) tx(ctx context.Context, fn func(q *db.Queries) error) error {
 // pctx is ctx as platform work.
 func pctx(ctx context.Context) context.Context { return tenant.Platform(ctx) }
 
-// tenantTx is a platform transaction scoped to one company's rows.
-func (s *Service) tenantTx(ctx context.Context, id uuid.UUID, fn func(ctx context.Context, q *db.Queries) error) error {
+// tenantTx is a platform transaction scoped to one company's rows; for
+// nil (an e-mail ticket without a company) it stays the platform's, so
+// new rows get no company either.
+func (s *Service) tenantTx(ctx context.Context, id *uuid.UUID, fn func(ctx context.Context, q *db.Queries) error) error {
 	c := pctx(ctx)
 	return s.tx(c, func(q *db.Queries) error {
-		if err := q.SetTenantLocal(c, id.String()); err != nil {
-			return err
+		if id != nil {
+			if err := q.SetTenantLocal(c, id.String()); err != nil {
+				return err
+			}
 		}
 		return fn(c, q)
 	})
+}
+
+// platformOwner is the storage prefix segment of files without a company
+// (inbound e-mail): t/platform/support/…; never a company's id (UUIDs).
+const platformOwner = "platform"
+
+// owner is the storage owner of a company's (or, nil, the platform's)
+// support files.
+func owner(id *uuid.UUID) string {
+	if id == nil {
+		return platformOwner
+	}
+	return id.String()
+}
+
+// storageCtx is ctx for the object store of owner's files.
+func storageCtx(ctx context.Context, id *uuid.UUID) context.Context {
+	if id == nil {
+		return storage.WithTenant(ctx, platformOwner)
+	}
+	return tenant.WithID(ctx, *id)
 }
 
 func notFound() error { return apperr.NotFound("Ticket not found.") }

@@ -1,6 +1,8 @@
 const search = {
     placeholder: 'Search contacts, conversations, campaigns… or type a command',
     label: 'Search',
+    notFound:
+        'That record was not found. It may have been deleted, or you cannot see it.',
     sections: {
         recent: 'Recent searches',
         contacts: 'Contacts',
@@ -19,6 +21,7 @@ const search = {
         settings: 'Settings',
     },
     quick: {
+        askAssistant: 'Ask the assistant: “{q}”',
         campaign_create: 'New campaign',
         contact_create: 'Add a contact',
         contact_import: 'Import contacts',

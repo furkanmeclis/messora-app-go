@@ -19,6 +19,23 @@ const templates: Messages['templates'] = {
         UTILITY: 'Hizmet',
         AUTHENTICATION: 'Kimlik doğrulama',
     },
+    defaults: {
+        title: 'Yeni şablonlar',
+        description:
+            'Şablon oluşturucu her yeni şablonda bunları doldurur; orada yine değiştirilebilir. Mevcut şablonlar değişmez.',
+        language: 'Dil',
+        languageHint: 'Meta dil kodu, örneğin tr ya da en_US.',
+        category: 'Kategori',
+        categoryHint:
+            'Kimlik doğrulama şablonlarının oluşturucuda kendi türü vardır.',
+        footer: 'Altbilgi (isteğe bağlı)',
+        footerHint:
+            'Mesajın altında tek satır, en çok 60 karakter, değişkensiz. Boş bırakılırsa altbilgi eklenmez.',
+        footerPlaceholder: 'Abonelikten çıkmak için DUR yazın',
+        saved: 'Şablon varsayılanları kaydedildi.',
+        invalidLanguage: 'tr ya da en_US gibi bir dil kodu girin.',
+        openBuilder: 'Şablon oluştur',
+    },
     filters: {
         account: 'Hesap',
         allAccounts: 'Tüm hesaplar',

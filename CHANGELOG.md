@@ -14,7 +14,7 @@ All notable changes to this project are documented here. The format follows
   audiences, server nonce; P7 linking); one-hour access tokens (`msa_`) and
   rotating refresh tokens (`msf_`) bound to a device, with reuse detection
   that ends the session; workspace switching; devices listed and revocable
-  from the web (`/me/devices`, sessions show their device). Migration 00050.
+  from the web (`/me/devices`, sessions show their device). Migration 00057.
 - **`mobile_push` notification channel** through Expo (receipts, dead tokens
   pruned, quiet hours, coalescing, IDs only unless previews are on), the
   device's push token (`PUT /mobile/device`), the Expo access token sealed
@@ -22,6 +22,84 @@ All notable changes to this project are documented here. The format follows
 - **Mobile OpenAPI subset**: `x-mobile: true` on the member operations,
   `make mobile-api` writes `mobile/openapi.yaml`, CI fails when it is stale;
   the lint refuses billing, platform and panel- or API-key-only operations.
+
+### Added (Phase 18 P11: AI assistant)
+
+- **AI assistant in the panel** (docs/ASSISTANT.md), built with
+  assistant-ui: a side panel from the top bar, ⌘J and the command palette
+  ("Ask the assistant", a typed query is asked right away), and the
+  `/assistant` page with the member's chats (new, rename, delete).
+  Streamed answers with sanitised markdown, tool cards with arguments and
+  results, suggested first questions, TR/EN, dark mode, phones.
+- **Same tools as the MCP server**, run in-process as the member with the
+  member's role and the plan's tool packs; read tools run at once, every
+  write tool waits for an **approve / decline card**. Changes are audited
+  "via the AI assistant" (`audit_logs.via = 'assistant'`,
+  `assistant.tool_call`, `assistant.tool_denied`).
+- Server-side tool-calling loop with step, token and time budgets and
+  cancellation; the provider layer now gives tool turns back to
+  Anthropic, OpenAI, Gemini and DeepSeek and streams text where it can.
+- Runs on **Messora's AI keys** (the platform admin chooses the assistant's
+  model) and is paid with **AI credits** (usage purpose `assistant`, in
+  the AI usage page and the monthly budget). Plan feature `ai_assistant`
+  (Growth, Pro, Enterprise); a locked module elsewhere. Platform admin:
+  **Assistant usage** per workspace. Migration 00051
+  (`assistant_threads`, `assistant_messages`).
+### Added (Phase 18 P15: inbound e-mail, signature, rich-text editor)
+
+- **Inbound e-mail into the support inbox** (docs/SUPPORT.md "Inbound
+  e-mail"): mail to `merhaba@`, `kvkk@` … of the base domain reaches
+  Messora through Resend's `email.received` webhook
+  (`POST /webhooks/resend/inbound`, Svix signature, idempotent per e-mail)
+  and becomes a ticket of the platform inbox without a company, or a reply
+  on the ticket whose thread (In-Reply-To/References, or `MSR-T-000123`
+  from the requester) it answers. No mailboxes. Addresses map to
+  categories in the admin panel (`merhaba@` → General, `kvkk@` → the new
+  **KVKK request** category: 30-day resolution target, `support_sla_due`
+  alert five days before). Auto-replies, bounces, lists, spam, oversized
+  mail and more than N mails an hour per sender are dropped; quoted
+  history is stripped, the original HTML kept sanitized for a sandboxed
+  view; attachments follow the support attachment rules.
+- **Replies by e-mail** from the address the mail came to, in the
+  sender's thread, with attachments; a "we received your request"
+  confirmation to the sender (`support_email_reply`,
+  `support_email_received`).
+- **E-mail signature** (TR/EN, rich text with name, title, links and a
+  logo) under every support reply e-mail, with a preview in the admin
+  panel.
+- **Plate rich-text editor** (`platejs` 53): one lazy-loaded editor with a
+  slash menu, floating toolbar, Markdown shortcuts, checklists, tables and
+  file paste; Markdown in and out. Used for support tickets and replies,
+  the admin composer, canned responses and the signature. The safe
+  Markdown renderer reads task lists, tables, rules and strikethrough.
+- Migration 00050: e-mail tickets (nullable company, requester, inbound
+  address, linked user and workspace), e-mail ids, sanitized HTML,
+  `support_inbound_emails`. Platform job `support:inbox_tick`.
+### Added (Phase 18: panel follow-ups)
+
+- **Template defaults** (Settings → Messaging): a default language,
+  category and optional footer that the template builder fills in for every
+  new template; existing templates do not change. Stored in the workspace
+  settings, `GET/PUT /settings/template-defaults` (changes need
+  `settings.update`).
+
+### Changed (Phase 18: panel follow-ups)
+
+- **Search results open the record**: template, offer, webhook and member
+  hits link to their list page with `?id=<uuid>`, which opens the record
+  (template details, the offer editor, the webhook's deliveries) or marks
+  and scrolls to its row. A record the page does not hold (a capped or
+  filtered list) is loaded by id, with the new `GET /templates/{templateId}`
+  for templates; only a 404 shows the list and a "not found" toast.
+
+### Fixed (Phase 18: panel follow-ups)
+
+- `scripts/e2e.sh` always removes its Compose project and volumes on
+  success, failure and Ctrl-C (unless `KEEP_STACK=1`): the cleanup trap ran
+  from `frontend/`, where the relative Compose file paths did not resolve.
+  It also removes the images it built (`messora/*:<project>`), but only
+  under its own per-project tag: a `MESSORA_VERSION` set by the caller
+  (`dev`, a release) keeps its images.
 
 ### Added (Phase 18 P10: MCP server)
 

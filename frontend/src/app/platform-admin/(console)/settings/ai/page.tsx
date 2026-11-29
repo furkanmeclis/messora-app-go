@@ -4,7 +4,11 @@ import { getT } from '@/i18n/server';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
 import { Heading } from '../../heading';
-import { AIKeysClient, AISettingsCard } from './ai-keys-client';
+import {
+    AIKeysClient,
+    AISettingsCard,
+    AssistantModelCard,
+} from './ai-keys-client';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -30,8 +34,12 @@ export default async function PlatformAIKeysPage() {
                 description={t('plans.admin.aiKeys.description')}
             />
             <div className="grid max-w-5xl gap-6">
-                <AIKeysClient providers={providers} />
+                <AIKeysClient
+                    providers={providers}
+                    fakeAvailable={settings.fake_provider_available}
+                />
                 <AISettingsCard settings={settings} providers={providers} />
+                <AssistantModelCard settings={settings} providers={providers} />
             </div>
         </>
     );

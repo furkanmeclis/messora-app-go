@@ -41,7 +41,9 @@ import signin from './signin';
 import acquisition from './acquisition';
 import library from './library';
 import mcp from './mcp';
+import assistant from './assistant';
 import support from './support';
+import editor from './editor';
 import guide from './guide';
 import gates from './gates';
 import settingsNav from './settings-nav';
@@ -88,7 +90,9 @@ export const en = {
     acquisition,
     library,
     mcp,
+    assistant,
     support,
+    editor,
     guide,
     gates,
     settingsNav,

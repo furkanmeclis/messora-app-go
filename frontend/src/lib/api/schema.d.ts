@@ -164,6 +164,201 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/mobile/auth/capabilities': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sign-in methods the mobile app may offer at this address
+         * @description Google sign-in is offered when the Google provider is on (admin panel → Sign-in methods) and an Android or iOS client ID is set. `workspace` names the workspace of a Kurumsal address or custom domain (null at the shared app host).
+         */
+        get: operations['getMobileAuthCapabilities'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/mobile/auth/login': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign the mobile app in with e-mail and password
+         * @description The panel's rules: per-address and per-account rate limits, lockout after failed attempts, a second factor when TOTP is on, and a `login_alert` e-mail for a device the account never used in this workspace. At the shared app host the workspace is `workspace` when the person belongs to it, else the one they used last; at a workspace's own address, that workspace only.
+         */
+        post: operations['mobileLogin'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/mobile/auth/login/mfa': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete a mobile sign-in with a TOTP or recovery code */
+        post: operations['mobileLoginMfa'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/mobile/auth/google/nonce': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A one-time nonce for Google sign-in
+         * @description The app passes the nonce to Google's native sign-in; the ID token must carry it. Single use, 10 minutes.
+         */
+        post: operations['createMobileGoogleNonce'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/mobile/auth/google': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign the mobile app in with a Google ID token
+         * @description The token's signature, issuer, audience (the Android and iOS client IDs; or the web client ID with one of them as authorized party) and nonce are checked. Accounts are linked as on the web (verified addresses on both sides); without an account the answer is 403 OAUTH_NO_ACCOUNT (sign-up stays on the web). A second factor is asked when TOTP is on.
+         */
+        post: operations['mobileGoogleLogin'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/mobile/auth/refresh': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exchange a refresh token for new tokens
+         * @description Rotation: every refresh token works once and the answer carries the next one. A used refresh token presented again ends the session and every token of it (reuse detection). The installation ID must be the device's. Refresh calls of one device must not overlap.
+         */
+        post: operations['refreshMobileSession'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/mobile/auth/switch': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign this device in to another of the person's workspaces
+         * @description Opens a session of the target workspace for the same device (its own device record there); the current session stays valid until the app signs it out. Only for a mobile session.
+         */
+        post: operations['switchMobileWorkspace'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/mobile/device': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The device of the current mobile session */
+        get: operations['getMobileDevice'];
+        /**
+         * Register the device's push token and details
+         * @description The Expo push token (null turns push off for this device), app and OS version, locale and name. Only for a mobile session.
+         */
+        put: operations['updateMobileDevice'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/me/devices': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The person's mobile devices in this workspace */
+        get: operations['listMyDevices'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/me/devices/{deviceId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Sign a device out and forget it
+         * @description Ends the device's sessions and tokens and stops its push notifications.
+         */
+        delete: operations['revokeMyDevice'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/me/sessions': {
         parameters: {
             query?: never;
@@ -757,6 +952,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/settings/template-defaults': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Defaults for new templates
+         * @description What the template builder starts a new template with: language, category and an optional footer. Existing templates never change with them.
+         */
+        get: operations['getTemplateDefaults'];
+        /** Change the defaults for new templates */
+        put: operations['updateTemplateDefaults'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/settings/smtp/test': {
         parameters: {
             query?: never;
@@ -1295,7 +1511,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * One message template
+         * @description One message template mirrored from Meta, with its account, approval status, category, language and components.
+         */
+        get: operations['getTemplate'];
         put?: never;
         post?: never;
         /** Delete one language version of a template on Meta and locally */
@@ -5285,6 +5505,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/mobile-push': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mobile push (Expo) settings
+         * @description The Expo access token is never shown.
+         */
+        get: operations['getPlatformMobilePush'];
+        /**
+         * Change the mobile push settings
+         * @description The access token of Expo's push service ("enhanced push security"), stored sealed; write-only. Without a token Expo accepts pushes only while enhanced security is off for the project.
+         */
+        put: operations['updatePlatformMobilePush'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/plan-requests': {
         parameters: {
             query?: never;
@@ -6718,6 +6962,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/support/inbound': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inbound e-mail (Resend receiving) status, webhook address and recent mail */
+        get: operations['getPlatformSupportInbound'];
+        /** Set or clear the Resend webhook signing secret and API key (stored sealed) */
+        put: operations['updatePlatformSupportInbound'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/support/signature-preview': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Render a support reply e-mail with a signature (preview) */
+        post: operations['previewPlatformSupportSignature'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/support/messages/{messageId}/html': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                messageId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * The sanitized original HTML of an inbound e-mail message
+         * @description Served as a sandboxed document (CSP sandbox, no scripts, no remote content).
+         */
+        get: operations['getPlatformSupportMessageHTML'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/support/canned-responses': {
         parameters: {
             query?: never;
@@ -6945,6 +7246,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/assistant/info': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether the assistant can answer, with which model and tools
+         * @description available is false with a reason when the plan lacks ai_assistant, AI is switched off, the monthly budget or the AI credits are used up, no model is chosen, or the session is a support session. The tools are the MCP catalogue's that the member's role and the plan allow; write tools ask for approval before they run.
+         */
+        get: operations['getAssistantInfo'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/assistant/threads': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The member's assistant threads, most recently used first */
+        get: operations['listAssistantThreads'];
+        put?: never;
+        /**
+         * Start a thread
+         * @description A member keeps at most 200 threads; older ones are removed.
+         */
+        post: operations['createAssistantThread'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/assistant/threads/{threadId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A thread with its messages (the newest 200) */
+        get: operations['getAssistantThread'];
+        put?: never;
+        post?: never;
+        /** Delete a thread and its messages */
+        delete: operations['deleteAssistantThread'];
+        options?: never;
+        head?: never;
+        /** Rename a thread */
+        patch: operations['renameAssistantThread'];
+        trace?: never;
+    };
+    '/assistant/threads/{threadId}/messages': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the assistant (server-sent events)
+         * @description Stores the member's message and runs the assistant: the answer arrives as server-sent events (text/event-stream) — `message` (the stored user message), `start` (the assistant message's id), `text` ({"delta"}), `tool` (a tool call part as it runs or waits for approval), `done` ({"message"}: the stored assistant message) and `error` ({"code","message"}). A write tool stops the run with the call pending (status pending_approval) until the member decides. Closing the connection cancels the run; what was produced is kept. Errors before the stream starts are the usual JSON errors.
+         */
+        post: operations['sendAssistantMessage'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/assistant/threads/{threadId}/tool-calls/{toolCallId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve or deny a pending write tool (server-sent events)
+         * @description Approving runs the tool as the member (audited via assistant); denying tells the model the member declined. Once no call of the message is pending the assistant continues, with the same events as sendAssistantMessage.
+         */
+        post: operations['decideAssistantToolCall'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/assistant/usage': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The assistant's use per workspace
+         * @description Turns, tool calls, tokens and credits of each workspace since `days` ago (no message text).
+         */
+        get: operations['listPlatformAssistantUsage'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -7022,6 +7443,8 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
             current: boolean;
+            /** @description The mobile device of an app session; null for the panel. */
+            device?: components['schemas']['SessionDevice'] | null;
         };
         Me: {
             user: components['schemas']['User'];
@@ -7547,6 +7970,170 @@ export interface components {
             revoked_at?: string | null;
             revoked_by?: string | null;
         };
+        AssistantInfo: {
+            available: boolean;
+            /**
+             * @description Why the assistant cannot answer now (null when available).
+             * @enum {string|null}
+             */
+            reason:
+                | 'not_in_plan'
+                | 'ai_disabled'
+                | 'budget_exceeded'
+                | 'credits_exhausted'
+                | 'not_configured'
+                | 'support_session'
+                | null;
+            /** @description The plan includes ai_assistant. */
+            in_plan: boolean;
+            /** @description The model the assistant answers with. */
+            model: string | null;
+            tools: components['schemas']['AssistantTool'][];
+            limits: {
+                /** @description Model calls of one run at most. */
+                max_steps: number;
+                max_message_length: number;
+            };
+        };
+        AssistantTool: {
+            name: string;
+            title: string;
+            /** @description The MCP tool pack. */
+            category: string;
+            /** @description Changes something; runs only after the member approves. */
+            write: boolean;
+        };
+        AssistantInfoResponse: {
+            data: components['schemas']['AssistantInfo'];
+            meta: components['schemas']['Meta'];
+        };
+        AssistantThread: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: date-time */
+            last_message_at: string | null;
+        };
+        AssistantThreadInput: {
+            title?: string;
+        };
+        AssistantThreadResponse: {
+            data: components['schemas']['AssistantThread'];
+            meta: components['schemas']['Meta'];
+        };
+        AssistantThreadListResponse: {
+            data: components['schemas']['AssistantThread'][];
+            meta: components['schemas']['Meta'];
+        };
+        /** @description A piece of a message: text (markdown, rendered sanitised), or a tool call with its arguments, state and result. result is the tool's answer (the API operation's data) or {"error":{…}}. */
+        AssistantPart: {
+            /** @enum {string} */
+            type: 'text' | 'tool';
+            text?: string;
+            /** @description The tool call's id (tool parts). */
+            id?: string;
+            name?: string;
+            title?: string;
+            write?: boolean;
+            args?: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            state?:
+                | 'running'
+                | 'done'
+                | 'error'
+                | 'pending'
+                | 'denied'
+                | 'cancelled';
+            result?: unknown;
+        };
+        AssistantMessage: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            role: 'user' | 'assistant';
+            /** @enum {string} */
+            status: 'complete' | 'pending_approval' | 'cancelled' | 'error';
+            parts: components['schemas']['AssistantPart'][];
+            error_code: string | null;
+            /** Format: date-time */
+            created_at: string;
+            usage: {
+                /** Format: int64 */
+                input_tokens: number;
+                /** Format: int64 */
+                output_tokens: number;
+                /**
+                 * Format: double
+                 * @description AI credits charged.
+                 */
+                credits: number;
+                steps: number;
+                tool_calls: number;
+            };
+        };
+        AssistantThreadDetail: {
+            thread: components['schemas']['AssistantThread'];
+            messages: components['schemas']['AssistantMessage'][];
+        };
+        AssistantThreadDetailResponse: {
+            data: components['schemas']['AssistantThreadDetail'];
+            meta: components['schemas']['Meta'];
+        };
+        AssistantMessageInput: {
+            text: string;
+            /**
+             * @description The panel's language (the answer's language when the message does not decide).
+             * @enum {string}
+             */
+            locale?: 'tr' | 'en';
+            /** @description The panel page the member is on (e.g. /contacts), as context. */
+            page?: string;
+        };
+        AssistantToolDecision: {
+            approve: boolean;
+            /** @enum {string} */
+            locale?: 'tr' | 'en';
+        };
+        PlatformAssistantUsage: {
+            tenant: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                slug: string;
+            };
+            /** Format: int64 */
+            members: number;
+            /** Format: int64 */
+            threads: number;
+            /**
+             * Format: int64
+             * @description Answers of the assistant.
+             */
+            turns: number;
+            /** Format: int64 */
+            tool_calls: number;
+            /** Format: int64 */
+            input_tokens: number;
+            /** Format: int64 */
+            output_tokens: number;
+            /** Format: double */
+            credits: number;
+            cost: components['schemas']['Decimal'];
+            /** Format: int64 */
+            errors: number;
+            /** Format: date-time */
+            last_used_at: string;
+        };
+        PlatformAssistantUsageListResponse: {
+            data: components['schemas']['PlatformAssistantUsage'][];
+            meta: components['schemas']['Meta'];
+        };
         PlatformMCPConnectionListResponse: {
             data: components['schemas']['PlatformMCPConnection'][];
             meta: components['schemas']['Meta'];
@@ -7572,10 +8159,10 @@ export interface components {
             id?: string | null;
             name?: string | null;
             /**
-             * @description mcp: the member acted through a connected AI client.
+             * @description mcp: the member acted through a connected AI client; assistant: through the in-panel AI assistant, after approving the change.
              * @enum {string|null}
              */
-            via?: 'mcp' | null;
+            via?: 'mcp' | 'assistant' | null;
             /** @description The connected app's name. */
             via_client?: string | null;
         };
@@ -9864,6 +10451,21 @@ export interface components {
             data: components['schemas']['ConsentSettings'];
             meta: components['schemas']['Meta'];
         };
+        TemplateDefaults: {
+            /** @description Meta template language code, e.g. tr or en_US. */
+            language: string;
+            /**
+             * @description Authentication templates have their own type in the builder.
+             * @enum {string}
+             */
+            category: 'MARKETING' | 'UTILITY';
+            /** @description Footer text (one line, no variables); empty for none. */
+            footer: string;
+        };
+        TemplateDefaultsResponse: {
+            data: components['schemas']['TemplateDefaults'];
+            meta: components['schemas']['Meta'];
+        };
         /**
          * @description Why a message ended failed, skipped or cancelled.
          * @enum {string|null}
@@ -10276,6 +10878,11 @@ export interface components {
             link?: string;
             filename?: string;
             mime_type?: string;
+            /**
+             * Format: uuid
+             * @description The media library file the header was sent with, served by GET /library/assets/{assetId}/content?conversation_id=….
+             */
+            asset_id?: string;
             /**
              * Format: uuid
              * @description Messora's copy of the file, served by GET /conversations/{conversationId}/media/{mediaId} (absent until it is recorded; campaign messages have none).
@@ -13634,6 +14241,10 @@ export interface components {
             client_secret_set: boolean;
             /** @description The redirect URI to register at the provider. */
             callback_url: string;
+            /** @description Google only: the Android OAuth client IDs of the mobile app (ID token audiences). */
+            android_client_ids?: string[];
+            /** @description Google only: the iOS OAuth client IDs of the mobile app. */
+            ios_client_ids?: string[];
             /** Format: date-time */
             updated_at?: string;
         };
@@ -13647,6 +14258,10 @@ export interface components {
             client_id?: string;
             client_secret?: string;
             clear_secret?: boolean;
+            /** @description Google only: replaces the Android client IDs of the mobile app. */
+            android_client_ids?: string[];
+            /** @description Google only: replaces the iOS client IDs of the mobile app. */
+            ios_client_ids?: string[];
         };
         UpdatePlatformSignInSettingsRequest: {
             allow_signup?: boolean;
@@ -14029,7 +14644,7 @@ export interface components {
             meta: components['schemas']['Meta'];
         };
         /**
-         * @description custom_smtp: the company's own SMTP server; byo_ai_keys: the company's own AI keys; custom_domain: its own domain; public_api: API keys; webhooks: outgoing webhooks; ai_agents: AI replies and AI steps; mcp_server: AI clients through the MCP endpoint; mcp_*: the MCP tool packs (docs/MCP.md).
+         * @description custom_smtp: the company's own SMTP server; byo_ai_keys: the company's own AI keys; custom_domain: its own domain; public_api: API keys; webhooks: outgoing webhooks; ai_agents: AI replies and AI steps; mcp_server: AI clients through the MCP endpoint; mcp_*: the MCP tool packs (docs/MCP.md); ai_assistant: the in-panel AI assistant (docs/ASSISTANT.md).
          * @enum {string}
          */
         PlanFeature:
@@ -14048,7 +14663,8 @@ export interface components {
             | 'mcp_automations'
             | 'mcp_webhooks'
             | 'mcp_library'
-            | 'mcp_insights';
+            | 'mcp_insights'
+            | 'ai_assistant';
         /** @enum {string} */
         PlanResource:
             | 'users'
@@ -14858,7 +15474,10 @@ export interface components {
              */
             default_provider_id: string | null;
             default_model: string;
+            assistant: components['schemas']['PlatformAssistantModel'];
             models: components['schemas']['AIModel'][];
+            /** @description The fake provider can be added (AI_FAKE_PROVIDER; development and test stacks only). */
+            fake_provider_available: boolean;
         };
         PlatformAISettingsResponse: {
             data: components['schemas']['PlatformAISettings'];
@@ -14871,6 +15490,13 @@ export interface components {
             /** Format: uuid */
             default_provider_id?: string | null;
             default_model?: string;
+            assistant?: components['schemas']['PlatformAssistantModel'];
+        };
+        /** @description The in-panel assistant's key and model (both null/empty = the default above). */
+        PlatformAssistantModel: {
+            /** Format: uuid */
+            provider_id: string | null;
+            model: string;
         };
         PlatformEmail: {
             /**
@@ -15533,13 +16159,188 @@ export interface components {
             amount?: components['schemas']['Amount'];
             reason: string;
         };
+        /** @enum {string} */
+        MobilePlatform: 'ios' | 'android';
+        /** @description The installation signing in; its ID binds the session (refresh needs it). */
+        MobileDeviceInput: {
+            installation_id: string;
+            platform: components['schemas']['MobilePlatform'];
+            /** @description The device model or name. */
+            name?: string;
+            os_version?: string;
+            app_version?: string;
+            locale?: string;
+        };
+        MobileLoginRequest: {
+            email: components['schemas']['Email'];
+            password: string;
+            device: components['schemas']['MobileDeviceInput'];
+            /**
+             * Format: uuid
+             * @description At the shared app host, the workspace to open when the person belongs to it.
+             */
+            workspace?: string;
+        };
+        MobileLoginMfaRequest: {
+            mfa_token: string;
+            code?: string;
+            recovery_code?: string;
+            device: components['schemas']['MobileDeviceInput'];
+        };
+        MobileGoogleLoginRequest: {
+            id_token: string;
+            /** @description The nonce of createMobileGoogleNonce. */
+            nonce: string;
+            device: components['schemas']['MobileDeviceInput'];
+            /** Format: uuid */
+            workspace?: string;
+        };
+        MobileGoogleNonce: {
+            nonce: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        MobileGoogleNonceResponse: {
+            data: components['schemas']['MobileGoogleNonce'];
+            meta: components['schemas']['Meta'];
+        };
+        MobileRefreshRequest: {
+            refresh_token: string;
+            installation_id: string;
+        };
+        MobileSwitchRequest: {
+            /** Format: uuid */
+            tenant_id: string;
+        };
+        MobileWorkspace: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            name: string;
+            /** @description Where the workspace is used: its own address on the Kurumsal plan, else the shared app host. */
+            url: string;
+            logo_url: string | null;
+        };
+        MobileSession: {
+            /** @description Bearer token (msa_…) for the API, one hour. Keep it in the device's secure storage. */
+            access_token: string;
+            /** Format: date-time */
+            access_expires_at: string;
+            /** @description Single-use refresh token (msf_…), rotated by refreshMobileSession. */
+            refresh_token: string;
+            /** Format: date-time */
+            refresh_expires_at: string;
+            /**
+             * Format: date-time
+             * @description The end of the session (the workspace's session lifetime); signing in again is needed after it.
+             */
+            session_expires_at: string;
+            /** Format: uuid */
+            session_id: string;
+            /** Format: uuid */
+            device_id: string;
+            user: components['schemas']['User'];
+            workspace: components['schemas']['MobileWorkspace'];
+            /** @description Every workspace the person may switch to (switchMobileWorkspace). */
+            workspaces: components['schemas']['Membership'][];
+        };
+        MobileSessionResponse: {
+            data: components['schemas']['MobileSession'];
+            meta: components['schemas']['Meta'];
+        };
+        MobileLoginResult: {
+            /** @enum {string} */
+            status: 'authenticated' | 'mfa_required';
+            session?: components['schemas']['MobileSession'];
+            /** @description Present when status is mfa_required; valid for 5 minutes. */
+            mfa_token?: string;
+        };
+        MobileLoginResponse: {
+            data: components['schemas']['MobileLoginResult'];
+            meta: components['schemas']['Meta'];
+        };
+        MobileAuthCapabilities: {
+            /** @description Password reset e-mails can be sent (the web page handles the link). */
+            password_reset: boolean;
+            google: {
+                enabled: boolean;
+                /** @description The web client ID, for Android's server client ID (the ID token's audience). */
+                web_client_id: string | null;
+            };
+            /** @description Always false for now (docs/MOBILE.md). */
+            passkeys: boolean;
+            /** @description The workspace of a Kurumsal address or custom domain; null at the shared app host. */
+            workspace: components['schemas']['MobileWorkspace'] | null;
+        };
+        MobileAuthCapabilitiesResponse: {
+            data: components['schemas']['MobileAuthCapabilities'];
+            meta: components['schemas']['Meta'];
+        };
+        MobileDevice: {
+            /** Format: uuid */
+            id: string;
+            platform: components['schemas']['MobilePlatform'];
+            name: string;
+            os_version: string;
+            app_version: string;
+            locale: string;
+            /** @description The device has a push token. */
+            push: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_seen_at: string;
+            /** @description The device of the calling session. */
+            current: boolean;
+        };
+        MobileDeviceResponse: {
+            data: components['schemas']['MobileDevice'];
+            meta: components['schemas']['Meta'];
+        };
+        MobileDeviceListResponse: {
+            data: components['schemas']['MobileDevice'][];
+            meta: components['schemas']['Meta'];
+        };
+        MobileDeviceUpdate: {
+            /** @description The Expo push token (ExponentPushToken[…]); null turns push off on this device. */
+            push_token?: string | null;
+            name?: string;
+            os_version?: string;
+            app_version?: string;
+            locale?: string;
+        };
+        SessionDevice: {
+            /** Format: uuid */
+            id: string;
+            platform: components['schemas']['MobilePlatform'];
+            name: string;
+            app_version: string;
+        };
+        PlatformMobilePush: {
+            enabled: boolean;
+            access_token_set: boolean;
+            /** Format: date-time */
+            updated_at?: string;
+        };
+        PlatformMobilePushResponse: {
+            data: components['schemas']['PlatformMobilePush'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformMobilePushInput: {
+            enabled: boolean;
+            access_token?: string;
+            clear_access_token?: boolean;
+        };
         NotificationChannels: {
             in_app: boolean;
+            /** @description Web push (browsers). */
             push: boolean;
+            /** @description The mobile app's push notifications. */
+            mobile_push: boolean;
             email: boolean;
         };
         /** @enum {string} */
-        NotificationChannel: 'in_app' | 'push' | 'email';
+        NotificationChannel: 'in_app' | 'push' | 'mobile_push' | 'email';
         /**
          * @description immediate: one e-mail per notification; hourly or daily: a summary e-mail.
          * @enum {string}
@@ -15589,6 +16390,7 @@ export interface components {
             category: string;
             in_app: boolean;
             push: boolean;
+            mobile_push: boolean;
             email: boolean;
             defaults: components['schemas']['NotificationChannels'];
             locked: components['schemas']['NotificationChannel'][];
@@ -15601,6 +16403,8 @@ export interface components {
         };
         NotificationPreferences: {
             events: components['schemas']['NotificationEventPreference'][];
+            /** @description Mobile push shows the notification's words (sender, message preview); off, a neutral line only. */
+            mobile_previews: boolean;
             email_digest: components['schemas']['NotificationDigest'];
             email_digest_default: components['schemas']['NotificationDigest'];
             quiet_hours: components['schemas']['NotificationQuietHours'];
@@ -15615,6 +16419,7 @@ export interface components {
             kind: string;
             in_app?: boolean;
             push?: boolean;
+            mobile_push?: boolean;
             email?: boolean;
         };
         NotificationPreferencesInput: {
@@ -15622,12 +16427,14 @@ export interface components {
             /** @description null follows the workspace default. */
             email_digest?: components['schemas']['NotificationDigest'] | null;
             quiet_hours?: components['schemas']['NotificationQuietHours'];
+            mobile_previews?: boolean;
         };
         NotificationDefaultEvent: {
             kind: string;
             category: string;
             in_app: boolean;
             push: boolean;
+            mobile_push: boolean;
             email: boolean;
             catalog: components['schemas']['NotificationChannels'];
             locked: components['schemas']['NotificationChannel'][];
@@ -16028,7 +16835,8 @@ export interface components {
             | 'queue_backlog'
             | 'failed_jobs_spike'
             | 'payment_callback_failed'
-            | 'error_new';
+            | 'error_new'
+            | 'support_sla_due';
         /**
          * @description Only `critical` alerts are sent during the quiet hours.
          * @enum {string}
@@ -16459,6 +17267,12 @@ export interface components {
             label_en: string;
             /** @description Offered on the form; inactive categories stay on old tickets. */
             active: boolean;
+            /** @description Overrides the priority's first response target for this category. */
+            first_response_hours?: number | null;
+            /** @description Overrides the priority's resolution target (KVKK requests: 720 = 30 days). */
+            resolution_hours?: number | null;
+            /** @description Alert the platform's alert recipients this many hours before the resolution target lapses (support_sla_due). */
+            alert_before_hours?: number | null;
         };
         SupportSLATarget: {
             first_response_hours: number;
@@ -16476,6 +17290,8 @@ export interface components {
         };
         SupportSettings: {
             categories: components['schemas']['SupportCategory'][];
+            inbound: components['schemas']['SupportInboundSettings'];
+            signature: components['schemas']['SupportSignature'];
             sla: {
                 low: components['schemas']['SupportSLATarget'];
                 normal: components['schemas']['SupportSLATarget'];
@@ -16493,6 +17309,92 @@ export interface components {
                 /** @description Addresses to e-mail; empty means every active platform admin. */
                 recipients: string[];
             };
+        };
+        SupportInboundAddress: {
+            /** @description The part before @ of an address on the base domain (kvkk → kvkk@messora.tech). */
+            local_part: string;
+            category: string;
+            priority: components['schemas']['SupportPriority'];
+        };
+        SupportInboundSettings: {
+            /** @description Accept Resend's email.received webhook. */
+            enabled: boolean;
+            addresses: components['schemas']['SupportInboundAddress'][];
+            /** @description Category of mail to any other address on the base domain. */
+            default_category: string;
+            /** @description Mail a sender may open or append per hour; more is dropped. */
+            rate_limit_per_hour: number;
+            /**
+             * Format: int64
+             * @description Larger mail (attachments together) is dropped.
+             */
+            max_total_bytes: number;
+            /** @description Drop mail whose SPF and DMARC both failed (spam). */
+            drop_failed_auth: boolean;
+            /** @description Confirm a new ticket to the sender by e-mail (support_email_received). */
+            acknowledge: boolean;
+        };
+        /** @description Markdown (name, title, links, a logo image by https URL) appended to every support reply e-mail in the recipient's language; Turkish when the English one is empty. */
+        SupportSignature: {
+            tr: string;
+            en: string;
+        };
+        SupportInboundEmail: {
+            email_id: string;
+            from: string;
+            to: string;
+            subject: string;
+            /** @enum {string} */
+            status: 'processing' | 'ticket' | 'reply' | 'dropped' | 'failed';
+            reason: string;
+            /** Format: uuid */
+            ticket_id: string | null;
+            /** Format: date-time */
+            received_at: string;
+        };
+        SupportInboundStatus: {
+            /** @description The endpoint to add in Resend → Webhooks. */
+            webhook_url: string;
+            /** @description The events to select (email.received). */
+            events: string[];
+            signing_secret_set: boolean;
+            api_key_set: boolean;
+            /**
+             * @description settings: the key set here; smtp: the platform sender's password (smtp.resend.com); none.
+             * @enum {string}
+             */
+            api_key_source: 'settings' | 'smtp' | 'none';
+            /** @description The base domain whose addresses are received. */
+            domain: string;
+            /** @description The configured addresses in full. */
+            addresses: string[];
+            recent: components['schemas']['SupportInboundEmail'][];
+        };
+        SupportInboundStatusResponse: {
+            data: components['schemas']['SupportInboundStatus'];
+            meta: components['schemas']['Meta'];
+        };
+        /** @description An omitted field keeps the stored value; an empty string removes it. */
+        SupportInboundSecrets: {
+            /** @description Resend's webhook signing secret (whsec_…). */
+            signing_secret?: string;
+            /** @description A Resend API key with access to received e-mails (re_…). */
+            api_key?: string;
+        };
+        SupportSignaturePreviewRequest: {
+            /** @enum {string} */
+            locale: 'tr' | 'en';
+            signature: string;
+            /** @description The reply (Markdown); a sample when empty. */
+            body?: string;
+        };
+        SupportSignaturePreviewResponse: {
+            data: {
+                subject: string;
+                html: string;
+                text: string;
+            };
+            meta: components['schemas']['Meta'];
         };
         SupportSettingsResponse: {
             data: components['schemas']['SupportSettings'];
@@ -16567,9 +17469,11 @@ export interface components {
             /** @enum {string} */
             author_kind: 'customer' | 'support' | 'system';
             author: components['schemas']['SupportPerson'] | null;
-            /** @description Markdown. */
+            /** @description Markdown (an e-mail: its text without the quoted history). */
             body: string;
             internal: boolean;
+            /** @description The e-mail this message came in or went out as (platform only). */
+            email?: components['schemas']['SupportMessageEmail'] | null;
             /** @description A system event: status, priority, category, assigned, merged, merged_from, support_access, auto_closed, rated. */
             event: string | null;
             event_data: {
@@ -16578,6 +17482,27 @@ export interface components {
             attachments: components['schemas']['SupportAttachment'][];
             /** Format: date-time */
             created_at: string;
+        };
+        SupportMessageEmail: {
+            /** @enum {string} */
+            direction: 'in' | 'out';
+            message_id: string;
+            from: string;
+            to: string[];
+            cc?: string[];
+            subject: string;
+            authentication?: {
+                spf?: string;
+                dkim?: string;
+                dmarc?: string;
+            };
+            /** @description The original HTML is kept (sanitized): GET /platform/support/messages/{id}/html. */
+            has_html: boolean;
+            /** @description Attachments that were not kept (too_large, too_many_files, type_not_allowed, storage_unavailable). */
+            skipped?: {
+                filename: string;
+                reason: string;
+            }[];
         };
         SupportTicket: {
             /** Format: uuid */
@@ -16594,7 +17519,7 @@ export interface components {
                 [key: string]: string;
             };
             /** @enum {string} */
-            source: 'panel' | 'feedback';
+            source: 'panel' | 'feedback' | 'email';
             created_by: components['schemas']['SupportPerson'] | null;
             merged_into: {
                 /** Format: uuid */
@@ -16693,9 +17618,27 @@ export interface components {
                 'none' | 'running' | 'due_soon' | 'breached' | 'met' | 'missed';
         };
         PlatformSupportTicket: components['schemas']['SupportTicket'] & {
-            tenant: components['schemas']['TenantRef'];
+            /** @description The company; null for an e-mail ticket. */
+            tenant: components['schemas']['TenantRef'] | null;
+            /** @description The external sender of an e-mail ticket. */
+            requester: components['schemas']['SupportRequester'] | null;
+            /** @description The address the e-mail came to; replies go out from it. */
+            inbound_address: string | null;
+            /** @description The requester's workspace (a Messora user's); the ticket stays the platform's. */
+            linked_tenant: components['schemas']['TenantRef'] | null;
             assignee: components['schemas']['SupportPerson'] | null;
             sla: components['schemas']['SupportSLA'];
+        };
+        SupportRequester: {
+            email: string;
+            name: string;
+            /** @enum {string} */
+            locale: 'tr' | 'en';
+            /**
+             * Format: uuid
+             * @description The Messora user with this address.
+             */
+            user_id: string | null;
         };
         PlatformSupportTicketList: {
             tickets: components['schemas']['PlatformSupportTicket'][];
@@ -16992,8 +17935,11 @@ export interface components {
         PasskeyId: string;
         OAuthProvider: components['schemas']['OAuthProviderName'];
         SessionId: string;
+        DeviceId: string;
         InvitationId: string;
         ConnectionId: string;
+        ThreadId: string;
+        ToolCallId: string;
         ApiKeyId: string;
         AccountId: string;
         OnboardingId: string;
@@ -17274,6 +18220,261 @@ export interface operations {
         };
         responses: {
             /** @description Changed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getMobileAuthCapabilities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Capabilities */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileAuthCapabilitiesResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    mobileLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MobileLoginRequest'];
+            };
+        };
+        responses: {
+            /** @description Signed in, or a second factor is required */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileLoginResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    mobileLoginMfa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MobileLoginMfaRequest'];
+            };
+        };
+        responses: {
+            /** @description Signed in */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileSessionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createMobileGoogleNonce: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Nonce */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileGoogleNonceResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    mobileGoogleLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MobileGoogleLoginRequest'];
+            };
+        };
+        responses: {
+            /** @description Signed in, or a second factor is required */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileLoginResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    refreshMobileSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MobileRefreshRequest'];
+            };
+        };
+        responses: {
+            /** @description New tokens */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileSessionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    switchMobileWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MobileSwitchRequest'];
+            };
+        };
+        responses: {
+            /** @description Tokens for the target workspace */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileSessionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getMobileDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Device */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileDeviceResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updateMobileDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MobileDeviceUpdate'];
+            };
+        };
+        responses: {
+            /** @description Device */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileDeviceResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listMyDevices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Devices */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileDeviceListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    revokeMyDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deviceId: components['parameters']['DeviceId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -18266,6 +19467,52 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    getTemplateDefaults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Template defaults */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TemplateDefaultsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updateTemplateDefaults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['TemplateDefaults'];
+            };
+        };
+        responses: {
+            /** @description Template defaults */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TemplateDefaultsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
     testSmtpSettings: {
         parameters: {
             query?: never;
@@ -19060,6 +20307,34 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    getTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                templateId: components['parameters']['TemplateId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The template */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TemplateResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
     deleteTemplate: {
         parameters: {
             query?: never;
@@ -19466,6 +20741,8 @@ export interface operations {
                 thumbnail?: boolean;
                 /** @description As an attachment. */
                 download?: boolean;
+                /** @description Opens the file as the header of a template sent in this conversation: a file the viewer does not see in the library (a private one) is served when a template message of a conversation the viewer reads shows it. */
+                conversation_id?: string;
             };
             header?: never;
             path: {
@@ -25874,6 +27151,52 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    getPlatformMobilePush: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformMobilePushResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformMobilePush: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PlatformMobilePushInput'];
+            };
+        };
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformMobilePushResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
     listPlatformPlanRequests: {
         parameters: {
             query?: {
@@ -27736,7 +29059,9 @@ export interface operations {
                 tenant_id?: string;
                 /** @description A platform admin's id, `me` or `none`. */
                 assignee?: string;
-                /** @description Subject, ticket number or company name. */
+                /** @description Where tickets came from: the panel, feedback or e-mail. */
+                source?: 'panel' | 'feedback' | 'email';
+                /** @description Subject, ticket number, company name or the requester's e-mail address. */
                 q?: string;
             };
             header?: never;
@@ -28002,6 +29327,100 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['SupportSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformSupportInbound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SupportInboundStatusResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformSupportInbound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['SupportInboundSecrets'];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SupportInboundStatusResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    previewPlatformSupportSignature: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['SupportSignaturePreviewRequest'];
+            };
+        };
+        responses: {
+            /** @description The rendered e-mail */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SupportSignaturePreviewResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformSupportMessageHTML: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                messageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The HTML */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'text/html': string;
                 };
             };
             default: components['responses']['Error'];
@@ -28350,6 +29769,240 @@ export interface operations {
                 content?: never;
             };
             404: components['responses']['NotFound'];
+            default: components['responses']['Error'];
+        };
+    };
+    getAssistantInfo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The assistant's state for the member */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantInfoResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listAssistantThreads: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Threads */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantThreadListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createAssistantThread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AssistantThreadInput'];
+            };
+        };
+        responses: {
+            /** @description The new thread */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantThreadResponse'];
+                };
+            };
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
+    getAssistantThread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threadId: components['parameters']['ThreadId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The thread */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantThreadDetailResponse'];
+                };
+            };
+            404: components['responses']['NotFound'];
+            default: components['responses']['Error'];
+        };
+    };
+    deleteAssistantThread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threadId: components['parameters']['ThreadId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components['responses']['NotFound'];
+            default: components['responses']['Error'];
+        };
+    };
+    renameAssistantThread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threadId: components['parameters']['ThreadId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AssistantThreadInput'];
+            };
+        };
+        responses: {
+            /** @description The thread */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantThreadResponse'];
+                };
+            };
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
+    sendAssistantMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threadId: components['parameters']['ThreadId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AssistantMessageInput'];
+            };
+        };
+        responses: {
+            /** @description The run's events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'text/event-stream': string;
+                };
+            };
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    decideAssistantToolCall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threadId: components['parameters']['ThreadId'];
+                toolCallId: components['parameters']['ToolCallId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AssistantToolDecision'];
+            };
+        };
+        responses: {
+            /** @description The run's events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'text/event-stream': string;
+                };
+            };
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformAssistantUsage: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Usage per workspace, most credits first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformAssistantUsageListResponse'];
+                };
+            };
             default: components['responses']['Error'];
         };
     };

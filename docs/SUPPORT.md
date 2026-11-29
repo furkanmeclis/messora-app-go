@@ -100,11 +100,13 @@ the platform audit log, re-read within 15 seconds):
 
 | Setting | Default |
 | --- | --- |
-| `categories` | question (Soru), bug (Hata), feature (Özellik isteği), billing (Faturalama), account (Hesap) — inactive ones stay on old tickets |
+| `categories` | question (Soru), bug (Hata), feature (Özellik isteği), billing (Faturalama), account (Hesap), general (Genel), kvkk (KVKK başvurusu: 72 h / 720 h, alert 120 h before) — inactive ones stay on old tickets; optional per-category `first_response_hours`, `resolution_hours`, `alert_before_hours` |
 | `sla` | low 48 h / 168 h, normal 24 h / 72 h, high 4 h / 24 h |
 | `auto_close_days` | 7 |
 | `attachments` | 10 MB per file (at most 25 MB), 5 files per message, PNG, JPEG, WebP, GIF, PDF, text, CSV, JSON, ZIP (`image/*` allowed; SVG and HTML never) |
 | `notify` | `new_tickets`: `all` (or `high`, `none`); `recipients`: empty = every active platform admin |
+| `inbound` | `enabled`, `addresses` (`merhaba` → general, `kvkk` → kvkk / high), `default_category` general, `rate_limit_per_hour` 10, `max_total_bytes` 25 MB, `drop_failed_auth`, `acknowledge` |
+| `signature` | `tr`, `en` (Markdown, ≤ 4000 characters) |
 
 Canned responses are a platform table (`support_canned_responses`: title,
 Markdown text, language tr / en / any).
@@ -127,6 +129,108 @@ reply-to; the header still shows the workspace (`identity.NotifySupportCustomer`
 `/support/<id>`, coalesced per ticket for 10 minutes); its e-mail channel is
 off by default because the branded `support_reply` e-mail above already goes
 out. The help menu's badge refreshes on that notification.
+
+## Inbound e-mail (Phase 18 P15)
+
+There are no mailboxes: `merhaba@`, `kvkk@` … `<base domain>` are only
+addresses. Resend receives the domain's mail (MX → Resend) and posts its
+`email.received` webhook to **`https://hooks.<base>/webhooks/resend/inbound`**
+(Caddy sends `/webhooks/*` of every host to the API). Code:
+`internal/modules/support/inbound.go`, `resend.go`, `mailtext.go`,
+`emailreply.go`, `inbox_tick.go`; migration `00050_support_inbound_email.sql`.
+
+**Set up in Resend** (once): Webhooks → Add endpoint → the address above,
+event `email.received`; copy its signing secret (`whsec_…`) into admin →
+Support settings → Inbound e-mail; an API key with access to received
+e-mails (`re_…`) too, unless the platform sender already sends through
+`smtp.resend.com` (its password is then used). Both are stored sealed
+(`platform_settings.support_inbound_secrets`).
+
+**The webhook.** Verified like Svix (`svix-id`, `svix-timestamp`,
+`svix-signature`: HMAC-SHA256 over `id.timestamp.body` with the secret,
+five minutes' tolerance): unsigned, badly signed or stale → 401; no secret
+→ 503; inbound off → 404. The webhook only carries metadata, so the
+e-mail is read with `GET /emails/receiving/{id}` and its files with
+`GET /emails/receiving/{id}/attachments` (download links valid an hour).
+Each e-mail id is claimed once in `support_inbound_emails`: a retry of a
+handled one answers `duplicate`; a failed one (Resend down, no API key) is
+`failed` with its reason and handled again on Resend's retry (500).
+
+**What is dropped** (200 `dropped`, the reason in the admin list):
+`Auto-Submitted` other than `no`, `X-Autoreply`/`X-Autorespond`,
+`Precedence: bulk|junk|list|auto_reply`, `List-Id`/`List-Unsubscribe`,
+delivery reports and empty return paths, `mailer-daemon@`/`postmaster@`/
+`no-reply@` senders, `X-Spam-Flag: YES`, SPF **and** DMARC failing
+(`drop_failed_auth`), mail from our own inbound addresses (loops), more
+than `rate_limit_per_hour` tickets/replies of one sender in an hour, and
+mail whose attachments together exceed `max_total_bytes`.
+
+**Address → category.** The first recipient (To, Cc, received-for) that is
+a configured address decides (`kvkk+ref@` is `kvkk@`); another address on
+the base domain gets `default_category`. Defaults: `merhaba@` → General
+(normal), `kvkk@` → **KVKK request** (high; 72 h first response, **720 h =
+30 days** resolution whatever the priority, alert 120 h before). A
+category may carry its own `first_response_hours`, `resolution_hours` and
+`alert_before_hours`; older settings documents get General, KVKK and the
+inbound defaults on read.
+
+**New ticket or reply.** A message whose `In-Reply-To`/`References` names
+a Message-ID of a ticket's thread (inbound mail, our replies) is a reply
+on that ticket; so is one whose subject carries `MSR-T-000123` when the
+sender is that ticket's requester, creator or linked user (anyone else
+quoting a number gets a ticket of their own). A merged ticket leads to
+the one it was merged into. A reply is the customer's message on the
+ticket (also a company's ticket, when its creator answers our e-mail) and
+reopens a pending, resolved or closed one.
+
+A new ticket has **no company** (`tenant_id` NULL, `source = email`): only
+the platform role sees it, never a workspace, even when the sender is a
+Messora user — then it links to the person (`linked_user_id`) and their
+most recently used workspace (`linked_tenant_id`, *Open company* and
+support access use it). The requester's address, name and language
+(Content-Language, else the text, else Turkish; a user's own language
+wins) and the address it came to are kept. The e-mail itself is the
+thread's first event (`email_received`) with its Message-ID, the
+authentication results, the refused files and the **sanitized HTML**.
+
+**Text and HTML.** The body is the text part (or the HTML's text) without
+the quoted history: from the first "On … wrote:" / "… tarihinde … yazdı:" /
+"-----Original Message-----" / Outlook `From:`+`Sent:` block / `-- `
+signature line, and the trailing `>` block; inline answers stay. The
+original HTML is reduced to a safe subset (structure, text, http(s)/mailto
+links with `noopener noreferrer nofollow`, `data:`/`cid:` images only — no
+remote image can track the reader —, no styles, scripts, forms, frames or
+event handlers), at most 500 KB, served by
+`GET /platform/support/messages/{id}/html` with a `sandbox` CSP and shown
+in a sandboxed `srcdoc` frame.
+
+**Attachments** follow the ticket rules (content sniffing, size and count
+limits, never HTML or SVG); refused ones are listed on the message. Files
+of an e-mail ticket live under `t/platform/support/…`.
+
+**Replies by e-mail.** A support reply on an e-mail ticket goes to the
+requester as `support_email_reply` (the whole reply rendered from
+Markdown, the files attached up to 15 MB, the signature in the
+requester's language) **from the address the mail came to** (when it is on
+the platform sender's domain; otherwise that address is the Reply-To),
+with `In-Reply-To`/`References` of the thread and a Message-ID
+`<msr-t-000123.…@domain>` kept on the message, and without
+`Auto-Submitted` (a person wrote it). A failed send adds an internal
+`email_failed` event. New e-mail tickets are confirmed to the sender
+(`support_email_received`, `acknowledge`) and announced to the support team
+like panel tickets (`notify.new_tickets`, `support_new_ticket`).
+
+**Deadlines.** The hourly platform job `support:inbox_tick` raises the
+operations alert `support_sla_due` (P12 recipients, rules, quiet hours)
+once per ticket when a category with `alert_before_hours` (KVKK) nears its
+resolution target, closes e-mail tickets after `auto_close_days` and
+removes unsent uploads of e-mail tickets.
+
+**Signature.** `signature.tr` / `signature.en` (Markdown from the editor:
+name, title, links, a logo by https URL) is appended to every
+`support_reply` and `support_email_reply` in the recipient's language
+(Turkish when the English one is empty). Preview:
+`POST /platform/support/signature-preview`.
 
 ## Security and isolation
 

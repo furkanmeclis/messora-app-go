@@ -17,6 +17,23 @@ const templates = {
         UTILITY: 'Utility',
         AUTHENTICATION: 'Authentication',
     },
+    defaults: {
+        title: 'New templates',
+        description:
+            'The template builder fills these in for every new template; they can still be changed there. Existing templates are not affected.',
+        language: 'Language',
+        languageHint: 'Meta language code, e.g. tr or en_US.',
+        category: 'Category',
+        categoryHint:
+            'Authentication templates have their own type in the builder.',
+        footer: 'Footer (optional)',
+        footerHint:
+            'One line under the message, at most 60 characters, no variables. Leave empty for none.',
+        footerPlaceholder: 'Reply STOP to unsubscribe',
+        saved: 'Template defaults saved.',
+        invalidLanguage: 'Use a language code such as tr or en_US.',
+        openBuilder: 'Create a template',
+    },
     filters: {
         account: 'Account',
         allAccounts: 'All accounts',

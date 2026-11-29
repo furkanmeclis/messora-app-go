@@ -6,10 +6,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -32,6 +34,8 @@ type Settings struct {
 	SessionLifetimeDays int      `json:"session_lifetime_days"`
 	Logo                *Logo    `json:"logo,omitempty"`
 	Setup               Setup    `json:"setup"`
+	// TemplateDefaults prefill new templates in the template builder.
+	TemplateDefaults TemplateDefaults `json:"template_defaults"`
 
 	// Industry is the company's sector (tenants.industry, never stored in
 	// the document); "" until chosen.
@@ -56,6 +60,28 @@ type Setup struct {
 	// connection (the panel's catalogue keys).
 	Suggestions Suggestions `json:"suggestions"`
 }
+
+// TemplateDefaults are what the template builder starts a new template
+// with. Existing templates never change with them.
+type TemplateDefaults struct {
+	// Language is a Meta template language code (tr, en_US).
+	Language string `json:"language"`
+	// Category is MARKETING or UTILITY (authentication templates have their
+	// own type in the builder).
+	Category string `json:"category"`
+	// Footer is the footer text; "" for none.
+	Footer string `json:"footer"`
+}
+
+// Template default limits (Meta's: a footer has at most 60 characters and
+// no variables).
+var (
+	TemplateCategories = []string{"MARKETING", "UTILITY"}
+	templateLanguage   = regexp.MustCompile(`^[a-z]{2,3}(_[A-Z]{2})?$`)
+	templateVariable   = regexp.MustCompile(`\{\{\s*[A-Za-z0-9_]+\s*\}\}`)
+)
+
+const maxFooter = 60
 
 // Suggestions are keys of the panel's sector guide catalogue.
 type Suggestions struct {
@@ -86,6 +112,7 @@ func Defaults() Settings {
 		SessionIdleHours:    12,
 		SessionLifetimeDays: 30,
 		Setup:               Setup{Steps: []string{}, Suggestions: Suggestions{Templates: []string{}, Automations: []string{}}},
+		TemplateDefaults:    TemplateDefaults{Language: "tr", Category: "MARKETING"},
 	}
 }
 
@@ -102,6 +129,7 @@ type Patch struct {
 	SetupSteps          *[]string
 	SetupCompleted      *bool
 	SetupSuggestions    *Suggestions
+	TemplateDefaults    *TemplateDefaults
 }
 
 // fields names the patched fields (API names), for lock checks.
@@ -181,6 +209,13 @@ func (s Settings) Apply(p Patch) (Settings, error) {
 	if p.SetupSuggestions != nil {
 		s.Setup.Suggestions = Suggestions{Templates: dedupe(p.SetupSuggestions.Templates), Automations: dedupe(p.SetupSuggestions.Automations)}
 	}
+	if p.TemplateDefaults != nil {
+		td, err := p.TemplateDefaults.normalized()
+		if err != nil {
+			return s, err
+		}
+		s.TemplateDefaults = td
+	}
 	if p.MFARequiredRoles != nil {
 		r := slices.Clone(*p.MFARequiredRoles)
 		slices.Sort(r)
@@ -196,6 +231,26 @@ func (s Settings) Apply(p Patch) (Settings, error) {
 		return s, fmt.Errorf("%w: idle timeout cannot exceed the session lifetime", ErrInvalid)
 	}
 	return s, nil
+}
+
+// normalized trims the defaults and checks them against Meta's rules.
+func (d TemplateDefaults) normalized() (TemplateDefaults, error) {
+	d.Language = strings.TrimSpace(d.Language)
+	d.Category = strings.TrimSpace(d.Category)
+	d.Footer = strings.TrimSpace(d.Footer)
+	if !templateLanguage.MatchString(d.Language) {
+		return d, fmt.Errorf("%w: template language must be a code such as tr or en_US", ErrInvalid)
+	}
+	if !slices.Contains(TemplateCategories, d.Category) {
+		return d, fmt.Errorf("%w: template category must be MARKETING or UTILITY", ErrInvalid)
+	}
+	if utf8.RuneCountInString(d.Footer) > maxFooter {
+		return d, fmt.Errorf("%w: the footer is at most %d characters", ErrInvalid, maxFooter)
+	}
+	if strings.ContainsAny(d.Footer, "\r\n") || templateVariable.MatchString(d.Footer) {
+		return d, fmt.Errorf("%w: the footer is one line without variables", ErrInvalid)
+	}
+	return d, nil
 }
 
 func dedupe(in []string) []string {

@@ -16,6 +16,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/config"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing/paytr/paytrfake"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/support/resendfake"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/crypto"
@@ -196,6 +197,12 @@ func RunFakeMeta(ctx context.Context) error {
 		pt := paytrfake.New(mid, os.Getenv("FAKE_PAYTR_KEY"), os.Getenv("FAKE_PAYTR_SALT"), os.Getenv("FAKE_PAYTR_CALLBACK_URL"))
 		mux.Handle("/odeme", pt.Handler())
 		mux.Handle("/odeme/", pt.Handler())
+	}
+	// The fake Resend receiving API (inbound e-mail, support-inbound.spec.ts).
+	if base := os.Getenv("FAKE_RESEND_URL"); base != "" {
+		rs := resendfake.New(base).Handler()
+		mux.Handle("/resend-fake/", rs)
+		mux.Handle("/emails/receiving/", rs)
 	}
 	mux.Handle("/", h)
 	srv := &http.Server{Addr: addr, Handler: mux, ReadHeaderTimeout: 5 * time.Second,

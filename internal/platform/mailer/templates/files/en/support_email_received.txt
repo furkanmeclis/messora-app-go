@@ -1,0 +1,11 @@
+{{define "subject"}}We received your request: {{.D.Subject}} [{{.D.TicketNumber}}]{{end}}
+{{define "preheader"}}Your e-mail was recorded as request {{.D.TicketNumber}}.{{end}}
+{{define "title"}}We received your request{{end}}
+{{define "reason"}}You're receiving this because you wrote to {{.D.Address}}.{{end}}
+{{define "content"}}Your e-mail to {{.D.Address}} reached our support team and was recorded as request {{.D.TicketNumber}}.
+{{template "rows" (rows "Ticket number" .D.TicketNumber "Subject" .D.Subject "Category" .D.Category)}}
+{{if .D.ResolutionDays}}Answer period: We conclude your request within {{.D.ResolutionDays}} days at the latest.
+{{else if .D.ResponseHours}}We aim to answer within {{.D.ResponseHours}} hours.
+{{end}}
+To send more details, reply to this e-mail; keep the number {{.D.TicketNumber}} in the subject line.
+{{end}}

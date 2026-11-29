@@ -48,6 +48,8 @@ type Querier interface {
 	AppendAutomationRunVisited(ctx context.Context, arg AppendAutomationRunVisitedParams) error
 	// Monotonic status transition from a webhook; see the messages table comment.
 	ApplyMessageStatus(ctx context.Context, arg ApplyMessageStatusParams) (Message, error)
+	// The member's assistant turns since @since (rate and the usage card).
+	AssistantUsageSince(ctx context.Context, arg AssistantUsageSinceParams) (AssistantUsageSinceRow, error)
 	// Tickets waiting for the customer (or resolved) without activity since
 	// @before are closed.
 	AutoCloseSupportTickets(ctx context.Context, before time.Time) ([]SupportTicket, error)
@@ -158,6 +160,7 @@ type Querier interface {
 	CountActiveAutomationsForPlan(ctx context.Context, exceptID *uuid.UUID) (int64, error)
 	CountActiveMembersForPlan(ctx context.Context) (int64, error)
 	CountActiveOwners(ctx context.Context) (int64, error)
+	CountAssistantThreads(ctx context.Context, userID uuid.UUID) (int64, error)
 	// Billable messages of the same account, category and market sent earlier
 	// in the calendar month: the volume that selects a rate tier.
 	CountBillableInMonth(ctx context.Context, arg CountBillableInMonthParams) (int64, error)
@@ -191,6 +194,8 @@ type Querier interface {
 	// Earlier sessions of the user in this tenant, and those from ip, for the
 	// "new sign-in" e-mail.
 	CountSessionsFrom(ctx context.Context, arg CountSessionsFromParams) (CountSessionsFromRow, error)
+	// Mail of @from_email since @since that became a ticket or a reply.
+	CountSupportInboundFromSender(ctx context.Context, arg CountSupportInboundFromSenderParams) (int64, error)
 	CountTemplateDrafts(ctx context.Context) (int64, error)
 	CountTenantMembers(ctx context.Context, tenantID uuid.UUID) (int64, error)
 	CountTenants(ctx context.Context, arg CountTenantsParams) (int64, error)
@@ -242,6 +247,7 @@ type Querier interface {
 	DeleteAIPrice(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteAIProfile(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteAIProvider(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteAssistantThread(ctx context.Context, arg DeleteAssistantThreadParams) (int64, error)
 	DeleteAutomation(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteCampaign(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteContact(ctx context.Context, id uuid.UUID) (int64, error)
@@ -267,6 +273,8 @@ type Querier interface {
 	// Retention; deliveries go with their event.
 	DeleteOldOutgoingWebhookEvents(ctx context.Context, arg DeleteOldOutgoingWebhookEventsParams) (int64, error)
 	DeleteOldWebhookEvents(ctx context.Context, before time.Time) (int64, error)
+	// Keeps a member's newest @keep threads.
+	DeleteOldestAssistantThreads(ctx context.Context, arg DeleteOldestAssistantThreadsParams) error
 	DeletePasskey(ctx context.Context, arg DeletePasskeyParams) (int64, error)
 	DeletePlatformAIProvider(ctx context.Context, id uuid.UUID) (int64, error)
 	DeletePlatformSetting(ctx context.Context, key string) error
@@ -329,10 +337,14 @@ type Querier interface {
 	// within the window, locked: a repeated event folds into it.
 	FindCoalescibleNotification(ctx context.Context, arg FindCoalescibleNotificationParams) (Notification, error)
 	FindPhoneNumberByDisplay(ctx context.Context, arg FindPhoneNumberByDisplayParams) (PhoneNumber, error)
+	// The ticket of a thread one of @ids (Message-IDs of In-Reply-To and
+	// References) belongs to, the latest message first.
+	FindSupportTicketByEmailMessageID(ctx context.Context, ids []string) (uuid.UUID, error)
 	FinishAutomationRun(ctx context.Context, arg FinishAutomationRunParams) error
 	FinishCampaignExport(ctx context.Context, arg FinishCampaignExportParams) error
 	FinishContactImport(ctx context.Context, arg FinishContactImportParams) error
 	FinishReplyClassification(ctx context.Context, arg FinishReplyClassificationParams) error
+	FinishSupportInboundEmail(ctx context.Context, arg FinishSupportInboundEmailParams) error
 	FinishWebhookDelivery(ctx context.Context, arg FinishWebhookDeliveryParams) (int64, error)
 	// Completed campaigns whose template has the given category, newest first,
 	// with their counters: the basis of forecast rates.
@@ -349,6 +361,8 @@ type Querier interface {
 	GetActiveSessionByTokenHash(ctx context.Context, tokenHash []byte) (GetActiveSessionByTokenHashRow, error)
 	// Conversations can only be assigned to active users who can read them.
 	GetAssignableUser(ctx context.Context, id uuid.UUID) (GetAssignableUserRow, error)
+	GetAssistantMessage(ctx context.Context, arg GetAssistantMessageParams) (AssistantMessage, error)
+	GetAssistantThread(ctx context.Context, arg GetAssistantThreadParams) (AssistantThread, error)
 	GetAutomation(ctx context.Context, id uuid.UUID) (Automation, error)
 	GetAutomationRun(ctx context.Context, id uuid.UUID) (AutomationRun, error)
 	GetAutomationRunSummary(ctx context.Context, id uuid.UUID) (GetAutomationRunSummaryRow, error)
@@ -461,11 +475,14 @@ type Querier interface {
 	GetSupportGrant(ctx context.Context, id uuid.UUID) (GetSupportGrantRow, error)
 	// The grant of a support session, read by the tenant's session lookup.
 	GetSupportGrantForSession(ctx context.Context, id uuid.UUID) (GetSupportGrantForSessionRow, error)
+	GetSupportMessage(ctx context.Context, id uuid.UUID) (SupportMessage, error)
 	GetSupportTicket(ctx context.Context, id uuid.UUID) (SupportTicket, error)
+	GetSupportTicketByNumber(ctx context.Context, number int64) (SupportTicket, error)
 	GetSupportTicketForUpdate(ctx context.Context, id uuid.UUID) (SupportTicket, error)
 	GetTag(ctx context.Context, id uuid.UUID) (Tag, error)
 	GetTemplate(ctx context.Context, id uuid.UUID) (MessageTemplate, error)
 	GetTemplateDraft(ctx context.Context, id uuid.UUID) (TemplateDraft, error)
+	GetTemplateWithAccount(ctx context.Context, id uuid.UUID) (GetTemplateWithAccountRow, error)
 	GetTenant(ctx context.Context, id uuid.UUID) (Tenant, error)
 	GetTenantAttribution(ctx context.Context, tenantID uuid.UUID) (TenantAttribution, error)
 	// The tenant registry row with its plan (readable without a tenant).
@@ -514,6 +531,11 @@ type Querier interface {
 	InsertAIProvider(ctx context.Context, arg InsertAIProviderParams) (AiProvider, error)
 	InsertAIUsage(ctx context.Context, arg InsertAIUsageParams) (uuid.UUID, error)
 	InsertAccountEntry(ctx context.Context, arg InsertAccountEntryParams) (BillingAccountEntry, error)
+	InsertAssistantMessage(ctx context.Context, arg InsertAssistantMessageParams) (InsertAssistantMessageRow, error)
+	// The in-panel AI assistant (Phase 18 P11, docs/ASSISTANT.md). Threads
+	// belong to one member of a tenant (row-level security); every query names
+	// the member, so nobody reads another member's threads.
+	InsertAssistantThread(ctx context.Context, arg InsertAssistantThreadParams) (AssistantThread, error)
 	InsertAuditLog(ctx context.Context, arg InsertAuditLogParams) error
 	InsertAutomation(ctx context.Context, arg InsertAutomationParams) (Automation, error)
 	// No row when this automation already ran for this event.
@@ -559,6 +581,11 @@ type Querier interface {
 	// ── Notes ──────────────────────────────────────────────────────────────────
 	InsertConversationNote(ctx context.Context, arg InsertConversationNoteParams) (ConversationNote, error)
 	InsertCreditLot(ctx context.Context, arg InsertCreditLotParams) (AiCreditLot, error)
+	// A message that came or went by e-mail; its tenant follows the ticket's.
+	InsertEmailSupportMessage(ctx context.Context, arg InsertEmailSupportMessageParams) (SupportMessage, error)
+	// ── Inbound e-mail (Phase 18 P15) ──────────────────────────────────────────
+	// Platform role: e-mail tickets have no company.
+	InsertEmailSupportTicket(ctx context.Context, arg InsertEmailSupportTicketParams) (SupportTicket, error)
 	// ── Feedback ───────────────────────────────────────────────────────────────
 	InsertFeedbackItem(ctx context.Context, arg InsertFeedbackItemParams) (FeedbackItem, error)
 	// Duplicate deliveries of the same wamid insert nothing (no row returned).
@@ -615,7 +642,12 @@ type Querier interface {
 	InsertSubscription(ctx context.Context, code string) (Subscription, error)
 	// ── Attachments ────────────────────────────────────────────────────────────
 	InsertSupportAttachment(ctx context.Context, arg InsertSupportAttachmentParams) (SupportAttachment, error)
+	// An attachment of an e-mail, linked at once; its tenant follows the ticket's.
+	InsertSupportAttachmentFor(ctx context.Context, arg InsertSupportAttachmentForParams) (SupportAttachment, error)
 	InsertSupportCannedResponse(ctx context.Context, arg InsertSupportCannedResponseParams) (SupportCannedResponse, error)
+	// Claims an inbound e-mail: a new id, or one whose earlier attempt failed
+	// (or stalled in processing for 10 minutes); nothing when it was handled.
+	InsertSupportInboundEmail(ctx context.Context, arg InsertSupportInboundEmailParams) (SupportInboundEmail, error)
 	// ── Messages ───────────────────────────────────────────────────────────────
 	InsertSupportMessage(ctx context.Context, arg InsertSupportMessageParams) (SupportMessage, error)
 	// Support tickets and feedback (Phase 18 P8, docs/SUPPORT.md). Workspace
@@ -646,6 +678,7 @@ type Querier interface {
 	// Which of phones count in the period already (existing, or created
 	// before and deleted since).
 	KnownQuotaPhones(ctx context.Context, arg KnownQuotaPhonesParams) ([]string, error)
+	LastAssistantMessage(ctx context.Context, threadID uuid.UUID) (AssistantMessage, error)
 	// The newest automatic charge of a proforma (renewal retries).
 	LastRecurringPayment(ctx context.Context, proformaID uuid.UUID) (CardPayment, error)
 	// When an operator last resumed the campaign from a spam protection pause.
@@ -690,6 +723,10 @@ type Querier interface {
 	// The app secrets the tenant's own webhook address accepts: those of its
 	// own-app accounts (Tech Provider accounts are signed by Messora's app).
 	ListAppSecrets(ctx context.Context) ([]ListAppSecretsRow, error)
+	// A thread's turns in order (the newest @page_size).
+	ListAssistantMessages(ctx context.Context, arg ListAssistantMessagesParams) ([]AssistantMessage, error)
+	// The member's threads, most recently used first (keyset on updated_at, id).
+	ListAssistantThreads(ctx context.Context, arg ListAssistantThreadsParams) ([]AssistantThread, error)
 	ListAuditLogs(ctx context.Context, arg ListAuditLogsParams) ([]ListAuditLogsRow, error)
 	ListAutomationRunSteps(ctx context.Context, runID uuid.UUID) ([]AutomationRunStep, error)
 	ListAutomationRuns(ctx context.Context, arg ListAutomationRunsParams) ([]ListAutomationRunsRow, error)
@@ -812,9 +849,12 @@ type Querier interface {
 	ListSupportAttachments(ctx context.Context, ticketID *uuid.UUID) ([]SupportAttachment, error)
 	ListSupportCannedResponses(ctx context.Context) ([]SupportCannedResponse, error)
 	ListSupportGrants(ctx context.Context, arg ListSupportGrantsParams) ([]ListSupportGrantsRow, error)
+	ListSupportInboundEmails(ctx context.Context, lim int32) ([]SupportInboundEmail, error)
 	// A ticket's thread, oldest first; internal notes only with @include_internal
 	// (and only for the platform role: the application role never sees them).
 	ListSupportMessages(ctx context.Context, arg ListSupportMessagesParams) ([]ListSupportMessagesRow, error)
+	// The Message-IDs of a ticket's e-mail thread, oldest first.
+	ListSupportTicketEmailIDs(ctx context.Context, ticketID uuid.UUID) ([]string, error)
 	// The workspace's tickets, latest activity first.
 	ListSupportTickets(ctx context.Context, arg ListSupportTicketsParams) ([]ListSupportTicketsRow, error)
 	// ── Tags ────────────────────────────────────────────────────────────────────
@@ -845,6 +885,7 @@ type Querier interface {
 	// The lots usable now, in consumption order (the plan's month first, then
 	// what expires first), locked against concurrent consumption.
 	LockActiveCreditLots(ctx context.Context, now time.Time) ([]AiCreditLot, error)
+	LockAssistantMessage(ctx context.Context, arg LockAssistantMessageParams) (AssistantMessage, error)
 	LockAutomationRun(ctx context.Context, id uuid.UUID) (AutomationRun, error)
 	LockCampaign(ctx context.Context, id uuid.UUID) (Campaign, error)
 	LockContact(ctx context.Context, id uuid.UUID) (Contact, error)
@@ -896,6 +937,7 @@ type Querier interface {
 	MarkRecipientQueued(ctx context.Context, arg MarkRecipientQueuedParams) error
 	MarkRecipientSkipped(ctx context.Context, arg MarkRecipientSkippedParams) error
 	MarkSessionReauthenticated(ctx context.Context, id uuid.UUID) (*time.Time, error)
+	MarkSupportTicketAlerted(ctx context.Context, id uuid.UUID) error
 	MarkSupportTicketSeen(ctx context.Context, id uuid.UUID) error
 	MarkTenantAttributionVerified(ctx context.Context, tenantID uuid.UUID) error
 	MarkWalletLowNotified(ctx context.Context) (int64, error)
@@ -985,6 +1027,11 @@ type Querier interface {
 	// The last change of any plan (the public catalogue's Last-Modified; a
 	// plan hidden or switched off changes it too).
 	PlansUpdatedAt(ctx context.Context) (time.Time, error)
+	// Every workspace's assistant use since @since (platform admin panel).
+	PlatformAssistantUsage(ctx context.Context, since time.Time) ([]PlatformAssistantUsageRow, error)
+	// E-mail tickets (no company) waiting for the requester (or resolved)
+	// without activity since @before are closed.
+	PlatformAutoCloseEmailTickets(ctx context.Context, before time.Time) ([]SupportTicket, error)
 	PlatformCountOAuthGrants(ctx context.Context, arg PlatformCountOAuthGrantsParams) (PlatformCountOAuthGrantsRow, error)
 	PlatformCounts(ctx context.Context) (PlatformCountsRow, error)
 	PlatformGetSupportTicket(ctx context.Context, id uuid.UUID) (PlatformGetSupportTicketRow, error)
@@ -992,11 +1039,16 @@ type Querier interface {
 	// Every workspace's connected apps for the platform admin panel (platform
 	// role, platform_access policy).
 	PlatformListOAuthGrants(ctx context.Context, arg PlatformListOAuthGrantsParams) ([]PlatformListOAuthGrantsRow, error)
+	// Unsent uploads of the support team for e-mail tickets (no company).
+	PlatformListStaleEmailAttachments(ctx context.Context, arg PlatformListStaleEmailAttachmentsParams) ([]SupportAttachment, error)
 	// ── Platform ───────────────────────────────────────────────────────────────
 	// Every company's tickets for the support inbox (platform role).
 	PlatformListSupportTickets(ctx context.Context, arg PlatformListSupportTicketsParams) ([]PlatformListSupportTicketsRow, error)
 	PlatformRevokeOAuthGrant(ctx context.Context, id uuid.UUID) (PlatformRevokeOAuthGrantRow, error)
 	PlatformSupportStatusCounts(ctx context.Context) ([]PlatformSupportStatusCountsRow, error)
+	// Open tickets of @categories whose resolution is due before @before and
+	// that were not alerted yet (every company's and the e-mail tickets).
+	PlatformSupportTicketsToAlert(ctx context.Context, arg PlatformSupportTicketsToAlertParams) ([]SupportTicket, error)
 	// Campaign messages of the account that are queued or being sent: they
 	// count once accepted.
 	PortfolioInFlight(ctx context.Context, accountID uuid.UUID) (int64, error)
@@ -1057,6 +1109,7 @@ type Querier interface {
 	RemapQuickReplyReactions(ctx context.Context, arg RemapQuickReplyReactionsParams) (int64, error)
 	RemoveContactTagByName(ctx context.Context, arg RemoveContactTagByNameParams) (int64, error)
 	RemoveGroupMembers(ctx context.Context, arg RemoveGroupMembersParams) (int64, error)
+	RenameAssistantThread(ctx context.Context, arg RenameAssistantThreadParams) (AssistantThread, error)
 	RenamePasskey(ctx context.Context, arg RenamePasskeyParams) (WebauthnCredential, error)
 	RenameTenantDomain(ctx context.Context, arg RenameTenantDomainParams) (TenantDomain, error)
 	ReplaceRole(ctx context.Context, arg ReplaceRoleParams) error
@@ -1160,6 +1213,7 @@ type Querier interface {
 	SetRecipientReplyPayload(ctx context.Context, arg SetRecipientReplyPayloadParams) error
 	SetSubscriptionAutoRenew(ctx context.Context, autoRenew bool) (Subscription, error)
 	SetSubscriptionUToken(ctx context.Context, paytrUtokenEnc []byte) error
+	SetSupportMessageEmailID(ctx context.Context, arg SetSupportMessageEmailIDParams) error
 	// A status change (by either side); resolved_at and closed_at follow it.
 	SetSupportTicketStatus(ctx context.Context, arg SetSupportTicketStatusParams) (SupportTicket, error)
 	SetTechProviderAccountToken(ctx context.Context, arg SetTechProviderAccountTokenParams) (WhatsappAccount, error)
@@ -1215,8 +1269,14 @@ type Querier interface {
 	TakePendingEmails(ctx context.Context, arg TakePendingEmailsParams) ([]Notification, error)
 	TenantOwners(ctx context.Context, tenantID uuid.UUID) ([]TenantOwnersRow, error)
 	TenantSubdomain(ctx context.Context, tenantID uuid.UUID) (TenantDomain, error)
+	// Whether a template message of the thread showed the library file as its
+	// header or a carousel card's (messages.template_snapshot).
+	ThreadHasTemplateAsset(ctx context.Context, arg ThreadHasTemplateAssetParams) (bool, error)
+	// The first message names an untitled thread.
+	TitleAssistantThread(ctx context.Context, arg TitleAssistantThreadParams) error
 	// Updates at most once a minute to avoid write amplification under load.
 	TouchApiKey(ctx context.Context, id uuid.UUID) error
+	TouchAssistantThread(ctx context.Context, id uuid.UUID) error
 	TouchCampaign(ctx context.Context, id uuid.UUID) error
 	TouchContactInbound(ctx context.Context, arg TouchContactInboundParams) error
 	// Records a new message in its thread. A customer message (inbound) counts
@@ -1241,6 +1301,7 @@ type Querier interface {
 	UpdateAIPrice(ctx context.Context, arg UpdateAIPriceParams) (UpdateAIPriceRow, error)
 	UpdateAIProfile(ctx context.Context, arg UpdateAIProfileParams) (AiProfile, error)
 	UpdateAIProvider(ctx context.Context, arg UpdateAIProviderParams) (AiProvider, error)
+	UpdateAssistantMessage(ctx context.Context, arg UpdateAssistantMessageParams) error
 	UpdateAutomation(ctx context.Context, arg UpdateAutomationParams) (Automation, error)
 	UpdateCampaignDraft(ctx context.Context, arg UpdateCampaignDraftParams) (Campaign, error)
 	// What may change while a campaign is in progress (and when resuming).

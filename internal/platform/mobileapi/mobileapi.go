@@ -7,7 +7,7 @@
 //
 // Lint keeps the marker honest: a mobile operation is one a member's
 // mobile session can call (the session scheme alone, or the mobile
-// sign-in scheme), never billing, platform administration or an
+// sign-in scheme) or anyone (public), never billing, platform administration or an
 // operation only API keys or the panel may call.
 package mobileapi
 
@@ -83,13 +83,17 @@ func Marked(op map[string]any) bool {
 // platform administration (/platform/) never are (billing includes the
 // plan pages), and it needs an
 // alternative of its security requirement that a mobile client meets on
-// its own (the session scheme, or the mobile sign-in scheme).
+// its own (the session scheme, or the mobile sign-in scheme), or be
+// public (security: []).
 func Eligible(path string, op map[string]any) string {
 	switch {
 	case strings.HasPrefix(path, "/platform/"):
 		return "platform administration is not part of the mobile app"
 	case isBilling(path, op):
 		return "billing is not part of the mobile app"
+	}
+	if sec, ok := op["security"]; ok && sec != nil && len(asList(sec)) == 0 {
+		return "" // public: anyone may call it (the service status)
 	}
 	for _, req := range asList(op["security"]) {
 		r := asMap(req)
@@ -107,9 +111,10 @@ func Eligible(path string, op map[string]any) string {
 }
 
 // isBilling reports billing operations: the billing tag, /billing and the
-// plan pages (/plan: the plan, the catalogue, change requests).
+// plan pages (/plan: the plan, the catalogue, change requests; /plans: the
+// public price list).
 func isBilling(path string, op map[string]any) bool {
-	for _, prefix := range []string{"/billing", "/plan"} {
+	for _, prefix := range []string{"/billing", "/plan", "/plans"} {
 		if path == prefix || strings.HasPrefix(path, prefix+"/") {
 			return true
 		}

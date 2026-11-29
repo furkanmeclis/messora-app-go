@@ -19,7 +19,8 @@
 #   E2E_PORT=9000 scripts/e2e.sh
 set -euo pipefail
 
-cd "$(dirname "$0")/.."
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
 PORT="${E2E_PORT:-8090}"
 PROJECT="${E2E_PROJECT:-messora-e2e}"
 export HTTP_PORT="$PORT" HTTPS_PORT="$((PORT + 363))" PUBLIC_APP_URL="http://localhost:$PORT" SITE_ADDRESS=":80"
@@ -29,17 +30,55 @@ export FAKE_PAYTR_PORT="${E2E_PAYTR_PORT:-$((PORT + 9))}"
 ADMIN_EMAIL="pat@example.com"
 ADMIN_PASSWORD="Platform-keeper-$PROJECT-x" # gitleaks:allow (throw-away test stack)
 # Separate image tags per project, so parallel runs never test each other's build.
+# Only a tag the script chose itself is its own to delete afterwards: a
+# MESSORA_VERSION set by the caller (dev, a release such as 0.13.0) may name
+# images that were there before the run.
+OWN_IMAGES=0
+if [ -z "${MESSORA_VERSION:-}" ]; then
+  OWN_IMAGES=1
+fi
 export MESSORA_VERSION="${MESSORA_VERSION:-$PROJECT}"
 # The AI specs use the scriptable fake provider, which only runs outside
 # production (see docs/AI.md).
 export APP_ENV="${E2E_APP_ENV:-development}" AI_FAKE_PROVIDER=true
 # docker-compose.e2e.yml adds the fake Meta Graph API (Embedded Signup specs).
-compose() { docker compose -p "$PROJECT" -f docker-compose.yml -f docker-compose.e2e.yml "$@"; }
+# The paths are absolute: the script changes into frontend/ before
+# Playwright, and the cleanup trap runs from there.
+compose() {
+  docker compose -p "$PROJECT" --project-directory "$ROOT" \
+    -f "$ROOT/docker-compose.yml" -f "$ROOT/docker-compose.e2e.yml" "$@"
+}
 
+# Removes the stack and its volumes on every exit (success, failure and
+# Ctrl-C), and the images this run built when their tag is the script's own
+# per-project default (see OWN_IMAGES; pulled images such as postgres stay
+# cached). KEEP_STACK=1 keeps all of it.
 cleanup() {
-  if [ "${KEEP_STACK:-0}" != 1 ]; then compose down -v --remove-orphans >/dev/null 2>&1 || true; fi
+  local status=$?
+  trap '' INT TERM # a second Ctrl-C must not cut the cleanup short
+  if [ "${KEEP_STACK:-0}" = 1 ]; then
+    echo "KEEP_STACK=1: Compose project $PROJECT left running" >&2
+    exit "$status"
+  fi
+  local images=""
+  if [ "$OWN_IMAGES" = 1 ]; then
+    # Exactly this tag: messora-e2e must not match a parallel messora-e2e2.
+    images="$(compose config --images 2>/dev/null |
+      awk -v tag=":$MESSORA_VERSION" 'substr($0, length($0) - length(tag) + 1) == tag' | sort -u || true)"
+  fi
+  if ! compose down -v --remove-orphans >/dev/null 2>&1; then
+    echo "warning: could not remove Compose project $PROJECT (docker compose -p $PROJECT down -v)" >&2
+  fi
+  if [ -n "$images" ]; then
+    # shellcheck disable=SC2086 # one image reference per word
+    docker image rm -f $images >/dev/null 2>&1 || true
+  fi
+  exit "$status"
 }
 trap cleanup EXIT
+# Signals end the script through the EXIT trap, with the usual exit codes.
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 [ -f .env ] || cp .env.example .env
 compose down -v --remove-orphans >/dev/null 2>&1 || true

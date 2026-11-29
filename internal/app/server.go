@@ -20,6 +20,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/alerts"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/assistant"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing"
@@ -92,6 +93,7 @@ type (
 	errorsHandler     = errtrack.Handler
 	searchHandler     = search.Handler
 	mcpHandler        = mcp.Handler
+	assistantHandler  = assistant.Handler
 )
 
 // apiServer composes every module handler into api.ServerInterface; the
@@ -124,6 +126,7 @@ type apiServer struct {
 	*errorsHandler
 	*searchHandler
 	*mcpHandler
+	*assistantHandler
 }
 
 var _ api.ServerInterface = apiServer{}
@@ -187,6 +190,8 @@ type services struct {
 	// from the database.
 	search  *search.Service
 	indexer *search.Indexer
+	// assistant is the in-panel AI assistant (set when the API mounts).
+	assistant *assistant.Service
 }
 
 // planOf is the services' plan provider as it is at call time.
@@ -368,6 +373,9 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	offs := offers.New(pool, camp, log)
 	lib := library.New(pool, stores, msg, planOf, log)
 	msg.SetAssets(lib.ForSending())
+	lib.SetConversationAccess(func(ctx context.Context, conversationID, assetID uuid.UUID) error {
+		return inbox.TemplateAsset(ctx, principal.From(ctx), conversationID, assetID)
+	})
 	wireLibrary(lib, camp, auto, offs)
 	// Notifications: in-app, web push (platform VAPID key) and e-mail as
 	// the workspace (identity's branding and sender).
@@ -392,8 +400,17 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		planDB: planDB, credits: credit, library: lib}
 	// Support tickets (Phase 18 P8): attachments in the private store,
 	// e-mails through identity, support access through the platform module.
+	// Inbound e-mail (P15): Resend's webhook on the webhook host, the
+	// secrets sealed, the API key falling back to the platform sender's.
 	out.support = support.New(pool, support.Options{Identity: idsvc, Store: stores.Private, StartSupport: plat.StartSupport,
-		AppVersion: Version, Logger: log})
+		AppVersion: Version, Logger: log, Sealer: sealer, BaseDomain: cfg.TenantBaseDomain, HooksURL: cfg.Meta.WebhookBaseURL,
+		ResendAPI: cfg.Payments.ResendAPIURL, AllowHTTP: cfg.Payments.ResendAPIURL != "" && cfg.Env != config.EnvProduction,
+		ResendKey: func(ctx context.Context) string {
+			if mailSettings == nil { // a test's own sender
+				return ""
+			}
+			return mailSettings.PlatformResendKey(ctx)
+		}, Raise: alertSvc.Raise})
 	out.plansSvc = plans.New(pool, plans.Options{Plans: func() entitlements.Provider { return out.plans },
 		Invalidate: planDB.Invalidate, InvalidateAll: planDB.InvalidateAll, Credits: credit, AI: aiSvc, Identity: idsvc, Redis: rdb, Logger: log})
 	// /me tells the panel the plan's features, whether AI credits ran out
@@ -483,6 +500,11 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	mcpSvc := mcp.New(mcp.Options{Pool: pool, Members: svc.identity, Tenants: svc.tenants, Hosts: svc.hosts, Plans: svc.planOf(),
 		Limiter: ratelimit.New(rdb, "messora:rl"), Catalogue: catalogue, Version: Version, Logger: log})
 	srv.mcpHandler = mcp.NewHandler(mcpSvc, log)
+	// The in-panel AI assistant (Phase 18 P11, docs/ASSISTANT.md): the MCP
+	// catalogue's tools, run in-process as the member; Messora's AI keys.
+	svc.assistant = assistant.New(assistant.Options{Pool: pool, Model: svc.ai, Tools: mcpSvc, Plans: svc.planOf(),
+		Tenants: svc.tenants, Limiter: ratelimit.New(rdb, "messora:rl"), Logger: log})
+	srv.assistantHandler = assistant.NewHandler(svc.assistant, log)
 	// The platform's system health page shows the object store, the
 	// monitor's probes and the public status next to the live checks.
 	sys.AddCheck("storage", svc.stores.Check)
@@ -544,6 +566,9 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	// platform's address allowlist), not by the API guard; any host.
 	paytrCallback := srv.CallbackHandler()
 	r.Handle(billing.PaytrCallbackPath, paytrCallback)
+	// Resend's inbound e-mail webhook (P15): authenticated by its Svix
+	// signature with the stored secret; any host (hooks.<base> in Resend).
+	r.Handle(support.InboundPath, svc.support.InboundHandler())
 	tp := svc.messaging.TechProviderWebhookHandler()
 	r.Handle(channels.TechProviderWebhookPath, tp)
 	r.Handle("/webhooks"+channels.TechProviderWebhookPath, tp)

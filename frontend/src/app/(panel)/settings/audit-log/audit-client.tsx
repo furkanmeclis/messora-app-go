@@ -121,6 +121,16 @@ export function AuditTable({
                                     </Badge>
                                 </div>
                             )}
+                            {e.actor.via === 'assistant' && (
+                                <div data-testid="audit-via-assistant">
+                                    <Badge
+                                        variant="outline"
+                                        className="mt-0.5 text-[11px]"
+                                    >
+                                        {t('assistant.via')}
+                                    </Badge>
+                                </div>
+                            )}
                             {e.ip && (
                                 <div className="text-xs text-muted-foreground">
                                     {e.ip}

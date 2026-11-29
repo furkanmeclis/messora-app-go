@@ -46,12 +46,29 @@ const (
 	RoleUser         Role = "user"
 	RoleAssistant    Role = "assistant"
 	RoleOperatorNote Role = "operator_note"
+	// RoleTool carries the results of the previous assistant turn's tool
+	// calls (ToolResults), for a tool-calling loop (the in-panel
+	// assistant).
+	RoleTool Role = "tool"
 )
 
-// Message is one turn of the conversation given to the model.
+// Message is one turn of the conversation given to the model. An
+// assistant turn may carry the tool calls it made (ToolCalls); the next
+// turn is then a RoleTool turn with their results.
 type Message struct {
-	Role Role   `json:"role"`
-	Text string `json:"text"`
+	Role        Role         `json:"role"`
+	Text        string       `json:"text"`
+	ToolCalls   []ToolCall   `json:"tool_calls,omitempty"`
+	ToolResults []ToolResult `json:"tool_results,omitempty"`
+}
+
+// ToolResult is the outcome of one tool call, given back to the model.
+// Content is the tool's answer (JSON text); IsError marks a failed call.
+type ToolResult struct {
+	CallID  string `json:"call_id"`
+	Name    string `json:"name"`
+	Content string `json:"content"`
+	IsError bool   `json:"is_error,omitempty"`
 }
 
 // Tool is a function the model may call. Parameters is a JSON Schema
@@ -83,11 +100,14 @@ type Request struct {
 // DefaultMaxTokens caps the output when a request does not.
 const DefaultMaxTokens = 1024
 
-// ToolCall is a function call requested by the model.
+// ToolCall is a function call requested by the model. Signature is the
+// provider's opaque token that must travel back with the call in the next
+// request (Gemini's thought signature).
 type ToolCall struct {
 	ID        string          `json:"id"`
 	Name      string          `json:"name"`
 	Arguments json.RawMessage `json:"arguments"`
+	Signature []byte          `json:"signature,omitempty"`
 }
 
 // Usage counts tokens the way they are billed:
@@ -146,6 +166,14 @@ type Client interface {
 	Generate(ctx context.Context, req Request) (Response, error)
 }
 
+// Streamer is a client that can hand the answer's text over while it is
+// generated (the in-panel assistant). onText receives each piece of text
+// in order; the Response is the same as Generate's. Clients without it
+// answer at once (Service.Assist then sends the whole text in one piece).
+type Streamer interface {
+	Stream(ctx context.Context, req Request, onText func(string)) (Response, error)
+}
+
 // ModelInfo is one entry of a provider's model list. Nil fields are not
 // reported by the provider.
 type ModelInfo struct {
@@ -186,6 +214,7 @@ const (
 	PurposeSummarize  = "summarize"
 	PurposeAutomation = "automation"
 	PurposeTest       = "test"
+	PurposeAssistant  = "assistant"
 )
 
 func ptr[T any](v T) *T { return &v }
