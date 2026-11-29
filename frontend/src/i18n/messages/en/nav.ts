@@ -7,6 +7,7 @@ const nav = {
     contacts: 'Contacts',
     campaigns: 'Campaigns',
     templates: 'Templates',
+    library: 'Library',
     channels: 'Channels',
     automations: 'Automations',
     users: 'Users',

@@ -1,0 +1,195 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+    initialChoice,
+    kindOfMime,
+    matchesFilter,
+    parseTags,
+    setSave,
+    setShare,
+    uploadQuery,
+    usesFromDetails,
+    visibilityOf,
+    whatsappProblem,
+    type AssetLike,
+} from './media-library.ts';
+
+const MB = 1024 * 1024;
+const img = (o: Partial<AssetLike> = {}): AssetLike => ({
+    name: 'a.jpg',
+    kind: 'image',
+    mime_type: 'image/jpeg',
+    size_bytes: MB,
+    width: 1200,
+    height: 628,
+    ...o,
+});
+
+test('images: JPEG/PNG up to 5 MB and 4096 px', () => {
+    assert.equal(whatsappProblem(img(), 'image'), null);
+    assert.equal(
+        whatsappProblem(img({ mime_type: 'image/png' }), 'image'),
+        null,
+    );
+    assert.deepEqual(
+        whatsappProblem(img({ mime_type: 'image/webp' }), 'image'),
+        {
+            code: 'type',
+            want: 'image',
+        },
+    );
+    assert.deepEqual(whatsappProblem(img({ size_bytes: 6 * MB }), 'image'), {
+        code: 'size',
+        want: 'image',
+        maxMb: 5,
+        sizeMb: 6,
+    });
+    assert.equal(whatsappProblem(img({ size_bytes: 5 * MB }), 'image'), null);
+    assert.deepEqual(whatsappProblem(img({ width: 5000 }), 'image'), {
+        code: 'edge',
+        max: 4096,
+    });
+});
+
+test('videos, audio and documents', () => {
+    const v = img({
+        kind: 'video',
+        mime_type: 'video/mp4',
+        size_bytes: 15 * MB,
+    });
+    assert.equal(whatsappProblem(v, 'video'), null);
+    assert.equal(
+        whatsappProblem({ ...v, size_bytes: 17 * MB }, 'video')?.code,
+        'size',
+    );
+    assert.equal(
+        whatsappProblem({ ...v, mime_type: 'video/quicktime' }, 'video')?.code,
+        'type',
+    );
+    const a = img({ kind: 'audio', mime_type: 'audio/ogg', size_bytes: MB });
+    assert.equal(whatsappProblem(a, 'audio'), null);
+    const d = img({
+        kind: 'document',
+        mime_type: 'application/pdf',
+        size_bytes: 90 * MB,
+    });
+    assert.equal(whatsappProblem(d, 'document'), null);
+    assert.equal(
+        whatsappProblem({ ...d, size_bytes: 101 * MB }, 'document')?.code,
+        'size',
+    );
+    assert.equal(
+        whatsappProblem({ ...d, mime_type: 'text/csv' }, 'document')?.code,
+        'type',
+    );
+    // A video where an image is wanted.
+    assert.deepEqual(whatsappProblem(v, 'image'), {
+        code: 'kind',
+        want: 'image',
+        have: 'video',
+    });
+});
+
+test('kinds of content types', () => {
+    assert.equal(kindOfMime('image/png'), 'image');
+    assert.equal(kindOfMime('IMAGE/JPEG; q=1'), 'image');
+    assert.equal(kindOfMime('image/svg+xml'), '');
+    assert.equal(kindOfMime('video/mp4'), 'video');
+    assert.equal(kindOfMime('audio/mpeg'), 'audio');
+    assert.equal(kindOfMime('application/pdf'), 'document');
+    assert.equal(
+        kindOfMime(
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ),
+        'document',
+    );
+    assert.equal(kindOfMime('application/zip'), '');
+    assert.equal(kindOfMime('text/html'), '');
+});
+
+test('picker choice: images and videos are saved, sharing follows the setting', () => {
+    assert.deepEqual(initialChoice('image/jpeg', true), {
+        save: true,
+        share: true,
+    });
+    assert.deepEqual(initialChoice('video/mp4', false), {
+        save: true,
+        share: false,
+    });
+    assert.deepEqual(initialChoice('application/pdf', true), {
+        save: false,
+        share: false,
+    });
+    assert.deepEqual(initialChoice('audio/ogg', true), {
+        save: false,
+        share: false,
+    });
+    // Without library access nothing is saved.
+    assert.deepEqual(initialChoice('image/png', true, false), {
+        save: false,
+        share: false,
+    });
+});
+
+test('picker choice: share needs save', () => {
+    let c = initialChoice('image/png', true);
+    c = setShare(c, false);
+    assert.deepEqual(c, { save: true, share: false });
+    assert.equal(visibilityOf(c), 'private');
+    c = setSave(c, false, true);
+    assert.deepEqual(c, { save: false, share: false });
+    assert.deepEqual(setShare(c, true), { save: false, share: false });
+    c = setSave(c, true, true);
+    assert.deepEqual(c, { save: true, share: true });
+    assert.equal(visibilityOf(c), 'team');
+});
+
+test('upload query', () => {
+    const q = uploadQuery(
+        ' kampanya.jpg ',
+        { save: true, share: true },
+        {
+            folder: ' Kampanyalar ',
+            tags: ['kış', ' ', 'indirim'],
+            width: 640,
+            height: 480,
+            durationMs: 1234.4,
+        },
+    );
+    assert.equal(q.get('filename'), 'kampanya.jpg');
+    assert.equal(q.get('visibility'), 'team');
+    assert.equal(q.get('folder'), 'Kampanyalar');
+    assert.equal(q.get('tags'), 'kış,indirim');
+    assert.equal(q.get('width'), '640');
+    assert.equal(q.get('duration_ms'), '1234');
+    const p = uploadQuery('', { save: true, share: false });
+    assert.equal(p.get('filename'), 'file');
+    assert.equal(p.get('visibility'), 'private');
+    assert.equal(p.has('folder'), false);
+});
+
+test('tags, filters and in-use details', () => {
+    assert.deepEqual(parseTags('Kış, indirim,,kış '), ['kış', 'indirim']);
+    const a = {
+        ...img({ name: 'Winter.jpg' }),
+        tags: ['sale'],
+        folder: 'Campaigns',
+        owner_id: 'u1',
+        visibility: 'team' as const,
+    };
+    assert.equal(matchesFilter(a, {}), true);
+    assert.equal(matchesFilter(a, { q: 'winter' }), true);
+    assert.equal(matchesFilter(a, { q: 'sale' }), true);
+    assert.equal(matchesFilter(a, { q: 'summer' }), false);
+    assert.equal(matchesFilter(a, { kind: 'video' }), false);
+    assert.equal(matchesFilter(a, { folder: 'Campaigns', tag: 'sale' }), true);
+    assert.equal(matchesFilter(a, { visibility: 'private' }), false);
+    assert.equal(matchesFilter(a, { owner: 'u2' }), false);
+    assert.deepEqual(
+        usesFromDetails([
+            { field: 'campaign', code: 'c1', message: 'Winter' },
+            { field: '', code: 'x' },
+        ]),
+        [{ kind: 'campaign', id: 'c1', label: 'Winter' }],
+    );
+});

@@ -41,6 +41,9 @@ const errors: Messages['errors'] = {
     MFA_NOT_STARTED: 'Önce iki adımlı doğrulama kurulumunu başlatın.',
     MFA_REQUIRED_BY_POLICY: 'Rolünüz iki adımlı doğrulamayı zorunlu kılıyor.',
     MFA_SETUP_REQUIRED: 'Devam etmek için iki adımlı doğrulamayı kurun.',
+    ASSET_IN_USE:
+        'Bu dosya hâlâ kampanya, otomasyon ya da tekliflerde kullanılıyor.',
+    LIBRARY_ASSET_DELETED: 'Bu mesajın kütüphane dosyası silinmiş.',
     NOT_FOUND: 'Bulunamadı. Silinmiş olabilir.',
     NO_PHONE_NUMBER: 'Önce bir WhatsApp numarası bağlayın.',
     NUMBER_OWNED_ELSEWHERE: 'Bu numara başka bir hesaba ait.',

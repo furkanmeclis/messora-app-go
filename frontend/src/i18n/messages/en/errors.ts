@@ -41,6 +41,9 @@ const errors = {
     MFA_NOT_STARTED: 'Start the two-factor set-up first.',
     MFA_REQUIRED_BY_POLICY: 'Your role requires two-factor authentication.',
     MFA_SETUP_REQUIRED: 'Set up two-factor authentication to continue.',
+    ASSET_IN_USE:
+        'This file is still used by campaigns, automations or offers.',
+    LIBRARY_ASSET_DELETED: 'The library file of this message was deleted.',
     NOT_FOUND: 'Not found. It may have been deleted.',
     NO_PHONE_NUMBER: 'Connect a WhatsApp number first.',
     NUMBER_OWNED_ELSEWHERE: 'This number belongs to another account.',

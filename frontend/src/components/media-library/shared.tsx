@@ -1,0 +1,163 @@
+'use client';
+
+import { FileAudio, FileText, Image as ImageIcon, Play } from 'lucide-react';
+import type { Translate } from '@/i18n/translate';
+import { librarySummaryAction } from '@/app/(panel)/library/actions';
+import {
+    uploadQuery,
+    type AssetKind,
+    type LimitProblem,
+    type UploadChoice,
+} from '@/lib/media-library';
+import type { MediaAsset, MediaLibrarySummary } from '@/lib/types';
+import { cn } from '@/lib/utils';
+
+export const KIND_ICON = {
+    image: ImageIcon,
+    video: Play,
+    document: FileText,
+    audio: FileAudio,
+} satisfies Record<AssetKind, unknown>;
+
+/** The preview of a library file: its thumbnail, else the kind's icon. */
+export function AssetThumb({
+    asset,
+    className,
+}: {
+    asset: Pick<MediaAsset, 'id' | 'kind' | 'has_thumbnail' | 'name'>;
+    className?: string;
+}) {
+    const Icon = KIND_ICON[asset.kind];
+    return (
+        <div
+            className={cn(
+                'flex items-center justify-center overflow-hidden bg-muted text-muted-foreground',
+                className,
+            )}
+        >
+            {asset.has_thumbnail ? (
+                // eslint-disable-next-line @next/next/no-img-element -- a streamed private file, not a static asset
+                <img
+                    src={`/bff/library/${asset.id}?thumbnail=1`}
+                    alt={asset.name}
+                    loading="lazy"
+                    className="size-full object-cover"
+                />
+            ) : (
+                <Icon className="size-8" />
+            )}
+        </div>
+    );
+}
+
+/** The translated message of a WhatsApp limit problem. */
+export function limitMessage(t: Translate, p: LimitProblem): string {
+    switch (p.code) {
+        case 'kind':
+            return t('library.limits.kind', {
+                have: t(`library.kinds.${p.have}`).toLowerCase(),
+                want: t(`library.kinds.${p.want}`).toLowerCase(),
+            });
+        case 'type':
+            return t(`library.limits.type.${p.want}`);
+        case 'size':
+            return t('library.limits.size', {
+                size: p.sizeMb,
+                max: p.maxMb,
+                kind: t(`library.kinds.${p.want}`).toLowerCase(),
+            });
+        case 'edge':
+            return t('library.limits.edge', { max: p.max });
+    }
+}
+
+let summary: Promise<MediaLibrarySummary | null> | null = null;
+
+/**
+ * The library summary (share default), read once per page load; null when
+ * the user has no library access.
+ */
+export function librarySummary(): Promise<MediaLibrarySummary | null> {
+    summary ??= librarySummaryAction()
+        .then((r) => (r.ok ? r.data : null))
+        .catch(() => null);
+    return summary;
+}
+
+/** Forget the cached summary (after the settings change). */
+export function resetLibrarySummary() {
+    summary = null;
+}
+
+/** Width, height and duration of a video or audio file, as the browser
+ * reads them (images are measured by the server). */
+export function measureMedia(
+    file: File,
+): Promise<{ width?: number; height?: number; durationMs?: number }> {
+    const video = file.type.startsWith('video/');
+    if (!video && !file.type.startsWith('audio/')) return Promise.resolve({});
+    return new Promise((resolve) => {
+        const el = document.createElement(video ? 'video' : 'audio');
+        const url = URL.createObjectURL(file);
+        const done = (v: {
+            width?: number;
+            height?: number;
+            durationMs?: number;
+        }) => {
+            URL.revokeObjectURL(url);
+            resolve(v);
+        };
+        const timer = setTimeout(() => done({}), 3000);
+        el.preload = 'metadata';
+        el.onloadedmetadata = () => {
+            clearTimeout(timer);
+            const v = el as HTMLVideoElement;
+            done({
+                width: video ? v.videoWidth || undefined : undefined,
+                height: video ? v.videoHeight || undefined : undefined,
+                durationMs: Number.isFinite(el.duration)
+                    ? el.duration * 1000
+                    : undefined,
+            });
+        };
+        el.onerror = () => {
+            clearTimeout(timer);
+            done({});
+        };
+        el.src = url;
+    });
+}
+
+export type UploadOutcome =
+    | { ok: true; asset: MediaAsset; deduplicated: boolean }
+    | { ok: false; message: string };
+
+/** Uploads a file to the library with the user's choice. */
+export async function uploadToLibrary(
+    file: File,
+    choice: UploadChoice,
+    extra: { folder?: string; tags?: string[] } = {},
+): Promise<UploadOutcome> {
+    const dims = await measureMedia(file);
+    const q = uploadQuery(file.name, choice, { ...extra, ...dims });
+    const res = await fetch(`/bff/library-upload?${q}`, {
+        method: 'POST',
+        body: file,
+        headers: { 'Content-Type': file.type || 'application/octet-stream' },
+    });
+    const body = (await res.json().catch(() => null)) as {
+        data?: MediaAsset;
+        error?: { message?: string };
+    } | null;
+    if (!res.ok || !body?.data) {
+        return {
+            ok: false,
+            message: body?.error?.message ?? `HTTP ${res.status}`,
+        };
+    }
+    return {
+        ok: true,
+        asset: body.data,
+        deduplicated: body.data.deduplicated === true,
+    };
+}

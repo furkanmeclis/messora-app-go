@@ -8,6 +8,7 @@ const nav: Messages['nav'] = {
     inbox: 'Gelen kutusu',
     contacts: 'Kişiler',
     campaigns: 'Kampanyalar',
+    library: 'Kütüphane',
     templates: 'Şablonlar',
     channels: 'Kanallar',
     automations: 'Otomasyonlar',

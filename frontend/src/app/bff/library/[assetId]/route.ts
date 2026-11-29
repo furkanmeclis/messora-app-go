@@ -1,0 +1,23 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { streamDownload, UUID_RE } from '@/lib/server/stream';
+
+/**
+ * A library file or its preview (`?thumbnail=1`), or the file as an
+ * attachment (`?download=1`), streamed from the API with the session (the
+ * API checks that the viewer sees it).
+ */
+export async function GET(
+    req: NextRequest,
+    ctx: { params: Promise<{ assetId: string }> },
+) {
+    const { assetId } = await ctx.params;
+    if (!UUID_RE.test(assetId)) {
+        return new NextResponse('Not found', { status: 404 });
+    }
+    const p = req.nextUrl.searchParams;
+    const q = new URLSearchParams();
+    if (p.get('thumbnail') === '1') q.set('thumbnail', 'true');
+    if (p.get('download') === '1') q.set('download', 'true');
+    const qs = q.size ? `?${q}` : '';
+    return streamDownload(req, `/library/assets/${assetId}/content${qs}`);
+}

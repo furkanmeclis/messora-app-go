@@ -1,0 +1,239 @@
+/**
+ * Media library helpers (Phase 18 P9, docs/LIBRARY.md): WhatsApp's media
+ * limits checked when a file is chosen, and the upload choice of the
+ * shared picker ("save to library", "share with the team"). Pure
+ * functions: unit-tested.
+ */
+
+export type AssetKind = 'image' | 'video' | 'document' | 'audio';
+export type Visibility = 'private' | 'team';
+
+/** The fields of a library file the checks read. */
+export type AssetLike = {
+    name: string;
+    kind: AssetKind;
+    mime_type: string;
+    size_bytes: number;
+    width?: number | null;
+    height?: number | null;
+};
+
+const MB = 1024 * 1024;
+
+/** WhatsApp's limits per use (Meta's Cloud API "Supported media types"). */
+export const WHATSAPP_LIMITS: Record<
+    AssetKind,
+    { mimes: string[]; maxBytes: number }
+> = {
+    image: { mimes: ['image/jpeg', 'image/png'], maxBytes: 5 * MB },
+    video: { mimes: ['video/mp4', 'video/3gpp'], maxBytes: 16 * MB },
+    audio: {
+        mimes: [
+            'audio/aac',
+            'audio/amr',
+            'audio/mpeg',
+            'audio/mp4',
+            'audio/ogg',
+        ],
+        maxBytes: 16 * MB,
+    },
+    document: {
+        mimes: [
+            'application/pdf',
+            'text/plain',
+            'application/msword',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'application/vnd.ms-excel',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'application/vnd.ms-powerpoint',
+            'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        ],
+        maxBytes: 100 * MB,
+    },
+};
+
+/** Meta refuses images longer than this on an edge. */
+export const MAX_IMAGE_EDGE = 4096;
+
+/** Why a file cannot be used, as a message key of `library.limits`. */
+export type LimitProblem =
+    | { code: 'kind'; want: AssetKind; have: AssetKind }
+    | { code: 'type'; want: AssetKind }
+    | { code: 'size'; want: AssetKind; maxMb: number; sizeMb: number }
+    | { code: 'edge'; max: number };
+
+/**
+ * Whether a library file can be sent as `use` on WhatsApp; null when it
+ * can, otherwise what is wrong.
+ */
+export function whatsappProblem(
+    a: AssetLike,
+    use: AssetKind,
+): LimitProblem | null {
+    if (a.kind !== use) return { code: 'kind', want: use, have: a.kind };
+    const l = WHATSAPP_LIMITS[use];
+    if (!l.mimes.includes(a.mime_type.toLowerCase())) {
+        return { code: 'type', want: use };
+    }
+    if (a.size_bytes > l.maxBytes) {
+        return {
+            code: 'size',
+            want: use,
+            maxMb: l.maxBytes / MB,
+            sizeMb: Math.round((a.size_bytes / MB) * 10) / 10,
+        };
+    }
+    if (
+        use === 'image' &&
+        ((a.width ?? 0) > MAX_IMAGE_EDGE || (a.height ?? 0) > MAX_IMAGE_EDGE)
+    ) {
+        return { code: 'edge', max: MAX_IMAGE_EDGE };
+    }
+    return null;
+}
+
+/** The kind of a content type ('' when the library does not keep it). */
+export function kindOfMime(mime: string): AssetKind | '' {
+    const m = (mime.toLowerCase().split(';')[0] ?? '').trim();
+    if (m === 'image/svg+xml') return '';
+    if (m.startsWith('image/')) return 'image';
+    if (m.startsWith('video/')) return 'video';
+    if (m.startsWith('audio/')) return 'audio';
+    if (
+        m === 'application/pdf' ||
+        m.startsWith('text/plain') ||
+        m === 'text/csv' ||
+        m.startsWith('application/msword') ||
+        m.startsWith('application/vnd.ms-') ||
+        m.startsWith('application/vnd.openxmlformats-officedocument')
+    ) {
+        return 'document';
+    }
+    return '';
+}
+
+/** What the picker does with a newly uploaded file. */
+export type UploadChoice = {
+    /** Keep the file in the library (reusable). */
+    save: boolean;
+    /** Share it with the whole workspace (only when saved). */
+    share: boolean;
+};
+
+/**
+ * The initial choice for a new file: images and videos are saved by
+ * default (campaign visuals are reused), other files are not; sharing
+ * follows the workspace setting. Without library access nothing is saved.
+ */
+export function initialChoice(
+    mime: string,
+    shareByDefault: boolean,
+    canSave = true,
+): UploadChoice {
+    const k = kindOfMime(mime);
+    const save = canSave && (k === 'image' || k === 'video');
+    return { save, share: save && shareByDefault };
+}
+
+/** Turning "save" off also turns "share" off; on restores the default. */
+export function setSave(
+    c: UploadChoice,
+    save: boolean,
+    shareByDefault: boolean,
+): UploadChoice {
+    return save
+        ? { save: true, share: shareByDefault }
+        : { save, share: false };
+}
+
+/** "Share" only applies to a saved file. */
+export function setShare(c: UploadChoice, share: boolean): UploadChoice {
+    return c.save ? { ...c, share } : c;
+}
+
+/** The visibility a saved upload is stored with. */
+export function visibilityOf(c: UploadChoice): Visibility {
+    return c.share ? 'team' : 'private';
+}
+
+/** Query of a library upload (/bff/library-upload). */
+export function uploadQuery(
+    filename: string,
+    c: UploadChoice,
+    extra: {
+        folder?: string;
+        tags?: string[];
+        width?: number;
+        height?: number;
+        durationMs?: number;
+    } = {},
+): URLSearchParams {
+    const q = new URLSearchParams({
+        filename: filename.trim().slice(0, 240) || 'file',
+        visibility: visibilityOf(c),
+    });
+    if (extra.folder?.trim()) q.set('folder', extra.folder.trim());
+    const tags = (extra.tags ?? []).map((t) => t.trim()).filter(Boolean);
+    if (tags.length) q.set('tags', tags.join(','));
+    if (extra.width && extra.width > 0) q.set('width', String(extra.width));
+    if (extra.height && extra.height > 0) q.set('height', String(extra.height));
+    if (extra.durationMs !== undefined && extra.durationMs >= 0) {
+        q.set('duration_ms', String(Math.round(extra.durationMs)));
+    }
+    return q;
+}
+
+/** Comma-separated tags as a clean list (lower case, unique). */
+export function parseTags(s: string): string[] {
+    const out: string[] = [];
+    for (const t of s.split(',')) {
+        const v = t.trim().toLowerCase();
+        if (v && !out.includes(v)) out.push(v);
+    }
+    return out.slice(0, 20);
+}
+
+/** Filters of the library page, applied to the loaded files. */
+export type LibraryFilter = {
+    q?: string;
+    kind?: AssetKind | '';
+    tag?: string;
+    folder?: string;
+    owner?: string;
+    visibility?: Visibility | '';
+};
+
+export function matchesFilter(
+    a: AssetLike & {
+        tags: string[];
+        folder: string;
+        owner_id?: string | null;
+        visibility: Visibility;
+    },
+    f: LibraryFilter,
+): boolean {
+    if (f.kind && a.kind !== f.kind) return false;
+    if (f.visibility && a.visibility !== f.visibility) return false;
+    if (f.tag && !a.tags.includes(f.tag)) return false;
+    if (f.folder && a.folder !== f.folder) return false;
+    if (f.owner && a.owner_id !== f.owner) return false;
+    const q = f.q?.trim().toLowerCase();
+    if (q) {
+        const hay = `${a.name} ${a.tags.join(' ')} ${a.folder}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+    }
+    return true;
+}
+
+/** The ASSET_IN_USE details of a refused delete, as uses. */
+export function usesFromDetails(
+    details: { field?: string; code?: string; message?: string }[],
+): { kind: string; id: string; label: string }[] {
+    return details
+        .filter((d) => d.field && d.code)
+        .map((d) => ({
+            kind: d.field!,
+            id: d.code!,
+            label: d.message ?? '',
+        }));
+}
