@@ -26,7 +26,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { FileDrop } from '@/components/ui/file-drop';
+import { MediaLibraryPicker } from '@/components/media-library/picker';
 import { Input } from '@/components/ui/input';
 import { RadioCard, RadioCards } from '@/components/ui/radio-cards';
 import { Segmented } from '@/components/ui/segmented';
@@ -44,8 +44,9 @@ import { WhatsAppPreview } from '@/components/whatsapp-preview';
 import { useT } from '@/i18n/client';
 import type { Translate } from '@/i18n/translate';
 import { variablesOf } from '@/lib/templates';
-import type { Schemas } from '@/lib/types';
+import type { MediaAsset, Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { templateSampleFromLibraryAction } from '../../library/actions';
 import { createTemplateAction } from '../actions';
 import {
     BUTTON_LIMITS,
@@ -180,6 +181,23 @@ function FieldRow({
     );
 }
 
+/** A library file as the template's example (Meta handle). */
+async function sampleFromLibrary(
+    t: Translate,
+    account: string,
+    asset: string,
+): Promise<{ handle: string } | { error: string }> {
+    const r = await templateSampleFromLibraryAction(account, asset);
+    if (!r.ok) return { error: r.message || t('common.somethingWentWrong') };
+    return { handle: r.data.handle };
+}
+
+const SAMPLE_KIND = {
+    IMAGE: 'image',
+    VIDEO: 'video',
+    DOCUMENT: 'document',
+} as const;
+
 async function uploadSample(
     t: Translate,
     account: string,
@@ -269,7 +287,7 @@ export function TemplateBuilder({ accounts }: { accounts: Option[] }) {
         }));
 
     const sample = async (
-        file: File | null,
+        file: File | MediaAsset | null,
         target: 'header' | number,
     ): Promise<void> => {
         if (!file) return;
@@ -283,7 +301,10 @@ export function TemplateBuilder({ accounts }: { accounts: Option[] }) {
         }
         setUploading(field);
         try {
-            const r = await uploadSample(t, d.account_id, file);
+            const r =
+                file instanceof File
+                    ? await uploadSample(t, d.account_id, file)
+                    : await sampleFromLibrary(t, d.account_id, file.id);
             if ('error' in r) {
                 setErrors((e) => ({ ...e, [field]: r.error }));
                 return;
@@ -293,9 +314,14 @@ export function TemplateBuilder({ accounts }: { accounts: Option[] }) {
                 delete next[field];
                 return next;
             });
-            const preview = file.type.startsWith('image/')
-                ? URL.createObjectURL(file)
-                : undefined;
+            const preview =
+                file instanceof File
+                    ? file.type.startsWith('image/')
+                        ? URL.createObjectURL(file)
+                        : undefined
+                    : file.kind === 'image'
+                      ? `/bff/library/${file.id}`
+                      : undefined;
             if (target === 'header') {
                 setD((p) => ({
                     ...p,
@@ -676,11 +702,13 @@ export function TemplateBuilder({ accounts }: { accounts: Option[] }) {
                                 error={err('header')}
                                 hint={t('templates.create.sampleHint')}
                             >
-                                <FileDrop
-                                    compact
+                                <MediaLibraryPicker
+                                    kinds={[SAMPLE_KIND[d.headerKind]]}
                                     accept={SAMPLE_ACCEPT[d.headerKind]}
                                     disabled={uploading === 'header'}
-                                    onFile={(f) => void sample(f, 'header')}
+                                    onFile={(f) => sample(f, 'header')}
+                                    onAsset={(a) => sample(a, 'header')}
+                                    testId="tpl-header-picker"
                                     hint={
                                         uploading === 'header' ? (
                                             <>
@@ -1307,7 +1335,7 @@ function CarouselSection({
     setD: React.Dispatch<React.SetStateAction<Draft>>;
     errors: Record<string, string>;
     uploading: string | null;
-    onSample: (f: File | null, card: number) => void;
+    onSample: (f: File | MediaAsset | null, card: number) => void;
     nextKey: () => number;
     named: boolean;
 }) {
@@ -1487,8 +1515,10 @@ function CarouselSection({
                                 label={t('templates.builder.sample')}
                                 error={errors[f('media')]}
                             >
-                                <FileDrop
-                                    compact
+                                <MediaLibraryPicker
+                                    kinds={[SAMPLE_KIND[d.cardHeader]]}
+                                    testId={`tpl-card-${k}-picker`}
+                                    onAsset={(a) => onSample(a, k)}
                                     accept={SAMPLE_ACCEPT[d.cardHeader]}
                                     disabled={uploading === f('media')}
                                     onFile={(file) => onSample(file, k)}

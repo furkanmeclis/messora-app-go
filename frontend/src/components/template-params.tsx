@@ -8,6 +8,7 @@ import {
     FileText,
     GalleryHorizontal,
     Image as ImageIcon,
+    Images,
     Link2,
     MapPin,
     Play,
@@ -22,7 +23,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Combobox, type ComboboxOption } from '@/components/ui/combobox';
 import { DateTimePicker } from '@/components/ui/date-picker';
-import { FileDrop } from '@/components/ui/file-drop';
+import { MediaLibraryPicker } from '@/components/media-library/picker';
 import { Input } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
 import { Spinner } from '@/components/ui/spinner';
@@ -44,6 +45,7 @@ import {
     type ParamValues,
     type TemplateShape,
 } from '@/lib/templates';
+import type { MediaAsset } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 const ACCEPT: Record<MediaHeaderKind, string> = {
@@ -689,13 +691,14 @@ function MediaPicker({
 }) {
     const t = useT();
     const media = current?.type === kind ? current : undefined;
-    const [mode, setMode] = useState<'upload' | 'link'>(
-        media?.link ? 'link' : 'upload',
+    const [mode, setMode] = useState<'upload' | 'library' | 'link'>(
+        media?.link ? 'link' : media?.asset_id ? 'library' : 'upload',
     );
     const [link, setLink] = useState(media?.link ?? '');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [preview, setPreview] = useState<string | undefined>();
+    const [assetName, setAssetName] = useState<string | undefined>();
     const Icon = MEDIA_ICON[kind];
     const kindLabel = t(`params.media.${kind}`);
 
@@ -705,6 +708,25 @@ function MediaPicker({
             if (preview?.startsWith('blob:')) URL.revokeObjectURL(preview);
         };
     }, [preview]);
+
+    const fromLibrary = (a: MediaAsset) => {
+        setError(null);
+        setAssetName(a.name);
+        const src =
+            kind === 'document'
+                ? undefined
+                : a.has_thumbnail
+                  ? `/bff/library/${a.id}?thumbnail=1`
+                  : `/bff/library/${a.id}`;
+        onMedia(
+            {
+                type: kind,
+                asset_id: a.id,
+                filename: kind === 'document' ? a.name : undefined,
+            },
+            src,
+        );
+    };
 
     const upload = async (file: File | null) => {
         if (!file) return;
@@ -787,6 +809,11 @@ function MediaPicker({
                             icon: <Upload />,
                         },
                         {
+                            value: 'library',
+                            label: t('library.picker.libraryTab'),
+                            icon: <Images />,
+                        },
+                        {
                             value: 'link',
                             label: t('params.media.link'),
                             icon: <Link2 />,
@@ -794,11 +821,19 @@ function MediaPicker({
                     ]}
                 />
             </div>
-            {media && (media.id || media.link) && (
+            {media && (media.id || media.link || media.asset_id) && (
                 <div className="flex items-center gap-2 rounded-md bg-emerald-500/10 px-2.5 py-1.5 text-sm text-emerald-800 dark:text-emerald-300">
                     <CheckCircle2 className="size-4 shrink-0" />
                     <span className="min-w-0 flex-1 truncate">
                         {media.link ??
+                            (media.asset_id
+                                ? t('library.picker.chosen', {
+                                      name:
+                                          assetName ??
+                                          media.filename ??
+                                          t('params.media.uploaded'),
+                                  })
+                                : undefined) ??
                             media.filename ??
                             t('params.media.uploaded')}
                     </span>
@@ -816,29 +851,28 @@ function MediaPicker({
                     </Button>
                 </div>
             )}
-            {mode === 'upload' ? (
-                <div className="space-y-1">
-                    <FileDrop
-                        compact
-                        accept={ACCEPT[kind]}
-                        disabled={disabled || busy || !phoneNumberId}
-                        onFile={upload}
-                        hint={
-                            busy ? (
-                                <>
-                                    <Spinner /> {t('params.media.uploading')}
-                                </>
-                            ) : (
-                                t(`params.media.accept.${kind}`)
-                            )
-                        }
-                    />
-                    <p className="text-xs text-muted-foreground">
-                        {phoneNumberId
-                            ? t('params.media.uploadHint')
-                            : t('params.media.needSender')}
-                    </p>
-                </div>
+            {mode !== 'link' ? (
+                <MediaLibraryPicker
+                    tab={mode}
+                    kinds={[kind]}
+                    accept={ACCEPT[kind]}
+                    disabled={disabled || busy}
+                    onAsset={fromLibrary}
+                    onFile={upload}
+                    uploadBlocked={
+                        phoneNumberId ? undefined : t('params.media.needSender')
+                    }
+                    hint={
+                        busy ? (
+                            <>
+                                <Spinner /> {t('params.media.uploading')}
+                            </>
+                        ) : (
+                            t(`params.media.accept.${kind}`)
+                        )
+                    }
+                    testId={`${testId}-picker`}
+                />
             ) : (
                 <div className="space-y-1">
                     <Input

@@ -16,6 +16,8 @@ export type OfferForm = {
     starts_at: string;
     ends_at: string;
     image_url: string;
+    /** A media library image ('' for none). */
+    image_asset_id: string;
     cta_url: string;
     coupon_code: string;
     template_id: string;
@@ -42,6 +44,9 @@ export async function saveOfferAction(
                     ends_at: f.ends_at,
                     status: f.publish ? 'scheduled' : 'draft',
                     ...(f.image_url.trim() ? { image_url: f.image_url } : {}),
+                    ...(UUID.test(f.image_asset_id)
+                        ? { image_asset_id: f.image_asset_id }
+                        : {}),
                     ...(f.cta_url.trim() ? { cta_url: f.cta_url } : {}),
                     ...(f.coupon_code.trim()
                         ? { coupon_code: f.coupon_code }
@@ -59,6 +64,9 @@ export async function saveOfferAction(
                 starts_at: f.starts_at,
                 ends_at: f.ends_at,
                 image_url: f.image_url,
+                image_asset_id: UUID.test(f.image_asset_id)
+                    ? f.image_asset_id
+                    : '',
                 cta_url: f.cta_url,
                 coupon_code: f.coupon_code,
                 status: f.publish ? 'scheduled' : 'draft',

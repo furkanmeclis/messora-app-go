@@ -49,6 +49,7 @@ export function MediaLibraryPicker({
     disabled,
     uploadBlocked,
     hint,
+    tab: tabProp,
     testId = 'media-picker',
 }: {
     /** The kinds this use accepts (one for a header, several for the inbox). */
@@ -65,10 +66,16 @@ export function MediaLibraryPicker({
     /** Why the caller cannot upload a file outside the library now. */
     uploadBlocked?: string;
     hint?: React.ReactNode;
+    /**
+     * Shows this tab without the picker's own tab switch (the caller has
+     * its own, e.g. Upload / Library / Link).
+     */
+    tab?: PickerTab;
     testId?: string;
 }) {
     const t = useT();
-    const [tab, setTab] = useState<PickerTab>('upload');
+    const [ownTab, setTab] = useState<PickerTab>('upload');
+    const tab = tabProp ?? ownTab;
     const [access, setAccess] = useState<boolean | null>(null);
     const [shareDefault, setShareDefault] = useState(true);
     const [file, setFile] = useState<File | null>(null);
@@ -151,23 +158,25 @@ export function MediaLibraryPicker({
     const blocked = !choice.save && !!uploadBlocked;
     return (
         <div className="space-y-3" data-testid={testId}>
-            <Segmented
-                value={tab}
-                disabled={disabled}
-                onValueChange={setTab}
-                options={[
-                    {
-                        value: 'upload',
-                        label: t('library.picker.uploadTab'),
-                        icon: <Upload />,
-                    },
-                    {
-                        value: 'library',
-                        label: t('library.picker.libraryTab'),
-                        icon: <Images />,
-                    },
-                ]}
-            />
+            {!tabProp && (
+                <Segmented
+                    value={tab}
+                    disabled={disabled}
+                    onValueChange={setTab}
+                    options={[
+                        {
+                            value: 'upload',
+                            label: t('library.picker.uploadTab'),
+                            icon: <Upload />,
+                        },
+                        {
+                            value: 'library',
+                            label: t('library.picker.libraryTab'),
+                            icon: <Images />,
+                        },
+                    ]}
+                />
+            )}
             {tab === 'upload' ? (
                 <div className="space-y-2">
                     <FileDrop

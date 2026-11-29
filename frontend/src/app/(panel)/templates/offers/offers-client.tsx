@@ -12,12 +12,14 @@ import {
     Pencil,
     Plus,
     TimerOff,
+    X,
 } from 'lucide-react';
 import { notify } from '@/components/notify';
 import { useReauth } from '@/components/reauth';
 import { RealtimeRefresh, useRealtimeChannel } from '@/components/realtime';
 import { ClientDataTable } from '@/components/client-data-table';
 import { useFormatDateTime } from '@/components/display-preferences';
+import { MediaLibraryPicker } from '@/components/media-library/picker';
 import { WhatsAppPreview } from '@/components/whatsapp-preview';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -155,6 +157,7 @@ function emptyForm(): OfferForm {
         starts_at: start.toISOString(),
         ends_at: end.toISOString(),
         image_url: '',
+        image_asset_id: '',
         cta_url: '',
         coupon_code: '',
         template_id: '',
@@ -171,6 +174,7 @@ function formOf(o: Offer): OfferForm {
         starts_at: o.starts_at,
         ends_at: o.ends_at,
         image_url: o.image_url ?? '',
+        image_asset_id: o.image_asset_id ?? '',
         cta_url: o.cta_url ?? '',
         coupon_code: o.coupon_code ?? '',
         template_id: o.template_id ?? '',
@@ -232,6 +236,7 @@ function OfferFormView({
     );
     const [state, setState] = useState<ActionResult<Offer> | null>(null);
     const [pending, startTransition] = useTransition();
+    const [assetName, setAssetName] = useState('');
     const set = <K extends keyof OfferForm>(k: K, v: OfferForm[K]) =>
         setF((p) => ({ ...p, [k]: v }));
     const err = (k: string) =>
@@ -360,6 +365,48 @@ function OfferFormView({
                         placeholder: 'https://…',
                     })}
                 </div>
+                <div
+                    className="space-y-2 text-sm"
+                    data-testid="offer-library-image"
+                >
+                    <span className="font-medium">
+                        {t('library.picker.libraryTab')} ·{' '}
+                        {t('offers.fields.image')}
+                    </span>
+                    {f.image_asset_id ? (
+                        <div className="flex items-center gap-2">
+                            {/* eslint-disable-next-line @next/next/no-img-element -- a streamed private file */}
+                            <img
+                                src={`/bff/library/${f.image_asset_id}?thumbnail=1`}
+                                alt=""
+                                className="size-12 rounded-md border object-cover"
+                            />
+                            <span className="min-w-0 flex-1 truncate">
+                                {t('library.picker.chosen', {
+                                    name: assetName || f.image_asset_id,
+                                })}
+                            </span>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => set('image_asset_id', '')}
+                            >
+                                <X /> {t('params.media.remove')}
+                            </Button>
+                        </div>
+                    ) : (
+                        <MediaLibraryPicker
+                            kinds={['image']}
+                            accept="image/jpeg,image/png"
+                            testId="offer-image-picker"
+                            onAsset={(a) => {
+                                setAssetName(a.name);
+                                set('image_asset_id', a.id);
+                            }}
+                        />
+                    )}
+                </div>
                 <label className="block space-y-1 text-sm">
                     <span className="font-medium">
                         {t('offers.fields.template')}
@@ -410,7 +457,11 @@ function OfferFormView({
                     <WhatsAppPreview
                         components={tpl.components}
                         literal={sample}
-                        mediaSrc={f.image_url || shape?.exampleMedia}
+                        mediaSrc={
+                            f.image_asset_id
+                                ? `/bff/library/${f.image_asset_id}`
+                                : f.image_url || shape?.exampleMedia
+                        }
                         expiresAt={Number.isFinite(ends) ? ends : undefined}
                         coupon={f.coupon_code || undefined}
                     />

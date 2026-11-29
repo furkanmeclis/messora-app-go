@@ -746,7 +746,9 @@ export function issuesOf(
         const m = v.media;
         const offerImage = fills.media && shape.header === 'image';
         if (
-            (!m || m.type !== shape.header || (!m.id && !m.link)) &&
+            (!m ||
+                m.type !== shape.header ||
+                (!m.id && !m.link && !m.asset_id)) &&
             !offerImage
         )
             out.push({ kind: 'media' });
@@ -770,7 +772,7 @@ export function issuesOf(
     shape.cards.forEach((cs, k) => {
         const cv = v.cards[k];
         const m = cv?.media;
-        if (!m || m.type !== cs.header || (!m.id && !m.link))
+        if (!m || m.type !== cs.header || (!m.id && !m.link && !m.asset_id))
             out.push({ kind: 'cardMedia', card: k });
         for (const name of cs.bodyVars)
             if (!cv?.body[name]?.trim())

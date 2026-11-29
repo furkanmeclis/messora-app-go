@@ -49,7 +49,7 @@ import {
     EmptyMedia,
     EmptyTitle,
 } from '@/components/ui/empty';
-import { FileDrop } from '@/components/ui/file-drop';
+import { MediaLibraryPicker } from '@/components/media-library/picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -93,6 +93,7 @@ import type {
     Conversation,
     ConversationNote,
     InboxMessage,
+    MediaAsset,
     Template,
 } from '@/lib/types';
 import type { ThreadData } from './page';
@@ -1218,6 +1219,7 @@ function ReplyBox({
     const key = useRef(newIdempotencyKey());
     const [attachOpen, setAttachOpen] = useState(false);
     const [file, setFile] = useState<File | null>(null);
+    const [asset, setAsset] = useState<MediaAsset | null>(null);
     const [uploading, setUploading] = useState(false);
 
     const send = (
@@ -1230,10 +1232,20 @@ function ReplyBox({
                 key.current = newIdempotencyKey();
                 setText('');
                 setFile(null);
+                setAsset(null);
                 after?.();
             }
         });
     const sendText = async () => {
+        if (asset) {
+            send({
+                type: asset.kind,
+                asset_id: asset.id,
+                filename: asset.name,
+                caption: text.trim() || undefined,
+            });
+            return;
+        }
         if (file) {
             setUploading(true);
             try {
@@ -1320,33 +1332,48 @@ function ReplyBox({
                                     <Paperclip />
                                 </Button>
                             </PopoverTrigger>
-                            <PopoverContent align="start" className="w-72 p-2">
-                                <FileDrop
-                                    compact
+                            <PopoverContent align="start" className="w-80 p-2">
+                                <MediaLibraryPicker
+                                    kinds={[
+                                        'image',
+                                        'video',
+                                        'document',
+                                        'audio',
+                                    ]}
                                     accept={ATTACH_ACCEPT}
-                                    file={file}
+                                    testId="attach-picker"
                                     onFile={(f) => {
                                         setFile(f);
-                                        if (f) setAttachOpen(false);
+                                        setAsset(null);
+                                        setAttachOpen(false);
+                                    }}
+                                    onAsset={(a) => {
+                                        setAsset(a);
+                                        setFile(null);
+                                        setAttachOpen(false);
                                     }}
                                 />
                             </PopoverContent>
                         </Popover>
                         <div className="flex-1 space-y-1">
-                            {file && (
+                            {(file || asset) && (
                                 <div className="flex items-center gap-2 text-sm">
                                     <Badge
                                         variant="secondary"
                                         className="max-w-full truncate"
+                                        data-testid="reply-attachment"
                                     >
-                                        <FileText /> {file.name}
+                                        <FileText /> {file?.name ?? asset?.name}
                                     </Badge>
                                     <Button
                                         type="button"
                                         variant="ghost"
                                         size="sm"
                                         aria-label={t('common.remove')}
-                                        onClick={() => setFile(null)}
+                                        onClick={() => {
+                                            setFile(null);
+                                            setAsset(null);
+                                        }}
                                     >
                                         <X />
                                     </Button>
@@ -1355,11 +1382,11 @@ function ReplyBox({
                             <Textarea
                                 id="reply"
                                 value={text}
-                                maxLength={file ? 1024 : 4096}
+                                maxLength={file || asset ? 1024 : 4096}
                                 rows={2}
                                 className="max-h-48 min-h-10 resize-none"
                                 placeholder={
-                                    file
+                                    file || asset
                                         ? t('inbox.reply.captionPlaceholder')
                                         : t('inbox.reply.placeholder')
                                 }
@@ -1380,7 +1407,9 @@ function ReplyBox({
                             size="icon"
                             aria-label={t('inbox.reply.send')}
                             disabled={
-                                pending || uploading || (!text.trim() && !file)
+                                pending ||
+                                uploading ||
+                                (!text.trim() && !file && !asset)
                             }
                         >
                             {pending || uploading ? <Spinner /> : <Send />}
