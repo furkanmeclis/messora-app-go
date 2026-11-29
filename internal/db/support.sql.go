@@ -14,8 +14,8 @@ import (
 
 const autoCloseSupportTickets = `-- name: AutoCloseSupportTickets :many
 UPDATE support_tickets SET status = 'closed', closed_at = now(), last_activity_at = now(), updated_at = now()
-WHERE status IN ('pending', 'resolved') AND last_activity_at < $1
-RETURNING id, tenant_id, number, category, priority, status, subject, description, context, source, created_by, assignee_id, merged_into, first_response_due_at, resolution_due_at, first_responded_at, resolved_at, closed_at, last_activity_at, last_support_reply_at, customer_seen_at, rating, rating_comment, rated_at, created_at, updated_at
+WHERE status IN ('pending', 'resolved') AND last_activity_at < $1 AND tenant_id IS NOT NULL
+RETURNING id, tenant_id, number, category, priority, status, subject, description, context, source, created_by, assignee_id, merged_into, first_response_due_at, resolution_due_at, first_responded_at, resolved_at, closed_at, last_activity_at, last_support_reply_at, customer_seen_at, rating, rating_comment, rated_at, created_at, updated_at, requester_email, requester_name, requester_locale, inbound_address, linked_user_id, linked_tenant_id, sla_alerted_at
 `
 
 // Tickets waiting for the customer (or resolved) without activity since
@@ -56,6 +56,13 @@ func (q *Queries) AutoCloseSupportTickets(ctx context.Context, before time.Time)
 			&i.RatedAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.RequesterEmail,
+			&i.RequesterName,
+			&i.RequesterLocale,
+			&i.InboundAddress,
+			&i.LinkedUserID,
+			&i.LinkedTenantID,
+			&i.SlaAlertedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -109,6 +116,24 @@ func (q *Queries) CountOpenSupportTickets(ctx context.Context) (int64, error) {
 	return column_1, err
 }
 
+const countSupportInboundFromSender = `-- name: CountSupportInboundFromSender :one
+SELECT count(*)::bigint FROM support_inbound_emails
+WHERE lower(from_email) = lower($1) AND received_at >= $2 AND status IN ('ticket', 'reply')
+`
+
+type CountSupportInboundFromSenderParams struct {
+	FromEmail string
+	Since     time.Time
+}
+
+// Mail of @from_email since @since that became a ticket or a reply.
+func (q *Queries) CountSupportInboundFromSender(ctx context.Context, arg CountSupportInboundFromSenderParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countSupportInboundFromSender, arg.FromEmail, arg.Since)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const countUnreadSupportTickets = `-- name: CountUnreadSupportTickets :one
 SELECT count(*)::bigint FROM support_tickets
 WHERE created_by = $1 AND last_support_reply_at IS NOT NULL
@@ -142,6 +167,46 @@ func (q *Queries) DeleteSupportCannedResponse(ctx context.Context, id uuid.UUID)
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const findSupportTicketByEmailMessageID = `-- name: FindSupportTicketByEmailMessageID :one
+SELECT ticket_id FROM support_messages
+WHERE email_message_id = ANY($1::text[])
+ORDER BY created_at DESC LIMIT 1
+`
+
+// The ticket of a thread one of @ids (Message-IDs of In-Reply-To and
+// References) belongs to, the latest message first.
+func (q *Queries) FindSupportTicketByEmailMessageID(ctx context.Context, ids []string) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, findSupportTicketByEmailMessageID, ids)
+	var ticket_id uuid.UUID
+	err := row.Scan(&ticket_id)
+	return ticket_id, err
+}
+
+const finishSupportInboundEmail = `-- name: FinishSupportInboundEmail :exec
+UPDATE support_inbound_emails SET status = $1, reason = $2, ticket_id = $3,
+    to_address = coalesce(nullif($4::text, ''), to_address), updated_at = now()
+WHERE email_id = $5
+`
+
+type FinishSupportInboundEmailParams struct {
+	Status    string
+	Reason    string
+	TicketID  *uuid.UUID
+	ToAddress string
+	EmailID   string
+}
+
+func (q *Queries) FinishSupportInboundEmail(ctx context.Context, arg FinishSupportInboundEmailParams) error {
+	_, err := q.db.Exec(ctx, finishSupportInboundEmail,
+		arg.Status,
+		arg.Reason,
+		arg.TicketID,
+		arg.ToAddress,
+		arg.EmailID,
+	)
+	return err
 }
 
 const getFeedbackIDByTicket = `-- name: GetFeedbackIDByTicket :one
@@ -228,8 +293,33 @@ func (q *Queries) GetSupportAttachment(ctx context.Context, id uuid.UUID) (Suppo
 	return i, err
 }
 
+const getSupportMessage = `-- name: GetSupportMessage :one
+SELECT id, tenant_id, ticket_id, author_kind, author_id, body, internal, event, event_data, created_at, email_message_id, email_meta, body_html FROM support_messages WHERE id = $1
+`
+
+func (q *Queries) GetSupportMessage(ctx context.Context, id uuid.UUID) (SupportMessage, error) {
+	row := q.db.QueryRow(ctx, getSupportMessage, id)
+	var i SupportMessage
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.TicketID,
+		&i.AuthorKind,
+		&i.AuthorID,
+		&i.Body,
+		&i.Internal,
+		&i.Event,
+		&i.EventData,
+		&i.CreatedAt,
+		&i.EmailMessageID,
+		&i.EmailMeta,
+		&i.BodyHtml,
+	)
+	return i, err
+}
+
 const getSupportTicket = `-- name: GetSupportTicket :one
-SELECT id, tenant_id, number, category, priority, status, subject, description, context, source, created_by, assignee_id, merged_into, first_response_due_at, resolution_due_at, first_responded_at, resolved_at, closed_at, last_activity_at, last_support_reply_at, customer_seen_at, rating, rating_comment, rated_at, created_at, updated_at FROM support_tickets WHERE id = $1
+SELECT id, tenant_id, number, category, priority, status, subject, description, context, source, created_by, assignee_id, merged_into, first_response_due_at, resolution_due_at, first_responded_at, resolved_at, closed_at, last_activity_at, last_support_reply_at, customer_seen_at, rating, rating_comment, rated_at, created_at, updated_at, requester_email, requester_name, requester_locale, inbound_address, linked_user_id, linked_tenant_id, sla_alerted_at FROM support_tickets WHERE id = $1
 `
 
 func (q *Queries) GetSupportTicket(ctx context.Context, id uuid.UUID) (SupportTicket, error) {
@@ -262,12 +352,64 @@ func (q *Queries) GetSupportTicket(ctx context.Context, id uuid.UUID) (SupportTi
 		&i.RatedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.RequesterEmail,
+		&i.RequesterName,
+		&i.RequesterLocale,
+		&i.InboundAddress,
+		&i.LinkedUserID,
+		&i.LinkedTenantID,
+		&i.SlaAlertedAt,
+	)
+	return i, err
+}
+
+const getSupportTicketByNumber = `-- name: GetSupportTicketByNumber :one
+SELECT id, tenant_id, number, category, priority, status, subject, description, context, source, created_by, assignee_id, merged_into, first_response_due_at, resolution_due_at, first_responded_at, resolved_at, closed_at, last_activity_at, last_support_reply_at, customer_seen_at, rating, rating_comment, rated_at, created_at, updated_at, requester_email, requester_name, requester_locale, inbound_address, linked_user_id, linked_tenant_id, sla_alerted_at FROM support_tickets WHERE number = $1
+`
+
+func (q *Queries) GetSupportTicketByNumber(ctx context.Context, number int64) (SupportTicket, error) {
+	row := q.db.QueryRow(ctx, getSupportTicketByNumber, number)
+	var i SupportTicket
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Number,
+		&i.Category,
+		&i.Priority,
+		&i.Status,
+		&i.Subject,
+		&i.Description,
+		&i.Context,
+		&i.Source,
+		&i.CreatedBy,
+		&i.AssigneeID,
+		&i.MergedInto,
+		&i.FirstResponseDueAt,
+		&i.ResolutionDueAt,
+		&i.FirstRespondedAt,
+		&i.ResolvedAt,
+		&i.ClosedAt,
+		&i.LastActivityAt,
+		&i.LastSupportReplyAt,
+		&i.CustomerSeenAt,
+		&i.Rating,
+		&i.RatingComment,
+		&i.RatedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.RequesterEmail,
+		&i.RequesterName,
+		&i.RequesterLocale,
+		&i.InboundAddress,
+		&i.LinkedUserID,
+		&i.LinkedTenantID,
+		&i.SlaAlertedAt,
 	)
 	return i, err
 }
 
 const getSupportTicketForUpdate = `-- name: GetSupportTicketForUpdate :one
-SELECT id, tenant_id, number, category, priority, status, subject, description, context, source, created_by, assignee_id, merged_into, first_response_due_at, resolution_due_at, first_responded_at, resolved_at, closed_at, last_activity_at, last_support_reply_at, customer_seen_at, rating, rating_comment, rated_at, created_at, updated_at FROM support_tickets WHERE id = $1 FOR UPDATE
+SELECT id, tenant_id, number, category, priority, status, subject, description, context, source, created_by, assignee_id, merged_into, first_response_due_at, resolution_due_at, first_responded_at, resolved_at, closed_at, last_activity_at, last_support_reply_at, customer_seen_at, rating, rating_comment, rated_at, created_at, updated_at, requester_email, requester_name, requester_locale, inbound_address, linked_user_id, linked_tenant_id, sla_alerted_at FROM support_tickets WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetSupportTicketForUpdate(ctx context.Context, id uuid.UUID) (SupportTicket, error) {
@@ -300,6 +442,149 @@ func (q *Queries) GetSupportTicketForUpdate(ctx context.Context, id uuid.UUID) (
 		&i.RatedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.RequesterEmail,
+		&i.RequesterName,
+		&i.RequesterLocale,
+		&i.InboundAddress,
+		&i.LinkedUserID,
+		&i.LinkedTenantID,
+		&i.SlaAlertedAt,
+	)
+	return i, err
+}
+
+const insertEmailSupportMessage = `-- name: InsertEmailSupportMessage :one
+INSERT INTO support_messages (tenant_id, ticket_id, author_kind, author_id, body, internal, event, event_data,
+    email_message_id, email_meta, body_html)
+VALUES ($1, $2, $3, $4, $5, false, $6, '{}'::jsonb,
+    $7, $8, $9)
+RETURNING id, tenant_id, ticket_id, author_kind, author_id, body, internal, event, event_data, created_at, email_message_id, email_meta, body_html
+`
+
+type InsertEmailSupportMessageParams struct {
+	TenantID       *uuid.UUID
+	TicketID       uuid.UUID
+	AuthorKind     string
+	AuthorID       *uuid.UUID
+	Body           string
+	Event          *string
+	EmailMessageID *string
+	EmailMeta      []byte
+	BodyHtml       *string
+}
+
+// A message that came or went by e-mail; its tenant follows the ticket's.
+func (q *Queries) InsertEmailSupportMessage(ctx context.Context, arg InsertEmailSupportMessageParams) (SupportMessage, error) {
+	row := q.db.QueryRow(ctx, insertEmailSupportMessage,
+		arg.TenantID,
+		arg.TicketID,
+		arg.AuthorKind,
+		arg.AuthorID,
+		arg.Body,
+		arg.Event,
+		arg.EmailMessageID,
+		arg.EmailMeta,
+		arg.BodyHtml,
+	)
+	var i SupportMessage
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.TicketID,
+		&i.AuthorKind,
+		&i.AuthorID,
+		&i.Body,
+		&i.Internal,
+		&i.Event,
+		&i.EventData,
+		&i.CreatedAt,
+		&i.EmailMessageID,
+		&i.EmailMeta,
+		&i.BodyHtml,
+	)
+	return i, err
+}
+
+const insertEmailSupportTicket = `-- name: InsertEmailSupportTicket :one
+
+INSERT INTO support_tickets (tenant_id, category, priority, subject, description, context, source,
+    requester_email, requester_name, requester_locale, inbound_address, linked_user_id, linked_tenant_id,
+    first_response_due_at, resolution_due_at)
+VALUES (NULL, $1, $2, $3, $4, $5, 'email',
+    $6, $7, $8, $9, $10,
+    $11, $12, $13)
+RETURNING id, tenant_id, number, category, priority, status, subject, description, context, source, created_by, assignee_id, merged_into, first_response_due_at, resolution_due_at, first_responded_at, resolved_at, closed_at, last_activity_at, last_support_reply_at, customer_seen_at, rating, rating_comment, rated_at, created_at, updated_at, requester_email, requester_name, requester_locale, inbound_address, linked_user_id, linked_tenant_id, sla_alerted_at
+`
+
+type InsertEmailSupportTicketParams struct {
+	Category           string
+	Priority           string
+	Subject            string
+	Description        string
+	Context            []byte
+	RequesterEmail     *string
+	RequesterName      *string
+	RequesterLocale    *string
+	InboundAddress     *string
+	LinkedUserID       *uuid.UUID
+	LinkedTenantID     *uuid.UUID
+	FirstResponseDueAt *time.Time
+	ResolutionDueAt    *time.Time
+}
+
+// ── Inbound e-mail (Phase 18 P15) ──────────────────────────────────────────
+// Platform role: e-mail tickets have no company.
+func (q *Queries) InsertEmailSupportTicket(ctx context.Context, arg InsertEmailSupportTicketParams) (SupportTicket, error) {
+	row := q.db.QueryRow(ctx, insertEmailSupportTicket,
+		arg.Category,
+		arg.Priority,
+		arg.Subject,
+		arg.Description,
+		arg.Context,
+		arg.RequesterEmail,
+		arg.RequesterName,
+		arg.RequesterLocale,
+		arg.InboundAddress,
+		arg.LinkedUserID,
+		arg.LinkedTenantID,
+		arg.FirstResponseDueAt,
+		arg.ResolutionDueAt,
+	)
+	var i SupportTicket
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Number,
+		&i.Category,
+		&i.Priority,
+		&i.Status,
+		&i.Subject,
+		&i.Description,
+		&i.Context,
+		&i.Source,
+		&i.CreatedBy,
+		&i.AssigneeID,
+		&i.MergedInto,
+		&i.FirstResponseDueAt,
+		&i.ResolutionDueAt,
+		&i.FirstRespondedAt,
+		&i.ResolvedAt,
+		&i.ClosedAt,
+		&i.LastActivityAt,
+		&i.LastSupportReplyAt,
+		&i.CustomerSeenAt,
+		&i.Rating,
+		&i.RatingComment,
+		&i.RatedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.RequesterEmail,
+		&i.RequesterName,
+		&i.RequesterLocale,
+		&i.InboundAddress,
+		&i.LinkedUserID,
+		&i.LinkedTenantID,
+		&i.SlaAlertedAt,
 	)
 	return i, err
 }
@@ -391,6 +676,58 @@ func (q *Queries) InsertSupportAttachment(ctx context.Context, arg InsertSupport
 	return i, err
 }
 
+const insertSupportAttachmentFor = `-- name: InsertSupportAttachmentFor :one
+INSERT INTO support_attachments (tenant_id, ticket_id, message_id, storage_key, filename, content_type, size_bytes,
+    uploader_kind, uploaded_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7,
+    $8, $9)
+RETURNING id, tenant_id, ticket_id, message_id, feedback_id, storage_key, filename, content_type, size_bytes, uploader_kind, uploaded_by, internal, created_at
+`
+
+type InsertSupportAttachmentForParams struct {
+	TenantID     *uuid.UUID
+	TicketID     *uuid.UUID
+	MessageID    *uuid.UUID
+	StorageKey   string
+	Filename     string
+	ContentType  string
+	SizeBytes    int64
+	UploaderKind string
+	UploadedBy   *uuid.UUID
+}
+
+// An attachment of an e-mail, linked at once; its tenant follows the ticket's.
+func (q *Queries) InsertSupportAttachmentFor(ctx context.Context, arg InsertSupportAttachmentForParams) (SupportAttachment, error) {
+	row := q.db.QueryRow(ctx, insertSupportAttachmentFor,
+		arg.TenantID,
+		arg.TicketID,
+		arg.MessageID,
+		arg.StorageKey,
+		arg.Filename,
+		arg.ContentType,
+		arg.SizeBytes,
+		arg.UploaderKind,
+		arg.UploadedBy,
+	)
+	var i SupportAttachment
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.TicketID,
+		&i.MessageID,
+		&i.FeedbackID,
+		&i.StorageKey,
+		&i.Filename,
+		&i.ContentType,
+		&i.SizeBytes,
+		&i.UploaderKind,
+		&i.UploadedBy,
+		&i.Internal,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const insertSupportCannedResponse = `-- name: InsertSupportCannedResponse :one
 INSERT INTO support_canned_responses (title, body, locale, created_by)
 VALUES ($1, $2, $3, $4)
@@ -424,11 +761,51 @@ func (q *Queries) InsertSupportCannedResponse(ctx context.Context, arg InsertSup
 	return i, err
 }
 
+const insertSupportInboundEmail = `-- name: InsertSupportInboundEmail :one
+INSERT INTO support_inbound_emails (email_id, from_email, to_address, subject)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (email_id) DO UPDATE SET status = 'processing', reason = '', updated_at = now()
+    WHERE support_inbound_emails.status = 'failed'
+       OR (support_inbound_emails.status = 'processing' AND support_inbound_emails.updated_at < now() - interval '10 minutes')
+RETURNING email_id, from_email, to_address, subject, status, reason, ticket_id, received_at, updated_at
+`
+
+type InsertSupportInboundEmailParams struct {
+	EmailID   string
+	FromEmail string
+	ToAddress string
+	Subject   string
+}
+
+// Claims an inbound e-mail: a new id, or one whose earlier attempt failed
+// (or stalled in processing for 10 minutes); nothing when it was handled.
+func (q *Queries) InsertSupportInboundEmail(ctx context.Context, arg InsertSupportInboundEmailParams) (SupportInboundEmail, error) {
+	row := q.db.QueryRow(ctx, insertSupportInboundEmail,
+		arg.EmailID,
+		arg.FromEmail,
+		arg.ToAddress,
+		arg.Subject,
+	)
+	var i SupportInboundEmail
+	err := row.Scan(
+		&i.EmailID,
+		&i.FromEmail,
+		&i.ToAddress,
+		&i.Subject,
+		&i.Status,
+		&i.Reason,
+		&i.TicketID,
+		&i.ReceivedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const insertSupportMessage = `-- name: InsertSupportMessage :one
 
 INSERT INTO support_messages (ticket_id, author_kind, author_id, body, internal, event, event_data)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, tenant_id, ticket_id, author_kind, author_id, body, internal, event, event_data, created_at
+RETURNING id, tenant_id, ticket_id, author_kind, author_id, body, internal, event, event_data, created_at, email_message_id, email_meta, body_html
 `
 
 type InsertSupportMessageParams struct {
@@ -464,6 +841,9 @@ func (q *Queries) InsertSupportMessage(ctx context.Context, arg InsertSupportMes
 		&i.Event,
 		&i.EventData,
 		&i.CreatedAt,
+		&i.EmailMessageID,
+		&i.EmailMeta,
+		&i.BodyHtml,
 	)
 	return i, err
 }
@@ -475,7 +855,7 @@ INSERT INTO support_tickets (category, priority, subject, description, context, 
     first_response_due_at, resolution_due_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7,
     $8, $9)
-RETURNING id, tenant_id, number, category, priority, status, subject, description, context, source, created_by, assignee_id, merged_into, first_response_due_at, resolution_due_at, first_responded_at, resolved_at, closed_at, last_activity_at, last_support_reply_at, customer_seen_at, rating, rating_comment, rated_at, created_at, updated_at
+RETURNING id, tenant_id, number, category, priority, status, subject, description, context, source, created_by, assignee_id, merged_into, first_response_due_at, resolution_due_at, first_responded_at, resolved_at, closed_at, last_activity_at, last_support_reply_at, customer_seen_at, rating, rating_comment, rated_at, created_at, updated_at, requester_email, requester_name, requester_locale, inbound_address, linked_user_id, linked_tenant_id, sla_alerted_at
 `
 
 type InsertSupportTicketParams struct {
@@ -535,6 +915,13 @@ func (q *Queries) InsertSupportTicket(ctx context.Context, arg InsertSupportTick
 		&i.RatedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.RequesterEmail,
+		&i.RequesterName,
+		&i.RequesterLocale,
+		&i.InboundAddress,
+		&i.LinkedUserID,
+		&i.LinkedTenantID,
+		&i.SlaAlertedAt,
 	)
 	return i, err
 }
@@ -754,8 +1141,42 @@ func (q *Queries) ListSupportCannedResponses(ctx context.Context) ([]SupportCann
 	return items, nil
 }
 
+const listSupportInboundEmails = `-- name: ListSupportInboundEmails :many
+SELECT email_id, from_email, to_address, subject, status, reason, ticket_id, received_at, updated_at FROM support_inbound_emails ORDER BY received_at DESC LIMIT $1
+`
+
+func (q *Queries) ListSupportInboundEmails(ctx context.Context, lim int32) ([]SupportInboundEmail, error) {
+	rows, err := q.db.Query(ctx, listSupportInboundEmails, lim)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SupportInboundEmail{}
+	for rows.Next() {
+		var i SupportInboundEmail
+		if err := rows.Scan(
+			&i.EmailID,
+			&i.FromEmail,
+			&i.ToAddress,
+			&i.Subject,
+			&i.Status,
+			&i.Reason,
+			&i.TicketID,
+			&i.ReceivedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listSupportMessages = `-- name: ListSupportMessages :many
-SELECT m.id, m.tenant_id, m.ticket_id, m.author_kind, m.author_id, m.body, m.internal, m.event, m.event_data, m.created_at, u.name AS author_name, u.email AS author_email
+SELECT m.id, m.tenant_id, m.ticket_id, m.author_kind, m.author_id, m.body, m.internal, m.event, m.event_data, m.created_at, m.email_message_id, m.email_meta, m.body_html, u.name AS author_name, u.email AS author_email
 FROM support_messages m
 LEFT JOIN users u ON u.id = m.author_id
 WHERE m.ticket_id = $1 AND ($2::boolean OR NOT m.internal)
@@ -795,6 +1216,9 @@ func (q *Queries) ListSupportMessages(ctx context.Context, arg ListSupportMessag
 			&i.SupportMessage.Event,
 			&i.SupportMessage.EventData,
 			&i.SupportMessage.CreatedAt,
+			&i.SupportMessage.EmailMessageID,
+			&i.SupportMessage.EmailMeta,
+			&i.SupportMessage.BodyHtml,
 			&i.AuthorName,
 			&i.AuthorEmail,
 		); err != nil {
@@ -808,8 +1232,35 @@ func (q *Queries) ListSupportMessages(ctx context.Context, arg ListSupportMessag
 	return items, nil
 }
 
+const listSupportTicketEmailIDs = `-- name: ListSupportTicketEmailIDs :many
+SELECT email_message_id::text FROM support_messages
+WHERE ticket_id = $1 AND email_message_id IS NOT NULL
+ORDER BY created_at, id
+`
+
+// The Message-IDs of a ticket's e-mail thread, oldest first.
+func (q *Queries) ListSupportTicketEmailIDs(ctx context.Context, ticketID uuid.UUID) ([]string, error) {
+	rows, err := q.db.Query(ctx, listSupportTicketEmailIDs, ticketID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var email_message_id string
+		if err := rows.Scan(&email_message_id); err != nil {
+			return nil, err
+		}
+		items = append(items, email_message_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listSupportTickets = `-- name: ListSupportTickets :many
-SELECT s.id, s.tenant_id, s.number, s.category, s.priority, s.status, s.subject, s.description, s.context, s.source, s.created_by, s.assignee_id, s.merged_into, s.first_response_due_at, s.resolution_due_at, s.first_responded_at, s.resolved_at, s.closed_at, s.last_activity_at, s.last_support_reply_at, s.customer_seen_at, s.rating, s.rating_comment, s.rated_at, s.created_at, s.updated_at, u.name AS creator_name, u.email AS creator_email,
+SELECT s.id, s.tenant_id, s.number, s.category, s.priority, s.status, s.subject, s.description, s.context, s.source, s.created_by, s.assignee_id, s.merged_into, s.first_response_due_at, s.resolution_due_at, s.first_responded_at, s.resolved_at, s.closed_at, s.last_activity_at, s.last_support_reply_at, s.customer_seen_at, s.rating, s.rating_comment, s.rated_at, s.created_at, s.updated_at, s.requester_email, s.requester_name, s.requester_locale, s.inbound_address, s.linked_user_id, s.linked_tenant_id, s.sla_alerted_at, u.name AS creator_name, u.email AS creator_email,
     (SELECT count(*) FROM support_messages m WHERE m.ticket_id = s.id AND m.event IS NULL)::bigint AS reply_count
 FROM support_tickets s
 LEFT JOIN users u ON u.id = s.created_by
@@ -869,6 +1320,13 @@ func (q *Queries) ListSupportTickets(ctx context.Context, arg ListSupportTickets
 			&i.SupportTicket.RatedAt,
 			&i.SupportTicket.CreatedAt,
 			&i.SupportTicket.UpdatedAt,
+			&i.SupportTicket.RequesterEmail,
+			&i.SupportTicket.RequesterName,
+			&i.SupportTicket.RequesterLocale,
+			&i.SupportTicket.InboundAddress,
+			&i.SupportTicket.LinkedUserID,
+			&i.SupportTicket.LinkedTenantID,
+			&i.SupportTicket.SlaAlertedAt,
 			&i.CreatorName,
 			&i.CreatorEmail,
 			&i.ReplyCount,
@@ -881,6 +1339,15 @@ func (q *Queries) ListSupportTickets(ctx context.Context, arg ListSupportTickets
 		return nil, err
 	}
 	return items, nil
+}
+
+const markSupportTicketAlerted = `-- name: MarkSupportTicketAlerted :exec
+UPDATE support_tickets SET sla_alerted_at = now() WHERE id = $1
+`
+
+func (q *Queries) MarkSupportTicketAlerted(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, markSupportTicketAlerted, id)
+	return err
 }
 
 const markSupportTicketSeen = `-- name: MarkSupportTicketSeen :exec
@@ -896,7 +1363,7 @@ const mergeSupportTicket = `-- name: MergeSupportTicket :one
 UPDATE support_tickets SET merged_into = $1, status = 'closed', closed_at = now(),
     last_activity_at = now(), updated_at = now()
 WHERE id = $2
-RETURNING id, tenant_id, number, category, priority, status, subject, description, context, source, created_by, assignee_id, merged_into, first_response_due_at, resolution_due_at, first_responded_at, resolved_at, closed_at, last_activity_at, last_support_reply_at, customer_seen_at, rating, rating_comment, rated_at, created_at, updated_at
+RETURNING id, tenant_id, number, category, priority, status, subject, description, context, source, created_by, assignee_id, merged_into, first_response_due_at, resolution_due_at, first_responded_at, resolved_at, closed_at, last_activity_at, last_support_reply_at, customer_seen_at, rating, rating_comment, rated_at, created_at, updated_at, requester_email, requester_name, requester_locale, inbound_address, linked_user_id, linked_tenant_id, sla_alerted_at
 `
 
 type MergeSupportTicketParams struct {
@@ -934,6 +1401,13 @@ func (q *Queries) MergeSupportTicket(ctx context.Context, arg MergeSupportTicket
 		&i.RatedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.RequesterEmail,
+		&i.RequesterName,
+		&i.RequesterLocale,
+		&i.InboundAddress,
+		&i.LinkedUserID,
+		&i.LinkedTenantID,
+		&i.SlaAlertedAt,
 	)
 	return i, err
 }
@@ -953,24 +1427,90 @@ func (q *Queries) MoveFeedbackAttachments(ctx context.Context, arg MoveFeedbackA
 	return err
 }
 
+const platformAutoCloseEmailTickets = `-- name: PlatformAutoCloseEmailTickets :many
+UPDATE support_tickets SET status = 'closed', closed_at = now(), last_activity_at = now(), updated_at = now()
+WHERE tenant_id IS NULL AND status IN ('pending', 'resolved') AND last_activity_at < $1
+RETURNING id, tenant_id, number, category, priority, status, subject, description, context, source, created_by, assignee_id, merged_into, first_response_due_at, resolution_due_at, first_responded_at, resolved_at, closed_at, last_activity_at, last_support_reply_at, customer_seen_at, rating, rating_comment, rated_at, created_at, updated_at, requester_email, requester_name, requester_locale, inbound_address, linked_user_id, linked_tenant_id, sla_alerted_at
+`
+
+// E-mail tickets (no company) waiting for the requester (or resolved)
+// without activity since @before are closed.
+func (q *Queries) PlatformAutoCloseEmailTickets(ctx context.Context, before time.Time) ([]SupportTicket, error) {
+	rows, err := q.db.Query(ctx, platformAutoCloseEmailTickets, before)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SupportTicket{}
+	for rows.Next() {
+		var i SupportTicket
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.Number,
+			&i.Category,
+			&i.Priority,
+			&i.Status,
+			&i.Subject,
+			&i.Description,
+			&i.Context,
+			&i.Source,
+			&i.CreatedBy,
+			&i.AssigneeID,
+			&i.MergedInto,
+			&i.FirstResponseDueAt,
+			&i.ResolutionDueAt,
+			&i.FirstRespondedAt,
+			&i.ResolvedAt,
+			&i.ClosedAt,
+			&i.LastActivityAt,
+			&i.LastSupportReplyAt,
+			&i.CustomerSeenAt,
+			&i.Rating,
+			&i.RatingComment,
+			&i.RatedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.RequesterEmail,
+			&i.RequesterName,
+			&i.RequesterLocale,
+			&i.InboundAddress,
+			&i.LinkedUserID,
+			&i.LinkedTenantID,
+			&i.SlaAlertedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const platformGetSupportTicket = `-- name: PlatformGetSupportTicket :one
-SELECT s.id, s.tenant_id, s.number, s.category, s.priority, s.status, s.subject, s.description, s.context, s.source, s.created_by, s.assignee_id, s.merged_into, s.first_response_due_at, s.resolution_due_at, s.first_responded_at, s.resolved_at, s.closed_at, s.last_activity_at, s.last_support_reply_at, s.customer_seen_at, s.rating, s.rating_comment, s.rated_at, s.created_at, s.updated_at, t.name AS tenant_name, t.slug AS tenant_slug,
-    u.name AS creator_name, u.email AS creator_email, u.locale AS creator_locale, a.name AS assignee_name
+SELECT s.id, s.tenant_id, s.number, s.category, s.priority, s.status, s.subject, s.description, s.context, s.source, s.created_by, s.assignee_id, s.merged_into, s.first_response_due_at, s.resolution_due_at, s.first_responded_at, s.resolved_at, s.closed_at, s.last_activity_at, s.last_support_reply_at, s.customer_seen_at, s.rating, s.rating_comment, s.rated_at, s.created_at, s.updated_at, s.requester_email, s.requester_name, s.requester_locale, s.inbound_address, s.linked_user_id, s.linked_tenant_id, s.sla_alerted_at, t.name AS tenant_name, t.slug AS tenant_slug,
+    u.name AS creator_name, u.email AS creator_email, u.locale AS creator_locale, a.name AS assignee_name,
+    lt.name AS linked_tenant_name, lt.slug AS linked_tenant_slug
 FROM support_tickets s
-JOIN tenants t ON t.id = s.tenant_id
+LEFT JOIN tenants t ON t.id = s.tenant_id
+LEFT JOIN tenants lt ON lt.id = s.linked_tenant_id
 LEFT JOIN users u ON u.id = s.created_by
 LEFT JOIN users a ON a.id = s.assignee_id
 WHERE s.id = $1
 `
 
 type PlatformGetSupportTicketRow struct {
-	SupportTicket SupportTicket
-	TenantName    string
-	TenantSlug    string
-	CreatorName   *string
-	CreatorEmail  *string
-	CreatorLocale *string
-	AssigneeName  *string
+	SupportTicket    SupportTicket
+	TenantName       *string
+	TenantSlug       *string
+	CreatorName      *string
+	CreatorEmail     *string
+	CreatorLocale    *string
+	AssigneeName     *string
+	LinkedTenantName *string
+	LinkedTenantSlug *string
 }
 
 func (q *Queries) PlatformGetSupportTicket(ctx context.Context, id uuid.UUID) (PlatformGetSupportTicketRow, error) {
@@ -1003,12 +1543,21 @@ func (q *Queries) PlatformGetSupportTicket(ctx context.Context, id uuid.UUID) (P
 		&i.SupportTicket.RatedAt,
 		&i.SupportTicket.CreatedAt,
 		&i.SupportTicket.UpdatedAt,
+		&i.SupportTicket.RequesterEmail,
+		&i.SupportTicket.RequesterName,
+		&i.SupportTicket.RequesterLocale,
+		&i.SupportTicket.InboundAddress,
+		&i.SupportTicket.LinkedUserID,
+		&i.SupportTicket.LinkedTenantID,
+		&i.SupportTicket.SlaAlertedAt,
 		&i.TenantName,
 		&i.TenantSlug,
 		&i.CreatorName,
 		&i.CreatorEmail,
 		&i.CreatorLocale,
 		&i.AssigneeName,
+		&i.LinkedTenantName,
+		&i.LinkedTenantSlug,
 	)
 	return i, err
 }
@@ -1082,29 +1631,80 @@ func (q *Queries) PlatformListFeedback(ctx context.Context, arg PlatformListFeed
 	return items, nil
 }
 
+const platformListStaleEmailAttachments = `-- name: PlatformListStaleEmailAttachments :many
+SELECT id, tenant_id, ticket_id, message_id, feedback_id, storage_key, filename, content_type, size_bytes, uploader_kind, uploaded_by, internal, created_at FROM support_attachments
+WHERE tenant_id IS NULL AND ticket_id IS NULL AND feedback_id IS NULL AND created_at < $1
+ORDER BY created_at LIMIT $2
+`
+
+type PlatformListStaleEmailAttachmentsParams struct {
+	Before time.Time
+	Lim    int32
+}
+
+// Unsent uploads of the support team for e-mail tickets (no company).
+func (q *Queries) PlatformListStaleEmailAttachments(ctx context.Context, arg PlatformListStaleEmailAttachmentsParams) ([]SupportAttachment, error) {
+	rows, err := q.db.Query(ctx, platformListStaleEmailAttachments, arg.Before, arg.Lim)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SupportAttachment{}
+	for rows.Next() {
+		var i SupportAttachment
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.TicketID,
+			&i.MessageID,
+			&i.FeedbackID,
+			&i.StorageKey,
+			&i.Filename,
+			&i.ContentType,
+			&i.SizeBytes,
+			&i.UploaderKind,
+			&i.UploadedBy,
+			&i.Internal,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const platformListSupportTickets = `-- name: PlatformListSupportTickets :many
 
-SELECT s.id, s.tenant_id, s.number, s.category, s.priority, s.status, s.subject, s.description, s.context, s.source, s.created_by, s.assignee_id, s.merged_into, s.first_response_due_at, s.resolution_due_at, s.first_responded_at, s.resolved_at, s.closed_at, s.last_activity_at, s.last_support_reply_at, s.customer_seen_at, s.rating, s.rating_comment, s.rated_at, s.created_at, s.updated_at, t.name AS tenant_name, t.slug AS tenant_slug,
-    u.name AS creator_name, u.email AS creator_email, a.name AS assignee_name
+SELECT s.id, s.tenant_id, s.number, s.category, s.priority, s.status, s.subject, s.description, s.context, s.source, s.created_by, s.assignee_id, s.merged_into, s.first_response_due_at, s.resolution_due_at, s.first_responded_at, s.resolved_at, s.closed_at, s.last_activity_at, s.last_support_reply_at, s.customer_seen_at, s.rating, s.rating_comment, s.rated_at, s.created_at, s.updated_at, s.requester_email, s.requester_name, s.requester_locale, s.inbound_address, s.linked_user_id, s.linked_tenant_id, s.sla_alerted_at, t.name AS tenant_name, t.slug AS tenant_slug,
+    u.name AS creator_name, u.email AS creator_email, a.name AS assignee_name,
+    lt.name AS linked_tenant_name, lt.slug AS linked_tenant_slug
 FROM support_tickets s
-JOIN tenants t ON t.id = s.tenant_id
+LEFT JOIN tenants t ON t.id = s.tenant_id
+LEFT JOIN tenants lt ON lt.id = s.linked_tenant_id
 LEFT JOIN users u ON u.id = s.created_by
 LEFT JOIN users a ON a.id = s.assignee_id
 WHERE ($1::text IS NULL OR s.status = $1::text)
-  AND ($2::text IS NULL OR s.category = $2::text)
-  AND ($3::text IS NULL OR s.priority = $3::text)
-  AND ($4::uuid IS NULL OR s.tenant_id = $4::uuid)
-  AND ($5::uuid IS NULL OR s.assignee_id = $5::uuid)
-  AND (NOT $6::boolean OR s.assignee_id IS NULL)
-  AND ($7::text IS NULL OR s.subject ILIKE '%' || $7::text || '%'
-       OR s.number::text = ltrim(regexp_replace($7::text, '(?i)^msr-t-', ''), '0')
-       OR t.name ILIKE '%' || $7::text || '%')
+  AND ($2::text IS NULL OR s.source = $2::text)
+  AND ($3::text IS NULL OR s.category = $3::text)
+  AND ($4::text IS NULL OR s.priority = $4::text)
+  AND ($5::uuid IS NULL OR s.tenant_id = $5::uuid)
+  AND ($6::uuid IS NULL OR s.assignee_id = $6::uuid)
+  AND (NOT $7::boolean OR s.assignee_id IS NULL)
+  AND ($8::text IS NULL OR s.subject ILIKE '%' || $8::text || '%'
+       OR s.number::text = ltrim(regexp_replace($8::text, '(?i)^msr-t-', ''), '0')
+       OR t.name ILIKE '%' || $8::text || '%'
+       OR s.requester_email ILIKE '%' || $8::text || '%')
 ORDER BY s.last_activity_at DESC, s.id DESC
-LIMIT $8
+LIMIT $9
 `
 
 type PlatformListSupportTicketsParams struct {
 	Status     *string
+	Source     *string
 	Category   *string
 	Priority   *string
 	TenantID   *uuid.UUID
@@ -1115,12 +1715,14 @@ type PlatformListSupportTicketsParams struct {
 }
 
 type PlatformListSupportTicketsRow struct {
-	SupportTicket SupportTicket
-	TenantName    string
-	TenantSlug    string
-	CreatorName   *string
-	CreatorEmail  *string
-	AssigneeName  *string
+	SupportTicket    SupportTicket
+	TenantName       *string
+	TenantSlug       *string
+	CreatorName      *string
+	CreatorEmail     *string
+	AssigneeName     *string
+	LinkedTenantName *string
+	LinkedTenantSlug *string
 }
 
 // ── Platform ───────────────────────────────────────────────────────────────
@@ -1128,6 +1730,7 @@ type PlatformListSupportTicketsRow struct {
 func (q *Queries) PlatformListSupportTickets(ctx context.Context, arg PlatformListSupportTicketsParams) ([]PlatformListSupportTicketsRow, error) {
 	rows, err := q.db.Query(ctx, platformListSupportTickets,
 		arg.Status,
+		arg.Source,
 		arg.Category,
 		arg.Priority,
 		arg.TenantID,
@@ -1170,11 +1773,20 @@ func (q *Queries) PlatformListSupportTickets(ctx context.Context, arg PlatformLi
 			&i.SupportTicket.RatedAt,
 			&i.SupportTicket.CreatedAt,
 			&i.SupportTicket.UpdatedAt,
+			&i.SupportTicket.RequesterEmail,
+			&i.SupportTicket.RequesterName,
+			&i.SupportTicket.RequesterLocale,
+			&i.SupportTicket.InboundAddress,
+			&i.SupportTicket.LinkedUserID,
+			&i.SupportTicket.LinkedTenantID,
+			&i.SupportTicket.SlaAlertedAt,
 			&i.TenantName,
 			&i.TenantSlug,
 			&i.CreatorName,
 			&i.CreatorEmail,
 			&i.AssigneeName,
+			&i.LinkedTenantName,
+			&i.LinkedTenantSlug,
 		); err != nil {
 			return nil, err
 		}
@@ -1215,10 +1827,79 @@ func (q *Queries) PlatformSupportStatusCounts(ctx context.Context) ([]PlatformSu
 	return items, nil
 }
 
+const platformSupportTicketsToAlert = `-- name: PlatformSupportTicketsToAlert :many
+SELECT id, tenant_id, number, category, priority, status, subject, description, context, source, created_by, assignee_id, merged_into, first_response_due_at, resolution_due_at, first_responded_at, resolved_at, closed_at, last_activity_at, last_support_reply_at, customer_seen_at, rating, rating_comment, rated_at, created_at, updated_at, requester_email, requester_name, requester_locale, inbound_address, linked_user_id, linked_tenant_id, sla_alerted_at FROM support_tickets
+WHERE category = ANY($1::text[]) AND status IN ('open', 'pending')
+  AND resolution_due_at IS NOT NULL AND resolution_due_at < $2 AND sla_alerted_at IS NULL
+ORDER BY resolution_due_at
+LIMIT 100
+`
+
+type PlatformSupportTicketsToAlertParams struct {
+	Categories []string
+	Before     *time.Time
+}
+
+// Open tickets of @categories whose resolution is due before @before and
+// that were not alerted yet (every company's and the e-mail tickets).
+func (q *Queries) PlatformSupportTicketsToAlert(ctx context.Context, arg PlatformSupportTicketsToAlertParams) ([]SupportTicket, error) {
+	rows, err := q.db.Query(ctx, platformSupportTicketsToAlert, arg.Categories, arg.Before)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SupportTicket{}
+	for rows.Next() {
+		var i SupportTicket
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.Number,
+			&i.Category,
+			&i.Priority,
+			&i.Status,
+			&i.Subject,
+			&i.Description,
+			&i.Context,
+			&i.Source,
+			&i.CreatedBy,
+			&i.AssigneeID,
+			&i.MergedInto,
+			&i.FirstResponseDueAt,
+			&i.ResolutionDueAt,
+			&i.FirstRespondedAt,
+			&i.ResolvedAt,
+			&i.ClosedAt,
+			&i.LastActivityAt,
+			&i.LastSupportReplyAt,
+			&i.CustomerSeenAt,
+			&i.Rating,
+			&i.RatingComment,
+			&i.RatedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.RequesterEmail,
+			&i.RequesterName,
+			&i.RequesterLocale,
+			&i.InboundAddress,
+			&i.LinkedUserID,
+			&i.LinkedTenantID,
+			&i.SlaAlertedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const rateSupportTicket = `-- name: RateSupportTicket :one
 UPDATE support_tickets SET rating = $1, rating_comment = $2, rated_at = now(), updated_at = now()
 WHERE id = $3
-RETURNING id, tenant_id, number, category, priority, status, subject, description, context, source, created_by, assignee_id, merged_into, first_response_due_at, resolution_due_at, first_responded_at, resolved_at, closed_at, last_activity_at, last_support_reply_at, customer_seen_at, rating, rating_comment, rated_at, created_at, updated_at
+RETURNING id, tenant_id, number, category, priority, status, subject, description, context, source, created_by, assignee_id, merged_into, first_response_due_at, resolution_due_at, first_responded_at, resolved_at, closed_at, last_activity_at, last_support_reply_at, customer_seen_at, rating, rating_comment, rated_at, created_at, updated_at, requester_email, requester_name, requester_locale, inbound_address, linked_user_id, linked_tenant_id, sla_alerted_at
 `
 
 type RateSupportTicketParams struct {
@@ -1257,6 +1938,13 @@ func (q *Queries) RateSupportTicket(ctx context.Context, arg RateSupportTicketPa
 		&i.RatedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.RequesterEmail,
+		&i.RequesterName,
+		&i.RequesterLocale,
+		&i.InboundAddress,
+		&i.LinkedUserID,
+		&i.LinkedTenantID,
+		&i.SlaAlertedAt,
 	)
 	return i, err
 }
@@ -1271,7 +1959,7 @@ UPDATE support_tickets SET
     last_activity_at = now(),
     updated_at = now()
 WHERE id = $2
-RETURNING id, tenant_id, number, category, priority, status, subject, description, context, source, created_by, assignee_id, merged_into, first_response_due_at, resolution_due_at, first_responded_at, resolved_at, closed_at, last_activity_at, last_support_reply_at, customer_seen_at, rating, rating_comment, rated_at, created_at, updated_at
+RETURNING id, tenant_id, number, category, priority, status, subject, description, context, source, created_by, assignee_id, merged_into, first_response_due_at, resolution_due_at, first_responded_at, resolved_at, closed_at, last_activity_at, last_support_reply_at, customer_seen_at, rating, rating_comment, rated_at, created_at, updated_at, requester_email, requester_name, requester_locale, inbound_address, linked_user_id, linked_tenant_id, sla_alerted_at
 `
 
 type RecordSupportReplyParams struct {
@@ -1311,8 +1999,30 @@ func (q *Queries) RecordSupportReply(ctx context.Context, arg RecordSupportReply
 		&i.RatedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.RequesterEmail,
+		&i.RequesterName,
+		&i.RequesterLocale,
+		&i.InboundAddress,
+		&i.LinkedUserID,
+		&i.LinkedTenantID,
+		&i.SlaAlertedAt,
 	)
 	return i, err
+}
+
+const setSupportMessageEmailID = `-- name: SetSupportMessageEmailID :exec
+UPDATE support_messages SET email_message_id = $1, email_meta = $2 WHERE id = $3
+`
+
+type SetSupportMessageEmailIDParams struct {
+	EmailMessageID *string
+	EmailMeta      []byte
+	ID             uuid.UUID
+}
+
+func (q *Queries) SetSupportMessageEmailID(ctx context.Context, arg SetSupportMessageEmailIDParams) error {
+	_, err := q.db.Exec(ctx, setSupportMessageEmailID, arg.EmailMessageID, arg.EmailMeta, arg.ID)
+	return err
 }
 
 const setSupportTicketStatus = `-- name: SetSupportTicketStatus :one
@@ -1323,7 +2033,7 @@ UPDATE support_tickets SET
     last_activity_at = now(),
     updated_at = now()
 WHERE id = $2
-RETURNING id, tenant_id, number, category, priority, status, subject, description, context, source, created_by, assignee_id, merged_into, first_response_due_at, resolution_due_at, first_responded_at, resolved_at, closed_at, last_activity_at, last_support_reply_at, customer_seen_at, rating, rating_comment, rated_at, created_at, updated_at
+RETURNING id, tenant_id, number, category, priority, status, subject, description, context, source, created_by, assignee_id, merged_into, first_response_due_at, resolution_due_at, first_responded_at, resolved_at, closed_at, last_activity_at, last_support_reply_at, customer_seen_at, rating, rating_comment, rated_at, created_at, updated_at, requester_email, requester_name, requester_locale, inbound_address, linked_user_id, linked_tenant_id, sla_alerted_at
 `
 
 type SetSupportTicketStatusParams struct {
@@ -1362,6 +2072,13 @@ func (q *Queries) SetSupportTicketStatus(ctx context.Context, arg SetSupportTick
 		&i.RatedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.RequesterEmail,
+		&i.RequesterName,
+		&i.RequesterLocale,
+		&i.InboundAddress,
+		&i.LinkedUserID,
+		&i.LinkedTenantID,
+		&i.SlaAlertedAt,
 	)
 	return i, err
 }
@@ -1456,7 +2173,7 @@ UPDATE support_tickets SET
     resolution_due_at = CASE WHEN $5::boolean THEN $7 ELSE resolution_due_at END,
     updated_at = now()
 WHERE id = $8
-RETURNING id, tenant_id, number, category, priority, status, subject, description, context, source, created_by, assignee_id, merged_into, first_response_due_at, resolution_due_at, first_responded_at, resolved_at, closed_at, last_activity_at, last_support_reply_at, customer_seen_at, rating, rating_comment, rated_at, created_at, updated_at
+RETURNING id, tenant_id, number, category, priority, status, subject, description, context, source, created_by, assignee_id, merged_into, first_response_due_at, resolution_due_at, first_responded_at, resolved_at, closed_at, last_activity_at, last_support_reply_at, customer_seen_at, rating, rating_comment, rated_at, created_at, updated_at, requester_email, requester_name, requester_locale, inbound_address, linked_user_id, linked_tenant_id, sla_alerted_at
 `
 
 type UpdateSupportTicketFieldsParams struct {
@@ -1509,6 +2226,13 @@ func (q *Queries) UpdateSupportTicketFields(ctx context.Context, arg UpdateSuppo
 		&i.RatedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.RequesterEmail,
+		&i.RequesterName,
+		&i.RequesterLocale,
+		&i.InboundAddress,
+		&i.LinkedUserID,
+		&i.LinkedTenantID,
+		&i.SlaAlertedAt,
 	)
 	return i, err
 }

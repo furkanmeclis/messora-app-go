@@ -54,8 +54,8 @@ func TestTenantMiddleware(t *testing.T) {
 		}
 	}
 
-	// The allowlist is exactly the five platform tasks.
-	if len(PlatformTasks()) != 5 {
+	// The allowlist is exactly the six platform tasks.
+	if len(PlatformTasks()) != 6 {
 		t.Fatalf("platform tasks %v: keep the list short and documented", PlatformTasks())
 	}
 }

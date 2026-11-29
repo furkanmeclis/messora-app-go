@@ -32,14 +32,34 @@ func admin(ctx context.Context) (*principal.Principal, error) {
 
 // both records an action in the platform audit log and, when public, in
 // the company's.
-func both(ctx context.Context, q *db.Queries, tenantID uuid.UUID, public bool, action string, id uuid.UUID, changes map[string]any) error {
-	if public {
+func both(ctx context.Context, q *db.Queries, tenantID *uuid.UUID, public bool, action string, id uuid.UUID, changes map[string]any) error {
+	if public && tenantID != nil {
 		if err := audit.RecordInTenant(ctx, q, audit.Entry{Action: action, EntityType: "support_ticket", EntityID: &id, Changes: changes}); err != nil {
 			return err
 		}
 	}
 	return audit.Record(ctx, q, audit.Entry{Action: "tenant." + strings.TrimPrefix(action, "support."), EntityType: "support_ticket",
-		EntityID: &id, Tenant: &tenantID, Changes: changes})
+		EntityID: &id, Tenant: tenantID, Changes: changes})
+}
+
+// tenantRef is a company reference (nil without one).
+func tenantRef(id *uuid.UUID, name, slug *string) *api.TenantRef {
+	if id == nil {
+		return nil
+	}
+	return &api.TenantRef{Id: *id, Name: deref(name), Slug: deref(slug)}
+}
+
+// requester is an e-mail ticket's external sender.
+func requester(t db.SupportTicket) *api.SupportRequester {
+	if t.RequesterEmail == nil {
+		return nil
+	}
+	loc := api.SupportRequesterLocale(deref(t.RequesterLocale))
+	if loc != api.SupportRequesterLocaleEn {
+		loc = api.SupportRequesterLocaleTr
+	}
+	return &api.SupportRequester{Email: *t.RequesterEmail, Name: deref(t.RequesterName), Locale: loc, UserId: t.LinkedUserID}
 }
 
 // PlatformList is the support inbox.
@@ -50,6 +70,9 @@ func (s *Service) PlatformList(ctx context.Context, p api.ListPlatformSupportTic
 	}
 	c := pctx(ctx)
 	params := db.PlatformListSupportTicketsParams{Lim: 500, Category: p.Category, TenantID: p.TenantId}
+	if p.Source != nil {
+		params.Source = ptr(string(*p.Source))
+	}
 	if p.Status != nil {
 		params.Status = ptr(string(*p.Status))
 	}
@@ -87,7 +110,9 @@ func (s *Service) PlatformList(ctx context.Context, p api.ListPlatformSupportTic
 	for i, r := range rows {
 		t := r.SupportTicket
 		v := widen[api.PlatformSupportTicket](ticketView(t, person(t.CreatedBy, r.CreatorName, r.CreatorEmail), 0, true))
-		v.Tenant = api.TenantRef{Id: t.TenantID, Name: r.TenantName, Slug: r.TenantSlug}
+		v.Tenant = tenantRef(t.TenantID, r.TenantName, r.TenantSlug)
+		v.LinkedTenant = tenantRef(t.LinkedTenantID, r.LinkedTenantName, r.LinkedTenantSlug)
+		v.Requester, v.InboundAddress = requester(t), t.InboundAddress
 		v.Assignee = person(t.AssigneeID, r.AssigneeName, nil)
 		v.Sla = sla(st, t, now)
 		out.Tickets[i] = v
@@ -144,10 +169,15 @@ func (s *Service) PlatformGet(ctx context.Context, id uuid.UUID) (api.PlatformSu
 		}
 	}
 	d := widen[api.PlatformSupportTicketDetail](ticketView(t, person(t.CreatedBy, r.CreatorName, r.CreatorEmail), replies, true))
-	d.Tenant = api.TenantRef{Id: t.TenantID, Name: r.TenantName, Slug: r.TenantSlug}
+	d.Tenant = tenantRef(t.TenantID, r.TenantName, r.TenantSlug)
+	d.LinkedTenant = tenantRef(t.LinkedTenantID, r.LinkedTenantName, r.LinkedTenantSlug)
+	d.Requester, d.InboundAddress = requester(t), t.InboundAddress
 	d.Assignee = person(t.AssigneeID, r.AssigneeName, nil)
 	d.Sla = sla(st, t, s.now())
 	d.CreatorLocale = deref(r.CreatorLocale)
+	if t.RequesterLocale != nil {
+		d.CreatorLocale = *t.RequesterLocale
+	}
 	d.Messages, d.Attachments = thread(msgs, atts, true)
 	if fid, err := s.q.GetFeedbackIDByTicket(c, &id); err == nil {
 		d.FeedbackId = &fid
@@ -202,7 +232,11 @@ func (s *Service) PlatformUpdate(ctx context.Context, id uuid.UUID, req api.Plat
 		}
 		if req.Priority != nil && string(*req.Priority) != cur.Priority {
 			pr := string(*req.Priority)
-			first, resolution := dueDates(st, pr, cur.CreatedAt)
+			cat := cur.Category
+			if req.Category != nil {
+				cat = *req.Category
+			}
+			first, resolution := dueDates(st, cat, pr, cur.CreatedAt)
 			p.Priority, p.SetDue, p.FirstResponseDueAt, p.ResolutionDueAt = &pr, true, &first, &resolution
 			changes["priority"] = []string{cur.Priority, pr}
 			if err := event("priority", false, map[string]any{"from": cur.Priority, "to": pr}); err != nil {
@@ -214,6 +248,11 @@ func (s *Service) PlatformUpdate(ctx context.Context, id uuid.UUID, req api.Plat
 				return apperr.Validation("category", "Unknown category")
 			}
 			p.Category = req.Category
+			if !p.SetDue {
+				// A category with its own targets (KVKK) moves the due times.
+				first, resolution := dueDates(st, *req.Category, cur.Priority, cur.CreatedAt)
+				p.SetDue, p.FirstResponseDueAt, p.ResolutionDueAt = true, &first, &resolution
+			}
 			changes["category"] = []string{cur.Category, *req.Category}
 			if err := event("category", false, map[string]any{"from": cur.Category, "to": *req.Category}); err != nil {
 				return err
@@ -299,7 +338,10 @@ func (s *Service) PlatformReply(ctx context.Context, id uuid.UUID, req api.Platf
 	if req.Status != nil {
 		status = string(*req.Status)
 	}
-	var after db.SupportTicket
+	var (
+		after db.SupportTicket
+		m     db.SupportMessage
+	)
 	err = s.tenantTx(ctx, t.TenantID, func(ctx context.Context, q *db.Queries) error {
 		cur, err := q.GetSupportTicketForUpdate(ctx, id)
 		if err != nil {
@@ -308,7 +350,7 @@ func (s *Service) PlatformReply(ctx context.Context, id uuid.UUID, req api.Platf
 		if cur.MergedInto != nil && !internal {
 			return apperr.Conflict("SUPPORT_TICKET_MERGED", "This ticket was merged; reply on the other one")
 		}
-		m, err := q.InsertSupportMessage(ctx, db.InsertSupportMessageParams{TicketID: id, AuthorKind: "support", AuthorID: &a.ID,
+		m, err = q.InsertSupportMessage(ctx, db.InsertSupportMessageParams{TicketID: id, AuthorKind: "support", AuthorID: &a.ID,
 			Body: body, Internal: internal, EventData: []byte("{}")})
 		if err != nil {
 			return err
@@ -338,7 +380,12 @@ func (s *Service) PlatformReply(ctx context.Context, id uuid.UUID, req api.Platf
 	if err != nil {
 		return api.PlatformSupportTicketDetail{}, err
 	}
-	if !internal {
+	switch {
+	case internal:
+	case after.RequesterEmail != nil:
+		// An e-mail ticket: the whole reply goes out by e-mail.
+		s.emailReply(ctx, after, m, a.Name)
+	default:
 		changed := ""
 		if status != t.Status {
 			changed = status
@@ -402,7 +449,7 @@ func (s *Service) PlatformMerge(ctx context.Context, id uuid.UUID, into uuid.UUI
 	if err != nil {
 		return api.PlatformSupportTicketDetail{}, apperr.Validation("into_ticket_id", "Ticket not found")
 	}
-	if dst.TenantID != src.TenantID {
+	if owner(dst.TenantID) != owner(src.TenantID) {
 		return api.PlatformSupportTicketDetail{}, apperr.Validation("into_ticket_id", "Only tickets of the same company can be merged")
 	}
 	if src.MergedInto != nil || dst.MergedInto != nil {
@@ -449,6 +496,14 @@ func (s *Service) PlatformSupportAccess(ctx context.Context, id uuid.UUID, req a
 	if err != nil {
 		return api.SupportSessionStarted{}, err
 	}
+	// An e-mail ticket opens the requester's workspace, when there is one.
+	company := t.TenantID
+	if company == nil {
+		company = t.LinkedTenantID
+	}
+	if company == nil {
+		return api.SupportSessionStarted{}, apperr.Validation("", "This ticket has no company")
+	}
 	reason := "Destek talebi " + Number(t.Number) + ": " + t.Subject
 	if n := clip(deref(req.Note), 300); n != "" {
 		reason += " — " + n
@@ -460,7 +515,7 @@ func (s *Service) PlatformSupportAccess(ctx context.Context, id uuid.UUID, req a
 	if req.Write != nil {
 		write = *req.Write
 	}
-	started, err := s.o.StartSupport(ctx, a, t.TenantID, api.StartSupportSessionRequest{Reason: clip(reason, 500), Minutes: &minutes, Write: &write})
+	started, err := s.o.StartSupport(ctx, a, *company, api.StartSupportSessionRequest{Reason: clip(reason, 500), Minutes: &minutes, Write: &write})
 	if err != nil {
 		return started, err
 	}
@@ -692,7 +747,7 @@ func (s *Service) UpdateFeedback(ctx context.Context, id uuid.UUID, in api.Platf
 	if in.Status != nil && f.Status != "converted" {
 		p.Status = ptr(string(*in.Status))
 	}
-	err = s.tenantTx(ctx, f.TenantID, func(ctx context.Context, q *db.Queries) error {
+	err = s.tenantTx(ctx, &f.TenantID, func(ctx context.Context, q *db.Queries) error {
 		if _, err := q.UpdateFeedbackItem(ctx, p); err != nil {
 			return err
 		}
@@ -755,9 +810,9 @@ func (s *Service) ConvertFeedback(ctx context.Context, id uuid.UUID, in api.Plat
 		desc = "—"
 	}
 	now := s.now()
-	first, resolution := dueDates(st, priority, now)
+	first, resolution := dueDates(st, cat, priority, now)
 	var t db.SupportTicket
-	err = s.tenantTx(ctx, f.TenantID, func(ctx context.Context, q *db.Queries) error {
+	err = s.tenantTx(ctx, &f.TenantID, func(ctx context.Context, q *db.Queries) error {
 		var err error
 		t, err = q.InsertSupportTicket(ctx, db.InsertSupportTicketParams{Category: cat, Priority: priority, Subject: subject,
 			Description: desc, Context: f.Context, Source: "feedback", CreatedBy: f.CreatedBy, FirstResponseDueAt: &first, ResolutionDueAt: &resolution})
@@ -775,7 +830,7 @@ func (s *Service) ConvertFeedback(ctx context.Context, id uuid.UUID, in api.Plat
 			Internal: true, Event: ptr("from_feedback"), EventData: raw}); err != nil {
 			return err
 		}
-		return both(ctx, q, f.TenantID, true, "support.ticket_from_feedback", t.ID, map[string]any{"number": Number(t.Number)})
+		return both(ctx, q, &f.TenantID, true, "support.ticket_from_feedback", t.ID, map[string]any{"number": Number(t.Number)})
 	})
 	if err != nil {
 		return api.PlatformSupportTicketDetail{}, err

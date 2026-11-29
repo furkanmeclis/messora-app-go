@@ -19,11 +19,11 @@ func TestNumber(t *testing.T) {
 func TestDueDatesAndSLA(t *testing.T) {
 	st := DefaultSettings()
 	created := time.Date(2026, 11, 29, 9, 0, 0, 0, time.UTC)
-	first, res := dueDates(st, "high", created)
+	first, res := dueDates(st, "bug", "high", created)
 	if !first.Equal(created.Add(4*time.Hour)) || !res.Equal(created.Add(24*time.Hour)) {
 		t.Fatalf("high: %v %v", first, res)
 	}
-	first, res = dueDates(st, "low", created)
+	first, res = dueDates(st, "bug", "low", created)
 	if !first.Equal(created.Add(48*time.Hour)) || !res.Equal(created.Add(168*time.Hour)) {
 		t.Fatalf("low: %v %v", first, res)
 	}

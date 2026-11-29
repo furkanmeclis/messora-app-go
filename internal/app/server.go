@@ -392,8 +392,17 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		planDB: planDB, credits: credit, library: lib}
 	// Support tickets (Phase 18 P8): attachments in the private store,
 	// e-mails through identity, support access through the platform module.
+	// Inbound e-mail (P15): Resend's webhook on the webhook host, the
+	// secrets sealed, the API key falling back to the platform sender's.
 	out.support = support.New(pool, support.Options{Identity: idsvc, Store: stores.Private, StartSupport: plat.StartSupport,
-		AppVersion: Version, Logger: log})
+		AppVersion: Version, Logger: log, Sealer: sealer, BaseDomain: cfg.TenantBaseDomain, HooksURL: cfg.Meta.WebhookBaseURL,
+		ResendAPI: cfg.Payments.ResendAPIURL, AllowHTTP: cfg.Payments.ResendAPIURL != "" && cfg.Env != config.EnvProduction,
+		ResendKey: func(ctx context.Context) string {
+			if mailSettings == nil { // a test's own sender
+				return ""
+			}
+			return mailSettings.PlatformResendKey(ctx)
+		}, Raise: alertSvc.Raise})
 	out.plansSvc = plans.New(pool, plans.Options{Plans: func() entitlements.Provider { return out.plans },
 		Invalidate: planDB.Invalidate, InvalidateAll: planDB.InvalidateAll, Credits: credit, AI: aiSvc, Identity: idsvc, Redis: rdb, Logger: log})
 	// /me tells the panel the plan's features, whether AI credits ran out
@@ -544,6 +553,9 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	// platform's address allowlist), not by the API guard; any host.
 	paytrCallback := srv.CallbackHandler()
 	r.Handle(billing.PaytrCallbackPath, paytrCallback)
+	// Resend's inbound e-mail webhook (P15): authenticated by its Svix
+	// signature with the stored secret; any host (hooks.<base> in Resend).
+	r.Handle(support.InboundPath, svc.support.InboundHandler())
 	tp := svc.messaging.TechProviderWebhookHandler()
 	r.Handle(channels.TechProviderWebhookPath, tp)
 	r.Handle("/webhooks"+channels.TechProviderWebhookPath, tp)

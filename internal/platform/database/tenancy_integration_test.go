@@ -54,8 +54,12 @@ var platformTables = []string{
 	// Sign-up attribution (Phase 18 P13): written by the sign-up, read by
 	// the platform panel only; a company never sees its own row.
 	"tenant_attribution",
-	// Canned responses of the support team (Phase 18 P8).
-	"support_canned_responses",
+	// Canned responses of the support team (Phase 18 P8). Inbound e-mail
+	// announced by Resend, before any ticket or company (Phase 18 P15).
+	"support_canned_responses", "support_inbound_emails",
+	// OAuth clients of the MCP server (Phase 18 P10): registered before any
+	// company, like an account; grants and tokens are the company's.
+	"oauth_clients",
 }
 
 // routingTables are platform tables whose tenant_id names the tenant a
@@ -64,8 +68,10 @@ var platformTables = []string{
 var routingTables = []string{"tenant_domains", "meta_webhook_keys", "email_verification_tokens", "platform_audit_logs", "meta_routes", "bank_transfers",
 	"tenant_attribution", "paytr_callbacks"}
 
-// nullableTenant may hold rows without a tenant (platform events).
-var nullableTenant = []string{"outbox_events"}
+// nullableTenant may hold rows without a tenant (platform events; the
+// support tickets that came by e-mail from outside any company, Phase 18
+// P15, visible to the platform role only).
+var nullableTenant = []string{"outbox_events", "support_tickets", "support_messages", "support_attachments"}
 
 // TestEveryTableIsTenantScoped is the CI guard of docs/SECURITY.md: every
 // table outside the platform allowlist has a NOT NULL tenant_id, row-level

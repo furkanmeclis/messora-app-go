@@ -55,6 +55,8 @@ func PeriodicJobs() []scheduler.Job {
 		// Support: tickets waiting too long for the customer close, unsent
 		// uploads go.
 		{Name: "support_tick", Every: time.Hour, TaskType: support.TypeTick},
+		// The platform's inbox: e-mail tickets close, KVKK deadlines alert.
+		{Name: "support_inbox_tick", Every: time.Hour, TaskType: queue.TypeSupportInboxTick, Platform: true},
 		// Notification e-mail digests (hourly/daily, and what quiet hours
 		// held back) and the notification retention.
 		{Name: "notification_digest", Every: 15 * time.Minute, TaskType: notify.TypeDigest},
