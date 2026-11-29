@@ -22,24 +22,34 @@ type Check func(ctx context.Context) (detail any, err error)
 
 // Result is one check's outcome.
 type Result struct {
-	Status string `json:"status"` // ok | fail
+	Status string `json:"status"` // ok | fail | degraded (an optional check failed)
 	Detail any    `json:"detail,omitempty"`
 	Error  string `json:"error,omitempty"`
 }
 
 // Checker runs named checks in parallel with a timeout.
 type Checker struct {
-	checks  map[string]Check
-	timeout time.Duration
+	checks   map[string]Check
+	optional map[string]bool
+	timeout  time.Duration
 }
 
 // NewChecker returns a checker with the given per-run timeout.
 func NewChecker(timeout time.Duration) *Checker {
-	return &Checker{checks: map[string]Check{}, timeout: timeout}
+	return &Checker{checks: map[string]Check{}, optional: map[string]bool{}, timeout: timeout}
 }
 
 // Add registers a check.
 func (c *Checker) Add(name string, fn Check) *Checker { c.checks[name] = fn; return c }
+
+// AddOptional registers a check of a dependency the process works without
+// (the search engine: search answers from the database). Its failure is
+// reported as "degraded" and never makes the process unready.
+func (c *Checker) AddOptional(name string, fn Check) *Checker {
+	c.checks[name] = fn
+	c.optional[name] = true
+	return c
+}
 
 // Run executes every check.
 func (c *Checker) Run(ctx context.Context) (map[string]Result, bool) {
@@ -55,10 +65,13 @@ func (c *Checker) Run(ctx context.Context) (map[string]Result, bool) {
 			r := Result{Status: "ok", Detail: detail}
 			if err != nil {
 				r.Status, r.Error = "fail", err.Error()
+				if c.optional[name] {
+					r.Status = "degraded"
+				}
 			}
 			mu.Lock()
 			out[name] = r
-			if err != nil {
+			if err != nil && !c.optional[name] {
 				healthy = false
 			}
 			mu.Unlock()
