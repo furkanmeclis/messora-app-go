@@ -69,6 +69,9 @@ tags:
   - name: catalog
     x-displayName: Plans and prices
     description: Messora's plans and list prices; public, without authentication.
+  - name: support
+    x-displayName: Support
+    description: Support tickets and feedback of the workspace (the panel).
   - name: platform
     x-displayName: Platform admin
     description: The platform admin panel (admin host only; never part of the public API).
@@ -6742,6 +6745,567 @@ paths:
               schema: { $ref: "#/components/schemas/PlatformTenantBillingResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  # ── Support tickets and feedback (Phase 18 P8, docs/SUPPORT.md) ──────────
+  /support/options:
+    get:
+      operationId: getSupportOptions
+      tags: [support]
+      summary: Categories and attachment limits of the support form
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: The form's options
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportOptionsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /support/summary:
+    get:
+      operationId: getSupportSummary
+      tags: [support]
+      summary: Unread support replies of the signed-in person and open tickets of the workspace
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Counts for the help menu
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportSummaryResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /support/tickets:
+    get:
+      operationId: listSupportTickets
+      tags: [support]
+      summary: The workspace's support tickets
+      description: Every member sees the workspace's tickets; `mine=true` keeps the person's own. At most 500, latest activity first.
+      security: [{ session: [] }]
+      parameters:
+        - { name: status, in: query, required: false, schema: { $ref: "#/components/schemas/SupportStatus" } }
+        - { name: mine, in: query, required: false, schema: { type: boolean } }
+      responses:
+        "200":
+          description: Tickets
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportTicketListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createSupportTicket
+      x-messora-read-only: allow
+      tags: [support]
+      summary: Open a support ticket
+      description: >-
+        The context (page, browser, operating system, app version, workspace, user) is
+        stored with the ticket; the panel shows it before sending. Uploads named in
+        `attachment_ids` (POST /support/attachments, by the same person) are attached.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateSupportTicketRequest" }
+      responses:
+        "201":
+          description: Opened
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportTicketDetailResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /support/tickets/{ticketId}:
+    parameters: [{ $ref: "#/components/parameters/TicketId" }]
+    get:
+      operationId: getSupportTicket
+      tags: [support]
+      summary: A ticket with its conversation
+      description: Opening one's own ticket marks the support team's replies as read. Internal notes of the support team are never part of it.
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: The ticket
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportTicketDetailResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /support/tickets/{ticketId}/messages:
+    parameters: [{ $ref: "#/components/parameters/TicketId" }]
+    post:
+      operationId: replySupportTicket
+      x-messora-read-only: allow
+      tags: [support]
+      summary: Reply to a ticket
+      description: The ticket's creator, or a member with `support.manage`. A reply reopens a ticket that waited for the customer, was resolved or closed.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SupportReplyRequest" }
+      responses:
+        "201":
+          description: Sent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportTicketDetailResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /support/tickets/{ticketId}/close:
+    parameters: [{ $ref: "#/components/parameters/TicketId" }]
+    post:
+      operationId: closeSupportTicket
+      x-messora-read-only: allow
+      tags: [support]
+      summary: Close a ticket
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Closed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportTicketDetailResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /support/tickets/{ticketId}/reopen:
+    parameters: [{ $ref: "#/components/parameters/TicketId" }]
+    post:
+      operationId: reopenSupportTicket
+      x-messora-read-only: allow
+      tags: [support]
+      summary: Reopen a resolved or closed ticket
+      description: A ticket merged into another stays closed (409 SUPPORT_TICKET_MERGED).
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Reopened
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportTicketDetailResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /support/tickets/{ticketId}/rating:
+    parameters: [{ $ref: "#/components/parameters/TicketId" }]
+    put:
+      operationId: rateSupportTicket
+      x-messora-read-only: allow
+      tags: [support]
+      summary: Rate the support of a resolved or closed ticket
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SupportRatingRequest" }
+      responses:
+        "200":
+          description: Rated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportTicketDetailResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /support/attachments:
+    post:
+      operationId: uploadSupportAttachment
+      x-messora-read-only: allow
+      tags: [support]
+      summary: Upload a screenshot or file for a ticket, a reply or feedback
+      description: >-
+        Send the raw file with its Content-Type. The size and type limits are the
+        platform's support settings (GET /support/options). Uploads not sent with a
+        ticket, a reply or feedback within a day are removed.
+      security: [{ session: [] }]
+      x-messora-raw-body: 26214400
+      parameters:
+        - { name: filename, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 240 } }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "201":
+          description: Uploaded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportAttachmentResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /support/attachments/{attachmentId}:
+    parameters: [{ $ref: "#/components/parameters/AttachmentId" }]
+    get:
+      operationId: downloadSupportAttachment
+      tags: [support]
+      summary: Download an attachment of the workspace's tickets
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: The file
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        default: { $ref: "#/components/responses/Error" }
+
+  /support/feedback:
+    post:
+      operationId: createFeedback
+      x-messora-read-only: allow
+      tags: [support]
+      summary: Send quick feedback about Messora
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateFeedbackRequest" }
+      responses:
+        "201":
+          description: Received
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeedbackItemResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/support/tickets:
+    get:
+      operationId: listPlatformSupportTickets
+      tags: [platform]
+      summary: The support inbox of every company
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: status, in: query, required: false, schema: { $ref: "#/components/schemas/SupportStatus" } }
+        - { name: category, in: query, required: false, schema: { type: string, maxLength: 40 } }
+        - { name: priority, in: query, required: false, schema: { $ref: "#/components/schemas/SupportPriority" } }
+        - { name: tenant_id, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: assignee, in: query, required: false, description: "A platform admin's id, `me` or `none`.", schema: { type: string, maxLength: 40 } }
+        - { name: q, in: query, required: false, description: "Subject, ticket number or company name.", schema: { type: string, maxLength: 100 } }
+      responses:
+        "200":
+          description: Tickets (at most 500, latest activity first) and counts by status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformSupportTicketListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/support/tickets/{ticketId}:
+    parameters: [{ $ref: "#/components/parameters/TicketId" }]
+    get:
+      operationId: getPlatformSupportTicket
+      tags: [platform]
+      summary: A ticket with its conversation and internal notes
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: The ticket
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformSupportTicketDetailResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updatePlatformSupportTicket
+      tags: [platform]
+      summary: Change a ticket's status, priority, category or assignee
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlatformSupportTicketPatch" }
+      responses:
+        "200":
+          description: Changed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformSupportTicketDetailResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/support/tickets/{ticketId}/messages:
+    parameters: [{ $ref: "#/components/parameters/TicketId" }]
+    post:
+      operationId: replyPlatformSupportTicket
+      tags: [platform]
+      summary: Reply to a ticket or add an internal note
+      description: >-
+        A public reply e-mails the ticket's creator and sets the status (default
+        `pending`: waiting for the customer); an internal note is never shown to the
+        company and changes nothing for it.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlatformSupportReplyRequest" }
+      responses:
+        "201":
+          description: Sent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformSupportTicketDetailResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/support/tickets/{ticketId}/attachments:
+    parameters: [{ $ref: "#/components/parameters/TicketId" }]
+    post:
+      operationId: uploadPlatformSupportAttachment
+      tags: [platform]
+      summary: Upload a file for a reply or a note of this ticket
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      x-messora-raw-body: 26214400
+      parameters:
+        - { name: filename, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 240 } }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "201":
+          description: Uploaded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportAttachmentResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/support/tickets/{ticketId}/merge:
+    parameters: [{ $ref: "#/components/parameters/TicketId" }]
+    post:
+      operationId: mergePlatformSupportTicket
+      tags: [platform]
+      summary: Merge a duplicate into another ticket of the same company
+      description: The duplicate is closed and points to the other ticket; both threads note the merge.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlatformSupportMergeRequest" }
+      responses:
+        "200":
+          description: The ticket it was merged into
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformSupportTicketDetailResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/support/tickets/{ticketId}/support-access:
+    parameters: [{ $ref: "#/components/parameters/TicketId" }]
+    post:
+      operationId: startPlatformSupportTicketAccess
+      tags: [platform]
+      summary: Open the company's panel through support access for this ticket
+      description: A support access grant whose reason names the ticket (both audit logs, as POST /platform/tenants/{tenantId}/support-sessions); the thread gets an internal note.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlatformSupportAccessRequest" }
+      responses:
+        "201":
+          description: Started
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportSessionStartedResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/support/attachments/{attachmentId}:
+    parameters: [{ $ref: "#/components/parameters/AttachmentId" }]
+    get:
+      operationId: downloadPlatformSupportAttachment
+      tags: [platform]
+      summary: Download an attachment of any company's ticket or feedback
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: The file
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/support/admins:
+    get:
+      operationId: listPlatformSupportAdmins
+      tags: [platform]
+      summary: Platform admins a ticket can be assigned to
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Active platform admins
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformSupportAdminListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/support/settings:
+    get:
+      operationId: getPlatformSupportSettings
+      tags: [platform]
+      summary: Support categories, SLA targets, automatic closing, attachment limits and notifications
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportSettingsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updatePlatformSupportSettings
+      tags: [platform]
+      summary: Replace the support settings
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SupportSettings" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportSettingsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/support/canned-responses:
+    get:
+      operationId: listPlatformCannedResponses
+      tags: [platform]
+      summary: Canned responses of the support team
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Canned responses
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CannedResponseListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createPlatformCannedResponse
+      tags: [platform]
+      summary: Add a canned response
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CannedResponseInput" }
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CannedResponseResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/support/canned-responses/{cannedResponseId}:
+    parameters: [{ $ref: "#/components/parameters/CannedResponseId" }]
+    patch:
+      operationId: updatePlatformCannedResponse
+      tags: [platform]
+      summary: Change a canned response
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CannedResponsePatch" }
+      responses:
+        "200":
+          description: Changed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CannedResponseResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deletePlatformCannedResponse
+      tags: [platform]
+      summary: Delete a canned response
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "204": { description: Deleted }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/support/feedback:
+    get:
+      operationId: listPlatformFeedback
+      tags: [platform]
+      summary: The feedback board of every company
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: status, in: query, required: false, schema: { type: string, enum: [new, reviewed, converted] } }
+        - { name: rating, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 5 } }
+        - { name: tag, in: query, required: false, schema: { type: string, maxLength: 40 } }
+      responses:
+        "200":
+          description: Feedback, newest first (at most 500)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformFeedbackListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/support/feedback/{feedbackId}:
+    parameters: [{ $ref: "#/components/parameters/FeedbackId" }]
+    patch:
+      operationId: updatePlatformFeedback
+      tags: [platform]
+      summary: Tag a feedback item or mark it reviewed
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlatformFeedbackPatch" }
+      responses:
+        "200":
+          description: Changed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformFeedbackItemResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/support/feedback/{feedbackId}/ticket:
+    parameters: [{ $ref: "#/components/parameters/FeedbackId" }]
+    post:
+      operationId: convertPlatformFeedback
+      tags: [platform]
+      summary: Turn a feedback item into a support ticket
+      description: The ticket belongs to the feedback's company and author and brings its screenshot along (409 FEEDBACK_CONVERTED once done).
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlatformFeedbackConvertRequest" }
+      responses:
+        "201":
+          description: The new ticket
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformSupportTicketDetailResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
 components:
   securitySchemes:
     panel:
@@ -6764,6 +7328,26 @@ components:
       description: Platform admin session (admin host only), accepted only together with the panel secret.
 
   parameters:
+    TicketId:
+      name: ticketId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    AttachmentId:
+      name: attachmentId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    FeedbackId:
+      name: feedbackId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    CannedResponseId:
+      name: cannedResponseId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     ProformaId:
       name: proformaId
       in: path
@@ -13952,3 +14536,416 @@ components:
             - { type: "null" }
         amount: { $ref: "#/components/schemas/Amount" }
         reason: { type: string, minLength: 3, maxLength: 500 }
+    # ── Support (Phase 18 P8) ────────────────────────────────────────────────
+    SupportStatus:
+      type: string
+      enum: [open, pending, resolved, closed]
+      description: "open: waiting for support; pending: waiting for the customer; resolved; closed."
+    SupportPriority:
+      type: string
+      enum: [low, normal, high]
+    SupportCategory:
+      type: object
+      additionalProperties: false
+      required: [key, label_tr, label_en, active]
+      properties:
+        key: { type: string, pattern: "^[a-z][a-z0-9_]{0,39}$" }
+        label_tr: { type: string, minLength: 1, maxLength: 60 }
+        label_en: { type: string, minLength: 1, maxLength: 60 }
+        active: { type: boolean, description: Offered on the form; inactive categories stay on old tickets. }
+    SupportSLATarget:
+      type: object
+      additionalProperties: false
+      required: [first_response_hours, resolution_hours]
+      properties:
+        first_response_hours: { type: integer, minimum: 1, maximum: 720 }
+        resolution_hours: { type: integer, minimum: 1, maximum: 4320 }
+    SupportAttachmentLimits:
+      type: object
+      additionalProperties: false
+      required: [max_bytes, max_files, allowed_types]
+      properties:
+        max_bytes: { type: integer, format: int64, minimum: 102400, maximum: 26214400, description: Largest file. }
+        max_files: { type: integer, minimum: 1, maximum: 10, description: "Files per ticket, reply or feedback." }
+        allowed_types:
+          type: array
+          minItems: 1
+          maxItems: 40
+          items: { type: string, minLength: 3, maxLength: 120, description: "A media type; `image/*` covers every image type." }
+    SupportSettings:
+      type: object
+      additionalProperties: false
+      required: [categories, sla, auto_close_days, attachments, notify]
+      properties:
+        categories: { type: array, minItems: 1, maxItems: 30, items: { $ref: "#/components/schemas/SupportCategory" } }
+        sla:
+          type: object
+          additionalProperties: false
+          required: [low, normal, high]
+          properties:
+            low: { $ref: "#/components/schemas/SupportSLATarget" }
+            normal: { $ref: "#/components/schemas/SupportSLATarget" }
+            high: { $ref: "#/components/schemas/SupportSLATarget" }
+        auto_close_days: { type: integer, minimum: 0, maximum: 90, description: "Close tickets waiting for the customer (or resolved) after this many days without activity; 0 never." }
+        attachments: { $ref: "#/components/schemas/SupportAttachmentLimits" }
+        notify:
+          type: object
+          additionalProperties: false
+          required: [new_tickets, recipients]
+          properties:
+            new_tickets: { type: string, enum: [all, high, none], description: Which new tickets the platform admins are e-mailed about. }
+            recipients:
+              type: array
+              maxItems: 20
+              description: Addresses to e-mail; empty means every active platform admin.
+              items: { type: string, format: email, maxLength: 254 }
+    SupportSettingsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/SupportSettings" }, meta: { $ref: "#/components/schemas/Meta" } }
+    SupportOptions:
+      type: object
+      required: [categories, attachments, priorities]
+      properties:
+        categories:
+          type: array
+          items:
+            type: object
+            required: [key, label]
+            properties:
+              key: { type: string }
+              label: { type: string, description: In the person's language. }
+        priorities: { type: array, items: { $ref: "#/components/schemas/SupportPriority" } }
+        attachments: { $ref: "#/components/schemas/SupportAttachmentLimits" }
+    SupportOptionsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/SupportOptions" }, meta: { $ref: "#/components/schemas/Meta" } }
+    SupportSummary:
+      type: object
+      required: [unread, open]
+      properties:
+        unread: { type: integer, format: int64, description: The person's tickets with a support reply not opened yet. }
+        open: { type: integer, format: int64, description: The workspace's open and pending tickets. }
+    SupportSummaryResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/SupportSummary" }, meta: { $ref: "#/components/schemas/Meta" } }
+    SupportPerson:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string }
+    SupportClientContext:
+      type: object
+      additionalProperties: false
+      description: What the panel knows of the page; the server adds the browser, the app version, the workspace and the user.
+      properties:
+        page_url: { type: string, maxLength: 2000 }
+        locale: { type: string, maxLength: 20 }
+        timezone: { type: string, maxLength: 64 }
+        screen: { type: string, maxLength: 20 }
+        viewport: { type: string, maxLength: 20 }
+    SupportAttachment:
+      type: object
+      required: [id, filename, content_type, size_bytes, uploader_kind, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        filename: { type: string }
+        content_type: { type: string }
+        size_bytes: { type: integer, format: int64 }
+        uploader_kind: { type: string, enum: [customer, support] }
+        internal: { type: boolean, description: Attached to an internal note (platform only). }
+        created_at: { type: string, format: date-time }
+    SupportAttachmentResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/SupportAttachment" }, meta: { $ref: "#/components/schemas/Meta" } }
+    SupportMessage:
+      type: object
+      required: [id, author_kind, author, body, internal, event, event_data, attachments, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        author_kind: { type: string, enum: [customer, support, system] }
+        author:
+          oneOf:
+            - { $ref: "#/components/schemas/SupportPerson" }
+            - { type: "null" }
+        body: { type: string, description: Markdown. }
+        internal: { type: boolean }
+        event: { type: [string, "null"], description: "A system event: status, priority, category, assigned, merged, merged_from, support_access, auto_closed, rated." }
+        event_data: { type: object, additionalProperties: true }
+        attachments: { type: array, items: { $ref: "#/components/schemas/SupportAttachment" } }
+        created_at: { type: string, format: date-time }
+    SupportTicket:
+      type: object
+      required: [id, number, category, priority, status, subject, description, context, source, created_by, merged_into,
+        first_responded_at, resolved_at, closed_at, last_activity_at, last_support_reply_at, unread, reply_count,
+        rating, rating_comment, rated_at, created_at, can_reply]
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: string, example: MSR-T-000123 }
+        category: { type: string }
+        priority: { $ref: "#/components/schemas/SupportPriority" }
+        status: { $ref: "#/components/schemas/SupportStatus" }
+        subject: { type: string }
+        description: { type: string, description: Markdown. }
+        context: { type: object, additionalProperties: { type: string } }
+        source: { type: string, enum: [panel, feedback] }
+        created_by:
+          oneOf:
+            - { $ref: "#/components/schemas/SupportPerson" }
+            - { type: "null" }
+        merged_into:
+          oneOf:
+            - type: object
+              required: [id, number]
+              properties:
+                id: { type: string, format: uuid }
+                number: { type: string }
+            - { type: "null" }
+        first_responded_at: { type: [string, "null"], format: date-time }
+        resolved_at: { type: [string, "null"], format: date-time }
+        closed_at: { type: [string, "null"], format: date-time }
+        last_activity_at: { type: string, format: date-time }
+        last_support_reply_at: { type: [string, "null"], format: date-time }
+        unread: { type: boolean, description: A support reply the ticket's creator has not opened yet. }
+        reply_count: { type: integer, format: int64 }
+        rating: { type: [integer, "null"], minimum: 1, maximum: 5 }
+        rating_comment: { type: string }
+        rated_at: { type: [string, "null"], format: date-time }
+        created_at: { type: string, format: date-time }
+        can_reply: { type: boolean, description: "The caller may reply, close, reopen and rate (the creator or `support.manage`)." }
+    SupportTicketListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/SupportTicket" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    SupportTicketDetail:
+      allOf:
+        - { $ref: "#/components/schemas/SupportTicket" }
+        - type: object
+          required: [messages, attachments]
+          properties:
+            messages: { type: array, items: { $ref: "#/components/schemas/SupportMessage" } }
+            attachments: { type: array, description: "Files sent with the ticket itself.", items: { $ref: "#/components/schemas/SupportAttachment" } }
+    SupportTicketDetailResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/SupportTicketDetail" }, meta: { $ref: "#/components/schemas/Meta" } }
+    CreateSupportTicketRequest:
+      type: object
+      additionalProperties: false
+      required: [category, subject, description]
+      properties:
+        category: { type: string, minLength: 1, maxLength: 40 }
+        priority: { $ref: "#/components/schemas/SupportPriority" }
+        subject: { type: string, minLength: 3, maxLength: 200 }
+        description: { type: string, minLength: 1, maxLength: 20000 }
+        context: { $ref: "#/components/schemas/SupportClientContext" }
+        attachment_ids: { type: array, maxItems: 10, items: { type: string, format: uuid } }
+    SupportReplyRequest:
+      type: object
+      additionalProperties: false
+      required: [body]
+      properties:
+        body: { type: string, minLength: 1, maxLength: 20000 }
+        attachment_ids: { type: array, maxItems: 10, items: { type: string, format: uuid } }
+    SupportRatingRequest:
+      type: object
+      additionalProperties: false
+      required: [rating]
+      properties:
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string, maxLength: 2000 }
+    CreateFeedbackRequest:
+      type: object
+      additionalProperties: false
+      required: [rating]
+      properties:
+        rating: { type: integer, minimum: 1, maximum: 5, description: "1 very unhappy … 5 very happy." }
+        message: { type: string, maxLength: 5000 }
+        context: { $ref: "#/components/schemas/SupportClientContext" }
+        attachment_ids: { type: array, maxItems: 3, items: { type: string, format: uuid } }
+    FeedbackItem:
+      type: object
+      required: [id, rating, message, page_url, status, tags, ticket_id, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        rating: { type: integer }
+        message: { type: string }
+        page_url: { type: string }
+        status: { type: string, enum: [new, reviewed, converted] }
+        tags: { type: array, items: { type: string } }
+        ticket_id: { type: [string, "null"], format: uuid }
+        created_at: { type: string, format: date-time }
+    FeedbackItemResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/FeedbackItem" }, meta: { $ref: "#/components/schemas/Meta" } }
+    SupportSLA:
+      type: object
+      required: [first_response, resolution]
+      properties:
+        first_response: { $ref: "#/components/schemas/SupportSLAState" }
+        resolution: { $ref: "#/components/schemas/SupportSLAState" }
+    SupportSLAState:
+      type: object
+      required: [due_at, state]
+      properties:
+        due_at: { type: [string, "null"], format: date-time }
+        state: { type: string, enum: [none, running, due_soon, breached, met, missed], description: "due_soon: less than a quarter of the target left; missed: met after the due time." }
+    PlatformSupportTicket:
+      allOf:
+        - { $ref: "#/components/schemas/SupportTicket" }
+        - type: object
+          required: [tenant, assignee, sla]
+          properties:
+            tenant: { $ref: "#/components/schemas/TenantRef" }
+            assignee:
+              oneOf:
+                - { $ref: "#/components/schemas/SupportPerson" }
+                - { type: "null" }
+            sla: { $ref: "#/components/schemas/SupportSLA" }
+    PlatformSupportTicketList:
+      type: object
+      required: [tickets, counts]
+      properties:
+        tickets: { type: array, items: { $ref: "#/components/schemas/PlatformSupportTicket" } }
+        counts:
+          type: object
+          required: [open, pending, resolved, closed]
+          properties:
+            open: { type: integer, format: int64 }
+            pending: { type: integer, format: int64 }
+            resolved: { type: integer, format: int64 }
+            closed: { type: integer, format: int64 }
+    PlatformSupportTicketListResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformSupportTicketList" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformSupportTicketDetail:
+      allOf:
+        - { $ref: "#/components/schemas/PlatformSupportTicket" }
+        - type: object
+          required: [messages, attachments, creator_locale, feedback_id]
+          properties:
+            messages: { type: array, items: { $ref: "#/components/schemas/SupportMessage" } }
+            attachments: { type: array, items: { $ref: "#/components/schemas/SupportAttachment" } }
+            creator_locale: { type: string, description: The creator's language (canned responses). }
+            feedback_id: { type: [string, "null"], format: uuid }
+    PlatformSupportTicketDetailResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformSupportTicketDetail" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformSupportTicketPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        status: { $ref: "#/components/schemas/SupportStatus" }
+        priority: { $ref: "#/components/schemas/SupportPriority" }
+        category: { type: string, minLength: 1, maxLength: 40 }
+        assignee_id: { type: string, format: uuid, description: A platform admin. }
+        unassign: { type: boolean }
+    PlatformSupportReplyRequest:
+      type: object
+      additionalProperties: false
+      required: [body]
+      properties:
+        body: { type: string, minLength: 1, maxLength: 20000 }
+        internal: { type: boolean, default: false }
+        status: { $ref: "#/components/schemas/SupportStatus" }
+        attachment_ids: { type: array, maxItems: 10, items: { type: string, format: uuid } }
+    PlatformSupportMergeRequest:
+      type: object
+      additionalProperties: false
+      required: [into_ticket_id]
+      properties:
+        into_ticket_id: { type: string, format: uuid }
+    PlatformSupportAccessRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        minutes: { type: integer, minimum: 5, maximum: 240, default: 30 }
+        write: { type: boolean, default: false }
+        note: { type: string, maxLength: 300, description: Added to the grant's reason after the ticket number. }
+    PlatformSupportAdminListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/SupportPerson" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    CannedResponse:
+      type: object
+      required: [id, title, body, locale, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        body: { type: string }
+        locale: { type: string, enum: [tr, en, any] }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    CannedResponseInput:
+      type: object
+      additionalProperties: false
+      required: [title, body]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 120 }
+        body: { type: string, minLength: 1, maxLength: 10000 }
+        locale: { type: string, enum: [tr, en, any], default: any }
+    CannedResponsePatch:
+      type: object
+      additionalProperties: false
+      properties:
+        title: { type: string, minLength: 1, maxLength: 120 }
+        body: { type: string, minLength: 1, maxLength: 10000 }
+        locale: { type: string, enum: [tr, en, any] }
+    CannedResponseResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/CannedResponse" }, meta: { $ref: "#/components/schemas/Meta" } }
+    CannedResponseListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/CannedResponse" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    PlatformFeedbackItem:
+      allOf:
+        - { $ref: "#/components/schemas/FeedbackItem" }
+        - type: object
+          required: [tenant, created_by, context, attachments]
+          properties:
+            tenant: { $ref: "#/components/schemas/TenantRef" }
+            created_by:
+              oneOf:
+                - { $ref: "#/components/schemas/SupportPerson" }
+                - { type: "null" }
+            context: { type: object, additionalProperties: { type: string } }
+            attachments: { type: array, items: { $ref: "#/components/schemas/SupportAttachment" } }
+    PlatformFeedbackItemResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformFeedbackItem" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformFeedbackListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PlatformFeedbackItem" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    PlatformFeedbackPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        tags: { type: array, maxItems: 20, items: { type: string, minLength: 1, maxLength: 40 } }
+        status: { type: string, enum: [new, reviewed] }
+    PlatformFeedbackConvertRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        category: { type: string, minLength: 1, maxLength: 40, description: Default the first active category. }
+        priority: { $ref: "#/components/schemas/SupportPriority" }
+        subject: { type: string, minLength: 3, maxLength: 200, description: Default the start of the feedback. }

@@ -243,6 +243,9 @@ func (WebhookDisabledData) kind() Kind       { return WebhookDisabled }
 func (PlanChangeRequestData) kind() Kind     { return PlanChangeRequest }
 func (ChannelAttentionData) kind() Kind      { return ChannelAttention }
 func (SMTPTestData) kind() Kind              { return SMTPTest }
+func (SupportTicketReceivedData) kind() Kind { return SupportTicketReceived }
+func (SupportReplyData) kind() Kind          { return SupportReply }
+func (SupportNewTicketData) kind() Kind      { return SupportNewTicket }
 
 // MethodBankTransfer is PaymentReceivedData.Method for a bank transfer
 // ("Havale / EFT", "Bank transfer").
@@ -465,4 +468,108 @@ func (v *validator) err(what string) error {
 		return nil
 	}
 	return fmt.Errorf("%w: %s: %s", ErrInvalidData, what, strings.Join(v.problems, "; "))
+}
+
+// Support ticket priorities (SupportTicketReceivedData.Priority, …).
+const (
+	PriorityLow    = "low"
+	PriorityNormal = "normal"
+	PriorityHigh   = "high"
+)
+
+func validPriority(v *validator, p string) {
+	if p != PriorityLow && p != PriorityNormal && p != PriorityHigh {
+		v.fail("Priority must be low, normal or high")
+	}
+}
+
+// SupportTicketReceivedData is the payload for the confirmation of a new
+// support ticket (sent to the person who opened it).
+type SupportTicketReceivedData struct {
+	Common
+	// TicketNumber is the human-friendly number (MSR-T-000123).
+	TicketNumber string
+	Subject      string
+	Category     string // the category's label in the recipient's language
+	Priority     string // PriorityLow, PriorityNormal or PriorityHigh
+	// ResponseHours is the first-response target (optional).
+	ResponseHours int
+	// TicketURL opens the ticket in the panel.
+	TicketURL string
+}
+
+func (d SupportTicketReceivedData) validate(v *validator) {
+	v.str("TicketNumber", d.TicketNumber)
+	v.str("Subject", d.Subject)
+	v.str("Category", d.Category)
+	validPriority(v, d.Priority)
+	if d.ResponseHours < 0 {
+		v.fail("ResponseHours must not be negative")
+	}
+	v.url("TicketURL", d.TicketURL, true)
+}
+
+// Support ticket statuses (SupportReplyData.Status).
+const (
+	SupportOpen     = "open"
+	SupportPending  = "pending"
+	SupportResolved = "resolved"
+	SupportClosed   = "closed"
+)
+
+// SupportReplyData is the payload for a support reply or a status change
+// of a ticket (sent to the ticket's creator).
+type SupportReplyData struct {
+	Common
+	TicketNumber string
+	Subject      string
+	// Agent is the name of the support team member who replied (optional).
+	Agent string
+	// Excerpt is the start of the reply as plain text (optional when the
+	// status changed).
+	Excerpt string
+	// Status is the ticket's new status when it changed (optional).
+	Status    string
+	TicketURL string
+}
+
+func (d SupportReplyData) validate(v *validator) {
+	v.str("TicketNumber", d.TicketNumber)
+	v.str("Subject", d.Subject)
+	switch d.Status {
+	case "", SupportOpen, SupportPending, SupportResolved, SupportClosed:
+	default:
+		v.fail("Status must be open, pending, resolved or closed")
+	}
+	if strings.TrimSpace(d.Excerpt) == "" && d.Status == "" {
+		v.fail("missing Excerpt or Status")
+	}
+	v.url("TicketURL", d.TicketURL, true)
+}
+
+// SupportNewTicketData is the payload for a new ticket, sent to the
+// platform's support team.
+type SupportNewTicketData struct {
+	Common
+	Workspace    string
+	TicketNumber string
+	Subject      string
+	Category     string // label in the recipient's language
+	Priority     string
+	RequestedBy  string // name and address
+	Excerpt      string // optional, the start of the description
+	CreatedAt    time.Time
+	// TicketURL opens the ticket in the platform admin panel.
+	TicketURL string
+}
+
+func (d SupportNewTicketData) validate(v *validator) {
+	v.str("Workspace", d.Workspace)
+	v.str("TicketNumber", d.TicketNumber)
+	v.str("Subject", d.Subject)
+	v.str("Category", d.Category)
+	validPriority(v, d.Priority)
+	v.str("RequestedBy", d.RequestedBy)
+	v.time("CreatedAt", d.CreatedAt)
+	v.url("TicketURL", d.TicketURL, true)
 }

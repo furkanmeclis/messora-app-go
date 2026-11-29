@@ -78,6 +78,23 @@ func Sample(kind Kind, locale string) Data {
 			ManageURL: app + "/settings/meta"}
 	case SMTPTest:
 		return SMTPTestData{Common: tenant, Server: "smtp.acmegida.com.tr:465", SentAt: at, SettingsURL: app + "/settings/email"}
+	case SupportTicketReceived:
+		return SupportTicketReceivedData{Common: tenant, TicketNumber: "MSR-T-000123",
+			Subject:  pick("Kampanya raporu açılmıyor", "The campaign report does not open"),
+			Category: pick("Hata", "Bug"), Priority: PriorityHigh, ResponseHours: 4,
+			TicketURL: app + "/support/0193a1b2-0000-7000-8000-000000000123"}
+	case SupportReply:
+		return SupportReplyData{Common: tenant, TicketNumber: "MSR-T-000123",
+			Subject: pick("Kampanya raporu açılmıyor", "The campaign report does not open"), Agent: "Deniz",
+			Excerpt: pick("Merhaba Ayşe, sorunu bulduk: rapor filtresi yeni sürümde sıfırlanmıyordu. Düzeltme yayında, sayfayı yenileyip tekrar dener misiniz?",
+				"Hi Ayşe, we found the problem: the report filter was not reset in the new version. The fix is live; could you reload the page and try again?"),
+			Status: SupportPending, TicketURL: app + "/support/0193a1b2-0000-7000-8000-000000000123"}
+	case SupportNewTicket:
+		return SupportNewTicketData{Common: Common{Name: "Deniz"}, Workspace: "Acme Gıda", TicketNumber: "MSR-T-000123",
+			Subject:  pick("Kampanya raporu açılmıyor", "The campaign report does not open"),
+			Category: pick("Hata", "Bug"), Priority: PriorityHigh, RequestedBy: "Ayşe Yılmaz <ayse@acmegida.com.tr>",
+			Excerpt:   pick("Kasım kampanyasının raporunu açınca sayfa boş kalıyor.", "The page stays empty when I open the November campaign's report."),
+			CreatedAt: at, TicketURL: "https://admin.messora.tech/tickets/0193a1b2-0000-7000-8000-000000000123"}
 	case CreditLow:
 		c := tenant
 		c.UnsubscribeURL = app + "/settings/notifications/unsubscribe?k=credit_low&t=9a7e"

@@ -15,6 +15,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/offers"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/support"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/health"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/metrics"
@@ -43,6 +44,9 @@ func PeriodicJobs() []scheduler.Job {
 		{Name: "contact_import_retention", Every: 6 * time.Hour, TaskType: contacts.TypeImportRetention},
 		// Billing: trial end, renewals, reminders, grace and read-only.
 		{Name: "billing_tick", Every: 15 * time.Minute, TaskType: billing.TypeTick},
+		// Support: tickets waiting too long for the customer close, unsent
+		// uploads go.
+		{Name: "support_tick", Every: time.Hour, TaskType: support.TypeTick},
 	}
 }
 

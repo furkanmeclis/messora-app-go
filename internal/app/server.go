@@ -35,6 +35,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/platform"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/settings"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/support"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/system"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
@@ -74,6 +75,7 @@ type (
 	platformHandler   = platform.Handler
 	plansHandler      = plans.Handler
 	billingHandler    = billing.Handler
+	supportHandler    = support.Handler
 )
 
 // apiServer composes every module handler into api.ServerInterface; the
@@ -98,6 +100,7 @@ type apiServer struct {
 	*platformHandler
 	*plansHandler
 	*billingHandler
+	*supportHandler
 }
 
 var _ api.ServerInterface = apiServer{}
@@ -143,6 +146,8 @@ type services struct {
 	// billing is subscriptions, proformas, transfers and the message
 	// balance (docs/BILLING.md).
 	billing *billing.Service
+	// support is support tickets and feedback (docs/SUPPORT.md).
+	support *support.Service
 }
 
 // planOf is the services' plan provider as it is at call time.
@@ -311,6 +316,10 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		campaigns: camp, throttle: throttle, offers: offers.New(pool, camp, log), inbox: inbox, webhooks: hooks,
 		automation: auto, stores: stores, tenants: resolver, hosts: hosts, platform: plat, fairness: fair, plans: planDB,
 		planDB: planDB, credits: credit}
+	// Support tickets (Phase 18 P8): attachments in the private store,
+	// e-mails through identity, support access through the platform module.
+	out.support = support.New(pool, support.Options{Identity: idsvc, Store: stores.Private, StartSupport: plat.StartSupport,
+		AppVersion: Version, Logger: log})
 	out.plansSvc = plans.New(pool, plans.Options{Plans: func() entitlements.Provider { return out.plans },
 		Invalidate: planDB.Invalidate, InvalidateAll: planDB.InvalidateAll, Credits: credit, AI: aiSvc, Identity: idsvc, Redis: rdb, Logger: log})
 	// /me tells the panel the plan's features, whether AI credits ran out
@@ -380,6 +389,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 			Budget: svc.ai.BudgetStatus}), log),
 		plansHandler:   plans.NewHandler(svc.plansSvc, svc.mail, log),
 		billingHandler: billing.NewHandler(svc.billing, log),
+		supportHandler: support.NewHandler(svc.support, log),
 	}
 	// The public API description (only what an API key can call), anonymous.
 	raw, err := api.GetSpecJSON()

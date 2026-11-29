@@ -56,6 +56,15 @@ const (
 	ChannelAttention Kind = "channel_attention"
 	// SMTPTest is the test message of an SMTP server.
 	SMTPTest Kind = "smtp_test"
+	// SupportTicketReceived confirms a new support ticket to the person
+	// who opened it (Phase 18 P8).
+	SupportTicketReceived Kind = "support_ticket_received"
+	// SupportReply tells a ticket's creator that the support team replied
+	// or changed the ticket's status.
+	SupportReply Kind = "support_reply"
+	// SupportNewTicket tells the platform's support team about a new (or
+	// high-priority) ticket.
+	SupportNewTicket Kind = "support_new_ticket"
 )
 
 // kinds lists every kind in a stable order (preview gallery, tests).
@@ -64,6 +73,7 @@ var kinds = []Kind{
 	LoginAlert, TwoFactorCode, EmailChangeConfirm, InvoiceIssued,
 	PaymentReminder, PaymentReceived, SubscriptionSuspended, CreditLow,
 	WebhookDisabled, PlanChangeRequest, ChannelAttention, SMTPTest,
+	SupportTicketReceived, SupportReply, SupportNewTicket,
 }
 
 // unsubscribable kinds are notifications the recipient may opt out of; only

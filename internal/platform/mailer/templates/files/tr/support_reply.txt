@@ -1,0 +1,12 @@
+{{define "subject"}}{{if .D.Excerpt}}Destek ekibi yanıtladı{{else}}Destek talebiniz güncellendi{{end}}: {{.D.TicketNumber}}{{end}}
+{{define "preheader"}}{{if .D.Excerpt}}"{{.D.Subject}}" talebinize yeni bir yanıt var.{{else}}"{{.D.Subject}}" talebinizin durumu: {{index (dict "open" "açık" "pending" "yanıtınız bekleniyor" "resolved" "çözüldü" "closed" "kapatıldı") .D.Status}}.{{end}}{{end}}
+{{define "title"}}{{if .D.Excerpt}}Destek ekibi yanıtladı{{else}}Destek talebiniz güncellendi{{end}}{{end}}
+{{define "reason"}}Bu e-postayı, Messora'da {{with .C.TenantName}}{{.}} çalışma alanından {{end}}açtığınız destek talebi güncellendiği için aldınız.{{end}}
+{{define "content"}}{{if .D.Excerpt}}{{.D.TicketNumber}} numaralı "{{.D.Subject}}" talebinize yeni bir yanıt var.
+{{with .D.Agent}}{{.}} (Messora Destek):{{else}}Messora Destek:{{end}}
+{{.D.Excerpt}}
+{{else}}{{.D.TicketNumber}} numaralı "{{.D.Subject}}" talebinizin durumu değişti.
+{{end}}{{template "rows" (rows "Talep numarası" .D.TicketNumber "Konu" .D.Subject "Durum" (index (dict "" "" "open" "Açık" "pending" "Yanıtınız bekleniyor" "resolved" "Çözüldü" "closed" "Kapatıldı") .D.Status))}}
+{{if eq .D.Status "resolved" "closed"}}Sorununuz çözüldüyse desteğimizi değerlendirebilirsiniz; devam ediyorsa talebi yeniden açın:{{else}}Yanıtın tamamını görmek ve yanıt vermek için talebi açın:{{end}}
+{{.D.TicketURL}}
+{{end}}

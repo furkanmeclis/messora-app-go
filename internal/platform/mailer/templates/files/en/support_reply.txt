@@ -1,0 +1,12 @@
+{{define "subject"}}{{if .D.Excerpt}}Support replied{{else}}Your support ticket was updated{{end}}: {{.D.TicketNumber}}{{end}}
+{{define "preheader"}}{{if .D.Excerpt}}There is a new reply to "{{.D.Subject}}".{{else}}"{{.D.Subject}}" is now {{index (dict "open" "open" "pending" "waiting for your reply" "resolved" "resolved" "closed" "closed") .D.Status}}.{{end}}{{end}}
+{{define "title"}}{{if .D.Excerpt}}Support replied{{else}}Your support ticket was updated{{end}}{{end}}
+{{define "reason"}}You're receiving this because a support ticket you opened{{with .C.TenantName}} in the {{.}} workspace{{end}} on Messora was updated.{{end}}
+{{define "content"}}{{if .D.Excerpt}}There is a new reply to your ticket {{.D.TicketNumber}}, "{{.D.Subject}}".
+{{with .D.Agent}}{{.}} (Messora Support):{{else}}Messora Support:{{end}}
+{{.D.Excerpt}}
+{{else}}The status of your ticket {{.D.TicketNumber}}, "{{.D.Subject}}", changed.
+{{end}}{{template "rows" (rows "Ticket number" .D.TicketNumber "Subject" .D.Subject "Status" (index (dict "" "" "open" "Open" "pending" "Waiting for your reply" "resolved" "Resolved" "closed" "Closed") .D.Status))}}
+{{if eq .D.Status "resolved" "closed"}}If your problem is solved you can rate our support; if not, reopen the ticket:{{else}}Open the ticket to read the whole reply and answer:{{end}}
+{{.D.TicketURL}}
+{{end}}
