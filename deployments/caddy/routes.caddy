@@ -9,6 +9,8 @@
 #   messora.tech, www.                   the marketing site (routed away in
 #                                        front; the BFF if they reach here)
 #   hooks.messora.tech                   webhooks only (/meta/<key>, /webhooks/*)
+#   status.messora.tech                  the public status page (messora-status;
+#                                        it reads the API's public status itself)
 # The API resolves the company from the host (app.: from the session or
 # API key); nothing here knows tenants.
 
@@ -27,6 +29,15 @@
 	request_header -X-Messora-BFF
 	request_header -X-Messora-Tenant-Host
 	request_header -X-Messora-Workspace
+
+	# The status page host is the status app and nothing else: it keeps
+	# answering (last known state) while the API or the panel are down.
+	@status host status.{$TENANT_BASE_DOMAIN:invalid}
+	handle @status {
+		reverse_proxy messora-status:8085 {
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
 
 	# The webhook host answers webhooks and nothing else.
 	@hooks_other {

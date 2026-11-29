@@ -53,7 +53,7 @@ var categories = map[Kind]category{
 	Invitation: catTeam, Welcome: catStart,
 	InvoiceIssued: catBilling, PaymentReminder: catBilling, PaymentReceived: catBilling, SubscriptionSuspended: catBilling,
 	CreditLow: catCredits, WebhookDisabled: catWebhooks, PlanChangeRequest: catPlatform,
-	ChannelAttention: catChannels, SMTPTest: catEmail,
+	ChannelAttention: catChannels, SMTPTest: catEmail, OpsAlert: catPlatform, OpsRecovered: catPlatform,
 }
 
 var chromes = map[string]chrome{

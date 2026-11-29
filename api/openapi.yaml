@@ -69,6 +69,9 @@ tags:
   - name: catalog
     x-displayName: Plans and prices
     description: Messora's plans and list prices; public, without authentication.
+  - name: status
+    x-displayName: Service status
+    description: The state of Messora's services and past incidents (status.messora.tech); public, without authentication.
   - name: platform
     x-displayName: Platform admin
     description: The platform admin panel (admin host only; never part of the public API).
@@ -1069,20 +1072,6 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "429": { $ref: "#/components/responses/RateLimited" }
-        default: { $ref: "#/components/responses/Error" }
-
-  /system/status:
-    get:
-      operationId: getSystemStatus
-      tags: [system]
-      summary: Health of every component of the installation
-      security: [{ session: [settings.read] }]
-      responses:
-        "200":
-          description: Component status
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/SystemStatusResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   /system/failed-jobs:
@@ -5131,6 +5120,97 @@ paths:
               example: {"error": {"code": "RATE_LIMITED", "message": "Too many requests", "details": []}, "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
         default: { $ref: "#/components/responses/Error" }
 
+  /status:
+    get:
+      operationId: getPublicStatus
+      tags: [status]
+      summary: Service status
+      description: >-
+        The state of Messora's services as customers see them (the status
+        page, status.messora.tech): one overall state, each user-facing
+        component, and the incidents and maintenance windows that are open
+        or scheduled. States are coarse on purpose (`operational`,
+        `degraded`, `partial_outage`, `major_outage`, `maintenance`); no
+        internal detail is ever part of it. No authentication is needed and
+        any host answers, so any website can fetch it from the browser
+        (`Access-Control-Allow-Origin: *`).
+
+
+        Responses may be cached for 30 seconds and served stale for 30 more
+        while revalidating; send `If-None-Match` with the last `ETag` to get
+        `304 Not Modified`.
+      security: []
+      x-messora-public: true
+      x-messora-host: any
+      x-rate-limit: { limit: 60, window: 1m, per: client address }
+      responses:
+        "200":
+          description: Current status
+          headers:
+            ETag:
+              description: Identifies this version of the status.
+              schema: { type: string, example: '"3f9a1c2b7d4e5f60a1b2c3d4"' }
+            Cache-Control:
+              description: "`public, max-age=30, stale-while-revalidate=30`"
+              schema: { type: string }
+            Access-Control-Allow-Origin:
+              description: "`*`: any website may read it."
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicStatus" }
+        "304":
+          description: Not modified since the `ETag` sent.
+        "429":
+          description: Too many requests from this client address (60 per minute). Wait `Retry-After` seconds.
+          headers:
+            Retry-After: { $ref: "#/components/headers/Retry-After" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /status/history:
+    get:
+      operationId: getPublicStatusHistory
+      tags: [status]
+      summary: Uptime of the last 90 days and past incidents
+      description: >-
+        For each component, the share of the last 90 days it was available
+        and the worst state of each day (UTC), and the published incidents
+        and maintenance windows of those days, newest first. Public like
+        `GET /status`; cached for 60 seconds.
+      security: []
+      x-messora-public: true
+      x-messora-host: any
+      x-rate-limit: { limit: 60, window: 1m, per: client address }
+      responses:
+        "200":
+          description: History
+          headers:
+            ETag:
+              description: Identifies this version of the history.
+              schema: { type: string }
+            Cache-Control:
+              description: "`public, max-age=60, stale-while-revalidate=60`"
+              schema: { type: string }
+            Access-Control-Allow-Origin:
+              description: "`*`: any website may read it."
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicStatusHistory" }
+        "304":
+          description: Not modified since the `ETag` sent.
+        "429":
+          description: Too many requests from this client address (60 per minute). Wait `Retry-After` seconds.
+          headers:
+            Retry-After: { $ref: "#/components/headers/Retry-After" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+
   /plan/change-requests:
     post:
       operationId: createPlanChangeRequest
@@ -7136,6 +7216,242 @@ paths:
               schema: { $ref: "#/components/schemas/PlatformTenantBillingResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /platform/system/health:
+    get:
+      operationId: getPlatformSystemHealth
+      tags: [platform]
+      summary: Health of every component of the installation, queues, failed jobs, versions and the monitor
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: System health
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformSystemHealthResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/status/incidents:
+    get:
+      operationId: listStatusIncidents
+      tags: [platform]
+      summary: Incidents and maintenance windows of the status page, newest first (drafts included)
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - name: open
+          in: query
+          description: Only those not resolved or completed.
+          schema: { type: boolean }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Incidents
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StatusIncidentListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createStatusIncident
+      tags: [platform]
+      summary: Open an incident or schedule a maintenance window
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateStatusIncidentRequest" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StatusIncidentResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/status/incidents/{incidentId}:
+    parameters: [{ $ref: "#/components/parameters/IncidentId" }]
+    patch:
+      operationId: updateStatusIncident
+      tags: [platform]
+      summary: Edit, publish or hide an incident
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateStatusIncidentRequest" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StatusIncidentResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteStatusIncident
+      tags: [platform]
+      summary: Delete an incident (and its updates)
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "204": { description: Deleted }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/status/incidents/{incidentId}/updates:
+    parameters: [{ $ref: "#/components/parameters/IncidentId" }]
+    post:
+      operationId: addStatusIncidentUpdate
+      tags: [platform]
+      summary: Post an update; its status becomes the incident's
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StatusIncidentUpdateInput" }
+      responses:
+        "201":
+          description: The incident with the update
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StatusIncidentResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/alerts:
+    get:
+      operationId: getAlertSettings
+      tags: [platform]
+      summary: Alert recipients, rules, quiet hours, cooldown and monitor targets
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AlertSettingsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updateAlertSettings
+      tags: [platform]
+      summary: Change the alert settings
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AlertSettings" }
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AlertSettingsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/alerts/test:
+    post:
+      operationId: sendTestAlert
+      tags: [platform]
+      summary: Send a test alert to every recipient (or one address), ignoring quiet hours and cooldown
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TestAlertRequest" }
+      responses:
+        "200":
+          description: What became of the test alert
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AlertEventResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/alerts/events:
+    get:
+      operationId: listAlertEvents
+      tags: [platform]
+      summary: Alerts raised, newest first, with what became of each
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Alerts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AlertEventListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/errors:
+    get:
+      operationId: listErrorGroups
+      tags: [platform]
+      summary: Server and panel errors grouped by fingerprint, most recently seen first
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - name: status
+          in: query
+          schema: { $ref: "#/components/schemas/ErrorGroupStatus" }
+        - name: source
+          in: query
+          schema: { $ref: "#/components/schemas/ErrorSource" }
+        - name: q
+          in: query
+          description: Text in the message or route.
+          schema: { type: string, maxLength: 200 }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Error groups
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorGroupListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/errors/{errorId}:
+    parameters: [{ $ref: "#/components/parameters/ErrorId" }]
+    get:
+      operationId: getErrorGroup
+      tags: [platform]
+      summary: One error group with its latest sample (scrubbed stack)
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Error group
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorGroupResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateErrorGroup
+      tags: [platform]
+      summary: Resolve, ignore or reopen an error group
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateErrorGroupRequest" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorGroupResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
 components:
   securitySchemes:
     panel:
@@ -7180,6 +7496,16 @@ components:
       schema: { type: string, format: uuid }
     DomainId:
       name: domainId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    IncidentId:
+      name: incidentId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ErrorId:
+      name: errorId
       in: path
       required: true
       schema: { type: string, format: uuid }
@@ -8074,21 +8400,6 @@ components:
         detail: {}
         error: { type: string }
 
-    SystemStatus:
-      type: object
-      required: [version, healthy, components, checked_at, failed_jobs]
-      properties:
-        version: { type: string }
-        healthy: { type: boolean }
-        components:
-          type: object
-          additionalProperties: { $ref: "#/components/schemas/ComponentStatus" }
-        checked_at: { type: string, format: date-time }
-        failed_jobs:
-          type: integer
-          format: int64
-          description: Background jobs that ran out of retries (see /system/failed-jobs); 0 when Redis is unreachable.
-
     QueueName:
       type: string
       enum: [critical, campaigns, ai, default, bulk]
@@ -8196,10 +8507,6 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/ApiKeyCreated" }, meta: { $ref: "#/components/schemas/Meta" } }
-    SystemStatusResponse:
-      type: object
-      required: [data, meta]
-      properties: { data: { $ref: "#/components/schemas/SystemStatus" }, meta: { $ref: "#/components/schemas/Meta" } }
     FailedJobListResponse:
       type: object
       required: [data, meta]
@@ -14579,3 +14886,493 @@ components:
             - { type: "null" }
         amount: { $ref: "#/components/schemas/Amount" }
         reason: { type: string, minLength: 3, maxLength: 500 }
+
+    # ── Status page, monitor, alerts, error tracking (Phase 18 P12) ───────
+    StatusLevel:
+      type: string
+      description: >-
+        The coarse state of a service: `operational`, `degraded` (slower or
+        partly failing), `partial_outage` (some of it is down),
+        `major_outage` (down) or `maintenance` (planned work).
+      enum: [operational, degraded, partial_outage, major_outage, maintenance]
+
+    StatusComponentKey:
+      type: string
+      description: >-
+        `app` (the panel), `api` (the developer API), `webhooks` (messages
+        and events from Meta), `realtime` (live updates in the panel),
+        `email` (Messora's e-mails), `website` (messora.tech).
+      enum: [app, api, webhooks, realtime, email, website]
+
+    StatusIncidentKind:
+      type: string
+      enum: [incident, maintenance]
+
+    StatusIncidentStatus:
+      type: string
+      description: >-
+        An incident is `investigating`, `identified`, `monitoring` or
+        `resolved`; a maintenance window `scheduled`, `in_progress` or
+        `completed`.
+      enum: [investigating, identified, monitoring, resolved, scheduled, in_progress, completed]
+
+    StatusIncidentImpact:
+      type: string
+      enum: [degraded, partial_outage, major_outage, maintenance]
+
+    StatusText:
+      type: object
+      additionalProperties: false
+      required: [tr, en]
+      properties:
+        tr: { type: string, minLength: 1, maxLength: 2000 }
+        en: { type: string, minLength: 1, maxLength: 2000 }
+
+    StatusTitle:
+      type: object
+      additionalProperties: false
+      required: [tr, en]
+      properties:
+        tr: { type: string, minLength: 1, maxLength: 200 }
+        en: { type: string, minLength: 1, maxLength: 200 }
+
+    PublicStatusComponent:
+      type: object
+      additionalProperties: false
+      required: [key, name, status]
+      properties:
+        key: { $ref: "#/components/schemas/StatusComponentKey" }
+        name: { $ref: "#/components/schemas/LocalizedText" }
+        status: { $ref: "#/components/schemas/StatusLevel" }
+
+    PublicStatusIncidentUpdate:
+      type: object
+      additionalProperties: false
+      required: [status, body, created_at]
+      properties:
+        status: { $ref: "#/components/schemas/StatusIncidentStatus" }
+        body: { $ref: "#/components/schemas/StatusText" }
+        created_at: { type: string, format: date-time }
+
+    PublicStatusIncident:
+      type: object
+      required: [id, kind, status, impact, title, components, starts_at, ends_at, resolved_at, updated_at, updates]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/StatusIncidentKind" }
+        status: { $ref: "#/components/schemas/StatusIncidentStatus" }
+        impact: { $ref: "#/components/schemas/StatusIncidentImpact" }
+        title: { $ref: "#/components/schemas/StatusTitle" }
+        components: { type: array, items: { $ref: "#/components/schemas/StatusComponentKey" } }
+        starts_at: { type: string, format: date-time }
+        ends_at:
+          type: [string, "null"]
+          format: date-time
+          description: The planned end of a maintenance window.
+        resolved_at: { type: [string, "null"], format: date-time }
+        updated_at: { type: string, format: date-time }
+        updates:
+          type: array
+          description: Newest first.
+          items: { $ref: "#/components/schemas/PublicStatusIncidentUpdate" }
+
+    PublicStatus:
+      type: object
+      additionalProperties: false
+      required: [status, updated_at, components, incidents, maintenances]
+      properties:
+        status: { $ref: "#/components/schemas/StatusLevel" }
+        updated_at:
+          type: string
+          format: date-time
+          description: When the services were last checked.
+        components: { type: array, items: { $ref: "#/components/schemas/PublicStatusComponent" } }
+        incidents:
+          type: array
+          description: Published incidents not yet resolved.
+          items: { $ref: "#/components/schemas/PublicStatusIncident" }
+        maintenances:
+          type: array
+          description: Published maintenance windows in progress or scheduled.
+          items: { $ref: "#/components/schemas/PublicStatusIncident" }
+      example:
+        status: operational
+        updated_at: "2026-11-28T09:00:00Z"
+        components:
+          - { key: app, name: { tr: Panel, en: Panel }, status: operational }
+          - { key: api, name: { tr: API, en: API }, status: operational }
+        incidents: []
+        maintenances: []
+
+    PublicStatusDay:
+      type: object
+      additionalProperties: false
+      required: [date, status, uptime]
+      properties:
+        date: { type: string, format: date }
+        status:
+          type: string
+          description: The worst state of the day; `no_data` before monitoring began.
+          enum: [operational, degraded, partial_outage, major_outage, maintenance, no_data]
+        uptime:
+          type: [number, "null"]
+          format: double
+          description: Percentage of the day the component was available (null without data).
+
+    PublicStatusUptime:
+      type: object
+      additionalProperties: false
+      required: [key, name, uptime, days]
+      properties:
+        key: { $ref: "#/components/schemas/StatusComponentKey" }
+        name: { $ref: "#/components/schemas/LocalizedText" }
+        uptime:
+          type: [number, "null"]
+          format: double
+          description: Percentage of the period the component was available (null without data).
+        days:
+          type: array
+          description: Oldest first, one per UTC day.
+          items: { $ref: "#/components/schemas/PublicStatusDay" }
+
+    PublicStatusHistory:
+      type: object
+      additionalProperties: false
+      required: [days, components, incidents]
+      properties:
+        days: { type: integer }
+        components: { type: array, items: { $ref: "#/components/schemas/PublicStatusUptime" } }
+        incidents:
+          type: array
+          description: Published incidents and maintenance windows of the period, newest first.
+          items: { $ref: "#/components/schemas/PublicStatusIncident" }
+      example:
+        days: 90
+        components:
+          - key: app
+            name: { tr: Panel, en: Panel }
+            uptime: 99.982
+            days:
+              - { date: "2026-11-27", status: operational, uptime: 100 }
+              - { date: "2026-11-28", status: degraded, uptime: 99.931 }
+        incidents:
+          - id: 019a8c2e-4f1b-7a20-9c3d-5e7a10000020
+            kind: incident
+            status: resolved
+            impact: degraded
+            title: { tr: "Panel: yavaşlama", en: "Panel: degraded performance" }
+            components: [app]
+            starts_at: "2026-11-28T09:12:00Z"
+            ends_at: null
+            resolved_at: "2026-11-28T09:31:00Z"
+            updated_at: "2026-11-28T09:31:00Z"
+            updates:
+              - { status: resolved, body: { tr: "Sorun giderildi.", en: "The issue is resolved." }, created_at: "2026-11-28T09:31:00Z" }
+              - { status: investigating, body: { tr: "İnceliyoruz.", en: "We are investigating." }, created_at: "2026-11-28T09:12:00Z" }
+
+    StatusIncident:
+      allOf:
+        - { $ref: "#/components/schemas/PublicStatusIncident" }
+        - type: object
+          required: [published, auto, created_at]
+          properties:
+            published: { type: boolean, description: "Shown on the status page." }
+            auto: { type: boolean, description: "Opened by the monitor." }
+            created_at: { type: string, format: date-time }
+
+    CreateStatusIncidentRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, title, impact, components, message]
+      properties:
+        kind: { $ref: "#/components/schemas/StatusIncidentKind" }
+        title: { $ref: "#/components/schemas/StatusTitle" }
+        impact: { $ref: "#/components/schemas/StatusIncidentImpact" }
+        status:
+          allOf: [{ $ref: "#/components/schemas/StatusIncidentStatus" }]
+          description: Defaults to `investigating` (incident) or `scheduled` (maintenance).
+        components:
+          type: array
+          minItems: 1
+          maxItems: 6
+          uniqueItems: true
+          items: { $ref: "#/components/schemas/StatusComponentKey" }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        message: { $ref: "#/components/schemas/StatusText" }
+        published: { type: boolean, default: false }
+
+    UpdateStatusIncidentRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        title: { $ref: "#/components/schemas/StatusTitle" }
+        impact: { $ref: "#/components/schemas/StatusIncidentImpact" }
+        components:
+          type: array
+          minItems: 1
+          maxItems: 6
+          uniqueItems: true
+          items: { $ref: "#/components/schemas/StatusComponentKey" }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        published: { type: boolean }
+
+    StatusIncidentUpdateInput:
+      type: object
+      additionalProperties: false
+      required: [status, message]
+      properties:
+        status: { $ref: "#/components/schemas/StatusIncidentStatus" }
+        message: { $ref: "#/components/schemas/StatusText" }
+
+    MonitorProbe:
+      type: object
+      required: [key, level, raw_level, streak, detail, changed_at]
+      properties:
+        key: { type: string, description: "e.g. postgres, http_app, cert:app.messora.tech" }
+        level:
+          type: string
+          description: The level after hysteresis (what alerts and the status page use).
+          enum: [unknown, ok, warn, fail, skip]
+        raw_level:
+          type: string
+          description: The last check's own result.
+          enum: [unknown, ok, warn, fail, skip]
+        streak: { type: integer, description: "Consecutive results that disagree with level." }
+        latency_ms: { type: [integer, "null"] }
+        detail: { type: string }
+        last_checked_at: { type: [string, "null"], format: date-time }
+        changed_at: { type: string, format: date-time }
+
+    QueueHealth:
+      type: object
+      required: [name, pending, active, scheduled, retry, archived, latency_seconds, paused]
+      properties:
+        name: { type: string }
+        pending: { type: integer }
+        active: { type: integer }
+        scheduled: { type: integer }
+        retry: { type: integer }
+        archived: { type: integer }
+        latency_seconds: { type: number, format: double, description: "Age of the oldest pending task." }
+        paused: { type: boolean }
+
+    PlatformSystemHealth:
+      type: object
+      required: [version, healthy, checked_at, components, queues, failed_jobs, versions, probes, status]
+      properties:
+        version: { type: string }
+        healthy: { type: boolean }
+        checked_at: { type: string, format: date-time }
+        components:
+          type: object
+          additionalProperties: { $ref: "#/components/schemas/ComponentStatus" }
+        queues: { type: array, items: { $ref: "#/components/schemas/QueueHealth" } }
+        failed_jobs:
+          type: object
+          required: [total, by_queue]
+          properties:
+            total: { type: integer, format: int64 }
+            by_queue: { type: object, additionalProperties: { type: integer } }
+        versions:
+          type: object
+          required: [app]
+          properties:
+            app: { type: string }
+            schema_current: { type: integer, format: int64 }
+            schema_target: { type: integer, format: int64 }
+            postgres: { type: string }
+            redis: { type: string }
+            centrifugo: { type: string }
+        probes:
+          type: array
+          description: The uptime monitor's checks (every minute, from the worker).
+          items: { $ref: "#/components/schemas/MonitorProbe" }
+        status: { $ref: "#/components/schemas/PublicStatus" }
+
+    AlertEventKind:
+      type: string
+      enum: [component_down, component_degraded, component_recovered, certificate_expiring, backup_stale, disk_low,
+             queue_backlog, failed_jobs_spike, payment_callback_failed, error_new]
+
+    AlertSeverity:
+      type: string
+      description: Only `critical` alerts are sent during the quiet hours.
+      enum: [critical, warning, info]
+
+    AlertRule:
+      type: object
+      additionalProperties: false
+      required: [event, enabled, severity]
+      properties:
+        event: { $ref: "#/components/schemas/AlertEventKind" }
+        enabled: { type: boolean }
+        severity: { $ref: "#/components/schemas/AlertSeverity" }
+
+    MonitorTargets:
+      type: object
+      description: >-
+        Addresses the monitor checks from the outside. An empty value uses
+        the installation's own address (see `defaults`).
+      properties:
+        app_url: { type: string, maxLength: 500 }
+        admin_url: { type: string, maxLength: 500 }
+        api_url: { type: string, maxLength: 500 }
+        hooks_url: { type: string, maxLength: 500 }
+        website_url: { type: string, maxLength: 500 }
+        cert_hosts:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          items: { type: string, minLength: 1, maxLength: 253 }
+
+    MonitorSettings:
+      allOf:
+        - { $ref: "#/components/schemas/MonitorTargets" }
+        - type: object
+          properties:
+            failure_threshold: { type: integer, minimum: 1, maximum: 10, description: "Consecutive failed checks before a probe counts as failing." }
+            recovery_threshold: { type: integer, minimum: 1, maximum: 10, description: "Consecutive good checks before it counts as recovered." }
+            queue_backlog: { type: integer, minimum: 1, maximum: 10000000, description: "Pending tasks in one queue that count as a backlog." }
+            failed_jobs_spike: { type: integer, minimum: 1, maximum: 1000000, description: "New failed jobs within 15 minutes that count as a spike." }
+            cert_warn_days: { type: integer, minimum: 1, maximum: 90 }
+            backup_stale_hours: { type: integer, minimum: 1, maximum: 720 }
+            disk_free_percent: { type: integer, minimum: 1, maximum: 90 }
+
+    AlertSettings:
+      type: object
+      required: [recipients, cooldown_minutes, quiet_hours, rules, monitor]
+      properties:
+        recipients:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          items: { type: string, format: email, maxLength: 254 }
+        cooldown_minutes:
+          type: integer
+          minimum: 1
+          maximum: 1440
+          description: An alert with the same subject is sent at most once per cooldown.
+        quiet_hours:
+          type: object
+          additionalProperties: false
+          required: [enabled, start, end, timezone]
+          properties:
+            enabled: { type: boolean }
+            start: { type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$" }
+            end: { type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$" }
+            timezone: { type: string, minLength: 1, maxLength: 64 }
+        rules: { type: array, maxItems: 20, items: { $ref: "#/components/schemas/AlertRule" } }
+        monitor: { $ref: "#/components/schemas/MonitorSettings" }
+
+    AlertSettingsView:
+      allOf:
+        - { $ref: "#/components/schemas/AlertSettings" }
+        - type: object
+          required: [defaults, sender_configured]
+          properties:
+            defaults: { $ref: "#/components/schemas/MonitorTargets" }
+            sender_configured: { type: boolean, description: "Whether the platform's e-mail sender is set up." }
+
+    TestAlertRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        to: { type: string, format: email, maxLength: 254 }
+
+    AlertEvent:
+      type: object
+      required: [id, kind, severity, title, recovered, outcome, recipients, detail, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string }
+        severity: { $ref: "#/components/schemas/AlertSeverity" }
+        title: { type: string }
+        recovered: { type: boolean }
+        outcome:
+          type: string
+          enum: [sent, quiet_hours, cooldown, disabled, no_recipients, no_sender, failed]
+        recipients: { type: integer }
+        detail: { type: object, additionalProperties: { type: string } }
+        created_at: { type: string, format: date-time }
+
+    ErrorSource:
+      type: string
+      enum: [server, worker, web]
+
+    ErrorGroupStatus:
+      type: string
+      enum: [open, resolved, ignored]
+
+    ErrorGroup:
+      type: object
+      required: [id, fingerprint, source, kind, message, route, count, status, release, first_seen, last_seen]
+      properties:
+        id: { type: string, format: uuid }
+        fingerprint: { type: string }
+        source: { $ref: "#/components/schemas/ErrorSource" }
+        kind: { type: string, enum: [panic, error, unhandled, rejection] }
+        message: { type: string }
+        route: { type: string }
+        count: { type: integer, format: int64 }
+        status: { $ref: "#/components/schemas/ErrorGroupStatus" }
+        release: { type: string }
+        first_seen: { type: string, format: date-time }
+        last_seen: { type: string, format: date-time }
+
+    ErrorGroupDetail:
+      allOf:
+        - { $ref: "#/components/schemas/ErrorGroup" }
+        - type: object
+          required: [sample_stack, sample_request]
+          properties:
+            sample_stack: { type: string, description: "The latest stack, scrubbed of secrets and personal data." }
+            sample_request: { type: string, description: "The latest request ID." }
+
+    UpdateErrorGroupRequest:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status: { $ref: "#/components/schemas/ErrorGroupStatus" }
+
+    PlatformSystemHealthResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformSystemHealth" }, meta: { $ref: "#/components/schemas/Meta" } }
+    StatusIncidentResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/StatusIncident" }, meta: { $ref: "#/components/schemas/Meta" } }
+    StatusIncidentListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/StatusIncident" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    AlertSettingsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/AlertSettingsView" }, meta: { $ref: "#/components/schemas/Meta" } }
+    AlertEventResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/AlertEvent" }, meta: { $ref: "#/components/schemas/Meta" } }
+    AlertEventListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/AlertEvent" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    ErrorGroupListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/ErrorGroup" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    ErrorGroupResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/ErrorGroupDetail" }, meta: { $ref: "#/components/schemas/Meta" } }

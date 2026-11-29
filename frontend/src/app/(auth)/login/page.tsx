@@ -4,6 +4,7 @@ import { getT } from '@/i18n/server';
 import { safeNext } from '@/lib/server/actions';
 import { getAuthContext, getCapabilities } from '@/lib/server/auth-context';
 import { FormAlert } from '../_components/fields';
+import { StatusBanner } from '../_components/status-banner';
 import { AuthCard, AuthLink } from '../_components/shell';
 import { LoginForm } from '../forms';
 import { workspaceId } from '@/lib/workspace-link';
@@ -74,6 +75,7 @@ export default async function LoginPage({
             }
         >
             <div className="flex flex-col gap-5">
+                <StatusBanner />
                 {notice && (
                     <FormAlert tone={sp.expired ? 'info' : 'success'}>
                         <notice.icon

@@ -4,6 +4,10 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import {
+    BellRing,
+    Bug,
+    HeartPulse,
+    RadioTower,
     Building2,
     CreditCard,
     FileText,
@@ -66,7 +70,12 @@ const OPERATIONS: Item[] = [
     { href: '/users', label: 'platform.nav.users', icon: Users },
     { href: '/support', label: 'platform.nav.support', icon: LifeBuoy },
     { href: '/audit', label: 'platform.nav.audit', icon: ScrollText },
+    { href: '/system', label: 'ops.nav.system', icon: HeartPulse },
+    { href: '/status-incidents', label: 'ops.nav.status', icon: RadioTower },
+    { href: '/errors', label: 'ops.nav.errors', icon: Bug },
     { href: '/settings', label: 'platform.nav.settings', icon: Settings },
+    // P2 moves this under "Platform settings" (its Alerts slot).
+    { href: '/alerts', label: 'ops.nav.alerts', icon: BellRing },
     { href: '/email', label: 'plans.admin.nav.email', icon: Mail },
     { href: '/sign-in', label: 'signin.admin.nav', icon: LogIn },
     { href: '/account', label: 'signin.admin.accountNav', icon: Fingerprint },

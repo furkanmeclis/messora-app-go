@@ -10,6 +10,9 @@ import { isSignupPage, SDK_CSP } from '@/lib/embedded-signup';
 import { sharedOriginFor } from '@/lib/server/host-status';
 import { WORKSPACE_PARAM, workspaceId } from '@/lib/workspace-link';
 
+/** Where the browser reports unhandled errors (components/error-reporter). */
+const CLIENT_ERRORS = '/bff/client-errors';
+
 /** Routes of a workspace reachable without a session. */
 const PUBLIC = [
     '/login',
@@ -29,6 +32,8 @@ const PUBLIC = [
     // The organisation logo appears on the sign-in page.
     '/bff/logo',
     '/bff/favicon',
+    // Unhandled browser errors, also from the sign-in pages.
+    CLIENT_ERRORS,
 ];
 const SESSION_COOKIES = ['__Host-messora_session', 'messora_session'];
 
@@ -67,11 +72,14 @@ export async function proxy(req: NextRequest) {
     }
 
     // Served as they are on every host (no platform version needed).
-    const shared = pathname === '/api/health' || pathname === '/bff/favicon';
+    const shared =
+        pathname === '/api/health' ||
+        pathname === '/bff/favicon' ||
+        pathname === CLIENT_ERRORS;
 
     // A workspace address whose plan has no own addresses (only Kurumsal
     // has them) sends the browser to the same page at the shared app host.
-    if (!admin && pathname !== '/api/health') {
+    if (!admin && pathname !== '/api/health' && pathname !== CLIENT_ERRORS) {
         const target = await sharedOriginFor(host, base);
         if (target) {
             const res = NextResponse.redirect(target + pathname + search, 308);

@@ -6,6 +6,40 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 18 P12: status page, monitoring, alerts, error tracking)
+
+- **status.<base domain>**: a small public status page (`status/`, the
+  `messora status-page` command, compose service `messora-status`) in Turkish
+  and English: overall state, the six user-facing components with 90-day
+  uptime bars, open incidents and maintenance, incident history and an Atom
+  feed. It reads only the public status API and keeps working (with the last
+  known state) when the API is down.
+- **Public status API**: `GET /api/v1/status` and `GET /api/v1/status/history`,
+  anonymous on any host with CORS, ETag and a per-address limit; coarse
+  states only, never a host name, version, address, queue or error. The
+  sign-in page shows a banner while a service is not operational.
+- **Uptime monitor** (worker, every minute): database, Redis, storage,
+  worker, scheduler, Centrifugo, the platform SMTP sender, queue backlog,
+  failed-job spikes, the public addresses from the outside, TLS certificates,
+  backup freshness and disk space; states with hysteresis, draft incidents
+  opened and resolved automatically, scheduled maintenance started and
+  completed on time.
+- **Alerts by e-mail**, managed in the admin panel (Alerts): recipients,
+  per-event rules and severity, quiet hours, cooldown per subject, a test
+  alert and the alert history; branded `ops_alert` / `ops_recovered`
+  templates; `alerts.Raise` for other modules (e.g. payment callbacks).
+- **Error tracking** without a third-party service: API panics and 500s,
+  task panics and the panel's browser errors grouped by fingerprint,
+  scrubbed of secrets and personal data, with an Errors page in the admin
+  panel and an alert for every new group.
+- **System health** page in the admin panel: component checks with detail,
+  queues, failed jobs of every company, versions and the monitor's probes.
+
+### Removed (Phase 18 P12)
+
+- The company panel's System tab and `GET /api/v1/system/status`: companies no
+  longer see the installation's internals (the platform admin's System
+  health page replaces it).
 ### Added (Phase 18 P7: passkeys and GitHub/Google sign-in groundwork)
 
 - **Passkeys (WebAuthn)** for workspace users and platform admins:

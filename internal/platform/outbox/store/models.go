@@ -128,6 +128,19 @@ type AiUsage struct {
 	Credits            *int64
 }
 
+type AlertEvent struct {
+	ID         pgtype.UUID
+	Kind       string
+	DedupKey   string
+	Severity   string
+	Title      string
+	Detail     []byte
+	Recovered  bool
+	Outcome    string
+	Recipients int64
+	CreatedAt  pgtype.Timestamptz
+}
+
 type ApiKey struct {
 	ID         pgtype.UUID
 	Name       string
@@ -716,6 +729,22 @@ type EmailVerificationToken struct {
 	UsedAt    pgtype.Timestamptz
 }
 
+type ErrorEvent struct {
+	ID            pgtype.UUID
+	Fingerprint   string
+	Source        string
+	Kind          string
+	Message       string
+	Route         string
+	SampleStack   string
+	SampleRequest string
+	Release       string
+	Count         int64
+	Status        string
+	FirstSeen     pgtype.Timestamptz
+	LastSeen      pgtype.Timestamptz
+}
+
 type IdempotencyKey struct {
 	Principal      string
 	Key            string
@@ -1192,6 +1221,69 @@ type Setting struct {
 	UpdatedBy pgtype.UUID
 	UpdatedAt pgtype.Timestamptz
 	TenantID  pgtype.UUID
+}
+
+type StatusComponent struct {
+	Key       string
+	State     string
+	ChangedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
+type StatusDaily struct {
+	Component   string
+	Day         pgtype.Date
+	Samples     int64
+	Degraded    int64
+	Down        int64
+	Maintenance int64
+	Worst       string
+}
+
+type StatusIncident struct {
+	ID         pgtype.UUID
+	Kind       string
+	Status     string
+	Impact     string
+	TitleTr    string
+	TitleEn    string
+	Components []string
+	Published  bool
+	Auto       bool
+	StartsAt   pgtype.Timestamptz
+	EndsAt     pgtype.Timestamptz
+	ResolvedAt pgtype.Timestamptz
+	CreatedAt  pgtype.Timestamptz
+	UpdatedAt  pgtype.Timestamptz
+}
+
+type StatusIncidentUpdate struct {
+	ID         pgtype.UUID
+	IncidentID pgtype.UUID
+	Status     string
+	BodyTr     string
+	BodyEn     string
+	CreatedAt  pgtype.Timestamptz
+}
+
+type StatusProbe struct {
+	Key           string
+	Level         string
+	RawLevel      string
+	Streak        int64
+	LatencyMs     *int64
+	Value         *float64
+	Detail        string
+	LastCheckedAt pgtype.Timestamptz
+	ChangedAt     pgtype.Timestamptz
+}
+
+type StatusSample struct {
+	Probe     string
+	At        pgtype.Timestamptz
+	Level     string
+	LatencyMs *int64
+	Value     *float64
 }
 
 type Subscription struct {

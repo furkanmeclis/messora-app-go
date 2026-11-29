@@ -78,6 +78,17 @@ func Sample(kind Kind, locale string) Data {
 			ManageURL: app + "/settings/meta"}
 	case SMTPTest:
 		return SMTPTestData{Common: tenant, Server: "smtp.acmegida.com.tr:465", SentAt: at, SettingsURL: app + "/settings/email"}
+	case OpsAlert:
+		return OpsAlertData{Title: pick("Redis yanıt vermiyor", "Redis is not responding"), Severity: SeverityCritical,
+			Event: pick("Bileşen çalışmıyor", "Component down"),
+			Fields: []Field{{K: pick("Kontrol", "Check"), V: "redis", Mono: true},
+				{K: pick("Ayrıntı", "Detail"), V: "dial tcp 10.0.3.7:6379: connect: connection refused", Mono: true},
+				{K: pick("Etkilenen", "Affected"), V: pick("Panel, API, Webhook'lar (Meta)", "Panel, API, Webhooks (Meta)")}},
+			OccurredAt: at, PanelURL: "https://admin.messora.tech/system"}
+	case OpsRecovered:
+		return OpsRecoveredData{Title: pick("Redis yeniden çalışıyor", "Redis is working again"), Since: at.Add(-17 * time.Minute),
+			RecoveredAt: at, Fields: []Field{{K: pick("Kontrol", "Check"), V: "redis", Mono: true}},
+			PanelURL: "https://admin.messora.tech/system"}
 	case CreditLow:
 		c := tenant
 		c.UnsubscribeURL = app + "/settings/notifications/unsubscribe?k=credit_low&t=9a7e"

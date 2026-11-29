@@ -126,11 +126,11 @@ test('a session belongs to the company address that issued it', async ({
 });
 
 test('the API answers only on company addresses', async () => {
-    const unknown = await raw('/api/v1/system/status', hostOf('nobody'));
+    const unknown = await raw('/api/v1/me', hostOf('nobody'));
     expect(unknown.status).toBe(404);
     expect(unknown.body).toContain('TENANT_NOT_FOUND');
     // A known company without credentials: authentication, not routing.
-    expect((await raw('/api/v1/system/status', B)).status).toBe(401);
+    expect((await raw('/api/v1/me', B)).status).toBe(401);
 });
 
 test('the edge sets the forwarded host itself', async () => {

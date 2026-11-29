@@ -32,6 +32,7 @@ import analytics from './analytics';
 import platform from './platform';
 import plans from './plans';
 import billing from './billing';
+import ops from './ops';
 import signin from './signin';
 import acquisition from './acquisition';
 
@@ -68,6 +69,7 @@ export const en = {
     platform,
     plans,
     billing,
+    ops,
     signin,
     acquisition,
     auth,

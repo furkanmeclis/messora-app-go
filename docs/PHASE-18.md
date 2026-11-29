@@ -50,8 +50,8 @@ Kritik işlemler (MCP ve AI asistanında kapalı): firma/hesap silme, sahiplik d
 | Paket | Durum |
 |---|---|
 | P0 | tamamlandı (2026-11-28): her şablon mesajıyla gönderim anında anlık kayıt (`messages.template_snapshot`, migration 00038; gelen kutusu, API, kampanya, otomasyon, AI adımı), mesaj API'sinde `InboxMessage.template`, eski mesajlar için güncel tanımdan yeniden çizim (`{{n}}` çipleri) ve "şablon içeriği bulunamadı" kartı, şablon oluşturucunun önizlemesiyle ortak WhatsApp benzeri balon; konuşma listesi ve operasyon merkezinde `[template] ad` yerine okunur özet. Ayrıntı: docs/WHATSAPP.md "Sent templates in the inbox" |
-| P1–P14 | planlandı |
 | P13 | tamamlandı (2026-11-29): İngilizce adresler + 301, link denetimi (site + uygulama, CI), UTM/ilk-son temas, admin Edinim sayfası; site yayında |
+| P12 | tamamlandı (2026-11-29): status.messora.tech, herkese açık durum API'si, dakikalık uptime izleme, adminde yönetilen e-posta uyarıları, hata takibi; firma panelinden sistem durumu kaldırıldı (migration 00041) |
 | P7 | tamamlandı (2026-11-29): passkey (WebAuthn) kayıt/giriş firma kullanıcıları ve platform yöneticileri için; GitHub ve Google ile giriş altyapısı, admin panelinden yönetilir, varsayılan kapalı (§6) |
 | Diğerleri | planlandı |
 
@@ -68,6 +68,52 @@ Kritik işlemler (MCP ve AI asistanında kapalı): firma/hesap silme, sahiplik d
 - **Kaynak gösterimi:** utm_source; yoksa Google tıklama kimliği → `google/cpc`, fbclid → `facebook/social`, yönlendiren alan adı → `referral`, hiçbiri → `(direct)`.
 - **API:** `GET /platform/acquisition?from&to` (varsayılan son 30 gün, en çok 2 yıl, 5000 satır), `GET /platform/acquisition/export` (CSV, formül enjeksiyonuna karşı korumalı, platform denetim kaydına `acquisition.export`). Herkese açık API belgesinde yok.
 
+## 6. P12 — durum sayfası, izleme, uyarılar, hata takibi
+
+Ayrıntı: docs/OPERATIONS.md "Durum sayfası, izleme ve uyarılar".
+
+- **Firma panelinden kaldırılan:** genel bakıştaki "Sistem" sekmesi (PostgreSQL,
+  şema, Redis, worker, zamanlayıcı, Centrifugo kartları ve sürüm) ve
+  `GET /system/status` (artık 404). Firmanın kendi başarısız işleri sayfası
+  kalır. Ayrıntılı görünüm platform yöneticisinde **Sistem sağlığı**
+  (`GET /platform/system/health`).
+- **status.<alan adı>:** monorepo'da `status/` (Go, gömülü şablon, sunucuda
+  üretilen sayfa, JS yok); aynı imajın `messora status-page` komutu, compose
+  servisi `messora-status`. Neden ayrı bir imaj değil: yayın hattı ve
+  imaj taraması değişmeden, API'den bağımsız ayrı bir süreç. Yalnızca herkese
+  açık durum API'sini okur; API düşerse son bilinen durumu gösterir, 2
+  dakikadan sonra Panel ve API'yi kesinti sayar. Abonelik: Atom akışı
+  (e-posta aboneliği yok).
+- **Herkese açık durum API'si:** `GET /status` ve `GET /status/history`,
+  `/plans` ile aynı desen (x-messora-public, her host, CORS `*`, adres başına
+  dakikada 60, ETag; 30/60 sn önbellek, süreç içi 10 sn). Yalnızca altı
+  bileşenin kaba durumu ve yayımlanmış olaylar; testler iç host adı, sürüm,
+  IP, kuyruk ve hata metni sızmadığını doğrular. Giriş sayfası hizmet
+  çalışır durumda değilken bant gösterir.
+- **İzleyici:** dakikalık platform işi `platform:status_monitor`
+  (platform task listesi üçe çıktı). Kontroller iç bileşenler + dışarıdan HTTP
+  + sertifika + yedek + disk + kuyruk birikmesi + başarısız iş artışı.
+  Histerezis 2 kötü / 2 iyi sonuç (ayarlanabilir). Dış kontroller varsayılan
+  olarak yalnızca https kurulumlarında. Otomatik olaylar taslak açılır;
+  yönetici yayımlar.
+- **Uyarılar (sahip kararı):** e-posta, platform göndericisi, `ops_alert` /
+  `ops_recovered` şablonları; alıcılar, olay başına kural ve önem, sessiz
+  saatler (yalnız kritik geçer), konu başına bekleme süresi, test uyarısı,
+  geçmiş — hepsi adminde (`platform_settings.alerts`; izleme hedefleri ve
+  eşikleri de burada, ortam değişkeni yok). P1 için `alerts.Raise` (paket
+  düzeyi varsayılan API/worker süreçlerinde kurulu) ve
+  `alerts.PaymentCallbackFailed`.
+- **Hata takibi:** kendi tablomuz `error_events`; parmak izi = kaynak + tür +
+  normalize mesaj + satır numarasız ilk 5 çerçeve. Saklamadan önce
+  temizleme (e-posta, telefon, IP, parola/token/anahtar, Bearer, JWT, sorgu
+  dizgesi, uzun gizli değerler). Tarayıcı hataları BFF üzerinden, spec dışı
+  `POST /api/v1/client-errors` (yalnızca BFF sırrıyla). 30 gün saklama.
+- **Yönetici menüsü:** Sistem sağlığı, Durum sayfası, Hatalar (Operasyon
+  grubunda) ve Uyarılar (Platform ayarları altında; P2 menüyü yeniden
+  düzenlerken bu girişleri kendi yapısına taşır).
+- **Yayın:** Caddy `status.` host'unu durum servisine yönlendirir; `status`
+  platform etiketlerinde ve ayrılmış adlarda; joker DNS ve sertifika kapsar.
+  Worker yedek volume'ünü salt okunur bağlar. Canlıya alma yapılmadı.
 ## 6. P7 kararları (uygulama)
 
 - **Kütüphaneler:** `github.com/go-webauthn/webauthn` v0.18.2 (Go module proxy'deki en güncel), `golang.org/x/oauth2` v0.38.0, `github.com/coreos/go-oidc/v3` v3.21.0. Tablolar (migration 00040, birleştirmede yeniden numaralanır): `webauthn_credentials` ve `user_identities`; ikisi de **global** (hesaba ait, parola ve TOTP gibi; RLS yok, `messora_platform`'a DML).

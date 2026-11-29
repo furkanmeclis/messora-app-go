@@ -44,6 +44,10 @@ var platformTables = []string{
 	// Incoming bank transfers (WP9): recorded by the platform admin before
 	// any company is known; tenant_id names the company once matched.
 	"bank_transfers",
+	// Monitoring, the public status page, alerts and error tracking
+	// (Phase 18 P12): about the installation, never about a company.
+	"status_probes", "status_samples", "status_components", "status_daily",
+	"status_incidents", "status_incident_updates", "alert_events", "error_events",
 	// Sign-up attribution (Phase 18 P13): written by the sign-up, read by
 	// the platform panel only; a company never sees its own row.
 	"tenant_attribution",
