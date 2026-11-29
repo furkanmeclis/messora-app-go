@@ -134,10 +134,10 @@ type Service struct {
 	media            *MediaStore
 	maxMedia         int64
 	// mediaLimit is the platform's inbound media limit (≤ maxMedia).
-	mediaLimit func(ctx context.Context) int64
-	sendGate         SendGate
-	contactGate      ContactGate
-	charge           MessageCharge
+	mediaLimit  func(ctx context.Context) int64
+	sendGate    SendGate
+	contactGate ContactGate
+	charge      MessageCharge
 }
 
 // ContactGate checks the plan's contact quota before a send creates a
