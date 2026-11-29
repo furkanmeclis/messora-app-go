@@ -54,6 +54,9 @@ const (
 	// ChannelAttention tells owners and admins that a WhatsApp account
 	// needs attention (token or Meta problem).
 	ChannelAttention Kind = "channel_attention"
+	// CardPaymentFailed tells the workspace an automatic card renewal
+	// charge failed (Phase 18 P1).
+	CardPaymentFailed Kind = "card_payment_failed"
 	// SMTPTest is the test message of an SMTP server.
 	SMTPTest Kind = "smtp_test"
 	// OpsAlert tells the alert recipients that something of the
@@ -68,6 +71,7 @@ var kinds = []Kind{
 	VerifyEmail, PasswordReset, PasswordChanged, Invitation, Welcome,
 	LoginAlert, TwoFactorCode, EmailChangeConfirm, InvoiceIssued,
 	PaymentReminder, PaymentReceived, SubscriptionSuspended, CreditLow,
+	WebhookDisabled, PlanChangeRequest, ChannelAttention, SMTPTest, CardPaymentFailed,
 	WebhookDisabled, PlanChangeRequest, ChannelAttention, SMTPTest, OpsAlert, OpsRecovered,
 }
 

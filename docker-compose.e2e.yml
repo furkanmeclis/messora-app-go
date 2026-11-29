@@ -19,6 +19,15 @@ services:
       FAKE_META_ADDR: ":8080"
       FAKE_META_APP_ID: "1234"
       FAKE_META_CALLBACK_URL: ${PUBLIC_APP_URL:-http://localhost}/webhooks/meta/tp
+      # The fake PayTR (card-payments.spec.ts): its callbacks go straight to
+      # the API, its payment page is opened by the browser on the
+      # published port.
+      FAKE_PAYTR_MERCHANT_ID: "900100"
+      FAKE_PAYTR_KEY: "e2e-paytr-merchant-key" # gitleaks:allow (throw-away test stack)
+      FAKE_PAYTR_SALT: "e2e-paytr-merchant-salt" # gitleaks:allow (throw-away test stack)
+      FAKE_PAYTR_CALLBACK_URL: http://messora-api:8080/webhooks/paytr
+    ports:
+      - "127.0.0.1:${FAKE_PAYTR_PORT:-8099}:8080"
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
@@ -27,7 +36,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 12
-    networks: [internal]
+    networks: [internal, edge]
 
 
   mailpit:
@@ -47,6 +56,8 @@ services:
   messora-api:
     environment: &e2e-env
       META_GRAPH_BASE_URL: http://fake-meta:8080
+      PAYTR_BASE_URL: http://fake-meta:8080
+      PAYTR_IFRAME_BASE_URL: http://localhost:${FAKE_PAYTR_PORT:-8099}
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
       SMTP_TLS: none
@@ -67,3 +78,8 @@ services:
         condition: service_started
       fake-meta:
         condition: service_healthy
+
+  messora-web:
+    environment:
+      # The billing page may frame the fake PayTR's payment page.
+      PAYTR_FRAME_ORIGIN: http://localhost:${FAKE_PAYTR_PORT:-8099}

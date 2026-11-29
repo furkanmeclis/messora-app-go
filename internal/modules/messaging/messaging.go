@@ -121,8 +121,17 @@ type Service struct {
 	media            *MediaStore
 	maxMedia         int64
 	sendGate         SendGate
+	contactGate      ContactGate
 	charge           MessageCharge
 }
+
+// ContactGate checks the plan's contact quota before a send creates a
+// contact for a new number (Phase 18 P1): 409 PLAN_LIMIT_REACHED when the
+// period's unique contacts are used up. Existing contacts always pass.
+type ContactGate func(ctx context.Context, q *db.Queries, phone string) error
+
+// SetContactGate installs the contact quota check.
+func (s *Service) SetContactGate(g ContactGate) { s.contactGate = g }
 
 // SendGate is billing's check before a message is queued (Phase 17 WP9):
 // a read-only subscription refuses every send, a used-up message balance
@@ -332,6 +341,11 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 		}
 	}
 	err = func() error {
+		if s.contactGate != nil {
+			if err := s.contactGate(ctx, q, to); err != nil {
+				return err
+			}
+		}
 		c, err := q.UpsertContactByPhone(ctx, db.UpsertContactByPhoneParams{PhoneE164: to})
 		if err != nil {
 			return err

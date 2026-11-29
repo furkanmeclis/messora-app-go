@@ -87,8 +87,25 @@ func publicPlanToAPI(r db.Plan, vatRate float64) api.PublicPlan {
 			StorageBytes:              limit(p.StorageBytes, ""),
 			CampaignMessagesPerSecond: limit(int64(p.CampaignMessagesPerSecond), ""),
 		},
-		Features: featuresToAPI(p),
+		Features:     featuresToAPI(p),
+		ContactTiers: publicTiers(r),
 	}
+}
+
+// publicTiers are a plan's contact tiers for the website (prices as
+// numbers, VAT excluded; max null = no limit).
+func publicTiers(r db.Plan) []api.PublicContactTier {
+	tiers := billing.PlanTiers(r)
+	out := make([]api.PublicContactTier, len(tiers))
+	for i, t := range tiers {
+		m, _ := billing.TierPrice(t, billing.CycleMonthly)
+		y, _ := billing.TierPrice(t, billing.CycleYearly)
+		out[i] = api.PublicContactTier{Key: t.Key, MinContacts: entitlements.TierMin(tiers, i), MonthlyTry: float64(m) / 100, YearlyTry: float64(y) / 100}
+		if t.MaxContacts != entitlements.Unlimited {
+			out[i].MaxContacts = ptr(t.MaxContacts)
+		}
+	}
+	return out
 }
 
 func amount(n pgtype.Numeric) *float64 {

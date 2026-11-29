@@ -59,6 +59,10 @@ func Sample(kind Kind, locale string) Data {
 	case PaymentReceived:
 		return PaymentReceivedData{Common: tenant, InvoiceNo: "MSR-2026-0142", Amount: amount, PaidAt: at,
 			Method: MethodBankTransfer, InvoiceURL: app + "/billing/invoices/MSR-2026-0142"}
+	case CardPaymentFailed:
+		return CardPaymentFailedData{Common: tenant, InvoiceNo: "MSR-2026-0142", Amount: amount, Card: "Visa •••• 4358",
+			Reason: pick("Yetersiz bakiye", "Insufficient funds"), DueDate: at.AddDate(0, 0, 3), NextAttempt: at.AddDate(0, 0, 1), Bank: bank,
+			PayURL: app + "/settings/billing"}
 	case SubscriptionSuspended:
 		return SubscriptionSuspendedData{Common: tenant, SuspendedAt: at, InvoiceNo: "MSR-2026-0142",
 			Amount: amount, BillingURL: app + "/billing"}

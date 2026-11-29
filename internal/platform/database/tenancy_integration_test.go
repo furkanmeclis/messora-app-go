@@ -44,6 +44,9 @@ var platformTables = []string{
 	// Incoming bank transfers (WP9): recorded by the platform admin before
 	// any company is known; tenant_id names the company once matched.
 	"bank_transfers",
+	// PayTR's callbacks (Phase 18 P1): recorded before the order's company
+	// is known; tenant_id names it once found. TCMB's exchange rates.
+	"paytr_callbacks", "fx_rates",
 	// Monitoring, the public status page, alerts and error tracking
 	// (Phase 18 P12): about the installation, never about a company.
 	"status_probes", "status_samples", "status_components", "status_daily",
@@ -56,7 +59,8 @@ var platformTables = []string{
 // routingTables are platform tables whose tenant_id names the tenant a
 // row is about: routing (read before any tenant is known), the sign-up to
 // verify, the audit subject.
-var routingTables = []string{"tenant_domains", "meta_webhook_keys", "email_verification_tokens", "platform_audit_logs", "meta_routes", "bank_transfers", "tenant_attribution"}
+var routingTables = []string{"tenant_domains", "meta_webhook_keys", "email_verification_tokens", "platform_audit_logs", "meta_routes", "bank_transfers",
+	"tenant_attribution", "paytr_callbacks"}
 
 // nullableTenant may hold rows without a tenant (platform events).
 var nullableTenant = []string{"outbox_events"}

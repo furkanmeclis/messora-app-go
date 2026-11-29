@@ -27,8 +27,14 @@ const TypeTenantFanOut = "platform:tenant_fanout"
 var platformTasks = map[string]bool{
 	TypeTenantFanOut:  true,
 	TypeOutboxCleanup: true,
+	// The TCMB exchange rate fetch (billing, platform settings only).
+	TypeFXFetch:       true,
 	TypeStatusMonitor: true,
 }
+
+// TypeFXFetch is billing's exchange rate job (billing.TypeFXFetch; named
+// here so the allowlist does not import billing).
+const TypeFXFetch = "billing:fx_fetch"
 
 // IsPlatformTask reports whether taskType may run without a tenant.
 func IsPlatformTask(taskType string) bool { return platformTasks[taskType] }
