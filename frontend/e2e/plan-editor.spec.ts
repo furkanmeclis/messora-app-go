@@ -62,7 +62,7 @@ test('a plan is created, validated and previewed in the editor', async ({
     // Features come from the catalogue; planned ones cannot be switched.
     await page.getByTestId('plan-tab-features').click();
     await page.getByTestId('plan-feature-webhooks').click();
-    await expect(page.getByTestId('plan-feature-mcp_server')).toBeDisabled();
+    await expect(page.getByTestId('plan-feature-ai_assistant')).toBeDisabled();
     await expect(page.getByTestId('plan-feature-ai_assistant')).toBeDisabled();
 
     // Contact tiers (P1) are edited in their own tab.

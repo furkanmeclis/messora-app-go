@@ -88,6 +88,46 @@ const plans = {
             name: 'AI agents',
             hint: 'AI replies, drafts and AI automation steps.',
         },
+        mcp_server: {
+            name: 'MCP server',
+            hint: 'Claude, ChatGPT, Cursor and other AI apps work in the workspace through MCP.',
+        },
+        mcp_contacts: {
+            name: 'MCP: contacts',
+            hint: 'AI apps search and edit contacts, tags and groups.',
+        },
+        mcp_inbox: {
+            name: 'MCP: inbox',
+            hint: 'AI apps read conversations, reply and assign.',
+        },
+        mcp_messaging: {
+            name: 'MCP: messages',
+            hint: 'AI apps send messages and templates.',
+        },
+        mcp_templates: {
+            name: 'MCP: templates and offers',
+            hint: 'AI apps create template drafts and offers.',
+        },
+        mcp_campaigns: {
+            name: 'MCP: campaigns',
+            hint: 'AI apps draft, schedule and analyse campaigns.',
+        },
+        mcp_automations: {
+            name: 'MCP: automations',
+            hint: 'AI apps create and switch automations.',
+        },
+        mcp_webhooks: {
+            name: 'MCP: webhooks',
+            hint: 'AI apps configure webhook endpoints.',
+        },
+        mcp_library: {
+            name: 'MCP: media library',
+            hint: 'AI apps list the media library.',
+        },
+        mcp_insights: {
+            name: 'MCP: search and analytics',
+            hint: 'AI apps search and read analytics.',
+        },
     },
     compareTitle: 'Compare plans',
     compareHint:

@@ -6814,6 +6814,137 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/oauth/consent/preview': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check an AI client's authorization request for the consent screen
+         * @description The panel's consent page (/oauth/authorize) sends the authorization request's parameters; the answer describes the client (recognised brand or unverified), the workspace and the tool categories. An invalid client or redirect address answers 422 without a way back; other errors carry the client's redirect address in the details (field redirect_url).
+         */
+        post: operations['previewOAuthConsent'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/oauth/consent': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve or deny an AI client's access to the workspace
+         * @description Approving opens (or updates) the member's connection of the client and answers the redirect address with a single-use code; denying answers it with error=access_denied. Support sessions cannot connect apps.
+         */
+        post: operations['decideOAuthConsent'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/mcp/info': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The workspace's MCP address and tool packs */
+        get: operations['getMCPInfo'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/mcp/connections': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Connected apps (AI clients)
+         * @description The member's own connections; with scope=workspace every member's (needs api_keys.manage). Revoked connections stay listed for 30 days.
+         */
+        get: operations['listMCPConnections'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/mcp/connections/{connectionId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Disconnect an app
+         * @description Ends the connection and every token at once. Members revoke their own; api_keys.manage revokes anyone's. Audited.
+         */
+        delete: operations['revokeMCPConnection'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/mcp/connections': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Connected apps of every workspace, newest first */
+        get: operations['listPlatformMCPConnections'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/mcp/connections/{connectionId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Disconnect a workspace's app */
+        delete: operations['revokePlatformMCPConnection'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -7257,12 +7388,196 @@ export interface components {
             data: components['schemas']['ContactBulkResult'];
             meta: components['schemas']['Meta'];
         };
+        /**
+         * @description A pack of MCP tools; also the OAuth scope that grants it.
+         * @enum {string}
+         */
+        MCPCategory:
+            | 'contacts'
+            | 'inbox'
+            | 'messaging'
+            | 'templates'
+            | 'campaigns'
+            | 'automations'
+            | 'webhooks'
+            | 'library'
+            | 'insights';
+        /** @description The query parameters of the authorization request (RFC 6749 §4.1.1, PKCE, RFC 8707). */
+        OAuthAuthorizationRequest: {
+            response_type?: string;
+            client_id: string;
+            redirect_uri?: string;
+            scope?: string;
+            state?: string;
+            code_challenge?: string;
+            code_challenge_method?: string;
+            resource?: string;
+        };
+        /** @description The authorization request (as OAuthAuthorizationRequest) with the member's decision. */
+        OAuthConsentDecision: {
+            response_type?: string;
+            client_id: string;
+            redirect_uri?: string;
+            scope?: string;
+            state?: string;
+            code_challenge?: string;
+            code_challenge_method?: string;
+            resource?: string;
+            approve: boolean;
+            /** @description The categories the member allows (a subset of the requested ones; default all requested). */
+            categories?: components['schemas']['MCPCategory'][];
+        };
+        MCPClientInfo: {
+            client_id: string;
+            name: string;
+            /** @description A client Messora recognises (claude, chatgpt, cursor, vscode, windsurf, gemini, lechat, perplexity, zed, n8n). */
+            brand: string | null;
+            /** @description The redirect addresses belong to the recognised client (or to the member's own computer). */
+            verified: boolean;
+            /** @description The brand an unrecognised client's name claims while its codes go elsewhere. */
+            claims: string | null;
+            client_uri?: string | null;
+            /** @description Where the browser goes after the decision (host or app scheme). */
+            redirect_host: string;
+        };
+        MCPCategoryInfo: {
+            key: components['schemas']['MCPCategory'];
+            in_plan: boolean;
+            /** @description Tools of the category the member's role may use. */
+            tools: number;
+            /** @description Every such tool only reads (the role cannot change anything here). */
+            read_only: boolean;
+        };
+        OAuthConsent: {
+            client: components['schemas']['MCPClientInfo'];
+            workspace: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            };
+            user: {
+                name: string;
+                email: string;
+                role: string;
+            };
+            /** @description The requested categories in order. */
+            categories: components['schemas']['MCPCategoryInfo'][];
+            /** @description The MCP address the tokens will be for. */
+            resource: string;
+            mcp_in_plan: boolean;
+            /** @description The member already connected this client (approving updates it). */
+            existing?: boolean;
+        };
+        OAuthConsentResponse: {
+            data: components['schemas']['OAuthConsent'];
+            meta: components['schemas']['Meta'];
+        };
+        OAuthConsentResultResponse: {
+            data: {
+                redirect_url: string;
+            };
+            meta: components['schemas']['Meta'];
+        };
+        MCPInfo: {
+            /** @description The MCP address to give AI clients. */
+            endpoint: string;
+            in_plan: boolean;
+            categories: components['schemas']['MCPCategoryInfo'][];
+            /** @description Tools the member may use with every category granted. */
+            tools: number;
+        };
+        MCPInfoResponse: {
+            data: components['schemas']['MCPInfo'];
+            meta: components['schemas']['Meta'];
+        };
+        MCPConnection: {
+            /** Format: uuid */
+            id: string;
+            client: components['schemas']['MCPClientInfo'];
+            user: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+            };
+            scopes: string[];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_used_at?: string | null;
+            /** Format: int64 */
+            tool_calls: number;
+            /** Format: date-time */
+            revoked_at?: string | null;
+            /** @enum {string|null} */
+            revoked_by?:
+                'user' | 'admin' | 'platform' | 'member_removed' | null;
+            mine: boolean;
+        };
+        MCPConnectionListResponse: {
+            data: components['schemas']['MCPConnection'][];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformMCPConnection: {
+            /** Format: uuid */
+            id: string;
+            tenant: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                slug: string;
+            };
+            client: {
+                client_id: string;
+                name: string;
+                brand: string | null;
+            };
+            user: {
+                name: string;
+                email: string;
+            };
+            scopes: string[];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_used_at?: string | null;
+            /** Format: int64 */
+            tool_calls: number;
+            /** Format: date-time */
+            revoked_at?: string | null;
+            revoked_by?: string | null;
+        };
+        PlatformMCPConnectionListResponse: {
+            data: components['schemas']['PlatformMCPConnection'][];
+            meta: components['schemas']['Meta'];
+            summary: {
+                /**
+                 * Format: int64
+                 * @description Live connections matching the filters.
+                 */
+                active: number;
+                /**
+                 * Format: int64
+                 * @description Workspaces with a live connection.
+                 */
+                tenants: number;
+                /** Format: int64 */
+                tool_calls: number;
+            };
+        };
         AuditActor: {
             /** @enum {string} */
             type: 'user' | 'api_key' | 'system';
             /** Format: uuid */
             id?: string | null;
             name?: string | null;
+            /**
+             * @description mcp: the member acted through a connected AI client.
+             * @enum {string|null}
+             */
+            via?: 'mcp' | null;
+            /** @description The connected app's name. */
+            via_client?: string | null;
         };
         AuditLog: {
             /** Format: uuid */
@@ -13714,7 +14029,7 @@ export interface components {
             meta: components['schemas']['Meta'];
         };
         /**
-         * @description custom_smtp: the company's own SMTP server; byo_ai_keys: the company's own AI keys; custom_domain: its own domain; public_api: API keys; webhooks: outgoing webhooks; ai_agents: AI replies and AI steps.
+         * @description custom_smtp: the company's own SMTP server; byo_ai_keys: the company's own AI keys; custom_domain: its own domain; public_api: API keys; webhooks: outgoing webhooks; ai_agents: AI replies and AI steps; mcp_server: AI clients through the MCP endpoint; mcp_*: the MCP tool packs (docs/MCP.md).
          * @enum {string}
          */
         PlanFeature:
@@ -13723,7 +14038,17 @@ export interface components {
             | 'custom_domain'
             | 'public_api'
             | 'webhooks'
-            | 'ai_agents';
+            | 'ai_agents'
+            | 'mcp_server'
+            | 'mcp_contacts'
+            | 'mcp_inbox'
+            | 'mcp_messaging'
+            | 'mcp_templates'
+            | 'mcp_campaigns'
+            | 'mcp_automations'
+            | 'mcp_webhooks'
+            | 'mcp_library'
+            | 'mcp_insights';
         /** @enum {string} */
         PlanResource:
             | 'users'
@@ -16667,6 +16992,7 @@ export interface components {
         OAuthProvider: components['schemas']['OAuthProviderName'];
         SessionId: string;
         InvitationId: string;
+        ConnectionId: string;
         ApiKeyId: string;
         AccountId: string;
         OnboardingId: string;
@@ -27850,6 +28176,179 @@ export interface operations {
                     'application/json': components['schemas']['PlatformSupportTicketDetailResponse'];
                 };
             };
+            default: components['responses']['Error'];
+        };
+    };
+    previewOAuthConsent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['OAuthAuthorizationRequest'];
+            };
+        };
+        responses: {
+            /** @description The consent screen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['OAuthConsentResponse'];
+                };
+            };
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
+    decideOAuthConsent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['OAuthConsentDecision'];
+            };
+        };
+        responses: {
+            /** @description Where to send the browser */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['OAuthConsentResultResponse'];
+                };
+            };
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
+    getMCPInfo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Address, plan and categories */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MCPInfoResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listMCPConnections: {
+        parameters: {
+            query?: {
+                scope?: 'mine' | 'workspace';
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Connections, live first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MCPConnectionListResponse'];
+                };
+            };
+            403: components['responses']['Forbidden'];
+            default: components['responses']['Error'];
+        };
+    };
+    revokeMCPConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connectionId: components['parameters']['ConnectionId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformMCPConnections: {
+        parameters: {
+            query?: {
+                tenant_id?: string;
+                status?: 'active' | 'revoked';
+                /** @description Free-text search (company name or address, numbers, references, e-mail addresses). */
+                q?: components['parameters']['PlatformSearch'];
+                /** @description 1-based page number. With it the list is paged by offset (cursor is ignored) and meta.total is set. */
+                page?: components['parameters']['PlatformPage'];
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Connections (meta.total is set) and totals */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformMCPConnectionListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    revokePlatformMCPConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connectionId: components['parameters']['ConnectionId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components['responses']['NotFound'];
             default: components['responses']['Error'];
         };
     };

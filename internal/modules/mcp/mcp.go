@@ -38,7 +38,7 @@ const (
 	ResourceMetadataPath  = "/.well-known/oauth-protected-resource"
 	AuthServerMetadata    = "/.well-known/oauth-authorization-server"
 	RegisterPath          = "/oauth/register"
-	TokenPath             = "/oauth/token"
+	TokenPath             = "/oauth/token" //nolint:gosec // a URL path, not a credential
 	RevokePath            = "/oauth/revoke"
 	AuthorizePath         = "/oauth/authorize" // the panel's consent page
 	accessTokenPrefix     = "mca_"

@@ -58,7 +58,7 @@ const (
 	MCPTemplates   Feature = "mcp_templates"
 	MCPCampaigns   Feature = "mcp_campaigns"
 	MCPAutomations Feature = "mcp_automations"
-	MCPWebhooks    Feature = "mcp_webhooks"
+	MCPWebhooks    Feature = "mcp_webhooks" //nolint:gosec // a feature key, not a credential
 	MCPLibrary     Feature = "mcp_library"
 	MCPInsights    Feature = "mcp_insights"
 )
@@ -184,7 +184,7 @@ func Default() Plan {
 		AICreditsPerMonth:          Unlimited,
 		StorageBytes:               Unlimited,
 		CampaignMessagesPerSecond:  Unlimited,
-		Features: defaultFeatures(),
+		Features:                   defaultFeatures(),
 	}
 }
 

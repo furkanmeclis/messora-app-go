@@ -13,6 +13,7 @@ export type SettingsPageKey =
     | 'consent'
     | 'campaign-protection'
     | 'library'
+    | 'mcp'
     | 'ai'
     | 'email'
     | 'notifications';

@@ -155,6 +155,8 @@ export const SETTINGS_ITEMS: SettingsItem[] = [
         href: '/settings/webhooks',
         permission: 'webhooks.manage',
     },
+    // Connected AI clients (MCP, Phase 18 P10): every member sees their own.
+    { id: 'mcp', group: 'developer', href: '/settings/connected-apps' },
     { id: 'api-docs', group: 'developer', href: '/docs/api', external: true },
     {
         id: 'email',

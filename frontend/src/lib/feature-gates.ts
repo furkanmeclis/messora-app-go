@@ -13,7 +13,7 @@ export type GatedFeature =
     | 'byo_ai_keys'
     | 'custom_smtp'
     | 'custom_domain'
-    | 'mcp'
+    | 'mcp_server'
     | 'ai_assistant';
 
 export type FeatureIntro = {
@@ -82,8 +82,8 @@ export const FEATURE_INTROS: Record<GatedFeature, FeatureIntro> = {
             en: 'https://messora.tech/en/pricing',
         },
     },
-    mcp: {
-        feature: 'mcp',
+    mcp_server: {
+        feature: 'mcp_server',
         icon: 'plug',
         learnMore: {
             tr: 'https://messora.tech/features',
@@ -110,7 +110,7 @@ export const MODULE_FEATURE: Record<string, GatedFeature> = {
     webhooks: 'webhooks',
     'ai-profiles': 'ai_agents',
     'ai-providers': 'byo_ai_keys',
-    mcp: 'mcp',
+    mcp: 'mcp_server',
     'ai-assistant': 'ai_assistant',
 };
 

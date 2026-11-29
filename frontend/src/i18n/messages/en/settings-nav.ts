@@ -30,6 +30,7 @@ const settingsNav = {
         'ai-usage': 'Usage',
         'api-keys': 'API keys',
         webhooks: 'Webhooks',
+        mcp: 'Connected apps (MCP)',
         'api-docs': 'API reference',
         email: 'E-mail server',
         security: 'Two-factor and sessions',
@@ -37,6 +38,11 @@ const settingsNav = {
         notifications: 'Notification defaults',
     },
     pages: {
+        mcp: {
+            title: 'Connected apps',
+            description:
+                'AI clients such as Claude, ChatGPT and Cursor that work in this workspace as you.',
+        },
         general: {
             title: 'General',
             description: 'Your organisation’s name and logo.',

@@ -213,6 +213,7 @@ const admin: Messages['admin'] = {
             ai: 'Yapay zekâ',
             integrations: 'Entegrasyonlar',
             workspace: 'Çalışma alanı',
+            mcp: 'MCP araç paketleri',
             automation: 'Otomasyon',
         },
         featureNames: {

@@ -10,6 +10,7 @@ export const PLAN_FEATURES = [
     'public_api',
     'webhooks',
     'ai_agents',
+    'mcp_server',
 ] as const;
 export type PlanFeature = (typeof PLAN_FEATURES)[number];
 

@@ -89,6 +89,46 @@ const plans: Messages['plans'] = {
             name: 'AI ajanları',
             hint: 'AI yanıtları, taslaklar ve otomasyonlardaki AI adımları.',
         },
+        mcp_server: {
+            name: 'MCP sunucusu',
+            hint: 'Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamaları MCP ile çalışma alanında çalışır.',
+        },
+        mcp_contacts: {
+            name: 'MCP: kişiler',
+            hint: 'Yapay zekâ uygulamaları kişileri, etiketleri ve grupları arar ve düzenler.',
+        },
+        mcp_inbox: {
+            name: 'MCP: gelen kutusu',
+            hint: 'Yapay zekâ uygulamaları konuşmaları okur, yanıtlar ve atar.',
+        },
+        mcp_messaging: {
+            name: 'MCP: mesajlar',
+            hint: 'Yapay zekâ uygulamaları mesaj ve şablon gönderir.',
+        },
+        mcp_templates: {
+            name: 'MCP: şablonlar ve teklifler',
+            hint: 'Yapay zekâ uygulamaları şablon taslağı ve teklif oluşturur.',
+        },
+        mcp_campaigns: {
+            name: 'MCP: kampanyalar',
+            hint: 'Yapay zekâ uygulamaları kampanya taslağı hazırlar, zamanlar ve analiz eder.',
+        },
+        mcp_automations: {
+            name: 'MCP: otomasyonlar',
+            hint: 'Yapay zekâ uygulamaları otomasyon oluşturur, açıp kapatır.',
+        },
+        mcp_webhooks: {
+            name: 'MCP: webhook’lar',
+            hint: 'Yapay zekâ uygulamaları webhook uç noktalarını yapılandırır.',
+        },
+        mcp_library: {
+            name: 'MCP: medya kütüphanesi',
+            hint: 'Yapay zekâ uygulamaları medya kütüphanesini listeler.',
+        },
+        mcp_insights: {
+            name: 'MCP: arama ve analiz',
+            hint: 'Yapay zekâ uygulamaları arama yapar ve analizleri okur.',
+        },
     },
     compareTitle: 'Planları karşılaştırın',
     compareHint:
