@@ -30,6 +30,13 @@ export FAKE_PAYTR_PORT="${E2E_PAYTR_PORT:-$((PORT + 9))}"
 ADMIN_EMAIL="pat@example.com"
 ADMIN_PASSWORD="Platform-keeper-$PROJECT-x" # gitleaks:allow (throw-away test stack)
 # Separate image tags per project, so parallel runs never test each other's build.
+# Only a tag the script chose itself is its own to delete afterwards: a
+# MESSORA_VERSION set by the caller (dev, a release such as 0.13.0) may name
+# images that were there before the run.
+OWN_IMAGES=0
+if [ -z "${MESSORA_VERSION:-}" ]; then
+  OWN_IMAGES=1
+fi
 export MESSORA_VERSION="${MESSORA_VERSION:-$PROJECT}"
 # The AI specs use the scriptable fake provider, which only runs outside
 # production (see docs/AI.md).
@@ -42,9 +49,10 @@ compose() {
     -f "$ROOT/docker-compose.yml" -f "$ROOT/docker-compose.e2e.yml" "$@"
 }
 
-# Removes the stack, its volumes and the images this run built (tagged
-# $MESSORA_VERSION; pulled images such as postgres stay cached) on every
-# exit: success, failure and Ctrl-C. KEEP_STACK=1 keeps all of it.
+# Removes the stack and its volumes on every exit (success, failure and
+# Ctrl-C), and the images this run built when their tag is the script's own
+# per-project default (see OWN_IMAGES; pulled images such as postgres stay
+# cached). KEEP_STACK=1 keeps all of it.
 cleanup() {
   local status=$?
   trap '' INT TERM # a second Ctrl-C must not cut the cleanup short
@@ -52,8 +60,12 @@ cleanup() {
     echo "KEEP_STACK=1: Compose project $PROJECT left running" >&2
     exit "$status"
   fi
-  local images
-  images="$(compose config --images 2>/dev/null | grep -F ":$MESSORA_VERSION" | sort -u || true)"
+  local images=""
+  if [ "$OWN_IMAGES" = 1 ]; then
+    # Exactly this tag: messora-e2e must not match a parallel messora-e2e2.
+    images="$(compose config --images 2>/dev/null |
+      awk -v tag=":$MESSORA_VERSION" 'substr($0, length($0) - length(tag) + 1) == tag' | sort -u || true)"
+  fi
   if ! compose down -v --remove-orphans >/dev/null 2>&1; then
     echo "warning: could not remove Compose project $PROJECT (docker compose -p $PROJECT down -v)" >&2
   fi

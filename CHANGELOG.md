@@ -25,10 +25,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed (Phase 18: panel follow-ups)
 
-- `scripts/e2e.sh` always removes its Compose project, volumes and the
-  images it built (`messora/*:$MESSORA_VERSION`) on success, failure and
-  Ctrl-C (unless `KEEP_STACK=1`): the cleanup trap ran from `frontend/`,
-  where the relative Compose file paths did not resolve.
+- `scripts/e2e.sh` always removes its Compose project and volumes on
+  success, failure and Ctrl-C (unless `KEEP_STACK=1`): the cleanup trap ran
+  from `frontend/`, where the relative Compose file paths did not resolve.
+  It also removes the images it built (`messora/*:<project>`), but only
+  under its own per-project tag: a `MESSORA_VERSION` set by the caller
+  (`dev`, a release) keeps its images.
 
 ### Added (Phase 18 P10: MCP server)
 
