@@ -57,7 +57,6 @@ for (const lang of ['tr', 'en'] as Lang[]) {
         const missing: string[] = [];
         const done: string[] = [];
         mkdirSync(join(OUT, lang), { recursive: true });
-        await page.addStyleTag({ content: '' }).catch(() => {});
 
         /** Takes one shot; a failure is reported at the end, the rest go on. */
         const shot = async (name: string, prepare: () => Promise<void>) => {
@@ -361,6 +360,13 @@ async function fillTemplateBuilder(page: Page, lang: Lang) {
     await page.evaluate(() =>
         (document.activeElement as HTMLElement | null)?.blur(),
     );
+    await page.locator('#tpl-category').click();
+    await page
+        .getByRole('option', {
+            name: msg(lang, 'templates.categories.UTILITY'),
+        })
+        .click();
+    await page.locator('#tpl-language').fill(lang);
     await page.locator('#tpl-name').scrollIntoViewIfNeeded();
     await page.evaluate(() => {
         for (const el of document.querySelectorAll<HTMLElement>('main, main *'))
@@ -611,13 +617,28 @@ async function seedDemo(
     });
 
     // An automation from a preset.
-    const presets = bff<{ key: string }[]>(s, 'GET', '/automations/presets');
-    const preset = presets.find((p) => p.key === 'welcome') ?? presets[0]!;
+    // The preset's starting texts are Turkish; the panel's sector guide
+    // passes them per language the same way.
     const installed = bff<{ id: string }>(
         s,
         'POST',
-        `/automations/presets/${preset.key}/install`,
-        {},
+        `/automations/presets/welcome/install?lang=${d.lang}`,
+        tr
+            ? {}
+            : {
+                  values: [
+                      {
+                          step_id: 'welcome_reply',
+                          field: 'text',
+                          value: 'Hi {{first_name}}, thanks for writing to us! How can we help?',
+                      },
+                      {
+                          step_id: 'welcome_tag',
+                          field: 'tag',
+                          value: 'new-customer',
+                      },
+                  ],
+              },
     );
     const automation = installed.id;
 

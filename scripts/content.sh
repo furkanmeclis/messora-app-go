@@ -14,10 +14,12 @@
 #   KEEP_STACK=1 scripts/content.sh …             # keep the stack (and images)
 #
 # META_REVIEW_OUT names the directory of the videos (default
-# frontend/e2e-content/out/meta-review).
+# frontend/e2e-content/out/meta-review); ffmpeg converts them to MP4 (FFMPEG=
+# another binary). REUSE_STACK=1 runs against a kept stack.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+ROOT="$PWD"
 PORT="${CONTENT_PORT:-8590}"
 PROJECT="${CONTENT_PROJECT:-messora-e2e-p14}"
 export HTTP_PORT="$PORT" HTTPS_PORT="$((PORT + 363))" PUBLIC_APP_URL="http://localhost:$PORT" SITE_ADDRESS=":80"
@@ -33,6 +35,7 @@ compose() { docker compose -p "$PROJECT" -f docker-compose.yml -f docker-compose
 
 cleanup() {
   if [ "${KEEP_STACK:-0}" = 1 ]; then return; fi
+  cd "$ROOT" # the specs run in frontend/
   compose down -v --remove-orphans >/dev/null 2>&1 || true
   # The images this project built (tagged with the project name).
   docker images --format '{{.Repository}}:{{.Tag}}' | grep ":$PROJECT\$" | xargs -r docker rmi >/dev/null 2>&1 || true
@@ -42,6 +45,8 @@ trap cleanup EXIT
 [ -f .env ] || cp .env.example .env
 if [ "${REUSE_STACK:-0}" != 1 ]; then
   compose down -v --remove-orphans >/dev/null 2>&1 || true
+  # The platform admin's second factor of an earlier stack (platform-setup.ts).
+  rm -f "${TMPDIR:-/tmp}/$PROJECT-platform-admin.json" "${TMPDIR:-/tmp}/$PROJECT-platform-totp-steps.json"
   compose up -d --build --wait --wait-timeout 600
   printf '%s\n' "$ADMIN_PASSWORD" |
     compose exec -T messora-api /usr/local/bin/messora admin create --email "$ADMIN_EMAIL" --name "Pat Platform" --password-stdin

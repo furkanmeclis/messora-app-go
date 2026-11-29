@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import {
@@ -10,6 +10,7 @@ import {
     L,
     metaWebhook,
     msg,
+    NO_PASSKEYS,
     q,
     runWizard,
     session,
@@ -179,6 +180,7 @@ for (const lang of ['tr', 'en'] as Lang[]) {
             colorScheme: 'light',
         });
         await context.addInitScript(CAPTION_SCRIPT);
+        await context.addInitScript(NO_PASSKEYS);
         const page = await context.newPage();
         const t0 = Date.now();
         const times: {
@@ -219,7 +221,7 @@ for (const lang of ['tr', 'en'] as Lang[]) {
                 .catch(() => {});
         };
         const beat = (n = 1) => page.waitForTimeout(BEAT * n);
-        const d = demo(lang);
+        const d = demo(lang, 1);
         const customer = d.customers[0]!;
 
         // ── Intro, sign-up, wizard ───────────────────────────────────
@@ -228,7 +230,6 @@ for (const lang of ['tr', 'en'] as Lang[]) {
         await beat(3);
         await caption('signup');
         await signUp(page, d, 900);
-        await caption('signup');
         const s = await session(page);
         await page.goto('/welcome');
         await beat();
@@ -271,6 +272,14 @@ for (const lang of ['tr', 'en'] as Lang[]) {
         const builder = page.getByTestId('template-builder');
         const tplName = lang === 'tr' ? 'siparis_kargoda' : 'order_shipped';
         await beat();
+        // A utility template in the video's language.
+        await page.locator('#tpl-category').click();
+        await page
+            .getByRole('option', {
+                name: msg(lang, 'templates.categories.UTILITY'),
+            })
+            .click();
+        await page.locator('#tpl-language').fill(lang);
         await expect(builder).toBeVisible();
         await page
             .locator('#tpl-name')
@@ -435,11 +444,13 @@ for (const lang of ['tr', 'en'] as Lang[]) {
             ),
         );
         await expect(
-            page.getByText(
-                lang === 'tr'
-                    ? 'Teşekkürler! Ne zaman teslim edilir?'
-                    : 'Thanks! When will it be delivered?',
-            ),
+            page
+                .getByTestId('thread')
+                .getByText(
+                    lang === 'tr'
+                        ? 'Teşekkürler! Ne zaman teslim edilir?'
+                        : 'Thanks! When will it be delivered?',
+                ),
         ).toBeVisible({ timeout: 30_000 });
         await beat(1.5);
         await page
@@ -508,6 +519,7 @@ for (const lang of ['tr', 'en'] as Lang[]) {
                 { timeout: 30_000 },
             )
             .toBe('disabled');
+        await accounts.scrollIntoViewIfNeeded();
         await beat(3);
         await caption('end');
         await beat(2.5);
@@ -536,7 +548,7 @@ for (const lang of ['tr', 'en'] as Lang[]) {
             '-an',
             mp4,
         ]);
-        renameSync(webm, join(OUT, `meta-review-${lang}.webm`));
+        rmSync(raw, { recursive: true, force: true });
         writeFileSync(
             join(OUT, `meta-review-${lang}.json`),
             JSON.stringify(

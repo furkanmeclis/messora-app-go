@@ -161,20 +161,22 @@ const RUN = Date.now().toString(36);
 // Fresh Meta ids per run (a WABA belongs to one workspace).
 const IDS = String(Date.now() % 100_000_000).padStart(8, '0');
 
-export function demo(lang: Lang): Demo {
-    const n = lang === 'tr' ? '1' : '2';
+/** The demo of a language; another variant has its own people and Meta ids. */
+export function demo(lang: Lang, variant = 0): Demo {
+    const n = String((lang === 'tr' ? 1 : 2) + 2 * variant);
+    const run = variant ? `${RUN}v${variant}` : RUN;
     const ids = { waba: `41${IDS}${n}01`, phone: `41${IDS}${n}11` };
     if (lang === 'tr')
         return {
             lang,
             owner: {
                 name: 'Elif Yılmaz',
-                email: `elif+${RUN}@example.com`,
+                email: `elif+${run}@example.com`,
                 password: 'Lale-kozmetik-demo-41',
             },
             teammate: {
                 name: 'Burak Demir',
-                email: `burak+${RUN}@example.com`,
+                email: `burak+${run}@example.com`,
             },
             company: 'Lale Kozmetik',
             ...ids,
@@ -225,10 +227,10 @@ export function demo(lang: Lang): Demo {
         lang,
         owner: {
             name: 'Emma Clarke',
-            email: `emma+${RUN}@example.com`,
+            email: `emma+${run}@example.com`,
             password: 'Northwind-studio-demo-62',
         },
-        teammate: { name: 'Liam Turner', email: `liam+${RUN}@example.com` },
+        teammate: { name: 'Liam Turner', email: `liam+${run}@example.com` },
         company: 'Northwind Studio',
         ...ids,
         customers: [
@@ -286,7 +288,18 @@ export async function setLanguage(page: Page, lang: Lang) {
         .addCookies([
             { name: 'messora_locale', value: lang, domain: host, path: '/' },
         ]);
+    // Screens without a session also follow the browser's language.
+    await page.setExtraHTTPHeaders({
+        'Accept-Language': lang === 'tr' ? 'tr-TR,tr;q=0.9' : 'en-GB,en;q=0.9',
+    });
 }
+
+/**
+ * No passkeys in the headless browser: the sign-in screen's passkey
+ * autofill would only show an error.
+ */
+export const NO_PASSKEYS =
+    'try { Object.defineProperty(window, "PublicKeyCredential", { value: undefined, configurable: true }); } catch {}';
 
 export async function signUp(page: Page, d: Demo, pause = 0) {
     await setLanguage(page, d.lang);
@@ -305,7 +318,11 @@ export async function signUp(page: Page, d: Demo, pause = 0) {
     await page
         .getByRole('button', { name: L(d.lang, 'Create account') })
         .click();
-    const text = await waitForMail(d.owner.email, /./, 60_000);
+    const text = await waitForMail(
+        d.owner.email,
+        /confirm|verify|doğrula|onayla/i,
+        60_000,
+    );
     const link =
         /https?:\/\/\S+\/verify-email\?token=msv_[A-Za-z0-9_-]+\S*/.exec(
             text,
