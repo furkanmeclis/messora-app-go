@@ -160,7 +160,7 @@ func encrypt(plaintext, uaPublic, authSecret []byte, as *ecdh.PrivateKey, salt [
 	var out bytes.Buffer
 	out.Write(salt)
 	_ = binary.Write(&out, binary.BigEndian, uint32(recordSize))
-	out.WriteByte(byte(len(asPublic)))
+	out.WriteByte(byte(len(asPublic))) //nolint:gosec // a P-256 public key is 65 octets
 	out.Write(asPublic)
 	out.Write(gcm.Seal(nil, nonce, record, nil))
 	return out.Bytes(), nil

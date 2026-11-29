@@ -91,7 +91,7 @@ func notifyMentions(ctx context.Context, tx pgx.Tx, q *db.Queries, p *principal.
 	return notify.Send(ctx, tx, notify.Event{Kind: notify.NoteMention, Users: users,
 		Params: map[string]string{"actor": actorName(p), "preview": notePreview(note.Body)},
 		Link:   conversationLink(c.ID), GroupKey: c.ID.String(), Key: "note:" + note.ID.String(),
-		Data:   map[string]string{"conversation_id": c.ID.String(), "note_id": note.ID.String()}})
+		Data: map[string]string{"conversation_id": c.ID.String(), "note_id": note.ID.String()}})
 }
 
 func notePreview(s string) string {
