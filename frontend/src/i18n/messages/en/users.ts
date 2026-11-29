@@ -49,7 +49,7 @@ const users = {
         owner: 'Everything, including the theme, billing-level settings and other owners.',
         admin: 'Runs the workspace: users, channels, settings and every feature.',
         manager:
-            'Runs messaging: contacts, campaigns, templates and automations.',
+            'Runs messaging: contacts, segments, campaigns, automations and the inbox; uses templates but cannot create them.',
         agent: 'Answers customers in the inbox.',
     },
     areas: {

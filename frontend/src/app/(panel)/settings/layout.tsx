@@ -14,7 +14,7 @@ export default async function SettingsLayout({
 }) {
     const me = await requireMe();
     return (
-        <div className="grid items-start gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] xl:gap-10">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] xl:gap-10">
             <SettingsNav groups={settingsNavFor(me)} />
             <div className="min-w-0">
                 <UnsavedGuard>{children}</UnsavedGuard>

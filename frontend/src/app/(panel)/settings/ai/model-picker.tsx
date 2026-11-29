@@ -117,7 +117,9 @@ export function ProviderModelPicker({
                     onChange={(e) => onChange(providerId, e.target.value)}
                     placeholder={
                         providerId
-                            ? t('ai.settings.noModels')
+                            ? platform.some((p) => p.id === providerId)
+                                ? t('ai.settings.typeModel')
+                                : t('ai.settings.noModels')
                             : t('ai.settings.chooseProvider')
                     }
                     disabled={disabled || !providerId}

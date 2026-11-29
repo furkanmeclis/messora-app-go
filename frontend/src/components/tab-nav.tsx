@@ -25,7 +25,10 @@ export function TabNav({
     className?: string;
 }) {
     return (
-        <nav aria-label={label} className={cn('border-b', className)}>
+        <nav
+            aria-label={label}
+            className={cn('border-b [contain:inline-size]', className)}
+        >
             <ul className="-mb-px flex gap-1 overflow-x-auto">
                 {items.map((i) => (
                     <li key={i.href} className="shrink-0">

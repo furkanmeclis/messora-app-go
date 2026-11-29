@@ -13,7 +13,7 @@ const search: Messages['search'] = {
         templates: 'Şablonlar',
         automations: 'Otomasyonlar',
         offers: 'Teklifler',
-        ai_profiles: 'AI ajanları',
+        ai_profiles: 'Yapay zekâ profilleri',
         webhooks: 'Webhooklar',
         users: 'Ekip',
         library: 'Kütüphane',

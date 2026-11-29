@@ -27,7 +27,7 @@ const settingsNav: Messages['settingsNav'] = {
         'template-defaults': 'Şablon varsayılanları',
         library: 'Medya kütüphanesi',
         'ai-settings': 'Yapay zekâ ayarları',
-        'ai-profiles': 'Yapay zekâ ajanları',
+        'ai-profiles': 'Yapay zekâ profilleri',
         'ai-providers': 'Sağlayıcılar',
         'ai-models': 'Modeller',
         'ai-usage': 'Kullanım',

@@ -5,7 +5,7 @@
   "title": {"tr": "Yeni müşteri karşılama", "en": "Welcome new customers"},
   "description": {
     "tr": "Size ilk kez yazan kişiye kısa bir karşılama mesajı gönderir ve onu \"yeni-musteri\" etiketiyle işaretler.",
-    "en": "Sends a short welcome to someone who writes to you for the first time and tags them \"yeni-musteri\"."
+    "en": "Sends a short welcome to someone who writes to you for the first time and tags them as a new customer."
   },
   "trigger_type": "new_contact",
   "trigger": {},

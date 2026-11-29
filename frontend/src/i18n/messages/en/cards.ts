@@ -48,7 +48,7 @@ const cards = {
     },
     autoRenew: {
         label: 'Automatic renewal',
-        hint: 'The default card pays the renewal {days} days before the period ends; failed charges are retried.',
+        hint: 'The default card pays the renewal {days} days before the period ends; failed charges are retried. Turn it off at any time; while it is off, the card is not charged.',
         on: 'Automatic renewal is on.',
         off: 'Automatic renewal is off.',
         needsCard: 'Save a card first.',

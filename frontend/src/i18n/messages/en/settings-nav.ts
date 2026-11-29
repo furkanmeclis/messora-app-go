@@ -25,7 +25,7 @@ const settingsNav = {
         'template-defaults': 'Template defaults',
         library: 'Media library',
         'ai-settings': 'AI settings',
-        'ai-profiles': 'AI agents',
+        'ai-profiles': 'AI profiles',
         'ai-providers': 'Providers',
         'ai-models': 'Models',
         'ai-usage': 'Usage',

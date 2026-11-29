@@ -6,7 +6,10 @@ export function PanelHeader() {
     return (
         <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
             <SidebarTrigger className="-ml-1" />
-            <Separator orientation="vertical" className="mr-2 h-4" />
+            <Separator
+                orientation="vertical"
+                className="mr-2 h-4 data-vertical:self-center"
+            />
         </header>
     );
 }
@@ -34,7 +37,7 @@ export function PageHeading({
                     </span>
                 )}
                 <div className="min-w-0">
-                    <h1 className="truncate text-2xl font-semibold tracking-tight">
+                    <h1 className="line-clamp-2 text-2xl font-semibold tracking-tight break-words">
                         {title}
                     </h1>
                     {description && (

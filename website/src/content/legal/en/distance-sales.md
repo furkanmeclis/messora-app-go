@@ -1,7 +1,7 @@
 ---
 title: "Distance Sales Agreement"
 description: "Sales agreement for buying Messora subscription plans online, prepared under Turkish Consumer Protection Law No. 6502 and the Distance Contracts Regulation."
-updated: 2026-11-28
+updated: 2026-11-29
 version: "1.0"
 ---
 
@@ -87,7 +87,7 @@ The detailed terms of the Service are set out in the [Terms of Service](/en/lega
 
 ## 7. Ending the subscription
 
-The Buyer may end its subscription at any time through the panel or by notifying {{eposta}}. Termination takes effect at the end of the paid period. For Buyers who are consumers, Article 51 of the Law and the mandatory provisions of the relevant legislation on subscription contracts are reserved. Refund conditions are set out in the [Cancellation, Refund and Withdrawal Terms](/en/legal/cancellation-refund).
+The Buyer may end its subscription at any time by opening a support request in the panel or by notifying {{eposta}}; it can turn off automatic card renewal itself in the billing settings of the panel. Termination takes effect at the end of the paid period. For Buyers who are consumers, Article 51 of the Law and the mandatory provisions of the relevant legislation on subscription contracts are reserved. Refund conditions are set out in the [Cancellation, Refund and Withdrawal Terms](/en/legal/cancellation-refund).
 
 ## 8. Obligations of the parties
 

@@ -40,12 +40,15 @@ export function AISettingsForm({
     models,
     readOnly,
     platform,
+    byo = true,
 }: {
     settings: Settings;
     providers: Schemas['AIProvider'][];
     platform?: Schemas['AIPlatformProvider'][];
     models: Schemas['AIModel'][];
     readOnly: boolean;
+    /** Own provider keys allowed (byo_ai_keys). */
+    byo?: boolean;
 }) {
     const t = useT();
     const router = useRouter();
@@ -112,7 +115,13 @@ export function AISettingsForm({
                         {t('ai.settings.enabled')}
                     </span>
                     <span className="block text-xs text-muted-foreground">
-                        {t('ai.settings.enabledHint')}
+                        {t(
+                            !platform?.length
+                                ? 'ai.settings.enabledHint'
+                                : byo
+                                  ? 'ai.settings.enabledHintPlatformByo'
+                                  : 'ai.settings.enabledHintPlatform',
+                        )}
                     </span>
                 </span>
                 <Switch

@@ -40,7 +40,7 @@ const plans = {
         automation_flows: 'Active automation flows',
         ai_credits_per_month: 'AI credits / month',
         api_calls_per_month: 'API calls / month',
-        storage_bytes: 'Storage (bytes)',
+        storage_bytes: 'Storage',
         webhook_endpoints: 'Webhook endpoints',
         webhook_deliveries_per_minute: 'Webhook deliveries / minute',
         campaign_messages_per_second: 'Campaign messages / second',

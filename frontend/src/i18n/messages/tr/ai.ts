@@ -26,6 +26,11 @@ const ai: Messages['ai'] = {
         enabled: 'Yapay zekâ açık',
         enabledHint:
             'Bir sağlayıcı bağlayıp varsayılan modeli seçtikten sonra açın.',
+        enabledHintPlatform:
+            'Varsayılan modeli seçtikten sonra açın. Messora’nın yapay zekâ anahtarları kullanılır, ücreti yapay zekâ kredisinden düşer.',
+        enabledHintPlatformByo:
+            'Varsayılan modeli seçtikten sonra açın: Messora’nın yapay zekâ anahtarları (yapay zekâ kredisiyle) ya da kendi sağlayıcınız.',
+        typeModel: 'Model kimliğini yazın',
         defaultProvider: 'Varsayılan sağlayıcı',
         defaultModel: 'Varsayılan model',
         defaultModelHint:
