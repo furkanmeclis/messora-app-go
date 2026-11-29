@@ -12,7 +12,7 @@ const search = {
         templates: 'Templates',
         automations: 'Automations',
         offers: 'Offers',
-        ai_profiles: 'AI agents',
+        ai_profiles: 'AI profiles',
         webhooks: 'Webhooks',
         users: 'Team',
         library: 'Library',
