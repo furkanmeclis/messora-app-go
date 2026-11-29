@@ -253,8 +253,10 @@ indexing memory, two indexing threads).
 ## 4. Monitoring
 
 - `docker compose ps` — every service has a health check.
-- Panel → Overview shows each component (database, schema, Redis, worker,
-  scheduler, Centrifugo).
+- Platform admin panel → System health shows each component (database,
+  schema, Redis, worker, scheduler, Centrifugo), queues, failed jobs and
+  versions; companies no longer see infrastructure. The public status page
+  is `status.<TENANT_BASE_DOMAIN>` (see "Durum sayfası" below).
 - `docker compose exec messora-api messora healthcheck http://127.0.0.1:9100/status`
   checks the whole stack from inside.
 - Prometheus metrics on port 9100 of `messora-api`, `messora-worker` and
@@ -273,6 +275,141 @@ indexing memory, two indexing threads).
 Alert on: unhealthy containers, growing outbox lag or queue depth, campaigns
 with many `unknown` messages, WhatsApp accounts in `error` status (expired or
 revoked token), and disk usage of the Docker data directory.
+
+## Durum sayfası, izleme ve uyarılar (Faz 18 P12)
+
+### status.<alan adı>
+
+Herkese açık durum sayfası `status.<TENANT_BASE_DOMAIN>` (`status.messora.tech`)
+adresindedir. Ayrı, küçük bir uygulamadır (`status/`, Go; aynı imaj,
+`messora status-page` komutu, compose servisi `messora-status`). Veritabanına,
+Redis'e veya sırlara erişimi yoktur: yalnızca uygulamanın herkese açık
+`GET /api/v1/status` ve `GET /api/v1/status/history` belgelerini okur
+(30 saniyede bir, ETag ile), son başarılı halini bellekte tutar ve sayfayı
+sunucuda üretir. Bu belgelerde yalnızca kaba durumlar vardır (`operational`,
+`degraded`, `partial_outage`, `major_outage`, `maintenance`); iç host adı,
+sürüm, hata mesajı, IP veya kuyruk adı hiçbir zaman sayfaya ulaşmaz.
+
+| Adres | İçerik |
+|---|---|
+| `/` (TR), `/en` (EN) | genel durum, süren olaylar ve planlı bakımlar, altı bileşen (Panel, API, Webhook'lar (Meta), Gerçek zamanlı, E-posta, Web sitesi) ve 90 günlük erişilebilirlik çubukları, geçmiş olaylar; 60 saniyede bir kendini yeniler, JavaScript gerekmez |
+| `/feed.atom`, `/en/feed.atom` | olay ve bakımların Atom akışı (abonelik için) |
+| `/status.json` | önbellekteki `GET /api/v1/status` (CORS `*`) |
+| `/healthz` | süreç ayakta mı (container sağlık kontrolü) |
+
+Ortam değişkenleri (hepsi isteğe bağlı): `STATUS_ADDR` (`:8085`),
+`STATUS_API_URL` (`http://messora-api:8080`), `STATUS_APP_URL` (panele
+bağlantı; compose'ta `PUBLIC_APP_URL`), `STATUS_SITE_URL` (web sitesine
+bağlantı), `STATUS_PUBLIC_URL` (akıştaki bağlantıların kökü, ör.
+`https://status.messora.tech`; yoksa isteğin host'u), `STATUS_TITLE`.
+
+**API erişilemezse:** sayfa 5xx vermez. Son bilinen durum "durum bilgisi
+şu anda güncellenemiyor" notuyla gösterilir; 2 dakikadan uzun süre hiç
+yenilenemezse Panel ve API "Kesinti" (`major_outage`) olarak işaretlenir
+(API'ye ulaşılamaması kesintinin kendisidir). Hiç veri alınamadıysa nötr bir
+"kontrol ediliyor" sayfası gösterilir.
+
+**Yayın:** Caddy `status.<alan adı>` host'unu yalnızca `messora-status:8085`'e
+yönlendirir (o host'ta API ve panel yoktur). `status` platform etiketlerindedir
+(`edge.PlatformLabels`: on-demand TLS izni, Traefik listesi) ve firma alt alan
+adı olarak alınamaz (ayrılmış adlar). Joker DNS kaydı ve joker sertifika
+kapsar; Traefik/Dokploy'da `*.<alan adı>` yönlendiricisi zaten Caddy'ye
+gider, ayrı bir domain tanımı gerekmez. Caddy durum servisini yalnızca
+"başlamış" olarak bekler: durum sayfası kenar vekilini hiçbir zaman
+bekletmez. Bellek sınırı `MEM_MESSORA_STATUS` (varsayılan 64m).
+
+**Sistem durumu firma panelinden kaldırıldı:** firmalar artık veritabanı,
+Redis, zamanlayıcı ya da Centrifugo kartlarını görmez (`GET /system/status`
+yoktur, 404). Ayrıntılı görünüm platform yöneticisindedir: **Sistem sağlığı**
+(`admin.<alan adı>/system`, `GET /platform/system/health`): bileşen kontrolleri
+ve ayrıntıları, kuyruklar (bekleyen/aktif/zamanlanmış/yeniden deneme/arşiv,
+gecikme), bütün firmaların başarısız işleri, sürümler (uygulama, şema,
+PostgreSQL, Redis, Centrifugo), izleyicinin kontrolleri ve herkese açık
+bileşen durumları. Firmanın kendi başarısız işleri sayfası (`/system/failed-jobs`)
+yerinde kalır.
+
+### İzleme
+
+Uptime izleyicisi worker'da dakikada bir çalışan platform işidir
+(`platform:status_monitor`, zamanlayıcı → kiracısız, `tenant.System`). Her
+çalışmada kontrolleri paralel yapar (kontrol başına 10 sn):
+
+| Kontrol | Ne | Herkese açık bileşene etkisi (başarısız / uyarı) |
+|---|---|---|
+| `postgres`, `redis` | ping | Panel, API, Webhook'lar kesinti / yavaşlama (Redis: webhook ve gerçek zamanlı kısmi) |
+| `storage` | dosya deposu erişimi | Panel, API yavaşlama |
+| `worker`, `scheduler` | kuyruğa bağlı worker, lider kilidi | worker: Webhook'lar, E-posta kısmi; zamanlayıcı iç |
+| `centrifugo` | Info API | Gerçek zamanlı kesinti |
+| `smtp` | platform göndericisine bağlanıp 220 karşılaması (gönderici yoksa atlanır) | E-posta kesinti |
+| `queue_backlog` | bir kuyrukta eşikten fazla bekleyen task (uyarı) | Webhook'lar yavaşlama |
+| `failed_jobs` | 15 dakikada eşik kadar yeni başarısız iş (uyarı) | iç |
+| `http_app`, `http_api`, `http_hooks`, `http_website`, `http_admin` | dışarıdan GET: 5xx/zaman aşımı başarısız, 5 sn'den yavaş uyarı | ilgili bileşen kesinti (admin iç) |
+| `cert:<host>` | 443'teki sertifika: geçersiz/dolmuş başarısız, `cert_warn_days` (14) içinde dolacaksa uyarı | iç |
+| `backup` | yedek sidecar'ının `last-success` işareti `backup_stale_hours`'tan (26) eski: başarısız (profil kapalıysa atlanır) | iç |
+| `disk` | medya diskinde boş alan `disk_free_percent`'in (10) altı uyarı, yarısının altı başarısız | iç |
+
+Dış adresler ve sertifika host'ları varsayılan olarak kurulumun kendi
+adresleridir (`app.`, `admin.`, `hooks.`, kök alan adı, `status.`) ve yalnızca
+`PUBLIC_APP_URL` https iken kontrol edilir (yerel/E2E yığınları dışarıyı
+kontrol etmez); Uyarılar sayfasından değiştirilir. Worker yedek sidecar'ının
+çalışma volume'ünü `/var/lib/messora/backup` altına salt okunur bağlar.
+
+**Histerezis:** bir kontrol `failure_threshold` (2) ardışık kötü sonuçtan sonra
+başarısız/uyarı sayılır, `recovery_threshold` (2) ardışık iyi sonuçtan sonra
+düzelir; kötüyken şiddet hemen son sonucu izler. Bileşen durumu etkilerin en
+kötüsüdür; yayımlanmış süren bir olayın etkisi alt sınırdır, süren yayımlanmış
+bakım "bakım" gösterir. Her çalışma her bileşenin günlük sayacına eklenir
+(90 günlük çubuklar; `status_daily`, 400 gün), ham sonuçlar `status_samples`'ta
+14 gün tutulur.
+
+**Otomatik olay:** bir bileşen çalışır durumdan çıkınca izleyici taslak bir
+olay açar (`auto`, yayımlanmamış, "inceleniyor"), başka bileşenler bozuldukça
+genişletir, hepsi düzelince "çözüldü" güncellemesiyle kapatır. Yönetici
+**Durum sayfası** (`admin.<alan adı>/status-incidents`) ekranından taslağı
+düzenler ve yayımlar; elle olay açar, güncelleme yazar, bakım planlar.
+Başlangıcı gelen planlı bakım "sürüyor"a, bitişi geçen "tamamlandı"ya kendiliğinden
+geçer. Herkese açık sayfada yalnızca yayımlanmış olaylar görünür.
+
+### Uyarılar
+
+Uyarılar sunucudan e-postayla gider (Ponte üretimde yoktur): platform
+göndericisiyle, markalı `ops_alert` / `ops_recovered` şablonlarıyla, alıcı bir
+platform yöneticisiyse onun dilinde, değilse Türkçe. Ayarlar yönetici
+panelinde **Uyarılar** (`admin.<alan adı>/alerts`, `platform_settings.alerts`):
+
+- **Alıcılar** (en çok 20 adres); alıcı yoksa uyarı kaydedilir ama gönderilmez.
+- **Kurallar:** her olay için açık/kapalı ve önem (`critical`, `warning`,
+  `info`): bileşen çalışmıyor / yavaşladı / düzeldi, sertifika süresi doluyor,
+  yedek eskidi, disk azaldı, kuyruk birikti, başarısız iş artışı, ödeme
+  bildirimi başarısız, yeni hata.
+- **Sessiz saatler** (saat dilimiyle, gece yarısını aşabilir): bu sürede
+  yalnızca `critical` uyarılar gider.
+- **Bekleme süresi** (varsayılan 30 dk): aynı konunun (`dedup_key`, ör.
+  `probe:redis`) uyarısı süre içinde bir kez gönderilir.
+- **Test uyarısı** sessiz saat ve bekleme süresine bakmaz.
+- **Uyarı geçmişi:** her uyarı ve sonucu (`sent`, `quiet_hours`, `cooldown`,
+  `disabled`, `no_recipients`, `no_sender`, `failed`) `alert_events`'te 90 gün.
+
+Başka modüller uyarıyı `alerts.Raise(ctx, alerts.Alert{Kind, Key, Title,
+TitleTR, Fields})` ile üretir (bağlı `*alerts.Service` veya API/worker
+süreçlerinin varsayılanı); ödeme bildirimi hataları için `Kind:
+alerts.PaymentCallbackFailed`. Gönderim eşzamanlıdır: istek yolunda bir
+goroutine'den çağırın.
+
+### Hata takibi
+
+Üçüncü taraf servis yok: API'nin panikleri ve 500 yanıtları
+(`httpx.WithReporter`), arka plan task'lerinin panikleri ve panelin
+yakalanmamış tarayıcı hataları (BFF `/bff/client-errors` →
+`POST /api/v1/client-errors`, yalnızca BFF sırrıyla, adres başına dakikada
+30) `error_events`'e parmak iziyle gruplanır (kaynak, tür, kimlik ve
+sayılardan arındırılmış mesaj, satır numarasız ilk çerçeveler). Mesaj ve
+yığın saklanmadan önce temizlenir: e-posta, telefon, IP, parola/token/anahtar
+alanları, Bearer başlıkları, JWT'ler, URL sorgu dizgeleri ve uzun gizli
+değerler. Yönetici panelinde **Hatalar** (`admin.<alan adı>/errors`): sayı,
+ilk/son görülme, sürüm, son örnek; çözüldü / yok sayıldı / yeniden aç.
+Yeni grup ya da çözülmüşken tekrar görülen grup `error_new` uyarısı üretir.
+30 gündür görülmeyen gruplar silinir.
 
 ## 5. Troubleshooting
 

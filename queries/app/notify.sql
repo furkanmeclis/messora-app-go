@@ -1,0 +1,145 @@
+-- Phase 18 P6: notifications (internal/modules/notify, migration 00038).
+
+-- ── Recipients ─────────────────────────────────────────────────────────────
+
+-- name: ListNotifyRecipients :many
+-- Active members of the workspace among ids (all active members with an
+-- empty list), with what preferences and rendering need. perm, when not
+-- empty, keeps only members whose role grants it.
+SELECT u.id, u.name, u.email, u.locale, u.timezone FROM users u
+JOIN tenant_memberships m ON m.user_id = u.id AND m.status = 'active'
+WHERE u.status = 'active'
+  AND (cardinality(@ids::uuid[]) = 0 OR u.id = ANY(@ids::uuid[]))
+  AND (@perm::text = '' OR EXISTS (SELECT 1 FROM role_permissions rp WHERE rp.role_id = m.role_id AND rp.permission_key = @perm::text))
+ORDER BY u.id;
+
+-- name: ListMentionCandidates :many
+-- Active members who can read conversations, for @mentions in notes.
+SELECT u.id, u.name, u.email, bool_or(rp.permission_key = 'conversations.read_all')::bool AS reads_all FROM users u
+JOIN tenant_memberships m ON m.user_id = u.id AND m.status = 'active'
+JOIN role_permissions rp ON rp.role_id = m.role_id
+WHERE u.status = 'active' AND rp.permission_key IN ('conversations.read', 'conversations.read_all')
+GROUP BY u.id, u.name, u.email;
+
+-- name: InsertNotificationReceipt :execrows
+INSERT INTO notification_receipts (event_key, user_id) VALUES (@event_key, @user_id)
+ON CONFLICT DO NOTHING;
+
+-- ── Notifications ──────────────────────────────────────────────────────────
+
+-- name: FindCoalescibleNotification :one
+-- The recipient's unread notification of the same kind and object updated
+-- within the window, locked: a repeated event folds into it.
+SELECT * FROM notifications
+WHERE user_id = @user_id AND kind = @kind AND group_key = @group_key AND group_key <> ''
+  AND read_at IS NULL AND in_app = @in_app AND updated_at >= now() - make_interval(secs => @window_seconds::double precision)
+ORDER BY updated_at DESC LIMIT 1 FOR UPDATE;
+
+-- name: UpdateCoalescedNotification :one
+UPDATE notifications SET count = count + 1, title = @title, body = @body, link = @link, data = @data, updated_at = now()
+WHERE id = @id
+RETURNING *;
+
+-- name: InsertNotification :one
+INSERT INTO notifications (user_id, kind, category, group_key, title, body, link, data, in_app)
+VALUES (@user_id, @kind, @category, @group_key, @title, @body, @link, @data, @in_app)
+RETURNING *;
+
+-- name: GetNotification :one
+SELECT * FROM notifications WHERE id = @id;
+
+-- name: ListNotifications :many
+-- A person's notifications, newest first (cursor: older than before).
+SELECT * FROM notifications
+WHERE user_id = @user_id AND in_app
+  AND (sqlc.narg(before)::uuid IS NULL OR id < sqlc.narg(before)::uuid)
+  AND (NOT @unread_only::bool OR read_at IS NULL)
+ORDER BY id DESC
+LIMIT @lim;
+
+-- name: CountUnreadNotifications :one
+SELECT count(*) FROM notifications WHERE user_id = @user_id AND in_app AND read_at IS NULL;
+
+-- name: ListNotificationsSince :many
+-- Notifications created or updated since a moment (realtime re-sync).
+SELECT * FROM notifications WHERE user_id = @user_id AND in_app AND updated_at >= @since
+ORDER BY updated_at LIMIT @lim;
+
+-- name: MarkNotificationRead :execrows
+UPDATE notifications SET read_at = now() WHERE id = @id AND user_id = @user_id AND in_app AND read_at IS NULL;
+
+-- name: MarkAllNotificationsRead :execrows
+UPDATE notifications SET read_at = now() WHERE user_id = @user_id AND in_app AND read_at IS NULL;
+
+-- name: SetNotificationEmailPending :exec
+UPDATE notifications SET email_pending = true WHERE id = @id;
+
+-- name: ListPendingEmailUsers :many
+-- Recipients with e-mail waiting for their digest.
+SELECT DISTINCT user_id FROM notifications WHERE email_pending;
+
+-- name: TakePendingEmails :many
+-- Takes (clears) a person's waiting e-mails, oldest first.
+UPDATE notifications SET email_pending = false
+WHERE id IN (SELECT n.id FROM notifications n WHERE n.user_id = @user_id AND n.email_pending ORDER BY n.id LIMIT @lim FOR UPDATE)
+RETURNING *;
+
+-- name: DeleteOldNotifications :execrows
+-- Retention: read notifications after read_days, all after all_days.
+DELETE FROM notifications
+WHERE (read_at IS NOT NULL AND read_at < now() - make_interval(days => @read_days::int))
+   OR created_at < now() - make_interval(days => @all_days::int);
+
+-- name: DeleteOldNotificationReceipts :execrows
+DELETE FROM notification_receipts WHERE created_at < now() - make_interval(days => @days::int);
+
+-- ── Preferences ────────────────────────────────────────────────────────────
+
+-- name: GetNotificationPreferences :one
+SELECT * FROM notification_preferences WHERE user_id = @user_id;
+
+-- name: UpsertNotificationPreferences :one
+INSERT INTO notification_preferences (user_id, events, email_digest, quiet_enabled, quiet_start, quiet_end)
+VALUES (@user_id, @events, sqlc.narg(email_digest), @quiet_enabled, @quiet_start, @quiet_end)
+ON CONFLICT (tenant_id, user_id) DO UPDATE SET events = excluded.events, email_digest = excluded.email_digest,
+    quiet_enabled = excluded.quiet_enabled, quiet_start = excluded.quiet_start, quiet_end = excluded.quiet_end, updated_at = now()
+RETURNING *;
+
+-- name: TouchNotificationDigest :exec
+INSERT INTO notification_preferences (user_id, last_digest_at) VALUES (@user_id, @at)
+ON CONFLICT (tenant_id, user_id) DO UPDATE SET last_digest_at = excluded.last_digest_at;
+
+-- name: GetNotificationDefaults :one
+SELECT * FROM notification_workspace_defaults LIMIT 1;
+
+-- name: UpsertNotificationDefaults :one
+INSERT INTO notification_workspace_defaults (events, email_digest, updated_by) VALUES (@events, @email_digest, sqlc.narg(updated_by))
+ON CONFLICT (tenant_id) DO UPDATE SET events = excluded.events, email_digest = excluded.email_digest,
+    updated_by = excluded.updated_by, updated_at = now()
+RETURNING *;
+
+-- ── Web push devices ───────────────────────────────────────────────────────
+
+-- name: UpsertPushSubscription :one
+-- A browser subscribes again with the same endpoint (new keys, or another
+-- person signed in on that browser): the row follows.
+INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth, user_agent)
+VALUES (@user_id, @endpoint, @p256dh, @auth, @user_agent)
+ON CONFLICT (tenant_id, endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth,
+    user_agent = excluded.user_agent, failures = 0
+RETURNING *;
+
+-- name: ListPushSubscriptions :many
+SELECT * FROM push_subscriptions WHERE user_id = @user_id ORDER BY id;
+
+-- name: DeletePushSubscription :execrows
+DELETE FROM push_subscriptions WHERE id = @id AND user_id = @user_id;
+
+-- name: DeletePushSubscriptionByID :exec
+DELETE FROM push_subscriptions WHERE id = @id;
+
+-- name: MarkPushSubscriptionUsed :exec
+UPDATE push_subscriptions SET last_used_at = now(), failures = 0 WHERE id = @id;
+
+-- name: MarkPushSubscriptionFailed :one
+UPDATE push_subscriptions SET failures = failures + 1 WHERE id = @id RETURNING failures;

@@ -112,8 +112,9 @@ func (s *Service) DownloadMedia(ctx context.Context, id uuid.UUID) error {
 	go func() {
 		defer close(done)
 		var derr error
-		n, derr = client.DownloadMedia(ctx, info.URL, sender.Token, io.MultiWriter(pw, h), s.maxMedia)
-		tooBig = derr != nil && n > s.maxMedia
+		limit := s.inboundMax(ctx)
+		n, derr = client.DownloadMedia(ctx, info.URL, sender.Token, io.MultiWriter(pw, h), limit)
+		tooBig = derr != nil && n > limit
 		_ = pw.CloseWithError(derr)
 	}()
 	br := bufio.NewReaderSize(pr, 512)

@@ -1,11 +1,16 @@
-{{define "subject"}}New sign-in to your account{{end}}
-{{define "preheader"}}{{datetime .D.At}} · {{with .D.Location}}{{.}}{{else}}{{.D.IP}}{{end}}{{with .D.Device}} · {{.}}{{end}}{{end}}
-{{define "title"}}New sign-in to your account{{end}}
-{{define "reason"}}You're receiving this because your account was signed in to from a new device or place. Security notices can't be turned off.{{end}}
-{{define "content"}}Someone just signed in to your Messora account.
+{{define "subject"}}{{if .D.Added}}A new sign-in method was added to your account{{else}}New sign-in to your account{{end}}{{end}}
+{{define "preheader"}}{{datetime .D.At}} · {{with .D.Added}}{{.}}{{else}}{{with .D.Location}}{{.}}{{else}}{{.D.IP}}{{end}}{{end}}{{with .D.Device}} · {{.}}{{end}}{{end}}
+{{define "title"}}{{if .D.Added}}A new sign-in method was added{{else}}New sign-in to your account{{end}}{{end}}
+{{define "reason"}}{{if .D.Added}}You're receiving this because a way to sign in was added to your account.{{else}}You're receiving this because your account was signed in to from a new device or place.{{end}} Security notices can't be turned off.{{end}}
+{{define "content"}}{{if .D.Added}}A new way to sign in was just added to your Messora account.
+{{template "rows" (rows "Sign-in method" .D.Added "Time" (datetime .D.At) "IP address" .D.IP "Device" .D.Device)}}
+If this was you, there's nothing to do.
+
+Wasn't you? Change your password now, remove the sign-in method and sign out of open sessions:
+{{else}}Someone just signed in to your Messora account.
 {{template "rows" (rows "Time" (datetime .D.At) "IP address" .D.IP "Approximate location" .D.Location "Device" .D.Device)}}
 If this was you, there's nothing to do. The location is estimated from the IP address.
 
 Wasn't you? Change your password now and sign out of open sessions:
-{{.D.SecureURL}}
+{{end}}{{.D.SecureURL}}
 {{end}}

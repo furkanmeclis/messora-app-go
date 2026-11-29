@@ -44,9 +44,10 @@ const (
 
 // PlatformLabels are the sub-domains of the base domain that belong to the
 // platform itself rather than to a tenant (docs/INSTALL.md, host layout):
-// the sign-up address (app, www and the bare domain), the admin panel and
-// the webhook host.
-var PlatformLabels = []string{"app", "www", "admin", "hooks"}
+// the sign-up address (app, www and the bare domain), the admin panel, the
+// webhook host and the public status page (status, served by
+// `messora status-page`).
+var PlatformLabels = []string{"app", "www", "admin", "hooks", "status"}
 
 // PlatformHosts lists the platform's own host names for baseDomain (none
 // without a base domain).

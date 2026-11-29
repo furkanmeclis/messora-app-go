@@ -87,6 +87,10 @@ type Config struct {
 	SMTP SMTPConfig
 
 	Meta MetaConfig
+	// Payments are PayTR's and TCMB's addresses: the defaults in
+	// production; a fake in the E2E stack and tests. The merchant's
+	// credentials and every business setting live in the platform panel.
+	Payments PaymentsConfig
 	// ObsoleteEnv lists the ignored variables of ObsoleteMetaEnv that are
 	// set in the environment.
 	ObsoleteEnv []string
@@ -135,6 +139,18 @@ type MetaConfig struct {
 	// https://hooks.<TENANT_BASE_DOMAIN>, or <PUBLIC_APP_URL>/webhooks
 	// without a base domain.
 	WebhookBaseURL string
+}
+
+// PaymentsConfig points the card and exchange rate clients at their
+// services (overrides for fakes only).
+type PaymentsConfig struct {
+	// PaytrBaseURL is PayTR's API (PAYTR_BASE_URL; empty = www.paytr.com),
+	// PaytrIFrameURL where browsers load its payment page
+	// (PAYTR_IFRAME_BASE_URL; empty = the API's address).
+	PaytrBaseURL, PaytrIFrameURL string
+	// TCMBURL is the daily bulletin (TCMB_RATES_URL; empty = TCMB's
+	// today.xml).
+	TCMBURL string
 }
 
 // ObsoleteMetaEnv are the platform-wide Meta credentials of the
@@ -356,6 +372,11 @@ func loadFrom(getenv func(string) string, file map[string]string) (*Config, erro
 			GraphBaseURL:   l.str("META_GRAPH_BASE_URL", ""),
 			DryRun:         l.bool("META_DRY_RUN", false),
 			WebhookBaseURL: strings.TrimRight(l.str("HOOKS_PUBLIC_URL", ""), "/"),
+		},
+		Payments: PaymentsConfig{
+			PaytrBaseURL:   strings.TrimRight(l.str("PAYTR_BASE_URL", ""), "/"),
+			PaytrIFrameURL: strings.TrimRight(l.str("PAYTR_IFRAME_BASE_URL", ""), "/"),
+			TCMBURL:        l.str("TCMB_RATES_URL", ""),
 		},
 		AIFakeProvider: l.bool("AI_FAKE_PROVIDER", false),
 		webhookCIDRs:   l.str("WEBHOOK_ALLOWED_CIDRS", ""),

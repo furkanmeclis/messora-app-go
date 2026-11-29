@@ -1,0 +1,14 @@
+{{define "subject"}}{{if .D.Daily}}Günlük özetiniz{{else}}Son bir saatin bildirimleri{{end}}{{with .C.TenantName}}: {{.}}{{end}}{{end}}
+{{define "preheader"}}Siz yokken {{len .D.Items}}{{if .D.More}}+{{end}} yeni bildirim geldi.{{end}}
+{{define "title"}}{{if .D.Daily}}Günlük özetiniz{{else}}Son bir saatte olanlar{{end}}{{end}}
+{{define "reason"}}Bu e-postayı, {{with .C.TenantName}}{{.}} çalışma alanındaki {{end}}bildirimleriniz için {{if .D.Daily}}günlük{{else}}saatlik{{end}} e-posta özeti seçtiğiniz için aldınız. Bildirim ayarlarınızdan değiştirebilirsiniz.{{end}}
+{{define "content"}}{{with .C.TenantName}}{{.}} çalışma alanında s{{else}}S{{end}}on özetten bu yana olanlar:
+{{range .D.Items}}
+- {{.Title}}{{if gt .Count 1}} ({{.Count}}){{end}}{{with .Body}}: {{.}}{{end}}
+  {{.URL}}
+{{end}}{{if .D.More}}
+…ve {{.D.More}} bildirim daha.
+{{end}}
+Tüm bildirimler: {{.D.InboxURL}}
+Bildirim ayarları: {{.D.PreferencesURL}}
+{{end}}

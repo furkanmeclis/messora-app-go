@@ -401,6 +401,11 @@ func (s *Service) change(ctx context.Context, p *principal.Principal, id uuid.UU
 	if err := webhooks.ConversationChanged(ctx, tx, ev.Kind, updated, ev.ActorType, ev.ActorID); err != nil {
 		return err
 	}
+	if ev.Kind == "assigned" {
+		if err := notifyAssigned(ctx, tx, q, p, updated); err != nil {
+			return err
+		}
+	}
 	if ev.Kind == "closed" {
 		// Closed by a person or an integration (automations close through
 		// their own path and never trigger automations).

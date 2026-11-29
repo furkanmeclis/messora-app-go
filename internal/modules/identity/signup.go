@@ -245,6 +245,22 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 	if !verr.empty() {
 		return api.Signup{}, verr.err()
 	}
+	// A sign-up that started with GitHub or Google (Phase 18 P7): the
+	// provider verified the address, which is linked and needs no e-mail.
+	var ticket *oauthSignup
+	if req.OauthTicket != nil {
+		t, err := s.signupTicketFor(ctx, *req.OauthTicket)
+		if err != nil {
+			return api.Signup{}, err
+		}
+		if !s.oauthConfig(ctx).AllowSignup {
+			return api.Signup{}, errOAuthTicket
+		}
+		if t.Email != email {
+			return api.Signup{}, apperr.Validation("email", "Use the address your "+providerLabel(t.Provider)+" account confirmed")
+		}
+		ticket = &t
+	}
 	hash, err := crypto.HashPassword(req.Password, s.o.Argon2)
 	if err != nil {
 		return api.Signup{}, err
@@ -269,18 +285,31 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 		if locale == "tr" {
 			tz = "Europe/Istanbul"
 		}
-		u, err = q.CreateUser(pctx, db.CreateUserParams{Email: email, Name: name, PasswordHash: hash, Locale: locale, Timezone: tz})
+		params := db.CreateUserParams{Email: email, Name: name, PasswordHash: hash, Locale: locale, Timezone: tz}
+		if ticket != nil {
+			now := s.now()
+			params.EmailVerifiedAt = &now
+		}
+		u, err = q.CreateUser(pctx, params)
 		if err != nil {
 			if strings.Contains(err.Error(), "users_email_key") {
 				return errEmailTaken
 			}
 			return err
 		}
+		if ticket != nil {
+			if _, err := q.CreateIdentity(pctx, db.CreateIdentityParams{UserID: u.ID, Provider: ticket.Provider, Subject: ticket.Subject, Email: ticket.Email}); err != nil {
+				if strings.Contains(err.Error(), "user_identities_provider_subject_key") {
+					return errOAuthTaken
+				}
+				return err
+			}
+		}
 		slug, err := s.generateSlug(pctx, q, company)
 		if err != nil {
 			return err
 		}
-		if t, err = s.createTenant(pctx, q, NewTenant{Name: company, Slug: slug, Locale: locale, Trial: trialDays * 24 * time.Hour}, &u.ID); err != nil {
+		if t, err = s.createTenant(pctx, q, NewTenant{Name: company, Slug: slug, Locale: locale, Trial: s.trial(ctx)}, &u.ID); err != nil {
 			return err
 		}
 		if err := q.CreateMembershipIn(pctx, db.CreateMembershipInParams{TenantID: t.ID, UserID: u.ID, RoleKey: "owner"}); err != nil {
@@ -293,6 +322,13 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 		// How the sign-up reached us (first and last marketing touch).
 		if err := q.InsertTenantAttribution(pctx, attributionParams(t.ID, req.Attribution, s.now())); err != nil {
 			return err
+		}
+		// The provider verified the address: the sign-up counts as
+		// verified at once.
+		if ticket != nil {
+			if err := q.MarkTenantAttributionVerified(pctx, t.ID); err != nil {
+				return err
+			}
 		}
 		actor := &principal.Principal{Kind: principal.KindUser, ID: u.ID, Name: u.Name, Email: u.Email}
 		if err := audit.RecordInTenant(pctx, q, audit.Entry{Action: "tenant.signup", EntityType: "tenant", EntityID: &t.ID, Actor: actor,
@@ -313,6 +349,10 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 		return api.Signup{}, err
 	}
 	s.opened(ctx, t)
+	if ticket != nil {
+		_ = s.rdb.Del(ctx, oauthTicketKey(*req.OauthTicket)).Err()
+		return api.Signup{Email: email, Tenant: api.TenantRef{Id: t.ID, Slug: t.Slug, Name: t.Name}}, nil
+	}
 	s.sendVerification(ctx, t.ID, u, token)
 	return api.Signup{Email: email, Tenant: api.TenantRef{Id: t.ID, Slug: t.Slug, Name: t.Name}, VerificationRequired: true}, nil
 }

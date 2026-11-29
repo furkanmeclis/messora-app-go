@@ -1,11 +1,16 @@
-{{define "subject"}}Hesabınızda yeni bir oturum açıldı{{end}}
-{{define "preheader"}}{{datetime .D.At}} · {{with .D.Location}}{{.}}{{else}}{{.D.IP}}{{end}}{{with .D.Device}} · {{.}}{{end}}{{end}}
-{{define "title"}}Hesabınızda yeni bir oturum açıldı{{end}}
-{{define "reason"}}Bu e-postayı, hesabınıza yeni bir cihazdan ya da konumdan giriş yapıldığı için aldınız. Güvenlik bildirimleri kapatılamaz.{{end}}
-{{define "content"}}Messora hesabınıza yeni bir oturum açıldı.
+{{define "subject"}}{{if .D.Added}}Hesabınıza yeni bir giriş yöntemi eklendi{{else}}Hesabınızda yeni bir oturum açıldı{{end}}{{end}}
+{{define "preheader"}}{{datetime .D.At}} · {{with .D.Added}}{{.}}{{else}}{{with .D.Location}}{{.}}{{else}}{{.D.IP}}{{end}}{{end}}{{with .D.Device}} · {{.}}{{end}}{{end}}
+{{define "title"}}{{if .D.Added}}Hesabınıza yeni bir giriş yöntemi eklendi{{else}}Hesabınızda yeni bir oturum açıldı{{end}}{{end}}
+{{define "reason"}}{{if .D.Added}}Bu e-postayı, hesabınıza bir giriş yöntemi eklendiği için aldınız.{{else}}Bu e-postayı, hesabınıza yeni bir cihazdan ya da konumdan giriş yapıldığı için aldınız.{{end}} Güvenlik bildirimleri kapatılamaz.{{end}}
+{{define "content"}}{{if .D.Added}}Messora hesabınıza yeni bir giriş yöntemi eklendi.
+{{template "rows" (rows "Giriş yöntemi" .D.Added "Zaman" (datetime .D.At) "IP adresi" .D.IP "Cihaz" .D.Device)}}
+Bu sizseniz bir şey yapmanıza gerek yok.
+
+Siz değil misiniz? Şifrenizi hemen değiştirin, giriş yöntemini kaldırın ve açık oturumları kapatın:
+{{else}}Messora hesabınıza yeni bir oturum açıldı.
 {{template "rows" (rows "Zaman" (datetime .D.At) "IP adresi" .D.IP "Yaklaşık konum" .D.Location "Cihaz" .D.Device)}}
 Bu sizseniz bir şey yapmanıza gerek yok. Konum, IP adresine göre yaklaşık olarak belirlenir.
 
 Siz değil misiniz? Şifrenizi hemen değiştirin ve açık oturumları kapatın:
-{{.D.SecureURL}}
+{{end}}{{.D.SecureURL}}
 {{end}}

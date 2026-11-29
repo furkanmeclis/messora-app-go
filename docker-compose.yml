@@ -267,6 +267,20 @@ services:
     <<: *messora-app
     command: ["worker"]
     stop_grace_period: 45s # > SHUTDOWN_TIMEOUT so in-flight tasks can finish
+    volumes:
+      - type: volume
+        source: messora-secrets
+        target: /run/messora-secrets
+        read_only: true
+        volume:
+          subpath: app
+      - messora-media:/var/lib/messora/media
+      # The uptime monitor reads the backup sidecar's markers (last-success,
+      # started) to alert on a stale backup; empty without the backup profile.
+      - type: volume
+        source: backup-work
+        target: /var/lib/messora/backup
+        read_only: true
     healthcheck:
       test: ["CMD", "/usr/local/bin/messora", "healthcheck", "http://127.0.0.1:9100/readyz"]
       interval: 10s
@@ -345,6 +359,39 @@ services:
     restart: unless-stopped
     logging: *logging
 
+  # The public status page (status.<TENANT_BASE_DOMAIN>, docs/OPERATIONS.md
+  # "Durum sayfası"): the same image, `messora status-page`. It holds no
+  # secrets and reads only the API's public status documents, and keeps
+  # serving the last known state when the API is down (so nothing here
+  # waits for the API).
+  messora-status:
+    deploy:
+      resources:
+        limits:
+          memory: "${MEM_MESSORA_STATUS:-64m}"
+          cpus: "0.25"
+    image: ${MESSORA_IMAGE:-messora/messora}:${MESSORA_VERSION:-dev}
+    pull_policy: ${MESSORA_PULL:-never} # built by messora-init
+    command: ["status-page"]
+    environment:
+      STATUS_ADDR: ":8085"
+      STATUS_API_URL: http://messora-api:8080
+      STATUS_APP_URL: ${PUBLIC_APP_URL:-http://localhost}
+      STATUS_SITE_URL: ${STATUS_SITE_URL:-}
+      STATUS_PUBLIC_URL: ${STATUS_PUBLIC_URL:-}
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/messora", "healthcheck", "http://127.0.0.1:8085/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+    networks: [edge] # reaches messora-api and is reached by caddy there
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    logging: *logging
+
   caddy:
     deploy:
       resources:
@@ -387,6 +434,9 @@ services:
         condition: service_healthy
       messora-api:
         condition: service_healthy
+      # Started, not healthy: the status page never holds up the edge.
+      messora-status:
+        condition: service_started
     networks: [edge]
     # Caddy runs as UID 1000; it may bind ports 80 and 443 without root.
     sysctls:

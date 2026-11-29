@@ -9,33 +9,6 @@ const overview = {
         body: 'Turn on two-factor authentication so a stolen password is not enough to sign in.',
         action: 'Set up now',
     },
-    status: {
-        title: 'System status',
-        unavailable: 'System status unavailable',
-        allHealthy: 'All systems healthy',
-        attention: 'Attention needed',
-        healthy: 'Healthy',
-        failing: 'Failing',
-        noResult: 'No result',
-        failed: 'Unavailable',
-        connected: 'Connected',
-        version: 'Version {version}',
-        worker: '{count} process|{count} processes',
-        running: '{count} running',
-        connections: '{used}/{max} connections',
-        failedJobs: '{count} failed job|{count} failed jobs',
-    },
-    components: {
-        postgres: 'Primary data store',
-        schemaLabel: 'Database schema',
-        schema: 'Migrations applied',
-        redis: 'Queue, cache and locks',
-        workerLabel: 'Worker',
-        worker: 'Background jobs',
-        schedulerLabel: 'Scheduler',
-        scheduler: 'Periodic tasks',
-        centrifugo: 'Realtime delivery',
-    },
     live: {
         title: 'Live activity',
         description:
@@ -85,11 +58,6 @@ const overview = {
         },
     },
     ops: {
-        tabs: {
-            label: 'Overview sections',
-            ops: 'Operations',
-            system: 'System',
-        },
         unavailable: 'Operations overview unavailable',
         nothingToShow:
             'Your role has no operations to follow. Ask an admin for access to campaigns or conversations.',

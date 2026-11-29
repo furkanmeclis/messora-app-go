@@ -12,7 +12,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 **Rate limit**: the default plan's budget; a workspace's plan may set another
 (docs/ENTITLEMENTS.md).
 
-79 operations.
+81 operations.
 
 ## Messaging
 
@@ -160,6 +160,15 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | Method | Path | Summary | Scope | Rate limit |
 |---|---|---|---|---|
 | GET | `/plans` | Plans and list prices | none (no authentication) | 60/min per client address |
+
+## Service status
+
+### Service status
+
+| Method | Path | Summary | Scope | Rate limit |
+|---|---|---|---|---|
+| GET | `/status` | Service status | none (no authentication) | 60/min per client address |
+| GET | `/status/history` | Uptime of the last 90 days and past incidents | none (no authentication) | 60/min per client address |
 
 ## More
 

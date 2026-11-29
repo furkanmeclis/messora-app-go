@@ -546,6 +546,13 @@ func (s *Service) notify(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Con
 			}
 		}
 	}
+	// A person it was handed to hears about it in the notification
+	// center (and by push or e-mail) too; the pool gets the toast only.
+	if target != nil || c.AssigneeID != nil {
+		if err := notifyHandedOver(ctx, tx, q, c, users); err != nil {
+			return err
+		}
+	}
 	ev := realtime.NewNotificationEvent(kind)
 	ev.ContactID, ev.ConversationID = &c.ContactID, &c.ID
 	channels := make([]string, len(users))

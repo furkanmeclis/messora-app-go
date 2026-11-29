@@ -10,6 +10,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/activity"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 )
@@ -113,7 +114,35 @@ func recordNew(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message) (db.
 	if err := realtime.PublishMessage(ctx, tx, realtime.NewMessageEvent(realtime.TypeMessageCreated, m), &c); err != nil {
 		return c, err
 	}
+	if inbound && c.AssigneeID != nil && opensWindow(m.Type) {
+		if err := notifyAssignee(ctx, tx, q, c, m); err != nil {
+			return c, err
+		}
+	}
 	return c, realtime.PublishConversation(ctx, tx, c)
+}
+
+// notifyAssignee tells the person a conversation is assigned to that the
+// customer wrote (one notification per conversation while unread, see
+// notify.ConversationMessage).
+func notifyAssignee(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conversation, m db.Message) error {
+	label := ""
+	if ct, err := q.GetContact(ctx, m.ContactID); err == nil {
+		label = ct.Name
+		if label == "" {
+			label = ct.ProfileName
+		}
+		if label == "" {
+			label = ct.PhoneE164
+		}
+	}
+	body := m.Body
+	if r := []rune(body); len(r) > 140 {
+		body = string(r[:139]) + "…"
+	}
+	return notify.Send(ctx, tx, notify.Event{Kind: notify.ConversationMessage, Users: []uuid.UUID{*c.AssigneeID},
+		Params: map[string]string{"contact": label, "preview": body}, Link: "/inbox?status=all&c=" + c.ID.String(),
+		GroupKey: c.ID.String(), Key: "msg:" + m.ID.String(), Data: map[string]string{"conversation_id": c.ID.String()}})
 }
 
 // announceStatus publishes a delivery state change of m on the channels of

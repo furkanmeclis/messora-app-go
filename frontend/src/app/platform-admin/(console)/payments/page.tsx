@@ -4,6 +4,7 @@ import { getT } from '@/i18n/server';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
 import { Heading } from '../heading';
+import { apiQuery } from '../table-params';
 import { PaymentsClient } from './payments-client';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -17,9 +18,10 @@ const STATUSES = ['unmatched', 'matched', 'ignored'] as const;
 export default async function PaymentsPage({
     searchParams,
 }: {
-    searchParams: Promise<{ status?: string }>;
+    searchParams: Promise<Record<string, string | undefined>>;
 }) {
-    const { status: raw } = await searchParams;
+    const sp = await searchParams;
+    const raw = sp.status;
     const status = (STATUSES as readonly string[]).includes(raw ?? '')
         ? raw
         : raw === 'all'
@@ -28,7 +30,7 @@ export default async function PaymentsPage({
     const [t, transfers] = await Promise.all([
         getT(),
         papi<Schemas['BankTransfer'][]>(
-            `/platform/billing/transfers${status ? `?status=${status}` : ''}`,
+            `/platform/billing/transfers?${apiQuery(sp, ['q', 'from', 'to'], { status })}`,
         ).then((r) => r.data),
     ]);
     return (
@@ -38,7 +40,7 @@ export default async function PaymentsPage({
                 title={t('billing.admin.payments.title')}
                 description={t('billing.admin.payments.description')}
             />
-            <PaymentsClient transfers={transfers} status={status ?? 'all'} />
+            <PaymentsClient transfers={transfers} />
         </>
     );
 }

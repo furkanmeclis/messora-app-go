@@ -20,7 +20,11 @@ repository.
 Resulting addresses: every company and sign-up at `https://app.messora.tech`
 (Kurumsal companies also at `https://<slug>.messora.tech` and their custom
 domains), platform admin `https://admin.messora.tech`, webhooks
-`https://hooks.messora.tech/meta/<key>`.
+`https://hooks.messora.tech/meta/<key>`, status page
+`https://status.messora.tech` (the `messora-status` service; the wildcard
+record, the wildcard certificate and the `*.messora.tech` Traefik router
+already cover it: no DNS record, certificate or Dokploy domain of its
+own).
 
 ## 2. What the owner provides
 
@@ -153,7 +157,8 @@ same Dokploy host; set it before real customers arrive.
 the deployment log (`deployment.allByCompose`). The first build takes a few
 minutes (Go, Next.js and the Caddy build with the name.com module). Order:
 `messora-init` → postgres/redis/centrifugo healthy → `messora-migrate`
-(exit 0) → api, worker, scheduler → web → caddy (and backup).
+(exit 0) → api, worker, scheduler → web → caddy (and backup); `messora-status`
+starts on its own and never waits for the API.
 
 ## 5. After the first deploy
 
@@ -165,7 +170,9 @@ minutes (Go, Next.js and the Caddy build with the name.com module). Order:
    curl -sI https://admin.messora.tech/login    # 200
    curl -s -o /dev/null -w '%{http_code}\n' https://hooks.messora.tech/meta/unknown     # 404 (API)
    curl -s -o /dev/null -w '%{http_code}\n' https://hooks.messora.tech/                 # 404 (edge)
-   curl -s https://nobody.messora.tech/api/v1/system/status  # TENANT_NOT_FOUND
+   curl -s https://status.messora.tech/ | grep -o 'data-status="[a-z_]*"' | head -1   # status page
+   curl -sI https://status.messora.tech/feed.atom   # 200, application/atom+xml
+   curl -s https://nobody.messora.tech/api/v1/me  # TENANT_NOT_FOUND
    curl -sI http://app.messora.tech/login       # 301/308 to https
    ```
 

@@ -71,7 +71,7 @@ func (h *Handler) ChangeBillingPlan(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	res, err := h.svc.ChangePlan(r.Context(), principal.From(r.Context()), req.PlanKey, string(req.BillingCycle))
+	res, err := h.svc.ChangePlan(r.Context(), principal.From(r.Context()), req.PlanKey, string(req.BillingCycle), deref(req.ContactTier, ""))
 	if err != nil {
 		httpx.WriteError(w, r, err, h.log)
 		return
@@ -213,7 +213,9 @@ func (h *Handler) ListPlatformSubscriptions(w http.ResponseWriter, r *http.Reque
 		s := string(*p.Status)
 		status = &s
 	}
-	v, err := h.svc.Subscriptions(r.Context(), status)
+	f := NewListFilter(p.Q, nil, nil)
+	f.Plan = p.Plan
+	v, err := h.svc.Subscriptions(r.Context(), status, f)
 	respond(h, w, r, http.StatusOK, v, err)
 }
 
@@ -240,7 +242,7 @@ func (h *Handler) ListPlatformProformas(w http.ResponseWriter, r *http.Request, 
 		s := string(*p.Status)
 		status = &s
 	}
-	v, err := h.svc.PlatformProformas(r.Context(), status, p.TenantId)
+	v, err := h.svc.PlatformProformas(r.Context(), status, p.TenantId, NewListFilter(p.Q, p.From, p.To))
 	respond(h, w, r, http.StatusOK, v, err)
 }
 
@@ -299,7 +301,7 @@ func (h *Handler) ListPlatformTransfers(w http.ResponseWriter, r *http.Request, 
 		s := string(*p.Status)
 		status = &s
 	}
-	rows, err := h.svc.Transfers(r.Context(), status)
+	rows, err := h.svc.Transfers(r.Context(), status, NewListFilter(p.Q, p.From, p.To))
 	if err != nil {
 		httpx.WriteError(w, r, err, h.log)
 		return
@@ -391,7 +393,7 @@ func (h *Handler) ListPlatformInvoices(w http.ResponseWriter, r *http.Request, p
 		s := string(*p.Status)
 		status = &s
 	}
-	v, err := h.svc.PlatformInvoices(r.Context(), status, p.TenantId)
+	v, err := h.svc.PlatformInvoices(r.Context(), status, p.TenantId, NewListFilter(p.Q, p.From, p.To))
 	respond(h, w, r, http.StatusOK, v, err)
 }
 

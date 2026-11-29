@@ -1,6 +1,8 @@
 'use client';
 
+import { useEffect } from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { reportClientError } from '@/components/error-reporter';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/i18n/client';
@@ -14,6 +16,8 @@ export default function PanelError({
     reset: () => void;
 }) {
     const t = useT();
+    // A render error caught here never reaches window.onerror.
+    useEffect(() => reportClientError('boundary', error), [error]);
     return (
         <Alert variant="destructive" className="max-w-xl">
             <AlertTriangle />
