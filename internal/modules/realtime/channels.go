@@ -17,6 +17,9 @@
 // Logical channels:
 //
 //	personal:#<user_id>    the user's own channel (server-side subscription)
+//	user:<user_id>         the user's notification center (server-side
+//	                       subscription; a subscription token or re-sync
+//	                       only for the user themself)
 //	system:notifications   the tenant's notices (server-side subscription)
 //	inbox:all              all inbox activity     conversations.read_all
 //	inbox:unassigned       unassigned activity    conversations.read or conversations.read_all
@@ -81,6 +84,10 @@ func HasAnyOps(p *principal.Principal) bool {
 
 // PersonalChannel is the user-limited channel of one user.
 func PersonalChannel(userID uuid.UUID) string { return "personal:#" + userID.String() }
+
+// UserChannel carries the notifications of one user (notify module):
+// notification.created and notification.read. Only that user may read it.
+func UserChannel(userID uuid.UUID) string { return "user:" + userID.String() }
 
 // CampaignChannel carries the progress of one campaign.
 func CampaignChannel(id uuid.UUID) string { return "campaign:" + id.String() }
@@ -170,6 +177,8 @@ func authorize(ctx context.Context, p *principal.Principal, channel string, acce
 	switch ns {
 	case "personal":
 		allowed = rest == "#"+p.ID.String()
+	case "user":
+		allowed = rest == p.ID.String()
 	case "system":
 		allowed = rest == "notifications" || (rest == "ops" && HasAnyOps(p))
 	case "inbox":

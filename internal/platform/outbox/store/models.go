@@ -949,6 +949,52 @@ type MetaWebhookKey struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type Notification struct {
+	ID           pgtype.UUID
+	TenantID     pgtype.UUID
+	UserID       pgtype.UUID
+	Kind         string
+	Category     string
+	GroupKey     string
+	Title        string
+	Body         string
+	Link         string
+	Data         []byte
+	Count        int32
+	ReadAt       pgtype.Timestamptz
+	InApp        bool
+	EmailPending bool
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+}
+
+type NotificationPreference struct {
+	TenantID     pgtype.UUID
+	UserID       pgtype.UUID
+	Events       []byte
+	EmailDigest  *string
+	QuietEnabled bool
+	QuietStart   int16
+	QuietEnd     int16
+	LastDigestAt pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+}
+
+type NotificationReceipt struct {
+	TenantID  pgtype.UUID
+	EventKey  string
+	UserID    pgtype.UUID
+	CreatedAt pgtype.Timestamptz
+}
+
+type NotificationWorkspaceDefault struct {
+	TenantID    pgtype.UUID
+	Events      []byte
+	EmailDigest string
+	UpdatedBy   pgtype.UUID
+	UpdatedAt   pgtype.Timestamptz
+}
+
 type Offer struct {
 	ID           pgtype.UUID
 	Title        string
@@ -1158,6 +1204,19 @@ type Proforma struct {
 	CreatedBy          pgtype.UUID
 	CreatedAt          pgtype.Timestamptz
 	UpdatedAt          pgtype.Timestamptz
+}
+
+type PushSubscription struct {
+	ID         pgtype.UUID
+	TenantID   pgtype.UUID
+	UserID     pgtype.UUID
+	Endpoint   string
+	P256dh     string
+	Auth       string
+	UserAgent  string
+	Failures   int32
+	LastUsedAt pgtype.Timestamptz
+	CreatedAt  pgtype.Timestamptz
 }
 
 type Role struct {

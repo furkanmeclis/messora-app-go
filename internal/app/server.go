@@ -29,6 +29,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/credits"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/identity"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/offers"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ops"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/plans"
@@ -74,6 +75,7 @@ type (
 	platformHandler   = platform.Handler
 	plansHandler      = plans.Handler
 	billingHandler    = billing.Handler
+	notifyHandler     = notify.Handler
 )
 
 // apiServer composes every module handler into api.ServerInterface; the
@@ -98,6 +100,7 @@ type apiServer struct {
 	*platformHandler
 	*plansHandler
 	*billingHandler
+	*notifyHandler
 }
 
 var _ api.ServerInterface = apiServer{}
@@ -143,6 +146,8 @@ type services struct {
 	// billing is subscriptions, proformas, transfers and the message
 	// balance (docs/BILLING.md).
 	billing *billing.Service
+	// notify is the per-user notification layer (docs/NOTIFICATIONS.md).
+	notify *notify.Service
 }
 
 // planOf is the services' plan provider as it is at call time.
@@ -307,7 +312,11 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	bill := billing.New(pool, billing.Options{InvalidatePlan: planDB.Invalidate, Credits: credit, Notify: idsvc.NotifyBilling,
 		Store: stores.Private, Logger: log})
 	wireBilling(bill, msg, camp, auto, inbox)
-	out = &services{cfg: cfg, ai: aiSvc, billing: bill, identity: idsvc, settings: st, mail: mailSettings, queries: q, channels: ch, messaging: msg, contacts: cts,
+	// Notifications: in-app, web push (platform VAPID key) and e-mail as
+	// the workspace (identity's branding and sender).
+	notes := notify.New(pool, notify.Options{Mail: idsvc, Sealer: sealer, PlatformTx: idsvc.PlatformTx,
+		AllowHTTPPush: cfg.Env == config.EnvDevelopment, Logger: log})
+	out = &services{cfg: cfg, ai: aiSvc, billing: bill, notify: notes, identity: idsvc, settings: st, mail: mailSettings, queries: q, channels: ch, messaging: msg, contacts: cts,
 		campaigns: camp, throttle: throttle, offers: offers.New(pool, camp, log), inbox: inbox, webhooks: hooks,
 		automation: auto, stores: stores, tenants: resolver, hosts: hosts, platform: plat, fairness: fair, plans: planDB,
 		planDB: planDB, credits: credit}
@@ -359,16 +368,18 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	sh.SetPlans(svc.planOf())
 	ch := channels.NewHandler(svc.channels, channels.HandlerOptions{PublicURL: svc.cfg.PublicAppURL, WebhookBaseURL: svc.cfg.Meta.WebhookBaseURL}, log)
 	aih := ai.NewHandler(svc.ai, log)
+	nh := notify.NewHandler(svc.notify, log)
 	srv := apiServer{
-		identityHandler:   identity.NewHandler(svc.identity, log),
-		settingsHandler:   sh,
-		auditHandler:      audit.NewHandler(svc.queries, log),
-		systemHandler:     sys,
-		channelsHandler:   ch,
-		messagesHandler:   messaging.NewHandler(svc.messaging, log),
-		contactsHandler:   contacts.NewHandler(svc.contacts, log),
-		campaignHandler:   campaigns.NewHandler(svc.campaigns, log),
-		realtimeHandler:   realtime.NewHandler(rtIssuer.WithConversationAccess(svc.inbox.CanRead), log).WithSync(svc.inbox.ChangedSince, svc.campaigns.ChangedSince),
+		identityHandler: identity.NewHandler(svc.identity, log),
+		settingsHandler: sh,
+		auditHandler:    audit.NewHandler(svc.queries, log),
+		systemHandler:   sys,
+		channelsHandler: ch,
+		messagesHandler: messaging.NewHandler(svc.messaging, log),
+		contactsHandler: contacts.NewHandler(svc.contacts, log),
+		campaignHandler: campaigns.NewHandler(svc.campaigns, log),
+		realtimeHandler: realtime.NewHandler(rtIssuer.WithConversationAccess(svc.inbox.CanRead), log).WithSync(svc.inbox.ChangedSince, svc.campaigns.ChangedSince).
+			WithNotificationSync(nh.Sync()),
 		inboxHandler:      conversations.NewHandler(svc.inbox, log),
 		webhooksHandler:   webhooks.NewHandler(svc.webhooks, log),
 		automationHandler: automation.NewHandler(svc.automation, log),
@@ -380,6 +391,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 			Budget: svc.ai.BudgetStatus}), log),
 		plansHandler:   plans.NewHandler(svc.plansSvc, svc.mail, log),
 		billingHandler: billing.NewHandler(svc.billing, log),
+		notifyHandler:  nh,
 	}
 	// The public API description (only what an API key can call), anonymous.
 	raw, err := api.GetSpecJSON()

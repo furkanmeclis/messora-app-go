@@ -4981,6 +4981,193 @@ paths:
               schema: { $ref: "#/components/schemas/AIPlatformProviderListResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  # ── Notifications (Phase 18 P6, docs/NOTIFICATIONS.md) ───────────────────
+  /notifications:
+    get:
+      operationId: listNotifications
+      tags: [me]
+      summary: The signed-in user's notifications in this workspace
+      description: >-
+        Newest first. Repeated events about the same object (messages of one
+        conversation, failures of one automation) are gathered into one
+        unread notification (`count`). Live updates arrive on the user's
+        realtime channel `user:<user_id>` (`notification.created`,
+        `notification.read`).
+      security: [{ session: [] }]
+      parameters:
+        - { name: before, in: query, required: false, schema: { type: string, format: uuid }, description: Older than this notification. }
+        - { name: unread, in: query, required: false, schema: { type: boolean } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 100, default: 30 } }
+      responses:
+        "200":
+          description: Notifications
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /notifications/read-all:
+    post:
+      operationId: markAllNotificationsRead
+      tags: [me]
+      summary: Mark every notification read
+      x-messora-read-only: allow
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: How many were unread
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationReadResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /notifications/{notificationId}/read:
+    post:
+      operationId: markNotificationRead
+      tags: [me]
+      summary: Mark one notification read
+      x-messora-read-only: allow
+      security: [{ session: [] }]
+      parameters:
+        - { name: notificationId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: How many were unread (0 or 1)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationReadResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /me/notification-preferences:
+    get:
+      operationId: getNotificationPreferences
+      tags: [me]
+      summary: Which events reach the user on which channel
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Preferences
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationPreferencesResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updateNotificationPreferences
+      tags: [me]
+      summary: Change the user's notification preferences
+      description: >-
+        Replaces the user's choices. A channel equal to the workspace default
+        is stored as "default", so later changes of the default reach the
+        user. Locked channels (security notices in-app) cannot be turned off.
+      x-messora-read-only: allow
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NotificationPreferencesInput" }
+      responses:
+        "200":
+          description: Preferences
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationPreferencesResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /settings/notifications:
+    get:
+      operationId: getNotificationDefaults
+      tags: [settings]
+      summary: The workspace's default notification channels
+      security: [{ session: [settings.read] }]
+      responses:
+        "200":
+          description: Defaults
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationDefaultsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updateNotificationDefaults
+      tags: [settings]
+      summary: Change the workspace's default notification channels
+      description: Applies to every member who has not chosen otherwise for an event and channel.
+      security: [{ session: [settings.update] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NotificationDefaultsInput" }
+      responses:
+        "200":
+          description: Defaults
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationDefaultsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /me/push-subscriptions:
+    get:
+      operationId: listPushSubscriptions
+      tags: [me]
+      summary: The user's browsers that receive web push in this workspace
+      description: Also says whether web push is available (the platform's VAPID key) and the key to subscribe with.
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Devices
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PushSubscriptionListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createPushSubscription
+      tags: [me]
+      summary: Register this browser for web push
+      description: The result of PushManager.subscribe() with the platform's key. The same endpoint again updates the device.
+      x-messora-read-only: allow
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PushSubscriptionInput" }
+      responses:
+        "201":
+          description: Device
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PushSubscriptionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /me/push-subscriptions/test:
+    post:
+      operationId: testPushSubscriptions
+      tags: [me]
+      summary: Send a test push message to every device of the user
+      x-messora-read-only: allow
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Devices reached
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PushTestResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /me/push-subscriptions/{subscriptionId}:
+    delete:
+      operationId: deletePushSubscription
+      tags: [me]
+      summary: Stop web push to one device
+      x-messora-read-only: allow
+      security: [{ session: [] }]
+      parameters:
+        - { name: subscriptionId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Removed }
+        default: { $ref: "#/components/responses/Error" }
+
   # ── Platform admin panel (admin.<base>; never in the public API) ─────────
   /platform/auth/capabilities:
     get:
@@ -6094,6 +6281,44 @@ paths:
             schema: { $ref: "#/components/schemas/SmtpTestRequest" }
       responses:
         "204": { description: Sent }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/web-push:
+    get:
+      operationId: getPlatformWebPush
+      tags: [platform]
+      summary: Web push (VAPID) settings
+      description: The private key is never shown.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformWebPushResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updatePlatformWebPush
+      tags: [platform]
+      summary: Change the web push settings
+      description: >-
+        `regenerate_keys` (or the first save) creates a new VAPID key pair,
+        stored sealed. Browsers subscribed with the old key stop receiving
+        push until they subscribe again.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlatformWebPushInput" }
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformWebPushResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   /platform/plan-requests:
@@ -13729,3 +13954,206 @@ components:
             - { type: "null" }
         amount: { $ref: "#/components/schemas/Amount" }
         reason: { type: string, minLength: 3, maxLength: 500 }
+
+    # ── Notifications (Phase 18 P6) ──────────────────────────────────────────
+    NotificationChannels:
+      type: object
+      additionalProperties: false
+      required: [in_app, push, email]
+      properties:
+        in_app: { type: boolean }
+        push: { type: boolean }
+        email: { type: boolean }
+    NotificationChannel:
+      type: string
+      enum: [in_app, push, email]
+    NotificationDigest:
+      type: string
+      enum: [immediate, hourly, daily]
+      description: "immediate: one e-mail per notification; hourly or daily: a summary e-mail."
+    Notification:
+      type: object
+      required: [id, kind, category, title, body, link, count, read, read_at, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, description: "The event, e.g. conversation.assigned (docs/NOTIFICATIONS.md)." }
+        category: { type: string }
+        title: { type: string }
+        body: { type: string }
+        link: { type: string, description: "A path in the panel, or empty." }
+        count: { type: integer, description: "How many events this notification gathers." }
+        read: { type: boolean }
+        read_at: { type: [string, "null"], format: date-time }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    NotificationList:
+      type: object
+      required: [items, unread_count, has_more]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Notification" } }
+        unread_count: { type: integer, format: int64 }
+        has_more: { type: boolean }
+    NotificationListResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/NotificationList" }, meta: { $ref: "#/components/schemas/Meta" } }
+    NotificationReadResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: object
+          required: [updated, unread_count]
+          properties:
+            updated: { type: integer, format: int64 }
+            unread_count: { type: integer, format: int64 }
+        meta: { $ref: "#/components/schemas/Meta" }
+    NotificationEventPreference:
+      type: object
+      required: [kind, category, in_app, push, email, defaults, locked]
+      properties:
+        kind: { type: string }
+        category: { type: string }
+        in_app: { type: boolean }
+        push: { type: boolean }
+        email: { type: boolean }
+        defaults: { $ref: "#/components/schemas/NotificationChannels" }
+        locked: { type: array, items: { $ref: "#/components/schemas/NotificationChannel" } }
+    NotificationQuietHours:
+      type: object
+      additionalProperties: false
+      required: [enabled, start, end]
+      properties:
+        enabled: { type: boolean }
+        start: { type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", description: "HH:MM in the user's time zone." }
+        end: { type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$" }
+    NotificationPreferences:
+      type: object
+      required: [events, email_digest, email_digest_default, quiet_hours, timezone]
+      properties:
+        events: { type: array, items: { $ref: "#/components/schemas/NotificationEventPreference" } }
+        email_digest: { $ref: "#/components/schemas/NotificationDigest" }
+        email_digest_default: { $ref: "#/components/schemas/NotificationDigest" }
+        quiet_hours: { $ref: "#/components/schemas/NotificationQuietHours" }
+        timezone: { type: string, description: The user's time zone (quiet hours and the daily digest follow it). }
+    NotificationPreferencesResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/NotificationPreferences" }, meta: { $ref: "#/components/schemas/Meta" } }
+    NotificationEventInput:
+      type: object
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind: { type: string, maxLength: 64 }
+        in_app: { type: boolean }
+        push: { type: boolean }
+        email: { type: boolean }
+    NotificationPreferencesInput:
+      type: object
+      additionalProperties: false
+      required: [events]
+      properties:
+        events: { type: array, maxItems: 64, items: { $ref: "#/components/schemas/NotificationEventInput" } }
+        email_digest:
+          description: null follows the workspace default.
+          oneOf:
+            - { $ref: "#/components/schemas/NotificationDigest" }
+            - { type: "null" }
+        quiet_hours: { $ref: "#/components/schemas/NotificationQuietHours" }
+    NotificationDefaultEvent:
+      type: object
+      required: [kind, category, in_app, push, email, catalog, locked]
+      properties:
+        kind: { type: string }
+        category: { type: string }
+        in_app: { type: boolean }
+        push: { type: boolean }
+        email: { type: boolean }
+        catalog: { $ref: "#/components/schemas/NotificationChannels" }
+        locked: { type: array, items: { $ref: "#/components/schemas/NotificationChannel" } }
+    NotificationDefaults:
+      type: object
+      required: [events, email_digest]
+      properties:
+        events: { type: array, items: { $ref: "#/components/schemas/NotificationDefaultEvent" } }
+        email_digest: { $ref: "#/components/schemas/NotificationDigest" }
+    NotificationDefaultsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/NotificationDefaults" }, meta: { $ref: "#/components/schemas/Meta" } }
+    NotificationDefaultsInput:
+      type: object
+      additionalProperties: false
+      required: [events, email_digest]
+      properties:
+        events: { type: array, maxItems: 64, items: { $ref: "#/components/schemas/NotificationEventInput" } }
+        email_digest: { $ref: "#/components/schemas/NotificationDigest" }
+    PushSubscription:
+      type: object
+      required: [id, user_agent, created_at, last_used_at]
+      properties:
+        id: { type: string, format: uuid }
+        user_agent: { type: string }
+        created_at: { type: string, format: date-time }
+        last_used_at: { type: [string, "null"], format: date-time }
+    PushSubscriptionList:
+      type: object
+      required: [enabled, public_key, items]
+      properties:
+        enabled: { type: boolean, description: Web push is set up on the platform. }
+        public_key: { type: string, description: "The VAPID public key (applicationServerKey), empty when disabled." }
+        items: { type: array, items: { $ref: "#/components/schemas/PushSubscription" } }
+    PushSubscriptionListResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PushSubscriptionList" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PushSubscriptionInput:
+      type: object
+      additionalProperties: false
+      required: [endpoint, keys]
+      properties:
+        endpoint: { type: string, minLength: 10, maxLength: 1000 }
+        keys:
+          type: object
+          additionalProperties: false
+          required: [p256dh, auth]
+          properties:
+            p256dh: { type: string, minLength: 80, maxLength: 100 }
+            auth: { type: string, minLength: 16, maxLength: 30 }
+        user_agent: { type: string, maxLength: 300 }
+    PushSubscriptionResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PushSubscription" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PushTestResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: object
+          required: [sent, failed]
+          properties:
+            sent: { type: integer }
+            failed: { type: integer }
+        meta: { $ref: "#/components/schemas/Meta" }
+    PlatformWebPush:
+      type: object
+      required: [enabled, configured, public_key, subject]
+      properties:
+        enabled: { type: boolean }
+        configured: { type: boolean, description: A key pair exists. }
+        public_key: { type: string }
+        subject: { type: string, description: "The contact push services may use (mailto: or https:)." }
+    PlatformWebPushResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformWebPush" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformWebPushInput:
+      type: object
+      additionalProperties: false
+      required: [enabled, subject]
+      properties:
+        enabled: { type: boolean }
+        subject: { type: string, minLength: 8, maxLength: 200 }
+        regenerate_keys: { type: boolean }

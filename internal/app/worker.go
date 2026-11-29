@@ -24,6 +24,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/offers"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
@@ -180,6 +181,7 @@ func RunWorker(ctx context.Context) error {
 	mux.HandleFunc(billing.TypeNotify, func(ctx context.Context, t *asynq.Task) error {
 		return svc.billing.HandleNotify(ctx, t.Payload())
 	})
+	registerNotify(mux, svc.notify, log)
 	mux.HandleFunc(contacts.TypeImport, func(ctx context.Context, t *asynq.Task) error {
 		var p struct {
 			ImportID uuid.UUID `json:"import_id"`
@@ -459,4 +461,38 @@ func opsFailedJobHint(pool *pgxpool.Pool, log *slog.Logger) func(context.Context
 			log.WarnContext(ctx, "could not announce a failed job", "task_type", taskType, "err", err)
 		}
 	}
+}
+
+// registerNotify handles the notification tasks (docs/NOTIFICATIONS.md).
+func registerNotify(mux *asynq.ServeMux, n *notify.Service, log *slog.Logger) {
+	skip := func(err error) error {
+		if errors.Is(err, notify.ErrBadPayload) {
+			return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
+		}
+		return err
+	}
+	mux.HandleFunc(notify.TypeDeliver, func(ctx context.Context, t *asynq.Task) error {
+		id, _ := asynq.GetTaskID(ctx)
+		return skip(n.Deliver(ctx, t.Payload(), id))
+	})
+	mux.HandleFunc(notify.TypePush, func(ctx context.Context, t *asynq.Task) error {
+		return skip(n.HandlePush(ctx, t.Payload()))
+	})
+	mux.HandleFunc(notify.TypeEmail, func(ctx context.Context, t *asynq.Task) error {
+		return skip(n.HandleEmail(ctx, t.Payload()))
+	})
+	mux.HandleFunc(notify.TypeDigest, func(ctx context.Context, _ *asynq.Task) error {
+		sent, err := n.Digest(ctx)
+		if sent > 0 {
+			log.InfoContext(ctx, "notification digests sent", "count", sent)
+		}
+		return err
+	})
+	mux.HandleFunc(notify.TypeRetention, func(ctx context.Context, _ *asynq.Task) error {
+		removed, err := n.Retention(ctx)
+		if removed > 0 {
+			log.InfoContext(ctx, "old notifications removed", "count", removed)
+		}
+		return err
+	})
 }

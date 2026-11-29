@@ -1,0 +1,229 @@
+package notify
+
+import (
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Kind names a notification event ("<area>.<event>").
+type Kind string
+
+// The catalogue (docs/NOTIFICATIONS.md). Adding a kind: a Def below with
+// its words in both languages; producers call Send with it.
+const (
+	ConversationAssigned Kind = "conversation.assigned"
+	ConversationMessage  Kind = "conversation.message"
+	NoteMention          Kind = "note.mention"
+	HandoffToMe          Kind = "conversation.handoff"
+	CampaignFinished     Kind = "campaign.finished"
+	CampaignFailed       Kind = "campaign.failed"
+	ImportFinished       Kind = "import.finished"
+	AutomationFailed     Kind = "automation.failed"
+	PlanLimitApproaching Kind = "plan.limit_approaching"
+	PlanLimitReached     Kind = "plan.limit_reached"
+	PaymentDue           Kind = "billing.payment_due"
+	PaymentFailed        Kind = "billing.payment_failed"
+	SupportReply         Kind = "support.reply"
+	SecurityNewLogin     Kind = "security.new_login"
+)
+
+// Channel is a way a notification reaches a person.
+type Channel string
+
+// Channels.
+const (
+	InApp Channel = "in_app"
+	Push  Channel = "push"
+	Email Channel = "email"
+)
+
+// AllChannels in display order.
+var AllChannels = []Channel{InApp, Push, Email}
+
+// Channels is a channel switch set.
+type Channels struct {
+	InApp bool `json:"in_app"`
+	Push  bool `json:"push"`
+	Email bool `json:"email"`
+}
+
+// Get reports whether c is on.
+func (c Channels) Get(ch Channel) bool {
+	switch ch {
+	case InApp:
+		return c.InApp
+	case Push:
+		return c.Push
+	case Email:
+		return c.Email
+	}
+	return false
+}
+
+// Set switches c on or off.
+func (c *Channels) Set(ch Channel, on bool) {
+	switch ch {
+	case InApp:
+		c.InApp = on
+	case Push:
+		c.Push = on
+	case Email:
+		c.Email = on
+	}
+}
+
+// Words are a kind's title and body in one language. Placeholders are
+// {name}; {count} is the number of events a coalesced notification
+// gathers. TitleMany, when set, is used for count > 1.
+type Words struct {
+	Title, TitleMany, Body string
+}
+
+// Def describes a kind.
+type Def struct {
+	Kind     Kind
+	Category string
+	// Defaults are the channels a person gets without a preference.
+	Defaults Channels
+	// Locked channels cannot be turned off (security notices in-app).
+	Locked []Channel
+	// Coalesce folds repeated events about the same object (GroupKey)
+	// into one unread notification while it is younger than this.
+	Coalesce time.Duration
+	// Urgency of the push message (RFC 8030).
+	Urgency string
+	TR, EN  Words
+}
+
+// Categories in display order.
+var Categories = []string{"inbox", "campaigns", "contacts", "automations", "billing", "support", "security"}
+
+var defs = []Def{
+	{Kind: ConversationAssigned, Category: "inbox", Defaults: Channels{true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
+		TR: Words{Title: "{actor} size bir sohbet atadı", Body: "{contact}"},
+		EN: Words{Title: "{actor} assigned you a conversation", Body: "{contact}"}},
+	{Kind: ConversationMessage, Category: "inbox", Defaults: Channels{true, true, false}, Coalesce: 15 * time.Minute, Urgency: "high",
+		TR: Words{Title: "{contact} kişisinden yeni mesaj", TitleMany: "{contact} kişisinden {count} yeni mesaj", Body: "{preview}"},
+		EN: Words{Title: "New message from {contact}", TitleMany: "{count} new messages from {contact}", Body: "{preview}"}},
+	{Kind: NoteMention, Category: "inbox", Defaults: Channels{true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
+		TR: Words{Title: "{actor} bir notta sizden bahsetti", TitleMany: "{actor} notlarda sizden {count} kez bahsetti", Body: "{preview}"},
+		EN: Words{Title: "{actor} mentioned you in a note", TitleMany: "{actor} mentioned you in {count} notes", Body: "{preview}"}},
+	{Kind: HandoffToMe, Category: "inbox", Defaults: Channels{true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
+		TR: Words{Title: "Bir sohbet size devredildi", Body: "{contact}"},
+		EN: Words{Title: "A conversation was handed over to you", Body: "{contact}"}},
+	{Kind: CampaignFinished, Category: "campaigns", Defaults: Channels{true, false, true},
+		TR: Words{Title: "Kampanya tamamlandı: {campaign}", Body: "{recipients} alıcı"},
+		EN: Words{Title: "Campaign finished: {campaign}", Body: "{recipients} recipients"}},
+	{Kind: CampaignFailed, Category: "campaigns", Defaults: Channels{true, true, true}, Urgency: "high",
+		TR: Words{Title: "Kampanya durdu: {campaign}", Body: "{reason}"},
+		EN: Words{Title: "Campaign stopped: {campaign}", Body: "{reason}"}},
+	{Kind: ImportFinished, Category: "contacts", Defaults: Channels{true, false, false},
+		TR: Words{Title: "Kişi içe aktarma bitti: {file}", Body: "{created} yeni, {updated} güncellendi, {failed} hatalı"},
+		EN: Words{Title: "Contact import finished: {file}", Body: "{created} new, {updated} updated, {failed} failed"}},
+	{Kind: AutomationFailed, Category: "automations", Defaults: Channels{true, false, true}, Coalesce: time.Hour,
+		TR: Words{Title: "Otomasyon hata verdi: {automation}", TitleMany: "Otomasyon {count} kez hata verdi: {automation}", Body: "{reason}"},
+		EN: Words{Title: "Automation failed: {automation}", TitleMany: "Automation failed {count} times: {automation}", Body: "{reason}"}},
+	{Kind: PlanLimitApproaching, Category: "billing", Defaults: Channels{true, false, true}, Coalesce: 24 * time.Hour,
+		TR: Words{Title: "Plan limitine yaklaştınız: {resource}", Body: "{used} / {limit}"},
+		EN: Words{Title: "You are close to your plan's limit: {resource}", Body: "{used} / {limit}"}},
+	{Kind: PlanLimitReached, Category: "billing", Defaults: Channels{true, true, true}, Coalesce: 24 * time.Hour, Urgency: "high",
+		TR: Words{Title: "Plan limitine ulaştınız: {resource}", Body: "{used} / {limit}"},
+		EN: Words{Title: "You reached your plan's limit: {resource}", Body: "{used} / {limit}"}},
+	// Billing e-mails go out from the billing module already.
+	{Kind: PaymentDue, Category: "billing", Defaults: Channels{true, false, false}, Coalesce: 24 * time.Hour,
+		TR: Words{Title: "Ödeme günü yaklaşıyor", Body: "{summary}"},
+		EN: Words{Title: "A payment is due soon", Body: "{summary}"}},
+	{Kind: PaymentFailed, Category: "billing", Defaults: Channels{true, true, false}, Coalesce: 24 * time.Hour, Urgency: "high",
+		TR: Words{Title: "Ödeme alınamadı", Body: "{summary}"},
+		EN: Words{Title: "A payment failed", Body: "{summary}"}},
+	{Kind: SupportReply, Category: "support", Defaults: Channels{true, true, true}, Coalesce: 10 * time.Minute,
+		TR: Words{Title: "Destek talebinize yanıt geldi", Body: "{subject}"},
+		EN: Words{Title: "Support replied to your request", Body: "{subject}"}},
+	// The sign-in alert is e-mailed by identity; in-app it cannot be off.
+	{Kind: SecurityNewLogin, Category: "security", Defaults: Channels{true, false, false}, Locked: []Channel{InApp},
+		TR: Words{Title: "Yeni bir cihazdan giriş yapıldı", Body: "{device} · {ip}"},
+		EN: Words{Title: "New sign-in from another device", Body: "{device} · {ip}"}},
+}
+
+var byKind = func() map[Kind]Def {
+	m := make(map[Kind]Def, len(defs))
+	for _, d := range defs {
+		m[d.Kind] = d
+	}
+	return m
+}()
+
+// Lookup returns kind's definition.
+func Lookup(k Kind) (Def, bool) {
+	d, ok := byKind[k]
+	return d, ok
+}
+
+// Defs returns the catalogue in display order.
+func Defs() []Def { return append([]Def(nil), defs...) }
+
+// IsLocked reports whether ch of d cannot be turned off.
+func (d Def) IsLocked(ch Channel) bool {
+	for _, l := range d.Locked {
+		if l == ch {
+			return true
+		}
+	}
+	return false
+}
+
+// Render returns the title and body of d in locale ("tr" or English) for
+// params and count. Unknown placeholders become empty; text is cut to
+// what the table holds.
+func (d Def) Render(locale string, params map[string]string, count int) (title, body string) {
+	w := d.EN
+	if strings.HasPrefix(strings.ToLower(locale), "tr") {
+		w = d.TR
+	}
+	tpl := w.Title
+	if count > 1 && w.TitleMany != "" {
+		tpl = w.TitleMany
+	}
+	title = clip(fill(tpl, params, count), 200)
+	body = clip(fill(w.Body, params, count), 1000)
+	if strings.Trim(title, " ·:") == "" {
+		title = string(d.Kind)
+	}
+	return title, strings.Trim(body, " ·")
+}
+
+func fill(tpl string, params map[string]string, count int) string {
+	var b strings.Builder
+	for {
+		i := strings.IndexByte(tpl, '{')
+		if i < 0 {
+			b.WriteString(tpl)
+			break
+		}
+		j := strings.IndexByte(tpl[i:], '}')
+		if j < 0 {
+			b.WriteString(tpl)
+			break
+		}
+		b.WriteString(tpl[:i])
+		name := tpl[i+1 : i+j]
+		if name == "count" {
+			b.WriteString(strconv.Itoa(count))
+		} else {
+			b.WriteString(oneLine(params[name]))
+		}
+		tpl = tpl[i+j+1:]
+	}
+	return strings.TrimSpace(b.String())
+}
+
+func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
+
+func clip(s string, n int) string {
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	return string(r[:n-1]) + "…"
+}
