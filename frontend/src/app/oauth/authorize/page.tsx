@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { getT } from '@/i18n/server';
 import { api, ApiError } from '@/lib/server/api';
 import { errorMessage } from '@/lib/server/actions';
+import { getAppearance } from '@/lib/server/appearance';
 import { requireMe } from '@/lib/server/auth';
 import { myMemberships } from '@/lib/server/memberships';
 import type { Schemas } from '@/lib/types';
@@ -109,6 +110,10 @@ export default async function AuthorizePage({
                     memberships.find((m) => m.current)?.tenant.logo_url ?? null
                 }
                 others={others}
+                workspaceName={
+                    (await getAppearance()).organization_name ||
+                    consent.workspace.name
+                }
             />
         </AuthShell>
     );

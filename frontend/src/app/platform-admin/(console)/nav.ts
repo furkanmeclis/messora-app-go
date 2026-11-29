@@ -118,7 +118,7 @@ export const NAV: NavGroup[] = [
                 when: 'techProvider',
             },
             {
-                href: '/mcp',
+                href: '/mcp-connections',
                 label: 'mcp.admin.title',
                 icon: Plug,
             },

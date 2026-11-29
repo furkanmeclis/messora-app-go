@@ -159,7 +159,7 @@ message, so the model can correct itself. Answers over 800 KB are refused
   counts, and the member's connections (access, last use, calls) with
   **Disconnect**. Members with `api_keys.manage` also see and disconnect
   every member's ("All members").
-- **Platform admin → MCP connections**: every workspace's connections
+- **Platform admin → MCP connections** (`/mcp-connections`; `/mcp` itself is the MCP endpoint on every host): every workspace's connections
   (filters, search, CSV), live connections, companies, tool calls; disconnect.
 - API: `GET /mcp/info`, `GET /mcp/connections?scope=mine|workspace`,
   `DELETE /mcp/connections/{id}`, `GET /platform/mcp/connections`,

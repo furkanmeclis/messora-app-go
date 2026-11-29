@@ -286,7 +286,7 @@ test('the member sees and disconnects the app', async ({ page, request }) => {
 test('the platform admin lists the connections', async ({ page }) => {
     test.skip(!process.env.E2E_ADMIN_URL, 'needs the admin host');
     await signInAdmin(page);
-    await page.goto(PLATFORM.adminUrl + '/mcp');
+    await page.goto(PLATFORM.adminUrl + '/mcp-connections');
     await expect(page.getByTestId('mcp-row').first()).toContainText(
         'mina@example.com',
     );

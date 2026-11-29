@@ -48,12 +48,15 @@ export function ConsentCard({
     support,
     logoUrl,
     others,
+    workspaceName,
 }: {
     consent: Consent;
     request: Schemas['OAuthAuthorizationRequest'];
     support: boolean;
     logoUrl: string | null;
     others: { id: string; name: string; href: string }[];
+    /** The organisation name the panel shows (workspace settings). */
+    workspaceName: string;
 }) {
     const t = useT();
     const usable = consent.categories.filter((c) => c.in_plan && c.tools > 0);
@@ -174,7 +177,7 @@ export function ConsentCard({
                             className="text-right font-medium"
                             data-testid="consent-workspace"
                         >
-                            {consent.workspace.name}
+                            {workspaceName}
                             {others.length > 0 && (
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
