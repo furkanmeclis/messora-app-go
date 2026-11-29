@@ -113,6 +113,9 @@ func (s *Service) SetPushTransport(c *http.Client, o safehttp.Options) {
 	s.push, s.safe = c, safehttp.New(o)
 }
 
+// SetExpo replaces Expo's push API and its client (tests).
+func (s *Service) SetExpo(url string, c *http.Client) { s.o.ExpoURL, s.o.ExpoClient = url, c }
+
 // SetClock replaces the service's clock (tests of quiet hours and digests).
 func (s *Service) SetClock(now func() time.Time) { s.now = now }
 

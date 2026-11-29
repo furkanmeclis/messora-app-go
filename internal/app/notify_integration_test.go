@@ -65,6 +65,10 @@ func (h *harness) notifyPump() int {
 				err = h.svc.notify.HandlePush(ctx, e.payload)
 			case notify.TypeEmail:
 				err = h.svc.notify.HandleEmail(ctx, e.payload)
+			case notify.TypeMobilePush:
+				err = h.svc.notify.HandleMobilePush(ctx, e.payload)
+			case notify.TypeMobileReceipts:
+				err = h.svc.notify.HandleMobileReceipts(ctx, e.payload)
 			}
 			if err != nil {
 				h.t.Fatalf("%s: %v", e.topic, err)
