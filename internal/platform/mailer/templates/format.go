@@ -51,9 +51,9 @@ var categories = map[Kind]category{
 	VerifyEmail: catAccount, EmailChangeConfirm: catAccount,
 	PasswordReset: catSecurity, PasswordChanged: catSecurity, LoginAlert: catSecurity, TwoFactorCode: catSecurity,
 	Invitation: catTeam, Welcome: catStart,
-	InvoiceIssued: catBilling, PaymentReminder: catBilling, PaymentReceived: catBilling, SubscriptionSuspended: catBilling,
+	InvoiceIssued: catBilling, PaymentReminder: catBilling, PaymentReceived: catBilling, SubscriptionSuspended: catBilling, CardPaymentFailed: catBilling,
 	CreditLow: catCredits, WebhookDisabled: catWebhooks, PlanChangeRequest: catPlatform,
-	ChannelAttention: catChannels, SMTPTest: catEmail,
+	ChannelAttention: catChannels, SMTPTest: catEmail, OpsAlert: catPlatform, OpsRecovered: catPlatform,
 }
 
 var chromes = map[string]chrome{
@@ -285,6 +285,12 @@ func funcs(locale string) map[string]any {
 					return "Havale / EFT"
 				}
 				return "Bank transfer"
+			}
+			if m == MethodCard {
+				if tr {
+					return "Kredi / banka kartı"
+				}
+				return "Card"
 			}
 			return m
 		},

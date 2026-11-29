@@ -65,9 +65,9 @@ test('a plan is created, validated and previewed in the editor', async ({
     await expect(page.getByTestId('plan-feature-mcp_server')).toBeDisabled();
     await expect(page.getByTestId('plan-feature-ai_assistant')).toBeDisabled();
 
-    // The contact tiers tab is the slot P1 fills.
+    // Contact tiers (P1) are edited in their own tab.
     await page.getByTestId('plan-tab-tiers').click();
-    await expect(page.getByTestId('contact-tiers-slot')).toBeVisible();
+    await expect(page.getByTestId('contact-tiers-editor')).toBeVisible();
 
     // The pricing page preview follows the draft, in either language.
     await page.getByTestId('plan-tab-preview').click();

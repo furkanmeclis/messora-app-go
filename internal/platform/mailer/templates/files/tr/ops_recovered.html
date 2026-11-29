@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}><strong>{{.D.Title}}</strong>: {{datetime .D.RecoveredAt}} itibarıyla normale döndü.</p>
+{{template "notice" (notice "success" "Düzeldi." "Başka bir şey yapmanız gerekmiyor; olay kaydı yönetici panelinde duruyor.")}}
+{{template "rows" (rows "Başlangıç" (opt (not .D.Since.IsZero) (datetime .D.Since)) "Düzelme" (datetime .D.RecoveredAt))}}
+{{template "rows" .D.Fields}}
+{{template "button" (dict "URL" .D.PanelURL "Label" "Yönetici panelini aç")}}
+{{end}}

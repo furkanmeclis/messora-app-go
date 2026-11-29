@@ -1,0 +1,12 @@
+{{define "subject"}}Automatic card payment failed: {{.D.InvoiceNo}}{{end}}
+{{define "preheader"}}We couldn't charge {{money .D.Amount}} for your renewal to your card.{{end}}
+{{define "title"}}Automatic payment failed{{end}}
+{{define "reason"}}You're receiving this because billing notices for your Messora subscription are sent to this address.{{end}}
+{{define "content"}}The automatic payment of invoice {{.D.InvoiceNo}} from your saved card ({{.D.Card}}) did not go through.
+{{if not .D.NextAttempt.IsZero}}We'll charge your card again on {{date .D.NextAttempt}}.{{else}}No automatic attempts are left: please pay the invoice with another card or by bank transfer.{{end}}
+{{template "rows" (rows "Invoice no." .D.InvoiceNo "Amount" (money .D.Amount) "Card" .D.Card "Reason" .D.Reason "Due date" (date .D.DueDate))}}
+{{- with .D.Bank}}
+{{template "bank" (dict "B" . "L" $.L)}}{{end}}
+Pay here:
+{{.D.PayURL}}
+{{end}}

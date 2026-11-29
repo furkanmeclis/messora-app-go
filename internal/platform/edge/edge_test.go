@@ -31,7 +31,7 @@ func ask(h http.Handler, domain string) int {
 
 func TestPlatformHosts(t *testing.T) {
 	got := PlatformHosts(" Messora.Tech. ")
-	want := []string{"messora.tech", "app.messora.tech", "www.messora.tech", "admin.messora.tech", "hooks.messora.tech"}
+	want := []string{"messora.tech", "app.messora.tech", "www.messora.tech", "admin.messora.tech", "hooks.messora.tech", "status.messora.tech"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("PlatformHosts = %v", got)
 	}

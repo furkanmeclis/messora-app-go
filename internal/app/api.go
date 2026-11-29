@@ -10,6 +10,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/furkanmeclis/messora-app-go/internal/config"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/alerts"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/centrifugo"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/edge"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/health"
@@ -56,12 +57,16 @@ func RunAPI(ctx context.Context) error {
 		Add("redis", health.Redis(rdb)).
 		Add("storage", svc.stores.Check)
 	sys := newSystemHandler(pool, rdb, insp, cf, log)
+	// Code without a wired alert service (e.g. payment callbacks) raises
+	// through the package default.
+	alerts.SetDefault(svc.alerts)
 
 	r := chi.NewRouter()
 	r.NotFound(httpx.NotFound)
 	r.MethodNotAllowed(httpx.MethodNotAllowed)
-	// AccessLog must wrap Recover so panicking requests are logged and counted as 500s.
-	r.Use(httpx.RequestID, httpx.AccessLog(log, httpMetrics), httpx.Recover(log), httpx.IdentifyBFF(cfg.BFFSharedSecret.Reveal()))
+	// AccessLog must wrap Recover so panicking requests are logged and counted as 500s;
+	// the error reporter (error tracking) must be installed before Recover.
+	r.Use(httpx.RequestID, httpx.WithReporter(svc.errors.Reporter()), httpx.AccessLog(log, httpMetrics), httpx.Recover(log), httpx.IdentifyBFF(cfg.BFFSharedSecret.Reveal()))
 	r.Get("/healthz", health.LiveHandler)
 	r.Get("/readyz", ready.ReadyHandler)
 	if err := mountAPI(r, svc, pool, sys, rdb, log); err != nil {

@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}><strong>{{.D.Title}}</strong>: back to normal since {{datetime .D.RecoveredAt}}.</p>
+{{template "notice" (notice "success" "Recovered." "Nothing else to do; the record stays in the admin panel.")}}
+{{template "rows" (rows "Began" (opt (not .D.Since.IsZero) (datetime .D.Since)) "Recovered" (datetime .D.RecoveredAt))}}
+{{template "rows" .D.Fields}}
+{{template "button" (dict "URL" .D.PanelURL "Label" "Open the admin panel")}}
+{{end}}

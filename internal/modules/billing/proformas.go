@@ -18,6 +18,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing/invoicing"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/credits"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
@@ -78,14 +79,23 @@ func planLine(p db.Plan, cycle string, price int64, start, end *time.Time) line 
 	return l
 }
 
-func upgradeLine(cur *db.Plan, want db.Plan, cycle string, net int64, start, end time.Time) line {
+func upgradeLine(cur *db.Plan, want db.Plan, curTier, wantTier *entitlements.ContactTier, net int64, start, end time.Time) line {
 	from, fromEN := "—", "—"
 	if cur != nil {
 		from, fromEN = cur.NameTr, cur.NameEn
 	}
+	to, toEN := want.NameTr, want.NameEn
+	if wantTier != nil {
+		rtr, ren := tierRange(PlanTiers(want), *wantTier)
+		to, toEN = to+" ("+rtr+")", toEN+" ("+ren+")"
+	}
+	if cur != nil && curTier != nil {
+		rtr, ren := tierRange(PlanTiers(*cur), *curTier)
+		from, fromEN = from+" ("+rtr+")", fromEN+" ("+ren+")"
+	}
 	span := dateTR(start) + " – " + dateTR(end.Add(-time.Second))
-	return line{DescriptionTR: fmt.Sprintf("Plan yükseltme %s → %s · kalan süre %s", from, want.NameTr, span),
-		DescriptionEN: fmt.Sprintf("Plan upgrade %s → %s · remaining period %s", fromEN, want.NameEn, span), Quantity: 1, UnitKurus: net, NetKurus: net}
+	return line{DescriptionTR: fmt.Sprintf("Plan yükseltme %s → %s · kalan süre %s", from, to, span),
+		DescriptionEN: fmt.Sprintf("Plan upgrade %s → %s · remaining period %s", fromEN, toEN, span), Quantity: 1, UnitKurus: net, NetKurus: net}
 }
 
 func creditsGrant(n int64, exp time.Time, note string, ref *string) credits.Grant {
@@ -105,6 +115,7 @@ type draft struct {
 	messageAmount          *int64
 	due                    *time.Time
 	createdBy              *uuid.UUID
+	contactTier            *string
 }
 
 func buyerOf(p db.BillingProfile) party {
@@ -167,7 +178,8 @@ func (s *Service) issue(ctx context.Context, q *db.Queries, sub *db.Subscription
 	f, err := q.InsertProforma(ctx, db.InsertProformaParams{Number: fmt.Sprintf("PF-%d-%06d", now.In(istanbul).Year(), n), Reference: ref,
 		Kind: d.kind, Renewal: d.renewal, Lines: lines, NetKurus: tot.Net, VatRateBp: tot.RateBP, VatKurus: tot.VAT, TotalKurus: tot.Total,
 		PlanKey: d.planKey, BillingCycle: d.cycle, PeriodStart: d.periodStart, PeriodEnd: d.periodEnd, AiCredits: d.aiCredits,
-		PackKey: d.packKey, MessageAmountKurus: d.messageAmount, Buyer: buyer, Seller: sel, DueAt: due, CreatedBy: d.createdBy})
+		PackKey: d.packKey, MessageAmountKurus: d.messageAmount, Buyer: buyer, Seller: sel, DueAt: due, CreatedBy: d.createdBy,
+		ContactTier: d.contactTier})
 	if err != nil {
 		return db.Proforma{}, err
 	}
@@ -310,8 +322,11 @@ func (s *Service) pay(ctx context.Context, q *db.Queries, sub *db.Subscription, 
 		return 0, err
 	}
 	if _, err := q.InsertBillingPayment(ctx, db.InsertBillingPaymentParams{ProformaID: f.ID, Source: source, TransferID: transfer,
-		AmountKurus: take, ReceivedOn: pgDate(receivedOn), CreatedBy: by}); err != nil {
+		AmountKurus: take, ReceivedOn: pgDate(receivedOn), CreatedBy: by, CardPaymentID: fx.cardPayment}); err != nil {
 		return 0, err
+	}
+	if source != "account_credit" {
+		fx.method = source
 	}
 	if err := s.fulfil(ctx, q, sub, paid, fx); err != nil {
 		return 0, err

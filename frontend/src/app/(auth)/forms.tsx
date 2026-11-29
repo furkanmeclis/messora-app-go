@@ -187,7 +187,7 @@ export function LoginForm({
                     defaultValue={f.values.email}
                     type="email"
                     inputMode="email"
-                    autoComplete="username email"
+                    autoComplete="username webauthn"
                     autoCapitalize="none"
                     spellCheck={false}
                     required
@@ -500,8 +500,11 @@ export function SignupForm({
     closed = false,
     legal: adminLegal,
     attribution,
+    oauth,
 }: {
     contactUrl: string;
+    /** A sign-up that started with GitHub or Google: its verified address. */
+    oauth?: { email: string; name: string };
     /** The platform setting signup_enabled is off. */
     closed?: boolean;
     /** The legal pages the platform admin set (capabilities). */
@@ -528,8 +531,8 @@ export function SignupForm({
                 ? undefined
                 : t('auth.validation.terms'),
     });
-    const [name, setName] = useState('');
-    const [email, setEmail] = useState('');
+    const [name, setName] = useState(oauth?.name ?? '');
+    const [email, setEmail] = useState(oauth?.email ?? '');
     const [company, setCompany] = useState(f.values.company_name ?? '');
 
     if (
@@ -606,7 +609,7 @@ export function SignupForm({
             <AuthField
                 label={labels.name}
                 name="name"
-                defaultValue={f.values.name}
+                defaultValue={f.values.name ?? oauth?.name}
                 autoComplete="name"
                 required
                 maxLength={120}
@@ -617,7 +620,8 @@ export function SignupForm({
             <AuthField
                 label={labels.email}
                 name="email"
-                defaultValue={f.values.email}
+                defaultValue={f.values.email ?? oauth?.email}
+                readOnly={!!oauth}
                 type="email"
                 inputMode="email"
                 autoComplete="username email"

@@ -335,12 +335,17 @@ const billing = {
                 adjust_message_balance: 'Adjust the message balance',
                 adjust_account_credit: 'Adjust the account credit',
             },
-            source: { transfer: 'Transfer', account_credit: 'Account credit' },
+            source: {
+                transfer: 'Transfer',
+                account_credit: 'Account credit',
+                card: 'Card',
+            },
             reasons: {
                 overpayment: 'Overpayment',
                 unallocated: 'Transfer',
                 applied: 'Applied',
                 adjustment: 'Adjustment',
+                card: 'Card payment',
             },
         },
     },

@@ -27,6 +27,8 @@ import (
 func PeriodicJobs() []scheduler.Job {
 	return []scheduler.Job{
 		{Name: "outbox_cleanup", Every: time.Hour, TaskType: queue.TypeOutboxCleanup, Platform: true},
+		// The uptime monitor and the status page (Phase 18 P12).
+		{Name: "status_monitor", Every: time.Minute, TaskType: queue.TypeStatusMonitor, Platform: true},
 		{Name: "identity_cleanup", Every: time.Hour, TaskType: queue.TypeIdentityCleanup},
 		{Name: "campaigns_due", Every: time.Minute, TaskType: campaigns.TypeStartDue},
 		{Name: "campaign_reaper", Every: time.Minute, TaskType: campaigns.TypeReaper},
@@ -43,6 +45,8 @@ func PeriodicJobs() []scheduler.Job {
 		{Name: "contact_import_retention", Every: 6 * time.Hour, TaskType: contacts.TypeImportRetention},
 		// Billing: trial end, renewals, reminders, grace and read-only.
 		{Name: "billing_tick", Every: 15 * time.Minute, TaskType: billing.TypeTick},
+		// The TCMB exchange rate: once per bulletin, checked hourly.
+		{Name: "billing_fx_fetch", Every: time.Hour, TaskType: billing.TypeFXFetch, Platform: true},
 	}
 }
 

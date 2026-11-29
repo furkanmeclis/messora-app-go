@@ -1,0 +1,9 @@
+{{define "subject"}}[RECOVERED] {{.D.Title}}{{end}}
+{{define "preheader"}}Back to normal since {{datetime .D.RecoveredAt}}.{{end}}
+{{define "title"}}Recovered{{end}}
+{{define "reason"}}You're receiving this because you are a recipient of Messora's platform alerts.{{end}}
+{{define "content"}}{{.D.Title}}: back to normal since {{datetime .D.RecoveredAt}}.
+{{template "rows" (rows "Began" (opt (not .D.Since.IsZero) (datetime .D.Since)) "Recovered" (datetime .D.RecoveredAt))}}{{template "rows" .D.Fields}}
+Details are in the platform admin panel:
+{{.D.PanelURL}}
+{{end}}

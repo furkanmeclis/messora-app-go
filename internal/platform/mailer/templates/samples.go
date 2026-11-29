@@ -59,6 +59,10 @@ func Sample(kind Kind, locale string) Data {
 	case PaymentReceived:
 		return PaymentReceivedData{Common: tenant, InvoiceNo: "MSR-2026-0142", Amount: amount, PaidAt: at,
 			Method: MethodBankTransfer, InvoiceURL: app + "/billing/invoices/MSR-2026-0142"}
+	case CardPaymentFailed:
+		return CardPaymentFailedData{Common: tenant, InvoiceNo: "MSR-2026-0142", Amount: amount, Card: "Visa •••• 4358",
+			Reason: pick("Yetersiz bakiye", "Insufficient funds"), DueDate: at.AddDate(0, 0, 3), NextAttempt: at.AddDate(0, 0, 1), Bank: bank,
+			PayURL: app + "/settings/billing"}
 	case SubscriptionSuspended:
 		return SubscriptionSuspendedData{Common: tenant, SuspendedAt: at, InvoiceNo: "MSR-2026-0142",
 			Amount: amount, BillingURL: app + "/billing"}
@@ -78,6 +82,17 @@ func Sample(kind Kind, locale string) Data {
 			ManageURL: app + "/settings/meta"}
 	case SMTPTest:
 		return SMTPTestData{Common: tenant, Server: "smtp.acmegida.com.tr:465", SentAt: at, SettingsURL: app + "/settings/email"}
+	case OpsAlert:
+		return OpsAlertData{Title: pick("Redis yanıt vermiyor", "Redis is not responding"), Severity: SeverityCritical,
+			Event: pick("Bileşen çalışmıyor", "Component down"),
+			Fields: []Field{{K: pick("Kontrol", "Check"), V: "redis", Mono: true},
+				{K: pick("Ayrıntı", "Detail"), V: "dial tcp 10.0.3.7:6379: connect: connection refused", Mono: true},
+				{K: pick("Etkilenen", "Affected"), V: pick("Panel, API, Webhook'lar (Meta)", "Panel, API, Webhooks (Meta)")}},
+			OccurredAt: at, PanelURL: "https://admin.messora.tech/system"}
+	case OpsRecovered:
+		return OpsRecoveredData{Title: pick("Redis yeniden çalışıyor", "Redis is working again"), Since: at.Add(-17 * time.Minute),
+			RecoveredAt: at, Fields: []Field{{K: pick("Kontrol", "Check"), V: "redis", Mono: true}},
+			PanelURL: "https://admin.messora.tech/system"}
 	case CreditLow:
 		c := tenant
 		c.UnsubscribeURL = app + "/settings/notifications/unsubscribe?k=credit_low&t=9a7e"

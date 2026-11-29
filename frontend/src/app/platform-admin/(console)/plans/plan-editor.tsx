@@ -41,7 +41,12 @@ import { cn } from '@/lib/utils';
 import { createPlanAction, updatePlanAction } from '../../plan-actions';
 import { AuditList } from '../audit/audit-list';
 import { useUnsavedGuard } from '../unsaved';
-import { ContactTiers } from './contact-tiers';
+import {
+    ContactTiersEditor,
+    tierDrafts,
+    tierInputs,
+    type TierDraft,
+} from './contact-tiers';
 
 type Plan = Schemas['PlatformPlan'];
 type Catalogue = Schemas['PlatformEntitlementCatalogue'];
@@ -288,7 +293,13 @@ export function PlanEditor({
     const [pending, start] = useTransition();
     const [tried, setTried] = useState(false);
     const isNew = plan === null;
-    const dirty = isDirty(base, d);
+    // Contact tiers (Phase 18 P1) are saved with the plan, as a whole.
+    const [baseTiers, setBaseTiers] = useState<TierDraft[]>(() =>
+        tierDrafts(plan?.contact_tiers),
+    );
+    const [tiers, setTiers] = useState(baseTiers);
+    const tiersDirty = JSON.stringify(tiers) !== JSON.stringify(baseTiers);
+    const dirty = isDirty(base, d) || tiersDirty;
     useUnsavedGuard(dirty && !pending);
     const errors = validate(d, isNew);
     const invalid = Object.keys(errors).length > 0;
@@ -306,17 +317,23 @@ export function PlanEditor({
         if (invalid) return;
         start(async () => {
             const r = isNew
-                ? await createPlanAction(
-                      createBody(d) as Schemas['PlatformPlanInput'],
-                  )
-                : await updatePlanAction(
-                      plan.key,
-                      patchOf(base, d) as Schemas['PlatformPlanPatch'],
-                  );
+                ? await createPlanAction({
+                      ...createBody(d),
+                      contact_tiers: tierInputs(tiers),
+                  } as Schemas['PlatformPlanInput'])
+                : await updatePlanAction(plan.key, {
+                      ...patchOf(base, d),
+                      ...(tiersDirty
+                          ? { contact_tiers: tierInputs(tiers) }
+                          : {}),
+                  } as Schemas['PlatformPlanPatch']);
             if (!notify(r)) return;
             const next = draftOf(r.data, limitKeys, featureKeys);
             setBase(next);
             setD(next);
+            const nextTiers = tierDrafts(r.data.contact_tiers);
+            setBaseTiers(nextTiers);
+            setTiers(nextTiers);
             setTried(false);
             if (isNew)
                 router.replace(`/plans/${encodeURIComponent(r.data.key)}`);
@@ -706,7 +723,9 @@ export function PlanEditor({
                 </TabsContent>
 
                 <TabsContent value="tiers" className="mt-4">
-                    <ContactTiers plan={plan} />
+                    <section className="rounded-2xl border bg-card p-5 shadow-xs">
+                        <ContactTiersEditor value={tiers} onChange={setTiers} />
+                    </section>
                 </TabsContent>
 
                 <TabsContent value="preview" className="mt-4">
@@ -751,6 +770,7 @@ export function PlanEditor({
                         disabled={!dirty || pending}
                         onClick={() => {
                             setD(base);
+                            setTiers(baseTiers);
                             setTried(false);
                         }}
                     >

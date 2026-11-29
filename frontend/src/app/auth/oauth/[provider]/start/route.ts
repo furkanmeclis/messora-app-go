@@ -1,0 +1,48 @@
+import { headers } from 'next/headers';
+import { NextResponse, type NextRequest } from 'next/server';
+import { api, ApiError } from '@/lib/server/api';
+import { requestOrigin } from '@/lib/server/tenant-host';
+import { isProvider } from '@/lib/auth/providers';
+import { safeNext } from '@/lib/server/actions';
+import { workspaceId } from '@/lib/workspace-link';
+import type { Schemas } from '@/lib/types';
+
+/**
+ * Starts signing in (or up) with GitHub or Google: the API stores the
+ * state and PKCE verifier and answers the provider's address.
+ */
+export async function GET(
+    req: NextRequest,
+    { params }: { params: Promise<{ provider: string }> },
+) {
+    const { provider } = await params;
+    const origin = requestOrigin(await headers());
+    const sp = req.nextUrl.searchParams;
+    const intent = sp.get('intent') === 'signup' ? 'signup' : 'login';
+    const back = intent === 'signup' ? '/signup' : '/login';
+    if (!isProvider(provider)) {
+        return NextResponse.redirect(`${origin}${back}`, 303);
+    }
+    try {
+        const r = await api<Schemas['OAuthStart']>(
+            `/auth/oauth/${provider}/start`,
+            {
+                method: 'POST',
+                auth: 'none',
+                body: {
+                    intent,
+                    next: safeNext(sp.get('next') ?? '/'),
+                    workspace:
+                        workspaceId(sp.get('workspace') ?? '') ?? undefined,
+                },
+            },
+        );
+        return NextResponse.redirect(r.data.authorize_url, 303);
+    } catch (err) {
+        const code = err instanceof ApiError ? err.code : 'generic';
+        return NextResponse.redirect(
+            `${origin}${back}?oauth_error=${encodeURIComponent(code)}`,
+            303,
+        );
+    }
+}

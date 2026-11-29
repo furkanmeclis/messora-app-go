@@ -1,0 +1,9 @@
+{{define "subject"}}{{if .D.Test}}[TEST] {{else if eq .D.Severity "critical"}}[KRİTİK] {{else if eq .D.Severity "warning"}}[UYARI] {{end}}{{.D.Title}}{{end}}
+{{define "preheader"}}{{.D.Event}} · {{datetime .D.OccurredAt}}{{end}}
+{{define "title"}}{{if .D.Test}}Test uyarısı{{else}}Operasyon uyarısı{{end}}{{end}}
+{{define "reason"}}Bu e-postayı Messora platform uyarılarının alıcısı olduğunuz için aldınız.{{end}}
+{{define "content"}}{{if .D.Test}}Bu bir test uyarısıdır: uyarı e-postaları size ulaşıyor.{{else}}{{.D.Title}} ({{datetime .D.OccurredAt}}).{{end}}
+{{template "rows" (rows "Olay" .D.Event "Önem" (index (dict "critical" "Kritik" "warning" "Uyarı" "info" "Bilgi") .D.Severity))}}{{template "rows" .D.Fields}}
+Ayrıntılar platform yönetici panelinde:
+{{.D.PanelURL}}
+{{end}}

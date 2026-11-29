@@ -75,6 +75,8 @@ type Service struct {
 	TickInterval time.Duration
 	// sendGate is billing's say on sending (nil: always allowed).
 	sendGate SendGate
+	// quotaGate refuses a start over the contact quota (nil: allowed).
+	quotaGate func(ctx context.Context, q *db.Queries) error
 }
 
 // Pause reasons set by billing (Phase 17 WP9).
@@ -91,6 +93,11 @@ type SendGate func(ctx context.Context, q *db.Queries, c db.Campaign) (reason st
 // SetSendGate installs billing's check (a read-only subscription, a used-up
 // message balance of a Tech Provider number).
 func (s *Service) SetSendGate(g SendGate) { s.sendGate = g }
+
+// SetQuotaGate installs the contact quota check of a campaign start
+// (Phase 18 P1): over the plan's contact quota a campaign cannot start,
+// since its audience would reach contacts beyond the quota.
+func (s *Service) SetQuotaGate(g func(ctx context.Context, q *db.Queries) error) { s.quotaGate = g }
 
 func (s *Service) gate(ctx context.Context, q *db.Queries, c db.Campaign) (string, error) {
 	if s.sendGate == nil {
@@ -555,6 +562,11 @@ func (s *Service) Start(ctx context.Context, id uuid.UUID, at *time.Time, actor 
 		}
 		if _, err := s.gate(ctx, q, cur); err != nil {
 			return err
+		}
+		if s.quotaGate != nil {
+			if err := s.quotaGate(ctx, q); err != nil {
+				return err
+			}
 		}
 		if at != nil && at.After(time.Now().Add(30*time.Second)) {
 			c, err = s.transition(ctx, q, tx, id, "scheduled", []string{"draft", "scheduled"}, "scheduled",

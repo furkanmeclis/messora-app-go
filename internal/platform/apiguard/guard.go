@@ -415,7 +415,7 @@ var errNoWorkspace = &apperr.Error{Status: http.StatusNotFound, Code: "TENANT_NO
 // sharedAccountOps are the tenant operations the shared app host serves
 // without a tenant: signing in and asking for a password reset belong to
 // the account, and choose its workspace themselves (identity).
-var sharedAccountOps = []string{"login", "loginMfa", "requestPasswordReset"}
+var sharedAccountOps = []string{"login", "loginMfa", "requestPasswordReset", "startPasskeyLogin", "passkeyLogin"}
 
 // checkTenant refuses a tenant operation on the shared app host that ended
 // up without a tenant (no credentials and no workspace link), with 404 as

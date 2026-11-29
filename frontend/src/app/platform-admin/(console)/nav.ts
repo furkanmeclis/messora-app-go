@@ -1,5 +1,15 @@
 import {
+    BadgeCheck,
+    BellRing,
+    Bug,
     Building2,
+    DollarSign,
+    Fingerprint,
+    HeartPulse,
+    LogIn,
+    RadioTower,
+    Wallet,
+    Webhook,
     Coins,
     Cpu,
     CreditCard,
@@ -126,6 +136,21 @@ export const NAV: NavGroup[] = [
                 label: 'billing.admin.nav.invoices',
                 icon: ReceiptText,
             },
+            {
+                href: '/card-payments',
+                label: 'cards.admin.nav.cardPayments',
+                icon: Wallet,
+            },
+            {
+                href: '/paytr/callbacks',
+                label: 'cards.admin.nav.callbacks',
+                icon: Webhook,
+            },
+            {
+                href: '/exchange-rate',
+                label: 'cards.admin.nav.fx',
+                icon: DollarSign,
+            },
         ],
     },
     {
@@ -151,6 +176,23 @@ export const NAV: NavGroup[] = [
         label: 'admin.nav.system',
         items: [
             {
+                href: '/system',
+                label: 'ops.nav.system',
+                icon: HeartPulse,
+                goKey: 'h',
+            },
+            {
+                href: '/status-incidents',
+                label: 'ops.nav.status',
+                icon: RadioTower,
+            },
+            {
+                href: '/errors',
+                label: 'ops.nav.errors',
+                icon: Bug,
+                goKey: 'e',
+            },
+            {
                 href: '/failed-jobs',
                 label: 'admin.nav.failedJobs',
                 icon: ShieldAlert,
@@ -161,6 +203,11 @@ export const NAV: NavGroup[] = [
                 label: 'platform.nav.audit',
                 icon: ScrollText,
                 goKey: 'a',
+            },
+            {
+                href: '/account',
+                label: 'signin.admin.accountNav',
+                icon: Fingerprint,
             },
             {
                 href: '/settings',
@@ -192,6 +239,11 @@ export const SETTINGS_NAV: SettingsGroup[] = [
                 href: '/settings/flags',
                 label: 'admin.settings.nav.flags',
                 icon: Flag,
+            },
+            {
+                href: '/settings/sign-in',
+                label: 'signin.admin.nav',
+                icon: LogIn,
             },
         ],
     },
@@ -225,6 +277,11 @@ export const SETTINGS_NAV: SettingsGroup[] = [
                 label: 'billing.admin.nav.settings',
                 icon: CreditCard,
             },
+            {
+                href: '/settings/paytr',
+                label: 'cards.admin.nav.paytr',
+                icon: BadgeCheck,
+            },
         ],
     },
     {
@@ -254,11 +311,15 @@ export const SETTINGS_NAV: SettingsGroup[] = [
         ],
     },
     {
-        // P12 (monitoring) adds its Alerts page here (settings/alerts,
-        // label admin.settings.nav.alerts, a Bell icon).
         id: 'alerts',
         label: 'admin.settings.groups.alerts',
-        items: [],
+        items: [
+            {
+                href: '/settings/alerts',
+                label: 'ops.nav.alerts',
+                icon: BellRing,
+            },
+        ],
     },
 ];
 

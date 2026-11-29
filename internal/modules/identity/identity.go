@@ -109,6 +109,9 @@ type Service struct {
 	credTenants credentialTenants
 	// rt holds the platform's runtime settings (trial, brand, links).
 	rt runtimeState
+	// oauth reaches GitHub and Google (sign-in with a provider, Phase 18
+	// P7).
+	oauth oauthClient
 }
 
 // SetPlans installs the plan provider (seats are counted against it).

@@ -71,7 +71,7 @@ func (h *Handler) ChangeBillingPlan(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	res, err := h.svc.ChangePlan(r.Context(), principal.From(r.Context()), req.PlanKey, string(req.BillingCycle))
+	res, err := h.svc.ChangePlan(r.Context(), principal.From(r.Context()), req.PlanKey, string(req.BillingCycle), deref(req.ContactTier, ""))
 	if err != nil {
 		httpx.WriteError(w, r, err, h.log)
 		return
