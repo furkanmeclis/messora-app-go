@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-11-30
+
+The Messora mobile app (Expo, Android and iOS, phone and tablet) with its
+backend: native sign-in with device-bound tokens, devices and sessions,
+Expo push notifications and the generated mobile API subset. Phase 18
+screens polished for phones, dark mode and both languages. CI runs in about
+ten minutes: a migrated template database per test process, sharded Go and
+Playwright jobs, images built once and cached.
+
 ### Added (mobile app backend)
 
 - **Native sign-in for the mobile app** (`/mobile/auth/…`, docs/MOBILE.md):
