@@ -205,7 +205,7 @@ export async function createApiKeyAction(
 ): Promise<ActionResult<Schemas['ApiKeyCreated']>> {
     const days = Number(field(form, 'expires_in_days'));
     const res = await runAction(async () => {
-        const r = await api<Schemas['ApiKeyCreated']>('/settings/api-keys', {
+        const r = await api<Schemas['ApiKeyCreated']>('/api-keys', {
             method: 'POST',
             idempotencyKey: field(form, 'idempotency_key') || undefined,
             body: {

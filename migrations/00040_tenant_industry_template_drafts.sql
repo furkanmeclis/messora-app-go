@@ -17,7 +17,7 @@ ALTER TABLE tenants ADD COLUMN industry text
 CREATE TABLE template_drafts (
     id          uuid PRIMARY KEY DEFAULT uuidv7(),
     tenant_id   uuid NOT NULL DEFAULT app_tenant_id() REFERENCES tenants (id) ON DELETE CASCADE,
-    name        text NOT NULL CHECK (name ~ '^[a-z0-9_]{1,512}$'),
+    name        text NOT NULL CHECK (name ~ '^[a-z0-9_]+$' AND length(name) <= 512),
     language    text NOT NULL CHECK (length(language) BETWEEN 2 AND 15),
     category    text NOT NULL CHECK (category IN ('MARKETING', 'UTILITY', 'AUTHENTICATION')),
     components  jsonb NOT NULL CHECK (jsonb_typeof(components) = 'array'),
