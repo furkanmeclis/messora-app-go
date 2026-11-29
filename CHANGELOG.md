@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-11-30
+
+Phase 18: card payments with PayTR and auto-renewal, TCMB exchange rates and
+contact-tier quotas; a rebuilt platform admin panel; grouped settings and a
+sector-aware setup wizard; Meilisearch search with a command palette; live
+inbox fixes and a notification center (in-app, web push, e-mail); passkeys
+and GitHub/Google sign-in; support tickets and feedback, with inbound e-mail
+to merhaba@/kvkk@ landing in the support inbox; a shared media library; an
+OAuth 2.1 MCP server and an in-panel AI assistant using the same tools;
+status.messora.tech with monitoring and alerts; English public URLs with UTM
+attribution; a help center with Meta App Review screencasts; and the Plate
+rich-text editor.
+
 ### Added (Phase 18 P14: content)
 
 - **Help center** at messora.tech/help and /en/help: 22 illustrated
