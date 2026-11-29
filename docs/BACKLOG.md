@@ -35,23 +35,16 @@ Onboarding and sign-in (shared host or any address, password, TOTP, Google, biom
 
 Follow-ups:
 - Run the Maestro flows against staging once a native build with the new modules exists.
-- Template headers with media from the app (the media library picker of module parity).
 - Shared quick replies (canned responses for members) need an API; today they live on the device.
 - Labels are the contact's tags; a conversation-level label would need an API.
 - Set `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` / `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` in EAS and in the admin panel.
 
-### Module parity
-Everything a member can do in the web panel, except billing. Modules locked by the plan show the same locked state as the web, with no upsell.
-- **Dashboard and analytics:** KPIs, charts, live campaign progress.
-- **Campaigns:** list, create, start, pause and resume, live stats, failed recipients.
-- **Templates:** list, status, the builder (media from the library, variables, buttons, preview, submit), drafts.
-- **Automations:** list, enable and disable, run history, a read-only flow canvas (full editing on tablet if feasible), failures.
-- **Offers:** list, create, send in a conversation.
-- **Media library:** grid, upload, share with the team, "where it is used", a picker everywhere media is chosen.
-- **Support:** tickets, a new ticket with a screenshot and context, the thread, rating, feedback.
-- **AI assistant:** streaming, approve or deny cards for write tools, thread history.
-- **AI agents and profiles:** view and toggle per conversation, edit instructions.
-- **Team:** members and roles (view; invite if permitted), presence.
-- **Developer:** API keys, webhooks with their delivery log, connected MCP apps.
-- **Read-only:** phone numbers and channel status; the audit log for permitted roles.
-- **Tests:** each module's data layer and key screens; Maestro flows (create and start a campaign, enable an automation, ask the assistant).
+### Module parity — done (branch `mobile-modules`)
+Every member module of the web panel except billing: overview with live campaign progress, campaigns (wizard, start, pause and resume, live stats, failed recipients) and analytics, templates (builder with library media, drafts, defaults), automations (on/off, runs, failures, read-only flow canvas), offers, the media library with a picker everywhere media is chosen (also media-header templates and library files in the inbox), support (tickets, screenshots, Markdown, rating, feedback), the streaming AI assistant with approvals, AI agents and the per-conversation AI mode, team, developer (API keys, webhooks, MCP apps), phone numbers and the audit log. Plan-locked modules show the web's locked state without upsell. See [MOBILE.md](MOBILE.md#module-parity-mobile-44).
+
+Follow-ups:
+- Run the new Maestro flows (create and start a campaign, enable an automation, ask the assistant) against staging.
+- Editing automations on tablets (the canvas is read-only everywhere today).
+- A date filter for the audit log and a status filter for automation runs need API parameters.
+- Live team presence needs an API; Team shows the last sign-in.
+- The contact's AI setting (`PUT /contacts/{id}/ai`) is not in the contact screen yet.

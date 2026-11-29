@@ -1,5 +1,13 @@
-import { ModulePlaceholder } from '@/screens/module-placeholder';
+import { TeamScreen } from '@/features/team/team-screen';
+import { ModuleGate } from '@/navigation/use-modules';
+import { ErrorBoundary } from '@/ui';
 
-export default function Screen() {
-    return <ModulePlaceholder module="team" />;
+export default function TeamRoute() {
+    return (
+        <ErrorBoundary>
+            <ModuleGate module="team">
+                <TeamScreen />
+            </ModuleGate>
+        </ErrorBoundary>
+    );
 }

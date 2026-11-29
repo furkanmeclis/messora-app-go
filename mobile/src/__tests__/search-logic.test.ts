@@ -139,10 +139,14 @@ describe('where hits lead', () => {
         ).toEqual({ kind: 'native', href: `/inbox/${V}` });
     });
 
-    it('opens what the app has no screen for in the web panel', () => {
+    it('opens modules natively and the rest in the web panel', () => {
         expect(
             targetForHit(hit({ type: 'campaigns', url: `/campaigns/${C}` })),
-        ).toEqual({ kind: 'web', path: `/campaigns/${C}` });
+        ).toEqual({ kind: 'native', href: `/campaigns/${C}` });
+        expect(targetForPath('/recommendations')).toEqual({
+            kind: 'web',
+            path: '/recommendations',
+        });
         expect(targetForPath('//evil.example.com')).toEqual({
             kind: 'web',
             path: '/',

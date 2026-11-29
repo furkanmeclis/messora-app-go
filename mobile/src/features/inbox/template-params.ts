@@ -12,6 +12,19 @@ export type TemplateValues = {
     body: Record<string, string>;
     /** By button position (URL buttons with a variable). */
     buttons: Record<number, string>;
+    /** The library file of an image, video or document header. */
+    headerMedia?: HeaderMedia;
+};
+
+export type HeaderMedia = {
+    type: 'image' | 'video' | 'document';
+    assetId: string;
+    name: string;
+    /**
+     * A short-lived public link to the file, for POST /messages, which
+     * takes Meta's raw components (no library reference).
+     */
+    link?: string;
 };
 
 export const emptyValues = (): TemplateValues => ({
@@ -31,6 +44,8 @@ export function missingSlots(
     for (const k of slots.body) if (!v.body[k]?.trim()) out.push(`body.${k}`);
     for (const i of slots.urlButtons)
         if (!v.buttons[i]?.trim()) out.push(`button.${i}`);
+    if (slots.headerMediaKind && v.headerMedia?.type !== slots.headerMediaKind)
+        out.push('header.media');
     return out;
 }
 
@@ -52,6 +67,14 @@ export function templateParams(
     if (slots.body.length) out.body = pick(slots.body, v.body);
     if (slots.urlButtons.length)
         out.buttons = slots.urlButtons.map((i) => v.buttons[i]?.trim() ?? '');
+    if (slots.headerMediaKind && v.headerMedia)
+        out.header_media = {
+            type: v.headerMedia.type,
+            asset_id: v.headerMedia.assetId,
+            ...(v.headerMedia.type === 'document'
+                ? { filename: v.headerMedia.name.slice(0, 240) }
+                : {}),
+        };
     return Object.keys(out).length ? out : undefined;
 }
 
@@ -71,6 +94,22 @@ export function metaComponents(
         ...(slots.named ? { parameter_name: name } : {}),
     });
     const out: Record<string, unknown>[] = [];
+    const media = v.headerMedia;
+    if (slots.headerMediaKind && media?.link)
+        out.push({
+            type: 'header',
+            parameters: [
+                {
+                    type: media.type,
+                    [media.type]: {
+                        link: media.link,
+                        ...(media.type === 'document'
+                            ? { filename: media.name.slice(0, 240) }
+                            : {}),
+                    },
+                },
+            ],
+        });
     if (slots.header.length)
         out.push({
             type: 'header',

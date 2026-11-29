@@ -10309,6 +10309,7 @@ export interface components {
             phone: string;
         };
         /**
+         * @description At least one field.
          * @example {
          *       "email": "ayse.yilmaz@example.com",
          *       "attributes": {
@@ -10316,8 +10317,7 @@ export interface components {
          *       }
          *     }
          */
-        UpdateContactRequest: components['schemas']['ContactFields'] &
-            Record<string, never>;
+        UpdateContactRequest: components['schemas']['ContactFields'];
         /**
          * @description Give kind (legacy, both categories) or status.
          * @example {

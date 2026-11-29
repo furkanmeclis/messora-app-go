@@ -7,6 +7,8 @@ const states: Messages['states'] = {
     placeholderTitle: '{module} yolda',
     placeholderBody:
         'Messora’nın bu bölümü yakında uygulamaya geliyor. O zamana kadar web panelinden kullanabilirsiniz.',
+    noAccess:
+        'Rolünüz Messora’nın bu bölümünü içermiyor. Bir çalışma alanı yöneticisine danışın.',
     selectItem: 'Ayrıntılarını görmek için bir öğe seçin.',
     crashTitle: 'Bu ekran çalışmayı durdurdu',
     crashBody:

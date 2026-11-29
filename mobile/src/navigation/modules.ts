@@ -11,14 +11,18 @@ import {
     LayoutDashboard,
     LifeBuoy,
     Megaphone,
+    Phone,
+    ScrollText,
     Search,
     Settings,
+    Sparkles,
     Tag,
     Users,
     Workflow,
     type LucideIcon,
 } from 'lucide-react-native';
 
+import type { GatedFeature } from '@/features/gates/gates';
 import type { MessageKey } from '@/i18n/translate';
 
 /**
@@ -38,9 +42,12 @@ export type ModuleKey =
     | 'offers'
     | 'library'
     | 'assistant'
+    | 'agents'
     | 'analytics'
+    | 'channels'
     | 'team'
     | 'developer'
+    | 'audit'
     | 'support'
     | 'settings';
 
@@ -53,8 +60,16 @@ export type AppModule = {
     group: ModuleGroup;
     /** One of the phone's bottom tabs; the rest live under More. */
     phoneTab?: boolean;
-    /** Which issue of the Messora Mobile project fills it in. */
-    milestone: 3 | 4;
+    /**
+     * Shown only to members with one of these permissions (none: everyone).
+     * The API checks them too.
+     */
+    permissions?: readonly string[];
+    /**
+     * The plan feature the whole module needs. Without it the module stays
+     * listed with a lock and opens the locked state (no upsell).
+     */
+    feature?: GatedFeature;
 };
 
 export const modules: readonly AppModule[] = [
@@ -63,7 +78,6 @@ export const modules: readonly AppModule[] = [
         icon: LayoutDashboard,
         title: 'nav.overview',
         group: 'workspace',
-        milestone: 4,
     },
     {
         key: 'inbox',
@@ -71,7 +85,6 @@ export const modules: readonly AppModule[] = [
         title: 'nav.inbox',
         group: 'workspace',
         phoneTab: true,
-        milestone: 3,
     },
     {
         key: 'contacts',
@@ -79,7 +92,6 @@ export const modules: readonly AppModule[] = [
         title: 'nav.contacts',
         group: 'workspace',
         phoneTab: true,
-        milestone: 3,
     },
     {
         key: 'notifications',
@@ -87,7 +99,6 @@ export const modules: readonly AppModule[] = [
         title: 'nav.notifications',
         group: 'workspace',
         phoneTab: true,
-        milestone: 3,
     },
     {
         key: 'search',
@@ -95,84 +106,101 @@ export const modules: readonly AppModule[] = [
         title: 'nav.search',
         group: 'workspace',
         phoneTab: true,
-        milestone: 3,
     },
     {
         key: 'campaigns',
+        permissions: ['campaigns.read'],
         icon: Megaphone,
         title: 'nav.campaigns',
         group: 'tools',
-        milestone: 4,
     },
     {
         key: 'automations',
+        permissions: ['automations.read'],
         icon: Workflow,
         title: 'nav.automations',
         group: 'tools',
-        milestone: 4,
     },
     {
         key: 'templates',
+        permissions: ['templates.read'],
         icon: FileText,
         title: 'nav.templates',
         group: 'tools',
-        milestone: 4,
     },
     {
         key: 'offers',
+        permissions: ['templates.read'],
         icon: Tag,
         title: 'nav.offers',
         group: 'tools',
-        milestone: 4,
     },
     {
         key: 'library',
+        permissions: ['library.read'],
         icon: Images,
         title: 'nav.library',
         group: 'tools',
-        milestone: 4,
     },
     {
         key: 'assistant',
-        icon: Bot,
+        feature: 'ai_assistant',
+        icon: Sparkles,
         title: 'nav.assistant',
         group: 'tools',
-        milestone: 4,
+    },
+    {
+        key: 'agents',
+        permissions: ['ai.read'],
+        feature: 'ai_agents',
+        icon: Bot,
+        title: 'nav.agents',
+        group: 'tools',
     },
     {
         key: 'analytics',
+        permissions: ['campaigns.read'],
         icon: BarChart3,
         title: 'nav.analytics',
         group: 'tools',
-        milestone: 4,
+    },
+    {
+        key: 'channels',
+        permissions: ['channels.read'],
+        icon: Phone,
+        title: 'nav.channels',
+        group: 'account',
     },
     {
         key: 'team',
         icon: Users,
         title: 'nav.team',
         group: 'account',
-        milestone: 4,
     },
     {
         key: 'developer',
         icon: Code2,
         title: 'nav.developer',
         group: 'account',
-        milestone: 4,
+    },
+    {
+        key: 'audit',
+        permissions: ['audit.read'],
+        icon: ScrollText,
+        title: 'nav.audit',
+        group: 'account',
     },
     {
         key: 'support',
         icon: LifeBuoy,
         title: 'nav.support',
         group: 'account',
-        milestone: 4,
     },
     {
         key: 'settings',
         icon: Settings,
         title: 'nav.settings',
         group: 'account',
-        milestone: 3,
     },
 ];
 
@@ -190,6 +218,34 @@ export const groups: readonly { key: ModuleGroup; title: MessageKey }[] = [
 
 export const phoneTabs = modules.filter((m) => m.phoneTab);
 export const moreModules = modules.filter((m) => !m.phoneTab);
+
+/** A module as this member sees it: hidden without permission, or locked. */
+export type ModuleAccess = { visible: boolean; locked: GatedFeature | null };
+
+/**
+ * Whether a member sees a module and whether the plan locks it. Before /me
+ * loads (`me` undefined) everything is visible and nothing locked, so the
+ * shell never flickers empty; the API checks every call anyway.
+ */
+export function moduleAccess(
+    m: AppModule,
+    me:
+        | {
+              permissions: readonly string[];
+              tenant?: { plan?: { features: readonly string[] } | null };
+          }
+        | undefined,
+): ModuleAccess {
+    if (!me) return { visible: true, locked: null };
+    const visible =
+        !m.permissions || m.permissions.some((p) => me.permissions.includes(p));
+    const plan = me.tenant?.plan;
+    const locked =
+        m.feature && plan && !plan.features.includes(m.feature)
+            ? m.feature
+            : null;
+    return { visible, locked };
+}
 
 export function findModule(key: string): AppModule | undefined {
     return modules.find((m) => m.key === key);

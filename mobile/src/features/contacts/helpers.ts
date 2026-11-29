@@ -137,7 +137,7 @@ export function updateBody(
     before: ContactForm,
     after: ContactForm,
 ): Schemas['UpdateContactRequest'] {
-    const body: Record<string, unknown> = {};
+    const body: Schemas['UpdateContactRequest'] = {};
     if (after.name.trim() !== before.name.trim()) body.name = after.name.trim();
     if (after.email.trim() !== before.email.trim())
         body.email = after.email.trim();
@@ -147,7 +147,7 @@ export function updateBody(
     for (const k of VAR_KEYS)
         if (after.vars[k].trim() !== before.vars[k].trim())
             body[k] = after.vars[k].trim();
-    return body as Schemas['UpdateContactRequest'];
+    return body;
 }
 
 /**

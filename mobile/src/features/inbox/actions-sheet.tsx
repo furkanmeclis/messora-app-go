@@ -21,6 +21,7 @@ import type { Schemas } from '@/api/client';
 import { errorMessage } from '@/api/error-message';
 import { useCan, useMe, useTags, useUsers } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
+import { ConversationAIModePicker } from '@/features/agents/conversation-ai';
 import { useI18n } from '@/i18n/i18n';
 import {
     Avatar,
@@ -191,6 +192,13 @@ export function ActionsSheet({
                         leading={icon(Users)}
                         chevron
                         onPress={() => setView('handoff')}
+                    />
+                ) : null}
+                {canAssign && c.ai_mode ? (
+                    <ConversationAIModePicker
+                        conversationId={c.id}
+                        mode={c.ai_mode}
+                        onChanged={() => close()}
                     />
                 ) : null}
                 {canTag ? (

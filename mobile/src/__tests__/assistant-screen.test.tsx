@@ -1,0 +1,300 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { writeSession } from '@/auth/token-store';
+import { ThemeProvider } from '@/design/theme';
+import { AssistantScreen } from '@/features/assistant/assistant-screen';
+import { I18nProvider } from '@/i18n/i18n';
+import {
+    PreferencesProvider,
+    defaultPreferences,
+} from '@/preferences/preferences';
+import { ToastProvider } from '@/ui';
+import { WorkspaceProvider } from '@/workspace/workspaces';
+
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({
+    useRouter: () => ({
+        push: mockPush,
+        back: jest.fn(),
+        replace: jest.fn(),
+        canGoBack: () => true,
+    }),
+}));
+
+let mockWidth = 1194;
+jest.mock('@/design/layout', () => {
+    const actual = jest.requireActual('@/design/layout');
+    return {
+        ...actual,
+        useLayout: () => actual.layoutFor(mockWidth, 834),
+    };
+});
+
+// The streaming operations go through expo/fetch (a readable body).
+const mockStream = jest.fn();
+jest.mock('expo/fetch', () => ({
+    fetch: (...args: unknown[]) => mockStream(...args),
+}));
+
+const WS = 'app.messora.tech~t1';
+const meta = { request_id: 'r' };
+const usage = {
+    input_tokens: 0,
+    output_tokens: 0,
+    credits: 0,
+    steps: 0,
+    tool_calls: 0,
+};
+const thread = {
+    id: 't1',
+    title: 'Contacts',
+    created_at: '2026-11-29T00:00:00Z',
+    updated_at: '2026-11-29T00:00:00Z',
+    last_message_at: '2026-11-29T00:00:00Z',
+};
+
+const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+        status,
+        headers: { 'Content-Type': 'application/json' },
+    });
+
+function sse(events: [string, unknown][]) {
+    const enc = new TextEncoder();
+    const chunks = events.map(
+        ([e, d]) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`,
+    );
+    let i = 0;
+    return {
+        ok: true,
+        status: 200,
+        headers: new Headers({ 'content-type': 'text/event-stream' }),
+        json: async () => ({}),
+        body: {
+            getReader: () => ({
+                read: async () =>
+                    i < chunks.length
+                        ? { done: false, value: enc.encode(chunks[i++]!) }
+                        : { done: true, value: undefined },
+            }),
+        },
+    };
+}
+
+let available = true;
+let threads: (typeof thread)[] = [];
+/** What GET /assistant/threads/t1 answers (the stored messages). */
+let stored: unknown[] = [];
+
+function mockApi() {
+    jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+        const req = input as Request;
+        const url = new URL(req.url);
+        switch (`${req.method} ${url.pathname}`) {
+            case 'GET /api/v1/me':
+                return json({
+                    data: { permissions: [], user: { name: 'Ayşe Yılmaz' } },
+                    meta,
+                });
+            case 'GET /api/v1/assistant/info':
+                return json({
+                    data: {
+                        available,
+                        reason: available ? null : 'credits_exhausted',
+                        in_plan: true,
+                        model: 'm',
+                        tools: [
+                            {
+                                name: 'contacts_list',
+                                title: 'List contacts',
+                                category: 'contacts',
+                                write: false,
+                            },
+                        ],
+                        limits: { max_steps: 8, max_message_length: 4000 },
+                    },
+                    meta,
+                });
+            case 'GET /api/v1/assistant/threads':
+                return json({ data: threads, meta });
+            case 'POST /api/v1/assistant/threads':
+                return json({ data: thread, meta }, 201);
+            case 'GET /api/v1/assistant/threads/t1':
+                return json({ data: { thread, messages: stored }, meta });
+            default:
+                return json({ data: [], meta });
+        }
+    });
+}
+
+function wrap(children: ReactNode) {
+    const client = new QueryClient({
+        defaultOptions: {
+            queries: { retry: false, gcTime: Infinity },
+            mutations: { gcTime: Infinity },
+        },
+    });
+    return (
+        <SafeAreaProvider
+            initialMetrics={{
+                frame: { x: 0, y: 0, width: 0, height: 0 },
+                insets: { top: 0, left: 0, right: 0, bottom: 0 },
+            }}
+        >
+            <PreferencesProvider
+                initial={{ ...defaultPreferences, locale: 'en' }}
+            >
+                <QueryClientProvider client={client}>
+                    <WorkspaceProvider
+                        initial={{
+                            workspaces: [
+                                {
+                                    id: WS,
+                                    host: 'app.messora.tech',
+                                    origin: 'https://app.messora.tech',
+                                    name: 'Acme',
+                                    tenantId: 't1',
+                                    signedIn: true,
+                                    addedAt: '2026-11-29T00:00:00Z',
+                                },
+                            ],
+                            activeId: WS,
+                        }}
+                    >
+                        <ThemeProvider>
+                            <I18nProvider>
+                                <ToastProvider>{children}</ToastProvider>
+                            </I18nProvider>
+                        </ThemeProvider>
+                    </WorkspaceProvider>
+                </QueryClientProvider>
+            </PreferencesProvider>
+        </SafeAreaProvider>
+    );
+}
+
+beforeEach(async () => {
+    available = true;
+    threads = [];
+    stored = [];
+    mockPush.mockClear();
+    mockStream.mockReset();
+    await writeSession(WS, {
+        origin: 'https://app.messora.tech',
+        accessToken: 'tok',
+        expiresAt: new Date(Date.now() + 3600_000).toISOString(),
+    });
+    mockApi();
+});
+afterEach(() => jest.restoreAllMocks());
+
+test('asks a question, streams the answer and approves a write tool', async () => {
+    mockWidth = 1194;
+    const pendingTool = {
+        type: 'tool',
+        id: 'call1',
+        name: 'contacts_create',
+        title: 'Create a contact',
+        write: true,
+        state: 'pending',
+        args: { name: 'Ayşe' },
+    };
+    const user = {
+        id: 'u1',
+        role: 'user',
+        status: 'complete',
+        parts: [{ type: 'text', text: 'Add Ayşe' }],
+        created_at: thread.created_at,
+        error_code: null,
+        usage,
+    };
+    const answer = (status: string, parts: unknown[]) => ({
+        ...user,
+        id: 'a1',
+        role: 'assistant',
+        status,
+        parts,
+    });
+    const intro = { type: 'text', text: 'I will **add** her.' };
+    const doneTool = { ...pendingTool, state: 'done', result: { data: {} } };
+    mockStream
+        .mockImplementationOnce(async () => {
+            // What the API stores while the run waits for the approval.
+            stored = [user, answer('pending_approval', [intro, pendingTool])];
+            return sse([
+                ['message', user],
+                ['start', { message_id: 'a1' }],
+                ['text', { delta: intro.text }],
+                ['tool', pendingTool],
+            ]);
+        })
+        .mockImplementationOnce(async () => {
+            const final = answer('complete', [
+                intro,
+                doneTool,
+                { type: 'text', text: 'Done.' },
+            ]);
+            stored = [user, final];
+            return sse([
+                ['start', { message_id: 'a1' }],
+                ['tool', doneTool],
+                ['text', { delta: 'Done.' }],
+                ['done', { message: final }],
+            ]);
+        });
+    await render(wrap(<AssistantScreen />));
+    expect(await screen.findByText('No chats yet.')).toBeTruthy();
+    expect(await screen.findByText('Hello Ayşe, how can I help?')).toBeTruthy();
+    // The info has loaded: the suggestions only show when it can answer.
+    expect(
+        await screen.findByTestId('assistant-suggestion-contacts'),
+    ).toBeTruthy();
+    await fireEvent.changeText(
+        screen.getByTestId('assistant-input'),
+        'Add Ayşe',
+    );
+    await fireEvent.press(screen.getByTestId('assistant-send'));
+
+    expect(await screen.findByText('Create a contact')).toBeTruthy();
+    expect(screen.getByText('Waits for your approval')).toBeTruthy();
+    const [url, init] = mockStream.mock.calls[0]!;
+    expect(url).toBe(
+        'https://app.messora.tech/api/v1/assistant/threads/t1/messages',
+    );
+    expect(init.headers.Authorization).toBe('Bearer tok');
+    expect(JSON.parse(init.body)).toMatchObject({
+        text: 'Add Ayşe',
+        locale: 'en',
+    });
+
+    await fireEvent.press(await screen.findByTestId('assistant-approve'));
+    expect(await screen.findByText('Done.')).toBeTruthy();
+    const [url2, init2] = mockStream.mock.calls[1]!;
+    expect(url2).toBe(
+        'https://app.messora.tech/api/v1/assistant/threads/t1/tool-calls/call1',
+    );
+    expect(JSON.parse(init2.body)).toEqual({ approve: true, locale: 'en' });
+    expect(screen.queryByTestId('assistant-approval')).toBeNull();
+});
+
+test('explains why the assistant cannot answer, without a purchase link', async () => {
+    available = false;
+    mockWidth = 1194;
+    await render(wrap(<AssistantScreen />));
+    expect(await screen.findByTestId('assistant-unavailable')).toBeTruthy();
+    expect(screen.getByText('The AI credits are used up')).toBeTruthy();
+    expect(screen.queryByText(/plan|buy|upgrade/i)).toBeNull();
+});
+
+test('phones list the chats and push one', async () => {
+    mockWidth = 390;
+    threads = [thread];
+    await render(wrap(<AssistantScreen />));
+    await fireEvent.press(await screen.findByTestId('assistant-thread-t1'));
+    expect(mockPush).toHaveBeenCalledWith('/assistant/t1');
+    await fireEvent.press(screen.getByTestId('assistant-new'));
+    expect(mockPush).toHaveBeenCalledWith('/assistant/new');
+});

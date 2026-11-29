@@ -141,9 +141,27 @@ export type TemplateSlots = {
     body: string[];
     /** Indexes (button positions) of URL buttons with a variable. */
     urlButtons: number[];
-    /** A media header needs a file at send time, which campaigns lack. */
+    /** A non-text header (media or location) needs a value at send time. */
     mediaHeader: boolean;
+    /** The file kind of an image, video or document header. */
+    headerMediaKind?: 'image' | 'video' | 'document';
 };
+
+/** The library kind a header format takes (IMAGE → image …). */
+export function headerMediaKindOf(
+    format: string | undefined,
+): 'image' | 'video' | 'document' | undefined {
+    switch (format) {
+        case 'IMAGE':
+            return 'image';
+        case 'VIDEO':
+            return 'video';
+        case 'DOCUMENT':
+            return 'document';
+        default:
+            return undefined;
+    }
+}
 
 export function slotsOf(t: Template): TemplateSlots {
     const p = parseComponents(t.components);
@@ -164,6 +182,7 @@ export function slotsOf(t: Template): TemplateSlots {
             p.headerFormat !== undefined &&
             p.headerFormat !== 'TEXT' &&
             p.headerFormat !== 'NONE',
+        headerMediaKind: headerMediaKindOf(p.headerFormat),
     };
 }
 

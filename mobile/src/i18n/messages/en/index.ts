@@ -11,6 +11,20 @@ import settings from './settings';
 import states from './states';
 import welcome from './welcome';
 import workspace from './workspace';
+import gates from './gates';
+import dashboard from './dashboard';
+import campaigns from './campaigns';
+import templates from './templates';
+import automations from './automations';
+import offers from './offers';
+import library from './library';
+import support from './support';
+import assistant from './assistant';
+import agents from './agents';
+import team from './team';
+import developer from './developer';
+import channels from './channels';
+import audit from './audit';
 
 /**
  * The English dictionary defines the shape every language must match.
@@ -29,6 +43,20 @@ export const en = {
     contacts,
     notifications,
     search,
+    gates,
+    dashboard,
+    campaigns,
+    templates,
+    automations,
+    offers,
+    library,
+    support,
+    assistant,
+    agents,
+    team,
+    developer,
+    channels,
+    audit,
 };
 
 export type Messages = DeepString<typeof en>;

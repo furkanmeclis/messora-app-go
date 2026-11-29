@@ -13761,12 +13761,12 @@ components:
     UpdateContactRequest:
       allOf:
         - $ref: '#/components/schemas/ContactFields'
-        - minProperties: 1
-          type: object
+      description: At least one field.
       example:
         attributes:
           city: Ankara
         email: ayse.yilmaz@example.com
+      minProperties: 1
     UpdateEmailSettingsRequest:
       additionalProperties: false
       properties:

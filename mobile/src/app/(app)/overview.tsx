@@ -1,5 +1,13 @@
-import { ModulePlaceholder } from '@/screens/module-placeholder';
+import { DashboardScreen } from '@/features/dashboard/dashboard-screen';
+import { ModuleGate } from '@/navigation/use-modules';
+import { ErrorBoundary } from '@/ui';
 
-export default function Screen() {
-    return <ModulePlaceholder module="overview" />;
+export default function OverviewRoute() {
+    return (
+        <ErrorBoundary>
+            <ModuleGate module="overview">
+                <DashboardScreen />
+            </ModuleGate>
+        </ErrorBoundary>
+    );
 }

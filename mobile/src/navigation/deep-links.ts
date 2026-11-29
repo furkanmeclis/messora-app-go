@@ -27,6 +27,46 @@ function splitPath(path: string): {
     };
 }
 
+/** A module's list, or one of its items when the id is a UUID. */
+function withId(module: string, id: string | undefined): AppRoute {
+    if (id && UUID.test(id))
+        return { href: `/${module}/${id.toLowerCase()}`, native: true };
+    return { href: `/${module}`, native: true };
+}
+
+/** The panel's settings pages that have a module in the app. */
+function settingsRoute(page: string | undefined, id?: string): AppRoute {
+    switch (page) {
+        case 'team':
+            return { href: '/team', native: true };
+        case 'phone-numbers':
+            return { href: '/channels', native: true };
+        case 'audit-log':
+            return { href: '/audit', native: true };
+        case 'api-keys':
+            return { href: '/developer/api-keys', native: true };
+        case 'webhooks':
+            return id && UUID.test(id)
+                ? {
+                      href: `/developer/webhooks/${id.toLowerCase()}`,
+                      native: true,
+                  }
+                : { href: '/developer/webhooks', native: true };
+        case 'connected-apps':
+            return { href: '/developer/mcp', native: true };
+        case 'library':
+            return { href: '/library/settings', native: true };
+        case 'security':
+            return { href: '/settings/security', native: true };
+        case 'billing':
+        case 'plan':
+            // Billing never opens in the app.
+            return FALLBACK;
+        default:
+            return { href: '/settings', native: true };
+    }
+}
+
 export function routeForPath(path: string | null | undefined): AppRoute {
     // Only paths of the workspace (never absolute or protocol-relative URLs).
     if (!path || !/^\/(?!\/)/.test(path)) return FALLBACK;
@@ -54,7 +94,30 @@ export function routeForPath(path: string | null | undefined): AppRoute {
         case 'account':
             if (second === 'notifications')
                 return { href: '/notifications/preferences', native: true };
+            if (second === 'security')
+                return { href: '/settings/security', native: true };
             return { href: '/settings', native: true };
+        case undefined:
+            return { href: '/overview', native: true };
+        case 'campaigns':
+        case 'automations':
+        case 'library':
+        case 'assistant':
+            return withId(first, second ?? query.get('thread') ?? '');
+        case 'templates':
+            if (second === 'offers') return withId('offers', segments[2]);
+            if (second === 'new')
+                return { href: '/templates/new', native: true };
+            return withId('templates', second ?? query.get('id') ?? '');
+        case 'offers':
+            return withId('offers', second);
+        case 'support':
+            if (second === 'new') return { href: '/support/new', native: true };
+            return withId('support', second);
+        case 'ai-profiles':
+            return withId('agents', second);
+        case 'settings':
+            return settingsRoute(second, segments[2]);
         default:
             return FALLBACK;
     }

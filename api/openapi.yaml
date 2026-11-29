@@ -13459,10 +13459,10 @@ components:
       example:
         email: ayse.yilmaz@example.com
         attributes: {city: Ankara}
+      description: At least one field.
+      minProperties: 1
       allOf:
         - { $ref: "#/components/schemas/ContactFields" }
-        - type: object
-          minProperties: 1
 
     ConsentRequest:
       example:

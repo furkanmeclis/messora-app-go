@@ -1,5 +1,5 @@
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import type { LucideIcon } from 'lucide-react-native';
+import { Lock, type LucideIcon } from 'lucide-react-native';
 import { ScrollView, View } from 'react-native';
 
 import { useHaptics } from '@/design/haptics';
@@ -11,7 +11,8 @@ import { useT } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
 import { Badge, PressableScale, Text } from '@/ui';
 
-import { groups, modules, moreTab, phoneTabFor, phoneTabs } from './modules';
+import { groups, moreTab, phoneTabFor, phoneTabs } from './modules';
+import { useModules } from './use-modules';
 import { WorkspaceSwitcher } from './workspace-switcher';
 
 type Item = { key: string; icon: LucideIcon; title: MessageKey };
@@ -31,6 +32,7 @@ export function AppNavigation({
     const haptics = useHaptics();
     const { colors, spacing, radius } = useTheme();
     const current = state.routes[state.index]?.name ?? '';
+    const modules = useModules();
     const inboxUnread = useUnreadConversationCount();
     const notificationsUnread = useUnreadNotificationCount();
     const badgeFor = (key: string) =>
@@ -132,7 +134,11 @@ export function AppNavigation({
                                         key={m.key}
                                         testID={`nav-${m.key}`}
                                         role="tab"
-                                        accessibilityLabel={t(m.title)}
+                                        accessibilityLabel={
+                                            m.locked
+                                                ? `${t(m.title)}, ${t('gates.locked')}`
+                                                : t(m.title)
+                                        }
                                         accessibilityState={{
                                             selected: focused,
                                         }}
@@ -182,6 +188,12 @@ export function AppNavigation({
                                         >
                                             {t(m.title)}
                                         </Text>
+                                        {m.locked && !rail ? (
+                                            <Lock
+                                                color={colors.textMuted}
+                                                size={14}
+                                            />
+                                        ) : null}
                                         {badgeFor(m.key) > 0 ? (
                                             <Badge
                                                 tone="primary"

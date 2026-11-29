@@ -16,6 +16,7 @@ import {
     mentionAt,
     mentioned,
 } from '@/features/inbox/mentions';
+import { libraryReply } from '@/features/inbox/library-reply';
 import { offerReply } from '@/features/inbox/offer';
 import {
     matchQuickReplies,
@@ -462,5 +463,23 @@ describe('offers', () => {
         expect(offerReply({ ...o, image_asset_id: null }).body).toMatchObject({
             type: 'text',
         });
+    });
+});
+
+test('a media library file is sent by asset id', () => {
+    expect(
+        libraryReply(
+            { id: 'a1', kind: 'document', name: 'menu.pdf' },
+            'Our menu',
+        ),
+    ).toEqual({
+        type: 'document',
+        media: { asset_id: 'a1', filename: 'menu.pdf', caption: 'Our menu' },
+    });
+    expect(
+        libraryReply({ id: 'a2', kind: 'audio', name: 'v.ogg' }, 'x'),
+    ).toEqual({
+        type: 'audio',
+        media: { asset_id: 'a2' },
     });
 });

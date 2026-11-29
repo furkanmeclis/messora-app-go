@@ -1,0 +1,259 @@
+import {
+    applyEvent,
+    argsSummary,
+    createUtf8Decoder,
+    emptyLive,
+    localUserMessage,
+    messageText,
+    parseEvents,
+    parseInline,
+    parseMarkdown,
+    resultSummary,
+    suggestionsFor,
+    type AssistantMessage,
+    type RunEvent,
+} from '@/features/assistant/logic';
+import { streamAssistant } from '@/features/assistant/stream';
+import { ApiError } from '@/api/errors';
+
+jest.mock('expo/fetch', () => ({ fetch: jest.fn() }));
+
+const msg = (id: string, text: string): AssistantMessage => ({
+    id,
+    role: 'assistant',
+    status: 'complete',
+    parts: [{ type: 'text', text }],
+    created_at: '2026-11-29T00:00:00Z',
+    error_code: null,
+    usage: {
+        input_tokens: 1,
+        output_tokens: 1,
+        credits: 0,
+        steps: 1,
+        tool_calls: 0,
+    },
+});
+
+describe('parseEvents', () => {
+    test('keeps an event split over chunks for the next one', () => {
+        const a = parseEvents('event: text\ndata: {"del');
+        expect(a.events).toEqual([]);
+        const b = parseEvents(
+            a.rest + 'ta":"Mer"}\n\nevent: text\ndata: {"delta":"haba"}\n\n',
+        );
+        expect(b.events).toEqual([
+            { event: 'text', data: { delta: 'Mer' } },
+            { event: 'text', data: { delta: 'haba' } },
+        ]);
+        expect(b.rest).toBe('');
+    });
+
+    test('drops comments, unknown events and broken JSON; joins data lines', () => {
+        const { events } = parseEvents(
+            ': heartbeat\n\nevent: ping\ndata: {}\n\nevent: text\ndata: {oops\n\n' +
+                'event: error\r\ndata: {"code":"AI_BUSY",\r\ndata: "message":"x"}\r\n\r\n',
+        );
+        expect(events).toEqual([
+            { event: 'error', data: { code: 'AI_BUSY', message: 'x' } },
+        ]);
+    });
+});
+
+test('the UTF-8 fallback decoder keeps characters split over chunks', () => {
+    const saved = (globalThis as { TextDecoder?: unknown }).TextDecoder;
+    delete (globalThis as { TextDecoder?: unknown }).TextDecoder;
+    try {
+        const decode = createUtf8Decoder();
+        const bytes = Array.from(new TextEncoder().encode('Ayşe 🎉'));
+        expect(
+            decode(Uint8Array.from(bytes.slice(0, 3))) +
+                decode(Uint8Array.from(bytes.slice(3, 7))) +
+                decode(Uint8Array.from(bytes.slice(7))),
+        ).toBe('Ayşe 🎉');
+    } finally {
+        (globalThis as { TextDecoder?: unknown }).TextDecoder = saved;
+    }
+});
+
+test('a run folds into the thread: user message, streamed text, tool, done', () => {
+    let s = { ...emptyLive, messages: [localUserMessage('Hi')] };
+    const stored = { ...msg('u1', 'Hi'), role: 'user' as const };
+    const events: RunEvent[] = [
+        { event: 'message', data: stored },
+        { event: 'start', data: { message_id: 'a1' } },
+        { event: 'text', data: { delta: 'Hel' } },
+        { event: 'text', data: { delta: 'lo' } },
+        {
+            event: 'tool',
+            data: { type: 'tool', id: 'c1', name: 'x', state: 'running' },
+        },
+        {
+            event: 'tool',
+            data: {
+                type: 'tool',
+                id: 'c1',
+                name: 'x',
+                state: 'pending',
+                write: true,
+            },
+        },
+    ];
+    s = events.reduce(applyEvent, s);
+    expect(s.messages.map((m) => m.id)).toEqual(['u1', 'a1']);
+    expect(s.streaming).toBe('a1');
+    const a1 = s.messages[1]!;
+    expect(a1.parts).toHaveLength(2);
+    expect(a1.parts[0]!.text).toBe('Hello');
+    expect(a1.parts[1]!.state).toBe('pending');
+    s = applyEvent(s, {
+        event: 'done',
+        data: { message: msg('a1', 'Hello!') },
+    });
+    expect(s.streaming).toBeNull();
+    expect(messageText(s.messages[1]!)).toBe('Hello!');
+    s = applyEvent(s, {
+        event: 'error',
+        data: { code: 'AI_BUSY', message: '' },
+    });
+    expect(s.error?.code).toBe('AI_BUSY');
+});
+
+test('tool card summaries', () => {
+    expect(
+        argsSummary({
+            q: 'Ayşe',
+            limit: 5,
+            tags: ['a', 'b'],
+            f: { a: 1 },
+            idempotency_key: 'k',
+        }),
+    ).toBe('q: Ayşe · limit: 5 · tags: [2] · f: {…}');
+    expect(
+        resultSummary({ type: 'tool', result: { data: [1, 2], total: 7 } }),
+    ).toEqual({
+        kind: 'ok',
+        count: 7,
+    });
+    expect(
+        resultSummary({ type: 'tool', result: { error: { message: 'No' } } }),
+    ).toEqual({ kind: 'error', message: 'No' });
+    expect(resultSummary({ type: 'tool' })).toEqual({ kind: 'none' });
+    expect(
+        suggestionsFor([{ category: 'contacts' }, { category: 'inbox' }]),
+    ).toEqual(['unread', 'contacts']);
+});
+
+test('the Markdown subset: headings, lists, code, tables, safe links', () => {
+    const blocks = parseMarkdown(
+        '# Title\nSome **bold** and `code`.\n\n- one\n- two\n1. first\n\n```\nx = 1\n```\n| a | b |\n|---|---|\n| 1 | 2 |',
+    );
+    expect(blocks.map((b) => b.kind)).toEqual([
+        'heading',
+        'paragraph',
+        'list',
+        'list',
+        'code',
+        'table',
+    ]);
+    expect(blocks[2]).toMatchObject({ ordered: false });
+    expect((blocks[2] as { items: unknown[] }).items).toHaveLength(2);
+    expect(blocks[4]).toEqual({ kind: 'code', text: 'x = 1' });
+    expect((blocks[5] as { rows: unknown[] }).rows).toHaveLength(2);
+    expect(parseInline('[a](https://x.io) [b](javascript:alert(1))')).toEqual([
+        { kind: 'link', text: 'a', href: 'https://x.io' },
+        { kind: 'text', text: ' ' },
+        { kind: 'text', text: 'b' },
+        { kind: 'text', text: ')' },
+    ]);
+});
+
+// ── The stream reader ─────────────────────────────────────────────────
+
+function sseResponse(chunks: string[], status = 200) {
+    const enc = new TextEncoder();
+    let i = 0;
+    return {
+        ok: status >= 200 && status < 300,
+        status,
+        headers: new Headers({ 'content-type': 'text/event-stream' }),
+        json: async () => ({}),
+        body: {
+            getReader: () => ({
+                read: async () =>
+                    i < chunks.length
+                        ? { done: false, value: enc.encode(chunks[i++]!) }
+                        : { done: true, value: undefined },
+            }),
+        },
+    };
+}
+
+function jsonResponse(status: number, body: unknown) {
+    return {
+        ok: false,
+        status,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: async () => body,
+        body: null,
+    };
+}
+
+const manager = {
+    accessToken: jest.fn(async () => 'old'),
+    renewAfterExpiry: jest.fn(async () => 'new'),
+};
+
+test('streams events with the bearer token, refreshing once after expiry', async () => {
+    const seen: RunEvent[] = [];
+    const fetchMock = jest
+        .fn()
+        .mockResolvedValueOnce(
+            jsonResponse(401, { error: { code: 'ACCESS_TOKEN_EXPIRED' } }),
+        )
+        .mockResolvedValueOnce(
+            sseResponse([
+                'event: start\ndata: {"message_id":"a1"}\n\nevent: te',
+                'xt\ndata: {"delta":"Hi"}\n\n',
+                'event: done\ndata: {"message":{"id":"a1"}}',
+            ]),
+        );
+    await streamAssistant({
+        origin: 'https://app.messora.tech',
+        sessionId: 'ws',
+        path: '/assistant/threads/t1/messages',
+        body: { text: 'Hello' },
+        locale: 'tr-TR',
+        onEvents: (e) => seen.push(...e),
+        fetch: fetchMock as never,
+        manager: manager as never,
+    });
+    expect(seen.map((e) => e.event)).toEqual(['start', 'text', 'done']);
+    const [url, init] = fetchMock.mock.calls[1]!;
+    expect(url).toBe(
+        'https://app.messora.tech/api/v1/assistant/threads/t1/messages',
+    );
+    expect(init.headers.Authorization).toBe('Bearer new');
+    expect(init.headers.Accept).toBe('text/event-stream');
+    expect(init.headers['Accept-Language']).toBe('tr-TR');
+    expect(JSON.parse(init.body)).toEqual({ text: 'Hello' });
+    expect(manager.renewAfterExpiry).toHaveBeenCalledWith('ws', 'old');
+});
+
+test('an error before the stream starts throws the API error', async () => {
+    const fetchMock = jest.fn().mockResolvedValue(
+        jsonResponse(409, {
+            error: { code: 'ASSISTANT_BUSY', message: 'busy' },
+        }),
+    );
+    await expect(
+        streamAssistant({
+            origin: 'https://app.messora.tech',
+            sessionId: 'ws',
+            path: '/x',
+            body: {},
+            onEvents: () => undefined,
+            fetch: fetchMock as never,
+            manager: manager as never,
+        }),
+    ).rejects.toEqual(expect.any(ApiError));
+});

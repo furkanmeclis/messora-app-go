@@ -1,8 +1,9 @@
-import { ChevronLeft, LayoutTemplate } from 'lucide-react-native';
+import { ChevronLeft, Images, LayoutTemplate } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import type { Schemas } from '@/api/client';
+import { unwrap, type Schemas } from '@/api/client';
+import { useApi } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
 import { useI18n } from '@/i18n/i18n';
 import {
@@ -16,10 +17,11 @@ import {
     Text,
     TextField,
 } from '@/ui';
+import { LibraryPicker } from '@/features/library/picker';
 import type { Workspace } from '@/workspace/workspaces';
 
 import { useTemplates } from './api';
-import type { Headers } from './media';
+import { libraryAssetUrl, type Headers } from './media';
 import {
     emptyValues,
     metaComponents,
@@ -67,6 +69,9 @@ export function TemplateSheet({
     const [pickedId, setPickedId] = useState<string | null>(null);
     const [q, setQ] = useState('');
     const [values, setValues] = useState<TemplateValues>(emptyValues);
+    const [picking, setPicking] = useState(false);
+    const [sending, setSending] = useState(false);
+    const { api } = useApi();
     const chosenId = pickedId ?? initialTemplateId ?? null;
     const template = templates.data?.find((x) => x.id === chosenId) ?? null;
     const slots = useMemo(
@@ -162,11 +167,31 @@ export function TemplateSheet({
                                 {template.language} · {template.category}
                             </Text>
                         </View>
-                        {slots?.mediaHeader ? (
+                        {slots?.mediaHeader && !slots.headerMediaKind ? (
                             <Banner
                                 tone="warning"
                                 title={t('inbox.template.mediaHeader')}
                             />
+                        ) : null}
+                        {slots?.headerMediaKind ? (
+                            <View style={{ gap: spacing.xs }}>
+                                <Text variant="overline" color="textMuted">
+                                    {t('inbox.template.headerFile')}
+                                </Text>
+                                <Button
+                                    testID="template-header-media"
+                                    variant="secondary"
+                                    icon={Images}
+                                    label={
+                                        values.headerMedia?.name ??
+                                        t('inbox.template.pickHeaderFile')
+                                    }
+                                    accessibilityHint={t(
+                                        'inbox.template.pickHeaderHint',
+                                    )}
+                                    onPress={() => setPicking(true)}
+                                />
+                            </View>
                         ) : null}
                         {slots &&
                         (slots.header.length ||
@@ -216,7 +241,19 @@ export function TemplateSheet({
                             }}
                         >
                             <TemplateMessage
-                                v={definitionView(template, values)}
+                                v={{
+                                    ...definitionView(template, values),
+                                    ...(values.headerMedia
+                                        ? {
+                                              mediaSrc: libraryAssetUrl(
+                                                  ws,
+                                                  values.headerMedia.assetId,
+                                              ),
+                                              mediaName:
+                                                  values.headerMedia.name,
+                                          }
+                                        : {}),
+                                }}
                                 ws={ws}
                                 headers={headers}
                                 compact
@@ -227,20 +264,41 @@ export function TemplateSheet({
                             label={t('inbox.template.send')}
                             block
                             size="lg"
+                            loading={sending}
                             disabled={
                                 missing.length > 0 ||
-                                Boolean(slots?.mediaHeader)
+                                Boolean(
+                                    slots?.mediaHeader &&
+                                    !slots.headerMediaKind,
+                                )
                             }
-                            onPress={() => {
+                            onPress={async () => {
+                                let v = values;
+                                if (v.headerMedia && !v.headerMedia.link) {
+                                    // POST /messages takes Meta's raw
+                                    // components: a short-lived link to the
+                                    // library file. Replies use params.
+                                    setSending(true);
+                                    const link = await headerLink(
+                                        api,
+                                        v.headerMedia.assetId,
+                                    );
+                                    setSending(false);
+                                    if (link)
+                                        v = {
+                                            ...v,
+                                            headerMedia: {
+                                                ...v.headerMedia,
+                                                link,
+                                            },
+                                        };
+                                }
                                 onSend({
                                     name: template.name,
                                     language: template.language,
-                                    params: templateParams(template, values),
-                                    components: metaComponents(
-                                        template,
-                                        values,
-                                    ),
-                                    preview: templatePreview(template, values),
+                                    params: templateParams(template, v),
+                                    components: metaComponents(template, v),
+                                    preview: templatePreview(template, v),
                                 });
                                 close();
                             }}
@@ -248,6 +306,44 @@ export function TemplateSheet({
                     </>
                 )}
             </View>
+            {slots?.headerMediaKind ? (
+                <LibraryPicker
+                    visible={picking}
+                    onClose={() => setPicking(false)}
+                    kinds={[slots.headerMediaKind]}
+                    title={t('inbox.template.pickHeaderFile')}
+                    onPick={(asset) => {
+                        const type = slots.headerMediaKind!;
+                        if (asset.kind !== type) return;
+                        setValues((v) => ({
+                            ...v,
+                            headerMedia: {
+                                type,
+                                assetId: asset.id,
+                                name: asset.name,
+                            },
+                        }));
+                    }}
+                />
+            ) : null}
         </Sheet>
     );
+}
+
+/** A one-hour public link to a library file, or undefined on failure. */
+async function headerLink(
+    api: ReturnType<typeof useApi>['api'],
+    assetId: string,
+): Promise<string | undefined> {
+    try {
+        const res = await unwrap(
+            api.POST('/library/assets/{assetId}/link', {
+                params: { path: { assetId } },
+                body: { expires_in_seconds: 3600 },
+            }),
+        );
+        return res.data.url;
+    } catch {
+        return undefined;
+    }
 }

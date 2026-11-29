@@ -383,6 +383,14 @@ export function ConversationView({
                             c.phone_number.id,
                         )
                     }
+                    onSendRaw={(body, preview) =>
+                        queueMessage(
+                            ws.id,
+                            id,
+                            { type: 'raw', body, preview },
+                            c.phone_number.id,
+                        )
+                    }
                     onTemplate={() => {
                         setTemplateId(undefined);
                         setTemplateOpen(true);

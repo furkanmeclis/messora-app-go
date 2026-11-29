@@ -10635,6 +10635,7 @@ export interface components {
             window_size?: number;
         };
         /**
+         * @description At least one field.
          * @example {
          *       "attributes": {
          *         "city": "Ankara"
@@ -10642,7 +10643,7 @@ export interface components {
          *       "email": "ayse.yilmaz@example.com"
          *     }
          */
-        UpdateContactRequest: components["schemas"]["ContactFields"] & Record<string, never>;
+        UpdateContactRequest: components["schemas"]["ContactFields"];
         UpdateEmailSettingsRequest: {
             reply_to: components["schemas"]["Email"] | null;
         };

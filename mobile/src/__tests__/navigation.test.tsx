@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider } from '@/design/theme';
 import { I18nProvider } from '@/i18n/i18n';
 import { AppNavigation } from '@/navigation/app-navigation';
-import { modules } from '@/navigation/modules';
+import { moduleAccess, modules } from '@/navigation/modules';
 import {
     PreferencesProvider,
     defaultPreferences,
@@ -128,4 +128,48 @@ test('tablets: a sidebar with every module and the workspace switcher', async ()
     expect(screen.getByTestId('workspace-switcher')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('nav-campaigns'));
     expect(navigate).toHaveBeenCalledWith('campaigns-key');
+});
+
+describe('module access', () => {
+    const me = (permissions: string[], features?: string[]) => ({
+        permissions,
+        tenant: features ? { plan: { features } } : undefined,
+    });
+    const access = (key: string, m: ReturnType<typeof me> | undefined) =>
+        moduleAccess(
+            modules.find((x) => x.key === key)!,
+            m,
+        );
+
+    test('before /me loads everything shows and nothing is locked', () => {
+        expect(access('audit', undefined)).toEqual({
+            visible: true,
+            locked: null,
+        });
+    });
+
+    test('a module needs one of its permissions', () => {
+        expect(access('campaigns', me([])).visible).toBe(false);
+        expect(access('campaigns', me(['campaigns.read'])).visible).toBe(true);
+        expect(access('audit', me(['campaigns.read'])).visible).toBe(false);
+        // Team and developer are open to every member.
+        expect(access('team', me([])).visible).toBe(true);
+        expect(access('developer', me([])).visible).toBe(true);
+    });
+
+    test('the plan locks a module without hiding it', () => {
+        expect(access('assistant', me([], ['public_api'])).locked).toBe(
+            'ai_assistant',
+        );
+        expect(access('assistant', me([], ['ai_assistant'])).locked).toBeNull();
+        // Without plan information nothing is locked.
+        expect(access('assistant', me([])).locked).toBeNull();
+        expect(access('agents', me(['ai.read'], [])).locked).toBe('ai_agents');
+    });
+
+    test('billing is never a module', () => {
+        expect(modules.map((m) => m.key).join(' ')).not.toMatch(
+            /billing|plan|invoice|payment/,
+        );
+    });
 });

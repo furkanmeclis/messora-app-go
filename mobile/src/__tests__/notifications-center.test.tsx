@@ -185,14 +185,15 @@ test('a tap marks it read and opens the conversation in the app', async () => {
     );
 });
 
-test('a path without a screen in the app opens the web panel', async () => {
+test('a campaign notification opens the campaign in the app', async () => {
     await render(wrap(<NotificationCenter />));
     await fireEvent.press(
         await screen.findByTestId(`notification-${items[1]!.id}`),
     );
-    expect(mockOpen).toHaveBeenCalledWith(
-        'https://acme.messora.tech/campaigns/44444444-4444-4444-8444-444444444444',
+    expect(mockPush).toHaveBeenCalledWith(
+        '/campaigns/44444444-4444-4444-8444-444444444444',
     );
+    expect(mockOpen).not.toHaveBeenCalled();
     // Already read: no second read call.
     expect(calls.some((c) => c.url.endsWith('/read'))).toBe(false);
 });

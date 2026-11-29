@@ -159,13 +159,16 @@ function Loaded({
         );
 
     const saveTags = () =>
-        update.mutate({ tags: tagDraft } as never, {
-            onSuccess: () => {
-                setTagSheet(false);
-                toast.show(t('contacts.saved'), 'success');
+        update.mutate(
+            { tags: tagDraft },
+            {
+                onSuccess: () => {
+                    setTagSheet(false);
+                    toast.show(t('contacts.saved'), 'success');
+                },
+                onError: (err) => toast.show(errorMessage(t, err), 'error'),
             },
-            onError: (err) => toast.show(errorMessage(t, err), 'error'),
-        });
+        );
 
     const submitNote = () => {
         const body = note.trim();

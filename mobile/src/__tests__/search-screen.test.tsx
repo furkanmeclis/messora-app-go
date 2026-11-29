@@ -170,7 +170,7 @@ test('shows the hint, then grouped and highlighted results', async () => {
     expect(screen.queryByText(/upgrade|billing|plan’s price/i)).toBeNull();
 });
 
-test('opens contacts natively and the rest in the web panel', async () => {
+test('opens contacts and modules natively', async () => {
     await render(wrap(<SearchScreen />));
     await fireEvent.changeText(screen.getByTestId('search-input'), 'ayşe');
     await waitFor(() =>
@@ -181,9 +181,7 @@ test('opens contacts natively and the rest in the web panel', async () => {
     await fireEvent.press(screen.getByTestId('search-action-message'));
     expect(mockPush).toHaveBeenCalledWith(`/inbox/new?contact=${C}`);
     await fireEvent.press(screen.getByTestId('search-hit-templates'));
-    expect(mockOpen).toHaveBeenCalledWith(
-        'https://app.messora.tech/templates?id=t1',
-    );
+    expect(mockPush).toHaveBeenCalledWith('/templates');
     // The search is remembered once it led somewhere.
     await fireEvent.press(screen.getByTestId('search-clear'));
     await waitFor(() =>

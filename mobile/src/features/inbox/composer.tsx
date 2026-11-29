@@ -5,6 +5,7 @@ import {
     FileText,
     Images,
     LayoutTemplate,
+    Library,
     Paperclip,
     SendHorizontal,
     StickyNote,
@@ -12,6 +13,10 @@ import {
     Zap,
 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
+
+import { LibraryPicker } from '@/features/library/picker';
+
+import { libraryReply } from './library-reply';
 import { Linking, TextInput, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
@@ -73,6 +78,7 @@ export function Composer({
     windowOpen,
     onSend,
     onSendMedia,
+    onSendRaw,
     onTemplate,
 }: {
     ws: string;
@@ -80,6 +86,8 @@ export function Composer({
     windowOpen: boolean;
     onSend: (text: string) => void;
     onSendMedia: (media: OutboxMedia) => void;
+    /** A ready reply body (a media library file). */
+    onSendRaw?: (body: Record<string, unknown>, preview: string) => void;
     onTemplate: () => void;
 }) {
     const { t } = useI18n();
@@ -95,6 +103,7 @@ export function Composer({
     const [cursor, setCursor] = useState(0);
     const [attach, setAttach] = useState(false);
     const [quickOpen, setQuickOpen] = useState(false);
+    const [libraryOpen, setLibraryOpen] = useState(false);
     const [file, setFile] = useState<OutboxMedia | null>(null);
     const note = useCreateNote(conversationId);
     const quick = useQuickReplies(ws);
@@ -482,7 +491,33 @@ export function Composer({
                     leading={<FileText color={colors.primary} size={20} />}
                     onPress={() => void fromFiles()}
                 />
+                {onSendRaw && can('library.read') ? (
+                    <ListRow
+                        testID="composer-media-library"
+                        title={t('inbox.composer.mediaLibrary')}
+                        leading={<Library color={colors.primary} size={20} />}
+                        onPress={() => {
+                            setAttach(false);
+                            setLibraryOpen(true);
+                        }}
+                    />
+                ) : null}
             </Sheet>
+            {onSendRaw ? (
+                <LibraryPicker
+                    visible={libraryOpen}
+                    onClose={() => setLibraryOpen(false)}
+                    kinds={['image', 'video', 'document', 'audio']}
+                    onPick={(asset) => {
+                        const caption = text.trim();
+                        onSendRaw(
+                            libraryReply(asset, caption),
+                            caption || asset.name,
+                        );
+                        if (caption) setText('');
+                    }}
+                />
+            ) : null}
             <QuickRepliesSheet
                 visible={quickOpen}
                 onClose={() => setQuickOpen(false)}

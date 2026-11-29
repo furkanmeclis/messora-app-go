@@ -9,8 +9,8 @@ the panel. Every version is pinned exactly.
 
 | Area | Where | Notes |
 |---|---|---|
-| Routes | `src/app/` (Expo Router) | `(app)/` is the signed-in shell, with one route per module (inbox, contacts, notifications and settings are stacks). `welcome`, `workspace/add` and `sign-in` come before it. See [Screens](#screens). |
-| Navigation | `src/navigation/` | One tabs navigator with a custom bar: bottom tabs below 600 dp, an icon rail from 600 dp, a sidebar with every module from 1024 dp. `modules.ts` lists the modules. There is no billing module, and billing must never be added. |
+| Routes | `src/app/` (Expo Router) | `(app)/` is the signed-in shell, with one route per module (most modules are stacks). `welcome`, `workspace/add` and `sign-in` come before it. See [Screens](#screens). |
+| Navigation | `src/navigation/` | One tabs navigator with a custom bar: bottom tabs below 600 dp (the rest under More), an icon rail from 600 dp, a sidebar with every module from 1024 dp. `modules.ts` lists the modules with the permissions that show them and the plan feature that locks them (`use-modules.tsx`, `ModuleGate`). There is no billing module, and billing must never be added. |
 | Design system | `src/design/`, `src/ui/` | Tokens (`tokens.ts`) follow the panel's palette and the brand (Night, Indigo, Mint). Headings use Plus Jakarta Sans and the UI uses Inter. Light and dark follow the system unless overridden in Settings. Components: button, text field, list row, avatar, badge, sheet, toast, empty, loading and error states, skeletons, split view. |
 | Accessibility | everywhere | Roles, labels and states on every control, 44 pt touch targets, dynamic type (capped per text style), AA contrast (unit tested), reduced motion (`useReducedMotion`, `ReduceMotion.System`), and haptics that can be turned off. |
 | Tablets | `src/design/layout.ts`, `src/ui/split-view.tsx` | Size classes, list/detail split from 720 dp, landscape everywhere (`orientation: default`). |
@@ -65,7 +65,7 @@ The inbox and notifications tabs carry unread badges (open conversations with un
 | Labels | The contact's tags. Conversations carry no tags, so the label filter intersects the list with the tag's contacts (first 500). |
 | Quick replies | Kept on the device per workspace (`/` in the composer); the API has no member-level canned responses yet. |
 | Sending an offer | Inside the window: the offer's library image with the offer as caption, or its text. With the window closed: the offer's linked template through the template sender. |
-| Template headers with media | Not sent from the app yet (the sender says so); header text, body and URL button values are. |
+| Template headers with media | Image, video and document headers are chosen from the media library in the template sender. Replies send `params.header_media.asset_id`; a new conversation (`POST /messages`, raw components) gets a one-hour link from `POST /library/assets/{id}/link` in the header component. Location headers stay on the web. |
 | Media playback | `expo-video` and `expo-audio` with the bearer header; documents are downloaded and handed to the share sheet. |
 | Notification kinds | Labels for the known kinds, the raw kind as fallback; billing kinds and links are never shown or opened. |
 | API subset | Every operation the core app calls was already marked `x-mobile`; `api/openapi.yaml` is unchanged. |
@@ -81,6 +81,62 @@ Set `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` and `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID
 ### Tests
 
 `npx jest` covers the session manager (single flight, no double rotation, sign-out rules, the client's retry), the outbox, query keys, deep links, realtime helpers, error texts (no billing in the contact limit), template values and snapshots, the timeline, mentions, quick replies, offers, and component tests of the inbox, conversation, contacts, notifications, settings and search screens. The Maestro flows in `mobile/.maestro` (sign in, open a conversation, send, receive in realtime; see each file's header) run against a staging workspace, e.g. `maestro test .maestro/sign-in.yaml -e MESSORA_HOST=… -e MESSORA_EMAIL=… -e MESSORA_PASSWORD=…`. The realtime flow posts a signed Meta webhook (`.maestro/scripts/simulate-inbound.js`) with the staging workspace's app secret.
+
+## Module parity (Mobile 4/4)
+
+Everything a member can do in the web panel works in the app, except billing: no plans, payments, cards or invoices, and no links to them (`/settings/billing` and `/settings/plan` deep links open the notification center). Phones reach the modules through **More**, tablets through the sidebar. Both list only the modules the member's role includes (`permissions` in `src/navigation/modules.ts`). A module whose plan feature is missing stays listed with a lock and opens the same locked state as the web (`src/features/gates/`): what the feature does, "Not in your plan" and that the workspace owner can change the plan in the web panel, with no upgrade button, price or link. Sections inside a module (API keys, webhooks, MCP) are gated the same way, and things created before a downgrade stay visible to review and delete.
+
+### Shared parts
+
+| Part | Where | Notes |
+|---|---|---|
+| Module access | `src/navigation/use-modules.tsx` | `useModules()` (visible modules with their lock) and `ModuleGate` (locked state, or "no access" for a deep link outside the role). |
+| Plan locks | `src/features/gates/` | `planHas`, `planReadOnly`, `LockedFeature`, `FeatureGate`, `useFeature`; texts in `gates.*` (copied from the panel without the upsell lines). |
+| Charts | `src/ui/charts.tsx` | KPI tiles, stacked bar, bars, line and donut on `react-native-svg`; each chart reads its numbers to screen readers. |
+| Media library picker | `src/features/library/picker.tsx` | `LibraryPicker` (search, kind filter, upload from camera, photos or files, then pick). Used by the inbox composer (sends `media.asset_id`), the template sender (header media), the campaign wizard, the template builder and offers. |
+
+### Screens
+
+| Route | Screen | What it does |
+|---|---|---|
+| `(app)/overview` | Overview | The operations center (`GET /ops/overview?tz=`): KPIs, alerts (accounts, number quality, Meta events, failed jobs, AI budget), live campaign progress (stacked bar, rate, time left, pause), waiting customers, a 24-hour message chart, running and failed automations, permission-aware shortcuts, the 2FA reminder. Live via `system:ops` and `campaign:all`; two columns from 900 dp. |
+| `(app)/campaigns`, `[id]`, `new` | Campaigns | List with status chips and live progress. A campaign: status, pause reason, start, pause, resume, cancel and delete by role; live stats (realtime, 5 s poll while sending), KPIs, ETA, failed, rejected and blocked recipients with the reason. The wizard: name and number, audience (tag, group, segment or everyone), an approved template with its variables and header media from the library, now or later, preflight and forecast, then create and start or save a draft. |
+| `(app)/analytics?campaign=` | Analytics | One campaign's analysis: KPIs, funnel, reach and reactions donuts, hourly line chart, breakdown by tag, group, segment or contact type, forecast against actual, number and template quality. Meta costs are left out. |
+| `(app)/templates`, `[id]`, `new?draft=\|from=` | Templates | List with search, status, category and account filters, rejection reasons and drafts. A template: WhatsApp preview, details, "use as a starting point", delete. The builder: standard templates prefilled from the workspace template defaults, text or media header (example file from the library via `POST /templates/samples/library`), body variables with examples, footer, buttons, live preview, submit for review, drafts. Carousels, limited-time offers, authentication templates, location headers and Flow buttons stay on the web. |
+| `(app)/automations`, `[id]`, `runs/[runId]`, `presets` | Automations | List with trigger, last run and an on/off switch (`automations.manage`). An automation: tabs for the read-only flow canvas, a step outline (the accessible version of the canvas), runs and failures; delete. A run: status, failure reason, its path lit on the canvas, executed steps. The preset library installs an automation turned off. |
+| `(app)/offers`, `[id]`, `new`, `edit?id=` | Offers | List and detail, create and edit (image from the library or an https address, linked marketing template, start and end, publish), end now, delete, and "send in a conversation" (pick an open conversation; inside the window it goes through the outbox, outside it opens the conversation for the linked template). |
+| `(app)/library`, `[id]`, `settings` | Media library | Grid with search and kind, sharing, folder and tag filters; add from camera, photos or files (visibility, folder, tags, "already in the library" notice). A file: preview, rename, folder, tags, share with the team, a one-hour link, where it is used, delete ("delete anyway" when in use). Settings: usage against the plan as numbers only, default sharing. |
+| `(app)/support`, `[id]`, `new?from=` | Help and support | Tickets with the summary and status filters, feedback (mood, message, files). A ticket: Markdown thread with attachments, reply, close and reopen, star rating with a comment. A new ticket: category and priority, subject, Markdown body (toolbar and preview), screenshots, and the context it sends along (route, screen, locale, time zone; app version and device in the User-Agent). |
+| `(app)/assistant`, `[id]` | AI assistant | Chat history (rename, delete) and why the assistant is unavailable (no purchase link). A chat: streamed Markdown answers, tool cards, approve or deny cards for write tools, suggested questions, stop, copy. |
+| `(app)/agents`, `[id]` | AI agents | Profiles with status, number and model; pause or resume and edit the instructions (`ai.manage`); the rest is read-only. The AI mode of a conversation is set from the inbox's action sheet. |
+| `(app)/team` | Team | Members with role, 2FA and last sign-in, pending invitations (revoke), roles and their permissions (read-only), invite by e-mail and role (`users.manage`). |
+| `(app)/developer`, `api-keys`, `webhooks`, `webhooks/[id]`, `mcp` | Developer | API keys (address, create with scopes, secret shown once, revoke), webhooks (create, edit, enable, test, rotate the secret, delete; delivery log with a detail sheet and redeliver), connected AI apps (MCP address, connections, disconnect). Each section has its own permission and plan lock. |
+| `(app)/channels` | Phone numbers | Read-only numbers per WhatsApp account: status, quality, messaging limit, throughput, default number, token and sync state. |
+| `(app)/audit` | Audit log | `audit.read`: entries with action and person filters, and a detail sheet (who, via assistant or MCP, item, IP, changes). |
+
+The deep links of the panel's paths (`src/navigation/deep-links.ts`) open these screens: `/campaigns/<id>`, `/templates/<id>`, `/templates/offers/<id>`, `/automations/<id>`, `/library`, `/support/<id>`, `/assistant?thread=<id>`, `/ai-profiles/<id>` and the settings pages for the team, phone numbers, API keys, webhooks, connected apps and the audit log.
+
+### Decisions
+
+| Question | Decision |
+|---|---|
+| Flow canvas | Read-only on every device, tablets too: cards and SVG connectors in a two-way scroll view with zoom buttons, laid out like the panel's `graph.ts`. Editing happens in the web panel, and the screen says so. |
+| Assistant streaming | `fetch` from `expo/fetch`, whose body is a stream (no new dependency): the bearer token, one refresh and retry after `401 ACCESS_TOKEN_EXPIRED`, a pure SSE parser (`src/features/assistant/logic.ts`). Leaving the chat or Stop aborts the request; the API keeps what was produced. The thread is re-read after every run. |
+| Presence | The API has no live presence; Team shows the last sign-in (a dot within 24 hours) and says so. Members, invitations and roles need `users.manage` in the API, so other members see their own role. |
+| Audit log filters | Action, person and item type (the API has no date filter). |
+| Template drafts | There is no PATCH for drafts: saving an opened draft creates a new one and deletes the old; a submitted draft is deleted, as on the web. |
+| Dates (campaign schedule, offers) | Quick picks and text or stepper fields instead of a native date picker, so no new native module. |
+| Campaign costs | Meta costs and the rate card are not shown in the app. |
+| Ticket context | The API's context fields (`page_url` as `messora-app://<host><route>`, screen, viewport, locale, time zone), with the app version and device in the User-Agent. |
+| API subset | Every operation the modules call was already marked `x-mobile`. `UpdateContactRequest` now puts `minProperties` on the schema itself, so its generated type is plain `ContactFields` (it was `ContactFields & Record<string, never>`) and the contacts code needs no casts. |
+
+### Native modules
+
+None added: the modules use what the core app already ships (`react-native-svg`, `expo-image-picker`, `expo-document-picker`, `expo-file-system`, `expo-clipboard`, `expo-sharing`, `expo-video`, `expo-audio`, `expo/fetch`). The native fingerprint does not change, so the modules ship as an OTA update.
+
+### Tests
+
+Each module has jest tests for its data layer (`*-logic`, `*-model`, `*-data` suites: request bodies, progress and analytics math, graph layout, SSE parsing, Markdown toolbar and parser, deep links) and for its key screens (`*-screen` suites), plus module visibility and plan locks in `navigation.test.tsx`. New Maestro flows: `create-start-campaign.yaml` (needs `MESSORA_TAG_NAME` and `MESSORA_TEMPLATE_NAME`), `enable-automation.yaml` (optional `MESSORA_AUTOMATION_NAME`) and `ask-assistant.yaml`; all are listed in `.maestro/config.yaml`.
 
 ## Run locally
 
