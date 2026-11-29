@@ -19,6 +19,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/crypto"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer/templates"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/ratelimit"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
@@ -442,7 +443,9 @@ func (s *Service) StartPasskeyLogin(ctx context.Context) (api.PasskeyOptions, er
 		return api.PasskeyOptions{}, err
 	}
 	if ip := principal.Meta(ctx).IP; ip.IsValid() {
-		if err := s.rateLimit(ctx, "login:ip:"+ip.String(), loginPerIP); err != nil {
+		// Its own budget: the sign-in page starts one on every visit (the
+		// autofill offer), which must not use up the password sign-ins.
+		if err := s.rateLimit(ctx, "passkey:ip:"+ip.String(), ratelimit.PerMinute(60)); err != nil {
 			return api.PasskeyOptions{}, err
 		}
 	}

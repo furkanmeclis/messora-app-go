@@ -1,7 +1,7 @@
 /** Passkeys and sign-in with GitHub / Google (Phase 18 P7). */
 const signin = {
     passkey: {
-        button: 'Sign in with a passkey',
+        button: 'Use a passkey',
         or: 'or',
         unsupported: 'This browser cannot use passkeys.',
         cancelled: 'The passkey prompt was closed. Try again.',

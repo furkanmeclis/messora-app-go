@@ -93,7 +93,7 @@ test('a person adds a passkey and signs in with it', async ({ browser }) => {
 
     await page.goto(APP + '/login');
     await expect(
-        page.getByRole('button', { name: 'Sign in with a passkey' }),
+        page.getByRole('button', { name: 'Use a passkey' }),
     ).toBeVisible();
     await expect(page.getByLabel('E-mail')).toHaveAttribute(
         'autocomplete',
@@ -132,7 +132,7 @@ test('a person adds a passkey and signs in with it', async ({ browser }) => {
     // Signed out: the passkey alone signs in (usernameless, no TOTP).
     await ctx.clearCookies();
     await page.goto(APP + '/login');
-    await page.getByRole('button', { name: 'Sign in with a passkey' }).click();
+    await page.getByRole('button', { name: 'Use a passkey' }).click();
     await expect(page).not.toHaveURL(/\/login/);
     await page.goto(APP + '/account/security');
     await expect(card.getByText(/Last used/)).toBeVisible();
@@ -177,7 +177,7 @@ test('the platform admin adds a passkey after TOTP and signs in with it', async 
     await ctx.clearCookies();
     await page.goto(PLATFORM.adminUrl + '/login');
     await shot(page, '06-admin-login-passkey');
-    await page.getByRole('button', { name: 'Sign in with a passkey' }).click();
+    await page.getByRole('button', { name: 'Use a passkey' }).click();
     await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
     await ctx.close();
 });
