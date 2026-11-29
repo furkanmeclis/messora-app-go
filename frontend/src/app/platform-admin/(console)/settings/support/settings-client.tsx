@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, Save, Trash2 } from 'lucide-react';
 import { useConfirm } from '@/components/confirm';
+import { RichTextEditor } from '@/components/editor';
 import { notify } from '@/components/notify';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -428,13 +429,13 @@ function CannedForm({ canned }: { canned?: Schemas['CannedResponse'] }) {
                     </SelectContent>
                 </Select>
             </div>
-            <Textarea
+            <RichTextEditor
                 value={body}
-                rows={3}
+                onChange={setBody}
+                variant="compact"
                 maxLength={10000}
                 placeholder={t('support.admin.settings.canned.body')}
-                aria-label={t('support.admin.settings.canned.body')}
-                onChange={(e) => setBody(e.target.value)}
+                ariaLabel={t('support.admin.settings.canned.body')}
             />
             <div className="flex gap-2">
                 <Button

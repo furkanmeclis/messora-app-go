@@ -43,10 +43,6 @@ const support = {
         description: 'Description',
         descriptionPlaceholder:
             'What did you do, what did you expect and what happened instead?',
-        markdown: 'Markdown: **bold**, *italic*, `code`, lists and links.',
-        write: 'Write',
-        preview: 'Preview',
-        nothing: 'Nothing to preview yet.',
         attachments: 'Attachments',
         attachHint: 'Up to {count} files, {size} each.',
         screenshot: 'Add screenshot',

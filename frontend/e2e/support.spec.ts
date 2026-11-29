@@ -102,11 +102,18 @@ test('a member opens a ticket, support answers, the member sees the reply', asyn
     ).toBeVisible();
     await page.getByLabel('Subject').fill(SUBJECT);
     await page.getByRole('radio', { name: 'High' }).click();
-    await page
-        .getByLabel('Description')
-        .fill(
-            'The **November** report shows no rows.\n\n1. Open campaigns\n2. Open the report',
-        );
+    // The description is the rich-text editor (a contenteditable): text
+    // filled in one go is read as Markdown, typed shortcuts format too.
+    const description = page.getByLabel('Description');
+    await description.fill(
+        'The **November** report shows no rows.\n\n1. Open campaigns\n2. Open the report',
+    );
+    await expect(description.locator('strong')).toHaveText('November');
+    await description.press('End');
+    await description.press('Enter');
+    await description.press('Enter');
+    await description.pressSequentially('- shown in ~~November~~ only');
+    await expect(description.locator('ul li')).toContainText('shown in');
     // A screenshot as a file (screen capture needs a person to pick a tab).
     const chooser = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: 'Attach file' }).click();
@@ -132,9 +139,13 @@ test('a member opens a ticket, support answers, the member sees the reply', asyn
         await page.getByTestId('support-number').innerText()
     ).trim();
     expect(number).toMatch(/^MSR-T-\d{6,}$/);
-    await expect(page.getByTestId('support-description')).toContainText(
-        'November',
-    );
+    const shown = page.getByTestId('support-description');
+    await expect(shown).toContainText('November');
+    // Stored as Markdown, rendered as elements: bold, the list, the bullet.
+    await expect(shown.locator('strong')).toHaveText('November');
+    await expect(shown.locator('ol > li')).toHaveCount(2);
+    await expect(shown.locator('ul > li')).toContainText('shown in');
+    await expect(shown.locator('del')).toHaveText('November');
     await expect(page.getByTestId('support-attachment')).toContainText(
         'report.png',
     );

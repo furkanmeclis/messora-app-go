@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -17,7 +17,7 @@ import {
     AttachmentPicker,
     type Pending,
 } from '@/components/support/attachments';
-import { MarkdownEditor } from '@/components/support/markdown-editor';
+import { RichTextEditor } from '@/components/editor';
 import { Thread } from '@/components/support/thread';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -322,6 +322,7 @@ function Composer({
     const router = useRouter();
     const [mode, setMode] = useState<'reply' | 'note'>('reply');
     const [body, setBody] = useState('');
+    const paste = useRef<((files: File[]) => void) | null>(null);
     const [after, setAfter] = useState<SupportStatus>('pending');
     const [files, setFiles] = useState<Pending[]>([]);
     const [pending, start] = useTransition();
@@ -403,17 +404,25 @@ function Composer({
                     {t('support.admin.ticket.noteHint')}
                 </p>
             )}
-            <MarkdownEditor
+            <RichTextEditor
                 value={body}
                 onChange={setBody}
-                rows={6}
+                ariaLabel={
+                    mode === 'note'
+                        ? t('support.admin.ticket.note')
+                        : t('support.admin.ticket.reply')
+                }
                 testId="admin-reply-body"
+                minHeight={160}
+                maxLength={20000}
+                onPasteFiles={(f) => paste.current?.(f)}
             />
             <AttachmentPicker
                 uploadUrl={`/bff/support/tickets/${ticket.id}/upload`}
                 limits={limits}
                 value={files}
                 onChange={setFiles}
+                pasteRef={paste}
             />
             <div className="flex flex-wrap items-end gap-3">
                 {mode === 'reply' && (
