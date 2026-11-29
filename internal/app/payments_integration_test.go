@@ -639,7 +639,7 @@ func TestContactTiersAndQuota(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		err = h.svc.contacts.AllowNewContact(hq.ctx(), db.New(tx), "+905553000001")
+		err = h.svc.contacts.AllowNewContact(hq.ctx(), tx, "+905553000001")
 		_ = tx.Rollback(hq.ctx())
 		if e := asAppErr(err); e == nil || e.Code != entitlements.CodePlanLimitReached {
 			t.Fatalf("send to a new number: %v", err)

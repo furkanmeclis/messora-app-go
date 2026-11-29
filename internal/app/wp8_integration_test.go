@@ -588,7 +588,7 @@ func TestAICreditsAndKeys(t *testing.T) {
 					return
 				}
 				defer func() { _ = tx.Rollback(h.ctx()) }()
-				if err := h.svc.credits.Consume(h.ctx(), db.New(tx), 700); err != nil {
+				if err := h.svc.credits.Consume(h.ctx(), tx, 700); err != nil {
 					errs <- err
 					return
 				}

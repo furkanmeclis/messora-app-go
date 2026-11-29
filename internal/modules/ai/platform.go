@@ -34,8 +34,8 @@ type Meter interface {
 	Available(ctx context.Context) (bool, error)
 	// Charge converts a call's USD cost ("" = no price) into millicredits.
 	Charge(ctx context.Context, cost string, ok bool) int64
-	// Consume books millicredits inside q's transaction.
-	Consume(ctx context.Context, q *db.Queries, amount int64) error
+	// Consume books millicredits inside tx.
+	Consume(ctx context.Context, tx pgx.Tx, amount int64) error
 }
 
 // SetPlans installs the plan provider (features ai_agents, byo_ai_keys).

@@ -21,6 +21,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/crypto"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/database"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/safehttp"
 )
@@ -784,13 +785,13 @@ func (s *Service) record(ctx context.Context, c Call, model string, at time.Time
 		params.Credits = &credits
 	}
 	var id uuid.UUID
-	err := s.tx(ctx, func(q *db.Queries) error {
+	err := database.InTx(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
-		if id, err = q.InsertAIUsage(ctx, params); err != nil {
+		if id, err = s.q.WithTx(tx).InsertAIUsage(ctx, params); err != nil {
 			return err
 		}
 		if res.Credits > 0 {
-			return s.meter.Consume(ctx, q, res.Credits)
+			return s.meter.Consume(ctx, tx, res.Credits)
 		}
 		return nil
 	})

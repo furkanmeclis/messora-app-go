@@ -406,6 +406,18 @@ func (p Plan) AllowAdd(r Resource, current, n int64) error {
 	return nil
 }
 
+// AllowStorage is AllowAdd for n more bytes of storage over used; a
+// refusal is a *Refusal of the calendar month (UTC) containing now, the
+// period of the storage notifications (storage itself never resets).
+func (p Plan) AllowStorage(used, n int64, now time.Time) error {
+	if l := p.Count(Storage); l != Unlimited && used+n > l {
+		t := now.UTC()
+		month := time.Date(t.Year(), t.Month(), 1, 0, 0, 0, 0, time.UTC)
+		return &Refusal{Err: ErrLimitAt(Storage, l, used), Resource: Storage, Used: used, Limit: l, Period: month}
+	}
+	return nil
+}
+
 // Limited reports whether the plan caps r (counting is then needed).
 func (p Plan) Limited(r Resource) bool { return p.Count(r) != Unlimited }
 

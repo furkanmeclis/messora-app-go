@@ -22,6 +22,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation/trigger"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer"
@@ -516,6 +517,13 @@ func (s *Service) sendOnce(ctx context.Context, tx pgx.Tx, q *db.Queries, rc run
 	var ae *apperr.Error
 	if errors.As(err, &ae) {
 		_ = sp.Rollback(ctx)
+		// A new number past the contact quota: the savepoint rolled back,
+		// the run's transaction goes on and carries the notification.
+		if u, ok := notify.Refused(err); ok {
+			if err := notify.PlanLimit(ctx, tx, u); err != nil {
+				return stepResult{err: err}
+			}
+		}
 		// Window closed, opted out, template not approved: record and
 		// carry on with the next step.
 		return stepResult{outcome: "skipped", next: next, detail: map[string]any{"reason": ae.Code, "message": ae.Message}}

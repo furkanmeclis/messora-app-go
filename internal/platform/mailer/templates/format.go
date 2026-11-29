@@ -437,6 +437,10 @@ func group(n int64, tr bool) string {
 
 var currencySymbols = map[string]string{"TRY": "₺", "USD": "$", "EUR": "€", "GBP": "£"}
 
+// FormatMoney writes m as the e-mails do in lang ("tr": "1.250,00 ₺",
+// otherwise "₺1,250.00"), for texts outside the templates (notifications).
+func FormatMoney(m Money, lang string) string { return formatMoney(m, strings.HasPrefix(lang, "tr")) }
+
 // formatMoney: tr "1.250,00 ₺", en "₺1,250.00"; unknown codes as "1,250.00 CHF".
 func formatMoney(m Money, tr bool) string {
 	minor := m.Minor

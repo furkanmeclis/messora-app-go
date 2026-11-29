@@ -22,6 +22,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation/trigger"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
@@ -39,10 +40,16 @@ type Service struct {
 	// plans caps contacts (fair use: no plan caps them today, the hook
 	// stays) and the storage of import files (Phase 17 WP8).
 	plans entitlements.Provider
+	// limits reports plan-limit refusals after their transaction (nil:
+	// not reported).
+	limits *notify.Limits
 }
 
 // SetPlans installs the plan provider.
 func (s *Service) SetPlans(p entitlements.Provider) { s.plans = p }
+
+// SetLimits installs the plan-limit notification reporter.
+func (s *Service) SetLimits(l *notify.Limits) { s.limits = l }
 
 // SetImportLimit installs the platform's import size limit (runtime
 // settings); it never exceeds MaxImportBytes.
@@ -175,7 +182,6 @@ func (s *Service) Create(ctx context.Context, phone string, f Fields, source str
 	}
 	attrs, _ := json.Marshal(nonNil(f.Attributes))
 	var c db.Contact
-	var refused *entitlements.ContactReservation
 	err := s.txx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		// The contact limit counts the period's unique contacts (deleted ones
 		// too): a number the period knows is free to create again.
@@ -184,7 +190,6 @@ func (s *Service) Create(ctx context.Context, phone string, f Fields, source str
 			return err
 		}
 		if !res.Take(e) {
-			refused = res
 			return res.Err()
 		}
 		if err := approaching(ctx, tx, res); err != nil {
@@ -208,7 +213,8 @@ func (s *Service) Create(ctx context.Context, phone string, f Fields, source str
 		}
 		return audit.Record(ctx, q, audit.Entry{Action: "contact.create", EntityType: "contact", EntityID: &c.ID})
 	})
-	s.limitReached(ctx, refused)
+	// A refusal rolled the transaction back: its notification goes out now.
+	s.limits.ReportRefusal(ctx, err)
 	return c, err
 }
 

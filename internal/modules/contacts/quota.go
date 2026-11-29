@@ -14,8 +14,12 @@ import (
 // AllowNewContact is the contact quota check of paths that create a
 // contact as a side effect (an API or automation send to a new number): an
 // existing contact passes; a new one needs room in the period's quota
-// (409 PLAN_LIMIT_REACHED otherwise). q is the caller's transaction.
-func (s *Service) AllowNewContact(ctx context.Context, q *db.Queries, phone string) error {
+// (409 PLAN_LIMIT_REACHED otherwise, an entitlements.Refusal). tx is the
+// caller's transaction: plan.limit_approaching is queued in it; a refusal
+// is reported by the transaction's owner once it ended
+// (notify.Limits.ReportRefusal), since this transaction usually rolls back.
+func (s *Service) AllowNewContact(ctx context.Context, tx pgx.Tx, phone string) error {
+	q := db.New(tx)
 	existing, err := q.ExistingContactPhones(ctx, []string{phone})
 	if err != nil || len(existing) > 0 {
 		return err
@@ -25,14 +29,9 @@ func (s *Service) AllowNewContact(ctx context.Context, q *db.Queries, phone stri
 		return err
 	}
 	if !res.Take(phone) {
-		// The caller's transaction is still open (and rolls back): the
-		// notification gets its own transaction once this one returned,
-		// never a second connection held alongside it.
-		lctx := context.WithoutCancel(ctx)
-		go s.limitReached(lctx, res)
 		return res.Err()
 	}
-	return nil
+	return approaching(ctx, tx, res)
 }
 
 // approaching queues plan.limit_approaching in the creating transaction
@@ -41,23 +40,7 @@ func approaching(ctx context.Context, tx pgx.Tx, res *entitlements.ContactReserv
 	if !res.Limited {
 		return nil
 	}
-	return notify.PlanLimit(ctx, tx, string(entitlements.Contacts), res.Used, res.Limit, res.Period.Start, false)
-}
-
-// limitReached queues plan.limit_reached for a refused contact creation in
-// its own transaction: the refused request's transaction rolls back. Call
-// it after that transaction ended (or detached from it, AllowNewContact),
-// never from inside it.
-func (s *Service) limitReached(ctx context.Context, res *entitlements.ContactReservation) {
-	if res == nil || !res.Limited {
-		return
-	}
-	err := s.txx(ctx, func(tx pgx.Tx, _ *db.Queries) error {
-		return notify.PlanLimit(ctx, tx, string(entitlements.Contacts), res.Used, res.Limit, res.Period.Start, true)
-	})
-	if err != nil {
-		s.log.WarnContext(ctx, "queue the plan limit notification", "err", err)
-	}
+	return notify.PlanLimit(ctx, tx, notify.Usage{Resource: notify.LimitContacts, Used: res.Used, Limit: res.Limit, Period: res.Period.Start})
 }
 
 // CampaignQuotaGate refuses a campaign start while the period counts more

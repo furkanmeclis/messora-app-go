@@ -27,6 +27,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -232,7 +233,7 @@ func (s *Service) Upload(ctx context.Context, in UploadInput, body io.Reader) (d
 	var out db.MediaAsset
 	var dedup, created bool
 	var newKeys []string
-	err = s.tx(ctx, func(_ pgx.Tx, q *db.Queries) error {
+	err = s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		if err := q.LockMediaChecksum(ctx, sum); err != nil {
 			return err
 		}
@@ -255,7 +256,7 @@ func (s *Service) Upload(ctx context.Context, in UploadInput, body io.Reader) (d
 			// object, store nothing new (and count nothing new).
 			p.StorageKey, p.ThumbKey, p.ThumbBytes = shared.StorageKey, shared.ThumbKey, shared.ThumbBytes
 		} else {
-			if err := s.checkStorage(ctx, q, n+int64(len(thumb))); err != nil {
+			if err := s.checkStorage(ctx, tx, q, n+int64(len(thumb))); err != nil {
 				return err
 			}
 			key, err := storage.Key(storage.TenantKey(ctx), "library", storage.ExtFor(mime))
@@ -290,6 +291,9 @@ func (s *Service) Upload(ctx context.Context, in UploadInput, body io.Reader) (d
 			Changes: map[string]any{"name": name, "kind": kind, "size_bytes": n, "visibility": vis}})
 	})
 	if err != nil {
+		// A storage refusal rolled the transaction back: its notification
+		// goes out now.
+		s.limits.ReportRefusal(ctx, err)
 		bg := context.WithoutCancel(ctx)
 		for _, k := range newKeys {
 			_ = s.stores.Private.Delete(bg, k)
@@ -303,8 +307,10 @@ func (s *Service) Upload(ctx context.Context, in UploadInput, body io.Reader) (d
 }
 
 // checkStorage refuses n more bytes past the plan's storage
-// (409 PLAN_LIMIT_REACHED, storage_bytes), under the tenant's storage lock.
-func (s *Service) checkStorage(ctx context.Context, q *db.Queries, n int64) error {
+// (409 PLAN_LIMIT_REACHED, storage_bytes, an entitlements.Refusal), under
+// the tenant's storage lock; an accepted upload reaching 80 % queues
+// plan.limit_approaching in tx.
+func (s *Service) checkStorage(ctx context.Context, tx pgx.Tx, q *db.Queries, n int64) error {
 	plan, err := entitlements.For(ctx, s.plans)
 	if err != nil || !plan.Limited(entitlements.Storage) {
 		return err
@@ -316,7 +322,11 @@ func (s *Service) checkStorage(ctx context.Context, q *db.Queries, n int64) erro
 	if err != nil {
 		return err
 	}
-	return plan.AllowAdd(entitlements.Storage, used, n)
+	if err := plan.AllowStorage(used, n, s.now()); err != nil {
+		return err
+	}
+	return notify.PlanLimit(ctx, tx, notify.Usage{Resource: notify.LimitStorage, Used: used + n, Limit: plan.StorageBytes,
+		Period: notify.MonthPeriod(s.now())})
 }
 
 // measure reads an image's size and makes its JPEG preview. A file that

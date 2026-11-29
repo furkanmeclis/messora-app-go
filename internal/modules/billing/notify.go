@@ -3,12 +3,17 @@ package billing
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/identity"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/database"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer/templates"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
@@ -135,4 +140,69 @@ func (s *Service) mailCardFailed(ctx context.Context, id uuid.UUID, f db.Proform
 		}
 		return d
 	})
+}
+
+// ── Workspace notifications (docs/NOTIFICATIONS.md) ───────────────────────
+
+// PaymentDueDays is how long before a renewal's due date (the period's
+// end) billing.payment_due is sent.
+const PaymentDueDays = 3
+
+// notice queues a notification for the workspace's billing people (owners,
+// admins: notify.BillingPermission) once the platform transaction that
+// decided it committed. The platform role does not write the outbox, so it
+// is a transaction of its own in the tenant, best effort like the e-mails;
+// the caller records the event once (billing_events, the card payment's
+// status) and e.Key makes a repeat harmless.
+func (s *Service) notice(ctx context.Context, id uuid.UUID, e notify.Event) {
+	ctx = tenant.Enter(context.WithoutCancel(ctx), id)
+	e.Permission, e.Link = notify.BillingPermission, BillingPath
+	err := database.InTx(ctx, s.pool, func(tx pgx.Tx) error { return notify.Send(ctx, tx, e) })
+	if err != nil {
+		s.o.Logger.WarnContext(ctx, "queue the billing notification", "kind", e.Kind, "tenant_id", id, "err", err)
+	}
+}
+
+// day writes a date on the Istanbul calendar (the proforma's) in lang.
+func day(t time.Time, lang string) string {
+	if lang == "tr" {
+		return t.In(istanbul).Format("02.01.2006")
+	}
+	return t.In(istanbul).Format("2 Jan 2006")
+}
+
+// noticePaymentDue is billing.payment_due for an open renewal: with
+// automatic renewal on, which card is charged; otherwise how much is due
+// when. It names the last four digits at most, never more of the card.
+func (s *Service) noticePaymentDue(ctx context.Context, id uuid.UUID, f db.Proforma, card string) {
+	amount := money(f.TotalKurus - f.PaidKurus)
+	tr, en := fmt.Sprintf("%s numaralı fatura: %s, son ödeme %s.", f.Number, templates.FormatMoney(amount, "tr"), day(f.DueAt, "tr")),
+		fmt.Sprintf("Invoice %s: %s, due on %s.", f.Number, templates.FormatMoney(amount, "en"), day(f.DueAt, "en"))
+	if card != "" {
+		tr += " Otomatik yenileme " + card + " kartından çekecek."
+		en += " Automatic renewal charges the card " + card + "."
+	}
+	s.notice(ctx, id, notify.Event{Kind: notify.PaymentDue, Key: "payment_due:" + f.ID.String(), GroupKey: "payment:" + f.ID.String(),
+		Params: map[string]string{"summary.tr": tr, "summary.en": en},
+		Data:   map[string]string{"proforma_id": f.ID.String(), "auto_renew": strconv.FormatBool(card != "")}})
+}
+
+// noticePaymentFailed is billing.payment_failed for one failed card
+// attempt (cp): the invoice, the amount, the card's last four digits and
+// when the next automatic attempt is (none: pay another way).
+func (s *Service) noticePaymentFailed(ctx context.Context, id uuid.UUID, f db.Proforma, cp db.CardPayment, card string, next *time.Time) {
+	amount := money(cp.AmountKurus)
+	tr, en := fmt.Sprintf("%s numaralı fatura, %s, %s kartından alınamadı.", f.Number, templates.FormatMoney(amount, "tr"), card),
+		fmt.Sprintf("Invoice %s, %s, could not be charged to the card %s.", f.Number, templates.FormatMoney(amount, "en"), card)
+	switch {
+	case next != nil:
+		tr += " Yeniden denenecek: " + day(*next, "tr") + "."
+		en += " The next attempt is on " + day(*next, "en") + "."
+	case cp.Kind == "recurring":
+		tr += " Başka deneme yapılmayacak; faturalandırma sayfasından ödeyin."
+		en += " No more attempts are made; pay it on the billing page."
+	}
+	s.notice(ctx, id, notify.Event{Kind: notify.PaymentFailed, Key: "payment_failed:" + cp.ID.String(), GroupKey: "payment:" + f.ID.String(),
+		Params: map[string]string{"summary.tr": tr, "summary.en": en},
+		Data:   map[string]string{"proforma_id": f.ID.String(), "card_payment_id": cp.ID.String(), "attempt": strconv.Itoa(int(cp.Attempt))}})
 }

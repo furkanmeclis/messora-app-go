@@ -140,6 +140,7 @@ var mfaEnrolmentOps = []string{"getMe", "logout", "reauthenticate", "startTotpSe
 type services struct {
 	cfg        *config.Config
 	throttle   *messaging.Throttle
+	limits     *notify.Limits
 	identity   *identity.Service
 	settings   *settings.Store
 	mail       *settings.Mail // nil when a test injects its own mailer
@@ -387,6 +388,12 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// The contact quota (contact tiers): sends that create a contact for a
 	// new number and campaign starts check it (docs/ENTITLEMENTS.md).
 	msg.SetContactGate(cts.AllowNewContact)
+	// Plan-limit notifications (docs/NOTIFICATIONS.md): refusals whose
+	// transaction rolled back are reported after it, in their own.
+	limits := notify.NewLimits(pool, log)
+	msg.SetLimits(limits)
+	cts.SetLimits(limits)
+	lib.SetLimits(limits)
 	camp.SetQuotaGate(cts.CampaignQuotaGate)
 	// Operations (Phase 18 P12): alerts by e-mail through the platform
 	// sender, the status page's data, error tracking.
@@ -400,7 +407,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	out = &services{search: search.NewService(pool, engine, planOf, log), indexer: search.NewIndexer(pool, engine, log), status: status.New(pool, log), alerts: alertSvc, errors: errRec, notify: notes, cfg: cfg, ai: aiSvc, billing: bill, identity: idsvc, settings: st, mail: mailSettings, queries: q, channels: ch, messaging: msg, contacts: cts,
 		campaigns: camp, throttle: throttle, offers: offs, inbox: inbox, webhooks: hooks,
 		automation: auto, stores: stores, tenants: resolver, hosts: hosts, platform: plat, fairness: fair, runtime: rt, plans: planDB,
-		planDB: planDB, credits: credit, library: lib}
+		planDB: planDB, credits: credit, library: lib, limits: limits}
 	// Support tickets (Phase 18 P8): attachments in the private store,
 	// e-mails through identity, support access through the platform module.
 	// Inbound e-mail (P15): Resend's webhook on the webhook host, the
@@ -456,6 +463,10 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		Plans:           svc.planOf(),
 		ReadOnly:        svc.billing.ReadOnlyTenant,
 		SpecValidated:   embeddedSpecValid.Load(),
+		// The monthly API quota's plan-limit notifications.
+		OnQuota: func(ctx context.Context, used, limit int64, month time.Time, reached bool) {
+			svc.limits.Report(ctx, notify.Usage{Resource: notify.LimitAPICalls, Used: used, Limit: limit, Period: month, Reached: reached})
+		},
 	})
 	if err != nil {
 		return err
@@ -467,6 +478,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	}
 	sh := settings.NewHandler(pool, svc.settings, svc.mail, svc.stores, log)
 	sh.SetPlans(svc.planOf())
+	sh.SetLimits(svc.limits)
 	sh.SetLogoLimit(func(ctx context.Context) int64 { return svc.runtime.Get(ctx).Media.LogoBytes() })
 	ch := channels.NewHandler(svc.channels, channels.HandlerOptions{PublicURL: svc.cfg.PublicAppURL, WebhookBaseURL: svc.cfg.Meta.WebhookBaseURL}, log)
 	aih := ai.NewHandler(svc.ai, log)
