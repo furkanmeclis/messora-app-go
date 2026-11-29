@@ -75,7 +75,7 @@ func (h *Handler) Search(w http.ResponseWriter, r *http.Request, params api.Sear
 		for _, hit := range g.Hits {
 			ah := api.SearchHit{Id: hit.ID, Type: api.SearchType(hit.Kind), Title: hit.Title, Url: hit.URL,
 				Highlights: api.SearchHighlights{Title: ranges(hit.TitleRanges), Subtitle: ranges(hit.SubtitleRanges)},
-				ContactId: hit.ContactID, ConversationId: hit.ConversationID, At: hit.At}
+				ContactId:  hit.ContactID, ConversationId: hit.ConversationID, At: hit.At}
 			if hit.Subtitle != "" {
 				ah.Subtitle = &hit.Subtitle
 			}

@@ -36,8 +36,7 @@ func foldRune(r rune) (rune, bool) {
 	case 'ı', 'İ', 'I':
 		return 'i', true
 	}
-	d := []rune(norm.NFD.String(string(r)))
-	for _, x := range d {
+	for _, x := range norm.NFD.String(string(r)) {
 		if !unicode.Is(unicode.Mn, x) {
 			return unicode.ToLower(x), true
 		}

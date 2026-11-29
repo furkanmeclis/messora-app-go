@@ -1,3 +1,8 @@
+// Package search is the workspace search (docs/PHASE-18.md §P5): documents
+// of every tenant's records in Meilisearch, kept current from
+// search_outbox, and GET /search, which always filters by the caller's
+// tenant and permissions and answers from PostgreSQL when the engine is
+// down.
 package search
 
 import (
