@@ -33,7 +33,11 @@ function setWidth(width: number, height: number) {
 
 function wrap(children: ReactNode, locale: 'en' | 'tr' = 'en') {
     const client = new QueryClient({
-        defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+        defaultOptions: {
+            queries: { retry: false, gcTime: Infinity },
+            // No garbage-collection timers left behind after the test.
+            mutations: { gcTime: Infinity },
+        },
     });
     return (
         <SafeAreaProvider
@@ -48,13 +52,15 @@ function wrap(children: ReactNode, locale: 'en' | 'tr' = 'en') {
                         initial={{
                             workspaces: [
                                 {
+                                    id: 'acme.messora.tech',
                                     host: 'acme.messora.tech',
                                     origin: 'https://acme.messora.tech',
                                     name: 'Acme',
+                                    signedIn: false,
                                     addedAt: '2026-11-29T00:00:00Z',
                                 },
                             ],
-                            activeHost: 'acme.messora.tech',
+                            activeId: 'acme.messora.tech',
                         }}
                     >
                         <ThemeProvider>

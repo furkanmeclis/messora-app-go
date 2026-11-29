@@ -59,3 +59,94 @@ jest.mock('react-native-reanimated', () => {
         FadeOutDown: anim(),
     };
 });
+
+jest.mock('expo-crypto', () => {
+    let n = 0;
+    return {
+        randomUUID: () =>
+            `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`,
+    };
+});
+
+jest.mock('expo-local-authentication', () => ({
+    hasHardwareAsync: jest.fn(async () => true),
+    isEnrolledAsync: jest.fn(async () => true),
+    supportedAuthenticationTypesAsync: jest.fn(async () => [2]),
+    authenticateAsync: jest.fn(async () => ({ success: true })),
+    AuthenticationType: { FINGERPRINT: 1, FACIAL_RECOGNITION: 2, IRIS: 3 },
+}));
+
+jest.mock('expo-notifications', () => ({
+    setNotificationHandler: jest.fn(),
+    setNotificationChannelAsync: jest.fn(async () => null),
+    getPermissionsAsync: jest.fn(async () => ({
+        granted: false,
+        canAskAgain: true,
+    })),
+    requestPermissionsAsync: jest.fn(async () => ({
+        granted: true,
+        canAskAgain: true,
+    })),
+    getExpoPushTokenAsync: jest.fn(async () => ({
+        data: 'ExponentPushToken[test]',
+    })),
+    useLastNotificationResponse: jest.fn(() => null),
+    AndroidImportance: { HIGH: 4, DEFAULT: 3 },
+    AndroidNotificationVisibility: { PRIVATE: 0, PUBLIC: 1 },
+}));
+
+jest.mock('centrifuge', () => {
+    class Centrifuge {
+        state = 'disconnected';
+        on() {
+            return this;
+        }
+        connect() {}
+        disconnect() {}
+        newSubscription() {
+            return { on() {}, subscribe() {}, unsubscribe() {} };
+        }
+        getSubscription() {
+            return null;
+        }
+        removeSubscription() {}
+        subscriptions() {
+            return {};
+        }
+    }
+    class UnauthorizedError extends Error {}
+    return { Centrifuge, UnauthorizedError };
+});
+
+jest.mock('expo-file-system', () => {
+    class File {
+        uri: string;
+        exists = true;
+        size = 10;
+        constructor(...parts: unknown[]) {
+            this.uri = parts
+                .map((p) => (typeof p === 'string' ? p : (p as File).uri))
+                .join('/');
+        }
+        copy() {}
+        delete() {}
+        upload = jest.fn(async () => ({
+            status: 201,
+            body: JSON.stringify({ data: { id: 'media-1' } }),
+            headers: {},
+        }));
+        static downloadFileAsync = jest.fn();
+    }
+    class Directory extends File {
+        create() {}
+    }
+    return {
+        File,
+        Directory,
+        Paths: {
+            document: new Directory('file:///doc'),
+            cache: new Directory('file:///cache'),
+        },
+        UploadType: { BINARY_CONTENT: 0, MULTIPART: 1 },
+    };
+});

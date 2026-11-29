@@ -18,12 +18,18 @@ export type Preferences = {
     theme: ThemePreference;
     locale: LocalePreference;
     haptics: boolean;
+    /** Ask for Face ID / fingerprint when the app opens. */
+    biometricLock: boolean;
+    /** The biometric offer after the first sign-in was shown. */
+    biometricOffered: boolean;
 };
 
 export const defaultPreferences: Preferences = {
     theme: 'system',
     locale: 'system',
     haptics: true,
+    biometricLock: false,
+    biometricOffered: false,
 };
 
 const STORAGE_KEY = 'messora.preferences.v1';
@@ -50,6 +56,8 @@ export function parsePreferences(raw: string | null): Preferences {
                 typeof v.haptics === 'boolean'
                     ? v.haptics
                     : defaultPreferences.haptics,
+            biometricLock: v.biometricLock === true,
+            biometricOffered: v.biometricOffered === true,
         };
     } catch {
         return defaultPreferences;

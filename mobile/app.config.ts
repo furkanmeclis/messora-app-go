@@ -17,7 +17,9 @@ const config: ExpoConfig = {
     name: 'Messora',
     slug: 'messora',
     owner: EAS_OWNER,
-    scheme: 'messora',
+    // `messora://` links, and the bundle ID for Google's native sign-in
+    // redirect (expo-auth-session: <applicationId>:/oauthredirect).
+    scheme: ['messora', 'tech.messora.app'],
     version: '0.1.0',
     orientation: 'default',
     userInterfaceStyle: 'automatic',
@@ -62,6 +64,37 @@ const config: ExpoConfig = {
         'expo-font',
         'expo-image',
         'expo-status-bar',
+        'expo-web-browser',
+        'expo-sharing',
+        'expo-video',
+        [
+            'expo-local-authentication',
+            {
+                faceIDPermission:
+                    'Messora uses Face ID to unlock the app when you turn on app lock.',
+            },
+        ],
+        [
+            'expo-notifications',
+            {
+                icon: './assets/images/adaptive-icon-monochrome.png',
+                color: '#4B4AD6',
+                defaultChannel: 'notifications',
+            },
+        ],
+        [
+            'expo-image-picker',
+            {
+                photosPermission:
+                    'Messora attaches the photos and videos you choose to WhatsApp replies.',
+                cameraPermission:
+                    'Messora uses the camera to send photos and videos in conversations.',
+                microphonePermission:
+                    'Messora records sound with the videos you send in conversations.',
+            },
+        ],
+        // Voice messages are only played, never recorded.
+        ['expo-audio', { microphonePermission: false }],
     ],
     extra: { eas: { projectId: EAS_PROJECT_ID } },
 };

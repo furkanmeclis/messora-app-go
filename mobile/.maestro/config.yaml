@@ -1,0 +1,18 @@
+# Maestro workspace config: `maestro test .maestro` runs every flow below
+# in order against an installed build (development or preview) with the
+# app ID tech.messora.app. Pass the environment with -e, for example:
+#
+#   maestro test .maestro \
+#     -e MESSORA_HOST=staging.messora.tech \
+#     -e MESSORA_EMAIL=agent@example.com -e MESSORA_PASSWORD=… \
+#     -e MESSORA_CUSTOMER_NAME="Ayşe Yılmaz" …
+#
+# The account must not have two-factor authentication (Maestro cannot
+# compute TOTP codes), and must see at least one open conversation.
+flows:
+  - sign-in.yaml
+  - open-conversation.yaml
+  - send-message.yaml
+  - receive-realtime.yaml
+executionOrder:
+  continueOnFailure: false

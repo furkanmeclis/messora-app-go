@@ -6,5 +6,9 @@ const states = {
     placeholderBody:
         'This part of Messora is coming to the app soon. Until then it is available in the web panel.',
     selectItem: 'Select an item to see its details.',
+    crashTitle: 'This screen stopped working',
+    crashBody: 'The rest of the app is fine. Try opening it again.',
+    loadMore: 'Loading more…',
+    endOfList: 'That is everything.',
 };
 export default states;

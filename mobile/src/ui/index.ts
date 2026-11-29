@@ -1,6 +1,17 @@
 export { Avatar, avatarColor, initials } from './avatar';
 export { Badge, type BadgeTone } from './badge';
 export { Button, type ButtonProps, type ButtonVariant } from './button';
+export {
+    Banner,
+    Card,
+    Chip,
+    ChipRow,
+    IconButton,
+    SegmentedControl,
+    SwitchRow,
+    type BannerTone,
+} from './controls';
+export { ErrorBoundary, OfflineBanner, useOnline } from './error-boundary';
 export { ListRow, type ListRowProps } from './list-row';
 export { MessoraLogo, MessoraMark } from './logo';
 export { PressableScale } from './pressable';

@@ -5,9 +5,11 @@ import { ScrollView, View } from 'react-native';
 import { useHaptics } from '@/design/haptics';
 import { useLayout } from '@/design/layout';
 import { useTheme } from '@/design/theme';
+import { useUnreadConversationCount } from '@/features/inbox/api';
+import { useUnreadNotificationCount } from '@/features/notifications/api';
 import { useT } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
-import { PressableScale, Text } from '@/ui';
+import { Badge, PressableScale, Text } from '@/ui';
 
 import { groups, modules, moreTab, phoneTabFor, phoneTabs } from './modules';
 import { WorkspaceSwitcher } from './workspace-switcher';
@@ -29,6 +31,14 @@ export function AppNavigation({
     const haptics = useHaptics();
     const { colors, spacing, radius } = useTheme();
     const current = state.routes[state.index]?.name ?? '';
+    const inboxUnread = useUnreadConversationCount();
+    const notificationsUnread = useUnreadNotificationCount();
+    const badgeFor = (key: string) =>
+        key === 'inbox'
+            ? inboxUnread
+            : key === 'notifications'
+              ? notificationsUnread
+              : 0;
     const go = (name: string) => {
         const route = state.routes.find((r) => r.name === name);
         if (!route || name === current) return;
@@ -59,6 +69,7 @@ export function AppNavigation({
                         key={item.key}
                         item={item}
                         focused={item.key === active}
+                        badge={badgeFor(item.key)}
                         hint={t('nav.tabHint', {
                             index: i + 1,
                             count: items.length,
@@ -166,10 +177,17 @@ export function AppNavigation({
                                                     ? colors.onPrimarySoft
                                                     : colors.text,
                                                 flexShrink: 1,
+                                                flexGrow: rail ? 0 : 1,
                                             }}
                                         >
                                             {t(m.title)}
                                         </Text>
+                                        {badgeFor(m.key) > 0 ? (
+                                            <Badge
+                                                tone="primary"
+                                                count={badgeFor(m.key)}
+                                            />
+                                        ) : null}
                                     </PressableScale>
                                 );
                             })}
@@ -184,11 +202,13 @@ function TabButton({
     item,
     focused,
     hint,
+    badge = 0,
     onPress,
 }: {
     item: Item;
     focused: boolean;
     hint: string;
+    badge?: number;
     onPress: () => void;
 }) {
     const t = useT();
@@ -198,7 +218,9 @@ function TabButton({
         <PressableScale
             testID={`tab-${item.key}`}
             role="tab"
-            accessibilityLabel={t(item.title)}
+            accessibilityLabel={
+                badge > 0 ? `${t(item.title)}, ${badge}` : t(item.title)
+            }
             accessibilityHint={hint}
             accessibilityState={{ selected: focused }}
             onPress={onPress}
@@ -225,6 +247,11 @@ function TabButton({
                     size={22}
                     strokeWidth={focused ? 2.4 : 2}
                 />
+                {badge > 0 ? (
+                    <View style={{ position: 'absolute', top: -4, right: 4 }}>
+                        <Badge tone="danger" count={badge} />
+                    </View>
+                ) : null}
             </View>
             <Text
                 variant="caption"

@@ -8,5 +8,10 @@ const states: Messages['states'] = {
     placeholderBody:
         'Messora’nın bu bölümü yakında uygulamaya geliyor. O zamana kadar web panelinden kullanabilirsiniz.',
     selectItem: 'Ayrıntılarını görmek için bir öğe seçin.',
+    crashTitle: 'Bu ekran çalışmayı durdurdu',
+    crashBody:
+        'Uygulamanın geri kalanı sorunsuz. Ekranı yeniden açmayı deneyin.',
+    loadMore: 'Daha fazlası yükleniyor…',
+    endOfList: 'Hepsi bu kadar.',
 };
 export default states;

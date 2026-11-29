@@ -7,8 +7,10 @@ import {
     addWorkspace,
     emptyState,
     parseWorkspaceState,
+    patchWorkspace,
     removeWorkspace,
     switchWorkspace,
+    workspaceId,
     type Workspace,
 } from '@/workspace/workspaces';
 import {
@@ -19,9 +21,11 @@ import {
 } from '@/navigation/modules';
 
 const ws = (host: string): Workspace => ({
+    id: host,
     host,
     origin: `https://${host}`,
     name: host,
+    signedIn: false,
     addedAt: '2026-11-29T00:00:00Z',
 });
 
@@ -37,6 +41,7 @@ describe('preferences', () => {
                 JSON.stringify({ theme: 'dark', locale: 'tr', haptics: false }),
             ),
         ).toEqual({
+            ...defaultPreferences,
             theme: 'dark',
             locale: 'tr',
             haptics: false,
@@ -56,7 +61,7 @@ describe('workspaces', () => {
             'b.messora.tech',
             'a.messora.tech',
         ]);
-        expect(s.activeHost).toBe('a.messora.tech');
+        expect(s.activeId).toBe('a.messora.tech');
     });
 
     it('switching only goes to known workspaces', () => {
@@ -64,7 +69,7 @@ describe('workspaces', () => {
             addWorkspace(emptyState, ws('a.x.tech')),
             ws('b.x.tech'),
         );
-        expect(switchWorkspace(s, 'a.x.tech').activeHost).toBe('a.x.tech');
+        expect(switchWorkspace(s, 'a.x.tech').activeId).toBe('a.x.tech');
         expect(switchWorkspace(s, 'evil.example.com')).toBe(s);
     });
 
@@ -73,7 +78,7 @@ describe('workspaces', () => {
             addWorkspace(emptyState, ws('a.x.tech')),
             ws('b.x.tech'),
         );
-        expect(removeWorkspace(s, 'b.x.tech').activeHost).toBe('a.x.tech');
+        expect(removeWorkspace(s, 'b.x.tech').activeId).toBe('a.x.tech');
         expect(
             removeWorkspace(removeWorkspace(s, 'b.x.tech'), 'a.x.tech'),
         ).toEqual(emptyState);
@@ -85,10 +90,51 @@ describe('workspaces', () => {
             parseWorkspaceState(
                 JSON.stringify({
                     workspaces: [ws('a.x.tech'), { host: 1 }],
-                    activeHost: 'gone',
+                    activeId: 'gone',
                 }),
             ),
-        ).toEqual({ workspaces: [ws('a.x.tech')], activeHost: 'a.x.tech' });
+        ).toEqual({ workspaces: [ws('a.x.tech')], activeId: 'a.x.tech' });
+    });
+
+    it('keeps workspaces of the first app version as signed out', () => {
+        const old = { host: 'a.x.tech', origin: 'https://a.x.tech', name: 'A' };
+        expect(
+            parseWorkspaceState(
+                JSON.stringify({ workspaces: [old], activeHost: 'a.x.tech' }),
+            ),
+        ).toMatchObject({
+            workspaces: [{ id: 'a.x.tech', signedIn: false }],
+            activeId: 'a.x.tech',
+        });
+    });
+
+    it('a signed-in workspace replaces its host added before sign-in', () => {
+        const signedIn: Workspace = {
+            ...ws('app.x.tech'),
+            id: workspaceId('app.x.tech', 't1'),
+            tenantId: 't1',
+            signedIn: true,
+        };
+        const s = addWorkspace(
+            addWorkspace(emptyState, ws('app.x.tech')),
+            signedIn,
+        );
+        expect(s.workspaces.map((w) => w.id)).toEqual(['app.x.tech~t1']);
+        // Two workspaces of one host live side by side.
+        const other = { ...signedIn, id: 'app.x.tech~t2', tenantId: 't2' };
+        expect(addWorkspace(s, other).workspaces).toHaveLength(2);
+    });
+
+    it('patches a workspace (signed out by the API)', () => {
+        const s = addWorkspace(emptyState, {
+            ...ws('a.x.tech'),
+            signedIn: true,
+        });
+        expect(
+            patchWorkspace(s, 'a.x.tech', { signedIn: false }).workspaces[0]
+                ?.signedIn,
+        ).toBe(false);
+        expect(patchWorkspace(s, 'nope', { name: 'x' })).toBe(s);
     });
 });
 
@@ -134,6 +180,15 @@ describe('workspace brand', () => {
             logoUri: null,
             accent: null,
         });
+    });
+
+    it('prefers the membership logo (it names the workspace at the shared host)', () => {
+        expect(
+            brandFromAppearance(
+                { ...ws('app.x.tech'), logoUrl: 'https://cdn/x.png' },
+                appearance,
+            ).logoUri,
+        ).toBe('https://cdn/x.png');
     });
 });
 

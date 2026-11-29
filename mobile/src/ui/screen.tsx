@@ -1,10 +1,13 @@
+import { ChevronLeft } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { ScrollView, View, type ScrollViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useLayout } from '@/design/layout';
 import { useTheme } from '@/design/theme';
+import { useT } from '@/i18n/i18n';
 
+import { IconButton } from './controls';
 import { Text } from './text';
 
 /**
@@ -13,18 +16,26 @@ import { Text } from './text';
  */
 export function Screen({
     title,
+    subtitle,
     actions,
+    onBack,
     children,
     scroll = true,
     contentContainerStyle,
+    testID,
 }: {
     title?: string;
+    subtitle?: string;
     actions?: ReactNode;
+    /** Shows a back button (pushed screens). */
+    onBack?: () => void;
     children: ReactNode;
     scroll?: boolean;
     contentContainerStyle?: ScrollViewProps['contentContainerStyle'];
+    testID?: string;
 }) {
     const { colors, spacing } = useTheme();
+    const t = useT();
     const insets = useSafeAreaInsets();
     const { navigation } = useLayout();
     const header = title ? (
@@ -32,15 +43,36 @@ export function Screen({
             style={{
                 flexDirection: 'row',
                 alignItems: 'center',
-                paddingHorizontal: spacing.lg,
+                paddingHorizontal: onBack ? spacing.xs : spacing.lg,
+                paddingRight: spacing.lg,
                 paddingTop: spacing.md,
                 paddingBottom: spacing.sm,
-                gap: spacing.sm,
+                gap: spacing.xs,
             }}
         >
-            <Text variant="title" style={{ flex: 1 }} numberOfLines={1}>
-                {title}
-            </Text>
+            {onBack ? (
+                <IconButton
+                    testID="back"
+                    icon={ChevronLeft}
+                    label={t('common.back')}
+                    size={24}
+                    onPress={onBack}
+                />
+            ) : null}
+            <View style={{ flex: 1 }}>
+                <Text
+                    variant={onBack ? 'heading' : 'title'}
+                    numberOfLines={1}
+                    role="heading"
+                >
+                    {title}
+                </Text>
+                {subtitle ? (
+                    <Text variant="caption" color="textMuted" numberOfLines={1}>
+                        {subtitle}
+                    </Text>
+                ) : null}
+            </View>
             {actions}
         </View>
     ) : null;
@@ -50,6 +82,7 @@ export function Screen({
     };
     return (
         <View
+            testID={testID}
             style={[
                 {
                     flex: 1,

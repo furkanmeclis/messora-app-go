@@ -1,23 +1,30 @@
 import * as SecureStore from 'expo-secure-store';
 
 /**
- * Session tokens, one per workspace host, in the platform keychain
- * (iOS Keychain, Android Keystore-backed storage) via expo-secure-store.
- * Never in AsyncStorage, never in the query cache.
+ * Session tokens, one entry per signed-in workspace, in the platform
+ * keychain (iOS Keychain, Android Keystore-backed storage) via
+ * expo-secure-store. Never in AsyncStorage, never in the query cache.
  */
 
 export type StoredSession = {
+    /** Where the session was created ("https://app.messora.tech"). */
+    origin?: string;
     accessToken: string;
     refreshToken?: string;
     /** ISO time the access token expires. */
     expiresAt?: string;
+    /** ISO time the refresh token (and so the session) ends. */
+    refreshExpiresAt?: string;
+    sessionId?: string;
+    /** The device record of this installation in the workspace. */
+    deviceId?: string;
 };
 
 const PREFIX = 'messora.session.';
 
 /** SecureStore keys allow only [A-Za-z0-9._-]. */
-export function sessionKey(host: string): string {
-    return PREFIX + host.toLowerCase().replace(/[^a-z0-9._-]/g, '_');
+export function sessionKey(id: string): string {
+    return PREFIX + id.toLowerCase().replace(/[^a-z0-9._-]/g, '_');
 }
 
 const options: SecureStore.SecureStoreOptions = {
@@ -26,8 +33,8 @@ const options: SecureStore.SecureStoreOptions = {
     keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
 };
 
-export async function readSession(host: string): Promise<StoredSession | null> {
-    const raw = await SecureStore.getItemAsync(sessionKey(host), options);
+export async function readSession(id: string): Promise<StoredSession | null> {
+    const raw = await SecureStore.getItemAsync(sessionKey(id), options);
     if (!raw) return null;
     try {
         const v = JSON.parse(raw) as Partial<StoredSession>;
@@ -40,16 +47,41 @@ export async function readSession(host: string): Promise<StoredSession | null> {
 }
 
 export async function writeSession(
-    host: string,
+    id: string,
     session: StoredSession,
 ): Promise<void> {
     await SecureStore.setItemAsync(
-        sessionKey(host),
+        sessionKey(id),
         JSON.stringify(session),
         options,
     );
 }
 
-export async function clearSession(host: string): Promise<void> {
-    await SecureStore.deleteItemAsync(sessionKey(host), options);
+export async function clearSession(id: string): Promise<void> {
+    await SecureStore.deleteItemAsync(sessionKey(id), options);
+}
+
+/** The pair the API returns from sign-in, MFA, refresh and switch. */
+export type SessionPayload = {
+    access_token: string;
+    access_expires_at: string;
+    refresh_token: string;
+    refresh_expires_at: string;
+    session_id: string;
+    device_id: string;
+};
+
+export function toStoredSession(
+    s: SessionPayload,
+    origin: string,
+): StoredSession {
+    return {
+        origin,
+        accessToken: s.access_token,
+        refreshToken: s.refresh_token,
+        expiresAt: s.access_expires_at,
+        refreshExpiresAt: s.refresh_expires_at,
+        sessionId: s.session_id,
+        deviceId: s.device_id,
+    };
 }

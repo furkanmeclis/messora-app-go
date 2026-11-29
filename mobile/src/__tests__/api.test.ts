@@ -91,7 +91,7 @@ describe('api client', () => {
         const fetch = fakeFetch(200, { status: 'operational' });
         const client = createApiClient({
             origin: 'https://acme.messora.tech',
-            host: 'acme.messora.tech',
+            sessionId: 'acme.messora.tech',
             locale: 'tr-TR',
             fetch,
         });
@@ -108,11 +108,7 @@ describe('api client', () => {
             error: { code: 'unauthenticated', message: 'Sign in' },
             meta: { request_id: 'r1' },
         });
-        const client = createApiClient({
-            origin: 'https://a.b.c',
-            host: 'a.b.c',
-            fetch,
-        });
+        const client = createApiClient({ origin: 'https://a.b.c', fetch });
         await expect(unwrap(client.GET('/appearance'))).rejects.toMatchObject({
             status: 401,
             code: 'unauthenticated',

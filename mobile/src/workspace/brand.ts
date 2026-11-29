@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { createApiClient, unwrap, type Schemas } from '@/api/client';
-import { wsKey } from '@/api/query';
+import { unwrap, type Schemas } from '@/api/client';
+import { qk } from '@/api/keys';
+import { clientFor } from '@/api/use-api';
 import { parseHex } from '@/design/color';
 
 import type { Workspace } from './workspaces';
@@ -21,16 +22,21 @@ export type WorkspaceBrand = {
  * only the name and logo are per workspace.
  */
 export function brandFromAppearance(
-    ws: Pick<Workspace, 'origin' | 'name'>,
+    ws: Pick<Workspace, 'origin' | 'name'> & { logoUrl?: string | null },
     appearance: Schemas['Appearance'] | null | undefined,
 ): WorkspaceBrand {
-    if (!appearance) return { name: ws.name, logoUri: null, accent: null };
+    if (!appearance)
+        return { name: ws.name, logoUri: ws.logoUrl ?? null, accent: null };
     const accent = (appearance as { accent_color?: unknown }).accent_color;
     return {
         name: appearance.organization_name || ws.name,
-        logoUri: appearance.logo
-            ? `${ws.origin}/api/v1/appearance/logo?v=${encodeURIComponent(appearance.logo.version)}`
-            : null,
+        // The membership's logo URL names the workspace even at the shared
+        // host, where /appearance/logo without a session is Messora's.
+        logoUri:
+            ws.logoUrl ??
+            (appearance.logo
+                ? `${ws.origin}/api/v1/appearance/logo?v=${encodeURIComponent(appearance.logo.version)}`
+                : null),
         accent: typeof accent === 'string' && parseHex(accent) ? accent : null,
     };
 }
@@ -38,18 +44,14 @@ export function brandFromAppearance(
 /** The active workspace's brand, cached per host and usable offline. */
 export function useWorkspaceBrand(ws: Workspace | null): WorkspaceBrand | null {
     const query = useQuery({
-        queryKey: wsKey(ws?.host ?? '-', 'appearance'),
+        queryKey: qk.appearance(ws?.id ?? '-'),
         enabled: Boolean(ws),
         staleTime: 10 * 60 * 1000,
-        // Until the mobile sign-in exists (Mobile 2/4) the API may refuse the
-        // call; the Messora defaults are the right fallback, not an error.
+        // The appearance is public; when it cannot be read the Messora
+        // defaults are the right fallback, not an error.
         retry: false,
         queryFn: async () => {
-            const client = createApiClient({
-                origin: ws!.origin,
-                host: ws!.host,
-            });
-            const res = await unwrap(client.GET('/appearance'));
+            const res = await unwrap(clientFor(ws!).GET('/appearance'));
             return res.data;
         },
     });

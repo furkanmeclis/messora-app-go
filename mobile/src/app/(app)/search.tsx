@@ -1,5 +1,3 @@
-import { ModulePlaceholder } from '@/screens/module-placeholder';
+import { SearchScreen } from '@/features/search/search-screen';
 
-export default function Screen() {
-    return <ModulePlaceholder module="search" />;
-}
+export default SearchScreen;

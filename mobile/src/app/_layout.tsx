@@ -18,6 +18,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { QueryProvider } from '@/api/query';
+import { LockGate } from '@/auth/biometric';
 import { ThemeProvider, useTheme } from '@/design/theme';
 import { I18nProvider } from '@/i18n/i18n';
 import { PreferencesProvider, usePreferences } from '@/preferences/preferences';
@@ -61,6 +62,7 @@ function Shell({ fontsReady }: { fontsReady: boolean }) {
             >
                 <Stack.Screen name="(app)" />
                 <Stack.Screen name="welcome" />
+                <Stack.Screen name="sign-in" />
                 <Stack.Screen
                     name="workspace/add"
                     options={{ presentation: 'modal' }}
@@ -88,12 +90,14 @@ export default function RootLayout() {
                             <BrandedTheme>
                                 <I18nProvider>
                                     <ToastProvider>
-                                        <Shell
-                                            fontsReady={
-                                                fontsLoaded ||
-                                                Boolean(fontError)
-                                            }
-                                        />
+                                        <LockGate>
+                                            <Shell
+                                                fontsReady={
+                                                    fontsLoaded ||
+                                                    Boolean(fontError)
+                                                }
+                                            />
+                                        </LockGate>
                                     </ToastProvider>
                                 </I18nProvider>
                             </BrandedTheme>

@@ -1,9 +1,21 @@
+import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { Check, ChevronsUpDown, Plus, Trash2 } from 'lucide-react-native';
+import {
+    Check,
+    ChevronsUpDown,
+    LogIn,
+    Plus,
+    Trash2,
+} from 'lucide-react-native';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
+import { unwrap } from '@/api/client';
+import { errorMessage } from '@/api/error-message';
+import { qk } from '@/api/keys';
+import { clientFor } from '@/api/use-api';
+import { useAuthActions } from '@/auth/use-auth';
 import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
 import {
@@ -16,7 +28,28 @@ import {
     useToast,
 } from '@/ui';
 import { useWorkspaceBrand } from '@/workspace/brand';
-import { useWorkspaces } from '@/workspace/workspaces';
+import { useWorkspaces, type Workspace } from '@/workspace/workspaces';
+
+/** A workspace's logo, or its initials (the Messora mark without one). */
+export function WorkspaceAvatar({
+    ws,
+    size = 36,
+}: {
+    ws: Pick<Workspace, 'name' | 'logoUrl'>;
+    size?: number;
+}) {
+    const { radius } = useTheme();
+    if (ws.logoUrl)
+        return (
+            <Image
+                source={{ uri: ws.logoUrl }}
+                style={{ width: size, height: size, borderRadius: radius.md }}
+                contentFit="contain"
+                accessibilityLabel={ws.name}
+            />
+        );
+    return <Avatar name={ws.name} size={size} />;
+}
 
 /** The active workspace's logo, or the Messora mark. */
 export function WorkspaceLogo({ size = 32 }: { size?: number }) {
@@ -36,35 +69,83 @@ export function WorkspaceLogo({ size = 32 }: { size?: number }) {
 }
 
 /**
- * The current workspace with a picker to switch, add or remove one. `compact`
- * shows the logo only (the navigation rail).
+ * The current workspace with a picker to switch, add or remove one. The
+ * picker also lists the account's other workspaces at the same host
+ * (memberships), which open with a session of their own. `compact` shows
+ * the logo only (the navigation rail).
  */
 export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
     const t = useT();
     const router = useRouter();
     const toast = useToast();
     const { colors, spacing, radius } = useTheme();
-    const { workspaces, active, switchTo, remove } = useWorkspaces();
+    const { workspaces, active, switchTo } = useWorkspaces();
+    const { switchToMembership, signOut } = useAuthActions();
     const brand = useWorkspaceBrand(active);
     const [open, setOpen] = useState(false);
+    const [busy, setBusy] = useState<string | null>(null);
     const name = brand?.name ?? t('common.appName');
 
-    const confirmRemove = (host: string, label: string) =>
-        Alert.alert(t('workspace.removeConfirm', { name: label }), undefined, [
-            { text: t('common.cancel'), style: 'cancel' },
-            {
-                text: t('common.remove'),
-                style: 'destructive',
-                onPress: () => {
-                    void remove(host).then(() =>
-                        toast.show(
-                            t('workspace.removed', { name: label }),
-                            'success',
-                        ),
-                    );
+    const memberships = useQuery({
+        queryKey: qk.memberships(active?.id ?? '-'),
+        enabled: open && Boolean(active?.signedIn),
+        staleTime: 60_000,
+        queryFn: async () =>
+            (await unwrap(clientFor(active!).GET('/me/memberships'))).data,
+    });
+    const others = (memberships.data ?? []).filter(
+        (m) =>
+            !m.current &&
+            !workspaces.some((w) => w.tenantId === m.tenant.id && w.signedIn),
+    );
+
+    const confirmRemove = (ws: Workspace) =>
+        Alert.alert(
+            t('workspace.removeConfirm', { name: ws.name }),
+            undefined,
+            [
+                { text: t('common.cancel'), style: 'cancel' },
+                {
+                    text: t('common.remove'),
+                    style: 'destructive',
+                    onPress: () => {
+                        void signOut(ws, { forget: true }).then(() =>
+                            toast.show(
+                                t('workspace.removed', { name: ws.name }),
+                                'success',
+                            ),
+                        );
+                    },
                 },
-            },
-        ]);
+            ],
+        );
+
+    const pick = (ws: Workspace) => {
+        setOpen(false);
+        if (!ws.signedIn) {
+            router.push({
+                pathname: '/sign-in',
+                params: { origin: ws.origin },
+            });
+            return;
+        }
+        switchTo(ws.id);
+    };
+
+    const openMembership = async (tenantId: string, label: string) => {
+        if (!active) return;
+        setBusy(tenantId);
+        try {
+            const ws = await switchToMembership(active, tenantId);
+            switchTo(ws.id);
+            setOpen(false);
+            toast.show(t('auth.switched', { name: label }), 'success');
+        } catch (err) {
+            toast.show(errorMessage(t, err), 'error');
+        } finally {
+            setBusy(null);
+        }
+    };
 
     return (
         <>
@@ -96,7 +177,7 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
                                     color="textMuted"
                                     numberOfLines={1}
                                 >
-                                    {active.host}
+                                    {active.user?.email ?? active.host}
                                 </Text>
                             ) : null}
                         </View>
@@ -110,14 +191,21 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
                 title={t('workspace.switcher')}
             >
                 {workspaces.map((ws) => {
-                    const current = ws.host === active?.host;
+                    const current = ws.id === active?.id;
                     return (
                         <ListRow
-                            key={ws.host}
+                            key={ws.id}
+                            testID={`workspace-${ws.slug ?? ws.host}`}
                             title={ws.name}
-                            subtitle={ws.host}
+                            subtitle={
+                                ws.signedIn
+                                    ? [ws.user?.email, ws.host]
+                                          .filter(Boolean)
+                                          .join(' · ')
+                                    : t('auth.signInAgain')
+                            }
                             selected={current}
-                            leading={<Avatar name={ws.name} size={36} />}
+                            leading={<WorkspaceAvatar ws={ws} />}
                             accessibilityHint={
                                 current
                                     ? undefined
@@ -136,14 +224,17 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
                                             color={colors.primary}
                                             size={18}
                                         />
+                                    ) : !ws.signedIn ? (
+                                        <LogIn
+                                            color={colors.textMuted}
+                                            size={18}
+                                        />
                                     ) : null}
                                     <PressableScale
                                         role="button"
                                         accessibilityLabel={`${t('common.remove')} ${ws.name}`}
                                         hitSlop={12}
-                                        onPress={() =>
-                                            confirmRemove(ws.host, ws.name)
-                                        }
+                                        onPress={() => confirmRemove(ws)}
                                     >
                                         <Trash2
                                             color={colors.textMuted}
@@ -152,13 +243,45 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
                                     </PressableScale>
                                 </View>
                             }
-                            onPress={() => {
-                                switchTo(ws.host);
-                                setOpen(false);
-                            }}
+                            onPress={() => pick(ws)}
                         />
                     );
                 })}
+                {others.length > 0 ? (
+                    <Text
+                        variant="overline"
+                        color="textMuted"
+                        style={{
+                            paddingHorizontal: spacing.lg,
+                            paddingTop: spacing.md,
+                            paddingBottom: spacing.xs,
+                        }}
+                    >
+                        {t('auth.otherWorkspaces')}
+                    </Text>
+                ) : null}
+                {others.map((m) => (
+                    <ListRow
+                        key={m.tenant.id}
+                        title={m.tenant.name}
+                        subtitle={
+                            busy === m.tenant.id
+                                ? t('auth.switching', { name: m.tenant.name })
+                                : m.role.name
+                        }
+                        leading={
+                            <WorkspaceAvatar
+                                ws={{
+                                    name: m.tenant.name,
+                                    logoUrl: m.tenant.logo_url,
+                                }}
+                            />
+                        }
+                        onPress={() =>
+                            void openMembership(m.tenant.id, m.tenant.name)
+                        }
+                    />
+                ))}
                 <ListRow
                     testID="workspace-add"
                     title={t('workspace.add')}

@@ -24,11 +24,7 @@ export async function verifyWorkspaceHost(
 ): Promise<VerifyResult> {
     const host = parseWorkspaceHost(input, { allowInsecure });
     if (!host) return { ok: false, reason: 'invalid' };
-    const client = createApiClient({
-        origin: host.origin,
-        host: host.host,
-        fetch,
-    });
+    const client = createApiClient({ origin: host.origin, fetch });
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
