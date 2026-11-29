@@ -14,6 +14,7 @@ import {
     takeRememberChoice,
 } from '@/lib/server/session';
 import { serverConfig } from '@/lib/server/config';
+import { clearOAuthSignup, getOAuthSignup } from '@/lib/server/oauth';
 import { SIGNUP_EMAIL_COOKIE, signupEmail } from '@/lib/server/auth-context';
 import type { ActionResult, Me, Schemas } from '@/lib/types';
 import { getLocale, getT, LOCALE_COOKIE } from '@/i18n/server';
@@ -183,6 +184,9 @@ export async function signupAction(
     // How the person reached the sign-up; checked again here (hidden field).
     const attribution = parseAttribution(String(form.get('attribution') ?? ''));
     if (attribution) body.attribution = attribution;
+    // A sign-up that started with GitHub or Google (HttpOnly cookie).
+    const oauth = await getOAuthSignup();
+    if (oauth) body.oauth_ticket = oauth.ticket;
     // The form checks all of this first; this covers requests without it.
     const fieldErrors: Record<string, string> = {};
     for (const k of ['name', 'email', 'company_name'] as const) {
@@ -222,6 +226,9 @@ export async function signupAction(
         }
         return res;
     }
+    if (oauth) await clearOAuthSignup();
+    // The provider verified the address: sign in right away.
+    if (!created.verification_required) redirect('/login?verified=1');
     (await cookies()).set(SIGNUP_EMAIL_COOKIE, created.email || body.email, {
         httpOnly: true,
         secure: serverConfig().secureCookies,

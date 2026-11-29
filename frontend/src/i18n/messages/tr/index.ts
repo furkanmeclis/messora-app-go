@@ -33,6 +33,7 @@ import platform from './platform';
 import plans from './plans';
 import billing from './billing';
 import ops from './ops';
+import signin from './signin';
 import acquisition from './acquisition';
 
 export const tr: Messages = {
@@ -65,6 +66,7 @@ export const tr: Messages = {
     plans,
     billing,
     ops,
+    signin,
     acquisition,
     auth,
     overview,

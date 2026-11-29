@@ -4779,6 +4779,234 @@ paths:
         "202": { description: "Confirmation e-mail sent to the new address" }
         default: { $ref: "#/components/responses/Error" }
 
+  # ── Passkeys and external sign-in (Phase 18 P7) ─────────────────────────
+  /auth/passkey/options:
+    post:
+      operationId: startPasskeyLogin
+      x-messora-read-only: allow
+      tags: [auth]
+      summary: Begin a passkey sign-in (usernameless)
+      description: >-
+        Returns WebAuthn request options for a discoverable credential and a
+        one-time ceremony token (5 minutes). Passkeys work on the platform's
+        own addresses (the shared app host and Kurumsal sub-domains); other
+        hosts answer 404 PASSKEYS_UNAVAILABLE.
+      security: [{ panel: [] }]
+      responses:
+        "200":
+          description: Options for navigator.credentials.get
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasskeyOptionsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /auth/passkey/login:
+    post:
+      operationId: passkeyLogin
+      x-messora-read-only: allow
+      tags: [auth]
+      summary: Complete a passkey sign-in
+      description: >-
+        User verification is required, so a passkey counts as both factors:
+        no TOTP code is asked. Errors: 401 PASSKEY_INVALID (unknown, replayed
+        or failed assertion), 401 INVALID_CREDENTIALS (no membership here).
+      security: [{ panel: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasskeyAssertionRequest" }
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SessionCreatedResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /me/passkeys:
+    get:
+      operationId: listMyPasskeys
+      tags: [me]
+      summary: The signed-in person's passkeys
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Passkeys
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasskeyListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: registerPasskey
+      x-messora-read-only: allow
+      tags: [me]
+      summary: Save a new passkey from the authenticator's answer
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasskeyRegistrationRequest" }
+      responses:
+        "201":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasskeyResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /me/passkeys/options:
+    post:
+      operationId: startPasskeyRegistration
+      x-messora-read-only: allow
+      tags: [me]
+      summary: Begin adding a passkey
+      description: Requires recent re-authentication. Returns WebAuthn creation options and a one-time ceremony token (5 minutes).
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Options for navigator.credentials.create
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasskeyOptionsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /me/passkeys/{passkeyId}:
+    patch:
+      operationId: renameMyPasskey
+      x-messora-read-only: allow
+      tags: [me]
+      summary: Rename a passkey
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/PasskeyId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasskeyRenameRequest" }
+      responses:
+        "200":
+          description: Renamed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasskeyResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteMyPasskey
+      tags: [me]
+      summary: Remove a passkey
+      description: Requires recent re-authentication.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/PasskeyId" }
+      responses:
+        "204": { description: "Removed" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /auth/oauth/{provider}/start:
+    post:
+      operationId: startOAuthLogin
+      x-messora-read-only: allow
+      tags: [auth]
+      summary: Begin signing in (or up) with GitHub or Google
+      description: >-
+        Returns the provider's authorization address (PKCE, state and, for
+        Google, an OpenID Connect nonce; valid 10 minutes). The callback is
+        always the shared app host; a sign-in started at a Kurumsal address
+        returns there afterwards. 404 OAUTH_PROVIDER_DISABLED unless the
+        platform admin turned the provider on.
+      security: [{ panel: [] }]
+      x-messora-host: any
+      parameters:
+        - { $ref: "#/components/parameters/OAuthProvider" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OAuthStartRequest" }
+      responses:
+        "200":
+          description: Where to send the browser
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OAuthStartResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /auth/oauth/{provider}/callback:
+    post:
+      operationId: completeOAuth
+      x-messora-read-only: allow
+      tags: [auth]
+      summary: Finish a GitHub or Google sign-in at the shared app host
+      description: >-
+        Exchanges the code (with the PKCE verifier) and reads the provider's
+        verified e-mail address. A linked account signs in; an account with
+        the same verified address is linked first (never when either side is
+        unverified). Errors: 400 OAUTH_STATE_INVALID, 403
+        OAUTH_EMAIL_UNVERIFIED, 403 OAUTH_NO_ACCOUNT, 409
+        OAUTH_IDENTITY_TAKEN, 404 OAUTH_PROVIDER_DISABLED.
+      security: [{ panel: [] }]
+      x-messora-host: any
+      parameters:
+        - { $ref: "#/components/parameters/OAuthProvider" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OAuthCallbackRequest" }
+      responses:
+        "200":
+          description: What happens next
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OAuthResultResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /me/identities:
+    get:
+      operationId: listMyIdentities
+      tags: [me]
+      summary: GitHub and Google accounts linked to the signed-in person
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Linked accounts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LinkedIdentityListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /me/identities/{provider}:
+    post:
+      operationId: linkMyIdentity
+      x-messora-read-only: allow
+      tags: [me]
+      summary: Begin linking a GitHub or Google account
+      description: Requires recent re-authentication. Returns the provider's authorization address.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/OAuthProvider" }
+      responses:
+        "200":
+          description: Where to send the browser
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OAuthStartResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: unlinkMyIdentity
+      tags: [me]
+      summary: Unlink a GitHub or Google account
+      description: Requires recent re-authentication.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/OAuthProvider" }
+      responses:
+        "204": { description: "Unlinked" }
+        default: { $ref: "#/components/responses/Error" }
+
   /support-access:
     get:
       operationId: listSupportAccess
@@ -5196,6 +5424,172 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/RecoveryCodesResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/auth/passkey/options:
+    post:
+      operationId: startPlatformPasskeyLogin
+      tags: [platform]
+      summary: Begin a passkey sign-in to the admin panel
+      security: [{ panel: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Options for navigator.credentials.get
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasskeyOptionsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/auth/passkey/login:
+    post:
+      operationId: platformPasskeyLogin
+      tags: [platform]
+      summary: Complete a passkey sign-in to the admin panel
+      description: >-
+        A passkey (user verification required) satisfies the admin panel's
+        two-factor rule; the admin must still have TOTP set up (it is the
+        recovery path), and passkeys can only be added after it.
+      security: [{ panel: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasskeyAssertionRequest" }
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformSessionCreatedResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/me/passkeys:
+    get:
+      operationId: listPlatformPasskeys
+      tags: [platform]
+      summary: The signed-in platform admin's passkeys
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Passkeys
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasskeyListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: registerPlatformPasskey
+      tags: [platform]
+      summary: Save a new passkey from the authenticator's answer
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasskeyRegistrationRequest" }
+      responses:
+        "201":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasskeyResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/me/passkeys/options:
+    post:
+      operationId: startPlatformPasskeyRegistration
+      tags: [platform]
+      summary: Begin adding a passkey (confirmed with a current TOTP code)
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TotpConfirmRequest" }
+      responses:
+        "200":
+          description: Options for navigator.credentials.create
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasskeyOptionsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/me/passkeys/{passkeyId}:
+    patch:
+      operationId: renamePlatformPasskey
+      tags: [platform]
+      summary: Rename a passkey
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { $ref: "#/components/parameters/PasskeyId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasskeyRenameRequest" }
+      responses:
+        "200":
+          description: Renamed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasskeyResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/me/passkeys/{passkeyId}/delete:
+    post:
+      operationId: deletePlatformPasskey
+      tags: [platform]
+      summary: Remove a passkey (confirmed with a current TOTP code)
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { $ref: "#/components/parameters/PasskeyId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TotpConfirmRequest" }
+      responses:
+        "204": { description: "Removed" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/settings/sign-in:
+    get:
+      operationId: getPlatformSignInSettings
+      tags: [platform]
+      summary: GitHub and Google sign-in settings
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Settings (secrets are never returned)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformSignInSettingsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updatePlatformSignInSettings
+      tags: [platform]
+      summary: Change GitHub and Google sign-in settings
+      description: Turning a provider on needs its client ID and secret. Both are off by default.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdatePlatformSignInSettingsRequest" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformSignInSettingsResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   /platform/overview:
@@ -7135,6 +7529,16 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    PasskeyId:
+      name: passkeyId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    OAuthProvider:
+      name: provider
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/OAuthProviderName" }
     SessionId:
       name: sessionId
       in: path
@@ -7570,6 +7974,16 @@ components:
         signup_enabled:
           type: boolean
           description: Self sign-up is open (platform setting).
+        passkeys:
+          type: boolean
+          description: Passkeys work at this address (the platform's own hosts; not custom domains).
+        oauth_providers:
+          type: array
+          description: External sign-in providers the platform admin turned on.
+          items: { $ref: "#/components/schemas/OAuthProviderName" }
+        oauth_signup:
+          type: boolean
+          description: Sign-up may start with an external provider.
 
     UpdateMeRequest:
       type: object
@@ -12505,6 +12919,15 @@ components:
             up by the platform for Kurumsal plans.
         locale: { $ref: "#/components/schemas/Locale" }
         accept_terms: { type: boolean, enum: [true] }
+        oauth_ticket:
+          type: string
+          minLength: 20
+          maxLength: 200
+          description: >-
+            From a GitHub or Google sign-in without an account
+            (signup_required): the provider's verified address becomes the
+            account's (email must match), and it is linked; no verification
+            e-mail follows.
         attribution: { $ref: "#/components/schemas/SignupAttribution" }
 
     TenantRef:
@@ -12661,6 +13084,207 @@ components:
         trial or the grace ended: reading and exports only), canceled (no
         renewal; read-only once the period ends).
 
+    # ── Passkeys and external sign-in (Phase 18 P7) ───────────────────────
+    PasskeyOptions:
+      type: object
+      required: [ceremony_token, options]
+      properties:
+        ceremony_token:
+          type: string
+          description: One-time token of this ceremony (5 minutes); send it back with the authenticator's answer.
+        options:
+          type: object
+          additionalProperties: true
+          description: >-
+            PublicKeyCredentialCreationOptionsJSON or
+            PublicKeyCredentialRequestOptionsJSON (WebAuthn Level 3), for
+            PublicKeyCredential.parseCreationOptionsFromJSON /
+            parseRequestOptionsFromJSON.
+
+    PasskeyAssertionRequest:
+      type: object
+      additionalProperties: false
+      required: [ceremony_token, credential]
+      properties:
+        ceremony_token: { type: string, minLength: 20, maxLength: 200 }
+        credential:
+          type: object
+          additionalProperties: true
+          description: The PublicKeyCredential as JSON (PublicKeyCredential.toJSON()).
+        workspace:
+          type: string
+          format: uuid
+          description: At the shared app host, the workspace to open (when the person belongs to it).
+
+    PasskeyRegistrationRequest:
+      type: object
+      additionalProperties: false
+      required: [ceremony_token, name, credential]
+      properties:
+        ceremony_token: { type: string, minLength: 20, maxLength: 200 }
+        name: { type: string, minLength: 1, maxLength: 64 }
+        credential:
+          type: object
+          additionalProperties: true
+          description: The PublicKeyCredential as JSON (PublicKeyCredential.toJSON()).
+
+    PasskeyRenameRequest:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 64 }
+
+    Passkey:
+      type: object
+      required: [id, name, created_at, synced]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        created_at: { type: string, format: date-time }
+        last_used_at: { type: string, format: date-time }
+        synced:
+          type: boolean
+          description: The passkey is backed up (synced across the person's devices).
+
+    OAuthProviderName:
+      type: string
+      enum: [github, google]
+
+    OAuthStartRequest:
+      type: object
+      additionalProperties: false
+      required: [intent]
+      properties:
+        intent: { type: string, enum: [login, signup] }
+        workspace:
+          type: string
+          format: uuid
+          description: At the shared app host, the workspace a link named.
+        next:
+          type: string
+          maxLength: 512
+          description: Panel path to open afterwards.
+
+    OAuthStart:
+      type: object
+      required: [authorize_url]
+      properties:
+        authorize_url: { type: string }
+
+    OAuthCallbackRequest:
+      type: object
+      additionalProperties: false
+      required: [code, state]
+      properties:
+        code: { type: string, minLength: 1, maxLength: 2048 }
+        state: { type: string, minLength: 20, maxLength: 200 }
+
+    OAuthResult:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [authenticated, mfa_required, redirect, linked, signup_required]
+          description: >-
+            authenticated — a session at this host; mfa_required — a TOTP
+            step follows (at redirect_url when it is set, else here);
+            redirect — continue at redirect_url (a Kurumsal address's
+            hand-over); linked — the account was linked, go back to
+            redirect_url; signup_required — no account yet: sign up with
+            signup_ticket (the provider's verified address is used).
+        session: { $ref: "#/components/schemas/SessionCreated" }
+        mfa_token: { type: string }
+        redirect_url: { type: string }
+        next: { type: string }
+        signup_ticket: { type: string }
+        email: { type: string }
+        name: { type: string }
+
+    LinkedIdentity:
+      type: object
+      required: [provider, email, created_at]
+      properties:
+        provider: { $ref: "#/components/schemas/OAuthProviderName" }
+        email: { type: string }
+        created_at: { type: string, format: date-time }
+        last_used_at: { type: string, format: date-time }
+
+    PlatformSignInProvider:
+      type: object
+      required: [provider, enabled, client_secret_set, callback_url]
+      properties:
+        provider: { $ref: "#/components/schemas/OAuthProviderName" }
+        enabled: { type: boolean }
+        client_id: { type: string }
+        client_secret_set: { type: boolean }
+        callback_url:
+          type: string
+          description: The redirect URI to register at the provider.
+        updated_at: { type: string, format: date-time }
+
+    PlatformSignInSettings:
+      type: object
+      required: [allow_signup, providers]
+      properties:
+        allow_signup:
+          type: boolean
+          description: A person without an account may start sign-up with a provider (default off).
+        providers:
+          type: array
+          items: { $ref: "#/components/schemas/PlatformSignInProvider" }
+
+    PlatformSignInProviderPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        enabled: { type: boolean }
+        client_id: { type: string, maxLength: 255 }
+        client_secret: { type: string, minLength: 1, maxLength: 512 }
+        clear_secret: { type: boolean }
+
+    UpdatePlatformSignInSettingsRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        allow_signup: { type: boolean }
+        github: { $ref: "#/components/schemas/PlatformSignInProviderPatch" }
+        google: { $ref: "#/components/schemas/PlatformSignInProviderPatch" }
+
+    PasskeyOptionsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PasskeyOptions" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PasskeyResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/Passkey" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PasskeyListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/Passkey" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    OAuthStartResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/OAuthStart" }, meta: { $ref: "#/components/schemas/Meta" } }
+    OAuthResultResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/OAuthResult" }, meta: { $ref: "#/components/schemas/Meta" } }
+    LinkedIdentityListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/LinkedIdentity" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    PlatformSignInSettingsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformSignInSettings" }, meta: { $ref: "#/components/schemas/Meta" } }
+
     PlatformAuthCapabilities:
       type: object
       required: [bootstrap_required]
@@ -12668,6 +13292,9 @@ components:
         bootstrap_required:
           type: boolean
           description: No platform admin exists yet; use the link `messora migrate` printed or `messora admin create`.
+        passkeys:
+          type: boolean
+          description: Passkeys work at the admin host.
 
     PlatformBootstrapRequest:
       type: object

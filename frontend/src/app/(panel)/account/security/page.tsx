@@ -17,22 +17,43 @@ import { PageHeading } from '../../panel-header';
 import { PasswordForm } from './password-form';
 import { SessionList } from './session-list';
 import { TwoFactorCard } from './two-factor';
+import { LinkedAccountsCard, WorkspacePasskeys } from './sign-in-methods';
+import { baseDomain, getCapabilities } from '@/lib/server/auth-context';
+import { isProvider } from '@/lib/auth/providers';
+import type { Schemas } from '@/lib/types';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
     return { title: t('account.security.title') };
 }
 
-export default async function SecurityPage() {
-    const [me, t] = await Promise.all([
+export default async function SecurityPage({
+    searchParams,
+}: {
+    searchParams: Promise<Record<string, string | undefined>>;
+}) {
+    const [me, t, sp] = await Promise.all([
         requireMe({ allowMfaPending: true }),
         getT(),
+        searchParams,
     ]);
     // Sessions are hidden while a mandatory second factor is pending (the API
     // restricts the session to enrolment).
     const sessions = me.mfa_required
         ? []
         : (await api<SessionInfo[]>('/me/sessions')).data;
+    // Passkeys and linked GitHub/Google accounts (Phase 18 P7).
+    const [caps, passkeys, identities] = me.mfa_required
+        ? [null, [], []]
+        : await Promise.all([
+              getCapabilities(),
+              api<Schemas['Passkey'][]>('/me/passkeys').then((r) => r.data),
+              api<Schemas['LinkedIdentity'][]>('/me/identities').then(
+                  (r) => r.data,
+              ),
+          ]);
+    const providers = (caps?.oauth_providers ?? []).filter(isProvider);
+    const linked = sp.linked && isProvider(sp.linked) ? sp.linked : undefined;
 
     return (
         <>
@@ -90,6 +111,20 @@ export default async function SecurityPage() {
                     enabled={me.user.mfa_enabled}
                     required={me.mfa_required}
                 />
+                {!me.mfa_required && (
+                    <WorkspacePasskeys
+                        passkeys={passkeys}
+                        available={caps?.passkeys ?? false}
+                        base={baseDomain()}
+                    />
+                )}
+                {!me.mfa_required && (
+                    <LinkedAccountsCard
+                        providers={providers}
+                        identities={identities}
+                        linked={linked}
+                    />
+                )}
                 {!me.mfa_required && (
                     <Card id="password" className="scroll-mt-20">
                         <CardHeader className="flex flex-row items-start gap-4">

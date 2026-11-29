@@ -1,7 +1,10 @@
 {{define "content"}}
-<p {{ui "p"}}>Messora hesabınıza yeni bir cihazdan ya da konumdan giriş yapıldı. Bu sizseniz bir şey yapmanıza gerek yok.</p>
+{{if .D.Added}}<p {{ui "p"}}>Messora hesabınıza yeni bir giriş yöntemi eklendi. Bu sizseniz bir şey yapmanıza gerek yok.</p>
+{{template "rows" (rows "Giriş yöntemi" .D.Added "Zaman" (datetime .D.At) "IP adresi" .D.IP "Cihaz" .D.Device)}}
+{{template "notice" (notice "warning" "Bu siz değil misiniz?" "Hesabınızı hemen güvenceye alın: şifrenizi değiştirin, giriş yöntemini kaldırın ve açık oturumları kapatın.")}}
+{{else}}<p {{ui "p"}}>Messora hesabınıza yeni bir cihazdan ya da konumdan giriş yapıldı. Bu sizseniz bir şey yapmanıza gerek yok.</p>
 {{template "rows" (rows "Zaman" (datetime .D.At) "IP adresi" .D.IP "Yaklaşık konum" .D.Location "Cihaz" .D.Device)}}
 {{template "notice" (notice "warning" "Bu siz değil misiniz?" "Hesabınızı hemen güvenceye alın: şifrenizi değiştirin ve açık oturumları kapatın.")}}
-{{template "button" (dict "URL" .D.SecureURL "Label" "Hesabımı güvenceye al")}}
-<p {{ui "small"}}>Konum, IP adresine göre yaklaşık olarak belirlenir.</p>
-{{end}}
+{{end}}{{template "button" (dict "URL" .D.SecureURL "Label" "Hesabımı güvenceye al")}}
+{{if not .D.Added}}<p {{ui "small"}}>Konum, IP adresine göre yaklaşık olarak belirlenir.</p>
+{{end}}{{end}}

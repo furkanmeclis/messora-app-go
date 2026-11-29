@@ -21,6 +21,8 @@ import {
     Mail,
     Coins,
     Cpu,
+    Fingerprint,
+    LogIn,
     Gauge,
     LifeBuoy,
     LogOut,
@@ -75,6 +77,8 @@ const OPERATIONS: Item[] = [
     // P2 moves this under "Platform settings" (its Alerts slot).
     { href: '/alerts', label: 'ops.nav.alerts', icon: BellRing },
     { href: '/email', label: 'plans.admin.nav.email', icon: Mail },
+    { href: '/sign-in', label: 'signin.admin.nav', icon: LogIn },
+    { href: '/account', label: 'signin.admin.accountNav', icon: Fingerprint },
 ];
 const BILLING: Item[] = [
     { href: '/billing', label: 'billing.admin.nav.overview', icon: TrendingUp },
