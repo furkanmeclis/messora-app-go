@@ -7,13 +7,24 @@ import { getT } from '@/i18n/server';
 import { api, ApiError } from '@/lib/server/api';
 import { errorMessage } from '@/lib/server/actions';
 import { can, requireMe } from '@/lib/server/auth';
-import type { SystemStatus } from '@/lib/types';
+import type { Settings, SystemStatus } from '@/lib/types';
+import { isIndustry, type Industry } from '@/lib/sector-guide';
+import { SectorGuideCard } from '@/components/sector-guide';
 import { OpsCenter } from './ops-center';
 import { OverviewTabs } from './overview-tabs';
 import type { OpsOverview } from './ops-actions';
 import { PageHeading } from './panel-header';
 import { RefreshButton } from './refresh-button';
 import { SystemStatusSection } from './system-status';
+
+/** The workspace's sector for the guide card (null when unknown). */
+async function sectorOf(canRead: boolean): Promise<Industry | null> {
+    if (!canRead) return null;
+    const s = await api<Settings>('/settings')
+        .then((r) => r.data)
+        .catch(() => null);
+    return isIndustry(s?.industry) ? s.industry : null;
+}
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -76,6 +87,12 @@ export default async function OverviewPage({
                         </Button>
                     </AlertDescription>
                 </Alert>
+            )}
+
+            {can(me, 'templates.manage') && tab === 'ops' && (
+                <div className="mb-6">
+                    <SectorGuideCard industry={await sectorOf(canSystem)} />
+                </div>
             )}
 
             {canSystem && (

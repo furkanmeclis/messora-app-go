@@ -92,6 +92,7 @@ const wizard: Messages['wizard'] = {
             import: 'Kişilerinizi içe aktarın',
             template: 'Mesaj şablonlarınızı eşitleyin',
             automation: 'Bir karşılama otomasyonu oluşturun',
+            guide: 'Sektörünüz için önerileri görün',
         },
         open: 'Paneli aç',
     },

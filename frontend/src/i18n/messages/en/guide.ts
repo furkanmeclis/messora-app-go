@@ -51,5 +51,13 @@ const guide = {
     noPermission: 'Your role cannot create templates or automations.',
     pickSector: 'Change sector',
     none: 'No suggestions for this sector yet.',
+    drafts: {
+        title: 'Template drafts',
+        hint: 'Not sent to Meta yet. Open one in the builder, check it and submit it for approval.',
+        open: 'Open in builder',
+        remove: 'Delete draft',
+        removed: 'Draft deleted.',
+        noAccount: 'Connect a WhatsApp account to submit drafts.',
+    },
 };
 export default guide;

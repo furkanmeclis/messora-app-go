@@ -53,5 +53,13 @@ const guide: Messages['guide'] = {
     noPermission: 'Rolünüz şablon ya da otomasyon oluşturamıyor.',
     pickSector: 'Sektörü değiştir',
     none: 'Bu sektör için henüz öneri yok.',
+    drafts: {
+        title: 'Şablon taslakları',
+        hint: 'Henüz Meta’ya gönderilmedi. Oluşturucuda açın, kontrol edin ve onaya gönderin.',
+        open: 'Oluşturucuda aç',
+        remove: 'Taslağı sil',
+        removed: 'Taslak silindi.',
+        noAccount: 'Taslakları göndermek için bir WhatsApp hesabı bağlayın.',
+    },
 };
 export default guide;

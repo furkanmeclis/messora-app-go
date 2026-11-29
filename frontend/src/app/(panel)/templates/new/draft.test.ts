@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     buildComponents,
+    draftFromSaved,
     emptyCard,
     emptyDraft,
     nextVariable,
@@ -215,4 +216,29 @@ test('next variable', () => {
     assert.equal(nextVariable('Hi {{1}} {{2}}', false), '3');
     assert.equal(nextVariable('', false), '1');
     assert.equal(nextVariable('Hi {{name}}', true), 'value_2');
+});
+
+test('a sector guide draft opens in the builder and round-trips', () => {
+    const d = draftFromSaved('acc', {
+        name: 'randevu_hatirlatma',
+        language: 'tr',
+        category: 'UTILITY',
+        components: [
+            {
+                type: 'BODY',
+                text: 'Merhaba {{1}}, {{2}}.',
+                example: { body_text: [['Ayşe', '25 Mart']] },
+            },
+            {
+                type: 'BUTTONS',
+                buttons: [{ type: 'QUICK_REPLY', text: 'Geliyorum' }],
+            },
+        ],
+    });
+    assert.equal(d.category, 'UTILITY');
+    assert.equal(d.examples['b:2'], '25 Mart');
+    assert.equal(d.buttons[0]?.text, 'Geliyorum');
+    assert.deepEqual(validateDraft(t, d), {});
+    const comps = buildComponents(d);
+    assert.ok(comps.some((c) => c.type === 'BUTTONS'));
 });

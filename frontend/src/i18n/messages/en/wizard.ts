@@ -90,6 +90,7 @@ const wizard = {
             import: 'Import your contacts',
             template: 'Sync your message templates',
             automation: 'Create a welcome automation',
+            guide: 'See suggestions for your sector',
         },
         open: 'Open the panel',
     },

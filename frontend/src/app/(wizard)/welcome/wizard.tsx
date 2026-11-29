@@ -8,6 +8,9 @@ import {
     ArrowRight,
     Building2,
     CalendarClock,
+    Factory,
+    KeyRound,
+    Loader2,
     Check,
     Copy,
     Languages,
@@ -35,11 +38,24 @@ import { useT } from '@/i18n/client';
 import type { Locale } from '@/i18n/config';
 import type {
     RoleKey,
+    Schemas,
     SetupStep,
     Settings,
     SmtpSettings,
+    TechProvider,
     WhatsAppAccount,
 } from '@/lib/types';
+import { RadioCard, RadioCards } from '@/components/ui/radio-cards';
+import { SectorGuidePanel, SectorPicker } from '@/components/sector-guide';
+import {
+    defaultSelection,
+    isIndustry,
+    sectorGuide,
+    type Industry,
+} from '@/lib/sector-guide';
+import { startIndex, whatsappMethods, wizardSteps } from '@/lib/wizard-steps';
+import type { Selection } from '../../(panel)/recommendations/actions';
+import { TechProviderCard } from '../../(panel)/settings/meta/tech-provider';
 import { cn } from '@/lib/utils';
 import {
     completeSetupStepAction,
@@ -72,15 +88,16 @@ const BACKDROP = [
     'linear-gradient(160deg, color-mix(in oklch, var(--background) 85%, var(--primary)), var(--background))',
 ].join(',');
 
-const STEPS: { key: SetupStep; icon: typeof Building2 }[] = [
-    { key: 'organization', icon: Building2 },
-    { key: 'language', icon: Languages },
-    { key: 'region', icon: CalendarClock },
-    { key: 'email', icon: Mail },
-    { key: 'whatsapp', icon: MessageCircle },
-    { key: 'security', icon: ShieldCheck },
-    { key: 'team', icon: Users },
-];
+const STEP_ICONS: Record<SetupStep, typeof Building2> = {
+    organization: Building2,
+    industry: Factory,
+    language: Languages,
+    region: CalendarClock,
+    email: Mail,
+    whatsapp: MessageCircle,
+    security: ShieldCheck,
+    team: Users,
+};
 
 export function Wizard({
     settings: initial,
@@ -88,26 +105,37 @@ export function Wizard({
     accounts: initialAccounts,
     ownerEmail,
     customSmtp = true,
+    techProvider = null,
+    presets = [],
 }: {
     settings: Settings;
-    smtp: SmtpSettings;
+    smtp: SmtpSettings | null;
     accounts: WhatsAppAccount[];
     ownerEmail: string;
     /** The plan includes the company's own SMTP server (Enterprise). */
     customSmtp?: boolean;
+    /** Set while the platform offers "Connect with Meta" (Tech Provider). */
+    techProvider?: TechProvider | null;
+    /** The automation preset library (the sector guide). */
+    presets?: Schemas['AutomationPreset'][];
 }) {
     const t = useT();
     const router = useRouter();
     const [settings, setSettings] = useState(initial);
     const [done, setDone] = useState<SetupStep[]>(initial.setup.steps);
+    // The e-mail step only on plans with the company's own SMTP server.
+    const STEPS = wizardSteps({ customSmtp }).map((key) => ({
+        key,
+        icon: STEP_ICONS[key],
+    }));
     // -1 = welcome screen, STEPS.length = finished.
-    const [index, setIndex] = useState(() => {
-        if (initial.setup.steps.length === 0) return -1;
-        const next = STEPS.findIndex(
-            (s) => !initial.setup.steps.includes(s.key),
-        );
-        return next === -1 ? STEPS.length : next;
-    });
+    const [index, setIndex] = useState(() =>
+        startIndex(
+            STEPS.map((s) => s.key),
+            initial.setup.steps,
+        ),
+    );
+    const [accounts, setAccounts] = useState(initialAccounts);
     const [busy, start] = useTransition();
     const [direction, setDirection] = useState<1 | -1>(1);
     // The two-factor policy is saved when the wizard finishes: requiring it
@@ -306,6 +334,26 @@ export function Wizard({
                                         }
                                     />
                                 )}
+                                {step.key === 'industry' && (
+                                    <IndustryStep
+                                        settings={settings}
+                                        presets={presets}
+                                        hasWhatsApp={accounts.length > 0}
+                                        busy={busy}
+                                        onBack={() => go(index - 1)}
+                                        onNext={(industry, selection) =>
+                                            advance(() =>
+                                                industry
+                                                    ? patch({
+                                                          industry,
+                                                          setup_suggestions:
+                                                              selection,
+                                                      })
+                                                    : Promise.resolve(true),
+                                            )
+                                        }
+                                    />
+                                )}
                                 {step.key === 'language' && (
                                     <LanguageStep
                                         value={
@@ -361,17 +409,13 @@ export function Wizard({
                                 )}
                                 {step.key === 'email' && (
                                     <>
-                                        {customSmtp ? (
+                                        {smtp && (
                                             <SmtpForm
                                                 smtp={smtp}
                                                 readOnly={false}
                                                 defaultTestTo={ownerEmail}
                                                 bare
                                             />
-                                        ) : (
-                                            <p className="rounded-xl border bg-muted/30 p-4 text-sm text-muted-foreground">
-                                                {t('plans.email.senderHint')}
-                                            </p>
                                         )}
                                         <StepNav
                                             busy={busy}
@@ -383,7 +427,11 @@ export function Wizard({
                                 )}
                                 {step.key === 'whatsapp' && (
                                     <WhatsAppStep
-                                        accounts={initialAccounts}
+                                        accounts={accounts}
+                                        onConnected={(a) =>
+                                            setAccounts((x) => [...x, a])
+                                        }
+                                        techProvider={techProvider}
                                         busy={busy}
                                         onBack={() => go(index - 1)}
                                         onNext={() => advance()}
@@ -433,6 +481,7 @@ export function Wizard({
                                             ['/contacts/import', 'import'],
                                             ['/templates', 'template'],
                                             ['/automations/new', 'automation'],
+                                            ['/recommendations', 'guide'],
                                         ] as const
                                     ).map(([href, k]) => (
                                         <li key={k}>
@@ -682,14 +731,80 @@ function RegionStep({
     );
 }
 
-function WhatsAppStep({
-    accounts: initial,
+function IndustryStep({
+    settings,
+    presets,
+    hasWhatsApp,
     busy,
     onBack,
     onNext,
-}: StepProps & { accounts: WhatsAppAccount[]; onNext: () => void }) {
+}: StepProps & {
+    settings: Settings;
+    presets: Schemas['AutomationPreset'][];
+    hasWhatsApp: boolean;
+    onNext: (i: Industry | null, s: Selection) => void;
+}) {
+    const [industry, setIndustry] = useState<Industry | null>(
+        isIndustry(settings.industry) ? settings.industry : null,
+    );
+    const [selection, setSelection] = useState<Selection>(
+        settings.setup.suggestions,
+    );
+    return (
+        <>
+            <SectorPicker
+                value={industry}
+                onChange={(i) => {
+                    setIndustry(i);
+                    setSelection(defaultSelection(sectorGuide(i, 'en')));
+                }}
+            />
+            {industry && (
+                <div className="rounded-2xl border bg-muted/20 p-4">
+                    <SectorGuidePanel
+                        key={industry}
+                        industry={industry}
+                        presets={presets}
+                        initial={
+                            industry === settings.industry
+                                ? settings.setup.suggestions
+                                : null
+                        }
+                        hasWhatsApp={hasWhatsApp}
+                        canCreate
+                        onSelectionChange={setSelection}
+                        compact
+                    />
+                </div>
+            )}
+            <StepNav
+                busy={busy}
+                onBack={onBack}
+                onNext={() => onNext(industry, selection)}
+            />
+        </>
+    );
+}
+
+function WhatsAppStep({
+    accounts,
+    onConnected,
+    techProvider,
+    busy,
+    onBack,
+    onNext,
+}: StepProps & {
+    accounts: WhatsAppAccount[];
+    onConnected: (a: WhatsAppAccount) => void;
+    techProvider: TechProvider | null;
+    onNext: () => void;
+}) {
     const t = useT();
-    const [accounts, setAccounts] = useState(initial);
+    const methods = whatsappMethods(techProvider !== null);
+    const [method, setMethod] = useState(methods[0]!);
+    const running = techProvider?.onboardings.find(
+        (o) => o.status === 'running',
+    );
     const [connecting, start] = useTransition();
     const [v, setV] = useState({
         name: '',
@@ -708,7 +823,7 @@ function WhatsAppStep({
                 app_secret: v.app_secret.trim(),
             });
             if (notify(r)) {
-                setAccounts((a) => [...a, r.data]);
+                onConnected(r.data);
                 setV({
                     name: '',
                     waba_id: '',
@@ -751,7 +866,48 @@ function WhatsAppStep({
                     ))}
                 </ul>
             )}
-            <div className="space-y-4 rounded-2xl border bg-muted/20 p-4">
+            {methods.length > 1 && (
+                <RadioCards
+                    value={method}
+                    onValueChange={(v) => setMethod(v as typeof method)}
+                    className="sm:grid-cols-2"
+                    aria-label={t('wizard.steps.whatsapp')}
+                >
+                    <RadioCard value="tech_provider" data-testid="wizard-tp">
+                        <span className="flex items-center gap-2 font-medium">
+                            <Sparkles className="size-4" />
+                            {t('wizard.whatsappMethod.techProvider')}
+                        </span>
+                        <span className="mt-1 block text-muted-foreground">
+                            {t('wizard.whatsappMethod.techProviderHint')}
+                        </span>
+                    </RadioCard>
+                    <RadioCard value="own_app" data-testid="wizard-own-app">
+                        <span className="flex items-center gap-2 font-medium">
+                            <KeyRound className="size-4" />
+                            {t('wizard.whatsappMethod.ownApp')}
+                        </span>
+                        <span className="mt-1 block text-muted-foreground">
+                            {t('wizard.whatsappMethod.ownAppHint')}
+                        </span>
+                    </RadioCard>
+                </RadioCards>
+            )}
+            {running && (
+                <p className="flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm">
+                    <Loader2 className="size-4 animate-spin text-primary" />
+                    {t('wizard.whatsappMethod.inProgress', {
+                        name: running.name,
+                    })}
+                </p>
+            )}
+            {method === 'tech_provider' && techProvider && (
+                <TechProviderCard config={techProvider} accounts={accounts} />
+            )}
+            <div
+                className="space-y-4 rounded-2xl border bg-muted/20 p-4"
+                hidden={method !== 'own_app'}
+            >
                 <SystemUserGuide />
                 <div className="grid gap-4 sm:grid-cols-2">
                     {field('name', t('wizard.whatsapp.name'), {
