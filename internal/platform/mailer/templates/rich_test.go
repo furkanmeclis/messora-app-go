@@ -31,3 +31,15 @@ func TestMarkdownHTMLIsSafe(t *testing.T) {
 		t.Errorf("text: %q", txt)
 	}
 }
+
+// The editor writes hard breaks as a trailing backslash and escapes
+// literal punctuation.
+func TestMarkdownEditorOutput(t *testing.T) {
+	out := string(MarkdownHTML("**Deniz**\\\nUzman \\*değil\\*", false))
+	if !strings.Contains(out, "<strong>Deniz</strong><br>Uzman *değil*") {
+		t.Errorf("hard break / escapes: %s", out)
+	}
+	if txt := MarkdownText("a\\\nb \\_c\\_"); txt != "a\nb _c_" {
+		t.Errorf("text: %q", txt)
+	}
+}

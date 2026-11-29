@@ -172,11 +172,14 @@ var (
 func inlineHTML(s string, images bool) string {
 	// Tokens keep code spans, links and images away from the other rules.
 	s = strings.ReplaceAll(s, "\x00", "")
+	s = hardBreak(s)
 	var tokens []string
 	keep := func(h string) string {
 		tokens = append(tokens, h)
 		return "\x00" + strconv.Itoa(len(tokens)-1) + "\x00"
 	}
+	// Backslash escapes (the editor writes \* for a literal *) stay text.
+	s = reEscape.ReplaceAllStringFunc(s, func(m string) string { return keep(html.EscapeString(m[1:])) })
 	s = reCode.ReplaceAllStringFunc(s, func(m string) string {
 		return keep(`<code ` + attr("mdCode") + `>` + html.EscapeString(reCode.FindStringSubmatch(m)[1]) + `</code>`)
 	})
@@ -230,6 +233,7 @@ func inlineMarks(s string) string {
 
 // inlineText renders one line of inline Markdown as plain text.
 func inlineText(s string) string {
+	s = hardBreak(s)
 	s = reImage.ReplaceAllString(s, "$1")
 	s = reLink.ReplaceAllStringFunc(s, func(m string) string {
 		g := reLink.FindStringSubmatch(m)
@@ -242,6 +246,19 @@ func inlineText(s string) string {
 	s = reCode.ReplaceAllString(s, "$1")
 	s = reStrong.ReplaceAllString(s, "$1$2")
 	s = reStrike.ReplaceAllString(s, "$1")
+	return reEscape.ReplaceAllString(s, "$1")
+}
+
+// reEscape is a Markdown backslash escape of ASCII punctuation.
+var reEscape = regexp.MustCompile("\\\\([!-/:-@\\[-`{-~])")
+
+// hardBreak drops a line's hard-break marker (a trailing backslash or two
+// spaces): the lines of a paragraph are joined with breaks anyway.
+func hardBreak(s string) string {
+	s = strings.TrimRight(s, " ")
+	if strings.HasSuffix(s, "\\") && !strings.HasSuffix(s, "\\\\") {
+		s = strings.TrimSuffix(s, "\\")
+	}
 	return s
 }
 

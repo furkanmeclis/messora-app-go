@@ -282,6 +282,9 @@ type view struct {
 	Title     string // the hero title (text template "title")
 	Eyebrow   string // the category label above the title
 	Reason    string
+	// Greet writes the greeting; a person's own reply (support_email_reply)
+	// greets in its text.
+	Greet     bool
 	LogoLight string // Messora lockup for light backgrounds
 	LogoDark  string // the same lockup for dark mode
 }
@@ -324,6 +327,7 @@ func (r *Renderer) Email(kind Kind, locale string, data Data) (Email, error) {
 	tt, ht := r.text[key], r.html[key]
 	vw := view{Brand: r.brand, L: chromes[locale], Locale: locale, Kind: kind, C: c, D: data}
 	vw.Eyebrow = vw.L.Category[categories[kind]]
+	vw.Greet = kind != SupportEmailReply
 	vw.LogoLight = r.brand.AssetBaseURL + "/email/logo-light@2x.png"
 	vw.LogoDark = r.brand.AssetBaseURL + "/email/logo-dark@2x.png"
 	exec := func(name string) (string, error) {

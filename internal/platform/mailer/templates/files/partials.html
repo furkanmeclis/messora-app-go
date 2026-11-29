@@ -44,7 +44,7 @@
 {{define "hero"}}
 <p {{ui "eyebrow"}}>{{.Eyebrow}}</p>
 <h1 {{ui "h1"}}>{{.Title}}</h1>
-<p {{ui "p"}}>{{if .C.Name}}{{.L.Hello}} {{.C.Name}},{{else}}{{.L.HelloAnon}}{{end}}</p>
+{{if .Greet}}<p {{ui "p"}}>{{if .C.Name}}{{.L.Hello}} {{.C.Name}},{{else}}{{.L.HelloAnon}}{{end}}</p>{{end}}
 {{end}}
 
 {{define "footer"}}
