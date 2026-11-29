@@ -1,0 +1,625 @@
+package assistant
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"math/big"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/mcp"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/apiguard"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/ratelimit"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
+)
+
+// Event is one server-sent event of a run.
+type Event struct {
+	Name string
+	Data any
+}
+
+// Emit sends an event to the member (the handler writes it to the
+// stream); it must not block for long.
+type Emit func(Event)
+
+// Input is a member's message.
+type Input struct {
+	Text   string
+	Locale string
+	Page   string
+}
+
+// Msg is a stored message as the run works on it.
+type Msg struct {
+	ID           uuid.UUID
+	ThreadID     uuid.UUID
+	Role         string
+	Parts        []Part
+	Status       string
+	ErrorCode    string
+	Model        string
+	Steps        int
+	ToolCalls    int
+	InputTokens  int64
+	OutputTokens int64
+	Credits      int64
+	Cost         *big.Rat
+	CreatedAt    time.Time
+}
+
+func msgOf(m db.AssistantMessage) *Msg {
+	out := &Msg{ID: m.ID, ThreadID: m.ThreadID, Role: m.Role, Parts: decodeParts(m.Parts), Status: m.Status,
+		Steps: int(m.Steps), ToolCalls: int(m.ToolCalls), InputTokens: m.InputTokens, OutputTokens: m.OutputTokens,
+		Credits: m.Credits, CreatedAt: m.CreatedAt}
+	if m.ErrorCode != nil {
+		out.ErrorCode = *m.ErrorCode
+	}
+	if m.Model != nil {
+		out.Model = *m.Model
+	}
+	if m.Cost.Valid {
+		if f, err := m.Cost.Value(); err == nil {
+			if str, ok := f.(string); ok {
+				out.Cost, _ = new(big.Rat).SetString(str)
+			}
+		}
+	}
+	return out
+}
+
+// MsgOf exposes a stored message to the handler.
+func MsgOf(m db.AssistantMessage) *Msg { return msgOf(m) }
+
+func (m *Msg) costString() *string {
+	if m.Cost == nil {
+		return nil
+	}
+	s := m.Cost.FloatString(6)
+	return &s
+}
+
+func nonEmpty(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
+func (s *Service) insertMsg(ctx context.Context, q *db.Queries, m *Msg) error {
+	steps, calls := int32(m.Steps), int32(m.ToolCalls) //nolint:gosec // bounded by MaxSteps
+	row, err := q.InsertAssistantMessage(ctx, db.InsertAssistantMessageParams{ThreadID: m.ThreadID, Role: m.Role,
+		Parts: encodeParts(m.Parts), Status: m.Status, ErrorCode: nonEmpty(m.ErrorCode), Model: nonEmpty(m.Model),
+		Steps: steps, ToolCalls: calls, InputTokens: m.InputTokens, OutputTokens: m.OutputTokens, Credits: m.Credits,
+		Cost: m.costString()})
+	if err != nil {
+		return err
+	}
+	m.ID, m.CreatedAt = row.ID, row.CreatedAt
+	return q.TouchAssistantThread(ctx, m.ThreadID)
+}
+
+func (s *Service) saveMsg(ctx context.Context, q *db.Queries, m *Msg) error {
+	steps, calls := int32(m.Steps), int32(m.ToolCalls) //nolint:gosec // bounded by MaxSteps
+	return q.UpdateAssistantMessage(ctx, db.UpdateAssistantMessageParams{ID: m.ID, Parts: encodeParts(m.Parts), Status: m.Status,
+		ErrorCode: nonEmpty(m.ErrorCode), Model: nonEmpty(m.Model), Steps: steps, ToolCalls: calls,
+		InputTokens: m.InputTokens, OutputTokens: m.OutputTokens, Credits: m.Credits, Cost: m.costString()})
+}
+
+// ── Starting and continuing a run ─────────────────────────────────────────
+
+// session is a member's run: who, in which workspace, with which tools.
+type session struct {
+	p      *principal.Principal
+	plan   *entitlements.Plan
+	tools  []*mcp.Tool
+	byName map[string]*mcp.Tool
+	locale string
+	page   string
+	thread db.AssistantThread
+}
+
+// prepare checks the member, the rate and the AI service before a run and
+// marks the thread as running. done must be called when the run ends.
+func (s *Service) prepare(ctx context.Context, p *principal.Principal, threadID uuid.UUID) (*session, func(), error) {
+	if err := member(p); err != nil {
+		return nil, nil, err
+	}
+	t, err := s.thread(ctx, p, threadID)
+	if err != nil {
+		return nil, nil, err
+	}
+	plan, err := s.plan(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	if plan != nil && !plan.Has(entitlements.AIAssistant) {
+		return nil, nil, entitlements.ErrFeature(entitlements.AIAssistant)
+	}
+	if err := s.rate(ctx, p); err != nil {
+		return nil, nil, err
+	}
+	if _, err := s.o.Model.AssistantReady(ctx); err != nil {
+		return nil, nil, refusal(err)
+	}
+	if _, busy := s.running.LoadOrStore(threadID, true); busy {
+		return nil, nil, apperr.Conflict("ASSISTANT_BUSY", "The assistant is still answering in this thread")
+	}
+	sess := &session{p: p, plan: plan, thread: t, byName: map[string]*mcp.Tool{}}
+	sess.tools = s.ToolSet(p, plan)
+	for _, tool := range sess.tools {
+		sess.byName[tool.Name] = tool
+	}
+	return sess, func() { s.running.Delete(threadID) }, nil
+}
+
+// rate bounds the runs of a member and of the workspace per minute.
+func (s *Service) rate(ctx context.Context, p *principal.Principal) error {
+	if s.o.Limiter == nil {
+		return nil
+	}
+	for _, c := range []struct {
+		key string
+		n   int
+	}{{"rl:assistant:user:" + p.ID.String(), runsPerMinutePerMember}, {"rl:assistant:tenant", runsPerMinutePerTenant}} {
+		res, err := s.o.Limiter.AllowRaw(ctx, tenant.RedisKey(ctx, c.key), ratelimit.PerMinute(c.n))
+		if err != nil {
+			s.o.Logger.WarnContext(ctx, "assistant rate limiter unavailable", "err", err)
+			return nil
+		}
+		if !res.Allowed {
+			return apperr.RateLimited("ASSISTANT_RATE_LIMITED", "Too many questions in a minute: wait a moment", res.RetryAfter)
+		}
+	}
+	return nil
+}
+
+// Send stores the member's message and runs the assistant on it.
+// Calls still waiting for approval in the thread are cancelled first (the
+// member moved on). The user message is emitted before the run starts.
+func (s *Service) Send(ctx context.Context, p *principal.Principal, threadID uuid.UUID, in Input, emit Emit) error {
+	text := strings.TrimSpace(in.Text)
+	if text == "" || utf8.RuneCountInString(text) > MaxMessageLength {
+		return apperr.Validation("text", fmt.Sprintf("Write a message of at most %d characters", MaxMessageLength))
+	}
+	sess, done, err := s.prepare(ctx, p, threadID)
+	if err != nil {
+		return err
+	}
+	defer done()
+	sess.locale, sess.page = in.Locale, cleanPage(in.Page)
+	user := &Msg{ThreadID: threadID, Role: "user", Status: StatusComplete, Parts: []Part{{Type: PartText, Text: text}}}
+	reply := &Msg{ThreadID: threadID, Role: "assistant", Status: StatusComplete}
+	err = s.tx(ctx, func(q *db.Queries) error {
+		// A turn still waiting for approval: its calls are cancelled.
+		if last, err := q.LastAssistantMessage(ctx, threadID); err == nil && last.Status == StatusPendingApproval {
+			m := msgOf(last)
+			for i := range m.Parts {
+				if m.Parts[i].Type == PartTool && m.Parts[i].State == StatePending {
+					m.Parts[i].State = StateCancelled
+				}
+			}
+			m.Status = StatusComplete
+			if err := s.saveMsg(ctx, q, m); err != nil {
+				return err
+			}
+		} else if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if err := s.insertMsg(ctx, q, user); err != nil {
+			return err
+		}
+		if err := q.TitleAssistantThread(ctx, db.TitleAssistantThreadParams{ID: threadID, Title: titleOf(text)}); err != nil {
+			return err
+		}
+		return s.insertMsg(ctx, q, reply)
+	})
+	if err != nil {
+		return err
+	}
+	emit(Event{"message", user})
+	emit(Event{"start", map[string]any{"message_id": reply.ID}})
+	return s.loop(ctx, sess, reply, emit)
+}
+
+// Decide approves or denies a pending tool call. An approved call runs as
+// the member; once no call of the message is pending the run continues.
+func (s *Service) Decide(ctx context.Context, p *principal.Principal, threadID uuid.UUID, callID string, approve bool, locale string, emit Emit) error {
+	sess, done, err := s.prepare(ctx, p, threadID)
+	if err != nil {
+		return err
+	}
+	defer done()
+	sess.locale = locale
+	var m *Msg
+	idx := -1
+	err = s.tx(ctx, func(q *db.Queries) error {
+		last, err := q.LastAssistantMessage(ctx, threadID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return apperr.NotFound("Tool call not found")
+		}
+		if err != nil {
+			return err
+		}
+		row, err := q.LockAssistantMessage(ctx, db.LockAssistantMessageParams{ID: last.ID, ThreadID: threadID})
+		if err != nil {
+			return err
+		}
+		m = msgOf(row)
+		for i, part := range m.Parts {
+			if part.Type == PartTool && part.ID == callID {
+				idx = i
+			}
+		}
+		if idx < 0 {
+			return apperr.NotFound("Tool call not found")
+		}
+		if m.Parts[idx].State != StatePending {
+			return apperr.Conflict("ASSISTANT_NOT_PENDING", "This action was already decided")
+		}
+		if approve {
+			m.Parts[idx].State = StateRunning
+		} else {
+			m.Parts[idx].State = StateDenied
+		}
+		return s.saveMsg(ctx, q, m)
+	})
+	if err != nil {
+		return err
+	}
+	emit(Event{"start", map[string]any{"message_id": m.ID}})
+	part := &m.Parts[idx]
+	tool := sess.byName[part.Name]
+	switch {
+	case !approve:
+		s.hooks.audit(ctx, sess, actionToolDenied, part, nil, 0)
+	case tool == nil:
+		// The role or the plan changed since the call was proposed.
+		part.State, part.Result = StateError, errorJSON("FORBIDDEN", "This tool is no longer available to you")
+	default:
+		emit(Event{"tool", part})
+		s.execute(ctx, sess, tool, part)
+	}
+	emit(Event{"tool", part})
+	if pending(m.Parts) {
+		m.Status = StatusPendingApproval
+		if err := s.save(ctx, m); err != nil {
+			return err
+		}
+		emit(Event{"done", map[string]any{"message": m}})
+		return nil
+	}
+	m.Status = StatusComplete
+	if err := s.save(ctx, m); err != nil {
+		return err
+	}
+	return s.loop(ctx, sess, m, emit)
+}
+
+func (s *Service) save(ctx context.Context, m *Msg) error { return s.hooks.save(ctx, m) }
+
+func (s *Service) saveDB(ctx context.Context, m *Msg) error {
+	return s.saveMsg(context.WithoutCancel(ctx), s.q, m)
+}
+
+func cleanPage(p string) string {
+	p = strings.TrimSpace(p)
+	if !strings.HasPrefix(p, "/") || utf8.RuneCountInString(p) > 200 || strings.ContainsAny(p, "\n\r\"") {
+		return ""
+	}
+	return p
+}
+
+func errorJSON(code, message string) string {
+	b, _ := json.Marshal(map[string]any{"error": map[string]string{"code": code, "message": message}})
+	return string(b)
+}
+
+// ── The loop ───────────────────────────────────────────────────────────────
+
+// historyDB is the thread's earlier turns for the model (before m).
+func (s *Service) historyDB(ctx context.Context, threadID, before uuid.UUID) ([]ai.Message, error) {
+	rows, err := s.q.ListAssistantMessages(ctx, db.ListAssistantMessagesParams{ThreadID: threadID, PageSize: historyMessages + 1})
+	if err != nil {
+		return nil, err
+	}
+	var out []ai.Message
+	for _, r := range rows {
+		if r.ID == before {
+			break
+		}
+		if r.Role == "assistant" && r.Status == StatusError && len(decodeParts(r.Parts)) == 0 {
+			continue
+		}
+		out = append(out, turnMessages(r.Role, decodeParts(r.Parts), historyResultChars)...)
+	}
+	// The model's conversation starts with the member.
+	for len(out) > 0 && out[0].Role != ai.RoleUser {
+		out = out[1:]
+	}
+	return out, nil
+}
+
+func (s *Service) aiTools(sess *session) []ai.Tool {
+	out := make([]ai.Tool, 0, len(sess.tools))
+	for _, t := range sess.tools {
+		var params map[string]any
+		_ = json.Unmarshal(t.Schema(), &params)
+		desc := t.Description()
+		if !t.ReadOnly() {
+			desc = strings.TrimSpace(desc + " (Changes data: runs after the member approves it in the panel.)")
+		}
+		out = append(out, ai.Tool{Name: t.Name, Description: desc, Parameters: params})
+	}
+	return out
+}
+
+func (s *Service) workspaceName(ctx context.Context) string {
+	if s.o.Tenants == nil {
+		return ""
+	}
+	info, err := s.o.Tenants.ByID(ctx, tenant.ID(ctx))
+	if err != nil {
+		return ""
+	}
+	return info.Name
+}
+
+// loop runs model steps on m until the model answers without tools, a
+// write tool waits for approval, or a budget ends the run.
+func (s *Service) loop(ctx context.Context, sess *session, m *Msg, emit Emit) error {
+	ctx, cancel := context.WithTimeout(ctx, maxRunDuration)
+	defer cancel()
+	hist, err := s.hooks.history(ctx, m.ThreadID, m.ID)
+	if err != nil {
+		return s.fail(ctx, m, "INTERNAL", err, emit)
+	}
+	system := systemPrompt(promptContext{Workspace: s.workspaceName(ctx), Member: sess.p.Name, Role: roleName(sess.p),
+		Locale: sess.locale, Page: sess.page, Now: s.o.Now(), Tools: len(sess.tools)})
+	tools := s.aiTools(sess)
+	for {
+		if m.Steps >= MaxSteps {
+			return s.finish(ctx, m, StatusComplete, "MAX_STEPS", limitNote(sess.locale, "steps"), emit)
+		}
+		if m.InputTokens+m.OutputTokens >= maxRunTokens {
+			return s.finish(ctx, m, StatusComplete, "TOKEN_BUDGET", limitNote(sess.locale, "tokens"), emit)
+		}
+		step := lastStep(m.Parts) + 1
+		msgs := append(slices.Clone(hist), turnMessages("assistant", m.Parts, maxResultChars)...)
+		textIdx := -1
+		onText := func(d string) {
+			if textIdx < 0 {
+				m.Parts = append(m.Parts, Part{Type: PartText, Step: step})
+				textIdx = len(m.Parts) - 1
+			}
+			m.Parts[textIdx].Text += d
+			emit(Event{"text", map[string]any{"delta": d}})
+		}
+		res, err := s.o.Model.Assist(ctx, ai.Request{System: system, Messages: msgs, Tools: tools, MaxTokens: maxStepOutput}, onText)
+		m.Steps++
+		m.InputTokens += res.Usage.TotalInput()
+		m.OutputTokens += res.Usage.OutputTokens
+		m.Credits += res.Credits
+		if res.Cost != nil {
+			if c, ok := new(big.Rat).SetString(*res.Cost); ok {
+				if m.Cost == nil {
+					m.Cost = new(big.Rat)
+				}
+				m.Cost.Add(m.Cost, c)
+			}
+		}
+		if res.Model != "" {
+			m.Model = res.Model
+		}
+		// The answer's text is the provider's final word.
+		if textIdx >= 0 {
+			m.Parts[textIdx].Text = res.Text
+		} else if res.Text != "" {
+			m.Parts = append(m.Parts, Part{Type: PartText, Step: step, Text: res.Text})
+			emit(Event{"text", map[string]any{"delta": res.Text}})
+		}
+		if err != nil {
+			if ctx.Err() != nil {
+				code := "CANCELLED"
+				if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+					code = "TIME_BUDGET"
+				}
+				return s.finish(ctx, m, StatusCancelled, code, "", emit)
+			}
+			return s.fail(ctx, m, errorCode(err), err, emit)
+		}
+		if len(res.ToolCalls) == 0 {
+			return s.finish(ctx, m, StatusComplete, "", "", emit)
+		}
+		for _, call := range res.ToolCalls {
+			part := Part{Type: PartTool, Step: step, ID: call.ID, Name: call.Name, Args: normArgs(call.Arguments), Signature: call.Signature}
+			if part.ID == "" {
+				part.ID = "call_" + strconv.Itoa(step) + "_" + strconv.Itoa(len(m.Parts))
+			}
+			tool := sess.byName[call.Name]
+			switch {
+			case tool == nil:
+				part.State, part.Result = StateError, errorJSON("UNKNOWN_TOOL", "There is no tool "+quote(call.Name)+" for this member")
+			default:
+				part.Title, part.Write = tool.Title, !tool.ReadOnly()
+				if part.Write {
+					part.State = StatePending
+				} else {
+					part.State = StateRunning
+				}
+			}
+			m.Parts = append(m.Parts, part)
+			p := &m.Parts[len(m.Parts)-1]
+			emit(Event{"tool", p})
+			if p.State == StateRunning {
+				s.execute(ctx, sess, tool, p)
+				emit(Event{"tool", p})
+			}
+			m.ToolCalls++
+		}
+		if ctx.Err() != nil {
+			return s.finish(ctx, m, StatusCancelled, "CANCELLED", "", emit)
+		}
+		if pending(m.Parts) {
+			return s.finish(ctx, m, StatusPendingApproval, "", "", emit)
+		}
+		if err := s.save(ctx, m); err != nil {
+			return err
+		}
+	}
+}
+
+// normArgs keeps a call's arguments as a JSON object.
+func normArgs(a json.RawMessage) json.RawMessage {
+	var v map[string]any
+	if len(a) == 0 || json.Unmarshal(a, &v) != nil || v == nil {
+		return json.RawMessage("{}")
+	}
+	return a
+}
+
+// execute runs a tool for the member, in-process through the API guard,
+// and stores its outcome on the part. A write tool is audited.
+func (s *Service) execute(ctx context.Context, sess *session, tool *mcp.Tool, part *Part) {
+	var args map[string]any
+	_ = json.Unmarshal(part.Args, &args)
+	if args == nil {
+		args = map[string]any{}
+	}
+	// Every tool call is the member's own, marked as the assistant's
+	// (audit via=assistant), with the member's session budget.
+	d := *sess.p
+	d.Assistant = &principal.Assistant{ThreadID: sess.thread.ID}
+	cctx := apiguard.WithDelegate(principal.With(ctx, &d), &d)
+	out := s.o.Tools.Invoke(cctx, tool, args)
+	part.Result = cut(out.Text, maxResultChars)
+	part.State = StateDone
+	if out.IsError {
+		part.State = StateError
+	}
+	if !tool.ReadOnly() && out.Status != 0 {
+		s.hooks.audit(cctx, sess, actionToolCall, part, tool, out.Status)
+	}
+}
+
+// auditTool records an approved (or denied) write tool in the workspace's
+// audit log as the member, via the assistant.
+func (s *Service) auditTool(ctx context.Context, sess *session, action string, part *Part, tool *mcp.Tool, status int) {
+	if principal.From(ctx) == nil || principal.From(ctx).Assistant == nil {
+		d := *sess.p
+		d.Assistant = &principal.Assistant{ThreadID: sess.thread.ID}
+		ctx = principal.With(ctx, &d)
+	}
+	changes := map[string]any{"tool": part.Name}
+	if tool != nil {
+		changes["operation"], changes["status"] = tool.Op, status
+		var args map[string]any
+		_ = json.Unmarshal(part.Args, &args)
+		for _, name := range tool.PathParams() {
+			if id, err := uuid.Parse(fmt.Sprint(args[name])); err == nil {
+				changes["target_id"] = id.String()
+				break
+			}
+		}
+	}
+	id := sess.thread.ID
+	err := s.tx(context.WithoutCancel(ctx), func(q *db.Queries) error {
+		return audit.RecordInTenant(ctx, q, audit.Entry{Action: action, EntityType: entityThread, EntityID: &id, Changes: changes})
+	})
+	if err != nil {
+		s.o.Logger.ErrorContext(ctx, "audit assistant tool call", "tool", part.Name, "err", err)
+	}
+}
+
+// finish stores the run's end and sends it.
+func (s *Service) finish(ctx context.Context, m *Msg, status, code, note string, emit Emit) error {
+	if note != "" {
+		m.Parts = append(m.Parts, Part{Type: PartText, Step: lastStep(m.Parts) + 1, Text: note})
+		emit(Event{"text", map[string]any{"delta": note}})
+	}
+	m.Status, m.ErrorCode = status, code
+	if err := s.save(ctx, m); err != nil {
+		return err
+	}
+	emit(Event{"done", map[string]any{"message": m}})
+	return nil
+}
+
+// fail stores a failed run; the member sees the code (never the
+// provider's message, which may name the key's account).
+func (s *Service) fail(ctx context.Context, m *Msg, code string, err error, emit Emit) error {
+	s.o.Logger.WarnContext(ctx, "assistant run failed", "thread_id", m.ThreadID, "message_id", m.ID, "code", code,
+		"error_kind", ai.KindOf(err))
+	m.Status, m.ErrorCode = StatusError, code
+	if serr := s.save(ctx, m); serr != nil {
+		return serr
+	}
+	emit(Event{"error", map[string]any{"code": code, "message": errorMessage(code)}})
+	emit(Event{"done", map[string]any{"message": m}})
+	return nil
+}
+
+// errorCode is the code a failed model call is stored with.
+func errorCode(err error) string {
+	switch ai.KindOf(err) {
+	case ai.KindCreditsExhausted:
+		return "AI_CREDITS_EXHAUSTED"
+	case ai.KindBudgetExceeded:
+		return "AI_BUDGET_EXCEEDED"
+	case ai.KindDisabled:
+		return "AI_DISABLED"
+	case ai.KindNotConfigured:
+		return "ASSISTANT_NOT_CONFIGURED"
+	case ai.KindRateLimited, ai.KindOverloaded:
+		return "AI_BUSY"
+	case ai.KindRefusal:
+		return "AI_REFUSED"
+	case "":
+		return "INTERNAL"
+	}
+	return "AI_UNAVAILABLE"
+}
+
+func errorMessage(code string) string {
+	switch code {
+	case "AI_CREDITS_EXHAUSTED":
+		return "The workspace's AI credits are used up."
+	case "AI_BUDGET_EXCEEDED":
+		return "The workspace's monthly AI budget is used up."
+	case "AI_BUSY":
+		return "The AI provider is busy: try again in a moment."
+	case "AI_REFUSED":
+		return "The model declined to answer."
+	case "AI_DISABLED":
+		return "AI is turned off for the workspace."
+	}
+	return "The assistant could not answer: try again."
+}
+
+// limitNote ends a run that reached a budget, in the member's language.
+func limitNote(locale, which string) string {
+	if locale == "en" {
+		if which == "steps" {
+			return fmt.Sprintf("\n\n_I stopped after %d steps. Ask me to continue if you need more._", MaxSteps)
+		}
+		return "\n\n_I stopped: this answer reached its size limit. Ask a narrower question._"
+	}
+	if which == "steps" {
+		return fmt.Sprintf("\n\n_%d adımdan sonra durdum. Devam etmemi isterseniz yazın._", MaxSteps)
+	}
+	return "\n\n_Durdum: bu yanıt boyut sınırına ulaştı. Daha dar bir soru sorun._"
+}

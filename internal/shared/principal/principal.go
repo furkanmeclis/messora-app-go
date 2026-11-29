@@ -49,6 +49,14 @@ type Principal struct {
 	// MCP is set when a member acts through an AI client connected to the
 	// MCP endpoint (OAuth); the member's role still decides every call.
 	MCP *MCP
+	// Assistant is set while the in-panel AI assistant runs a tool for the
+	// member (docs/ASSISTANT.md); the member's role still decides.
+	Assistant *Assistant
+}
+
+// Assistant describes the assistant thread a member's tool call came from.
+type Assistant struct {
+	ThreadID uuid.UUID
 }
 
 // MCP describes the connected app a member acts through.

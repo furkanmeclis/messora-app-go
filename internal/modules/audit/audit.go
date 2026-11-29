@@ -36,6 +36,10 @@ type Entry struct {
 // (audit_logs.via).
 const ViaMCP = "mcp"
 
+// ViaAssistant marks entries of changes the in-panel AI assistant made for
+// the member, after the member approved them (audit_logs.via).
+const ViaAssistant = "assistant"
+
 // Record writes e using q (pass the caller's transaction). Platform work
 // (tenant.Platform contexts: sign-up, the platform admin panel) is recorded
 // in platform_audit_logs; use RecordInTenant for the company's own log.
@@ -75,9 +79,13 @@ func RecordInTenant(ctx context.Context, q db.Querier, e Entry) error {
 	}
 	// A member acting through an MCP client: the entry says so.
 	var via, viaClient *string
-	if p != nil && p.MCP != nil {
+	switch {
+	case p != nil && p.MCP != nil:
 		v := ViaMCP
 		via, viaClient = &v, nonEmpty(p.MCP.ClientName)
+	case p != nil && p.Assistant != nil:
+		v := ViaAssistant
+		via = &v
 	}
 	return q.InsertAuditLog(ctx, db.InsertAuditLogParams{
 		ActorType:  actorType,

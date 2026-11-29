@@ -40,6 +40,9 @@ const (
 	KindCreditsExhausted ErrorKind = "credits_exhausted"
 	// KindNotInPlan: the company's plan does not include AI (ai_agents).
 	KindNotInPlan ErrorKind = "not_in_plan"
+	// KindBudgetExceeded: the company's monthly AI budget is used up (the
+	// in-panel assistant; auto replies hand over instead).
+	KindBudgetExceeded ErrorKind = "budget_exceeded"
 )
 
 // Error is a typed provider error. Message never contains the API key.

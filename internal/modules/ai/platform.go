@@ -61,6 +61,10 @@ const PlatformSettingKey = "ai_platform"
 type PlatformSettings struct {
 	DefaultProviderID *uuid.UUID `json:"default_provider_id"`
 	DefaultModel      string     `json:"default_model"`
+	// AssistantProviderID and AssistantModel are the in-panel assistant's
+	// key and model (docs/ASSISTANT.md); unset = the default above.
+	AssistantProviderID *uuid.UUID `json:"assistant_provider_id,omitempty"`
+	AssistantModel      string     `json:"assistant_model,omitempty"`
 }
 
 // PlatformDefaults reads the platform's AI default.
@@ -95,6 +99,22 @@ func (s *Service) SavePlatformDefaults(ctx context.Context, q db.Querier, st Pla
 		}
 	} else if st.DefaultModel != "" {
 		return &FieldError{"default_provider_id", "Choose the provider of the default model."}
+	}
+	st.AssistantModel = strings.TrimSpace(st.AssistantModel)
+	if len(st.AssistantModel) > 200 {
+		return &FieldError{"assistant.model", "Model id is too long."}
+	}
+	if st.AssistantProviderID != nil {
+		if _, err := q.GetPlatformAIProvider(ctx, *st.AssistantProviderID); errors.Is(err, pgx.ErrNoRows) {
+			return &FieldError{"assistant.provider_id", "Unknown provider."}
+		} else if err != nil {
+			return err
+		}
+		if st.AssistantModel == "" {
+			return &FieldError{"assistant.model", "Choose the assistant's model."}
+		}
+	} else if st.AssistantModel != "" {
+		return &FieldError{"assistant.provider_id", "Choose the provider of the assistant's model."}
 	}
 	raw, _ := json.Marshal(st)
 	return q.UpsertPlatformSetting(ctx, db.UpsertPlatformSettingParams{Key: PlatformSettingKey, Value: raw})

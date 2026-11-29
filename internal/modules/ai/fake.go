@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -41,6 +42,9 @@ func (f *FakeClient) Generate(ctx context.Context, req Request) (Response, error
 			last = m.Text
 		}
 	}
+	if r, ok := fakeToolTurn(req, last); ok {
+		return r, nil
+	}
 	in := int64(len(strings.Fields(req.System)))
 	for _, m := range req.Messages {
 		in += int64(len(strings.Fields(m.Text)))
@@ -59,6 +63,63 @@ func (f *FakeClient) Generate(ctx context.Context, req Request) (Response, error
 	}
 	r.Usage.OutputTokens = int64(len(strings.Fields(r.Text)))
 	return r, nil
+}
+
+// Stream implements Streamer: the answer of Generate, handed over word by
+// word.
+func (f *FakeClient) Stream(ctx context.Context, req Request, onText func(string)) (Response, error) {
+	r, err := f.Generate(ctx, req)
+	if onText != nil && r.Text != "" {
+		words := strings.SplitAfter(r.Text, " ")
+		for _, w := range words {
+			if ctx.Err() != nil {
+				return r, &Error{Kind: KindUnavailable, Provider: KindFake, Message: "the request timed out or was cancelled"}
+			}
+			onText(w)
+		}
+	}
+	return r, err
+}
+
+// fakeToolTurn drives a tool-calling loop without a script (the in-panel
+// assistant's end-to-end tests): with tools offered, a user message
+// "fake:tool:<name> <json arguments>" calls that tool; once the results
+// are back, the answer quotes them. Other messages answer as usual.
+func fakeToolTurn(req Request, lastUser string) (Response, bool) {
+	if len(req.Tools) == 0 || len(req.Messages) == 0 {
+		return Response{}, false
+	}
+	in := int64(len(strings.Fields(req.System)) + len(req.Tools))
+	tail := req.Messages[len(req.Messages)-1]
+	if tail.Role == RoleTool {
+		var parts []string
+		for _, res := range tail.ToolResults {
+			c := res.Content
+			if len([]rune(c)) > 300 {
+				c = string([]rune(c)[:300]) + "…"
+			}
+			status := "result"
+			if res.IsError {
+				status = "error"
+			}
+			parts = append(parts, "**"+res.Name+"** "+status+": `"+c+"`")
+		}
+		text := "Fake answer from the tools. " + strings.Join(parts, " ")
+		return Response{Model: req.Model, StopReason: StopEnd, Text: text,
+			Usage: Usage{InputTokens: max(in, 1), OutputTokens: int64(len(strings.Fields(text)))}}, true
+	}
+	rest, ok := strings.CutPrefix(strings.TrimSpace(lastUser), "fake:tool:")
+	if !ok || tail.Role != RoleUser {
+		return Response{}, false
+	}
+	name, args, _ := strings.Cut(rest, " ")
+	args = strings.TrimSpace(args)
+	if args == "" || !json.Valid([]byte(args)) {
+		args = "{}"
+	}
+	return Response{Model: req.Model, StopReason: StopToolUse, Text: "Let me check that.",
+		ToolCalls: []ToolCall{{ID: "fake_call_" + strconv.Itoa(len(req.Messages)), Name: name, Arguments: json.RawMessage(args)}},
+		Usage:     Usage{InputTokens: max(in, 1), OutputTokens: 4}}, true
 }
 
 func fakeValue(s map[string]any, text string) any {

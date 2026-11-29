@@ -157,6 +157,35 @@ type ApiKey struct {
 	TenantID   uuid.UUID
 }
 
+type AssistantMessage struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	ThreadID     uuid.UUID
+	Role         string
+	Parts        []byte
+	Status       string
+	ErrorCode    *string
+	Model        *string
+	Steps        int32
+	ToolCalls    int32
+	InputTokens  int64
+	OutputTokens int64
+	Credits      int64
+	Cost         pgtype.Numeric
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
+type AssistantThread struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	UserID        uuid.UUID
+	Title         string
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	LastMessageAt *time.Time
+}
+
 type AuditLog struct {
 	ID         uuid.UUID
 	OccurredAt time.Time

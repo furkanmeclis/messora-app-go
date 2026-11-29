@@ -53,7 +53,18 @@ func openAIParams(req Request) responses.ResponseNewParams {
 		case RoleUser:
 			input = append(input, responses.ResponseInputItemParamOfMessage(m.Text, responses.EasyInputMessageRoleUser))
 		case RoleAssistant:
-			input = append(input, responses.ResponseInputItemParamOfMessage(m.Text, responses.EasyInputMessageRoleAssistant))
+			if m.Text != "" || len(m.ToolCalls) == 0 {
+				input = append(input, responses.ResponseInputItemParamOfMessage(m.Text, responses.EasyInputMessageRoleAssistant))
+			}
+			for _, c := range m.ToolCalls {
+				input = append(input, responses.ResponseInputItemParamOfFunctionCall(string(argsOrEmpty(c.Arguments)), c.ID, c.Name))
+			}
+		case RoleTool:
+			for _, r := range m.ToolResults {
+				item := responses.ResponseInputItemParamOfFunctionCallOutput(r.Content)
+				item.OfFunctionCallOutput.CallID = openai.String(r.CallID)
+				input = append(input, item)
+			}
 		case RoleOperatorNote:
 			input = append(input, responses.ResponseInputItemParamOfMessage(OperatorNotesHeader+"\n- "+strings.TrimSpace(m.Text),
 				responses.EasyInputMessageRoleDeveloper))
@@ -89,6 +100,43 @@ func (c *openaiClient) Generate(ctx context.Context, req Request) (Response, err
 		return Response{Latency: time.Since(start), Model: req.Model}, openAIError(KindOpenAI, err, c.cfg.APIKey)
 	}
 	resp, err := parseOpenAIResponse([]byte(res.RawJSON()), req.Output != nil)
+	resp.Latency = time.Since(start)
+	return resp, err
+}
+
+// Stream implements Streamer with the Responses API's events: text deltas
+// as they come, the finished response (response.completed or
+// response.incomplete) parsed as Generate does.
+func (c *openaiClient) Stream(ctx context.Context, req Request, onText func(string)) (Response, error) {
+	start := time.Now()
+	stream := c.sdk.Responses.NewStreaming(ctx, openAIParams(req))
+	defer stream.Close()
+	var final string
+	for stream.Next() {
+		ev := stream.Current()
+		switch ev.Type {
+		case "response.output_text.delta":
+			if ev.Delta != "" && onText != nil {
+				onText(ev.Delta)
+			}
+		case "response.completed", "response.incomplete":
+			final = ev.Response.RawJSON()
+		case "response.failed", "error":
+			msg := ev.Message
+			if msg == "" {
+				msg = "the provider could not answer"
+			}
+			return Response{Latency: time.Since(start), Model: req.Model}, &Error{Kind: KindUnavailable, Provider: KindOpenAI,
+				Code: ev.Code, Message: scrub(shorten(msg), c.cfg.APIKey)}
+		}
+	}
+	if err := stream.Err(); err != nil {
+		return Response{Latency: time.Since(start), Model: req.Model}, openAIError(KindOpenAI, err, c.cfg.APIKey)
+	}
+	if final == "" {
+		return Response{Latency: time.Since(start), Model: req.Model}, &Error{Kind: KindUnavailable, Provider: KindOpenAI, Message: "the stream ended without an answer"}
+	}
+	resp, err := parseOpenAIResponse([]byte(final), req.Output != nil)
 	resp.Latency = time.Since(start)
 	return resp, err
 }
