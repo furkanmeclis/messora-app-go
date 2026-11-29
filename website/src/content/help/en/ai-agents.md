@@ -1,0 +1,105 @@
+---
+title: "AI agents: answer on WhatsApp with AI"
+seoTitle: "How to set up a WhatsApp AI agent | Messora"
+description: "Set up Messora AI agents: instructions per number, auto reply or suggestions, handoff rules, information collection, AI credits and what your plan includes."
+category: "ai"
+order: 1
+updated: 2026-11-29
+howto:
+  name: "How to set up an AI agent for a WhatsApp number in Messora"
+  steps:
+    - "In Settings, open AI settings and switch on AI is on."
+    - "Open AI profiles in the sidebar and click New profile."
+    - "Name the profile and choose the WhatsApp number it answers on."
+    - "Describe your business, products and tone in the Instructions field."
+    - "Set up auto reply, handoff to a person, information collection and allowed actions."
+    - "Save the profile and try it with a sample conversation in the Test console."
+faq:
+  - q: "What happens when a customer asks for a person?"
+    a: "The AI hands the conversation to your team right away. This rule is always on and cannot be switched off, because Meta's policy requires a quick, clear path to a person."
+  - q: "If our AI credits run out, are customers left without an answer?"
+    a: "No. Conversations the AI was answering are handed to your team with the reason AI credits used up and appear under Waiting for a person in the inbox. Credits renew at the start of the month."
+  - q: "Can the AI change contact details on its own?"
+    a: "It only collects the fields you allow in the profile and marks them as unverified. It never overwrites a value a person, an import or the API entered, or one a team member verified."
+---
+
+AI agents answer the messages your WhatsApp numbers receive using your instructions, or suggest replies to your team. Each agent is an **AI profile**: it is bound to one number, you write what it knows and how it talks, and you decide when it hands over to a person.
+
+> **Note:** In the sidebar this section is called **AI profiles**, in Settings **AI agents**; both open the same page.
+
+## Before you start: switch AI on
+
+AI is off for a workspace by default. In **Settings → AI settings**, switch on **AI is on**. While it is off, no AI work runs anywhere: no replies, suggestions or automation steps. On the same page you can also set:
+
+- **Default model**: used by profiles that do not choose their own.
+- **AI disclosure**: how the AI tells customers they are talking to an AI assistant (Turkish and English).
+- **Data sharing notice**: the text explaining that messages go to the AI provider and are not used for training.
+- **AI replies per conversation and hour**: a speed and cost guard; beyond it the conversation goes to an agent.
+
+**Owners**, **Admins** and **Managers** can see the AI settings and profiles; changing them is open to **Owners** and **Admins**.
+
+## Creating an AI profile
+
+{{shot:ai-agents|The AI profiles list: each profile's number, model, auto reply setting and whether it is active or paused.}}
+
+On the **AI profiles** page, click **New profile**. Each number has at most one profile.
+
+### Instructions
+
+The **Instructions (system prompt)** field is the agent's source of knowledge: who it is, what it knows about the business (products, pricing policy, opening hours, return terms, frequent questions) and its tone. There is no separate document upload; write everything the agent needs to know here. Messora adds the platform rules itself, such as handoff, disclosure and information collection.
+
+> **Tip:** In the inbox you can add a **Note for AI** to a conversation to give instructions for that conversation only (for example "Shipping is free for this customer"). The AI reads the note as an instruction and never quotes it to the customer.
+
+### Auto reply or suggestions?
+
+- With **Reply automatically** on, the AI answers the customer itself.
+- With it off, the AI only writes **suggestions**; your team reviews them in the inbox with **Accept**, **Edit** or **Reject**.
+
+Use **Status** to set the profile to **Paused** and stop it for a while.
+
+### Handoff to a person
+
+In **Handoff to a person** you choose when the AI gives the conversation to your team:
+
+- **When the customer asks for a person**: always on. Meta's Business Messaging Policy requires a quick, clear path to a person.
+- **When confidence is below**: the AI is not sure enough of its answer.
+- **When the AI cannot answer**.
+- **Always hand over these intents**: for example `complaint`, `refund_request`.
+- **When the customer needs an action the AI may not take**.
+- **When a person takes over**: **Stop the AI** or **Keep suggesting replies**.
+
+On handoff the conversation goes to the team's pool (or its assignee); the inbox shows the reason, the AI's summary, the customer's need and a suggested next step. Conversations waiting for a person are listed under the **Waiting for a person** filter and the right people are notified ([Notifications](/en/help/notifications)).
+
+### Information collection and allowed actions
+
+With **Collect information from customers** on, the AI asks only for the fields you list (name, e-mail, custom fields), one or two at a time and after answering. Collected values are marked as collected by AI and not verified; your team can verify them on the contact card. **May create a contact for an unknown number** and **May update existing contact fields** are separate permissions. With **Hand a new contact to the team once the required fields are collected** you can pass a ready lead to, say, your sales team. Special categories of data such as health, beliefs, identity or card numbers and passwords cannot be added as fields.
+
+**Allowed actions** limit what the AI may do: **Create contacts**, **Update contact fields**, **Add tags**, **Assign conversations**, **Add internal notes**, and **Automations it may run**.
+
+### Saying it is an AI
+
+**In the first message** (default), **When asked** or **Never**. With "Never" the panel warns you, because customers may think they are talking to a person.
+
+### Test console
+
+Try the saved profile with sample messages in the **Test console**. You see the reply, the confidence, the intent, the handoff decision and the collected details. Nothing is sent to a customer.
+
+## AI in the inbox
+
+A conversation's header shows who is answering and the **AI mode**: **Off**, **Suggest**, **Auto reply** or **Awaiting approval** (the AI writes, and the reply is sent once an agent approves it). **Hand to AI** gives the conversation to the AI; **Take over** gives it to you, and an agent writing a reply takes it over too. With **AI for this contact** switched off in the customer panel, the AI never answers that contact. Because the AI sends free text, it only answers inside the 24-hour customer service window. See [Team inbox](/en/help/team-inbox).
+
+You can also use AI in automations (steps such as **AI: auto reply** and **AI: detect intent**): [Automations](/en/help/automations).
+
+## AI credits and plans
+
+AI agents are part of every plan; how many profiles you can create and the **AI credits** included each month depend on your plan ([Pricing](/en/pricing)). AI requests use Messora's keys and spend credits; nothing needs setting up. On the Enterprise plan you can connect your own AI provider keys; those requests spend no credits.
+
+You see the remaining credits on **Settings → Plan and usage**, and the tokens and cost of every request on **Settings → Usage** (in the AI group). When the credits run out:
+
+- conversations the AI was answering are handed to your team with the reason **AI credits used up**;
+- AI steps in automations stop;
+- a notice appears on every page.
+
+Credits renew every month. For plan details see [Billing and plans](/en/help/billing-and-plans).
+
+> **Important:** Messora sends conversations only to the configured AI provider and asks providers not to keep the data where they offer that option. WhatsApp data is not used to train models. Details: [Security](/en/security).

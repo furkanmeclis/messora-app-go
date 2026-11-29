@@ -1,0 +1,114 @@
+---
+title: "Team inbox: conversations, assignment, notes and templates"
+seoTitle: "Using the team inbox"
+description: "Assign and close conversations in the Messora inbox, mention teammates with @ in internal notes, and send templates outside the 24-hour window."
+category: "inbox"
+order: 1
+updated: 2026-11-29
+faq:
+  - q: "Which conversations do agents see?"
+    a: "Users with the agent role see only conversations assigned to them or to nobody. Owners, admins and managers see every conversation."
+  - q: "What happens when a customer writes to a closed conversation?"
+    a: "The customer's new message reopens the conversation automatically and the change is written to its history. Messages you send never reopen a closed conversation."
+  - q: "How do I write to a customer after 24 hours?"
+    a: "Once the window has closed you can only send a template approved by Meta. Switch to the Template tab in the reply box, choose the template, fill in its variables and click Send template."
+---
+
+The **Inbox** is where you and your team answer your customers' WhatsApp messages. There is one conversation per customer and business number; you can assign and close conversations, leave internal notes and send templates when needed.
+
+{{shot:inbox|The inbox with the conversation list on the left, an open conversation in the middle and the customer panel on the right.}}
+
+## Conversation list and filters
+
+The list on the left shows the most recently active conversations first. Search by name or phone in the box at the top. Filters:
+
+| Filter | Options |
+|---|---|
+| **Status** | **Open**, **Closed**, **All** |
+| **Assignee** | **Everyone**, **Mine**, **Unassigned** |
+| **Unread** | Only conversations with unread messages |
+| **AI** | Conversations **With AI** or **Waiting for a person** (if you use AI agents) |
+
+> **Note:** Users with the agent role see only conversations assigned to them or to nobody. Owners, admins and managers see them all. About roles: [Roles and permissions](/en/help/roles-and-permissions).
+
+## Assignment and status
+
+Use the **Assignee** list at the top of an open conversation to assign it to a teammate or to yourself; **Unassigned** removes the assignment. The assignee is notified.
+
+- **Close:** close the conversation when it is done. Closed conversations appear under the **Closed** filter.
+- **Reopen:** reopens a closed conversation by hand.
+- When a customer writes to a closed conversation, it reopens by itself.
+
+Every assignment, close and reopen is written to the conversation's **History** and to the audit log. Changing assignment and status needs a role that allows it.
+
+## Replying
+
+The reply box has three tabs: **Message**, **Template** and **Note**.
+
+On **Message** type free text and click **Send** (or Ctrl+Enter). The paperclip (**Attach a file**) adds an image, video, document or audio:
+
+- **Upload** picks a file from your computer.
+- **Library** picks a file from your team's media library. About the library: [Media library](/en/help/media-library).
+- Add a caption if you like.
+
+Each bubble shows the message status (Queued, Sent, Delivered, Read, Failed).
+
+## The 24-hour customer service window
+
+Under WhatsApp's rules you can send free-form messages within 24 hours of the customer's last message. The top of the conversation shows the window:
+
+- **24h window until …:** you can send free text and media.
+- **24h window closed:** instead of the **Message** tab you need an approved template. When the customer replies, the window opens again.
+
+### Sending a template from the inbox
+
+1. Switch to the **Template** tab in the reply box.
+2. Choose an approved template under **Choose a template**; narrow the list with **Search templates**.
+3. Fill in the template's variables. If its header has an image, video or document, upload the file or pick it from the library.
+4. Check the preview and click **Send template**.
+
+{{shot:inbox-template|The template picker and variable fields in the inbox reply area.}}
+
+The template is shown in the conversation as the customer saw it. Creating templates: [Message templates](/en/help/message-templates).
+
+> **Important:** Templates cannot be sent to a contact who opted out. Consent rules: [Contacts and importing](/en/help/contacts-and-import).
+
+## Internal notes and @mentions
+
+What you write on the **Note** tab is never sent to the customer; only your team sees it.
+
+To get a teammate's attention, mention them with **@** in the note. You can mention someone by:
+
+- the part of their e-mail address before the @ (e.g. `@ayse` for `ayse@company.com`),
+- their first name (e.g. `@Ayşe`),
+- their first and last name written together (e.g. `@AyşeYılmaz`).
+
+Upper and lower case do not matter. Only members who can open the conversation are notified; mentioning yourself sends nothing.
+
+{{shot:inbox-note|An internal note in a conversation mentioning a teammate with @.}}
+
+The person mentioned is told in the notification centre and, by default, by web push and e-mail too. Notification preferences: [Notifications](/en/help/notifications).
+
+If you use an AI agent, you can turn on **Note for AI** while writing a note: the AI reads it as an instruction and never quotes it to the customer.
+
+## Customer panel and tags
+
+The **Customer** panel on the right shows the contact's name, phone, consent and **Tags**. **Open contact** takes you to the contact's page, where you edit tags, groups and custom fields. The **History** section lists assignments, closes and subscription changes in order.
+
+If the customer writes a stop word such as "STOP" or "İPTAL", their marketing consent is turned off and this appears in the conversation's history.
+
+## Working with AI
+
+Depending on your plan, an AI agent can answer conversations too. At the top of the conversation:
+
+- **AI mode:** **Off**, **Suggest** (the AI suggests a reply, you send it), **Auto reply** or **Awaiting approval** (the AI writes, a person approves).
+- **Hand to AI** gives the conversation to the agent; **Take over** takes it on yourself.
+- When the AI writes a suggestion you see **Accept**, **Edit** or **Reject**.
+
+When the AI hands a conversation to a person, the **Handed over to a person** card shows the reason, a short summary and the suggested next step. More in [AI agents](/en/help/ai-agents).
+
+## Related guides
+
+- [Contacts and importing](/en/help/contacts-and-import)
+- [Message templates](/en/help/message-templates)
+- [Notifications](/en/help/notifications)
