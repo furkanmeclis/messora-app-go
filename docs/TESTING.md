@@ -1,0 +1,146 @@
+# Testing
+
+How the test suites are laid out, how to run them fast locally, and how CI
+splits them.
+
+## Go
+
+| Command | What runs |
+| --- | --- |
+| `make test` | unit tests, race detector |
+| `make test-integration` | unit + integration tests against real PostgreSQL 18 and Redis 8 (testcontainers, needs Docker) |
+| `make cover` | the CI run: integration tests with the race detector and coverage, then the coverage gate (`COVERAGE_MIN`) |
+| `make load-test` | the campaign load criterion at full size (`LOAD_RECIPIENTS`, default 100,000), no race detector |
+
+### The integration harness (`internal/testutil`)
+
+One PostgreSQL and one Redis container serve a whole test binary. They start
+on the first test that needs them and stop when the binary exits
+(`testutil.Main` in each package's `TestMain`; otherwise the testcontainers
+reaper removes them).
+
+- **PostgreSQL.** The migrations run once per binary into a template
+  database. Every `testutil.TenantDB(t)` and `testutil.MigratedPostgres(t)`
+  is a `CREATE DATABASE … TEMPLATE` copy of it, which takes about 0.15 s
+  instead of a container start plus every migration (about 5 s). The copy is
+  dropped when the test ends. The service roles (`messora_app`,
+  `messora_system`, `messora_platform`) belong to the cluster. The
+  template's migration creates them once and gives them their test
+  passwords, so every copy shares them, as the databases of one installation
+  would.
+- **Tests that run the migrations themselves** (up, down, from an older
+  version) use `testutil.Postgres(t)`. It still starts a container of its own:
+  the down sections revoke the roles' grants across the cluster, and that
+  must not reach other tests' databases.
+- **Redis.** Each `testutil.Redis(t)` call gets a logical database of its
+  own (the shared server has 1,024), flushed before the test sees it and
+  again when it ends.
+
+### Parallel tests
+
+The tests of `./internal/app` call `t.Parallel()`: every harness has its own
+database, Redis database, HTTP server and fakes. Go runs the tests without
+`t.Parallel()` first, one at a time, and then the parallel ones together
+(up to `-test.parallel`, which defaults to GOMAXPROCS). A test stays serial
+when it shares process state. Each of these has a comment saying why:
+
+- `TestAlertsDedupCooldownQuietHours` sets the package-level alert service
+  (`alerts.SetDefault`), and every harness's `mountAPI` replaces it.
+- `TestCampaignLoadHundredThousand` runs alone so that its throughput does
+  not compete with other tests.
+
+A new test should call `t.Parallel()` unless it uses `t.Setenv`, changes a
+package-level variable, or depends on wall-clock timing that a loaded
+machine could break.
+
+### Shards and the coverage gate
+
+CI runs the Go suite as five jobs:
+
+- `rest`: every package except `./internal/app`, in one `go test`.
+- `app 1/4` to `app 4/4`: `./internal/app`, split by `scripts/go-shard.sh`.
+
+`scripts/go-shard.sh run INDEX TOTAL` builds the race-instrumented test
+binary once. It lists the tests and assigns them to shards greedily, longest
+first, using the durations in `scripts/go-shard-weights.txt`. Tests missing
+from that file count as the default weight. The split is therefore
+deterministic for a given list of tests. Before running, the script checks
+that its `-test.run` pattern selects exactly its own tests. It writes
+`coverage-app-INDEX.out` and `shard-app-INDEX.manifest` (the suite plus the
+tests this shard ran).
+
+`make cover-gate` (the `go-coverage` job) runs `scripts/go-shard.sh check`.
+The check fails unless every shard 1..TOTAL is present and every test ran in
+exactly one shard. The gate then merges `coverage-rest.out` with every
+`coverage-app-*.out` and enforces `COVERAGE_MIN`.
+
+Locally, `make cover` runs a single app shard (`APP_SHARDS=1`).
+`make cover APP_SHARDS=4` reproduces the CI split one shard after the other.
+To run a single CI shard:
+
+```bash
+make cover-shard SHARD=app INDEX=2 TOTAL=4
+```
+
+When the shards drift out of balance, refresh the weights from a verbose
+run. Paste the `--- PASS: TestX (12.34s)` lines through:
+
+```bash
+go test -race -tags=integration -v ./internal/app/ | awk '/^--- (PASS|FAIL): /{gsub(/[()s]/,"",$4); print $3, int($4+0.5)}' | sort > scripts/go-shard-weights.txt
+```
+
+### The load test
+
+The 100,000-recipient criterion takes about a quarter of an hour. It runs
+nightly, on release tags and on demand (`.github/workflows/load.yml`, with
+an optional recipient count). Every CI run still covers the same test with
+10,000 recipients and the race detector in its app shard
+(`COVER_LOAD_RECIPIENTS`).
+
+## Browser end-to-end tests (Playwright)
+
+`scripts/e2e.sh` starts a throw-away Compose project, creates the platform
+admin, runs Playwright and removes the project and its volumes again.
+Arguments go to Playwright:
+
+```bash
+scripts/e2e.sh                          # everything, port 8090
+scripts/e2e.sh billing.spec.ts          # one spec
+scripts/e2e.sh --shard=2/3              # one CI shard
+E2E_PROJECT=messora-e2e-me E2E_PORT=8790 scripts/e2e.sh   # a second stack beside the first
+```
+
+**Images are reused.** The script tags the images with a hash of their build
+inputs (`MESSORA_VERSION=e2e-<hash>`: the Go sources, the frontend, the edge
+and backup images, without Go tests). It builds only when no image with that
+tag exists. A second run on unchanged sources therefore starts the stack
+without building, and runs on the same tree share their images. After a
+change, BuildKit's layer cache keeps the rebuild short.
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `KEEP_IMAGES` | `1` | `0` removes the run's own images afterwards |
+| `KEEP_STACK` | `0` | `1` leaves the project running (for debugging) |
+| `E2E_BUILD` | `auto` | `always` rebuilds; `never` requires the images to exist (CI) |
+| `E2E_KEEP_TAGS` | `4` | how many older `e2e-<hash>` tags stay; older unused ones are removed |
+| `MESSORA_VERSION` | (the hash) | use images with this tag instead; `auto` then always builds them, and they are never removed |
+
+`identity.spec.ts` creates the users that every other spec signs in with,
+and it is a project dependency of the others. With `--shard`, Playwright
+runs it in every shard, so each shard works on its own stack.
+
+## CI layout
+
+| Job | Needs | Notes |
+| --- | --- | --- |
+| Go tests (rest, app 1/4 to 4/4) | none | race detector; build cache per shard, saved by `main` |
+| Go coverage gate | Go tests | every app test in exactly one shard; merged coverage ≥ `COVERAGE_MIN` |
+| Go static | none | golangci-lint with its caches (`LINT_CACHE`) persisted |
+| Images | none | builds all four images with per-image layer caches, scans them, uploads them as an artifact |
+| Stack | Images | loads the images; Compose up, restart, worker crash, backup and restore |
+| Browser 1/3 to 3/3 | Images | loads the images; a stack per shard; cached Playwright browser |
+| Browser report | Browser | merges the shards' blob reports into one HTML report |
+
+A newer push to a branch or pull request cancels the run still in progress.
+Runs on `main` always finish. Branch runs restore the build caches that
+`main` saved.

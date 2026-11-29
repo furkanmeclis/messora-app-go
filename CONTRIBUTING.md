@@ -29,6 +29,10 @@ make lint web-lint      # Go and frontend linters
 make help               # everything else
 ```
 
+[docs/TESTING.md](docs/TESTING.md) explains the test harness (one database
+container per test binary, a template copy per test, parallel tests), the CI
+shards and the coverage gate, and how `scripts/e2e.sh` reuses its images.
+
 After changing SQL in `queries/` or `migrations/`, run `make sqlc` and commit
 the generated code.
 
