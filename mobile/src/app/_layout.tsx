@@ -1,0 +1,106 @@
+import {
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+} from '@expo-google-fonts/inter';
+import {
+    PlusJakartaSans_700Bold,
+    PlusJakartaSans_800ExtraBold,
+} from '@expo-google-fonts/plus-jakarta-sans';
+import { useFonts } from 'expo-font';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
+import { useEffect, type ReactNode } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { QueryProvider } from '@/api/query';
+import { ThemeProvider, useTheme } from '@/design/theme';
+import { I18nProvider } from '@/i18n/i18n';
+import { PreferencesProvider, usePreferences } from '@/preferences/preferences';
+import { ToastProvider } from '@/ui';
+import { useWorkspaceBrand } from '@/workspace/brand';
+import { WorkspaceProvider, useWorkspaces } from '@/workspace/workspaces';
+
+SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+/** Theme with the active workspace's accent. */
+function BrandedTheme({ children }: { children: ReactNode }) {
+    const { active } = useWorkspaces();
+    const brand = useWorkspaceBrand(active);
+    return <ThemeProvider accent={brand?.accent}>{children}</ThemeProvider>;
+}
+
+function Shell({ fontsReady }: { fontsReady: boolean }) {
+    const { ready: prefsReady } = usePreferences();
+    const { ready: workspacesReady } = useWorkspaces();
+    const { colors, scheme } = useTheme();
+    const ready = fontsReady && prefsReady && workspacesReady;
+
+    useEffect(() => {
+        SystemUI.setBackgroundColorAsync(colors.background).catch(
+            () => undefined,
+        );
+    }, [colors.background]);
+    useEffect(() => {
+        if (ready) SplashScreen.hideAsync().catch(() => undefined);
+    }, [ready]);
+
+    if (!ready) return null;
+    return (
+        <>
+            <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+            <Stack
+                screenOptions={{
+                    headerShown: false,
+                    contentStyle: { backgroundColor: colors.background },
+                }}
+            >
+                <Stack.Screen name="(app)" />
+                <Stack.Screen name="welcome" />
+                <Stack.Screen
+                    name="workspace/add"
+                    options={{ presentation: 'modal' }}
+                />
+            </Stack>
+        </>
+    );
+}
+
+export default function RootLayout() {
+    const [fontsLoaded, fontError] = useFonts({
+        Inter_400Regular,
+        Inter_500Medium,
+        Inter_600SemiBold,
+        Inter_700Bold,
+        PlusJakartaSans_700Bold,
+        PlusJakartaSans_800ExtraBold,
+    });
+    return (
+        <GestureHandlerRootView style={{ flex: 1 }}>
+            <SafeAreaProvider>
+                <PreferencesProvider>
+                    <QueryProvider>
+                        <WorkspaceProvider>
+                            <BrandedTheme>
+                                <I18nProvider>
+                                    <ToastProvider>
+                                        <Shell
+                                            fontsReady={
+                                                fontsLoaded ||
+                                                Boolean(fontError)
+                                            }
+                                        />
+                                    </ToastProvider>
+                                </I18nProvider>
+                            </BrandedTheme>
+                        </WorkspaceProvider>
+                    </QueryProvider>
+                </PreferencesProvider>
+            </SafeAreaProvider>
+        </GestureHandlerRootView>
+    );
+}

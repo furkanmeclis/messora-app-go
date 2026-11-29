@@ -1,0 +1,8 @@
+node_modules/
+.expo/
+coverage/
+ios/
+android/
+src/api/schema.gen.ts
+openapi.yaml
+package-lock.json
