@@ -6,6 +6,37 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 18 P15: inbound e-mail, signature, rich-text editor)
+
+- **Inbound e-mail into the support inbox** (docs/SUPPORT.md "Inbound
+  e-mail"): mail to `merhaba@`, `kvkk@` … of the base domain reaches
+  Messora through Resend's `email.received` webhook
+  (`POST /webhooks/resend/inbound`, Svix signature, idempotent per e-mail)
+  and becomes a ticket of the platform inbox without a company, or a reply
+  on the ticket whose thread (In-Reply-To/References, or `MSR-T-000123`
+  from the requester) it answers. No mailboxes. Addresses map to
+  categories in the admin panel (`merhaba@` → General, `kvkk@` → the new
+  **KVKK request** category: 30-day resolution target, `support_sla_due`
+  alert five days before). Auto-replies, bounces, lists, spam, oversized
+  mail and more than N mails an hour per sender are dropped; quoted
+  history is stripped, the original HTML kept sanitized for a sandboxed
+  view; attachments follow the support attachment rules.
+- **Replies by e-mail** from the address the mail came to, in the
+  sender's thread, with attachments; a "we received your request"
+  confirmation to the sender (`support_email_reply`,
+  `support_email_received`).
+- **E-mail signature** (TR/EN, rich text with name, title, links and a
+  logo) under every support reply e-mail, with a preview in the admin
+  panel.
+- **Plate rich-text editor** (`platejs` 53): one lazy-loaded editor with a
+  slash menu, floating toolbar, Markdown shortcuts, checklists, tables and
+  file paste; Markdown in and out. Used for support tickets and replies,
+  the admin composer, canned responses and the signature. The safe
+  Markdown renderer reads task lists, tables, rules and strikethrough.
+- Migration 00050: e-mail tickets (nullable company, requester, inbound
+  address, linked user and workspace), e-mail ids, sanitized HTML,
+  `support_inbound_emails`. Platform job `support:inbox_tick`.
+
 ### Added (Phase 18 P10: MCP server)
 
 - **MCP server** at `/mcp` of every workspace address (streamable HTTP,
