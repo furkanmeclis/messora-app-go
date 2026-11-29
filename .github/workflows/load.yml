@@ -1,0 +1,42 @@
+name: Load
+
+# The campaign load criterion at full size: 100,000 recipients against the
+# mock, no duplicate and no loss (no race detector). It takes a quarter of an
+# hour, so it runs nightly, on release tags and on demand; every CI run
+# already sends the same test 10,000 recipients with the race detector (its
+# app shard, COVER_LOAD_RECIPIENTS).
+on:
+  schedule:
+    - cron: "23 2 * * *" # nightly, on main
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      recipients:
+        description: Number of recipients
+        required: false
+        default: "100000"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: load-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  go-load:
+    name: Go · campaign load criterion
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Recipients against the mock, no duplicate and no loss
+        run: make load-test LOAD_RECIPIENTS="$RECIPIENTS"
+        env:
+          RECIPIENTS: ${{ inputs.recipients || '100000' }}
