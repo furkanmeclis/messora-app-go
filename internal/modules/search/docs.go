@@ -47,6 +47,16 @@ func joinNonEmpty(sep string, parts ...string) string {
 	return strings.Join(out, sep)
 }
 
+// firstNonEmpty returns the first non-blank value.
+func firstNonEmpty(vals ...string) string {
+	for _, v := range vals {
+		if v = strings.TrimSpace(v); v != "" {
+			return v
+		}
+	}
+	return ""
+}
+
 func strOr(p *string) string {
 	if p == nil {
 		return ""
@@ -130,9 +140,9 @@ var loaders = map[Kind]loader{
 			if err := rows.Scan(&id, &contact, &status, &asg, &at, &name, &profile, &phone, &snippet); err != nil {
 				return id, nil, err
 			}
-			title := joinNonEmpty("", name)
+			title := firstNonEmpty(name)
 			if title == "" {
-				title = joinNonEmpty("", profile, phone)
+				title = firstNonEmpty(profile, phone)
 			}
 			d := base(o, id, name, profile, snippet)
 			d["contact_id"], d["contact_name"], d["phone"], d["phones"] = contact.String(), title, phone, phoneForms(phone)
@@ -158,9 +168,9 @@ var loaders = map[Kind]loader{
 			if strings.TrimSpace(body) == "" {
 				return id, nil, nil
 			}
-			title := joinNonEmpty("", name)
+			title := firstNonEmpty(name)
 			if title == "" {
-				title = joinNonEmpty("", profile, phone)
+				title = firstNonEmpty(profile, phone)
 			}
 			body = truncate(body, 4000)
 			d := base(o, id, body)

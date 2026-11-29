@@ -348,7 +348,7 @@ func (s *Service) fallbackContacts(ctx context.Context, q string, limit int) (Gr
 		}
 		title := name
 		if title == "" {
-			title = joinNonEmpty("", profile, phone)
+			title = firstNonEmpty(profile, phone)
 		}
 		sub := phone
 		if title == phone {
