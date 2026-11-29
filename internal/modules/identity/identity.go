@@ -108,6 +108,9 @@ type Service struct {
 	mePlan func(ctx context.Context, tenantID uuid.UUID) *api.MePlan
 	// credTenants caches the tenant of credentials seen at the shared host.
 	credTenants credentialTenants
+	// oauth reaches GitHub and Google (sign-in with a provider, Phase 18
+	// P7).
+	oauth oauthClient
 }
 
 // SetPlans installs the plan provider (seats are counted against it).

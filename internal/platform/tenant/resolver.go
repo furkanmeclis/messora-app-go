@@ -268,6 +268,22 @@ func RequestHost(r *http.Request) string {
 	return r.Host
 }
 
+type requestHostKey struct{}
+
+// RequestHostOf returns the normalized host the request came to, as
+// Middleware resolved it ("" outside requests). Passkeys bind their
+// ceremonies to it (the WebAuthn origin).
+func RequestHostOf(ctx context.Context) string {
+	h, _ := ctx.Value(requestHostKey{}).(string)
+	return h
+}
+
+// WithRequestHost records the request host (tests and callers outside
+// Middleware).
+func WithRequestHost(ctx context.Context, host string) context.Context {
+	return context.WithValue(ctx, requestHostKey{}, NormalizeHost(host))
+}
+
 // MiddlewareOption changes how Middleware treats a route.
 type MiddlewareOption func(*middlewareOptions)
 
@@ -297,8 +313,9 @@ func Middleware(res *Resolver, hosts Hosts, log *slog.Logger, opts ...Middleware
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			host := RequestHost(r)
 			// Nothing downstream may read (or forward) the claimed host or
-			// workspace.
+			// workspace; the host itself is kept (RequestHostOf).
 			r.Header.Del(HostHeader)
+			r = r.WithContext(context.WithValue(r.Context(), requestHostKey{}, NormalizeHost(host)))
 			hint := ""
 			if httpx.FromBFF(r.Context()) {
 				hint = strings.TrimSpace(r.Header.Get(WorkspaceHeader))

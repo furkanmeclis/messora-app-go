@@ -3340,6 +3340,186 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/auth/passkey/options': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Begin a passkey sign-in (usernameless)
+         * @description Returns WebAuthn request options for a discoverable credential and a one-time ceremony token (5 minutes). Passkeys work on the platform's own addresses (the shared app host and Kurumsal sub-domains); other hosts answer 404 PASSKEYS_UNAVAILABLE.
+         */
+        post: operations['startPasskeyLogin'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/auth/passkey/login': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete a passkey sign-in
+         * @description User verification is required, so a passkey counts as both factors: no TOTP code is asked. Errors: 401 PASSKEY_INVALID (unknown, replayed or failed assertion), 401 INVALID_CREDENTIALS (no membership here).
+         */
+        post: operations['passkeyLogin'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/me/passkeys': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in person's passkeys */
+        get: operations['listMyPasskeys'];
+        put?: never;
+        /** Save a new passkey from the authenticator's answer */
+        post: operations['registerPasskey'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/me/passkeys/options': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Begin adding a passkey
+         * @description Requires recent re-authentication. Returns WebAuthn creation options and a one-time ceremony token (5 minutes).
+         */
+        post: operations['startPasskeyRegistration'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/me/passkeys/{passkeyId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a passkey
+         * @description Requires recent re-authentication.
+         */
+        delete: operations['deleteMyPasskey'];
+        options?: never;
+        head?: never;
+        /** Rename a passkey */
+        patch: operations['renameMyPasskey'];
+        trace?: never;
+    };
+    '/auth/oauth/{provider}/start': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Begin signing in (or up) with GitHub or Google
+         * @description Returns the provider's authorization address (PKCE, state and, for Google, an OpenID Connect nonce; valid 10 minutes). The callback is always the shared app host; a sign-in started at a Kurumsal address returns there afterwards. 404 OAUTH_PROVIDER_DISABLED unless the platform admin turned the provider on.
+         */
+        post: operations['startOAuthLogin'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/auth/oauth/{provider}/callback': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish a GitHub or Google sign-in at the shared app host
+         * @description Exchanges the code (with the PKCE verifier) and reads the provider's verified e-mail address. A linked account signs in; an account with the same verified address is linked first (never when either side is unverified). Errors: 400 OAUTH_STATE_INVALID, 403 OAUTH_EMAIL_UNVERIFIED, 403 OAUTH_NO_ACCOUNT, 409 OAUTH_IDENTITY_TAKEN, 404 OAUTH_PROVIDER_DISABLED.
+         */
+        post: operations['completeOAuth'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/me/identities': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GitHub and Google accounts linked to the signed-in person */
+        get: operations['listMyIdentities'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/me/identities/{provider}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Begin linking a GitHub or Google account
+         * @description Requires recent re-authentication. Returns the provider's authorization address.
+         */
+        post: operations['linkMyIdentity'];
+        /**
+         * Unlink a GitHub or Google account
+         * @description Requires recent re-authentication.
+         */
+        delete: operations['unlinkMyIdentity'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/support-access': {
         parameters: {
             query?: never;
@@ -3616,6 +3796,133 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    '/platform/auth/passkey/options': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Begin a passkey sign-in to the admin panel */
+        post: operations['startPlatformPasskeyLogin'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/auth/passkey/login': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete a passkey sign-in to the admin panel
+         * @description A passkey (user verification required) satisfies the admin panel's two-factor rule; the admin must still have TOTP set up (it is the recovery path), and passkeys can only be added after it.
+         */
+        post: operations['platformPasskeyLogin'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/me/passkeys': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in platform admin's passkeys */
+        get: operations['listPlatformPasskeys'];
+        put?: never;
+        /** Save a new passkey from the authenticator's answer */
+        post: operations['registerPlatformPasskey'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/me/passkeys/options': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Begin adding a passkey (confirmed with a current TOTP code) */
+        post: operations['startPlatformPasskeyRegistration'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/me/passkeys/{passkeyId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename a passkey */
+        patch: operations['renamePlatformPasskey'];
+        trace?: never;
+    };
+    '/platform/me/passkeys/{passkeyId}/delete': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove a passkey (confirmed with a current TOTP code) */
+        post: operations['deletePlatformPasskey'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/settings/sign-in': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GitHub and Google sign-in settings */
+        get: operations['getPlatformSignInSettings'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change GitHub and Google sign-in settings
+         * @description Turning a provider on needs its client ID and secret. Both are off by default.
+         */
+        patch: operations['updatePlatformSignInSettings'];
         trace?: never;
     };
     '/platform/overview': {
@@ -5140,6 +5447,12 @@ export interface components {
             password_reset: boolean;
             /** @description Self sign-up is open (platform setting). */
             signup_enabled: boolean;
+            /** @description Passkeys work at this address (the platform's own hosts; not custom domains). */
+            passkeys?: boolean;
+            /** @description External sign-in providers the platform admin turned on. */
+            oauth_providers?: components['schemas']['OAuthProviderName'][];
+            /** @description Sign-up may start with an external provider. */
+            oauth_signup?: boolean;
         };
         UpdateMeRequest: {
             name?: components['schemas']['PersonName'];
@@ -10914,6 +11227,8 @@ export interface components {
             locale: components['schemas']['Locale'];
             /** @enum {boolean} */
             accept_terms: true;
+            /** @description From a GitHub or Google sign-in without an account (signup_required): the provider's verified address becomes the account's (email must match), and it is linked; no verification e-mail follows. */
+            oauth_ticket?: string;
             attribution?: components['schemas']['SignupAttribution'];
         };
         TenantRef: {
@@ -11019,9 +11334,154 @@ export interface components {
          */
         SubscriptionStatus:
             'trial' | 'active' | 'past_due' | 'read_only' | 'canceled';
+        PasskeyOptions: {
+            /** @description One-time token of this ceremony (5 minutes); send it back with the authenticator's answer. */
+            ceremony_token: string;
+            /** @description PublicKeyCredentialCreationOptionsJSON or PublicKeyCredentialRequestOptionsJSON (WebAuthn Level 3), for PublicKeyCredential.parseCreationOptionsFromJSON / parseRequestOptionsFromJSON. */
+            options: {
+                [key: string]: unknown;
+            };
+        };
+        PasskeyAssertionRequest: {
+            ceremony_token: string;
+            /** @description The PublicKeyCredential as JSON (PublicKeyCredential.toJSON()). */
+            credential: {
+                [key: string]: unknown;
+            };
+            /**
+             * Format: uuid
+             * @description At the shared app host, the workspace to open (when the person belongs to it).
+             */
+            workspace?: string;
+        };
+        PasskeyRegistrationRequest: {
+            ceremony_token: string;
+            name: string;
+            /** @description The PublicKeyCredential as JSON (PublicKeyCredential.toJSON()). */
+            credential: {
+                [key: string]: unknown;
+            };
+        };
+        PasskeyRenameRequest: {
+            name: string;
+        };
+        Passkey: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_used_at?: string;
+            /** @description The passkey is backed up (synced across the person's devices). */
+            synced: boolean;
+        };
+        /** @enum {string} */
+        OAuthProviderName: 'github' | 'google';
+        OAuthStartRequest: {
+            /** @enum {string} */
+            intent: 'login' | 'signup';
+            /**
+             * Format: uuid
+             * @description At the shared app host, the workspace a link named.
+             */
+            workspace?: string;
+            /** @description Panel path to open afterwards. */
+            next?: string;
+        };
+        OAuthStart: {
+            authorize_url: string;
+        };
+        OAuthCallbackRequest: {
+            code: string;
+            state: string;
+        };
+        OAuthResult: {
+            /**
+             * @description authenticated — a session at this host; mfa_required — a TOTP step follows (at redirect_url when it is set, else here); redirect — continue at redirect_url (a Kurumsal address's hand-over); linked — the account was linked, go back to redirect_url; signup_required — no account yet: sign up with signup_ticket (the provider's verified address is used).
+             * @enum {string}
+             */
+            status:
+                | 'authenticated'
+                | 'mfa_required'
+                | 'redirect'
+                | 'linked'
+                | 'signup_required';
+            session?: components['schemas']['SessionCreated'];
+            mfa_token?: string;
+            redirect_url?: string;
+            next?: string;
+            signup_ticket?: string;
+            email?: string;
+            name?: string;
+        };
+        LinkedIdentity: {
+            provider: components['schemas']['OAuthProviderName'];
+            email: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_used_at?: string;
+        };
+        PlatformSignInProvider: {
+            provider: components['schemas']['OAuthProviderName'];
+            enabled: boolean;
+            client_id?: string;
+            client_secret_set: boolean;
+            /** @description The redirect URI to register at the provider. */
+            callback_url: string;
+            /** Format: date-time */
+            updated_at?: string;
+        };
+        PlatformSignInSettings: {
+            /** @description A person without an account may start sign-up with a provider (default off). */
+            allow_signup: boolean;
+            providers: components['schemas']['PlatformSignInProvider'][];
+        };
+        PlatformSignInProviderPatch: {
+            enabled?: boolean;
+            client_id?: string;
+            client_secret?: string;
+            clear_secret?: boolean;
+        };
+        UpdatePlatformSignInSettingsRequest: {
+            allow_signup?: boolean;
+            github?: components['schemas']['PlatformSignInProviderPatch'];
+            google?: components['schemas']['PlatformSignInProviderPatch'];
+        };
+        PasskeyOptionsResponse: {
+            data: components['schemas']['PasskeyOptions'];
+            meta: components['schemas']['Meta'];
+        };
+        PasskeyResponse: {
+            data: components['schemas']['Passkey'];
+            meta: components['schemas']['Meta'];
+        };
+        PasskeyListResponse: {
+            data: components['schemas']['Passkey'][];
+            meta: components['schemas']['Meta'];
+        };
+        OAuthStartResponse: {
+            data: components['schemas']['OAuthStart'];
+            meta: components['schemas']['Meta'];
+        };
+        OAuthResultResponse: {
+            data: components['schemas']['OAuthResult'];
+            meta: components['schemas']['Meta'];
+        };
+        LinkedIdentityListResponse: {
+            data: components['schemas']['LinkedIdentity'][];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformSignInSettingsResponse: {
+            data: components['schemas']['PlatformSignInSettings'];
+            meta: components['schemas']['Meta'];
+        };
         PlatformAuthCapabilities: {
             /** @description No platform admin exists yet; use the link `messora migrate` printed or `messora admin create`. */
             bootstrap_required: boolean;
+            /** @description Passkeys work at the admin host. */
+            passkeys?: boolean;
         };
         PlatformBootstrapRequest: {
             token: string;
@@ -12771,6 +13231,8 @@ export interface components {
         PlanKey: string;
         RequestId: string;
         UserId: string;
+        PasskeyId: string;
+        OAuthProvider: components['schemas']['OAuthProviderName'];
         SessionId: string;
         InvitationId: string;
         ApiKeyId: string;
@@ -18489,6 +18951,286 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    startPasskeyLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Options for navigator.credentials.get */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PasskeyOptionsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    passkeyLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PasskeyAssertionRequest'];
+            };
+        };
+        responses: {
+            /** @description Signed in */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SessionCreatedResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listMyPasskeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Passkeys */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PasskeyListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    registerPasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PasskeyRegistrationRequest'];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PasskeyResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    startPasskeyRegistration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Options for navigator.credentials.create */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PasskeyOptionsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    deleteMyPasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                passkeyId: components['parameters']['PasskeyId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    renameMyPasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                passkeyId: components['parameters']['PasskeyId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PasskeyRenameRequest'];
+            };
+        };
+        responses: {
+            /** @description Renamed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PasskeyResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    startOAuthLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: components['parameters']['OAuthProvider'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['OAuthStartRequest'];
+            };
+        };
+        responses: {
+            /** @description Where to send the browser */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['OAuthStartResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    completeOAuth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: components['parameters']['OAuthProvider'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['OAuthCallbackRequest'];
+            };
+        };
+        responses: {
+            /** @description What happens next */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['OAuthResultResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listMyIdentities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Linked accounts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['LinkedIdentityListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    linkMyIdentity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: components['parameters']['OAuthProvider'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Where to send the browser */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['OAuthStartResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    unlinkMyIdentity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: components['parameters']['OAuthProvider'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Unlinked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components['responses']['Error'];
+        };
+    };
     listSupportAccess: {
         parameters: {
             query?: never;
@@ -18879,6 +19621,221 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['RecoveryCodesResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    startPlatformPasskeyLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Options for navigator.credentials.get */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PasskeyOptionsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    platformPasskeyLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PasskeyAssertionRequest'];
+            };
+        };
+        responses: {
+            /** @description Signed in */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformSessionCreatedResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformPasskeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Passkeys */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PasskeyListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    registerPlatformPasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PasskeyRegistrationRequest'];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PasskeyResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    startPlatformPasskeyRegistration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['TotpConfirmRequest'];
+            };
+        };
+        responses: {
+            /** @description Options for navigator.credentials.create */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PasskeyOptionsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    renamePlatformPasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                passkeyId: components['parameters']['PasskeyId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PasskeyRenameRequest'];
+            };
+        };
+        responses: {
+            /** @description Renamed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PasskeyResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    deletePlatformPasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                passkeyId: components['parameters']['PasskeyId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['TotpConfirmRequest'];
+            };
+        };
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformSignInSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings (secrets are never returned) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformSignInSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformSignInSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdatePlatformSignInSettingsRequest'];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformSignInSettingsResponse'];
                 };
             };
             default: components['responses']['Error'];
