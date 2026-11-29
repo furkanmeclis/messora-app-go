@@ -146,7 +146,7 @@ test('a test event reaches a local receiver, signed', async ({ page }) => {
         await page.goto('/settings/webhooks');
         await page.getByRole('button', { name: 'Add endpoint' }).click();
         const dialog = page.getByRole('dialog');
-        await expect(dialog.getByTestId('webhook-editor')).toBeVisible();
+        await expect(page.getByTestId('webhook-editor')).toBeVisible();
         // 1. Address: a private-network receiver gets a hint (the stack
         // allowlists Docker's networks, WEBHOOK_ALLOWED_CIDRS).
         await dialog
