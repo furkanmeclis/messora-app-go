@@ -592,4 +592,22 @@ customer message is `fake:error:<kind>`, and can be scripted in Go tests
 with `Service.SetFakeScript`. `internal/modules/ai/aitest` emulates the
 four providers' HTTP APIs with their documented JSON shapes for tests.
 `scripts/e2e.sh` runs its stack with `APP_ENV=development` and the fake
-provider.
+provider. Offered tools and a last user message
+`fake:tool:<name> <json arguments>`, the fake provider calls that tool;
+with the tool results back it answers "Fake answer from the tools …"
+quoting them (the AI assistant's E2E spec). On such stacks the platform
+admin can add the fake provider as one of Messora's keys.
+
+## The in-panel AI assistant (Phase 18 P11)
+
+The assistant (docs/ASSISTANT.md) calls the model through
+`Service.Assist`: always Messora's keys (the platform setting's assistant
+model, else the platform default), purpose `assistant`, the company switch,
+the monthly budget and the AI credits as for every call, one `ai_usage` row
+per model call. Requests may carry tool turns: an assistant `Message` with
+`ToolCalls` and a `RoleTool` message with `ToolResults`, encoded per
+provider (Anthropic `tool_use`/`tool_result`, OpenAI Responses
+`function_call`/`function_call_output`, Gemini
+`functionCall`/`functionResponse` with the call's thought signature,
+DeepSeek `tool_calls`/`tool`). Clients implementing `Streamer` hand the
+text over while it is generated (Anthropic, OpenAI, Gemini, fake).
