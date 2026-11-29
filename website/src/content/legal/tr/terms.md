@@ -16,20 +16,20 @@ Bu Kullanım Koşulları ve Hizmet Sözleşmesi ("**Sözleşme**"), {{marka}} ya
 ## 2. Tanımlar
 
 - **Hizmet:** {{marka}}'nın internet üzerinden yazılım hizmeti (SaaS) olarak sunduğu; ekip gelen kutusu, kampanya, şablon, otomasyon, yapay zekâ temsilcisi, analitik ve raporlama, API ve webhook özelliklerini içeren platform.
-- **Panel:** Müşteriye ait `firma.messora.tech` biçimindeki alt alan adı veya Müşterinin bağladığı kendi alan adı üzerinden erişilen yönetim arayüzü.
+- **Panel:** `app.messora.tech` ortak paneli üzerinden ya da Kurumsal pakette Müşteriye ait `firma.messora.tech` biçimindeki alt alan adı veya Müşterinin bağladığı kendi alan adı üzerinden erişilen yönetim arayüzü.
 - **Kullanıcı:** Müşteri tarafından panele erişim yetkisi verilen kişi.
 - **Müşteri Verisi:** Müşterinin veya Kullanıcıların Hizmet'e yüklediği ya da Hizmet aracılığıyla işlenen her türlü veri; özellikle kişi listeleri, telefon numaraları, WhatsApp mesajları ve medyaları, notlar, etiketler, kampanya, şablon ve otomasyon verileri.
 - **Meta:** Meta Platforms, Inc., Meta Platforms Ireland Ltd. ve WhatsApp dahil bağlı şirketleri.
 - **WhatsApp Business Platformu:** Meta'nın sunduğu WhatsApp Business Cloud API ve ilgili hizmetler.
 - **Meta Ücretleri:** Meta'nın WhatsApp Business Platformu üzerinden gönderilen mesajlar için ülke ve mesaj kategorisine göre uyguladığı ücretler.
-- **Plan:** [Fiyatlar](/fiyatlar) sayfasında yayımlanan veya Müşteriyle ayrıca yazılı olarak kararlaştırılan abonelik paketi ve limitleri.
+- **Plan:** [Fiyatlar](/pricing) sayfasında yayımlanan veya Müşteriyle ayrıca yazılı olarak kararlaştırılan abonelik paketi ve limitleri.
 - **AI Kredisi:** Yapay zekâ özelliklerinin kullanımını ölçmek için Planla birlikte aylık olarak tanımlanan kullanım birimi.
 
 ## 3. Hizmetin kapsamı
 
 3.1. {{marka}}, Müşterinin kendi WhatsApp Business hesabını resmi WhatsApp Business Cloud API üzerinden yönetmesini sağlayan bir yazılım aracıdır. {{marka}}, Meta'nın bir iş ortağı veya çözüm sağlayıcısı (BSP) olduğunu beyan etmez; Meta ile ilişki Müşterinin kendi Meta hesabı ve Meta ile kabul ettiği koşullar üzerinden yürür.
 
-3.2. Hizmet'in içeriği, özellikleri ve limitleri seçilen Plana göre belirlenir. Güncel Plan içerikleri [Fiyatlar](/fiyatlar) sayfasında yayımlanır.
+3.2. Hizmet'in içeriği, özellikleri ve limitleri seçilen Plana göre belirlenir. Güncel Plan içerikleri [Fiyatlar](/pricing) sayfasında yayımlanır.
 
 3.3. {{marka}}, Hizmet'i geliştirmek, güvenliği artırmak veya Meta'nın ve mevzuatın değişen gerekliliklerine uyum sağlamak için özellikleri değiştirebilir. Ödenmiş bir dönem içinde bir Planın temel işlevlerini önemli ölçüde azaltan değişiklikler, Müşteriye en az 30 gün önceden bildirilir; Müşteri bu durumda 15. maddedeki fesih hakkını kullanabilir.
 
@@ -68,13 +68,13 @@ Meta politikalarının ihlali nedeniyle Meta'nın Müşterinin hesabını, numar
 
 5.3.1. Hizmet aracılığıyla gönderilen ticari elektronik iletiler bakımından **hizmet sağlayıcı Müşteridir.** 6563 sayılı Elektronik Ticaretin Düzenlenmesi Hakkında Kanun ve Ticari İletişim ve Ticari Elektronik İletiler Hakkında Yönetmelik'ten doğan yükümlülükler, özellikle alıcıdan önceden onay alınması, onay kayıtlarının saklanması, iletide kimlik ve iletişim bilgilerinin yer alması, ret hakkının kolay ve ücretsiz kullanılabilmesinin sağlanması ve ret taleplerinin süresinde işleme alınması Müşteriye aittir.
 
-5.3.2. Müşteri, mevzuat kapsamında yükümlü olduğu hâllerde İleti Yönetim Sistemi'ne ([iys.org.tr](https://www.iys.org.tr)) kaydolmak, onaylarını İYS'ye yüklemek ve gönderim öncesinde İYS kayıtlarını kontrol etmekle yükümlüdür. {{marka}}, Hizmet'in mevcut sürümünde İYS ile doğrudan entegrasyon sağladığını beyan etmez.
+5.3.2. Müşteri, mevzuat kapsamında yükümlü olduğu hâllerde İleti Yönetim Sistemi'ne ([iys.org.tr](https://iys.org.tr)) kaydolmak, onaylarını İYS'ye yüklemek ve gönderim öncesinde İYS kayıtlarını kontrol etmekle yükümlüdür. {{marka}}, Hizmet'in mevcut sürümünde İYS ile doğrudan entegrasyon sağladığını beyan etmez.
 
 5.3.3. Mevzuat, tacir veya esnaf olan alıcılara gönderilecek ticari elektronik iletiler için önceden onay alınmasını belirli koşullarla aramamaktadır. Ancak bu alıcılar da ret hakkına sahiptir; ret bildiriminde bulunan tacir veya esnafa onayı alınmadıkça yeniden ileti gönderilemez. Bir alıcının bu istisna kapsamında olup olmadığının belirlenmesi ve istisnanın koşullarının sağlanması Müşterinin sorumluluğundadır. Bu istisna, 5.2.2'de belirtilen Meta izin şartını ortadan kaldırmaz.
 
 ### 5.4. Kişisel verilerin korunması
 
-Müşteri, Müşteri Verisi bakımından 6698 sayılı Kanun kapsamında veri sorumlusudur. İlgili kişileri aydınlatmak, gereken hâllerde açık rıza almak, verileri hukuka uygun şekilde toplamak ve ilgili kişi başvurularını yanıtlamak Müşterinin yükümlülüğüdür. Tarafların bu kapsamdaki ilişkisi Sözleşme'nin ayrılmaz parçası olan [Veri İşleme Sözleşmesi](/yasal/veri-isleme-sozlesmesi) ile düzenlenir.
+Müşteri, Müşteri Verisi bakımından 6698 sayılı Kanun kapsamında veri sorumlusudur. İlgili kişileri aydınlatmak, gereken hâllerde açık rıza almak, verileri hukuka uygun şekilde toplamak ve ilgili kişi başvurularını yanıtlamak Müşterinin yükümlülüğüdür. Tarafların bu kapsamdaki ilişkisi Sözleşme'nin ayrılmaz parçası olan [Veri İşleme Sözleşmesi](/legal/dpa) ile düzenlenir.
 
 ### 5.5. Genel yükümlülükler
 
@@ -103,9 +103,9 @@ Hizmet aşağıdaki amaçlarla kullanılamaz:
 
 ## 8. Ücretler, ödeme ve fatura
 
-8.1. Plan ücretleri [Fiyatlar](/fiyatlar) sayfasında Türk lirası olarak ve KDV hariç gösterilir; faturada yürürlükteki oranda KDV eklenir. Kurumsal Plan ücretleri teklif ve yazılı sözleşmeyle belirlenir.
+8.1. Plan ücretleri [Fiyatlar](/pricing) sayfasında Türk lirası olarak ve KDV hariç gösterilir; faturada yürürlükteki oranda KDV eklenir. Kurumsal Plan ücretleri teklif ve yazılı sözleşmeyle belirlenir.
 
-8.2. Planlar aylık veya yıllık dönemler için peşin olarak satılır. Yıllık ödemede [Fiyatlar](/fiyatlar) sayfasında belirtilen indirim uygulanır.
+8.2. Planlar aylık veya yıllık dönemler için peşin olarak satılır. Yıllık ödemede [Fiyatlar](/pricing) sayfasında belirtilen indirim uygulanır.
 
 8.3. Ödeme yöntemi şu anda **banka havalesi veya EFT**'dir. Havale açıklamasına sipariş özetinde belirtilen referansın yazılması gerekir. **Kartla ödeme yakında (PayTR)** kullanıma sunulacaktır; kart bilgileri {{marka}} tarafından saklanmaz, ödeme kuruluşu tarafından işlenir.
 
@@ -119,7 +119,7 @@ Hizmet aşağıdaki amaçlarla kullanılamaz:
 
 ## 9. Plan limitleri ve adil kullanım
 
-9.1. Her Planın WhatsApp numarası, Kullanıcı, AI temsilcisi, aktif otomasyon, aylık AI Kredisi ve API çağrısı limitleri [Fiyatlar](/fiyatlar) sayfasında belirtilir. Limit aşımında ilgili işlem durdurulabilir veya Müşteriye üst Plana geçme seçeneği sunulur.
+9.1. Her Planın WhatsApp numarası, Kullanıcı, AI temsilcisi, aktif otomasyon, aylık AI Kredisi ve API çağrısı limitleri [Fiyatlar](/pricing) sayfasında belirtilir. Limit aşımında ilgili işlem durdurulabilir veya Müşteriye üst Plana geçme seçeneği sunulur.
 
 9.2. Kullanılmayan aylık AI Kredileri ve API kotaları sonraki aya devretmez.
 
@@ -133,13 +133,13 @@ Hizmet aşağıdaki amaçlarla kullanılamaz:
 
 10.3. Müşteri, kendi müşterilerini AI ile yazıştıklarına ve mesajlarının AI sağlayıcısına iletildiğine ilişkin olarak mevzuat ve Meta politikalarının gerektirdiği şekilde bilgilendirir.
 
-10.4. Konuşmalar model eğitimi için kullanılmaz. Sağlayıcıların veri saklama uygulamaları [Gizlilik Politikası](/yasal/gizlilik-politikasi)'nda açıklanmıştır.
+10.4. Konuşmalar model eğitimi için kullanılmaz. Sağlayıcıların veri saklama uygulamaları [Gizlilik Politikası](/legal/privacy-policy)'nda açıklanmıştır.
 
 ## 11. Veri ve gizlilik
 
 11.1. Müşteri Verisi üzerindeki tüm haklar Müşteriye aittir. {{marka}}, Müşteri Verisini yalnızca Hizmet'i sunmak, güvenliğini sağlamak ve Müşterinin talimatlarını yerine getirmek için işler.
 
-11.2. {{marka}}'nın veri sorumlusu olarak işlediği kişisel veriler [KVKK Aydınlatma Metni](/yasal/kvkk-aydinlatma-metni) ve [Gizlilik Politikası](/yasal/gizlilik-politikasi)'nda; veri işleyen olarak işlediği Müşteri Verisi [Veri İşleme Sözleşmesi](/yasal/veri-isleme-sozlesmesi)'nde düzenlenir.
+11.2. {{marka}}'nın veri sorumlusu olarak işlediği kişisel veriler [KVKK Aydınlatma Metni](/legal/kvkk-notice) ve [Gizlilik Politikası](/legal/privacy-policy)'nda; veri işleyen olarak işlediği Müşteri Verisi [Veri İşleme Sözleşmesi](/legal/dpa)'nde düzenlenir.
 
 11.3. {{marka}}, Hizmet'i iyileştirmek için kişisel veri içermeyen, toplulaştırılmış ve anonim kullanım istatistiklerini kullanabilir.
 
@@ -167,7 +167,7 @@ Sözleşme, Müşterinin seçtiği aylık veya yıllık dönem için kurulur ve 
 
 ## 15. Fesih ve verilerin iadesi
 
-15.1. Müşteri aboneliğini panelden veya {{eposta}} adresine bildirimde bulunarak dilediği zaman sona erdirebilir. Fesih, ödenmiş dönemin sonunda hüküm doğurur; Müşteri dönem sonuna kadar Hizmet'i kullanmaya devam eder. İade koşulları [İptal, İade ve Cayma Koşulları](/yasal/iptal-iade-ve-cayma)'nda düzenlenir.
+15.1. Müşteri aboneliğini panelden veya {{eposta}} adresine bildirimde bulunarak dilediği zaman sona erdirebilir. Fesih, ödenmiş dönemin sonunda hüküm doğurur; Müşteri dönem sonuna kadar Hizmet'i kullanmaya devam eder. İade koşulları [İptal, İade ve Cayma Koşulları](/legal/cancellation-refund)'nda düzenlenir.
 
 15.2. Taraflardan biri Sözleşme'yi esaslı şekilde ihlal eder ve yazılı bildirimden itibaren 15 gün içinde ihlali gidermezse, diğer taraf Sözleşme'yi derhâl feshedebilir. Ağır veya tekrarlayan politika ihlallerinde, özellikle izinsiz toplu gönderim veya dolandırıcılık amaçlı kullanımda, {{marka}} süre vermeksizin feshedebilir.
 
@@ -215,11 +215,11 @@ Taraflar, Sözleşme'den doğabilecek uyuşmazlıklarda {{marka}}'nın elektroni
 
 21.2. Müşterinin tacir olması hâlinde Sözleşme'den doğan uyuşmazlıklarda **{{sehir}} mahkemeleri ve icra daireleri** yetkilidir.
 
-21.3. Müşterinin 6502 sayılı Tüketicinin Korunması Hakkında Kanun kapsamında tüketici olması hâlinde, Ticaret Bakanlığı'nca her yıl ilan edilen parasal sınırlar dahilinde tüketicinin yerleşim yerindeki veya işlemin yapıldığı yerdeki **Tüketici Hakem Heyetleri**, bu sınırları aşan uyuşmazlıklarda **Tüketici Mahkemeleri** yetkilidir. Tüketicilere ilişkin emredici hükümler saklıdır; bu durumda [Mesafeli Satış Sözleşmesi](/yasal/mesafeli-satis-sozlesmesi) ve [Ön Bilgilendirme Formu](/yasal/on-bilgilendirme-formu) de uygulanır.
+21.3. Müşterinin 6502 sayılı Tüketicinin Korunması Hakkında Kanun kapsamında tüketici olması hâlinde, Ticaret Bakanlığı'nca her yıl ilan edilen parasal sınırlar dahilinde tüketicinin yerleşim yerindeki veya işlemin yapıldığı yerdeki **Tüketici Hakem Heyetleri**, bu sınırları aşan uyuşmazlıklarda **Tüketici Mahkemeleri** yetkilidir. Tüketicilere ilişkin emredici hükümler saklıdır; bu durumda [Mesafeli Satış Sözleşmesi](/legal/distance-sales-agreement) ve [Ön Bilgilendirme Formu](/legal/pre-information-form) de uygulanır.
 
 ## 22. Çeşitli hükümler
 
-22.1. Sözleşme'nin ekleri ve ayrılmaz parçaları şunlardır: [Veri İşleme Sözleşmesi](/yasal/veri-isleme-sozlesmesi), [İptal, İade ve Cayma Koşulları](/yasal/iptal-iade-ve-cayma), [Teslimat ve Hizmetin İfası](/yasal/teslimat-ve-hizmetin-ifasi) ve sipariş özeti. Kurumsal Plan için imzalanan yazılı sözleşme, çelişki hâlinde bu Sözleşme'ye göre önceliklidir.
+22.1. Sözleşme'nin ekleri ve ayrılmaz parçaları şunlardır: [Veri İşleme Sözleşmesi](/legal/dpa), [İptal, İade ve Cayma Koşulları](/legal/cancellation-refund), [Teslimat ve Hizmetin İfası](/legal/service-delivery) ve sipariş özeti. Kurumsal Plan için imzalanan yazılı sözleşme, çelişki hâlinde bu Sözleşme'ye göre önceliklidir.
 
 22.2. Sözleşme'nin herhangi bir hükmünün geçersiz sayılması, diğer hükümlerin geçerliliğini etkilemez.
 

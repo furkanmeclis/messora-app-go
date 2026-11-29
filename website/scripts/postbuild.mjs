@@ -1,9 +1,10 @@
 // After `astro build`: sitemaps with hreflang, robots.txt, favicons and app
-// icons, internal link check, and gzip/brotli copies of text assets.
+// icons, link check (links, anchors, hreflang, redirects, English paths), and gzip/brotli copies of text assets.
 import { readdir, readFile, writeFile, mkdir, stat } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { gzipSync, brotliCompressSync, constants } from 'node:zlib';
 import { Resvg } from '@resvg/resvg-js';
+import { checkDist } from './linkcheck.mjs';
 
 const DIST = new URL('../dist/', import.meta.url).pathname;
 const SITE = 'https://messora.tech';
@@ -69,24 +70,13 @@ await writeFile(join(DIST, 'site.webmanifest'), JSON.stringify({
   ],
 }, null, 2));
 
-// ── Internal link check ────────────────────────────────────
-const assets = new Set((await walk(DIST)).map((f) => '/' + relative(DIST, f)));
-const broken = new Map();
-for (const f of htmlFiles) {
-  const html = await readFile(f, 'utf8');
-  for (const m of html.matchAll(/(?:href|src)="(\/[^"#?]*)/g)) {
-    const p = m[1].replace(/\/$/, '') || '/';
-    if (p.startsWith('/api/')) continue;
-    if (known.has(p) || assets.has(p) || assets.has(p + '/index.html')) continue;
-    const page = '/' + relative(DIST, f);
-    if (!broken.has(p)) broken.set(p, page);
-  }
-}
-if (broken.size) {
-  console.error('Broken internal links:');
-  for (const [p, page] of broken) console.error(`  ${p}  (first seen in ${page})`);
+// ── Link check (scripts/linkcheck.mjs) ────────────────────
+const lc = await checkDist(DIST);
+if (lc.errors.length) {
+  console.error('Link check failed:');
+  for (const e of lc.errors) console.error(`  ${e}`);
   process.exitCode = 1;
-}
+} else console.log(`linkcheck: ${lc.pages} pages, no broken links or anchors`);
 
 // ── Precompress ────────────────────────────────────────────
 let n = 0;

@@ -68,17 +68,77 @@ func preview(s string) string {
 	return s
 }
 
-func messageToAPI(m db.Message, f *db.MediaFile) api.InboxMessage {
+func messageToAPI(m db.Message, files []db.MediaFile, rebuilt *messaging.TemplateSnapshot) api.InboxMessage {
 	out := api.InboxMessage{Id: m.ID, Direction: api.InboxMessageDirection(m.Direction), Type: m.Type, Body: m.Body,
 		Status: api.InboxMessageStatus(m.Status), Wamid: m.Wamid, ReplyToWamid: m.ReplyToWamid, Source: api.InboxMessageSource(m.Source),
 		ErrorCode: m.ErrorCode, ErrorTitle: m.ErrorTitle, OccurredAt: m.OccurredAt, SentAt: m.SentAt, DeliveredAt: m.DeliveredAt,
 		ReadAt: m.ReadAt, FailedAt: m.FailedAt, CreatedAt: m.CreatedAt, FailureClass: (*api.FailureClass)(m.FailureClass),
 		SentBy: (*api.InboxMessageSentBy)(m.SentBy), AiUsageId: m.AiUsageID}
-	if f != nil {
+	snap := messaging.ParseTemplateSnapshot(m.TemplateSnapshot)
+	if snap == nil {
+		snap = rebuilt
+	}
+	if snap != nil {
+		// A template's files are its header and card media, shown inside
+		// the template.
+		out.Template = templateToAPI(*snap, files)
+		return out
+	}
+	if len(files) > 0 {
+		f := files[len(files)-1]
 		out.Media = &api.InboxMedia{Id: f.ID, MimeType: f.MimeType, Filename: f.Filename, SizeBytes: f.SizeBytes,
 			Status: api.InboxMediaStatus(f.Status)}
 	}
 	return out
+}
+
+// templateToAPI converts a snapshot (the shapes match field for field) and
+// points its media at Messora's copies.
+func templateToAPI(s messaging.TemplateSnapshot, files []db.MediaFile) *api.TemplateSnapshot {
+	link := func(md *messaging.SnapshotMedia) {
+		if md == nil || md.ID == "" {
+			return
+		}
+		for _, f := range files {
+			if f.MetaMediaID != nil && *f.MetaMediaID == md.ID && f.Status != "failed" {
+				id := f.ID
+				md.FileID = &id
+				if md.MimeType == "" {
+					md.MimeType = f.MimeType
+				}
+				return
+			}
+		}
+	}
+	if s.Header != nil {
+		h := *s.Header
+		if h.Media != nil {
+			md := *h.Media
+			link(&md)
+			h.Media = &md
+		}
+		s.Header = &h
+	}
+	cards := make([]messaging.SnapshotCard, len(s.Cards))
+	for i, c := range s.Cards {
+		if c.Header != nil && c.Header.Media != nil {
+			h, md := *c.Header, *c.Header.Media
+			link(&md)
+			h.Media = &md
+			c.Header = &h
+		}
+		cards[i] = c
+	}
+	s.Cards = cards
+	raw, err := json.Marshal(s)
+	if err != nil {
+		return nil
+	}
+	var out api.TemplateSnapshot
+	if json.Unmarshal(raw, &out) != nil {
+		return nil
+	}
+	return &out
 }
 
 func parseCursor(c *string) (*uuid.UUID, error) {
@@ -161,7 +221,7 @@ func (h *Handler) ListConversationMessages(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	limit := limitOf(p.Limit)
-	rows, media, err := h.svc.Messages(r.Context(), principal.From(r.Context()), id, cursor, limit+1)
+	rows, extras, err := h.svc.Messages(r.Context(), principal.From(r.Context()), id, cursor, limit+1)
 	if err != nil {
 		h.fail(w, r, err)
 		return
@@ -173,11 +233,11 @@ func (h *Handler) ListConversationMessages(w http.ResponseWriter, r *http.Reques
 	}
 	out := make([]api.InboxMessage, len(rows))
 	for i, m := range rows {
-		var f *db.MediaFile
-		if x, ok := media[m.ID]; ok {
-			f = &x
+		var rebuilt *messaging.TemplateSnapshot
+		if t, ok := extras.Templates[m.ID]; ok {
+			rebuilt = &t
 		}
-		out[i] = messageToAPI(m, f)
+		out[i] = messageToAPI(m, extras.Media[m.ID], rebuilt)
 	}
 	httpx.JSONPage(w, r, http.StatusOK, out, next)
 }
@@ -199,7 +259,7 @@ func (h *Handler) ReplyToConversation(w http.ResponseWriter, r *http.Request, id
 		h.fail(w, r, err)
 		return
 	}
-	httpx.JSON(w, r, http.StatusAccepted, messageToAPI(m, nil))
+	httpx.JSON(w, r, http.StatusAccepted, messageToAPI(m, nil, nil))
 }
 
 // replyInput maps the request onto messaging's input; validation of the

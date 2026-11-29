@@ -113,12 +113,12 @@ KDV: Fatura Google Ireland'dan gelirse KDV, sorumlu sıfatıyla 2 No.lu beyannam
 | Kampanya | Reklam grupları | Açılış sayfası |
 |---|---|---|
 | TR \| Search \| Marka \| Messora | Marka - Messora | `https://messora.tech/` |
-| TR \| Search \| WA Business API | Business API - Genel · API - Fiyat ve Sağlayıcı · Kurumsal WhatsApp | `/lp/whatsapp-business-api`, fiyat grubu → `/fiyatlar` |
-| TR \| Search \| Toplu Mesaj & Kampanya | Toplu Mesaj · Pazarlama ve Bildirim | `/lp/whatsapp-toplu-mesaj` |
+| TR \| Search \| WA Business API | Business API - Genel · API - Fiyat ve Sağlayıcı · Kurumsal WhatsApp | `/lp/whatsapp-business-api`, fiyat grubu → `/pricing` |
+| TR \| Search \| Toplu Mesaj & Kampanya | Toplu Mesaj · Pazarlama ve Bildirim | `/lp/whatsapp-bulk-messaging` |
 | TR \| Search \| Chatbot & AI | Chatbot · Yapay Zeka Asistan | `/lp/whatsapp-chatbot` |
 | TR \| Search \| CRM & Ekip Gelen Kutusu | WhatsApp CRM · Ekip Gelen Kutusu | `/lp/whatsapp-crm` |
-| TR \| Search \| Sektör | E-ticaret · Sağlık ve Klinik · Turizm ve Otel · Eğitim · Emlak | `/cozumler/e-ticaret`, `/cozumler/saglik-ve-klinikler`, `/cozumler/turizm-ve-otel`, `/cozumler/egitim`, `/cozumler/emlak` |
-| TR \| Search \| Rakip Alternatif (opsiyonel, **Paused**) | Rakip - Global Alternatif | `/fiyatlar` (ileride ayrı bir karşılaştırma sayfası) |
+| TR \| Search \| Sektör | E-ticaret · Sağlık ve Klinik · Turizm ve Otel · Eğitim · Emlak | `/solutions/ecommerce`, `/solutions/healthcare-and-clinics`, `/solutions/travel-and-hotels`, `/solutions/education`, `/solutions/real-estate` |
+| TR \| Search \| Rakip Alternatif (opsiyonel, **Paused**) | Rakip - Global Alternatif | `/pricing` (ileride ayrı bir karşılaştırma sayfası) |
 
 Yollar sitenin `website/src/data/routes.ts` dosyasındaki rotalarla eşleşiyor. **Site yayına girmeden reklam açılmamalı.** Google'ın hedef sayfa gereksinimleri çalışmayan veya "yapım aşamasında" sayfaları reddeder.
 
@@ -236,7 +236,7 @@ Kampanya düzeyinde, sıralı eşlemeyle (`Campaign Negative Phrase`) **127 teri
 - **Geliştirici ve resmi olmayan araçlar:** github, python, php, npm, baileys, selenium, whatsapp-web.js, qr kod ile bot, chrome eklentisi…
 - **İş ilanı ve diğer:** iş ilanı, kariyer, staj, maaş, ödev, pdf, logo, grup linkleri, sözler, hisse…
 
-**"ücretsiz" kararı:** "ücretsiz" kelimesi yalnızca **Toplu Mesaj** kampanyasında negatif. Bu kampanyada "ücretsiz toplu mesaj" aramaları büyük oranda tüketici veya resmi olmayan araç niyeti taşıyor. API, Chatbot ve CRM kampanyalarında "ücretsiz deneme" ve "ücretsiz dene" gibi sorgular değerli olabileceği için negatif yapılmadı. Bu sorgular arama terimleri raporunda izlenmeli. Aynı mantıkla **"nedir"** ve **"nasıl"** genel negatif yapılmadı. "whatsapp business api nedir" sorgusu üst huni değerindedir, `/whatsapp-business-api-nedir` rehber sayfası bunun için var. Bu sorgularda CPA hedefin 2 katını geçerse negatife eklenir.
+**"ücretsiz" kararı:** "ücretsiz" kelimesi yalnızca **Toplu Mesaj** kampanyasında negatif. Bu kampanyada "ücretsiz toplu mesaj" aramaları büyük oranda tüketici veya resmi olmayan araç niyeti taşıyor. API, Chatbot ve CRM kampanyalarında "ücretsiz deneme" ve "ücretsiz dene" gibi sorgular değerli olabileceği için negatif yapılmadı. Bu sorgular arama terimleri raporunda izlenmeli. Aynı mantıkla **"nedir"** ve **"nasıl"** genel negatif yapılmadı. "whatsapp business api nedir" sorgusu üst huni değerindedir, `/what-is-whatsapp-business-api` rehber sayfası bunun için var. Bu sorgularda CPA hedefin 2 katını geçerse negatife eklenir.
 
 ---
 
@@ -260,14 +260,14 @@ Hesap düzeyinde eklenir (Editor'da `<Account-level>`). Uzunluklar betikle doğr
 
 | Metin | Açıklama 1 | Açıklama 2 | URL |
 |---|---|---|---|
-| Fiyatlar ve Paketler | 1.290 TL + KDV'den başlayan planlar | Yıllıkta 12 ay 10 ay fiyatına | /fiyatlar |
+| Fiyatlar ve Paketler | 1.290 TL + KDV'den başlayan planlar | Yıllıkta 12 ay 10 ay fiyatına | /pricing |
 | 14 Gün Ücretsiz Deneyin | Kart bilgisi gerekmez | Taahhüt yok, dilediğiniz an bırakın | https://app.messora.tech/signup |
 | Demo Talep Edin | Paneli ekibimizle birlikte gezin | Canlı tanıtım planlayın | /demo |
-| AI Ajanları | 7/24 yanıt, zor soruda insana devir | Kendi AI anahtarınızı bağlayın | /ozellikler/yapay-zeka-ajanlari |
-| Ekip Gelen Kutusu | Tek numara, çok kullanıcı | Atama, etiket ve iç notlar | /ozellikler/ekip-gelen-kutusu |
-| İzinli Kampanyalar | Onay kayıtları otomatik tutulur | Teslim ve okunma raporları | /ozellikler/whatsapp-kampanyalari |
-| API ve Webhook | Kendi sistemlerinize bağlayın | Dokümanlı public API | /ozellikler/api-ve-webhook |
-| Güvenlik ve KVKK | Rol ve yetki yönetimi | Veri işleme sözleşmesi hazır | /guvenlik |
+| AI Ajanları | 7/24 yanıt, zor soruda insana devir | Kendi AI anahtarınızı bağlayın | /features/ai-agents |
+| Ekip Gelen Kutusu | Tek numara, çok kullanıcı | Atama, etiket ve iç notlar | /features/team-inbox |
+| İzinli Kampanyalar | Onay kayıtları otomatik tutulur | Teslim ve okunma raporları | /features/campaigns |
+| API ve Webhook | Kendi sistemlerinize bağlayın | Dokümanlı public API | /features/api-and-webhooks |
+| Güvenlik ve KVKK | Rol ve yetki yönetimi | Veri işleme sözleşmesi hazır | /security |
 
 Site bağlantısı metni için 25 karakter sınırı Google kaynaklı ([Google](https://support.google.com/google-ads/answer/2375416?hl=en)). 35 karakterlik açıklama satırı sınırı ise üçüncü taraf kaynaklı ([WordStream](https://www.wordstream.com/blog/google-ads-assets)). Deneme bağlantısı `app.` alt alan adına gidiyor. Google aynı ana alan adını kabul eder, yine de Editor ön izlemesinde kontrol edilmeli.
 
@@ -320,17 +320,17 @@ Doğrudan forma açılan reklam için ayrıca reklamveren doğrulaması gerekiyo
 |---|---|---|---|---|
 | Marka | Marka | `/` | 14 gün dene → app.messora.tech/signup | Demo |
 | API ve kurulum | API - Genel, Kurumsal | `/lp/whatsapp-business-api` | Dene | Demo, "Kurulum Hizmeti" |
-| Fiyat karşılaştırma | API - Fiyat | `/fiyatlar` | Dene | Demo |
-| Toplu mesaj | Toplu Mesaj, Pazarlama | `/lp/whatsapp-toplu-mesaj` | Dene | İzin yönetimi rehberi |
+| Fiyat karşılaştırma | API - Fiyat | `/pricing` | Dene | Demo |
+| Toplu mesaj | Toplu Mesaj, Pazarlama | `/lp/whatsapp-bulk-messaging` | Dene | İzin yönetimi rehberi |
 | Chatbot ve AI | Chatbot, Yapay Zeka | `/lp/whatsapp-chatbot` | Dene | Demo |
 | CRM ve ekip | CRM, Ekip Gelen Kutusu | `/lp/whatsapp-crm` | Dene | Demo |
-| Sektör | 5 grup | `/cozumler/*` | Dene | Demo |
+| Sektör | 5 grup | `/solutions/*` | Dene | Demo |
 
 **LP kontrol listesi (Google kalite ve politika):**
 
 - H1, reklam grubunun ana terimini içermeli (ör. "WhatsApp Business API ile ekip gelen kutusu").
 - Fiyat ve "+ KDV" bilgisi görünür olmalı, deneme koşulları (14 gün, kart yok) yazılı olmalı.
-- Şirket unvanı, adres ve iletişim bilgisi, KVKK aydınlatma metni, çerez politikası ve kullanım koşulları bulunmalı. Bu sayfalar `/yasal/*` altında.
+- Şirket unvanı, adres ve iletişim bilgisi, KVKK aydınlatma metni, çerez politikası ve kullanım koşulları bulunmalı. Bu sayfalar `/legal/*` altında.
 - Mobil hızı LCP < 2,5 sn olmalı.
 - Form 3–5 alanla sınırlı olmalı: ad, iş e-postası, telefon, şirket, çalışan sayısı.
 - "Toplu mesaj" sayfası **izinli gönderim** ve resmi API farkını açıkça anlatmalı. Bu, hem politika uyumu hem de "QR bot/spam" arayan kullanıcıyı eleyip kaliteyi artırmak için gerekli.
@@ -727,7 +727,7 @@ Son URL: `https://messora.tech/lp/whatsapp-business-api` · Yol: `/cloud-api/den
 
 #### WA Business API › API - Fiyat ve Sağlayıcı — A-ana
 
-Son URL: `https://messora.tech/fiyatlar` · Yol: `/fiyatlar`
+Son URL: `https://messora.tech/pricing` · Yol: `/pricing`
 
 | # | Başlık | Kar. |
 |---|---|---|
@@ -756,7 +756,7 @@ Son URL: `https://messora.tech/fiyatlar` · Yol: `/fiyatlar`
 
 #### WA Business API › API - Fiyat ve Sağlayıcı — B-markasız (Paused)
 
-Son URL: `https://messora.tech/fiyatlar` · Yol: `/fiyatlar`
+Son URL: `https://messora.tech/pricing` · Yol: `/pricing`
 
 | # | Başlık | Kar. |
 |---|---|---|
@@ -843,7 +843,7 @@ Son URL: `https://messora.tech/lp/whatsapp-business-api` · Yol: `/kurumsal`
 
 #### Toplu Mesaj & Kampanya › Toplu Mesaj — A-ana
 
-Son URL: `https://messora.tech/lp/whatsapp-toplu-mesaj` · Yol: `/toplu-mesaj/izinli`
+Son URL: `https://messora.tech/lp/whatsapp-bulk-messaging` · Yol: `/toplu-mesaj/izinli`
 
 | # | Başlık | Kar. |
 |---|---|---|
@@ -872,7 +872,7 @@ Son URL: `https://messora.tech/lp/whatsapp-toplu-mesaj` · Yol: `/toplu-mesaj/iz
 
 #### Toplu Mesaj & Kampanya › Toplu Mesaj — B-markasız (Paused)
 
-Son URL: `https://messora.tech/lp/whatsapp-toplu-mesaj` · Yol: `/toplu-mesaj/izinli`
+Son URL: `https://messora.tech/lp/whatsapp-bulk-messaging` · Yol: `/toplu-mesaj/izinli`
 
 | # | Başlık | Kar. |
 |---|---|---|
@@ -901,7 +901,7 @@ Son URL: `https://messora.tech/lp/whatsapp-toplu-mesaj` · Yol: `/toplu-mesaj/iz
 
 #### Toplu Mesaj & Kampanya › Pazarlama ve Bildirim — A-ana
 
-Son URL: `https://messora.tech/lp/whatsapp-toplu-mesaj` · Yol: `/kampanya`
+Son URL: `https://messora.tech/lp/whatsapp-bulk-messaging` · Yol: `/kampanya`
 
 | # | Başlık | Kar. |
 |---|---|---|
@@ -930,7 +930,7 @@ Son URL: `https://messora.tech/lp/whatsapp-toplu-mesaj` · Yol: `/kampanya`
 
 #### Toplu Mesaj & Kampanya › Pazarlama ve Bildirim — B-markasız (Paused)
 
-Son URL: `https://messora.tech/lp/whatsapp-toplu-mesaj` · Yol: `/kampanya`
+Son URL: `https://messora.tech/lp/whatsapp-bulk-messaging` · Yol: `/kampanya`
 
 | # | Başlık | Kar. |
 |---|---|---|
@@ -1191,7 +1191,7 @@ Son URL: `https://messora.tech/lp/whatsapp-crm` · Yol: `/gelen-kutusu`
 
 #### Sektör › Sektör - E-ticaret — A-ana
 
-Son URL: `https://messora.tech/cozumler/e-ticaret` · Yol: `/e-ticaret`
+Son URL: `https://messora.tech/solutions/ecommerce` · Yol: `/e-ticaret`
 
 | # | Başlık | Kar. |
 |---|---|---|
@@ -1220,7 +1220,7 @@ Son URL: `https://messora.tech/cozumler/e-ticaret` · Yol: `/e-ticaret`
 
 #### Sektör › Sektör - E-ticaret — B-markasız (Paused)
 
-Son URL: `https://messora.tech/cozumler/e-ticaret` · Yol: `/e-ticaret`
+Son URL: `https://messora.tech/solutions/ecommerce` · Yol: `/e-ticaret`
 
 | # | Başlık | Kar. |
 |---|---|---|
@@ -1249,7 +1249,7 @@ Son URL: `https://messora.tech/cozumler/e-ticaret` · Yol: `/e-ticaret`
 
 #### Sektör › Sektör - Sağlık ve Klinik — A-ana
 
-Son URL: `https://messora.tech/cozumler/saglik-ve-klinikler` · Yol: `/klinik`
+Son URL: `https://messora.tech/solutions/healthcare-and-clinics` · Yol: `/klinik`
 
 | # | Başlık | Kar. |
 |---|---|---|
@@ -1278,7 +1278,7 @@ Son URL: `https://messora.tech/cozumler/saglik-ve-klinikler` · Yol: `/klinik`
 
 #### Sektör › Sektör - Sağlık ve Klinik — B-markasız (Paused)
 
-Son URL: `https://messora.tech/cozumler/saglik-ve-klinikler` · Yol: `/klinik`
+Son URL: `https://messora.tech/solutions/healthcare-and-clinics` · Yol: `/klinik`
 
 | # | Başlık | Kar. |
 |---|---|---|
@@ -1307,7 +1307,7 @@ Son URL: `https://messora.tech/cozumler/saglik-ve-klinikler` · Yol: `/klinik`
 
 #### Sektör › Sektör - Turizm ve Otel — A-ana
 
-Son URL: `https://messora.tech/cozumler/turizm-ve-otel` · Yol: `/otel`
+Son URL: `https://messora.tech/solutions/travel-and-hotels` · Yol: `/otel`
 
 | # | Başlık | Kar. |
 |---|---|---|
@@ -1336,7 +1336,7 @@ Son URL: `https://messora.tech/cozumler/turizm-ve-otel` · Yol: `/otel`
 
 #### Sektör › Sektör - Turizm ve Otel — B-markasız (Paused)
 
-Son URL: `https://messora.tech/cozumler/turizm-ve-otel` · Yol: `/otel`
+Son URL: `https://messora.tech/solutions/travel-and-hotels` · Yol: `/otel`
 
 | # | Başlık | Kar. |
 |---|---|---|
@@ -1365,7 +1365,7 @@ Son URL: `https://messora.tech/cozumler/turizm-ve-otel` · Yol: `/otel`
 
 #### Sektör › Sektör - Eğitim — A-ana
 
-Son URL: `https://messora.tech/cozumler/egitim` · Yol: `/egitim`
+Son URL: `https://messora.tech/solutions/education` · Yol: `/egitim`
 
 | # | Başlık | Kar. |
 |---|---|---|
@@ -1394,7 +1394,7 @@ Son URL: `https://messora.tech/cozumler/egitim` · Yol: `/egitim`
 
 #### Sektör › Sektör - Eğitim — B-markasız (Paused)
 
-Son URL: `https://messora.tech/cozumler/egitim` · Yol: `/egitim`
+Son URL: `https://messora.tech/solutions/education` · Yol: `/egitim`
 
 | # | Başlık | Kar. |
 |---|---|---|
@@ -1423,7 +1423,7 @@ Son URL: `https://messora.tech/cozumler/egitim` · Yol: `/egitim`
 
 #### Sektör › Sektör - Emlak — A-ana
 
-Son URL: `https://messora.tech/cozumler/emlak` · Yol: `/emlak`
+Son URL: `https://messora.tech/solutions/real-estate` · Yol: `/emlak`
 
 | # | Başlık | Kar. |
 |---|---|---|
@@ -1452,7 +1452,7 @@ Son URL: `https://messora.tech/cozumler/emlak` · Yol: `/emlak`
 
 #### Sektör › Sektör - Emlak — B-markasız (Paused)
 
-Son URL: `https://messora.tech/cozumler/emlak` · Yol: `/emlak`
+Son URL: `https://messora.tech/solutions/real-estate` · Yol: `/emlak`
 
 | # | Başlık | Kar. |
 |---|---|---|
@@ -1481,7 +1481,7 @@ Son URL: `https://messora.tech/cozumler/emlak` · Yol: `/emlak`
 
 #### Rakip Alternatif (opsiyonel) › Rakip - Global Alternatif — A-ana
 
-Son URL: `https://messora.tech/fiyatlar` · Yol: `/alternatif/fiyatlar`
+Son URL: `https://messora.tech/pricing` · Yol: `/alternatif/fiyatlar`
 
 | # | Başlık | Kar. |
 |---|---|---|
@@ -1510,7 +1510,7 @@ Son URL: `https://messora.tech/fiyatlar` · Yol: `/alternatif/fiyatlar`
 
 #### Rakip Alternatif (opsiyonel) › Rakip - Global Alternatif — B-markasız (Paused)
 
-Son URL: `https://messora.tech/fiyatlar` · Yol: `/alternatif/fiyatlar`
+Son URL: `https://messora.tech/pricing` · Yol: `/alternatif/fiyatlar`
 
 | # | Başlık | Kar. |
 |---|---|---|

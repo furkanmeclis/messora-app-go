@@ -476,6 +476,9 @@ func (s *Service) transcript(ctx context.Context, rc runCtx) string {
 			who = "Business"
 		}
 		body := strings.TrimSpace(m.Body)
+		if m.Type == "template" {
+			body = "[template] " + strings.TrimSpace(messaging.TemplateText(m))
+		}
 		if body == "" {
 			body = "[" + m.Type + "]"
 		}

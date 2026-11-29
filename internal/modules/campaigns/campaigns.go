@@ -641,22 +641,22 @@ func (s *Service) checkTemplate(ctx context.Context, q *db.Queries, c db.Campaig
 // templateShape is the shape of the campaign's template, or the zero shape
 // when the template is gone (the legacy positional rendering then applies
 // and Meta reports what is missing).
-func templateShape(ctx context.Context, q *db.Queries, c db.Campaign) (Shape, error) {
+func templateShape(ctx context.Context, q *db.Queries, c db.Campaign) (Shape, *db.MessageTemplate, error) {
 	pn, err := q.GetPhoneNumber(ctx, c.PhoneNumberID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return Shape{}, nil
+		return Shape{}, nil, nil
 	}
 	if err != nil {
-		return Shape{}, err
+		return Shape{}, nil, err
 	}
 	t, err := q.FindApprovedTemplate(ctx, db.FindApprovedTemplateParams{AccountID: pn.AccountID, Name: c.TemplateName, Language: c.TemplateLanguage})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return Shape{}, nil
+		return Shape{}, nil, nil
 	}
 	if err != nil {
-		return Shape{}, err
+		return Shape{}, nil, err
 	}
-	return ShapeOf(t.Components, t.ParameterFormat, t.Category), nil
+	return ShapeOf(t.Components, t.ParameterFormat, t.Category), &t, nil
 }
 
 // Pause stops dispatching; queued messages that are not yet sending are
@@ -1049,7 +1049,7 @@ func (s *Service) queue(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Camp
 	if err != nil {
 		return 0, false, err
 	}
-	sh, err := templateShape(ctx, q, c)
+	sh, def, err := templateShape(ctx, q, c)
 	if err != nil {
 		return 0, false, err
 	}
@@ -1103,9 +1103,17 @@ func (s *Service) queue(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Camp
 		}
 		wm := whatsapp.Message{Type: "template", To: strings.TrimPrefix(ct.PhoneE164, "+"), Template: &tpl}
 		payload, _ := json.Marshal(wm)
+		// What the customer sees, kept with the message (the inbox shows
+		// it); without the definition only the name is known.
+		snap := messaging.MissingTemplateSnapshot(c.TemplateName, c.TemplateLanguage)
+		if def != nil {
+			snap = messaging.BuildTemplateSnapshot(*def, &tpl, messaging.SnapshotSent)
+		}
+		snapJSON, _ := json.Marshal(snap)
 		mid := uuid.Must(uuid.NewV7())
 		msg, err := q.InsertCampaignMessage(ctx, db.InsertCampaignMessageParams{ID: mid, PhoneNumberID: c.PhoneNumberID,
-			ContactID: ct.ID, Body: "[template] " + c.TemplateName, Payload: payload, CampaignID: &c.ID, ConsentCategory: &rules.category, RetryOf: retryOf})
+			ContactID: ct.ID, Body: snap.Summary(), Payload: payload, CampaignID: &c.ID, ConsentCategory: &rules.category, RetryOf: retryOf,
+			TemplateSnapshot: snapJSON})
 		if err != nil {
 			return n, false, err
 		}

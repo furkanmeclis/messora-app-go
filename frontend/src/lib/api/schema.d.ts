@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-    "/auth/login": {
+    '/auth/login': {
         parameters: {
             query?: never;
             header?: never;
@@ -14,14 +14,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Sign in with e-mail and password */
-        post: operations["login"];
+        post: operations['login'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/auth/login/mfa": {
+    '/auth/login/mfa': {
         parameters: {
             query?: never;
             header?: never;
@@ -31,14 +31,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Complete sign-in with a TOTP or recovery code */
-        post: operations["loginMfa"];
+        post: operations['loginMfa'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/auth/logout": {
+    '/auth/logout': {
         parameters: {
             query?: never;
             header?: never;
@@ -48,14 +48,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** End the current session */
-        post: operations["logout"];
+        post: operations['logout'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/auth/reauth": {
+    '/auth/reauth': {
         parameters: {
             query?: never;
             header?: never;
@@ -68,14 +68,14 @@ export interface paths {
          * Confirm identity before a sensitive action
          * @description Valid for 10 minutes on the current session.
          */
-        post: operations["reauthenticate"];
+        post: operations['reauthenticate'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/auth/password/forgot": {
+    '/auth/password/forgot': {
         parameters: {
             query?: never;
             header?: never;
@@ -88,14 +88,14 @@ export interface paths {
          * E-mail a password reset link
          * @description Always answers 202 so that registered addresses cannot be discovered.
          */
-        post: operations["requestPasswordReset"];
+        post: operations['requestPasswordReset'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/auth/password/reset": {
+    '/auth/password/reset': {
         parameters: {
             query?: never;
             header?: never;
@@ -105,14 +105,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Set a new password with a reset token */
-        post: operations["resetPassword"];
+        post: operations['resetPassword'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/auth/capabilities": {
+    '/auth/capabilities': {
         parameters: {
             query?: never;
             header?: never;
@@ -120,7 +120,7 @@ export interface paths {
             cookie?: never;
         };
         /** Which optional sign-in features are available */
-        get: operations["getAuthCapabilities"];
+        get: operations['getAuthCapabilities'];
         put?: never;
         post?: never;
         delete?: never;
@@ -129,7 +129,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/me": {
+    '/me': {
         parameters: {
             query?: never;
             header?: never;
@@ -137,17 +137,17 @@ export interface paths {
             cookie?: never;
         };
         /** The signed-in user, role, permissions and session */
-        get: operations["getMe"];
+        get: operations['getMe'];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
         /** Update profile */
-        patch: operations["updateMe"];
+        patch: operations['updateMe'];
         trace?: never;
     };
-    "/me/password": {
+    '/me/password': {
         parameters: {
             query?: never;
             header?: never;
@@ -157,14 +157,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Change password; ends every other session */
-        post: operations["changePassword"];
+        post: operations['changePassword'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/me/sessions": {
+    '/me/sessions': {
         parameters: {
             query?: never;
             header?: never;
@@ -172,17 +172,17 @@ export interface paths {
             cookie?: never;
         };
         /** Active sessions of the signed-in user */
-        get: operations["listMySessions"];
+        get: operations['listMySessions'];
         put?: never;
         post?: never;
         /** End every session except the current one */
-        delete: operations["revokeOtherSessions"];
+        delete: operations['revokeOtherSessions'];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/me/sessions/{sessionId}": {
+    '/me/sessions/{sessionId}': {
         parameters: {
             query?: never;
             header?: never;
@@ -193,13 +193,13 @@ export interface paths {
         put?: never;
         post?: never;
         /** End one of the user's sessions */
-        delete: operations["revokeMySession"];
+        delete: operations['revokeMySession'];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/me/mfa/totp": {
+    '/me/mfa/totp': {
         parameters: {
             query?: never;
             header?: never;
@@ -212,18 +212,18 @@ export interface paths {
          * Generate a TOTP secret to enrol an authenticator app
          * @description Requires recent re-authentication.
          */
-        post: operations["startTotpSetup"];
+        post: operations['startTotpSetup'];
         /**
          * Turn off two-factor authentication
          * @description Requires recent re-authentication. Refused when the user's role requires two-factor authentication.
          */
-        delete: operations["disableTotp"];
+        delete: operations['disableTotp'];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/me/mfa/totp/confirm": {
+    '/me/mfa/totp/confirm': {
         parameters: {
             query?: never;
             header?: never;
@@ -233,14 +233,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Activate TOTP with a code from the app; returns recovery codes once */
-        post: operations["confirmTotp"];
+        post: operations['confirmTotp'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/me/mfa/recovery-codes": {
+    '/me/mfa/recovery-codes': {
         parameters: {
             query?: never;
             header?: never;
@@ -253,14 +253,14 @@ export interface paths {
          * Replace all recovery codes
          * @description Requires recent re-authentication.
          */
-        post: operations["regenerateRecoveryCodes"];
+        post: operations['regenerateRecoveryCodes'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/users": {
+    '/users': {
         parameters: {
             query?: never;
             header?: never;
@@ -268,7 +268,7 @@ export interface paths {
             cookie?: never;
         };
         /** All panel users */
-        get: operations["listUsers"];
+        get: operations['listUsers'];
         put?: never;
         post?: never;
         delete?: never;
@@ -277,7 +277,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/users/{userId}": {
+    '/users/{userId}': {
         parameters: {
             query?: never;
             header?: never;
@@ -291,10 +291,10 @@ export interface paths {
         options?: never;
         head?: never;
         /** Change a user's role or status */
-        patch: operations["updateUser"];
+        patch: operations['updateUser'];
         trace?: never;
     };
-    "/invitations": {
+    '/invitations': {
         parameters: {
             query?: never;
             header?: never;
@@ -302,20 +302,20 @@ export interface paths {
             cookie?: never;
         };
         /** Pending invitations */
-        get: operations["listInvitations"];
+        get: operations['listInvitations'];
         put?: never;
         /**
          * Invite someone by e-mail
          * @description The response contains the acceptance link once, so it can be shared when e-mail is not configured.
          */
-        post: operations["createInvitation"];
+        post: operations['createInvitation'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/invitations/{invitationId}": {
+    '/invitations/{invitationId}': {
         parameters: {
             query?: never;
             header?: never;
@@ -326,13 +326,13 @@ export interface paths {
         put?: never;
         post?: never;
         /** Revoke a pending invitation */
-        delete: operations["revokeInvitation"];
+        delete: operations['revokeInvitation'];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/invitations/lookup": {
+    '/invitations/lookup': {
         parameters: {
             query?: never;
             header?: never;
@@ -342,14 +342,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Show who an invitation token is for */
-        post: operations["lookupInvitation"];
+        post: operations['lookupInvitation'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/invitations/accept": {
+    '/invitations/accept': {
         parameters: {
             query?: never;
             header?: never;
@@ -359,14 +359,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Accept an invitation and create the account */
-        post: operations["acceptInvitation"];
+        post: operations['acceptInvitation'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/roles": {
+    '/roles': {
         parameters: {
             query?: never;
             header?: never;
@@ -374,7 +374,7 @@ export interface paths {
             cookie?: never;
         };
         /** Roles and the permissions they grant */
-        get: operations["listRoles"];
+        get: operations['listRoles'];
         put?: never;
         post?: never;
         delete?: never;
@@ -383,7 +383,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/settings": {
+    '/settings': {
         parameters: {
             query?: never;
             header?: never;
@@ -391,17 +391,17 @@ export interface paths {
             cookie?: never;
         };
         /** Workspace settings */
-        get: operations["getSettings"];
+        get: operations['getSettings'];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
         /** Change workspace settings */
-        patch: operations["updateSettings"];
+        patch: operations['updateSettings'];
         trace?: never;
     };
-    "/settings/meta-rates": {
+    '/settings/meta-rates': {
         parameters: {
             query?: never;
             header?: never;
@@ -412,7 +412,7 @@ export interface paths {
          * Imported Meta rate card
          * @description Meta's per-message prices, used to price each billable message. The card is shared by every company and managed in the platform admin panel; see docs/WHATSAPP.md ("Rate card").
          */
-        get: operations["listMetaRates"];
+        get: operations['listMetaRates'];
         put?: never;
         post?: never;
         delete?: never;
@@ -421,7 +421,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/ai/settings": {
+    '/ai/settings': {
         parameters: {
             query?: never;
             header?: never;
@@ -432,9 +432,9 @@ export interface paths {
          * Company AI settings
          * @description The master switch (while `enabled` is false every AI request fails with AI_DISABLED), the default provider and model, and the texts the AI uses to disclose itself and to explain data sharing.
          */
-        get: operations["getAISettings"];
+        get: operations['getAISettings'];
         /** Change the company AI settings */
-        put: operations["updateAISettings"];
+        put: operations['updateAISettings'];
         post?: never;
         delete?: never;
         options?: never;
@@ -442,7 +442,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/ai/providers": {
+    '/ai/providers': {
         parameters: {
             query?: never;
             header?: never;
@@ -453,25 +453,25 @@ export interface paths {
          * Connected AI providers
          * @description API keys are never returned; `key_last4` identifies the key.
          */
-        get: operations["listAIProviders"];
+        get: operations['listAIProviders'];
         put?: never;
         /**
          * Connect an AI provider
          * @description Stores the key encrypted and checks it right away (free calls: the model list, or DeepSeek's balance); the outcome is the `status`. `base_url` is only accepted for DeepSeek and OpenAI-compatible endpoints and must be https.
          */
-        post: operations["createAIProvider"];
+        post: operations['createAIProvider'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/ai/providers/{providerId}": {
+    '/ai/providers/{providerId}': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                providerId: components["parameters"]["ProviderId"];
+                providerId: components['parameters']['ProviderId'];
             };
             cookie?: never;
         };
@@ -482,41 +482,41 @@ export interface paths {
          * Remove a provider and its models
          * @description Profiles using it fall back to the company default; a deleted default is cleared.
          */
-        delete: operations["deleteAIProvider"];
+        delete: operations['deleteAIProvider'];
         options?: never;
         head?: never;
         /**
          * Rename, rotate the key, change the endpoint or disable a provider
          * @description A new key or endpoint is checked immediately. An empty `base_url` removes the override.
          */
-        patch: operations["updateAIProvider"];
+        patch: operations['updateAIProvider'];
         trace?: never;
     };
-    "/ai/providers/{providerId}/check": {
+    '/ai/providers/{providerId}/check': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                providerId: components["parameters"]["ProviderId"];
+                providerId: components['parameters']['ProviderId'];
             };
             cookie?: never;
         };
         get?: never;
         put?: never;
         /** Check the stored key again */
-        post: operations["checkAIProvider"];
+        post: operations['checkAIProvider'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/ai/providers/{providerId}/sync": {
+    '/ai/providers/{providerId}/sync': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                providerId: components["parameters"]["ProviderId"];
+                providerId: components['parameters']['ProviderId'];
             };
             cookie?: never;
         };
@@ -526,14 +526,14 @@ export interface paths {
          * Refresh the provider's model list now
          * @description The list is also refreshed daily. Models the provider no longer lists are removed.
          */
-        post: operations["syncAIModels"];
+        post: operations['syncAIModels'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/ai/models": {
+    '/ai/models': {
         parameters: {
             query?: never;
             header?: never;
@@ -544,7 +544,7 @@ export interface paths {
          * Model catalogue with today's prices
          * @description Limits and capabilities as each provider's list endpoint reports them; `null` means the provider does not say (unknown). `price` is the price row valid today, or null when none matches.
          */
-        get: operations["listAIModels"];
+        get: operations['listAIModels'];
         put?: never;
         post?: never;
         delete?: never;
@@ -553,7 +553,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/ai/prices": {
+    '/ai/prices': {
         parameters: {
             query?: never;
             header?: never;
@@ -564,7 +564,7 @@ export interface paths {
          * AI price table (per 1M tokens)
          * @description No provider publishes prices through an API. Rows come from the shipped seed (unconfirmed), a LiteLLM import (unconfirmed) or a platform admin; `confirmed` rows were checked. The table is shared by every company and managed in the platform admin panel.
          */
-        get: operations["listAIPrices"];
+        get: operations['listAIPrices'];
         put?: never;
         post?: never;
         delete?: never;
@@ -573,7 +573,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/ai/profiles": {
+    '/ai/profiles': {
         parameters: {
             query?: never;
             header?: never;
@@ -581,44 +581,44 @@ export interface paths {
             cookie?: never;
         };
         /** AI profiles */
-        get: operations["listAIProfiles"];
+        get: operations['listAIProfiles'];
         put?: never;
         /**
          * Create an AI profile
          * @description A phone number has at most one profile. `handoff.on_request` is always true.
          */
-        post: operations["createAIProfile"];
+        post: operations['createAIProfile'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/ai/profiles/{profileId}": {
+    '/ai/profiles/{profileId}': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                profileId: components["parameters"]["ProfileId"];
+                profileId: components['parameters']['ProfileId'];
             };
             cookie?: never;
         };
         /** One AI profile */
-        get: operations["getAIProfile"];
+        get: operations['getAIProfile'];
         /**
          * Replace an AI profile's configuration
          * @description Fields left out take their defaults.
          */
-        put: operations["updateAIProfile"];
+        put: operations['updateAIProfile'];
         post?: never;
         /** Delete an AI profile */
-        delete: operations["deleteAIProfile"];
+        delete: operations['deleteAIProfile'];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/ai/usage/summary": {
+    '/ai/usage/summary': {
         parameters: {
             query?: never;
             header?: never;
@@ -629,7 +629,7 @@ export interface paths {
          * AI usage and cost between two dates
          * @description Requests, generated replies, tokens, cost (USD), failed requests, average latency and the handoff rate (AI escalations divided by conversations the AI answered) between `from` (inclusive) and `to` (exclusive), in total and grouped by `group_by`. Rows of the `campaign` group without a campaign are AI work outside campaigns ("kampanya dışı"). Also returns the month's spend against the monthly AI budget.
          */
-        get: operations["getAIUsageSummary"];
+        get: operations['getAIUsageSummary'];
         put?: never;
         post?: never;
         delete?: never;
@@ -638,12 +638,12 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/ai/profiles/{profileId}/test": {
+    '/ai/profiles/{profileId}/test': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                profileId: components["parameters"]["ProfileId"];
+                profileId: components['parameters']['ProfileId'];
             };
             cookie?: never;
         };
@@ -653,14 +653,14 @@ export interface paths {
          * Run a sample conversation through the profile
          * @description Sends the conversation with the profile's instructions and reply schema to its model and returns the structured reply. Nothing is sent to a customer; the request is recorded in AI usage with purpose `test`. Fails with AI_DISABLED while AI is off.
          */
-        post: operations["testAIProfile"];
+        post: operations['testAIProfile'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/appearance": {
+    '/appearance': {
         parameters: {
             query?: never;
             header?: never;
@@ -671,7 +671,7 @@ export interface paths {
          * Look and regional defaults for every page, including sign-in
          * @description At a company's own address, that company's. At the shared app host, the signed-in session's company (or the company a workspace link names), else Messora's defaults.
          */
-        get: operations["getAppearance"];
+        get: operations['getAppearance'];
         put?: never;
         post?: never;
         delete?: never;
@@ -680,7 +680,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/appearance/logo": {
+    '/appearance/logo': {
         parameters: {
             query?: never;
             header?: never;
@@ -688,7 +688,7 @@ export interface paths {
             cookie?: never;
         };
         /** The organisation logo */
-        get: operations["getLogo"];
+        get: operations['getLogo'];
         put?: never;
         post?: never;
         delete?: never;
@@ -697,7 +697,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/settings/logo": {
+    '/settings/logo': {
         parameters: {
             query?: never;
             header?: never;
@@ -709,16 +709,16 @@ export interface paths {
          * Replace the organisation logo
          * @description Send the raw PNG, JPEG, WebP or SVG file (at most 2 MB) with its Content-Type.
          */
-        put: operations["uploadLogo"];
+        put: operations['uploadLogo'];
         post?: never;
         /** Remove the organisation logo */
-        delete: operations["deleteLogo"];
+        delete: operations['deleteLogo'];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/settings/smtp": {
+    '/settings/smtp': {
         parameters: {
             query?: never;
             header?: never;
@@ -726,12 +726,12 @@ export interface paths {
             cookie?: never;
         };
         /** Outgoing e-mail configuration (never the password) */
-        get: operations["getSmtpSettings"];
+        get: operations['getSmtpSettings'];
         /**
          * Change the outgoing e-mail configuration
          * @description The company's own SMTP server (plans with custom_smtp; otherwise 403 FEATURE_NOT_IN_PLAN). An empty host removes it: e-mail goes from Messora's sender.
          */
-        put: operations["updateSmtpSettings"];
+        put: operations['updateSmtpSettings'];
         post?: never;
         delete?: never;
         options?: never;
@@ -739,7 +739,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/settings/consent": {
+    '/settings/consent': {
         parameters: {
             query?: never;
             header?: never;
@@ -747,9 +747,9 @@ export interface paths {
             cookie?: never;
         };
         /** Subscription and consent settings */
-        get: operations["getConsentSettings"];
+        get: operations['getConsentSettings'];
         /** Change the subscription and consent settings */
-        put: operations["updateConsentSettings"];
+        put: operations['updateConsentSettings'];
         post?: never;
         delete?: never;
         options?: never;
@@ -757,7 +757,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/settings/smtp/test": {
+    '/settings/smtp/test': {
         parameters: {
             query?: never;
             header?: never;
@@ -767,14 +767,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Send a test e-mail with the saved configuration, or with an unsaved one */
-        post: operations["testSmtpSettings"];
+        post: operations['testSmtpSettings'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/audit-logs": {
+    '/audit-logs': {
         parameters: {
             query?: never;
             header?: never;
@@ -782,7 +782,7 @@ export interface paths {
             cookie?: never;
         };
         /** Audit trail, newest first */
-        get: operations["listAuditLogs"];
+        get: operations['listAuditLogs'];
         put?: never;
         post?: never;
         delete?: never;
@@ -791,7 +791,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api-keys": {
+    '/api-keys': {
         parameters: {
             query?: never;
             header?: never;
@@ -799,20 +799,20 @@ export interface paths {
             cookie?: never;
         };
         /** API keys (secrets are never returned again) */
-        get: operations["listApiKeys"];
+        get: operations['listApiKeys'];
         put?: never;
         /**
          * Create an API key; the secret is shown once
          * @description Requires recent re-authentication. Scopes cannot exceed the creator's permissions.
          */
-        post: operations["createApiKey"];
+        post: operations['createApiKey'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api-keys/{apiKeyId}": {
+    '/api-keys/{apiKeyId}': {
         parameters: {
             query?: never;
             header?: never;
@@ -823,13 +823,13 @@ export interface paths {
         put?: never;
         post?: never;
         /** Revoke an API key immediately */
-        delete: operations["revokeApiKey"];
+        delete: operations['revokeApiKey'];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api-keys/whoami": {
+    '/api-keys/whoami': {
         parameters: {
             query?: never;
             header?: never;
@@ -840,7 +840,7 @@ export interface paths {
          * Describe the API key used for this request
          * @description Lets integrations verify their credentials and scopes.
          */
-        get: operations["getApiKeySelf"];
+        get: operations['getApiKeySelf'];
         put?: never;
         post?: never;
         delete?: never;
@@ -849,7 +849,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/system/status": {
+    '/system/status': {
         parameters: {
             query?: never;
             header?: never;
@@ -857,7 +857,7 @@ export interface paths {
             cookie?: never;
         };
         /** Health of every component of the installation */
-        get: operations["getSystemStatus"];
+        get: operations['getSystemStatus'];
         put?: never;
         post?: never;
         delete?: never;
@@ -866,7 +866,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/system/failed-jobs": {
+    '/system/failed-jobs': {
         parameters: {
             query?: never;
             header?: never;
@@ -877,7 +877,7 @@ export interface paths {
          * Background jobs that ran out of retries (dead letter), newest first
          * @description Payloads are never returned: only identifier fields (keys ending in `_id`) are listed in `refs`.
          */
-        get: operations["listFailedJobs"];
+        get: operations['listFailedJobs'];
         put?: never;
         post?: never;
         delete?: never;
@@ -886,13 +886,13 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/system/failed-jobs/{queue}/{jobId}": {
+    '/system/failed-jobs/{queue}/{jobId}': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                queue: components["parameters"]["QueuePath"];
-                jobId: components["parameters"]["JobId"];
+                queue: components['parameters']['QueuePath'];
+                jobId: components['parameters']['JobId'];
             };
             cookie?: never;
         };
@@ -900,19 +900,19 @@ export interface paths {
         put?: never;
         post?: never;
         /** Discard a failed job */
-        delete: operations["deleteFailedJob"];
+        delete: operations['deleteFailedJob'];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/system/failed-jobs/{queue}/{jobId}/retry": {
+    '/system/failed-jobs/{queue}/{jobId}/retry': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                queue: components["parameters"]["QueuePath"];
-                jobId: components["parameters"]["JobId"];
+                queue: components['parameters']['QueuePath'];
+                jobId: components['parameters']['JobId'];
             };
             cookie?: never;
         };
@@ -922,14 +922,14 @@ export interface paths {
          * Run a failed job again now
          * @description The job is queued once more; if it fails again it returns to the failed list immediately (its retry budget is already spent).
          */
-        post: operations["retryFailedJob"];
+        post: operations['retryFailedJob'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/ops/overview": {
+    '/ops/overview': {
         parameters: {
             query?: never;
             header?: never;
@@ -940,7 +940,7 @@ export interface paths {
          * The operations center
          * @description What needs attention now, in one call. Each section is present only when the caller may read it: `campaigns` with campaigns.read (counts by state, the active, paused and scheduled campaigns with progress, rate, estimated time left, cost so far and spam signals, and the send queue per number); `conversations` with conversations.read or conversations.read_all, limited to the conversations the caller may open (escalations no one accepted, unassigned conversations waiting, conversations waiting for a reply, the AI's open conversations, the newest messages); `activity` (messages per hour of the last 24 hours) with conversations.read_all; `automations` with automations.read (runs in progress and runs that failed in the last 24 hours); `alerts` with settings.read (failed jobs, Meta account and number problems, the AI budget). `sections` limits the answer to some of them (the page re-reads a section when a realtime event says it changed). Lists are bounded; `*_total` fields count everything.
          */
-        get: operations["getOpsOverview"];
+        get: operations['getOpsOverview'];
         put?: never;
         post?: never;
         delete?: never;
@@ -949,7 +949,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channels/accounts": {
+    '/channels/accounts': {
         parameters: {
             query?: never;
             header?: never;
@@ -957,20 +957,20 @@ export interface paths {
             cookie?: never;
         };
         /** Connected WhatsApp Business Accounts (credentials are never returned) */
-        get: operations["listWhatsAppAccounts"];
+        get: operations['listWhatsAppAccounts'];
         put?: never;
         /**
          * Connect a WhatsApp Business Account
          * @description The access token is verified against Meta before anything is stored; phone numbers and templates are imported.
          */
-        post: operations["connectWhatsAppAccount"];
+        post: operations['connectWhatsAppAccount'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/channels/accounts/{accountId}": {
+    '/channels/accounts/{accountId}': {
         parameters: {
             query?: never;
             header?: never;
@@ -981,14 +981,14 @@ export interface paths {
         put?: never;
         post?: never;
         /** Disconnect an account without message history */
-        delete: operations["disconnectWhatsAppAccount"];
+        delete: operations['disconnectWhatsAppAccount'];
         options?: never;
         head?: never;
         /** Rename, rotate credentials, or enable/disable an account */
-        patch: operations["updateWhatsAppAccount"];
+        patch: operations['updateWhatsAppAccount'];
         trace?: never;
     };
-    "/channels/accounts/{accountId}/check": {
+    '/channels/accounts/{accountId}/check': {
         parameters: {
             query?: never;
             header?: never;
@@ -1001,14 +1001,14 @@ export interface paths {
          * Check the access token with Meta now (validity, permissions, expiry)
          * @description Re-validates the stored token. A token Meta refuses flags the account; a working token brings a flagged account back into service.
          */
-        post: operations["checkWhatsAppAccount"];
+        post: operations['checkWhatsAppAccount'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/channels/accounts/{accountId}/test": {
+    '/channels/accounts/{accountId}/test': {
         parameters: {
             query?: never;
             header?: never;
@@ -1021,14 +1021,14 @@ export interface paths {
          * Test the account's connection end to end
          * @description Checks with Meta: the token (debug_token with the account's app), the WhatsApp Business Account's phone numbers, the app's webhook subscription on the account (subscribes the app when it is missing), and whether webhooks have arrived. What Meta reports about the token and numbers is saved.
          */
-        post: operations["testWhatsAppAccount"];
+        post: operations['testWhatsAppAccount'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/channels/accounts/{accountId}/sync": {
+    '/channels/accounts/{accountId}/sync': {
         parameters: {
             query?: never;
             header?: never;
@@ -1038,14 +1038,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Refresh phone numbers and templates from Meta */
-        post: operations["syncWhatsAppAccount"];
+        post: operations['syncWhatsAppAccount'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/channels/phone-numbers": {
+    '/channels/phone-numbers': {
         parameters: {
             query?: never;
             header?: never;
@@ -1056,7 +1056,7 @@ export interface paths {
          * Phone numbers of every connected account
          * @description WhatsApp phone numbers of every connected Business account, with Meta's quality rating, messaging limit and throughput. Use the `id` as `phone_number_id` when sending.
          */
-        get: operations["listPhoneNumbers"];
+        get: operations['listPhoneNumbers'];
         put?: never;
         post?: never;
         delete?: never;
@@ -1065,7 +1065,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channels/phone-numbers/{phoneNumberId}/default": {
+    '/channels/phone-numbers/{phoneNumberId}/default': {
         parameters: {
             query?: never;
             header?: never;
@@ -1075,14 +1075,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Use this number when a request names no sender */
-        post: operations["setDefaultPhoneNumber"];
+        post: operations['setDefaultPhoneNumber'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/channels/meta-connection": {
+    '/channels/meta-connection': {
         parameters: {
             query?: never;
             header?: never;
@@ -1093,7 +1093,7 @@ export interface paths {
          * This workspace's Meta connection (webhook address, verify token, health)
          * @description The values to enter in the company's own Meta app (callback URL and verify token, both unique to this workspace) and the webhook health. Created on first read.
          */
-        get: operations["getMetaConnection"];
+        get: operations['getMetaConnection'];
         put?: never;
         post?: never;
         delete?: never;
@@ -1102,7 +1102,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channels/meta-connection/webhook-key": {
+    '/channels/meta-connection/webhook-key': {
         parameters: {
             query?: never;
             header?: never;
@@ -1115,14 +1115,14 @@ export interface paths {
          * Give the workspace a new webhook address
          * @description The previous callback URL keeps working for grace_hours (0 ends it at once), long enough to enter the new one in the Meta app.
          */
-        post: operations["rotateMetaWebhookKey"];
+        post: operations['rotateMetaWebhookKey'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/channels/meta-connection/verify-token": {
+    '/channels/meta-connection/verify-token': {
         parameters: {
             query?: never;
             header?: never;
@@ -1135,14 +1135,14 @@ export interface paths {
          * Replace the workspace's webhook verify token
          * @description Meta asks for the verify token only when the callback URL is verified; the old token stops working at once.
          */
-        post: operations["rotateMetaVerifyToken"];
+        post: operations['rotateMetaVerifyToken'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/channels/tech-provider": {
+    '/channels/tech-provider': {
         parameters: {
             query?: never;
             header?: never;
@@ -1153,7 +1153,7 @@ export interface paths {
          * Connecting through Messora's Meta app (Embedded Signup)
          * @description What the panel needs to open Meta's Embedded Signup popup (Messora's App ID, the configuration ID, the Graph API version) and this workspace's unfinished and recent onboardings. 404 TECH_PROVIDER_DISABLED while the platform has not turned the method on.
          */
-        get: operations["getTechProvider"];
+        get: operations['getTechProvider'];
         put?: never;
         post?: never;
         delete?: never;
@@ -1162,7 +1162,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channels/tech-provider/onboardings": {
+    '/channels/tech-provider/onboardings': {
         parameters: {
             query?: never;
             header?: never;
@@ -1175,14 +1175,14 @@ export interface paths {
          * Connect the WABA and number chosen in Meta's popup
          * @description Runs the onboarding after Meta's popup finished: the code is traded for a business token that must grant the WABA, the WABA is routed to this workspace, Messora's app subscribes to its webhooks, the number is registered with the PIN (generated when none is given) and the account becomes active. A failing step is stored (status failed, an error code) and can be retried; the response is the onboarding either way. Continuing an unfinished onboarding of the same WABA retries it.
          */
-        post: operations["startTechProviderOnboarding"];
+        post: operations['startTechProviderOnboarding'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/channels/tech-provider/onboardings/{onboardingId}": {
+    '/channels/tech-provider/onboardings/{onboardingId}': {
         parameters: {
             query?: never;
             header?: never;
@@ -1196,13 +1196,13 @@ export interface paths {
          * Abandon an unfinished onboarding
          * @description Messora's app leaves the WABA, the route is removed and an account created by the onboarding without history is deleted.
          */
-        delete: operations["cancelTechProviderOnboarding"];
+        delete: operations['cancelTechProviderOnboarding'];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/channels/tech-provider/onboardings/{onboardingId}/retry": {
+    '/channels/tech-provider/onboardings/{onboardingId}/retry': {
         parameters: {
             query?: never;
             header?: never;
@@ -1215,14 +1215,14 @@ export interface paths {
          * Retry a failed onboarding from its failed step
          * @description A new code (Meta's popup again) is needed when the exchange failed; a new PIN when the registration refused the previous one.
          */
-        post: operations["retryTechProviderOnboarding"];
+        post: operations['retryTechProviderOnboarding'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/channels/accounts/{accountId}/tech-provider/disconnect": {
+    '/channels/accounts/{accountId}/tech-provider/disconnect': {
         parameters: {
             query?: never;
             header?: never;
@@ -1235,14 +1235,14 @@ export interface paths {
          * Disconnect an account from Messora's Meta app
          * @description Messora's app leaves the WABA's webhooks, the route is removed and the account is disabled; its history is kept. It can be connected again with Meta, or with the company's own app.
          */
-        post: operations["disconnectTechProviderAccount"];
+        post: operations['disconnectTechProviderAccount'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/templates": {
+    '/templates': {
         parameters: {
             query?: never;
             header?: never;
@@ -1253,17 +1253,17 @@ export interface paths {
          * Message templates mirrored from Meta
          * @description Message templates mirrored from Meta, with their approval status, category, language and components. Filter by account and status. Only `APPROVED` templates can be sent.
          */
-        get: operations["listTemplates"];
+        get: operations['listTemplates'];
         put?: never;
         /** Submit a template for Meta's review */
-        post: operations["createTemplate"];
+        post: operations['createTemplate'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/templates/{templateId}": {
+    '/templates/{templateId}': {
         parameters: {
             query?: never;
             header?: never;
@@ -1274,13 +1274,13 @@ export interface paths {
         put?: never;
         post?: never;
         /** Delete one language version of a template on Meta and locally */
-        delete: operations["deleteTemplate"];
+        delete: operations['deleteTemplate'];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/offers": {
+    '/offers': {
         parameters: {
             query?: never;
             header?: never;
@@ -1291,20 +1291,20 @@ export interface paths {
          * Time-limited offers
          * @description Time-limited offers (title, discount, coupon, start and end), latest end first; filter with `status`. A campaign linked to an offer fills limited-time offer templates from it.
          */
-        get: operations["listOffers"];
+        get: operations['listOffers'];
         put?: never;
         /**
          * Create an offer
          * @description status draft keeps the offer unpublished; scheduled publishes it (it becomes active at starts_at, or at once when that has passed). The scheduler moves offers to active and expired every minute and publishes offer.updated on campaign:all.
          */
-        post: operations["createOffer"];
+        post: operations['createOffer'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/offers/{offerId}": {
+    '/offers/{offerId}': {
         parameters: {
             query?: never;
             header?: never;
@@ -1315,21 +1315,21 @@ export interface paths {
          * One offer
          * @description One offer with its template, coupon code, image and validity window.
          */
-        get: operations["getOffer"];
+        get: operations['getOffer'];
         put?: never;
         post?: never;
         /** Delete an offer (campaigns using it keep their own values) */
-        delete: operations["deleteOffer"];
+        delete: operations['deleteOffer'];
         options?: never;
         head?: never;
         /**
          * Edit, publish or end an offer
          * @description Fields left out keep their value. status scheduled publishes a draft, draft unpublishes it, expired ends the offer now (campaigns using it pause with reason offer_expired). An expired offer cannot be edited.
          */
-        patch: operations["updateOffer"];
+        patch: operations['updateOffer'];
         trace?: never;
     };
-    "/messages": {
+    '/messages': {
         parameters: {
             query?: never;
             header?: never;
@@ -1342,14 +1342,14 @@ export interface paths {
          * Queue a WhatsApp message
          * @description The message is stored and sent asynchronously; poll GET /messages/{messageId} or use webhooks for the outcome. Outside the 24-hour customer service window only approved templates are accepted. Use Idempotency-Key to retry safely.
          */
-        post: operations["sendMessage"];
+        post: operations['sendMessage'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/templates/samples": {
+    '/templates/samples': {
         parameters: {
             query?: never;
             header?: never;
@@ -1362,14 +1362,14 @@ export interface paths {
          * Upload the example file of a media-header template
          * @description Meta reviews media-header templates with an example file. Send it as the raw body; the returned handle goes into the header component as example.header_handle. Needs the account's App ID. Images (JPEG, PNG) up to 5 MB, video (MP4) up to 16 MB, documents (PDF) up to 100 MB.
          */
-        post: operations["uploadTemplateSample"];
+        post: operations['uploadTemplateSample'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/media": {
+    '/media': {
         parameters: {
             query?: never;
             header?: never;
@@ -1382,14 +1382,14 @@ export interface paths {
          * Upload a file to send as an image, video, audio, document or sticker
          * @description Send the raw file as the request body with its Content-Type. Meta keeps it for 30 days; use the returned id in a message's media.id. Limits: images 5 MB, video and audio 16 MB, documents 100 MB, stickers 500 KB.
          */
-        post: operations["uploadMedia"];
+        post: operations['uploadMedia'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/messages/{messageId}": {
+    '/messages/{messageId}': {
         parameters: {
             query?: never;
             header?: never;
@@ -1400,7 +1400,7 @@ export interface paths {
          * A message and its delivery state
          * @description One message and its delivery state (sent, delivered, read or failed with the WhatsApp error), plus pricing once Meta has reported it.
          */
-        get: operations["getMessage"];
+        get: operations['getMessage'];
         put?: never;
         post?: never;
         delete?: never;
@@ -1409,7 +1409,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/contacts": {
+    '/contacts': {
         parameters: {
             query?: never;
             header?: never;
@@ -1420,20 +1420,20 @@ export interface paths {
          * Contacts, newest first
          * @description Contacts matching the filters, newest first (or by `sort`). Paged with `cursor`, or with `page` for numbered pages (then `meta.total` is set).
          */
-        get: operations["listContacts"];
+        get: operations['listContacts'];
         put?: never;
         /**
          * Add a contact
          * @description Adds a contact by phone number (international format; it is normalised to E.164). Tags given by name are created when they do not exist. A phone number that already exists answers 409.
          */
-        post: operations["createContact"];
+        post: operations['createContact'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/contacts/attribute-keys": {
+    '/contacts/attribute-keys': {
         parameters: {
             query?: never;
             header?: never;
@@ -1444,7 +1444,7 @@ export interface paths {
          * Custom attribute keys in use (for {{attr:key}} placeholders)
          * @description The keys of custom contact attributes in use, most used first, for building `{{attr:key}}` template placeholders.
          */
-        get: operations["listContactAttributeKeys"];
+        get: operations['listContactAttributeKeys'];
         put?: never;
         post?: never;
         delete?: never;
@@ -1453,7 +1453,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/contacts/bulk": {
+    '/contacts/bulk': {
         parameters: {
             query?: never;
             header?: never;
@@ -1466,14 +1466,14 @@ export interface paths {
          * Apply one action to many contacts
          * @description Targets either the given ids or every contact matching a filter (optionally minus exclude_ids), up to 200,000 contacts. Tag, group and consent actions need contacts.update; delete needs contacts.delete.
          */
-        post: operations["bulkContacts"];
+        post: operations['bulkContacts'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/contacts/{contactId}/ai": {
+    '/contacts/{contactId}/ai': {
         parameters: {
             query?: never;
             header?: never;
@@ -1485,7 +1485,7 @@ export interface paths {
          * Allow or disable the AI for a contact
          * @description With `disabled: true` the AI never answers or drafts for the contact; its conversations the AI owns go to the team's pool (a handoff with reason `manual`) and suggestions stop. Audited.
          */
-        put: operations["setContactAI"];
+        put: operations['setContactAI'];
         post?: never;
         delete?: never;
         options?: never;
@@ -1493,7 +1493,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/contacts/{contactId}/verify-fields": {
+    '/contacts/{contactId}/verify-fields': {
         parameters: {
             query?: never;
             header?: never;
@@ -1506,14 +1506,14 @@ export interface paths {
          * Mark values the AI collected as verified
          * @description A person confirms values the AI collected ("AI tarafından toplandı, doğrulanmadı"). Verified values are never overwritten by the AI. Audited.
          */
-        post: operations["verifyContactFields"];
+        post: operations['verifyContactFields'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/contacts/{contactId}": {
+    '/contacts/{contactId}': {
         parameters: {
             query?: never;
             header?: never;
@@ -1524,24 +1524,24 @@ export interface paths {
          * A contact with tags and groups
          * @description One contact with tags, groups, custom attributes and per-category consent.
          */
-        get: operations["getContact"];
+        get: operations['getContact'];
         put?: never;
         post?: never;
         /**
          * Delete a contact and its message history
          * @description Deletes the contact and its message history. This cannot be undone.
          */
-        delete: operations["deleteContact"];
+        delete: operations['deleteContact'];
         options?: never;
         head?: never;
         /**
          * Edit a contact; an empty string clears an optional field
          * @description Changes the given fields only. An empty string clears an optional field; `tags` and `group_ids`, when given, replace the current lists.
          */
-        patch: operations["updateContact"];
+        patch: operations['updateContact'];
         trace?: never;
     };
-    "/contacts/{contactId}/consent": {
+    '/contacts/{contactId}/consent': {
         parameters: {
             query?: never;
             header?: never;
@@ -1554,14 +1554,14 @@ export interface paths {
          * Change a contact's consent
          * @description Either the legacy kind (opt_in / opt_out, which set both categories) or a status for one or both categories. Every change is kept in the consent history and the audit log. Opted-out contacts receive no business-initiated messages of that category from campaigns, the API or automations; docs/CONSENT.md has the rules.
          */
-        post: operations["recordConsent"];
+        post: operations['recordConsent'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/contacts/{contactId}/consent-events": {
+    '/contacts/{contactId}/consent-events': {
         parameters: {
             query?: never;
             header?: never;
@@ -1572,7 +1572,7 @@ export interface paths {
          * The contact's consent history, newest first (at most 100)
          * @description Every consent change of the contact (opt-in, opt-out, requests detected from keywords, Meta stops) with its source and note, newest first, at most 100.
          */
-        get: operations["listConsentEvents"];
+        get: operations['listConsentEvents'];
         put?: never;
         post?: never;
         delete?: never;
@@ -1581,7 +1581,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/contacts/{contactId}/notes": {
+    '/contacts/{contactId}/notes': {
         parameters: {
             query?: never;
             header?: never;
@@ -1589,17 +1589,17 @@ export interface paths {
             cookie?: never;
         };
         /** Internal notes, newest first */
-        get: operations["listContactNotes"];
+        get: operations['listContactNotes'];
         put?: never;
         /** Add an internal note */
-        post: operations["addContactNote"];
+        post: operations['addContactNote'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/contacts/{contactId}/notes/{noteId}": {
+    '/contacts/{contactId}/notes/{noteId}': {
         parameters: {
             query?: never;
             header?: never;
@@ -1610,13 +1610,13 @@ export interface paths {
         put?: never;
         post?: never;
         /** Delete a note */
-        delete: operations["deleteContactNote"];
+        delete: operations['deleteContactNote'];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/contact-exports": {
+    '/contact-exports': {
         parameters: {
             query?: never;
             header?: never;
@@ -1627,7 +1627,7 @@ export interface paths {
          * Download matching contacts as CSV or Excel
          * @description Streams every contact matching the filters (the same filters as GET /contacts) as a CSV file (UTF-8 with a header row) or an Excel workbook. Large exports are streamed, not buffered.
          */
-        get: operations["exportContacts"];
+        get: operations['exportContacts'];
         put?: never;
         post?: never;
         delete?: never;
@@ -1636,7 +1636,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/contact-imports": {
+    '/contact-imports': {
         parameters: {
             query?: never;
             header?: never;
@@ -1644,20 +1644,20 @@ export interface paths {
             cookie?: never;
         };
         /** Recent imports */
-        get: operations["listContactImports"];
+        get: operations['listContactImports'];
         put?: never;
         /**
          * Upload a CSV or Excel (.xlsx) file (up to 50 MB) to import
          * @description Send the raw file as the request body. The response lists the detected columns and the first rows so a column mapping can be chosen; nothing is imported until the import is started.
          */
-        post: operations["uploadContactImport"];
+        post: operations['uploadContactImport'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/contact-imports/{importId}": {
+    '/contact-imports/{importId}': {
         parameters: {
             query?: never;
             header?: never;
@@ -1665,7 +1665,7 @@ export interface paths {
             cookie?: never;
         };
         /** Import progress and results */
-        get: operations["getContactImport"];
+        get: operations['getContactImport'];
         put?: never;
         post?: never;
         delete?: never;
@@ -1674,7 +1674,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/contact-imports/{importId}/start": {
+    '/contact-imports/{importId}/start': {
         parameters: {
             query?: never;
             header?: never;
@@ -1684,14 +1684,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Choose the column mapping and start importing */
-        post: operations["startContactImport"];
+        post: operations['startContactImport'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/contact-imports/{importId}/cancel": {
+    '/contact-imports/{importId}/cancel': {
         parameters: {
             query?: never;
             header?: never;
@@ -1701,14 +1701,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Stop an import; rows already imported stay */
-        post: operations["cancelContactImport"];
+        post: operations['cancelContactImport'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/contact-imports/{importId}/errors": {
+    '/contact-imports/{importId}/errors': {
         parameters: {
             query?: never;
             header?: never;
@@ -1716,7 +1716,7 @@ export interface paths {
             cookie?: never;
         };
         /** Rows that could not be imported, with the reason, as CSV */
-        get: operations["getContactImportErrors"];
+        get: operations['getContactImportErrors'];
         put?: never;
         post?: never;
         delete?: never;
@@ -1725,7 +1725,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/tags": {
+    '/tags': {
         parameters: {
             query?: never;
             header?: never;
@@ -1736,17 +1736,17 @@ export interface paths {
          * Tags with contact counts
          * @description Tags with the number of contacts that carry them.
          */
-        get: operations["listTags"];
+        get: operations['listTags'];
         put?: never;
         /** Create a tag (returns the existing one for a duplicate name) */
-        post: operations["createTag"];
+        post: operations['createTag'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/tags/{tagId}/insights": {
+    '/tags/{tagId}/insights': {
         parameters: {
             query?: never;
             header?: never;
@@ -1757,7 +1757,7 @@ export interface paths {
          * How the tag performs and every campaign that reached its contacts
          * @description Counts, the last 90 days of messages, the daily activity of the last 30 days and each campaign that reached at least one of its contacts (targeted at it or not), measured on those contacts only.
          */
-        get: operations["getTagInsights"];
+        get: operations['getTagInsights'];
         put?: never;
         post?: never;
         delete?: never;
@@ -1766,7 +1766,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/tags/{tagId}": {
+    '/tags/{tagId}': {
         parameters: {
             query?: never;
             header?: never;
@@ -1777,14 +1777,14 @@ export interface paths {
         put?: never;
         post?: never;
         /** Delete a tag from every contact */
-        delete: operations["deleteTag"];
+        delete: operations['deleteTag'];
         options?: never;
         head?: never;
         /** Rename or recolour a tag */
-        patch: operations["updateTag"];
+        patch: operations['updateTag'];
         trace?: never;
     };
-    "/groups": {
+    '/groups': {
         parameters: {
             query?: never;
             header?: never;
@@ -1795,17 +1795,17 @@ export interface paths {
          * Contact groups with member counts
          * @description Contact groups with their member counts. Use a group as a campaign audience or to filter contacts.
          */
-        get: operations["listGroups"];
+        get: operations['listGroups'];
         put?: never;
         /** Create a group */
-        post: operations["createGroup"];
+        post: operations['createGroup'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/groups/{groupId}/insights": {
+    '/groups/{groupId}/insights': {
         parameters: {
             query?: never;
             header?: never;
@@ -1816,7 +1816,7 @@ export interface paths {
          * How the group performs and every campaign that reached its contacts
          * @description Counts, the last 90 days of messages, the daily activity of the last 30 days and each campaign that reached at least one of its contacts (targeted at it or not), measured on those contacts only.
          */
-        get: operations["getGroupInsights"];
+        get: operations['getGroupInsights'];
         put?: never;
         post?: never;
         delete?: never;
@@ -1825,7 +1825,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/groups/{groupId}": {
+    '/groups/{groupId}': {
         parameters: {
             query?: never;
             header?: never;
@@ -1836,14 +1836,14 @@ export interface paths {
         put?: never;
         post?: never;
         /** Delete a group (contacts stay) */
-        delete: operations["deleteGroup"];
+        delete: operations['deleteGroup'];
         options?: never;
         head?: never;
         /** Rename or describe a group */
-        patch: operations["updateGroup"];
+        patch: operations['updateGroup'];
         trace?: never;
     };
-    "/groups/{groupId}/members": {
+    '/groups/{groupId}/members': {
         parameters: {
             query?: never;
             header?: never;
@@ -1856,14 +1856,14 @@ export interface paths {
          * Add or remove contacts
          * @description Adds contacts to the group or removes them from it, up to 1000 per request. Returns how many memberships changed.
          */
-        post: operations["changeGroupMembers"];
+        post: operations['changeGroupMembers'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/segments": {
+    '/segments': {
         parameters: {
             query?: never;
             header?: never;
@@ -1874,17 +1874,17 @@ export interface paths {
          * Saved segments
          * @description Saved segments (dynamic audiences defined by rules on contact fields, tags and groups).
          */
-        get: operations["listSegments"];
+        get: operations['listSegments'];
         put?: never;
         /** Save a segment */
-        post: operations["createSegment"];
+        post: operations['createSegment'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/segments/preview": {
+    '/segments/preview': {
         parameters: {
             query?: never;
             header?: never;
@@ -1894,14 +1894,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Count matching contacts and show a sample, without saving */
-        post: operations["previewSegment"];
+        post: operations['previewSegment'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/segments/{segmentId}/insights": {
+    '/segments/{segmentId}/insights': {
         parameters: {
             query?: never;
             header?: never;
@@ -1912,7 +1912,7 @@ export interface paths {
          * How the segment performs and every campaign that reached its contacts
          * @description Counts, the last 90 days of messages, the daily activity of the last 30 days and each campaign that reached at least one of its contacts (targeted at it or not), measured on those contacts only.
          */
-        get: operations["getSegmentInsights"];
+        get: operations['getSegmentInsights'];
         put?: never;
         post?: never;
         delete?: never;
@@ -1921,7 +1921,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/segments/{segmentId}": {
+    '/segments/{segmentId}': {
         parameters: {
             query?: never;
             header?: never;
@@ -1932,18 +1932,18 @@ export interface paths {
          * A segment with its current size
          * @description One segment with its rule definition and the number of contacts that match it now.
          */
-        get: operations["getSegment"];
+        get: operations['getSegment'];
         put?: never;
         post?: never;
         /** Delete a segment */
-        delete: operations["deleteSegment"];
+        delete: operations['deleteSegment'];
         options?: never;
         head?: never;
         /** Edit a segment */
-        patch: operations["updateSegment"];
+        patch: operations['updateSegment'];
         trace?: never;
     };
-    "/realtime/connection-token": {
+    '/realtime/connection-token': {
         parameters: {
             query?: never;
             header?: never;
@@ -1956,14 +1956,14 @@ export interface paths {
          * Token for opening a Centrifugo connection
          * @description A short-lived HS256 JWT for Centrifugo with the user as subject. The user's personal channel and the workspace's notices are subscribed server-side. Every channel belongs to the session's workspace: its wire name is `channel_prefix` (`tenant:<tenant_id>:`) followed by the channel, e.g. `tenant:<tenant_id>:inbox:all`. The client asks for a new token before this one expires.
          */
-        post: operations["createRealtimeConnectionToken"];
+        post: operations['createRealtimeConnectionToken'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/realtime/subscription-token": {
+    '/realtime/subscription-token': {
         parameters: {
             query?: never;
             header?: never;
@@ -1976,14 +1976,14 @@ export interface paths {
          * Token for subscribing to one channel
          * @description Issued only for a channel of the session's workspace (its wire name, `tenant:<tenant_id>:<channel>`; see the connection token's `channel_prefix`) that the user may read: `inbox:all` needs conversations.read_all, `inbox:unassigned` needs conversations.read or conversations.read_all, `conversation:<id>` needs conversations.read_all, or conversations.read when the conversation is assigned to the user or to nobody, `campaign:all` and `campaign:<id>` need campaigns.read. Any other channel answers 403 CHANNEL_FORBIDDEN.
          */
-        post: operations["createRealtimeSubscriptionToken"];
+        post: operations['createRealtimeSubscriptionToken'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/realtime/sync": {
+    '/realtime/sync': {
         parameters: {
             query?: never;
             header?: never;
@@ -1994,7 +1994,7 @@ export interface paths {
          * Current state of what changed on a channel since a moment
          * @description For clients that missed events and could not recover them from Centrifugo's history. Returns snapshots as the events the channel carries, oldest change first: `conversation.updated` for `inbox:all`, `inbox:unassigned`, the caller's `personal:#<id>` and `conversation:<id>` (only conversations the caller may read and the channel would announce), `campaign.updated` for `campaign:all` and `campaign:<id>` (changed since, plus every active campaign). At most 200 conversations or 50 campaigns; `has_more` asks the client to reload instead. `channel` is the wire name (`tenant:<tenant_id>:<channel>`). Channel permissions are those of the subscription token; a channel of another workspace, or one the caller may not read, answers 403 CHANNEL_FORBIDDEN.
          */
-        get: operations["getRealtimeSync"];
+        get: operations['getRealtimeSync'];
         put?: never;
         post?: never;
         delete?: never;
@@ -2003,7 +2003,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/campaigns": {
+    '/campaigns': {
         parameters: {
             query?: never;
             header?: never;
@@ -2014,20 +2014,20 @@ export interface paths {
          * Campaigns, newest first
          * @description Campaigns of every status, newest first; filter with `status`. `counts` holds live recipient and message counts. Paged with `cursor`.
          */
-        get: operations["listCampaigns"];
+        get: operations['listCampaigns'];
         put?: never;
         /**
          * Create a draft campaign
          * @description Creates a campaign in `draft` status: a template, its parameters and exactly one audience (segment, group, tag or all contacts). Nothing is sent until you start it. Check the audience first with POST /campaigns/preflight.
          */
-        post: operations["createCampaign"];
+        post: operations['createCampaign'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/campaigns/queue": {
+    '/campaigns/queue': {
         parameters: {
             query?: never;
             header?: never;
@@ -2038,7 +2038,7 @@ export interface paths {
          * The send queue per phone number
          * @description Per sending number: its throughput (Meta's ceiling and the current adaptive rate), the share reserved for inbox, API and automation messages, the portfolio messaging limit and its use, and the campaigns sharing the rest with their priority, fair share, measured rate and estimated time left. Running campaigns share by weighted fair queuing (high 4, normal 2, low 1).
          */
-        get: operations["getCampaignQueue"];
+        get: operations['getCampaignQueue'];
         put?: never;
         post?: never;
         delete?: never;
@@ -2047,7 +2047,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/campaigns/preflight": {
+    '/campaigns/preflight': {
         parameters: {
             query?: never;
             header?: never;
@@ -2060,14 +2060,14 @@ export interface paths {
          * How many recipients of an audience may receive a template
          * @description Counts the audience by what the consent rules decide for the template's category: eligible (including those with a warning), blocked by a hard rule that nothing overrides (opted out, stopped in WhatsApp, undeliverable), and blocked or warned by the company's policy. Nothing is stored.
          */
-        post: operations["preflightCampaign"];
+        post: operations['preflightCampaign'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/campaigns/forecast": {
+    '/campaigns/forecast': {
         parameters: {
             query?: never;
             header?: never;
@@ -2080,14 +2080,14 @@ export interface paths {
          * Pre-launch analysis of a campaign
          * @description Who would get the campaign (consent preflight), how long it takes with the number's capacity, the other running campaigns and the portfolio's messaging limit (possibly several 24-hour windows), the estimated Meta cost from the imported rate card (recipient country × template category, 2026-10-01 charging rules; countries without a rate are counted in not_in_rate_card, never guessed) and, only with enough history (at least 3 completed campaigns of the same template category and 500 recipients), expected rates. Without history rates.status is insufficient_history with what is missing. Nothing is stored; the forecast is fixed when the campaign starts.
          */
-        post: operations["forecastCampaign"];
+        post: operations['forecastCampaign'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/campaigns/{campaignId}": {
+    '/campaigns/{campaignId}': {
         parameters: {
             query?: never;
             header?: never;
@@ -2098,21 +2098,21 @@ export interface paths {
          * A campaign with live counts
          * @description The campaign with live counts: recipients by state and messages by delivery status.
          */
-        get: operations["getCampaign"];
+        get: operations['getCampaign'];
         put?: never;
         post?: never;
         /** Delete a campaign that is not running or paused */
-        delete: operations["deleteCampaign"];
+        delete: operations['deleteCampaign'];
         options?: never;
         head?: never;
         /**
          * Edit a draft or scheduled campaign
          * @description Changes a campaign that has not started yet (`draft` or `scheduled`). Only the given fields change. A running or finished campaign answers 409.
          */
-        patch: operations["updateCampaign"];
+        patch: operations['updateCampaign'];
         trace?: never;
     };
-    "/campaigns/{campaignId}/start": {
+    '/campaigns/{campaignId}/start': {
         parameters: {
             query?: never;
             header?: never;
@@ -2125,14 +2125,14 @@ export interface paths {
          * Start now, or schedule with `scheduled_at`
          * @description Starts a draft campaign now, or schedules it when `scheduled_at` (a future time) is given. Consent rules are checked again for every message right before it is sent.
          */
-        post: operations["startCampaign"];
+        post: operations['startCampaign'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/campaigns/{campaignId}/pause": {
+    '/campaigns/{campaignId}/pause': {
         parameters: {
             query?: never;
             header?: never;
@@ -2145,14 +2145,14 @@ export interface paths {
          * Pause sending; unsent messages are held
          * @description Pauses a running campaign. Messages not handed to WhatsApp yet are held and go out after POST /campaigns/{campaignId}/resume; nothing is sent twice.
          */
-        post: operations["pauseCampaign"];
+        post: operations['pauseCampaign'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/campaigns/{campaignId}/resume": {
+    '/campaigns/{campaignId}/resume': {
         parameters: {
             query?: never;
             header?: never;
@@ -2165,14 +2165,14 @@ export interface paths {
          * Resume a paused campaign, optionally with changes or later
          * @description Resumes any pause (manual, messaging limit, expired offer …). Recipients already sent to are never sent again. Name, priority and rate cap may be changed; with resume_at the campaign stays paused until then. Refused when the linked offer has ended.
          */
-        post: operations["resumeCampaign"];
+        post: operations['resumeCampaign'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/campaigns/{campaignId}/cancel": {
+    '/campaigns/{campaignId}/cancel': {
         parameters: {
             query?: never;
             header?: never;
@@ -2185,14 +2185,14 @@ export interface paths {
          * Stop for good; unsent messages are cancelled
          * @description Stops the campaign for good. Messages already sent stay sent; recipients that were not sent yet are cancelled. A cancelled campaign cannot be resumed.
          */
-        post: operations["cancelCampaign"];
+        post: operations['cancelCampaign'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/campaigns/{campaignId}/settings": {
+    '/campaigns/{campaignId}/settings': {
         parameters: {
             query?: never;
             header?: never;
@@ -2209,10 +2209,10 @@ export interface paths {
          * Change name, priority or rate cap while the campaign is in progress
          * @description The scheduler uses a new priority or cap from its next tick. Priority changes are audited.
          */
-        patch: operations["updateCampaignSettings"];
+        patch: operations['updateCampaignSettings'];
         trace?: never;
     };
-    "/campaigns/{campaignId}/pauses": {
+    '/campaigns/{campaignId}/pauses': {
         parameters: {
             query?: never;
             header?: never;
@@ -2223,7 +2223,7 @@ export interface paths {
          * Pause history with the counts at each pause
          * @description The campaign's pauses, newest first (last 100): why it paused (manual, messaging limit, expired offer …), who paused it, when it resumes by itself, a snapshot of the recipient and message counts at that moment and, once resumed, who resumed it and what was changed.
          */
-        get: operations["listCampaignPauses"];
+        get: operations['listCampaignPauses'];
         put?: never;
         post?: never;
         delete?: never;
@@ -2232,7 +2232,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/campaigns/{campaignId}/resume-preview": {
+    '/campaigns/{campaignId}/resume-preview': {
         parameters: {
             query?: never;
             header?: never;
@@ -2245,14 +2245,14 @@ export interface paths {
          * What resuming would send, with consent checked again and the estimated time
          * @description Counts the recipients a resume would still send to (pending, waiting for a resend, held), what the consent rules decide for them now, the rate the campaign would get with the given settings, the estimated time, and the portfolio messaging limit left. Nothing is changed.
          */
-        post: operations["previewCampaignResume"];
+        post: operations['previewCampaignResume'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/campaigns/{campaignId}/events": {
+    '/campaigns/{campaignId}/events': {
         parameters: {
             query?: never;
             header?: never;
@@ -2263,7 +2263,7 @@ export interface paths {
          * Lifecycle events (started, paused, resumed, completed …)
          * @description The lifecycle of the campaign (created, scheduled, started, paused with reason, resumed, completed …), newest first, with who triggered each step.
          */
-        get: operations["listCampaignEvents"];
+        get: operations['listCampaignEvents'];
         put?: never;
         post?: never;
         delete?: never;
@@ -2272,7 +2272,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/campaigns/{campaignId}/recipients": {
+    '/campaigns/{campaignId}/recipients': {
         parameters: {
             query?: never;
             header?: never;
@@ -2283,7 +2283,7 @@ export interface paths {
          * Recipients with their message state
          * @description The recipients of the campaign with each recipient's state (pending, queued, skipped, cancelled), the message status and the failure reason. Filter with `state`; paged with `cursor`.
          */
-        get: operations["listCampaignRecipients"];
+        get: operations['listCampaignRecipients'];
         put?: never;
         post?: never;
         delete?: never;
@@ -2292,7 +2292,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/campaigns/{campaignId}/recipients/search": {
+    '/campaigns/{campaignId}/recipients/search': {
         parameters: {
             query?: never;
             header?: never;
@@ -2305,14 +2305,14 @@ export interface paths {
          * The recipients table (filters, sorting, pages, total)
          * @description Statuses are combined with OR (sent, delivered, read, failed, pending, unknown, blocked, cancelled, rejected, replied, positive, negative, neutral, opted_out and every unreached class); the other filters with AND. Offset paging (`offset`, `limit` up to 200, default 50) with the matching total in meta.total; `sort` is created (default, newest first), name, phone, sent_at, delivered_at, read_at, replied_at or cost, a leading - sorting descending. An unknown status or sort key answers 422.
          */
-        post: operations["searchCampaignRecipients"];
+        post: operations['searchCampaignRecipients'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/campaigns/{campaignId}/recipients/bulk": {
+    '/campaigns/{campaignId}/recipients/bulk': {
         parameters: {
             query?: never;
             header?: never;
@@ -2325,14 +2325,14 @@ export interface paths {
          * Tag, group or follow up a selection of recipients
          * @description The selection is the filter (all matching) or filter.ids (a page selection). follow_up creates a draft campaign with the same number, template and reaction mapping whose audience is the selected contacts (at most 50,000).
          */
-        post: operations["bulkCampaignRecipients"];
+        post: operations['bulkCampaignRecipients'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/campaigns/{campaignId}/recipients/export": {
+    '/campaigns/{campaignId}/recipients/export': {
         parameters: {
             query?: never;
             header?: never;
@@ -2343,7 +2343,7 @@ export interface paths {
          * Download the matching recipients as CSV or Excel
          * @description The recipients table's filters as query parameters (status comma-separated). Streams up to 20,000 rows; larger selections answer 409 EXPORT_TOO_LARGE and run as a background export (POST /campaigns/{campaignId}/exports). An unknown status answers 422.
          */
-        get: operations["exportCampaignRecipients"];
+        get: operations['exportCampaignRecipients'];
         put?: never;
         post?: never;
         delete?: never;
@@ -2352,7 +2352,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/campaigns/{campaignId}/recipients/{recipientId}/reaction": {
+    '/campaigns/{campaignId}/recipients/{recipientId}/reaction': {
         parameters: {
             query?: never;
             header?: never;
@@ -2364,7 +2364,7 @@ export interface paths {
          * Label a recipient's reaction by hand
          * @description A manual label overrides the system's (quick reply mapping, AI) and is never replaced by it; null clears.
          */
-        put: operations["setCampaignRecipientReaction"];
+        put: operations['setCampaignRecipientReaction'];
         post?: never;
         delete?: never;
         options?: never;
@@ -2372,7 +2372,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/campaigns/{campaignId}/reaction-map": {
+    '/campaigns/{campaignId}/reaction-map': {
         parameters: {
             query?: never;
             header?: never;
@@ -2384,7 +2384,7 @@ export interface paths {
          * Map quick reply buttons to positive, negative or neutral
          * @description Keys are the button payloads or texts. Recipients who already tapped a button are relabelled (manual labels stay).
          */
-        put: operations["setCampaignReactionMap"];
+        put: operations['setCampaignReactionMap'];
         post?: never;
         delete?: never;
         options?: never;
@@ -2392,7 +2392,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/campaigns/{campaignId}/analytics": {
+    '/campaigns/{campaignId}/analytics': {
         parameters: {
             query?: never;
             header?: never;
@@ -2403,7 +2403,7 @@ export interface paths {
          * The campaign's analysis center
          * @description Metrics tagged by source (meta: what Meta reported — sent, delivered, read, failed, rejected and the 131048/131049/131050 errors; system: what Messora computed — audience, consent blocks, replies, reactions, opt-outs), rates as fractions 0–1 (null without a denominator), cost (the per-message estimate from Meta's pricing category × the imported rate card, with priced and unpriced counts, and Meta's reconciled daily totals for the number, which cover all its messages), AI cost attributed to the campaign, the spam and quality section (number quality, template status and quality, the account's quality timeline and why recipients were not reached) and hourly series.
          */
-        get: operations["getCampaignAnalytics"];
+        get: operations['getCampaignAnalytics'];
         put?: never;
         post?: never;
         delete?: never;
@@ -2412,7 +2412,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/campaigns/{campaignId}/breakdown": {
+    '/campaigns/{campaignId}/breakdown': {
         parameters: {
             query?: never;
             header?: never;
@@ -2423,7 +2423,7 @@ export interface paths {
          * Figures per group, segment, tag, contact type or attribute value
          * @description The campaign's recipients grouped by `dimension` (group, segment, tag, contact_type, or attribute with `attr_key` naming the custom attribute), each bucket with recipients, sent, delivered, read, replied, positive, negative, opted out and the estimated cost. A contact in two groups (tags, segments) counts in both. Buckets are ordered by recipients, largest first, at most 100; contacts without a type (or without the attribute) form the bucket with key "". attribute without attr_key answers 422.
          */
-        get: operations["getCampaignBreakdown"];
+        get: operations['getCampaignBreakdown'];
         put?: never;
         post?: never;
         delete?: never;
@@ -2432,7 +2432,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/campaigns/{campaignId}/forecast": {
+    '/campaigns/{campaignId}/forecast': {
         parameters: {
             query?: never;
             header?: never;
@@ -2443,7 +2443,7 @@ export interface paths {
          * The forecast fixed at start, compared with the actual figures
          * @description The forecast stored when the campaign started next to the actual figures, metric by metric (total, eligible, blocked, the expected counts, the rates, cost and duration_seconds) with the difference (delta = actual − forecast, delta_pct relative to the forecast). Same definitions for both sides (docs/CAMPAIGN_ANALYTICS.md); live while the campaign runs, final once it completed, was cancelled or failed. A side without a figure (e.g. expected counts of a forecast made without enough history) is null and so are its deltas. forecast is null, with no metrics, for a campaign not started yet or started before forecasts existed.
          */
-        get: operations["getCampaignForecast"];
+        get: operations['getCampaignForecast'];
         put?: never;
         post?: never;
         delete?: never;
@@ -2452,7 +2452,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/campaigns/{campaignId}/exports": {
+    '/campaigns/{campaignId}/exports': {
         parameters: {
             query?: never;
             header?: never;
@@ -2460,20 +2460,20 @@ export interface paths {
             cookie?: never;
         };
         /** Recent exports of the campaign */
-        get: operations["listCampaignExports"];
+        get: operations['listCampaignExports'];
         put?: never;
         /**
          * Export recipients or the report in the background
          * @description recipients as csv or xlsx (with the table's filters), the report as xlsx (sheets Özet, Maliyet, Teslimat, Alıcılar, Segment, Etiket, Tahmin vs Gerçek) or pdf (summary). The file is kept for 7 days.
          */
-        post: operations["createCampaignExport"];
+        post: operations['createCampaignExport'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/campaigns/{campaignId}/exports/{exportId}/download": {
+    '/campaigns/{campaignId}/exports/{exportId}/download': {
         parameters: {
             query?: never;
             header?: never;
@@ -2481,7 +2481,7 @@ export interface paths {
             cookie?: never;
         };
         /** Download a finished export */
-        get: operations["downloadCampaignExport"];
+        get: operations['downloadCampaignExport'];
         put?: never;
         post?: never;
         delete?: never;
@@ -2490,7 +2490,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/settings/campaign-protection": {
+    '/settings/campaign-protection': {
         parameters: {
             query?: never;
             header?: never;
@@ -2498,9 +2498,9 @@ export interface paths {
             cookie?: never;
         };
         /** Campaign protection (spam thresholds) and attribution window */
-        get: operations["getCampaignProtectionSettings"];
+        get: operations['getCampaignProtectionSettings'];
         /** Change the campaign protection settings */
-        put: operations["updateCampaignProtectionSettings"];
+        put: operations['updateCampaignProtectionSettings'];
         post?: never;
         delete?: never;
         options?: never;
@@ -2508,7 +2508,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/conversations": {
+    '/conversations': {
         parameters: {
             query?: never;
             header?: never;
@@ -2519,7 +2519,7 @@ export interface paths {
          * Conversations visible to the caller, most recent activity first
          * @description Conversations the caller may see, most recent activity first. Filter by status, assignee (`me`, `unassigned` or a user ID), unread, phone number or a contact search. Paged with `cursor`.
          */
-        get: operations["listConversations"];
+        get: operations['listConversations'];
         put?: never;
         post?: never;
         delete?: never;
@@ -2528,7 +2528,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/conversations/{conversationId}": {
+    '/conversations/{conversationId}': {
         parameters: {
             query?: never;
             header?: never;
@@ -2539,7 +2539,7 @@ export interface paths {
          * A conversation with its contact and 24-hour window
          * @description One conversation with its contact, phone number, assignee and whether the 24-hour customer service window is open.
          */
-        get: operations["getConversation"];
+        get: operations['getConversation'];
         put?: never;
         post?: never;
         delete?: never;
@@ -2548,7 +2548,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/conversations/{conversationId}/messages": {
+    '/conversations/{conversationId}/messages': {
         parameters: {
             query?: never;
             header?: never;
@@ -2559,20 +2559,20 @@ export interface paths {
          * Message history, newest first
          * @description Messages of the conversation in both directions, newest first, with delivery state and media. Paged with `cursor`.
          */
-        get: operations["listConversationMessages"];
+        get: operations['listConversationMessages'];
         put?: never;
         /**
          * Send a message in the conversation
          * @description Queued like POST /messages, from the conversation's number. Free-form messages need an open 24-hour window (422 OUTSIDE_SERVICE_WINDOW otherwise; send an approved template instead); templates are refused to opted-out contacts (422 CONTACT_OPTED_OUT).
          */
-        post: operations["replyToConversation"];
+        post: operations['replyToConversation'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/conversations/{conversationId}/assignment": {
+    '/conversations/{conversationId}/assignment': {
         parameters: {
             query?: never;
             header?: never;
@@ -2584,7 +2584,7 @@ export interface paths {
          * Assign the conversation to a user, or unassign it with null
          * @description Assigns the conversation to a user, or unassigns it with `"assignee_id": null`. The assignee must be an active user who may work the inbox.
          */
-        put: operations["assignConversation"];
+        put: operations['assignConversation'];
         post?: never;
         delete?: never;
         options?: never;
@@ -2592,7 +2592,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/conversations/{conversationId}/close": {
+    '/conversations/{conversationId}/close': {
         parameters: {
             query?: never;
             header?: never;
@@ -2605,14 +2605,14 @@ export interface paths {
          * Close the conversation; the next customer message reopens it
          * @description Marks the conversation closed. The next message from the customer reopens it automatically.
          */
-        post: operations["closeConversation"];
+        post: operations['closeConversation'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/conversations/{conversationId}/reopen": {
+    '/conversations/{conversationId}/reopen': {
         parameters: {
             query?: never;
             header?: never;
@@ -2625,14 +2625,14 @@ export interface paths {
          * Reopen a closed conversation
          * @description Reopens a closed conversation without waiting for a customer message.
          */
-        post: operations["reopenConversation"];
+        post: operations['reopenConversation'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/conversations/{conversationId}/read": {
+    '/conversations/{conversationId}/read': {
         parameters: {
             query?: never;
             header?: never;
@@ -2642,14 +2642,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Mark the customer's messages as read for the team */
-        post: operations["markConversationRead"];
+        post: operations['markConversationRead'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/conversations/{conversationId}/events": {
+    '/conversations/{conversationId}/events': {
         parameters: {
             query?: never;
             header?: never;
@@ -2660,7 +2660,7 @@ export interface paths {
          * Assignment and status history, newest first (last 100)
          * @description Assignment and status changes of the conversation (assigned, closed, reopened, opt-out requests …), newest first, the last 100.
          */
-        get: operations["listConversationEvents"];
+        get: operations['listConversationEvents'];
         put?: never;
         post?: never;
         delete?: never;
@@ -2669,7 +2669,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/conversations/{conversationId}/media/{mediaId}": {
+    '/conversations/{conversationId}/media/{mediaId}': {
         parameters: {
             query?: never;
             header?: never;
@@ -2680,7 +2680,7 @@ export interface paths {
          * Download a stored media file of a message in the conversation
          * @description Images, video and audio of common types are served inline, everything else as an attachment; always with X-Content-Type-Options nosniff and a sandboxing Content-Security-Policy. 409 MEDIA_NOT_STORED while the worker has not downloaded the file from Meta yet.
          */
-        get: operations["downloadConversationMedia"];
+        get: operations['downloadConversationMedia'];
         put?: never;
         post?: never;
         delete?: never;
@@ -2689,7 +2689,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/conversations/{conversationId}/ai-mode": {
+    '/conversations/{conversationId}/ai-mode': {
         parameters: {
             query?: never;
             header?: never;
@@ -2701,7 +2701,7 @@ export interface paths {
          * Set how the AI works in the conversation
          * @description `auto_reply` and `awaiting_approval` hand the conversation to the AI (owner `ai`); `off` and `suggest` keep or give it to a person (owner `human`, or `none` when nobody owned it). Handing to the AI needs AI switched on for the company, an active AI profile on the conversation's number and AI allowed for the contact (409 AI_UNAVAILABLE otherwise); `suggest` needs the same. When the customer's last message is still unanswered, the AI answers it right away. Recorded in the activity timeline and the audit log.
          */
-        put: operations["setConversationAIMode"];
+        put: operations['setConversationAIMode'];
         post?: never;
         delete?: never;
         options?: never;
@@ -2709,7 +2709,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/conversations/{conversationId}/handoff": {
+    '/conversations/{conversationId}/handoff': {
         parameters: {
             query?: never;
             header?: never;
@@ -2722,14 +2722,14 @@ export interface paths {
          * Hand the conversation to the AI or to a person
          * @description `to: ai` is the same as setting the AI mode (`mode`, default `auto_reply`). `to: human` takes it from the AI and gives it to `assignee_id`, or to the team's pool with null (the conversation is unassigned); giving it to someone else needs conversations.assign. A handoff record is written (reason `manual`), the new assignee is notified, and the change is recorded in the activity timeline and the audit log.
          */
-        post: operations["handOffConversation"];
+        post: operations['handOffConversation'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/conversations/{conversationId}/takeover": {
+    '/conversations/{conversationId}/takeover': {
         parameters: {
             query?: never;
             header?: never;
@@ -2742,14 +2742,14 @@ export interface paths {
          * Take the conversation over from the AI or the pool
          * @description The caller becomes the owner and assignee; a pending escalation is accepted. The AI keeps the mode the profile sets for a takeover (`off`, or `suggest`). Replying in a conversation the AI owns has the same effect.
          */
-        post: operations["takeOverConversation"];
+        post: operations['takeOverConversation'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/conversations/{conversationId}/handoffs": {
+    '/conversations/{conversationId}/handoffs': {
         parameters: {
             query?: never;
             header?: never;
@@ -2760,7 +2760,7 @@ export interface paths {
          * Owner changes and escalations, newest first (last 50)
          * @description An escalation (from `ai`) carries the reason, a summary written by the AI (or built from the last messages when the AI failed), the customer's need, the suggested next action and the fields the AI collected. `accepted_at` is null while nobody took it.
          */
-        get: operations["listConversationHandoffs"];
+        get: operations['listConversationHandoffs'];
         put?: never;
         post?: never;
         delete?: never;
@@ -2769,7 +2769,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/conversations/{conversationId}/notes": {
+    '/conversations/{conversationId}/notes': {
         parameters: {
             query?: never;
             header?: never;
@@ -2780,20 +2780,20 @@ export interface paths {
          * Internal notes, newest first (last 100)
          * @description Notes are internal to the team and never sent to the customer.
          */
-        get: operations["listConversationNotes"];
+        get: operations['listConversationNotes'];
         put?: never;
         /**
          * Add an internal note
          * @description Never sent to the customer. With `for_ai`, the note is given to the AI as an instruction from the team in its next turns (never as customer content, and the AI is told never to quote it).
          */
-        post: operations["createConversationNote"];
+        post: operations['createConversationNote'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/conversations/{conversationId}/activity": {
+    '/conversations/{conversationId}/activity': {
         parameters: {
             query?: never;
             header?: never;
@@ -2804,7 +2804,7 @@ export interface paths {
          * The conversation's activity timeline, newest last
          * @description One typed stream: handoffs, assignee changes, AI actions and replies, notes, automation runs, sent and failed messages and escalations. A page holds the latest items oldest first; `meta.next_cursor` fetches the page before it. New items are announced with `conversation.activity` on the conversation's realtime channel.
          */
-        get: operations["listConversationActivity"];
+        get: operations['listConversationActivity'];
         put?: never;
         post?: never;
         delete?: never;
@@ -2813,7 +2813,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/conversations/{conversationId}/ai-drafts": {
+    '/conversations/{conversationId}/ai-drafts': {
         parameters: {
             query?: never;
             header?: never;
@@ -2824,7 +2824,7 @@ export interface paths {
          * AI suggestions and replies waiting for approval, newest first
          * @description Drafts the AI wrote for the conversation: suggestions (mode `suggest`) and replies held for approval (mode `awaiting_approval`), with their decision (accepted, edited, rejected) once someone decided. With `pending=true` only undecided drafts are returned.
          */
-        get: operations["listConversationAIDrafts"];
+        get: operations['listConversationAIDrafts'];
         put?: never;
         post?: never;
         delete?: never;
@@ -2833,7 +2833,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/conversations/{conversationId}/ai-drafts/{draftId}/accept": {
+    '/conversations/{conversationId}/ai-drafts/{draftId}/accept': {
         parameters: {
             query?: never;
             header?: never;
@@ -2846,14 +2846,14 @@ export interface paths {
          * Send an AI draft, as written or edited
          * @description Sends the draft through the normal send path (24-hour window and consent rules apply). With `body`, the edited text is sent and the draft is recorded as `edited`. A reply waiting for approval is sent as the AI's message; an accepted suggestion as the caller's.
          */
-        post: operations["acceptConversationAIDraft"];
+        post: operations['acceptConversationAIDraft'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/conversations/{conversationId}/ai-drafts/{draftId}/reject": {
+    '/conversations/{conversationId}/ai-drafts/{draftId}/reject': {
         parameters: {
             query?: never;
             header?: never;
@@ -2866,14 +2866,14 @@ export interface paths {
          * Discard an AI draft
          * @description Marks the draft as rejected; nothing is sent to the customer. A draft somebody already decided on returns 409 DRAFT_DECIDED.
          */
-        post: operations["rejectConversationAIDraft"];
+        post: operations['rejectConversationAIDraft'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/conversations/{conversationId}/automation-runs": {
+    '/conversations/{conversationId}/automation-runs': {
         parameters: {
             query?: never;
             header?: never;
@@ -2884,7 +2884,7 @@ export interface paths {
          * Automation runs of the conversation, newest first (last 50)
          * @description Runs started by a trigger, a person or the AI for this conversation, with their progress. Changes are announced with `automation.run.updated` on the conversation's realtime channel.
          */
-        get: operations["listConversationAutomationRuns"];
+        get: operations['listConversationAutomationRuns'];
         put?: never;
         post?: never;
         delete?: never;
@@ -2893,7 +2893,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/automations": {
+    '/automations': {
         parameters: {
             query?: never;
             header?: never;
@@ -2904,17 +2904,17 @@ export interface paths {
          * Automations with run counts
          * @description All automations with their trigger, steps and how often they ran. Automations are built in the panel; the API reads them, for example to show an integration which flows are active.
          */
-        get: operations["listAutomations"];
+        get: operations['listAutomations'];
         put?: never;
         /** Create an automation (inactive until enabled) */
-        post: operations["createAutomation"];
+        post: operations['createAutomation'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/automations/{automationId}": {
+    '/automations/{automationId}': {
         parameters: {
             query?: never;
             header?: never;
@@ -2925,21 +2925,21 @@ export interface paths {
          * An automation
          * @description One automation with its trigger options, steps (each with a stable id) and canvas layout.
          */
-        get: operations["getAutomation"];
+        get: operations['getAutomation'];
         put?: never;
         post?: never;
         /** Delete an automation and its run history */
-        delete: operations["deleteAutomation"];
+        delete: operations['deleteAutomation'];
         options?: never;
         head?: never;
         /**
          * Edit or enable/disable an automation
          * @description Changing the trigger or steps cancels runs that are still in progress.
          */
-        patch: operations["updateAutomation"];
+        patch: operations['updateAutomation'];
         trace?: never;
     };
-    "/automations/{automationId}/runs": {
+    '/automations/{automationId}/runs': {
         parameters: {
             query?: never;
             header?: never;
@@ -2947,7 +2947,7 @@ export interface paths {
             cookie?: never;
         };
         /** Execution log, newest first */
-        get: operations["listAutomationRuns"];
+        get: operations['listAutomationRuns'];
         put?: never;
         post?: never;
         delete?: never;
@@ -2956,7 +2956,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/automation-runs/{runId}": {
+    '/automation-runs/{runId}': {
         parameters: {
             query?: never;
             header?: never;
@@ -2964,7 +2964,7 @@ export interface paths {
             cookie?: never;
         };
         /** A run with every executed step */
-        get: operations["getAutomationRun"];
+        get: operations['getAutomationRun'];
         put?: never;
         post?: never;
         delete?: never;
@@ -2973,7 +2973,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/automations/presets": {
+    '/automations/presets': {
         parameters: {
             query?: never;
             header?: never;
@@ -2984,7 +2984,7 @@ export interface paths {
          * The library of ready-made automations
          * @description Built-in presets (versioned definitions shipped with Messora): title, description, trigger, steps and the values the user must choose after installing (setup).
          */
-        get: operations["listAutomationPresets"];
+        get: operations['listAutomationPresets'];
         put?: never;
         post?: never;
         delete?: never;
@@ -2993,7 +2993,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/automations/presets/{presetKey}/install": {
+    '/automations/presets/{presetKey}/install': {
         parameters: {
             query?: never;
             header?: never;
@@ -3006,14 +3006,14 @@ export interface paths {
          * Install a preset as a new, disabled automation
          * @description Creates a normal, freely editable automation from the preset (inactive). Values the preset cannot know (which template, which agent) are listed in the automation's setup; it cannot be enabled until they are filled.
          */
-        post: operations["installAutomationPreset"];
+        post: operations['installAutomationPreset'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/webhook-event-types": {
+    '/webhook-event-types': {
         parameters: {
             query?: never;
             header?: never;
@@ -3024,7 +3024,7 @@ export interface paths {
          * Event types an endpoint can subscribe to
          * @description Every event type an endpoint can subscribe to, with a short description. See the webhooks guide for the payload of each.
          */
-        get: operations["listWebhookEventTypes"];
+        get: operations['listWebhookEventTypes'];
         put?: never;
         post?: never;
         delete?: never;
@@ -3033,7 +3033,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/webhook-endpoints": {
+    '/webhook-endpoints': {
         parameters: {
             query?: never;
             header?: never;
@@ -3044,20 +3044,20 @@ export interface paths {
          * Registered endpoints, newest first
          * @description Registered webhook endpoints with their event types and status, newest first. Secrets are never returned here.
          */
-        get: operations["listWebhookEndpoints"];
+        get: operations['listWebhookEndpoints'];
         put?: never;
         /**
          * Register an endpoint; the signing secret is returned once
          * @description The URL must be https and must resolve to a public address (422 otherwise). The signing secret is generated by Messora and only shown in this response and after rotation.
          */
-        post: operations["createWebhookEndpoint"];
+        post: operations['createWebhookEndpoint'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/webhook-endpoints/{endpointId}": {
+    '/webhook-endpoints/{endpointId}': {
         parameters: {
             query?: never;
             header?: never;
@@ -3068,24 +3068,24 @@ export interface paths {
          * One endpoint
          * @description One webhook endpoint; the signing secret is not included (only its last four characters).
          */
-        get: operations["getWebhookEndpoint"];
+        get: operations['getWebhookEndpoint'];
         put?: never;
         post?: never;
         /**
          * Delete an endpoint and its delivery log
          * @description Deletes the endpoint and its delivery log. Pending deliveries are dropped.
          */
-        delete: operations["deleteWebhookEndpoint"];
+        delete: operations['deleteWebhookEndpoint'];
         options?: never;
         head?: never;
         /**
          * Change the URL, description, events or active flag
          * @description Re-activating an endpoint (`active: true`) clears `disabled_reason` and `disabled_at` and starts its failure count over.
          */
-        patch: operations["updateWebhookEndpoint"];
+        patch: operations['updateWebhookEndpoint'];
         trace?: never;
     };
-    "/webhook-endpoints/{endpointId}/rotate-secret": {
+    '/webhook-endpoints/{endpointId}/rotate-secret': {
         parameters: {
             query?: never;
             header?: never;
@@ -3098,14 +3098,14 @@ export interface paths {
          * Replace the signing secret; the new one is returned once
          * @description For `grace_hours` (default 24, 0–168) every delivery is signed with both the new and the previous secret (two `v1` values in `Messora-Signature`), so the receiver can switch over without dropping events. With `grace_hours: 0` the old secret stops working at once, including for retries of earlier events.
          */
-        post: operations["rotateWebhookSecret"];
+        post: operations['rotateWebhookSecret'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/webhook-endpoints/{endpointId}/test": {
+    '/webhook-endpoints/{endpointId}/test': {
         parameters: {
             query?: never;
             header?: never;
@@ -3118,14 +3118,14 @@ export interface paths {
          * Queue a `webhook.test` event for this endpoint only
          * @description Also works for an inactive endpoint, so a receiver can be checked before it is switched back on.
          */
-        post: operations["sendWebhookTest"];
+        post: operations['sendWebhookTest'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/webhook-endpoints/{endpointId}/deliveries": {
+    '/webhook-endpoints/{endpointId}/deliveries': {
         parameters: {
             query?: never;
             header?: never;
@@ -3136,7 +3136,7 @@ export interface paths {
          * Delivery log of an endpoint, newest first
          * @description Deliveries to the endpoint, newest first, with attempts, the last HTTP status, duration, error and the start of the receiver's answer. Filter with `status`; paged with `cursor`.
          */
-        get: operations["listWebhookDeliveries"];
+        get: operations['listWebhookDeliveries'];
         put?: never;
         post?: never;
         delete?: never;
@@ -3145,7 +3145,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/webhook-deliveries/{deliveryId}/redeliver": {
+    '/webhook-deliveries/{deliveryId}/redeliver': {
         parameters: {
             query?: never;
             header?: never;
@@ -3158,14 +3158,14 @@ export interface paths {
          * Send a delivery again with a fresh retry budget
          * @description The receiver gets the same event (same `Messora-Event-Id`) with a new signature. 409 DELIVERY_IN_PROGRESS while a request is in flight.
          */
-        post: operations["redeliverWebhook"];
+        post: operations['redeliverWebhook'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/auth/signup": {
+    '/auth/signup': {
         parameters: {
             query?: never;
             header?: never;
@@ -3178,14 +3178,14 @@ export interface paths {
          * Create a workspace and its owner account (self sign-up)
          * @description Creates the company (tenant), its owner and a verification e-mail. The company is used at the shared app host (`app.<base domain>`); its internal slug is generated from the company name. No session yet: the address has to be verified first. Errors: 409 EMAIL_TAKEN, 403 SIGNUP_DISABLED, 429 RATE_LIMITED.
          */
-        post: operations["signup"];
+        post: operations['signup'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/auth/signup/slug-availability": {
+    '/auth/signup/slug-availability': {
         parameters: {
             query?: never;
             header?: never;
@@ -3197,7 +3197,7 @@ export interface paths {
          * @deprecated
          * @description Sign-up no longer asks for an address (the slug is generated). Kept for older clients; it will be removed.
          */
-        get: operations["getSlugAvailability"];
+        get: operations['getSlugAvailability'];
         put?: never;
         post?: never;
         delete?: never;
@@ -3206,7 +3206,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/verify-email": {
+    '/auth/verify-email': {
         parameters: {
             query?: never;
             header?: never;
@@ -3219,14 +3219,14 @@ export interface paths {
          * Confirm an e-mail address with the link from the sign-up e-mail
          * @description Errors: 410 VERIFICATION_TOKEN_EXPIRED, 400 VERIFICATION_TOKEN_INVALID, 409 EMAIL_ALREADY_VERIFIED.
          */
-        post: operations["verifyEmail"];
+        post: operations['verifyEmail'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/auth/resend-verification": {
+    '/auth/resend-verification': {
         parameters: {
             query?: never;
             header?: never;
@@ -3239,14 +3239,14 @@ export interface paths {
          * Send the verification e-mail again
          * @description Answers 202 whether or not the address is known. At most one e-mail per address and minute: 429 RATE_LIMITED with Retry-After.
          */
-        post: operations["resendVerification"];
+        post: operations['resendVerification'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/auth/switch-workspace": {
+    '/auth/switch-workspace': {
         parameters: {
             query?: never;
             header?: never;
@@ -3259,14 +3259,14 @@ export interface paths {
          * Hand the signed-in person over to another of their workspaces
          * @description Sessions belong to one workspace. The answer is a link to the other workspace's address with a one-time token (valid 60 seconds) that signs the person in there. Errors: 403 FORBIDDEN (no membership), 403 ACCOUNT_DISABLED.
          */
-        post: operations["switchWorkspace"];
+        post: operations['switchWorkspace'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/auth/handoff": {
+    '/auth/handoff': {
         parameters: {
             query?: never;
             header?: never;
@@ -3279,14 +3279,14 @@ export interface paths {
          * Exchange a one-time workspace hand-over token for a session
          * @description The token only works once, within 60 seconds and only at the address of the workspace it was issued for (401 HANDOFF_INVALID otherwise).
          */
-        post: operations["completeHandoff"];
+        post: operations['completeHandoff'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/auth/email-change/confirm": {
+    '/auth/email-change/confirm': {
         parameters: {
             query?: never;
             header?: never;
@@ -3296,14 +3296,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Confirm a new e-mail address with the link sent to it */
-        post: operations["confirmEmailChange"];
+        post: operations['confirmEmailChange'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/me/memberships": {
+    '/me/memberships': {
         parameters: {
             query?: never;
             header?: never;
@@ -3311,7 +3311,7 @@ export interface paths {
             cookie?: never;
         };
         /** The workspaces the signed-in person belongs to */
-        get: operations["listMyMemberships"];
+        get: operations['listMyMemberships'];
         put?: never;
         post?: never;
         delete?: never;
@@ -3320,7 +3320,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/me/email": {
+    '/me/email': {
         parameters: {
             query?: never;
             header?: never;
@@ -3333,14 +3333,14 @@ export interface paths {
          * Change the e-mail address (confirmed from the new address)
          * @description Requires recent re-authentication. The link sent to the new address is valid for 24 hours.
          */
-        post: operations["requestEmailChange"];
+        post: operations['requestEmailChange'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/support-access": {
+    '/support-access': {
         parameters: {
             query?: never;
             header?: never;
@@ -3348,7 +3348,7 @@ export interface paths {
             cookie?: never;
         };
         /** When Messora support opened this workspace */
-        get: operations["listSupportAccess"];
+        get: operations['listSupportAccess'];
         put?: never;
         post?: never;
         delete?: never;
@@ -3357,7 +3357,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/plan": {
+    '/plan': {
         parameters: {
             query?: never;
             header?: never;
@@ -3368,7 +3368,7 @@ export interface paths {
          * The workspace's plan, its limits and what is used
          * @description The plan (with the company's own limits for enterprise plans), every limit next to its usage (users, numbers, AI agents, active automation flows, storage, API calls and AI credits this month), the features and an open plan change request. A limit of 0 means no limit.
          */
-        get: operations["getPlan"];
+        get: operations['getPlan'];
         put?: never;
         post?: never;
         delete?: never;
@@ -3377,7 +3377,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/plan/catalog": {
+    '/plan/catalog': {
         parameters: {
             query?: never;
             header?: never;
@@ -3388,7 +3388,7 @@ export interface paths {
          * The plans a workspace can compare and request
          * @description Public, active plans of the catalogue with their limits, features and list prices (VAT excluded), marking the workspace's own. The same catalogue without a workspace is public at `GET /plans`.
          */
-        get: operations["listPlans"];
+        get: operations['listPlans'];
         put?: never;
         post?: never;
         delete?: never;
@@ -3397,7 +3397,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/plans": {
+    '/plans': {
         parameters: {
             query?: never;
             header?: never;
@@ -3412,7 +3412,7 @@ export interface paths {
          *
          *     Responses may be cached for five minutes and served stale for ten more while revalidating; send `If-None-Match` with the last `ETag` (or `If-Modified-Since`) to get `304 Not Modified`. A change in the platform admin panel is served at once; caches see it within the cache lifetime.
          */
-        get: operations["listPublicPlans"];
+        get: operations['listPublicPlans'];
         put?: never;
         post?: never;
         delete?: never;
@@ -3421,7 +3421,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/plan/change-requests": {
+    '/plan/change-requests': {
         parameters: {
             query?: never;
             header?: never;
@@ -3434,14 +3434,14 @@ export interface paths {
          * Ask Messora to change the workspace's plan
          * @description Until self-service billing, a plan change is a request the platform admins work (they are told by e-mail). One open request per workspace: 409 PLAN_REQUEST_OPEN.
          */
-        post: operations["createPlanChangeRequest"];
+        post: operations['createPlanChangeRequest'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/settings/email": {
+    '/settings/email': {
         parameters: {
             query?: never;
             header?: never;
@@ -3452,17 +3452,17 @@ export interface paths {
          * How the workspace's e-mails are sent
          * @description E-mails go from Messora's sender (Resend) with the company's name as the display name and its reply-to address, or, on plans with `custom_smtp`, through the company's own SMTP server when one is set up (falling back to Messora's sender when it fails).
          */
-        get: operations["getEmailSettings"];
+        get: operations['getEmailSettings'];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
         /** Change the reply-to address of the workspace's e-mails */
-        patch: operations["updateEmailSettings"];
+        patch: operations['updateEmailSettings'];
         trace?: never;
     };
-    "/ai/platform-providers": {
+    '/ai/platform-providers': {
         parameters: {
             query?: never;
             header?: never;
@@ -3473,7 +3473,7 @@ export interface paths {
          * Messora's AI keys a workspace can use
          * @description The providers Messora holds keys for. Calls with them are paid with the workspace's AI credits; their models are in /ai/models with `key_source: platform`. Keys are never shown.
          */
-        get: operations["listAIPlatformProviders"];
+        get: operations['listAIPlatformProviders'];
         put?: never;
         post?: never;
         delete?: never;
@@ -3482,7 +3482,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/notifications": {
+    '/notifications': {
         parameters: {
             query?: never;
             header?: never;
@@ -3493,7 +3493,7 @@ export interface paths {
          * The signed-in user's notifications in this workspace
          * @description Newest first. Repeated events about the same object (messages of one conversation, failures of one automation) are gathered into one unread notification (`count`). Live updates arrive on the user's realtime channel `user:<user_id>` (`notification.created`, `notification.read`).
          */
-        get: operations["listNotifications"];
+        get: operations['listNotifications'];
         put?: never;
         post?: never;
         delete?: never;
@@ -3502,7 +3502,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/notifications/read-all": {
+    '/notifications/read-all': {
         parameters: {
             query?: never;
             header?: never;
@@ -3512,14 +3512,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Mark every notification read */
-        post: operations["markAllNotificationsRead"];
+        post: operations['markAllNotificationsRead'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/notifications/{notificationId}/read": {
+    '/notifications/{notificationId}/read': {
         parameters: {
             query?: never;
             header?: never;
@@ -3529,14 +3529,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Mark one notification read */
-        post: operations["markNotificationRead"];
+        post: operations['markNotificationRead'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/me/notification-preferences": {
+    '/me/notification-preferences': {
         parameters: {
             query?: never;
             header?: never;
@@ -3544,12 +3544,12 @@ export interface paths {
             cookie?: never;
         };
         /** Which events reach the user on which channel */
-        get: operations["getNotificationPreferences"];
+        get: operations['getNotificationPreferences'];
         /**
          * Change the user's notification preferences
          * @description Replaces the user's choices. A channel equal to the workspace default is stored as "default", so later changes of the default reach the user. Locked channels (security notices in-app) cannot be turned off.
          */
-        put: operations["updateNotificationPreferences"];
+        put: operations['updateNotificationPreferences'];
         post?: never;
         delete?: never;
         options?: never;
@@ -3557,7 +3557,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/settings/notifications": {
+    '/settings/notifications': {
         parameters: {
             query?: never;
             header?: never;
@@ -3565,12 +3565,12 @@ export interface paths {
             cookie?: never;
         };
         /** The workspace's default notification channels */
-        get: operations["getNotificationDefaults"];
+        get: operations['getNotificationDefaults'];
         /**
          * Change the workspace's default notification channels
          * @description Applies to every member who has not chosen otherwise for an event and channel.
          */
-        put: operations["updateNotificationDefaults"];
+        put: operations['updateNotificationDefaults'];
         post?: never;
         delete?: never;
         options?: never;
@@ -3578,7 +3578,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/me/push-subscriptions": {
+    '/me/push-subscriptions': {
         parameters: {
             query?: never;
             header?: never;
@@ -3589,20 +3589,20 @@ export interface paths {
          * The user's browsers that receive web push in this workspace
          * @description Also says whether web push is available (the platform's VAPID key) and the key to subscribe with.
          */
-        get: operations["listPushSubscriptions"];
+        get: operations['listPushSubscriptions'];
         put?: never;
         /**
          * Register this browser for web push
          * @description The result of PushManager.subscribe() with the platform's key. The same endpoint again updates the device.
          */
-        post: operations["createPushSubscription"];
+        post: operations['createPushSubscription'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/me/push-subscriptions/test": {
+    '/me/push-subscriptions/test': {
         parameters: {
             query?: never;
             header?: never;
@@ -3612,14 +3612,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Send a test push message to every device of the user */
-        post: operations["testPushSubscriptions"];
+        post: operations['testPushSubscriptions'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/me/push-subscriptions/{subscriptionId}": {
+    '/me/push-subscriptions/{subscriptionId}': {
         parameters: {
             query?: never;
             header?: never;
@@ -3630,13 +3630,13 @@ export interface paths {
         put?: never;
         post?: never;
         /** Stop web push to one device */
-        delete: operations["deletePushSubscription"];
+        delete: operations['deletePushSubscription'];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/auth/capabilities": {
+    '/platform/auth/capabilities': {
         parameters: {
             query?: never;
             header?: never;
@@ -3644,7 +3644,7 @@ export interface paths {
             cookie?: never;
         };
         /** Whether the platform still needs its first admin */
-        get: operations["getPlatformAuthCapabilities"];
+        get: operations['getPlatformAuthCapabilities'];
         put?: never;
         post?: never;
         delete?: never;
@@ -3653,7 +3653,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/platform/auth/bootstrap": {
+    '/platform/auth/bootstrap': {
         parameters: {
             query?: never;
             header?: never;
@@ -3663,14 +3663,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Create the first platform admin with the token `messora migrate` printed */
-        post: operations["bootstrapPlatformAdmin"];
+        post: operations['bootstrapPlatformAdmin'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/auth/login": {
+    '/platform/auth/login': {
         parameters: {
             query?: never;
             header?: never;
@@ -3680,14 +3680,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Sign in to the platform admin panel */
-        post: operations["platformLogin"];
+        post: operations['platformLogin'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/auth/login/mfa": {
+    '/platform/auth/login/mfa': {
         parameters: {
             query?: never;
             header?: never;
@@ -3697,14 +3697,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Complete the platform sign-in with a TOTP or recovery code */
-        post: operations["platformLoginMfa"];
+        post: operations['platformLoginMfa'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/auth/logout": {
+    '/platform/auth/logout': {
         parameters: {
             query?: never;
             header?: never;
@@ -3714,14 +3714,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** End the platform session */
-        post: operations["platformLogout"];
+        post: operations['platformLogout'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/me": {
+    '/platform/me': {
         parameters: {
             query?: never;
             header?: never;
@@ -3729,7 +3729,7 @@ export interface paths {
             cookie?: never;
         };
         /** The signed-in platform admin */
-        get: operations["getPlatformMe"];
+        get: operations['getPlatformMe'];
         put?: never;
         post?: never;
         delete?: never;
@@ -3738,7 +3738,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/platform/me/mfa/totp": {
+    '/platform/me/mfa/totp': {
         parameters: {
             query?: never;
             header?: never;
@@ -3748,14 +3748,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Generate a TOTP secret (platform admins must use two-factor authentication) */
-        post: operations["startPlatformTotpSetup"];
+        post: operations['startPlatformTotpSetup'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/me/mfa/totp/confirm": {
+    '/platform/me/mfa/totp/confirm': {
         parameters: {
             query?: never;
             header?: never;
@@ -3765,14 +3765,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Activate TOTP; returns recovery codes once */
-        post: operations["confirmPlatformTotp"];
+        post: operations['confirmPlatformTotp'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/overview": {
+    '/platform/overview': {
         parameters: {
             query?: never;
             header?: never;
@@ -3780,7 +3780,7 @@ export interface paths {
             cookie?: never;
         };
         /** Platform counters */
-        get: operations["getPlatformOverview"];
+        get: operations['getPlatformOverview'];
         put?: never;
         post?: never;
         delete?: never;
@@ -3789,7 +3789,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/platform/tenants": {
+    '/platform/tenants': {
         parameters: {
             query?: never;
             header?: never;
@@ -3797,80 +3797,80 @@ export interface paths {
             cookie?: never;
         };
         /** Companies, newest first */
-        get: operations["listPlatformTenants"];
+        get: operations['listPlatformTenants'];
         put?: never;
         /** Create a company at <slug>.<base domain>, optionally inviting its owner */
-        post: operations["createPlatformTenant"];
+        post: operations['createPlatformTenant'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/tenants/{tenantId}": {
+    '/platform/tenants/{tenantId}': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                tenantId: components["parameters"]["TenantId"];
+                tenantId: components['parameters']['TenantId'];
             };
             cookie?: never;
         };
         /** A company with its domains and owners */
-        get: operations["getPlatformTenant"];
+        get: operations['getPlatformTenant'];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
         /** Rename a company or change its trial */
-        patch: operations["updatePlatformTenant"];
+        patch: operations['updatePlatformTenant'];
         trace?: never;
     };
-    "/platform/tenants/{tenantId}/suspend": {
+    '/platform/tenants/{tenantId}/suspend': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                tenantId: components["parameters"]["TenantId"];
+                tenantId: components['parameters']['TenantId'];
             };
             cookie?: never;
         };
         get?: never;
         put?: never;
         /** Suspend a company (its addresses answer 403 TENANT_SUSPENDED) */
-        post: operations["suspendPlatformTenant"];
+        post: operations['suspendPlatformTenant'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/tenants/{tenantId}/unsuspend": {
+    '/platform/tenants/{tenantId}/unsuspend': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                tenantId: components["parameters"]["TenantId"];
+                tenantId: components['parameters']['TenantId'];
             };
             cookie?: never;
         };
         get?: never;
         put?: never;
         /** Lift a suspension */
-        post: operations["unsuspendPlatformTenant"];
+        post: operations['unsuspendPlatformTenant'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/tenants/{tenantId}/owner-invitations": {
+    '/platform/tenants/{tenantId}/owner-invitations': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                tenantId: components["parameters"]["TenantId"];
+                tenantId: components['parameters']['TenantId'];
             };
             cookie?: never;
         };
@@ -3880,38 +3880,38 @@ export interface paths {
          * Invite an owner to a company
          * @description The acceptance link is returned once and e-mailed.
          */
-        post: operations["invitePlatformTenantOwner"];
+        post: operations['invitePlatformTenantOwner'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/tenants/{tenantId}/domains": {
+    '/platform/tenants/{tenantId}/domains': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                tenantId: components["parameters"]["TenantId"];
+                tenantId: components['parameters']['TenantId'];
             };
             cookie?: never;
         };
         get?: never;
         put?: never;
         /** Add a custom domain (answers once its TXT record is verified) */
-        post: operations["addPlatformTenantDomain"];
+        post: operations['addPlatformTenantDomain'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/tenants/{tenantId}/subdomain": {
+    '/platform/tenants/{tenantId}/subdomain': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                tenantId: components["parameters"]["TenantId"];
+                tenantId: components['parameters']['TenantId'];
             };
             cookie?: never;
         };
@@ -3920,7 +3920,7 @@ export interface paths {
          * Turn on (or rename) the company's own sub-domain <slug>.<base domain>
          * @description Only companies whose plan includes own addresses (custom_domain, the Kurumsal plan) are served at their sub-domain and custom domains; every other company works at the shared app host. This sets the company's slug (optional; reserved, malformed and taken slugs are refused) and makes `<slug>.<base domain>` its verified sub-domain (its main address when it has none). A renamed slug moves the sub-domain; the old address stops answering. Errors: 403 FEATURE_NOT_IN_PLAN, 409 SLUG_TAKEN, 422 SLUG_RESERVED.
          */
-        put: operations["setPlatformTenantSubdomain"];
+        put: operations['setPlatformTenantSubdomain'];
         post?: never;
         delete?: never;
         options?: never;
@@ -3928,69 +3928,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/platform/tenants/{tenantId}/support-sessions": {
+    '/platform/tenants/{tenantId}/support-sessions': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                tenantId: components["parameters"]["TenantId"];
+                tenantId: components['parameters']['TenantId'];
             };
             cookie?: never;
         };
         get?: never;
         put?: never;
         /** Open the company's panel as support (time-boxed, audited, read-only by default) */
-        post: operations["startSupportSession"];
+        post: operations['startSupportSession'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/domains/{domainId}/verify": {
+    '/platform/domains/{domainId}/verify': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                domainId: components["parameters"]["DomainId"];
+                domainId: components['parameters']['DomainId'];
             };
             cookie?: never;
         };
         get?: never;
         put?: never;
         /** Look up the domain's TXT record now */
-        post: operations["verifyPlatformDomain"];
+        post: operations['verifyPlatformDomain'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/domains/{domainId}/primary": {
+    '/platform/domains/{domainId}/primary': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                domainId: components["parameters"]["DomainId"];
+                domainId: components['parameters']['DomainId'];
             };
             cookie?: never;
         };
         get?: never;
         put?: never;
         /** Make a verified domain the company's main address (links in e-mails) */
-        post: operations["setPlatformPrimaryDomain"];
+        post: operations['setPlatformPrimaryDomain'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/domains/{domainId}": {
+    '/platform/domains/{domainId}': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                domainId: components["parameters"]["DomainId"];
+                domainId: components['parameters']['DomainId'];
             };
             cookie?: never;
         };
@@ -3998,13 +3998,13 @@ export interface paths {
         put?: never;
         post?: never;
         /** Remove a custom domain */
-        delete: operations["deletePlatformDomain"];
+        delete: operations['deletePlatformDomain'];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/users": {
+    '/platform/users': {
         parameters: {
             query?: never;
             header?: never;
@@ -4012,7 +4012,7 @@ export interface paths {
             cookie?: never;
         };
         /** Search accounts across every company */
-        get: operations["listPlatformUsers"];
+        get: operations['listPlatformUsers'];
         put?: never;
         post?: never;
         delete?: never;
@@ -4021,17 +4021,17 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/platform/users/{userId}": {
+    '/platform/users/{userId}': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                userId: components["parameters"]["UserId"];
+                userId: components['parameters']['UserId'];
             };
             cookie?: never;
         };
         /** An account and its memberships */
-        get: operations["getPlatformUser"];
+        get: operations['getPlatformUser'];
         put?: never;
         post?: never;
         delete?: never;
@@ -4040,64 +4040,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/platform/users/{userId}/disable": {
+    '/platform/users/{userId}/disable': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                userId: components["parameters"]["UserId"];
+                userId: components['parameters']['UserId'];
             };
             cookie?: never;
         };
         get?: never;
         put?: never;
         /** Disable an account everywhere (ends every session) */
-        post: operations["disablePlatformUser"];
+        post: operations['disablePlatformUser'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/users/{userId}/enable": {
+    '/platform/users/{userId}/enable': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                userId: components["parameters"]["UserId"];
+                userId: components['parameters']['UserId'];
             };
             cookie?: never;
         };
         get?: never;
         put?: never;
         /** Enable a disabled account */
-        post: operations["enablePlatformUser"];
+        post: operations['enablePlatformUser'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/users/{userId}/force-password-reset": {
+    '/platform/users/{userId}/force-password-reset': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                userId: components["parameters"]["UserId"];
+                userId: components['parameters']['UserId'];
             };
             cookie?: never;
         };
         get?: never;
         put?: never;
         /** End every session and require a new password (a reset link is e-mailed) */
-        post: operations["forcePlatformUserPasswordReset"];
+        post: operations['forcePlatformUserPasswordReset'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/support-sessions": {
+    '/platform/support-sessions': {
         parameters: {
             query?: never;
             header?: never;
@@ -4105,7 +4105,7 @@ export interface paths {
             cookie?: never;
         };
         /** Support sessions, newest first */
-        get: operations["listSupportSessions"];
+        get: operations['listSupportSessions'];
         put?: never;
         post?: never;
         delete?: never;
@@ -4114,26 +4114,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/platform/support-sessions/{grantId}/end": {
+    '/platform/support-sessions/{grantId}/end': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                grantId: components["parameters"]["GrantId"];
+                grantId: components['parameters']['GrantId'];
             };
             cookie?: never;
         };
         get?: never;
         put?: never;
         /** End a support session now */
-        post: operations["endSupportSession"];
+        post: operations['endSupportSession'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/settings": {
+    '/platform/settings': {
         parameters: {
             query?: never;
             header?: never;
@@ -4141,17 +4141,17 @@ export interface paths {
             cookie?: never;
         };
         /** Platform settings */
-        get: operations["getPlatformSettings"];
+        get: operations['getPlatformSettings'];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
         /** Change platform settings */
-        patch: operations["updatePlatformSettings"];
+        patch: operations['updatePlatformSettings'];
         trace?: never;
     };
-    "/platform/audit-logs": {
+    '/platform/audit-logs': {
         parameters: {
             query?: never;
             header?: never;
@@ -4159,7 +4159,7 @@ export interface paths {
             cookie?: never;
         };
         /** What platform admins did, newest first */
-        get: operations["listPlatformAuditLogs"];
+        get: operations['listPlatformAuditLogs'];
         put?: never;
         post?: never;
         delete?: never;
@@ -4168,7 +4168,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/platform/failed-jobs": {
+    '/platform/failed-jobs': {
         parameters: {
             query?: never;
             header?: never;
@@ -4179,7 +4179,7 @@ export interface paths {
          * Background jobs of every company that ran out of retries, newest first
          * @description Like /system/failed-jobs, across companies; each job names the company it ran for.
          */
-        get: operations["listPlatformFailedJobs"];
+        get: operations['listPlatformFailedJobs'];
         put?: never;
         post?: never;
         delete?: never;
@@ -4188,13 +4188,13 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/platform/failed-jobs/{queue}/{jobId}": {
+    '/platform/failed-jobs/{queue}/{jobId}': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                queue: components["parameters"]["QueuePath"];
-                jobId: components["parameters"]["JobId"];
+                queue: components['parameters']['QueuePath'];
+                jobId: components['parameters']['JobId'];
             };
             cookie?: never;
         };
@@ -4202,33 +4202,33 @@ export interface paths {
         put?: never;
         post?: never;
         /** Discard a failed job of any company */
-        delete: operations["deletePlatformFailedJob"];
+        delete: operations['deletePlatformFailedJob'];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/failed-jobs/{queue}/{jobId}/retry": {
+    '/platform/failed-jobs/{queue}/{jobId}/retry': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                queue: components["parameters"]["QueuePath"];
-                jobId: components["parameters"]["JobId"];
+                queue: components['parameters']['QueuePath'];
+                jobId: components['parameters']['JobId'];
             };
             cookie?: never;
         };
         get?: never;
         put?: never;
         /** Run a failed job of any company again now */
-        post: operations["retryPlatformFailedJob"];
+        post: operations['retryPlatformFailedJob'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/meta-rates": {
+    '/platform/meta-rates': {
         parameters: {
             query?: never;
             header?: never;
@@ -4236,7 +4236,7 @@ export interface paths {
             cookie?: never;
         };
         /** The platform's Meta rate card */
-        get: operations["listPlatformMetaRates"];
+        get: operations['listPlatformMetaRates'];
         put?: never;
         post?: never;
         delete?: never;
@@ -4245,7 +4245,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/platform/meta-rates/import": {
+    '/platform/meta-rates/import': {
         parameters: {
             query?: never;
             header?: never;
@@ -4258,14 +4258,14 @@ export interface paths {
          * Import Meta's rate card from CSV (every company reads it)
          * @description Multipart upload with a `file` field holding a CSV with the columns market, countries, category, price, currency, effective_from and optionally tier_lower, tier_upper and source (at most 2 MB). Rows add to or replace the stored rates of the same currency, market, category, tier and date; a rate stays valid until the next date of its market and category. The whole file is rejected when any row is invalid.
          */
-        post: operations["importMetaRates"];
+        post: operations['importMetaRates'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/ai-prices": {
+    '/platform/ai-prices': {
         parameters: {
             query?: never;
             header?: never;
@@ -4273,22 +4273,22 @@ export interface paths {
             cookie?: never;
         };
         /** The platform's AI price table (per 1M tokens) */
-        get: operations["listPlatformAIPrices"];
+        get: operations['listPlatformAIPrices'];
         put?: never;
         /** Add a price row (counts as confirmed by the admin) */
-        post: operations["createAIPrice"];
+        post: operations['createAIPrice'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/ai-prices/{priceId}": {
+    '/platform/ai-prices/{priceId}': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                priceId: components["parameters"]["PriceId"];
+                priceId: components['parameters']['PriceId'];
             };
             cookie?: never;
         };
@@ -4296,17 +4296,17 @@ export interface paths {
         put?: never;
         post?: never;
         /** Remove a price row */
-        delete: operations["deleteAIPrice"];
+        delete: operations['deleteAIPrice'];
         options?: never;
         head?: never;
         /**
          * Edit or confirm a price row
          * @description `confirm: true` records the admin as having checked the row against its source. Changing any figure without confirming clears an earlier confirmation. Costs already recorded never change.
          */
-        patch: operations["updateAIPrice"];
+        patch: operations['updateAIPrice'];
         trace?: never;
     };
-    "/platform/ai-prices/import": {
+    '/platform/ai-prices/import': {
         parameters: {
             query?: never;
             header?: never;
@@ -4319,14 +4319,14 @@ export interface paths {
          * Import prices from LiteLLM's price list
          * @description Multipart upload with a `file` field holding LiteLLM's model_prices_and_context_window.json (MIT licensed, per-token prices; at most 16 MB) and an optional `effective_from` date (default today). OpenAI, Anthropic, Gemini and DeepSeek chat models are converted to per-1M prices, including long-context thresholds and cache prices. Imported rows replace rows of the same model and date and are unconfirmed. Messora never downloads the file itself.
          */
-        post: operations["importAIPrices"];
+        post: operations['importAIPrices'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/meta/tech-provider": {
+    '/platform/meta/tech-provider': {
         parameters: {
             query?: never;
             header?: never;
@@ -4337,7 +4337,7 @@ export interface paths {
          * Messora's Tech Provider set-up
          * @description The switch, Messora's Meta app, the Embedded Signup configuration, the Graph API version, which secrets are stored (never their values) and the platform webhook address with its verify token.
          */
-        get: operations["getPlatformTechProvider"];
+        get: operations['getPlatformTechProvider'];
         put?: never;
         post?: never;
         delete?: never;
@@ -4347,10 +4347,10 @@ export interface paths {
          * Change Messora's Tech Provider set-up
          * @description Secrets are write-only and stored sealed. Turning the method on needs the App ID, the App secret and the configuration ID.
          */
-        patch: operations["updatePlatformTechProvider"];
+        patch: operations['updatePlatformTechProvider'];
         trace?: never;
     };
-    "/platform/meta/tech-provider/test": {
+    '/platform/meta/tech-provider/test': {
         parameters: {
             query?: never;
             header?: never;
@@ -4363,14 +4363,14 @@ export interface paths {
          * Test the set-up with Meta
          * @description debug_token of the system user token with the app token (proves the App secret), the configuration ID, and the app's webhook subscription (GET /{app-id}/subscriptions), which must point at the platform webhook address.
          */
-        post: operations["testPlatformTechProvider"];
+        post: operations['testPlatformTechProvider'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/plans": {
+    '/platform/plans': {
         parameters: {
             query?: never;
             header?: never;
@@ -4378,22 +4378,22 @@ export interface paths {
             cookie?: never;
         };
         /** The plan catalogue */
-        get: operations["listPlatformPlans"];
+        get: operations['listPlatformPlans'];
         put?: never;
         /** Add a plan */
-        post: operations["createPlatformPlan"];
+        post: operations['createPlatformPlan'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/plans/{planKey}": {
+    '/platform/plans/{planKey}': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                planKey: components["parameters"]["PlanKey"];
+                planKey: components['parameters']['PlanKey'];
             };
             cookie?: never;
         };
@@ -4407,25 +4407,25 @@ export interface paths {
          * Change a plan's limits, features, prices or visibility
          * @description Applies to every company on the plan within 30 seconds; recorded in the platform audit log.
          */
-        patch: operations["updatePlatformPlan"];
+        patch: operations['updatePlatformPlan'];
         trace?: never;
     };
-    "/platform/tenants/{tenantId}/plan": {
+    '/platform/tenants/{tenantId}/plan': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                tenantId: components["parameters"]["TenantId"];
+                tenantId: components['parameters']['TenantId'];
             };
             cookie?: never;
         };
         /** A company's plan, usage and AI credits */
-        get: operations["getPlatformTenantPlan"];
+        get: operations['getPlatformTenantPlan'];
         /**
          * Assign a plan (and the company's own limits)
          * @description `overrides` holds limits and features that replace the plan's for this company (mainly the enterprise plan's custom limits); `{}` clears them. Nothing is deleted when a plan is lowered: resources over a limit keep working, only creating more is refused.
          */
-        put: operations["setPlatformTenantPlan"];
+        put: operations['setPlatformTenantPlan'];
         post?: never;
         delete?: never;
         options?: never;
@@ -4433,12 +4433,12 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/platform/tenants/{tenantId}/ai-credits": {
+    '/platform/tenants/{tenantId}/ai-credits': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                tenantId: components["parameters"]["TenantId"];
+                tenantId: components['parameters']['TenantId'];
             };
             cookie?: never;
         };
@@ -4448,14 +4448,14 @@ export interface paths {
          * Grant AI credits to a company
          * @description A credit lot on top of the plan's monthly credits; recorded in both audit logs.
          */
-        post: operations["grantPlatformTenantAICredits"];
+        post: operations['grantPlatformTenantAICredits'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/ai-providers": {
+    '/platform/ai-providers': {
         parameters: {
             query?: never;
             header?: never;
@@ -4463,25 +4463,25 @@ export interface paths {
             cookie?: never;
         };
         /** Messora's own AI keys */
-        get: operations["listPlatformAIProviders"];
+        get: operations['listPlatformAIProviders'];
         put?: never;
         /**
          * Add Messora's key for a provider
          * @description One key per provider kind (409 PROVIDER_EXISTS). The key is stored sealed and checked right away.
          */
-        post: operations["createPlatformAIProvider"];
+        post: operations['createPlatformAIProvider'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/ai-providers/{providerId}": {
+    '/platform/ai-providers/{providerId}': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                providerId: components["parameters"]["ProviderId"];
+                providerId: components['parameters']['ProviderId'];
             };
             cookie?: never;
         };
@@ -4489,33 +4489,33 @@ export interface paths {
         put?: never;
         post?: never;
         /** Remove Messora's key for a provider */
-        delete: operations["deletePlatformAIProvider"];
+        delete: operations['deletePlatformAIProvider'];
         options?: never;
         head?: never;
         /** Rename, rotate the key, change the endpoint or disable */
-        patch: operations["updatePlatformAIProvider"];
+        patch: operations['updatePlatformAIProvider'];
         trace?: never;
     };
-    "/platform/ai-providers/{providerId}/test": {
+    '/platform/ai-providers/{providerId}/test': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                providerId: components["parameters"]["ProviderId"];
+                providerId: components['parameters']['ProviderId'];
             };
             cookie?: never;
         };
         get?: never;
         put?: never;
         /** Check the key and refresh the model list */
-        post: operations["testPlatformAIProvider"];
+        post: operations['testPlatformAIProvider'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/ai-settings": {
+    '/platform/ai-settings': {
         parameters: {
             query?: never;
             header?: never;
@@ -4523,17 +4523,17 @@ export interface paths {
             cookie?: never;
         };
         /** AI credit conversion and the default model of Messora's keys */
-        get: operations["getPlatformAISettings"];
+        get: operations['getPlatformAISettings'];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
         /** Change the credit conversion or the default model */
-        patch: operations["updatePlatformAISettings"];
+        patch: operations['updatePlatformAISettings'];
         trace?: never;
     };
-    "/platform/email": {
+    '/platform/email': {
         parameters: {
             query?: never;
             header?: never;
@@ -4544,12 +4544,12 @@ export interface paths {
          * The platform's e-mail sender (Resend over SMTP)
          * @description The sender set here wins over SMTP_* in the environment; without one the environment's is used.
          */
-        get: operations["getPlatformEmail"];
+        get: operations['getPlatformEmail'];
         /**
          * Change the platform's e-mail sender
          * @description The password is write-only and stored sealed. An empty host removes the panel's sender (the environment's applies).
          */
-        put: operations["updatePlatformEmail"];
+        put: operations['updatePlatformEmail'];
         post?: never;
         delete?: never;
         options?: never;
@@ -4557,7 +4557,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/platform/email/test": {
+    '/platform/email/test': {
         parameters: {
             query?: never;
             header?: never;
@@ -4567,14 +4567,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Send a test e-mail with the sender in effect, or with an unsaved one */
-        post: operations["testPlatformEmail"];
+        post: operations['testPlatformEmail'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/web-push": {
+    '/platform/web-push': {
         parameters: {
             query?: never;
             header?: never;
@@ -4585,12 +4585,12 @@ export interface paths {
          * Web push (VAPID) settings
          * @description The private key is never shown.
          */
-        get: operations["getPlatformWebPush"];
+        get: operations['getPlatformWebPush'];
         /**
          * Change the web push settings
          * @description `regenerate_keys` (or the first save) creates a new VAPID key pair, stored sealed. Browsers subscribed with the old key stop receiving push until they subscribe again.
          */
-        put: operations["updatePlatformWebPush"];
+        put: operations['updatePlatformWebPush'];
         post?: never;
         delete?: never;
         options?: never;
@@ -4598,7 +4598,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/platform/plan-requests": {
+    '/platform/plan-requests': {
         parameters: {
             query?: never;
             header?: never;
@@ -4606,7 +4606,7 @@ export interface paths {
             cookie?: never;
         };
         /** Plan change requests of every company */
-        get: operations["listPlatformPlanRequests"];
+        get: operations['listPlatformPlanRequests'];
         put?: never;
         post?: never;
         delete?: never;
@@ -4615,12 +4615,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/platform/plan-requests/{requestId}/resolve": {
+    '/platform/acquisition': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sign-ups by marketing source
+         * @description Workspaces opened in the date range (inclusive, UTC; default the last 30 days) with the first and last marketing touch of their sign-up, whether the owner confirmed the e-mail address and whether the company pays; plus totals by source, medium and campaign. At most 5000 rows (`truncated` says so).
+         */
+        get: operations['getPlatformAcquisition'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/acquisition/export': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download the sign-ups by marketing source as CSV
+         * @description The rows of GET /platform/acquisition for the same range, as UTF-8 CSV with a header row.
+         */
+        get: operations['exportPlatformAcquisition'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/plan-requests/{requestId}/resolve': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                requestId: components["parameters"]["RequestId"];
+                requestId: components['parameters']['RequestId'];
             };
             cookie?: never;
         };
@@ -4630,14 +4670,14 @@ export interface paths {
          * Close a plan change request
          * @description With `status = done` and `apply = true` the requested plan is assigned to the company in the same step.
          */
-        post: operations["resolvePlatformPlanRequest"];
+        post: operations['resolvePlatformPlanRequest'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/billing": {
+    '/billing': {
         parameters: {
             query?: never;
             header?: never;
@@ -4648,7 +4688,7 @@ export interface paths {
          * The workspace's subscription, balances and open proformas
          * @description The subscription (plan, cycle, status, period, next renewal), the billing details, Messora's bank accounts, the AI credit and message balances, the open proformas and the prices a workspace can buy (AI credit packs, message balance top-ups; TL, VAT shown apart).
          */
-        get: operations["getBilling"];
+        get: operations['getBilling'];
         put?: never;
         post?: never;
         delete?: never;
@@ -4657,7 +4697,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/billing/profile": {
+    '/billing/profile': {
         parameters: {
             query?: never;
             header?: never;
@@ -4669,7 +4709,7 @@ export interface paths {
          * Set the invoice details (required before the first proforma)
          * @description Company title with tax office and 10-digit tax number (VKN), or an individual's name with the 11-digit TCKN; address and the billing e-mail address (billing mail goes there and to the owners).
          */
-        put: operations["updateBillingProfile"];
+        put: operations['updateBillingProfile'];
         post?: never;
         delete?: never;
         options?: never;
@@ -4677,7 +4717,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/billing/plan-change": {
+    '/billing/plan-change': {
         parameters: {
             query?: never;
             header?: never;
@@ -4690,15 +4730,15 @@ export interface paths {
          * Choose a plan and billing cycle
          * @description Without a paid period (trial, read-only, or no period yet) this creates a proforma for a full period that starts when it is paid. During a paid period a higher plan in the same cycle creates a prorated upgrade proforma (the plan changes when it is paid); a lower plan or another cycle is scheduled for the next renewal (effect "scheduled"). 409 BILLING_PROFILE_REQUIRED without invoice details.
          */
-        post: operations["changeBillingPlan"];
+        post: operations['changeBillingPlan'];
         /** Drop a scheduled plan or cycle change */
-        delete: operations["cancelBillingPlanChange"];
+        delete: operations['cancelBillingPlanChange'];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/billing/proformas": {
+    '/billing/proformas': {
         parameters: {
             query?: never;
             header?: never;
@@ -4706,30 +4746,30 @@ export interface paths {
             cookie?: never;
         };
         /** The workspace's proformas, newest first */
-        get: operations["listBillingProformas"];
+        get: operations['listBillingProformas'];
         put?: never;
         /**
          * Buy an AI credit pack or top up the message balance
          * @description A proforma for a pack of the catalogue (`pack_key`) or a message balance top-up (`amount`, TL, VAT excluded, at least the platform's minimum). Paid by bank transfer with the proforma's reference.
          */
-        post: operations["createBillingProforma"];
+        post: operations['createBillingProforma'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/billing/proformas/{proformaId}": {
+    '/billing/proformas/{proformaId}': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                proformaId: components["parameters"]["ProformaId"];
+                proformaId: components['parameters']['ProformaId'];
             };
             cookie?: never;
         };
         /** A proforma */
-        get: operations["getBillingProforma"];
+        get: operations['getBillingProforma'];
         put?: never;
         post?: never;
         delete?: never;
@@ -4738,12 +4778,12 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/billing/proformas/{proformaId}/cancel": {
+    '/billing/proformas/{proformaId}/cancel': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                proformaId: components["parameters"]["ProformaId"];
+                proformaId: components['parameters']['ProformaId'];
             };
             cookie?: never;
         };
@@ -4753,24 +4793,24 @@ export interface paths {
          * Cancel an unpaid proforma
          * @description Only proformas with nothing paid yet (409 PROFORMA_NOT_OPEN otherwise); a renewal cannot be cancelled.
          */
-        post: operations["cancelBillingProforma"];
+        post: operations['cancelBillingProforma'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/billing/proformas/{proformaId}/pdf": {
+    '/billing/proformas/{proformaId}/pdf': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                proformaId: components["parameters"]["ProformaId"];
+                proformaId: components['parameters']['ProformaId'];
             };
             cookie?: never;
         };
         /** The proforma as PDF */
-        get: operations["downloadBillingProformaPdf"];
+        get: operations['downloadBillingProformaPdf'];
         put?: never;
         post?: never;
         delete?: never;
@@ -4779,7 +4819,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/billing/invoices": {
+    '/billing/invoices': {
         parameters: {
             query?: never;
             header?: never;
@@ -4787,7 +4827,7 @@ export interface paths {
             cookie?: never;
         };
         /** The workspace's invoices, newest first */
-        get: operations["listBillingInvoices"];
+        get: operations['listBillingInvoices'];
         put?: never;
         post?: never;
         delete?: never;
@@ -4796,12 +4836,12 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/billing/invoices/{invoiceId}/pdf": {
+    '/billing/invoices/{invoiceId}/pdf': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                invoiceId: components["parameters"]["InvoiceId"];
+                invoiceId: components['parameters']['InvoiceId'];
             };
             cookie?: never;
         };
@@ -4809,7 +4849,7 @@ export interface paths {
          * The official invoice PDF
          * @description 409 INVOICE_PDF_PENDING until Messora has attached the official e-Fatura/e-Arşiv PDF.
          */
-        get: operations["downloadBillingInvoicePdf"];
+        get: operations['downloadBillingInvoicePdf'];
         put?: never;
         post?: never;
         delete?: never;
@@ -4818,7 +4858,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/billing/message-balance": {
+    '/billing/message-balance': {
         parameters: {
             query?: never;
             header?: never;
@@ -4829,7 +4869,7 @@ export interface paths {
          * The message balance and its latest movements
          * @description Only workspaces sending through Messora's Tech Provider connection use the message balance (used = false otherwise: Meta bills a workspace's own app directly).
          */
-        get: operations["getMessageBalance"];
+        get: operations['getMessageBalance'];
         put?: never;
         post?: never;
         delete?: never;
@@ -4838,7 +4878,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/platform/billing/overview": {
+    '/platform/billing/overview': {
         parameters: {
             query?: never;
             header?: never;
@@ -4846,7 +4886,7 @@ export interface paths {
             cookie?: never;
         };
         /** Recurring revenue, collections and what waits for a match */
-        get: operations["getPlatformBillingOverview"];
+        get: operations['getPlatformBillingOverview'];
         put?: never;
         post?: never;
         delete?: never;
@@ -4855,7 +4895,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/platform/billing/subscriptions": {
+    '/platform/billing/subscriptions': {
         parameters: {
             query?: never;
             header?: never;
@@ -4863,7 +4903,7 @@ export interface paths {
             cookie?: never;
         };
         /** Every company's subscription */
-        get: operations["listPlatformSubscriptions"];
+        get: operations['listPlatformSubscriptions'];
         put?: never;
         post?: never;
         delete?: never;
@@ -4872,7 +4912,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/platform/billing/settings": {
+    '/platform/billing/settings': {
         parameters: {
             query?: never;
             header?: never;
@@ -4880,12 +4920,12 @@ export interface paths {
             cookie?: never;
         };
         /** Seller identity, bank accounts and prices */
-        get: operations["getPlatformBillingSettings"];
+        get: operations['getPlatformBillingSettings'];
         /**
          * Change the seller identity, bank accounts or prices
          * @description Each part given replaces the stored one; recorded in the platform audit log.
          */
-        put: operations["updatePlatformBillingSettings"];
+        put: operations['updatePlatformBillingSettings'];
         post?: never;
         delete?: never;
         options?: never;
@@ -4893,7 +4933,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/platform/billing/proformas": {
+    '/platform/billing/proformas': {
         parameters: {
             query?: never;
             header?: never;
@@ -4901,7 +4941,7 @@ export interface paths {
             cookie?: never;
         };
         /** Proformas of every company */
-        get: operations["listPlatformProformas"];
+        get: operations['listPlatformProformas'];
         put?: never;
         post?: never;
         delete?: never;
@@ -4910,36 +4950,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/platform/billing/proformas/{proformaId}/void": {
+    '/platform/billing/proformas/{proformaId}/void': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                proformaId: components["parameters"]["ProformaId"];
+                proformaId: components['parameters']['ProformaId'];
             };
             cookie?: never;
         };
         get?: never;
         put?: never;
         /** Void an unpaid proforma */
-        post: operations["voidPlatformProforma"];
+        post: operations['voidPlatformProforma'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/billing/proformas/{proformaId}/pdf": {
+    '/platform/billing/proformas/{proformaId}/pdf': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                proformaId: components["parameters"]["ProformaId"];
+                proformaId: components['parameters']['ProformaId'];
             };
             cookie?: never;
         };
         /** A company's proforma as PDF */
-        get: operations["downloadPlatformProformaPdf"];
+        get: operations['downloadPlatformProformaPdf'];
         put?: never;
         post?: never;
         delete?: never;
@@ -4948,7 +4988,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/platform/billing/transfers": {
+    '/platform/billing/transfers': {
         parameters: {
             query?: never;
             header?: never;
@@ -4959,17 +4999,17 @@ export interface paths {
          * The payments inbox (recorded bank transfers)
          * @description Unmatched transfers carry the automatic suggestion (by reference and amount) or the candidates when the amount alone is ambiguous.
          */
-        get: operations["listPlatformTransfers"];
+        get: operations['listPlatformTransfers'];
         put?: never;
         /** Record an incoming transfer */
-        post: operations["createPlatformTransfer"];
+        post: operations['createPlatformTransfer'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/billing/transfers/import": {
+    '/platform/billing/transfers/import': {
         parameters: {
             query?: never;
             header?: never;
@@ -4982,19 +5022,19 @@ export interface paths {
          * Import incoming transfers from a bank statement CSV
          * @description UTF-8 CSV with a header row: date (YYYY-MM-DD or DD.MM.YYYY), amount (1234.56 or 1.234,56; only incoming, positive amounts are imported), description, and optionally sender and sender_iban; comma or semicolon separated (docs/BILLING.md). A line imported before is skipped.
          */
-        post: operations["importPlatformTransfers"];
+        post: operations['importPlatformTransfers'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/billing/transfers/{transferId}/match": {
+    '/platform/billing/transfers/{transferId}/match': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                transferId: components["parameters"]["TransferId"];
+                transferId: components['parameters']['TransferId'];
             };
             cookie?: never;
         };
@@ -5004,33 +5044,33 @@ export interface paths {
          * Confirm a transfer for a proforma (or a company's account credit)
          * @description The amount is applied to the proforma; what it does not need is kept as the company's account credit (and applied to its other open proformas). A fully paid proforma is fulfilled at once (period extended, credits or balance added), its invoice record created and the company told by e-mail.
          */
-        post: operations["matchPlatformTransfer"];
+        post: operations['matchPlatformTransfer'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/billing/transfers/{transferId}/ignore": {
+    '/platform/billing/transfers/{transferId}/ignore': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                transferId: components["parameters"]["TransferId"];
+                transferId: components['parameters']['TransferId'];
             };
             cookie?: never;
         };
         get?: never;
         put?: never;
         /** Mark a transfer as not a customer payment */
-        post: operations["ignorePlatformTransfer"];
+        post: operations['ignorePlatformTransfer'];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/platform/billing/invoices": {
+    '/platform/billing/invoices': {
         parameters: {
             query?: never;
             header?: never;
@@ -5038,7 +5078,7 @@ export interface paths {
             cookie?: never;
         };
         /** Invoice records of every company */
-        get: operations["listPlatformInvoices"];
+        get: operations['listPlatformInvoices'];
         put?: never;
         post?: never;
         delete?: never;
@@ -5047,12 +5087,12 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/platform/billing/invoices/{invoiceId}": {
+    '/platform/billing/invoices/{invoiceId}': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                invoiceId: components["parameters"]["InvoiceId"];
+                invoiceId: components['parameters']['InvoiceId'];
             };
             cookie?: never;
         };
@@ -5063,25 +5103,25 @@ export interface paths {
         options?: never;
         head?: never;
         /** Record the official invoice number */
-        patch: operations["recordPlatformInvoice"];
+        patch: operations['recordPlatformInvoice'];
         trace?: never;
     };
-    "/platform/billing/invoices/{invoiceId}/pdf": {
+    '/platform/billing/invoices/{invoiceId}/pdf': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                invoiceId: components["parameters"]["InvoiceId"];
+                invoiceId: components['parameters']['InvoiceId'];
             };
             cookie?: never;
         };
         /** The official invoice PDF */
-        get: operations["downloadPlatformInvoicePdf"];
+        get: operations['downloadPlatformInvoicePdf'];
         /**
          * Attach the official invoice PDF
          * @description The raw PDF (at most 5 MB).
          */
-        put: operations["uploadPlatformInvoicePdf"];
+        put: operations['uploadPlatformInvoicePdf'];
         post?: never;
         delete?: never;
         options?: never;
@@ -5089,17 +5129,17 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/platform/tenants/{tenantId}/billing": {
+    '/platform/tenants/{tenantId}/billing': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                tenantId: components["parameters"]["TenantId"];
+                tenantId: components['parameters']['TenantId'];
             };
             cookie?: never;
         };
         /** A company's subscription, documents, payments and balances */
-        get: operations["getPlatformTenantBilling"];
+        get: operations['getPlatformTenantBilling'];
         put?: never;
         post?: never;
         delete?: never;
@@ -5108,12 +5148,12 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/platform/tenants/{tenantId}/billing/actions": {
+    '/platform/tenants/{tenantId}/billing/actions': {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                tenantId: components["parameters"]["TenantId"];
+                tenantId: components['parameters']['TenantId'];
             };
             cookie?: never;
         };
@@ -5123,7 +5163,7 @@ export interface paths {
          * Extend, comp, change the cycle or status, set a price or adjust a balance
          * @description Every action needs a reason and is recorded in both audit logs.
          */
-        post: operations["applyPlatformBillingAction"];
+        post: operations['applyPlatformBillingAction'];
         delete?: never;
         options?: never;
         head?: never;
@@ -5161,11 +5201,11 @@ export interface components {
              */
             code: string;
             message: string;
-            details: components["schemas"]["ErrorDetail"][];
+            details: components['schemas']['ErrorDetail'][];
         };
         ErrorEnvelope: {
-            error: components["schemas"]["ErrorBody"];
-            meta: components["schemas"]["Meta"];
+            error: components['schemas']['ErrorBody'];
+            meta: components['schemas']['Meta'];
         };
         /** Format: email */
         Email: string;
@@ -5173,10 +5213,10 @@ export interface components {
         Password: string;
         PersonName: string;
         /** @enum {string} */
-        RoleKey: "owner" | "admin" | "manager" | "agent";
+        RoleKey: 'owner' | 'admin' | 'manager' | 'agent';
         Permission: string;
         RoleRef: {
-            key: components["schemas"]["RoleKey"];
+            key: components['schemas']['RoleKey'];
             name: string;
         };
         User: {
@@ -5185,8 +5225,8 @@ export interface components {
             email: string;
             name: string;
             /** @enum {string} */
-            status: "active" | "disabled";
-            role: components["schemas"]["RoleRef"];
+            status: 'active' | 'disabled';
+            role: components['schemas']['RoleRef'];
             mfa_enabled: boolean;
             locale: string;
             timezone: string;
@@ -5209,8 +5249,8 @@ export interface components {
             current: boolean;
         };
         Me: {
-            user: components["schemas"]["User"];
-            permissions: components["schemas"]["Permission"][];
+            user: components['schemas']['User'];
+            permissions: components['schemas']['Permission'][];
             session: {
                 /** Format: uuid */
                 id: string;
@@ -5231,25 +5271,25 @@ export interface components {
                 url?: string;
                 /** @description The workspace's own public API base URL (url + /api/v1). API keys of this workspace work only there; there is no shared API host. */
                 api_base_url?: string;
-                plan?: components["schemas"]["MePlan"];
+                plan?: components['schemas']['MePlan'];
             };
-            support?: components["schemas"]["SupportInfo"] | null;
+            support?: components['schemas']['SupportInfo'] | null;
         };
         SessionCreated: {
             /** @description Opaque token. The panel stores it in an HttpOnly cookie; never expose it to browsers. */
             session_token: string;
             /** Format: date-time */
             expires_at: string;
-            user: components["schemas"]["User"];
+            user: components['schemas']['User'];
         };
         LoginRequest: {
-            email: components["schemas"]["Email"];
+            email: components['schemas']['Email'];
             password: string;
         };
         LoginResult: {
             /** @enum {string} */
-            status: "authenticated" | "mfa_required";
-            session?: components["schemas"]["SessionCreated"];
+            status: 'authenticated' | 'mfa_required';
+            session?: components['schemas']['SessionCreated'];
             /** @description Present when status is mfa_required; valid for 5 minutes. */
             mfa_token?: string;
         };
@@ -5267,11 +5307,11 @@ export interface components {
             valid_until: string;
         };
         ForgotPasswordRequest: {
-            email: components["schemas"]["Email"];
+            email: components['schemas']['Email'];
         };
         ResetPasswordRequest: {
             token: string;
-            password: components["schemas"]["Password"];
+            password: components['schemas']['Password'];
         };
         AuthCapabilities: {
             /** @description False when outgoing e-mail is not configured. */
@@ -5280,13 +5320,13 @@ export interface components {
             signup_enabled: boolean;
         };
         UpdateMeRequest: {
-            name?: components["schemas"]["PersonName"];
+            name?: components['schemas']['PersonName'];
             locale?: string;
             timezone?: string;
         };
         ChangePasswordRequest: {
             current_password: string;
-            new_password: components["schemas"]["Password"];
+            new_password: components['schemas']['Password'];
         };
         TotpSetup: {
             secret: string;
@@ -5299,39 +5339,39 @@ export interface components {
             codes: string[];
         };
         UpdateUserRequest: {
-            role?: components["schemas"]["RoleKey"];
+            role?: components['schemas']['RoleKey'];
             /** @enum {string} */
-            status?: "active" | "disabled";
+            status?: 'active' | 'disabled';
         };
         Invitation: {
             /** Format: uuid */
             id: string;
             email: string;
-            role: components["schemas"]["RoleRef"];
+            role: components['schemas']['RoleRef'];
             invited_by?: string | null;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
             expires_at: string;
             /** @enum {string} */
-            status: "pending" | "expired";
+            status: 'pending' | 'expired';
         };
         InvitationCreated: {
-            invitation: components["schemas"]["Invitation"];
+            invitation: components['schemas']['Invitation'];
             /** @description Shown once. Share it with the invitee if e-mail is not configured. */
             accept_url: string;
             email_sent: boolean;
         };
         CreateInvitationRequest: {
-            email: components["schemas"]["Email"];
-            role: components["schemas"]["RoleKey"];
+            email: components['schemas']['Email'];
+            role: components['schemas']['RoleKey'];
         };
         InvitationTokenRequest: {
             token: string;
         };
         InvitationPreview: {
             email: string;
-            role: components["schemas"]["RoleRef"];
+            role: components['schemas']['RoleRef'];
             /** Format: date-time */
             expires_at: string;
             /** @description The address already has a Messora account; accepting asks for its password instead of creating one. */
@@ -5347,62 +5387,74 @@ export interface components {
         AcceptInvitationRequest: {
             token: string;
             /** @description Required for a new account; ignored when the address already has one. */
-            name?: components["schemas"]["PersonName"];
+            name?: components['schemas']['PersonName'];
             /** @description The new account's password (at least 12 characters), or the existing account's password. */
             password: string;
         };
         Role: {
-            key: components["schemas"]["RoleKey"];
+            key: components['schemas']['RoleKey'];
             name: string;
             rank: number;
-            permissions: components["schemas"]["Permission"][];
+            permissions: components['schemas']['Permission'][];
         };
         PermissionInfo: {
-            key: components["schemas"]["Permission"];
+            key: components['schemas']['Permission'];
             module: string;
             description: string;
         };
         RolesAndPermissions: {
-            roles: components["schemas"]["Role"][];
-            permissions: components["schemas"]["PermissionInfo"][];
+            roles: components['schemas']['Role'][];
+            permissions: components['schemas']['PermissionInfo'][];
         };
         Settings: {
             organization_name: string;
             default_timezone: string;
-            default_locale: components["schemas"]["Locale"];
-            date_format: components["schemas"]["DateFormat"];
-            time_format: components["schemas"]["TimeFormat"];
-            logo: components["schemas"]["LogoInfo"] | null;
-            setup: components["schemas"]["SetupProgress"];
+            default_locale: components['schemas']['Locale'];
+            date_format: components['schemas']['DateFormat'];
+            time_format: components['schemas']['TimeFormat'];
+            logo: components['schemas']['LogoInfo'] | null;
+            setup: components['schemas']['SetupProgress'];
             /** @description Fields set by environment variables; the panel cannot change them. */
             locked: string[];
-            mfa_required_roles: components["schemas"]["RoleKey"][];
+            mfa_required_roles: components['schemas']['RoleKey'][];
             session_idle_hours: number;
             session_lifetime_days: number;
         };
         UpdateSettingsRequest: {
             organization_name?: string;
             default_timezone?: string;
-            mfa_required_roles?: components["schemas"]["RoleKey"][];
+            mfa_required_roles?: components['schemas']['RoleKey'][];
             session_idle_hours?: number;
             session_lifetime_days?: number;
-            default_locale?: components["schemas"]["Locale"];
-            date_format?: components["schemas"]["DateFormat"];
-            time_format?: components["schemas"]["TimeFormat"];
-            setup_steps?: components["schemas"]["SetupStep"][];
+            default_locale?: components['schemas']['Locale'];
+            date_format?: components['schemas']['DateFormat'];
+            time_format?: components['schemas']['TimeFormat'];
+            setup_steps?: components['schemas']['SetupStep'][];
             setup_completed?: boolean;
         };
         /** @enum {string} */
-        Locale: "en" | "tr";
+        Locale: 'en' | 'tr';
         /** @enum {string} */
-        DateFormat: "dd.MM.yyyy" | "dd/MM/yyyy" | "MM/dd/yyyy" | "yyyy-MM-dd" | "d MMM yyyy";
+        DateFormat:
+            | 'dd.MM.yyyy'
+            | 'dd/MM/yyyy'
+            | 'MM/dd/yyyy'
+            | 'yyyy-MM-dd'
+            | 'd MMM yyyy';
         /** @enum {string} */
-        TimeFormat: "24h" | "12h";
+        TimeFormat: '24h' | '12h';
         /** @enum {string} */
-        SetupStep: "organization" | "language" | "region" | "email" | "whatsapp" | "security" | "team";
+        SetupStep:
+            | 'organization'
+            | 'language'
+            | 'region'
+            | 'email'
+            | 'whatsapp'
+            | 'security'
+            | 'team';
         SetupProgress: {
             completed: boolean;
-            steps: components["schemas"]["SetupStep"][];
+            steps: components['schemas']['SetupStep'][];
         };
         LogoInfo: {
             content_type: string;
@@ -5411,33 +5463,33 @@ export interface components {
         };
         Appearance: {
             organization_name: string;
-            default_locale: components["schemas"]["Locale"];
+            default_locale: components['schemas']['Locale'];
             default_timezone: string;
-            date_format: components["schemas"]["DateFormat"];
-            time_format: components["schemas"]["TimeFormat"];
-            logo: components["schemas"]["LogoInfo"] | null;
+            date_format: components['schemas']['DateFormat'];
+            time_format: components['schemas']['TimeFormat'];
+            logo: components['schemas']['LogoInfo'] | null;
             setup_completed: boolean;
         };
         AppearanceResponse: {
-            data: components["schemas"]["Appearance"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Appearance'];
+            meta: components['schemas']['Meta'];
         };
         /** @enum {string} */
-        SmtpTls: "starttls" | "tls" | "none";
+        SmtpTls: 'starttls' | 'tls' | 'none';
         SmtpSettings: {
             host: string;
             port: number;
             username: string;
             from: string;
-            tls: components["schemas"]["SmtpTls"];
+            tls: components['schemas']['SmtpTls'];
             password_set: boolean;
             /** @description SMTP_HOST is set; the panel cannot change e-mail settings. */
             managed_by_env: boolean;
             enabled: boolean;
         };
         SmtpSettingsResponse: {
-            data: components["schemas"]["SmtpSettings"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['SmtpSettings'];
+            meta: components['schemas']['Meta'];
         };
         SmtpSettingsInput: {
             host: string;
@@ -5447,15 +5499,16 @@ export interface components {
             /** @description Omit to keep the stored password; empty removes it. */
             password?: string;
             from: string;
-            tls: components["schemas"]["SmtpTls"];
+            tls: components['schemas']['SmtpTls'];
         };
         SmtpTestRequest: {
             /** Format: email */
             to: string;
-            config?: components["schemas"]["SmtpSettingsInput"];
+            config?: components['schemas']['SmtpSettingsInput'];
         };
         /** @enum {string} */
-        ContactSort: "newest" | "oldest" | "name_asc" | "name_desc" | "last_message";
+        ContactSort:
+            'newest' | 'oldest' | 'name_asc' | 'name_desc' | 'last_message';
         ContactFilter: {
             q?: string;
             /** Format: uuid */
@@ -5465,9 +5518,9 @@ export interface components {
             /** Format: uuid */
             segment_id?: string;
             opted_out?: boolean;
-            marketing_consent?: components["schemas"]["ConsentStatus"];
-            service_consent?: components["schemas"]["ConsentStatus"];
-            reachability?: components["schemas"]["Reachability"];
+            marketing_consent?: components['schemas']['ConsentStatus'];
+            service_consent?: components['schemas']['ConsentStatus'];
+            reachability?: components['schemas']['Reachability'];
             /** @description true: contacts whose profile the AI built from an unknown number. */
             ai_profile?: boolean;
         };
@@ -5483,9 +5536,16 @@ export interface components {
          */
         ContactBulkRequest: {
             /** @enum {string} */
-            action: "add_tag" | "remove_tag" | "add_to_group" | "remove_from_group" | "opt_out" | "opt_in" | "delete";
+            action:
+                | 'add_tag'
+                | 'remove_tag'
+                | 'add_to_group'
+                | 'remove_from_group'
+                | 'opt_out'
+                | 'opt_in'
+                | 'delete';
             ids?: string[];
-            filter?: components["schemas"]["ContactFilter"];
+            filter?: components['schemas']['ContactFilter'];
             exclude_ids?: string[];
             /** Format: uuid */
             tag_id?: string;
@@ -5513,12 +5573,12 @@ export interface components {
             affected: number;
         };
         ContactBulkResponse: {
-            data: components["schemas"]["ContactBulkResult"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['ContactBulkResult'];
+            meta: components['schemas']['Meta'];
         };
         AuditActor: {
             /** @enum {string} */
-            type: "user" | "api_key" | "system";
+            type: 'user' | 'api_key' | 'system';
             /** Format: uuid */
             id?: string | null;
             name?: string | null;
@@ -5528,7 +5588,7 @@ export interface components {
             id: string;
             /** Format: date-time */
             occurred_at: string;
-            actor: components["schemas"]["AuditActor"];
+            actor: components['schemas']['AuditActor'];
             action: string;
             entity_type?: string | null;
             /** Format: uuid */
@@ -5560,7 +5620,7 @@ export interface components {
             id: string;
             name: string;
             prefix: string;
-            scopes: components["schemas"]["Permission"][];
+            scopes: components['schemas']['Permission'][];
             created_by?: string | null;
             /** Format: date-time */
             created_at: string;
@@ -5570,18 +5630,18 @@ export interface components {
             expires_at?: string | null;
         };
         ApiKeyCreated: {
-            api_key: components["schemas"]["ApiKey"];
+            api_key: components['schemas']['ApiKey'];
             /** @description Shown once; store it securely. */
             secret: string;
         };
         CreateApiKeyRequest: {
             name: string;
-            scopes: components["schemas"]["Permission"][];
+            scopes: components['schemas']['Permission'][];
             expires_in_days?: number;
         };
         ComponentStatus: {
             /** @enum {string} */
-            status: "ok" | "fail";
+            status: 'ok' | 'fail';
             detail?: unknown;
             error?: string;
         };
@@ -5589,7 +5649,7 @@ export interface components {
             version: string;
             healthy: boolean;
             components: {
-                [key: string]: components["schemas"]["ComponentStatus"];
+                [key: string]: components['schemas']['ComponentStatus'];
             };
             /** Format: date-time */
             checked_at: string;
@@ -5600,10 +5660,10 @@ export interface components {
             failed_jobs: number;
         };
         /** @enum {string} */
-        QueueName: "critical" | "campaigns" | "ai" | "default" | "bulk";
+        QueueName: 'critical' | 'campaigns' | 'ai' | 'default' | 'bulk';
         FailedJob: {
             id: string;
-            queue: components["schemas"]["QueueName"];
+            queue: components['schemas']['QueueName'];
             /** @description Task type, e.g. whatsapp:send */
             type: string;
             last_error: string;
@@ -5617,104 +5677,104 @@ export interface components {
             };
         };
         SessionCreatedResponse: {
-            data: components["schemas"]["SessionCreated"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['SessionCreated'];
+            meta: components['schemas']['Meta'];
         };
         LoginResponse: {
-            data: components["schemas"]["LoginResult"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['LoginResult'];
+            meta: components['schemas']['Meta'];
         };
         ReauthResponse: {
-            data: components["schemas"]["ReauthResult"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['ReauthResult'];
+            meta: components['schemas']['Meta'];
         };
         AuthCapabilitiesResponse: {
-            data: components["schemas"]["AuthCapabilities"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['AuthCapabilities'];
+            meta: components['schemas']['Meta'];
         };
         MeResponse: {
-            data: components["schemas"]["Me"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Me'];
+            meta: components['schemas']['Meta'];
         };
         SessionListResponse: {
-            data: components["schemas"]["SessionInfo"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['SessionInfo'][];
+            meta: components['schemas']['Meta'];
         };
         TotpSetupResponse: {
-            data: components["schemas"]["TotpSetup"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['TotpSetup'];
+            meta: components['schemas']['Meta'];
         };
         RecoveryCodesResponse: {
-            data: components["schemas"]["RecoveryCodes"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['RecoveryCodes'];
+            meta: components['schemas']['Meta'];
         };
         UserResponse: {
-            data: components["schemas"]["User"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['User'];
+            meta: components['schemas']['Meta'];
         };
         UserListResponse: {
-            data: components["schemas"]["User"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['User'][];
+            meta: components['schemas']['Meta'];
         };
         InvitationListResponse: {
-            data: components["schemas"]["Invitation"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Invitation'][];
+            meta: components['schemas']['Meta'];
         };
         InvitationCreatedResponse: {
-            data: components["schemas"]["InvitationCreated"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['InvitationCreated'];
+            meta: components['schemas']['Meta'];
         };
         InvitationPreviewResponse: {
-            data: components["schemas"]["InvitationPreview"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['InvitationPreview'];
+            meta: components['schemas']['Meta'];
         };
         RoleListResponse: {
-            data: components["schemas"]["RolesAndPermissions"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['RolesAndPermissions'];
+            meta: components['schemas']['Meta'];
         };
         SettingsResponse: {
-            data: components["schemas"]["Settings"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Settings'];
+            meta: components['schemas']['Meta'];
         };
         AuditLogListResponse: {
-            data: components["schemas"]["AuditLog"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['AuditLog'][];
+            meta: components['schemas']['Meta'];
         };
         ApiKeyResponse: {
-            data: components["schemas"]["ApiKey"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['ApiKey'];
+            meta: components['schemas']['Meta'];
         };
         ApiKeyListResponse: {
-            data: components["schemas"]["ApiKey"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['ApiKey'][];
+            meta: components['schemas']['Meta'];
         };
         ApiKeyCreatedResponse: {
-            data: components["schemas"]["ApiKeyCreated"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['ApiKeyCreated'];
+            meta: components['schemas']['Meta'];
         };
         SystemStatusResponse: {
-            data: components["schemas"]["SystemStatus"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['SystemStatus'];
+            meta: components['schemas']['Meta'];
         };
         FailedJobListResponse: {
-            data: components["schemas"]["FailedJob"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['FailedJob'][];
+            meta: components['schemas']['Meta'];
         };
         OpsOverview: {
             /** Format: date-time */
             generated_at: string;
-            campaigns?: components["schemas"]["OpsCampaigns"];
-            conversations?: components["schemas"]["OpsConversations"];
-            activity?: components["schemas"]["OpsActivity"];
-            automations?: components["schemas"]["OpsAutomations"];
-            alerts?: components["schemas"]["OpsAlerts"];
+            campaigns?: components['schemas']['OpsCampaigns'];
+            conversations?: components['schemas']['OpsConversations'];
+            activity?: components['schemas']['OpsActivity'];
+            automations?: components['schemas']['OpsAutomations'];
+            alerts?: components['schemas']['OpsAlerts'];
         };
         OpsCampaigns: {
-            counts: components["schemas"]["OpsCampaignCounts"];
+            counts: components['schemas']['OpsCampaignCounts'];
             /** @description Running, preparing, paused and scheduled campaigns (at most 30), sending ones first. */
-            active: components["schemas"]["OpsCampaign"][];
+            active: components['schemas']['OpsCampaign'][];
             /** @description The send queue per number (as GET /campaigns/queue). */
-            queue: components["schemas"]["CampaignQueueNumber"][];
+            queue: components['schemas']['CampaignQueueNumber'][];
         };
         OpsCampaignCounts: {
             /** Format: int64 */
@@ -5752,8 +5812,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
-            status: components["schemas"]["CampaignStatus"];
-            priority: components["schemas"]["CampaignPriority"];
+            status: components['schemas']['CampaignStatus'];
+            priority: components['schemas']['CampaignPriority'];
             /** Format: uuid */
             phone_number_id: string;
             display_phone_number: string;
@@ -5792,15 +5852,15 @@ export interface components {
         };
         OpsConversations: {
             /** @description Oldest first (at most 20). */
-            awaiting_human: components["schemas"]["OpsEscalation"][];
+            awaiting_human: components['schemas']['OpsEscalation'][];
             /** Format: int64 */
             awaiting_human_total: number;
             /** @description Open, nobody assigned, not with the AI, last message from the customer; longest waiting first (at most 20). */
-            unassigned: components["schemas"]["OpsWaitingConversation"][];
+            unassigned: components['schemas']['OpsWaitingConversation'][];
             /** Format: int64 */
             unassigned_total: number;
             /** @description Open conversations whose last message is the customer's (at most 20). */
-            waiting_reply: components["schemas"]["OpsWaitingConversation"][];
+            waiting_reply: components['schemas']['OpsWaitingConversation'][];
             /** Format: int64 */
             waiting_reply_total: number;
             /**
@@ -5809,9 +5869,9 @@ export interface components {
              */
             ai_active: number;
             /** @description Newest received messages of the last 24 hours (at most 20). */
-            recent_inbound: components["schemas"]["OpsMessage"][];
+            recent_inbound: components['schemas']['OpsMessage'][];
             /** @description Newest sent messages of the last 24 hours (at most 20). */
-            recent_outbound: components["schemas"]["OpsMessage"][];
+            recent_outbound: components['schemas']['OpsMessage'][];
         };
         OpsEscalation: {
             /** Format: uuid */
@@ -5844,7 +5904,7 @@ export interface components {
             waiting_since: string;
             unread_count: number;
             /** @enum {string} */
-            owner_type: "human" | "ai" | "none";
+            owner_type: 'human' | 'ai' | 'none';
             /** Format: uuid */
             assignee_id: string | null;
             assignee_name: string | null;
@@ -5859,7 +5919,7 @@ export interface components {
             contact_name: string;
             phone_e164: string;
             /** @enum {string} */
-            direction: "inbound" | "outbound";
+            direction: 'inbound' | 'outbound';
             type: string;
             status: string;
             source: string;
@@ -5871,7 +5931,7 @@ export interface components {
         };
         OpsActivity: {
             /** @description Messages per hour of the last 24 hours (hours without messages are left out). */
-            hours: components["schemas"]["OpsActivityHour"][];
+            hours: components['schemas']['OpsActivityHour'][];
         };
         OpsActivityHour: {
             /** Format: date-time */
@@ -5883,11 +5943,11 @@ export interface components {
         };
         OpsAutomations: {
             /** @description Runs in progress, newest first (at most 20). */
-            running: components["schemas"]["OpsAutomationRun"][];
+            running: components['schemas']['OpsAutomationRun'][];
             /** Format: int64 */
             running_total: number;
             /** @description Runs that failed in the last 24 hours, newest first (at most 20). */
-            failed: components["schemas"]["OpsAutomationRun"][];
+            failed: components['schemas']['OpsAutomationRun'][];
             /** Format: int64 */
             failed_total: number;
         };
@@ -5898,7 +5958,7 @@ export interface components {
             automation_id: string;
             automation_name: string;
             /** @enum {string} */
-            status: "queued" | "running" | "waiting" | "failed";
+            status: 'queued' | 'running' | 'waiting' | 'failed';
             /** @description Why it failed. */
             error?: string;
             /** @description Why a failed run failed (as AutomationRun.error_code): ai_disabled, ai_not_configured, ai_not_allowed, ai_no_profile, ai_error, ai_credits_exhausted, ai_not_in_plan, retries_exhausted or step_failed; null for runs in progress. */
@@ -5921,18 +5981,18 @@ export interface components {
         OpsAlerts: {
             /** @description Background jobs that ran out of retries. */
             failed_jobs: number;
-            accounts: components["schemas"]["OpsAccountAlert"][];
-            numbers: components["schemas"]["OpsNumberAlert"][];
+            accounts: components['schemas']['OpsAccountAlert'][];
+            numbers: components['schemas']['OpsNumberAlert'][];
             /** @description Meta's account alerts of the last 7 days (at most 10). */
-            events: components["schemas"]["OpsAccountEvent"][];
-            ai_budget?: components["schemas"]["AIBudget"];
+            events: components['schemas']['OpsAccountEvent'][];
+            ai_budget?: components['schemas']['AIBudget'];
         };
         OpsAccountAlert: {
             /** Format: uuid */
             account_id: string;
             name: string;
             /** @enum {string} */
-            status: "active" | "error" | "disabled";
+            status: 'active' | 'error' | 'disabled';
             last_error: string | null;
             token_warning: string | null;
             /** Format: date-time */
@@ -5946,7 +6006,7 @@ export interface components {
             display_phone_number: string;
             verified_name: string;
             /** @enum {string} */
-            quality_rating: "RED" | "YELLOW";
+            quality_rating: 'RED' | 'YELLOW';
         };
         OpsAccountEvent: {
             /** Format: uuid */
@@ -5963,8 +6023,8 @@ export interface components {
             occurred_at: string;
         };
         OpsOverviewResponse: {
-            data: components["schemas"]["OpsOverview"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['OpsOverview'];
+            meta: components['schemas']['Meta'];
         };
         WhatsAppAccount: {
             /** Format: uuid */
@@ -5975,17 +6035,17 @@ export interface components {
              * @description own_app: the company's own Meta app; tech_provider: connected through Messora's Meta app (Embedded Signup).
              * @enum {string}
              */
-            connection_method: "own_app" | "tech_provider";
+            connection_method: 'own_app' | 'tech_provider';
             app_id?: string | null;
             /** @enum {string} */
-            status: "active" | "error" | "disabled";
+            status: 'active' | 'error' | 'disabled';
             last_error?: string | null;
             app_secret_configured: boolean;
             /** Format: date-time */
             last_synced_at?: string | null;
             /** Format: date-time */
             created_at: string;
-            token: components["schemas"]["WhatsAppTokenHealth"];
+            token: components['schemas']['WhatsAppTokenHealth'];
             /** @description The account's billing currency as Meta reports it; message costs are in this currency. */
             readonly currency?: string | null;
         };
@@ -6019,7 +6079,7 @@ export interface components {
             app_secret?: string;
             app_id?: string;
             /** @enum {string} */
-            status?: "active" | "disabled";
+            status?: 'active' | 'disabled';
         };
         SyncResult: {
             phone_numbers: number;
@@ -6069,7 +6129,7 @@ export interface components {
              * @description own_app: the company's own Meta app.
              * @enum {string}
              */
-            method: "own_app" | "tech_provider";
+            method: 'own_app' | 'tech_provider';
             /** @description The workspace's own webhook address (https://hooks.<domain>/meta/<key>); enter it in the Meta app. */
             callback_url: string;
             /** @description The same webhook at the workspace's own address (/webhooks/whatsapp), kept for existing set-ups. */
@@ -6091,7 +6151,7 @@ export interface components {
             previous_key_expires_at: string | null;
             /** Format: date-time */
             verify_token_rotated_at: string | null;
-            health: components["schemas"]["MetaWebhookHealth"];
+            health: components['schemas']['MetaWebhookHealth'];
         };
         MetaWebhookHealth: {
             /**
@@ -6133,9 +6193,14 @@ export interface components {
         };
         MetaConnectionCheck: {
             /** @enum {string} */
-            key: "app_secret" | "token" | "phone_numbers" | "subscription" | "webhook";
+            key:
+                | 'app_secret'
+                | 'token'
+                | 'phone_numbers'
+                | 'subscription'
+                | 'webhook';
             /** @enum {string} */
-            status: "ok" | "warning" | "error";
+            status: 'ok' | 'warning' | 'error';
             /** @description Names the outcome (for translations). */
             code: string;
             params: {
@@ -6146,12 +6211,12 @@ export interface components {
         MetaConnectionTest: {
             /** @description No check failed. */
             ok: boolean;
-            checks: components["schemas"]["MetaConnectionCheck"][];
+            checks: components['schemas']['MetaConnectionCheck'][];
             phone_numbers: number;
             subscribed: boolean;
             /** @description Messora subscribed the app to the account's webhooks during this test. */
             subscribed_now: boolean;
-            account: components["schemas"]["WhatsAppAccount"];
+            account: components['schemas']['WhatsAppAccount'];
         };
         TechProvider: {
             /** @description Messora's Meta app (FB.init appId). */
@@ -6162,7 +6227,7 @@ export interface components {
             graph_api_version: string;
             /** @description The permissions the company grants Messora's app. */
             scopes: string[];
-            onboardings: components["schemas"]["TechProviderOnboarding"][];
+            onboardings: components['schemas']['TechProviderOnboarding'][];
         };
         TechProviderOnboarding: {
             /** Format: uuid */
@@ -6172,12 +6237,18 @@ export interface components {
             business_id: string | null;
             name: string;
             /** @enum {string} */
-            status: "running" | "failed" | "completed" | "cancelled";
+            status: 'running' | 'failed' | 'completed' | 'cancelled';
             /**
              * @description The step that runs next (or failed).
              * @enum {string}
              */
-            step: "exchange" | "claim" | "subscribe" | "register" | "finish" | "done";
+            step:
+                | 'exchange'
+                | 'claim'
+                | 'subscribe'
+                | 'register'
+                | 'finish'
+                | 'done';
             /** Format: uuid */
             account_id: string | null;
             attempts: number;
@@ -6213,7 +6284,7 @@ export interface components {
             pin?: string;
         };
         TechProviderDisconnect: {
-            account: components["schemas"]["WhatsAppAccount"];
+            account: components['schemas']['WhatsAppAccount'];
             /** @description Meta did not confirm that Messora's app left the WABA. */
             warning: string | null;
         };
@@ -6258,9 +6329,9 @@ export interface components {
         };
         PlatformTechProviderCheck: {
             /** @enum {string} */
-            key: "app" | "configuration" | "system_user_token" | "webhook";
+            key: 'app' | 'configuration' | 'system_user_token' | 'webhook';
             /** @enum {string} */
-            status: "ok" | "warning" | "error";
+            status: 'ok' | 'warning' | 'error';
             code: string;
             params: {
                 [key: string]: string;
@@ -6269,7 +6340,7 @@ export interface components {
         };
         PlatformTechProviderTest: {
             ok: boolean;
-            checks: components["schemas"]["PlatformTechProviderCheck"][];
+            checks: components['schemas']['PlatformTechProviderCheck'][];
         };
         /**
          * @example {
@@ -6330,16 +6401,16 @@ export interface components {
             name: string;
             language: string;
             /** @enum {string} */
-            category: "MARKETING" | "UTILITY" | "AUTHENTICATION";
+            category: 'MARKETING' | 'UTILITY' | 'AUTHENTICATION';
             /** @enum {string} */
-            parameter_format?: "POSITIONAL" | "NAMED";
+            parameter_format?: 'POSITIONAL' | 'NAMED';
             /** @description Meta's component objects (HEADER, BODY, FOOTER, BUTTONS, LIMITED_TIME_OFFER, CAROUSEL). They are checked against Meta's documented limits before submission (docs/WHATSAPP.md, "Template components"); a violation is a VALIDATION_ERROR naming the field, e.g. components.2.buttons.1.text. Catalog buttons (MPM, SPM, CATALOG) are refused. */
             components: {
                 [key: string]: unknown;
             }[];
         };
         /** @enum {string} */
-        OfferStatus: "draft" | "scheduled" | "active" | "expired";
+        OfferStatus: 'draft' | 'scheduled' | 'active' | 'expired';
         /**
          * @example {
          *       "id": "019a8c2e-4f1b-7a13-9c3d-5e7a10000013",
@@ -6388,7 +6459,7 @@ export interface components {
              * @description The template the offer is meant for (a limited-time offer or an image template).
              */
             template_id?: string | null;
-            status: components["schemas"]["OfferStatus"];
+            status: components['schemas']['OfferStatus'];
             /** Format: uuid */
             created_by?: string | null;
             /** Format: date-time */
@@ -6415,7 +6486,7 @@ export interface components {
              * @description draft (default) or scheduled to publish.
              * @enum {string}
              */
-            status?: "draft" | "scheduled";
+            status?: 'draft' | 'scheduled';
         };
         OfferUpdate: {
             title?: string;
@@ -6439,15 +6510,15 @@ export interface components {
             /** @description Unlinks the template. */
             clear_template?: boolean;
             /** @enum {string} */
-            status?: "draft" | "scheduled" | "expired";
+            status?: 'draft' | 'scheduled' | 'expired';
         };
         OfferResponse: {
-            data: components["schemas"]["Offer"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Offer'];
+            meta: components['schemas']['Meta'];
         };
         OfferListResponse: {
-            data: components["schemas"]["Offer"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Offer'][];
+            meta: components['schemas']['Meta'];
         };
         MediaRef: {
             id?: string;
@@ -6465,7 +6536,17 @@ export interface components {
              */
             phone_number_id?: string;
             /** @enum {string} */
-            type: "text" | "template" | "image" | "video" | "audio" | "document" | "sticker" | "location" | "reaction" | "interactive";
+            type:
+                | 'text'
+                | 'template'
+                | 'image'
+                | 'video'
+                | 'audio'
+                | 'document'
+                | 'sticker'
+                | 'location'
+                | 'reaction'
+                | 'interactive';
             /** @description WhatsApp message ID to quote. */
             reply_to?: string;
             text?: {
@@ -6479,7 +6560,7 @@ export interface components {
                     [key: string]: unknown;
                 }[];
             };
-            media?: components["schemas"]["MediaRef"];
+            media?: components['schemas']['MediaRef'];
             location?: {
                 /** Format: double */
                 latitude: number;
@@ -6532,7 +6613,7 @@ export interface components {
             contact_id: string;
             to: string;
             /** @enum {string} */
-            direction: "inbound" | "outbound";
+            direction: 'inbound' | 'outbound';
             wamid?: string | null;
             type: string;
             body: string;
@@ -6540,10 +6621,22 @@ export interface components {
              * @description deferred: Meta withheld it for ecosystem health (131049), retried at next_attempt_at; skipped: consent blocked it right before sending (error_code holds the reason).
              * @enum {string}
              */
-            status: "pending" | "sending" | "unknown" | "sent" | "delivered" | "read" | "failed" | "received" | "held" | "cancelled" | "deferred" | "skipped";
+            status:
+                | 'pending'
+                | 'sending'
+                | 'unknown'
+                | 'sent'
+                | 'delivered'
+                | 'read'
+                | 'failed'
+                | 'received'
+                | 'held'
+                | 'cancelled'
+                | 'deferred'
+                | 'skipped';
             error_code?: string | null;
             error_title?: string | null;
-            failure_class?: components["schemas"]["FailureClass"];
+            failure_class?: components['schemas']['FailureClass'];
             /** Format: date-time */
             next_attempt_at?: string | null;
             /** Format: date-time */
@@ -6568,11 +6661,11 @@ export interface components {
          * @description `fake` is a scriptable provider available only with AI_FAKE_PROVIDER (development and test).
          * @enum {string}
          */
-        AIProviderKind: "openai" | "anthropic" | "gemini" | "deepseek" | "fake";
+        AIProviderKind: 'openai' | 'anthropic' | 'gemini' | 'deepseek' | 'fake';
         AIProvider: {
             /** Format: uuid */
             id: string;
-            kind: components["schemas"]["AIProviderKind"];
+            kind: components['schemas']['AIProviderKind'];
             name: string;
             /** @description Last four characters of the key (the key itself is never returned). */
             key_last4: string;
@@ -6582,7 +6675,7 @@ export interface components {
              * @description Outcome of the last key check.
              * @enum {string}
              */
-            status: "unknown" | "ok" | "invalid" | "no_balance" | "error";
+            status: 'unknown' | 'ok' | 'invalid' | 'no_balance' | 'error';
             status_detail: string;
             /** Format: date-time */
             checked_at: string | null;
@@ -6595,7 +6688,7 @@ export interface components {
             updated_at: string;
         };
         CreateAIProviderRequest: {
-            kind: components["schemas"]["AIProviderKind"];
+            kind: components['schemas']['AIProviderKind'];
             name: string;
             api_key: string;
             base_url?: string;
@@ -6610,20 +6703,20 @@ export interface components {
             enabled?: boolean;
         };
         AIProviderResponse: {
-            data: components["schemas"]["AIProvider"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['AIProvider'];
+            meta: components['schemas']['Meta'];
         };
         AIProviderListResponse: {
-            data: components["schemas"]["AIProvider"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['AIProvider'][];
+            meta: components['schemas']['Meta'];
         };
         AIModelSync: {
             /** @description Models now in the catalogue for this provider. */
             models: number;
         };
         AIModelSyncResponse: {
-            data: components["schemas"]["AIModelSync"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['AIModelSync'];
+            meta: components['schemas']['Meta'];
         };
         /** @description null = the provider does not report it (unknown). */
         AICapabilities: {
@@ -6637,26 +6730,26 @@ export interface components {
              * @description tenant: the company's own key (no credits); platform: Messora's key (paid with AI credits).
              * @enum {string}
              */
-            key_source: "tenant" | "platform";
+            key_source: 'tenant' | 'platform';
             /** Format: uuid */
             provider_id: string;
             provider_name: string;
-            provider_kind: components["schemas"]["AIProviderKind"];
+            provider_kind: components['schemas']['AIProviderKind'];
             model_id: string;
             display_name: string;
             /** Format: int64 */
             context_window: number | null;
             /** Format: int64 */
             max_output: number | null;
-            capabilities: components["schemas"]["AICapabilities"];
+            capabilities: components['schemas']['AICapabilities'];
             lifecycle: string | null;
             /** Format: date-time */
             synced_at: string;
-            price: components["schemas"]["AIPrice"] | null;
+            price: components['schemas']['AIPrice'] | null;
         };
         AIModelListResponse: {
-            data: components["schemas"]["AIModel"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['AIModel'][];
+            meta: components['schemas']['Meta'];
         };
         /** @description Per-1M prices as decimal strings; a missing rate keeps the row's. */
         AIRates: {
@@ -6666,14 +6759,14 @@ export interface components {
             cache_write_1h?: string;
             output?: string;
         };
-        AIPriceThreshold: components["schemas"]["AIRates"] & {
+        AIPriceThreshold: components['schemas']['AIRates'] & {
             /**
              * Format: int64
              * @description Applies when total input tokens exceed this.
              */
             input_tokens_over: number;
         };
-        AIPriceWindow: components["schemas"]["AIRates"] & {
+        AIPriceWindow: components['schemas']['AIRates'] & {
             label?: string;
             /** @description ISO weekdays (1 = Monday); empty = every day. */
             weekdays?: number[];
@@ -6685,13 +6778,13 @@ export interface components {
             multiplier?: string;
         };
         AIPriceRules: {
-            thresholds?: components["schemas"]["AIPriceThreshold"][];
-            windows?: components["schemas"]["AIPriceWindow"][];
+            thresholds?: components['schemas']['AIPriceThreshold'][];
+            windows?: components['schemas']['AIPriceWindow'][];
         };
         AIPrice: {
             /** Format: uuid */
             id: string;
-            provider_kind: components["schemas"]["AIProviderKind"];
+            provider_kind: components['schemas']['AIProviderKind'];
             /** @description A model id, or a prefix ending in '*'. */
             model_pattern: string;
             currency: string;
@@ -6705,7 +6798,7 @@ export interface components {
             cache_write_1h: string | null;
             /** @description Per 1M output tokens (reasoning included). */
             output: string;
-            rules: components["schemas"]["AIPriceRules"];
+            rules: components['schemas']['AIPriceRules'];
             /** Format: date */
             effective_from: string;
             /**
@@ -6714,7 +6807,7 @@ export interface components {
              */
             effective_to: string | null;
             /** @enum {string} */
-            source: "seed" | "litellm" | "manual";
+            source: 'seed' | 'litellm' | 'manual';
             source_url: string;
             notes: string;
             confirmed: boolean;
@@ -6726,7 +6819,7 @@ export interface components {
             updated_at: string;
         };
         CreateAIPriceRequest: {
-            provider_kind: components["schemas"]["AIProviderKind"];
+            provider_kind: components['schemas']['AIProviderKind'];
             model_pattern: string;
             currency?: string;
             input: string;
@@ -6734,7 +6827,7 @@ export interface components {
             cache_write_5m?: string | null;
             cache_write_1h?: string | null;
             output: string;
-            rules?: components["schemas"]["AIPriceRules"];
+            rules?: components['schemas']['AIPriceRules'];
             /** Format: date */
             effective_from: string;
             /** Format: date */
@@ -6750,7 +6843,7 @@ export interface components {
             cache_write_5m?: string | null;
             cache_write_1h?: string | null;
             output?: string;
-            rules?: components["schemas"]["AIPriceRules"];
+            rules?: components['schemas']['AIPriceRules'];
             /** Format: date */
             effective_from?: string;
             /** Format: date */
@@ -6761,12 +6854,12 @@ export interface components {
             confirm?: boolean;
         };
         AIPriceResponse: {
-            data: components["schemas"]["AIPrice"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['AIPrice'];
+            meta: components['schemas']['Meta'];
         };
         AIPriceListResponse: {
-            data: components["schemas"]["AIPrice"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['AIPrice'][];
+            meta: components['schemas']['Meta'];
         };
         AIPriceImport: {
             /** @description Price rows imported. */
@@ -6775,8 +6868,8 @@ export interface components {
             skipped: number;
         };
         AIPriceImportResponse: {
-            data: components["schemas"]["AIPriceImport"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['AIPriceImport'];
+            meta: components['schemas']['Meta'];
         };
         AITexts: {
             tr: string;
@@ -6788,8 +6881,8 @@ export interface components {
             /** Format: uuid */
             default_provider_id: string | null;
             default_model: string;
-            disclosure: components["schemas"]["AITexts"];
-            data_sharing_notice: components["schemas"]["AITexts"];
+            disclosure: components['schemas']['AITexts'];
+            data_sharing_notice: components['schemas']['AITexts'];
             /** @description AI requests per conversation and hour; above it the conversation goes to a person. */
             max_replies_per_hour: number;
             /** @description Recent messages an AI turn sees. */
@@ -6806,8 +6899,8 @@ export interface components {
             /** Format: uuid */
             default_provider_id: string | null;
             default_model: string;
-            disclosure: components["schemas"]["AITexts"];
-            data_sharing_notice: components["schemas"]["AITexts"];
+            disclosure: components['schemas']['AITexts'];
+            data_sharing_notice: components['schemas']['AITexts'];
             /** @description Default 20. */
             max_replies_per_hour?: number;
             /** @description Default 20. */
@@ -6818,8 +6911,8 @@ export interface components {
             classify_campaign_replies?: boolean;
         };
         AISettingsResponse: {
-            data: components["schemas"]["AISettings"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['AISettings'];
+            meta: components['schemas']['Meta'];
         };
         AIHandoff: {
             /** @description Always true and not editable — Meta requires a quick path to a person when the customer asks. */
@@ -6833,7 +6926,7 @@ export interface components {
              * @description What the AI does when a person takes a conversation over: off (default) or keep drafting suggestions.
              * @enum {string}
              */
-            on_human_takeover?: "off" | "suggest";
+            on_human_takeover?: 'off' | 'suggest';
         };
         AIDataField: {
             /** @description A contact field (name, email, var1…var5) or a custom attribute as attr:<key>. */
@@ -6844,13 +6937,13 @@ export interface components {
              * @description How the extracted value is checked before it is stored (default text; the email field is always email).
              * @enum {string}
              */
-            type?: "text" | "email" | "phone" | "select" | "number" | "date";
+            type?: 'text' | 'email' | 'phone' | 'select' | 'number' | 'date';
             /** @description Allowed values of a select field. */
             options?: string[];
         };
         AIDataCollection: {
             enabled: boolean;
-            fields: components["schemas"]["AIDataField"][];
+            fields: components['schemas']['AIDataField'][];
             /** @description The AI builds the profile of contacts created by a message from an unknown number (greets, asks for the fields). */
             may_create_contact: boolean;
             /** @description The AI may store the fields it collected (never over values people set or verified). */
@@ -6859,7 +6952,7 @@ export interface components {
             handoff_when_complete?: boolean;
         };
         /** @enum {string} */
-        AIDisclosureMode: "always_first_message" | "on_question" | "off";
+        AIDisclosureMode: 'always_first_message' | 'on_question' | 'off';
         AIProfile: {
             /** Format: uuid */
             id: string;
@@ -6876,14 +6969,14 @@ export interface components {
             /** @description null = the company default. */
             model: string | null;
             auto_reply: boolean;
-            handoff: components["schemas"]["AIHandoff"];
-            data_collection: components["schemas"]["AIDataCollection"];
+            handoff: components['schemas']['AIHandoff'];
+            data_collection: components['schemas']['AIDataCollection'];
             /** @description Action kinds (create_contact, update_contact_fields, add_tag, assign_conversation, add_internal_note) and automations as automation:<id>. */
             allowed_actions: string[];
-            disclosure_mode: components["schemas"]["AIDisclosureMode"];
+            disclosure_mode: components['schemas']['AIDisclosureMode'];
             /** @enum {string} */
-            status: "active" | "paused";
-            warnings: ("disclosure_off" | "no_number")[];
+            status: 'active' | 'paused';
+            warnings: ('disclosure_off' | 'no_number')[];
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -6898,33 +6991,33 @@ export interface components {
             provider_id?: string | null;
             model?: string | null;
             auto_reply?: boolean;
-            handoff?: components["schemas"]["AIHandoff"];
-            data_collection?: components["schemas"]["AIDataCollection"];
+            handoff?: components['schemas']['AIHandoff'];
+            data_collection?: components['schemas']['AIDataCollection'];
             allowed_actions?: string[];
-            disclosure_mode?: components["schemas"]["AIDisclosureMode"];
+            disclosure_mode?: components['schemas']['AIDisclosureMode'];
             /** @enum {string} */
-            status?: "active" | "paused";
+            status?: 'active' | 'paused';
         };
         AIProfileResponse: {
-            data: components["schemas"]["AIProfile"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['AIProfile'];
+            meta: components['schemas']['Meta'];
         };
         AIProfileListResponse: {
-            data: components["schemas"]["AIProfile"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['AIProfile'][];
+            meta: components['schemas']['Meta'];
         };
         AITestMessage: {
             /**
              * @description operator_note: an internal note, given to the model as an instruction, never as customer text.
              * @enum {string}
              */
-            role: "user" | "assistant" | "operator_note";
+            role: 'user' | 'assistant' | 'operator_note';
             text: string;
         };
         TestAIProfileRequest: {
-            messages: components["schemas"]["AITestMessage"][];
+            messages: components['schemas']['AITestMessage'][];
             /** @enum {string} */
-            language?: "tr" | "en";
+            language?: 'tr' | 'en';
         };
         AIUsageTokens: {
             /** Format: int64 */
@@ -6951,14 +7044,14 @@ export interface components {
             };
         };
         AITestResult: {
-            reply: components["schemas"]["AIReply"] | null;
+            reply: components['schemas']['AIReply'] | null;
             /** @description The raw model output. */
             text: string;
             model: string;
             /** Format: uuid */
             provider_id: string | null;
             provider_name: string;
-            usage: components["schemas"]["AIUsageTokens"];
+            usage: components['schemas']['AIUsageTokens'];
             /** @description Cost at today's price; null when no price matches the model. */
             cost: string | null;
             currency: string | null;
@@ -6970,8 +7063,8 @@ export interface components {
             instructions: string;
         };
         AITestResultResponse: {
-            data: components["schemas"]["AITestResult"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['AITestResult'];
+            meta: components['schemas']['Meta'];
         };
         MetaRate: {
             /** Format: uuid */
@@ -6981,7 +7074,12 @@ export interface components {
             /** @description ISO 3166 alpha-2 codes of the market. */
             countries: string[];
             /** @enum {string} */
-            category: "marketing" | "utility" | "authentication" | "authentication-international" | "service";
+            category:
+                | 'marketing'
+                | 'utility'
+                | 'authentication'
+                | 'authentication-international'
+                | 'service';
             /** @description Price per message as a decimal string. */
             price: string;
             /**
@@ -7006,8 +7104,8 @@ export interface components {
             imported_at: string;
         };
         MetaRateListResponse: {
-            data: components["schemas"]["MetaRate"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['MetaRate'][];
+            meta: components['schemas']['Meta'];
         };
         MetaRateImport: {
             /** @description Rate rows imported. */
@@ -7016,64 +7114,64 @@ export interface components {
             markets: number;
         };
         MetaRateImportResponse: {
-            data: components["schemas"]["MetaRateImport"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['MetaRateImport'];
+            meta: components['schemas']['Meta'];
         };
         WhatsAppAccountResponse: {
-            data: components["schemas"]["WhatsAppAccount"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['WhatsAppAccount'];
+            meta: components['schemas']['Meta'];
         };
         WhatsAppAccountListResponse: {
-            data: components["schemas"]["WhatsAppAccount"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['WhatsAppAccount'][];
+            meta: components['schemas']['Meta'];
         };
         SyncResultResponse: {
-            data: components["schemas"]["SyncResult"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['SyncResult'];
+            meta: components['schemas']['Meta'];
         };
         PhoneNumberListResponse: {
-            data: components["schemas"]["PhoneNumber"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PhoneNumber'][];
+            meta: components['schemas']['Meta'];
         };
         MetaConnectionResponse: {
-            data: components["schemas"]["MetaConnection"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['MetaConnection'];
+            meta: components['schemas']['Meta'];
         };
         MetaConnectionTestResponse: {
-            data: components["schemas"]["MetaConnectionTest"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['MetaConnectionTest'];
+            meta: components['schemas']['Meta'];
         };
         TechProviderResponse: {
-            data: components["schemas"]["TechProvider"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['TechProvider'];
+            meta: components['schemas']['Meta'];
         };
         TechProviderOnboardingResponse: {
-            data: components["schemas"]["TechProviderOnboarding"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['TechProviderOnboarding'];
+            meta: components['schemas']['Meta'];
         };
         TechProviderDisconnectResponse: {
-            data: components["schemas"]["TechProviderDisconnect"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['TechProviderDisconnect'];
+            meta: components['schemas']['Meta'];
         };
         PlatformTechProviderResponse: {
-            data: components["schemas"]["PlatformTechProvider"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformTechProvider'];
+            meta: components['schemas']['Meta'];
         };
         PlatformTechProviderTestResponse: {
-            data: components["schemas"]["PlatformTechProviderTest"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformTechProviderTest'];
+            meta: components['schemas']['Meta'];
         };
         TemplateResponse: {
-            data: components["schemas"]["Template"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Template'];
+            meta: components['schemas']['Meta'];
         };
         TemplateListResponse: {
-            data: components["schemas"]["Template"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Template'][];
+            meta: components['schemas']['Meta'];
         };
         MessageResponse: {
-            data: components["schemas"]["Message"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Message'];
+            meta: components['schemas']['Meta'];
         };
         TagRef: {
             /** Format: uuid */
@@ -7150,19 +7248,19 @@ export interface components {
             attributes: {
                 [key: string]: string;
             };
-            tags: components["schemas"]["TagRef"][];
+            tags: components['schemas']['TagRef'][];
             group_ids: string[];
             /** @description Opted out of everything: both consent categories are opted_out. */
             opted_out: boolean;
             /** Format: date-time */
             opted_out_at?: string | null;
-            consent: components["schemas"]["ContactConsent"];
+            consent: components['schemas']['ContactConsent'];
             /** Format: date-time */
             last_inbound_at?: string | null;
             /** @description What kind of customer (free text, e.g. bireysel, kurumsal), for campaign breakdowns. */
             contact_type?: string | null;
             /** @enum {string} */
-            source: "webhook" | "manual" | "import" | "api";
+            source: 'webhook' | 'manual' | 'import' | 'api';
             /**
              * Format: date-time
              * @description Set when the contact was created by a message from a number nobody knew.
@@ -7172,10 +7270,10 @@ export interface components {
              * @description The profile the AI builds for a contact from an unknown number: new, collecting (asking for the fields), complete (every required field known); null = not built by the AI.
              * @enum {string|null}
              */
-            profile_status?: "new" | "collecting" | "complete" | null;
-            profile_progress?: components["schemas"]["ContactProfileProgress"];
+            profile_status?: 'new' | 'collecting' | 'complete' | null;
+            profile_progress?: components['schemas']['ContactProfileProgress'];
             /** @description Where field values came from (single contact reads only). A field without an entry was set by people, an import or the API. */
-            field_sources?: components["schemas"]["ContactFieldSource"][];
+            field_sources?: components['schemas']['ContactFieldSource'][];
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -7190,7 +7288,7 @@ export interface components {
             /** @description name, email, var1…var5 or attr:<key>. */
             field: string;
             /** @enum {string} */
-            source: "ai" | "user" | "import" | "api";
+            source: 'ai' | 'user' | 'import' | 'api';
             /** @description false = collected by the AI and not checked by a person. */
             verified: boolean;
             /** Format: date-time */
@@ -7225,7 +7323,7 @@ export interface components {
             cost: string;
             avg_latency_ms: number;
         };
-        AIUsageGroup: components["schemas"]["AIUsageTotals"] & {
+        AIUsageGroup: components['schemas']['AIUsageTotals'] & {
             /** @description The model (kind/model), provider id, purpose, campaign id (empty = outside campaigns) or day (YYYY-MM-DD). */
             key: string;
             label: string;
@@ -7237,8 +7335,8 @@ export interface components {
             to: string;
             group_by: string;
             /** @enum {string} */
-            currency: "USD";
-            totals: components["schemas"]["AIUsageTotals"];
+            currency: 'USD';
+            totals: components['schemas']['AIUsageTotals'];
             /**
              * Format: int64
              * @description Conversations with an AI reply request.
@@ -7251,8 +7349,8 @@ export interface components {
             escalations: number;
             /** @description escalations / ai_conversations (null without AI conversations). */
             handoff_rate: number | null;
-            groups: components["schemas"]["AIUsageGroup"][];
-            budget: components["schemas"]["AIBudget"];
+            groups: components['schemas']['AIUsageGroup'][];
+            budget: components['schemas']['AIBudget'];
         };
         AIBudget: {
             /** @description USD; null = no budget. */
@@ -7264,8 +7362,8 @@ export interface components {
             exceeded: boolean;
         };
         AIUsageSummaryResponse: {
-            data: components["schemas"]["AIUsageSummary"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['AIUsageSummary'];
+            meta: components['schemas']['Meta'];
         };
         ContactFields: {
             name?: string;
@@ -7298,7 +7396,7 @@ export interface components {
          *       ]
          *     }
          */
-        CreateContactRequest: components["schemas"]["ContactFields"] & {
+        CreateContactRequest: components['schemas']['ContactFields'] & {
             phone: string;
         };
         /**
@@ -7309,7 +7407,8 @@ export interface components {
          *       }
          *     }
          */
-        UpdateContactRequest: components["schemas"]["ContactFields"] & Record<string, never>;
+        UpdateContactRequest: components['schemas']['ContactFields'] &
+            Record<string, never>;
         /**
          * @description Give kind (legacy, both categories) or status.
          * @example {
@@ -7323,22 +7422,27 @@ export interface components {
              * @description Legacy: opt_in / opt_out sets both categories to opted_in / opted_out.
              * @enum {string}
              */
-            kind?: "opt_in" | "opt_out";
-            status?: components["schemas"]["ConsentStatus"];
+            kind?: 'opt_in' | 'opt_out';
+            status?: components['schemas']['ConsentStatus'];
             /**
              * @default all
              * @enum {string}
              */
-            category: "marketing" | "service" | "all";
+            category: 'marketing' | 'service' | 'all';
             /** @description The reason; kept in the history. */
             note?: string;
         };
         /** @enum {string} */
-        ConsentStatus: "opted_in" | "unknown" | "opt_out_requested" | "opted_out" | "resubscribed";
+        ConsentStatus:
+            | 'opted_in'
+            | 'unknown'
+            | 'opt_out_requested'
+            | 'opted_out'
+            | 'resubscribed';
         /** @enum {string} */
-        Reachability: "meta_marketing_stopped" | "undeliverable";
+        Reachability: 'meta_marketing_stopped' | 'undeliverable';
         ConsentCategoryState: {
-            status: components["schemas"]["ConsentStatus"];
+            status: components['schemas']['ConsentStatus'];
             /** Format: date-time */
             updated_at: string | null;
             /** @description Where the last change came from (manual, bulk, api, import, keyword, meta_user_preferences, meta_error, automation). */
@@ -7346,9 +7450,9 @@ export interface components {
             reason: string | null;
         };
         ContactConsent: {
-            marketing: components["schemas"]["ConsentCategoryState"];
+            marketing: components['schemas']['ConsentCategoryState'];
             /** @description Utility and authentication templates and replies. */
-            service: components["schemas"]["ConsentCategoryState"];
+            service: components['schemas']['ConsentCategoryState'];
             /**
              * Format: date-time
              * @description The customer chose Stop for this business's marketing in WhatsApp (marketing is blocked).
@@ -7377,32 +7481,50 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            kind: "opt_in" | "opt_out" | "opt_out_requested" | "resubscribed" | "unknown" | "meta_marketing_stopped" | "meta_marketing_resumed" | "undeliverable" | "deliverable";
+            kind:
+                | 'opt_in'
+                | 'opt_out'
+                | 'opt_out_requested'
+                | 'resubscribed'
+                | 'unknown'
+                | 'meta_marketing_stopped'
+                | 'meta_marketing_resumed'
+                | 'undeliverable'
+                | 'deliverable';
             /** @description marketing or service; null = both (older records). */
             category: string | null;
             status: string | null;
             /** @enum {string} */
-            source: "manual" | "bulk" | "api" | "import" | "keyword" | "meta_user_preferences" | "meta_error" | "automation" | "inbound";
+            source:
+                | 'manual'
+                | 'bulk'
+                | 'api'
+                | 'import'
+                | 'keyword'
+                | 'meta_user_preferences'
+                | 'meta_error'
+                | 'automation'
+                | 'inbound';
             note: string;
             actor_name: string | null;
             /** Format: date-time */
             created_at: string;
         };
         ConsentEventListResponse: {
-            data: components["schemas"]["ConsentEvent"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['ConsentEvent'][];
+            meta: components['schemas']['Meta'];
         };
         ConsentSettings: {
             /**
              * @description Marketing to contacts whose consent is unknown is sent with a warning (allow) or refused (block).
              * @enum {string}
              */
-            unknown_marketing: "allow" | "block";
-            keywords: components["schemas"]["ConsentKeywords"];
+            unknown_marketing: 'allow' | 'block';
+            keywords: components['schemas']['ConsentKeywords'];
             /** @description Reply with a confirmation after a stop or resume word. */
             confirm: boolean;
-            stop_message: components["schemas"]["LocalizedText"];
-            resume_message: components["schemas"]["LocalizedText"];
+            stop_message: components['schemas']['LocalizedText'];
+            resume_message: components['schemas']['LocalizedText'];
         };
         ConsentKeywords: {
             /** @description A message that is exactly one of these opts the contact out of marketing at once. */
@@ -7417,14 +7539,23 @@ export interface components {
             en: string;
         };
         ConsentSettingsResponse: {
-            data: components["schemas"]["ConsentSettings"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['ConsentSettings'];
+            meta: components['schemas']['Meta'];
         };
         /**
          * @description Why a message ended failed, skipped or cancelled.
          * @enum {string|null}
          */
-        FailureClass: "rejected_by_meta" | "temporary" | "permanent" | "user_stopped_marketing" | "undeliverable" | "ecosystem_limit" | "blocked_by_consent" | "cancelled" | null;
+        FailureClass:
+            | 'rejected_by_meta'
+            | 'temporary'
+            | 'permanent'
+            | 'user_stopped_marketing'
+            | 'undeliverable'
+            | 'ecosystem_limit'
+            | 'blocked_by_consent'
+            | 'cancelled'
+            | null;
         Note: {
             /** Format: uuid */
             id: string;
@@ -7486,7 +7617,7 @@ export interface components {
          */
         GroupMembersRequest: {
             /** @enum {string} */
-            action: "add" | "remove";
+            action: 'add' | 'remove';
             contact_ids: string[];
         };
         /**
@@ -7532,7 +7663,7 @@ export interface components {
             id: string;
             name: string;
             description: string;
-            definition: components["schemas"]["SegmentDefinition"];
+            definition: components['schemas']['SegmentDefinition'];
             /** Format: int64 */
             contact_count?: number;
             /** Format: date-time */
@@ -7543,31 +7674,37 @@ export interface components {
         SegmentInput: {
             name: string;
             description?: string;
-            definition: components["schemas"]["SegmentDefinition"];
+            definition: components['schemas']['SegmentDefinition'];
         };
         UpdateSegmentRequest: {
             name?: string;
             description?: string;
-            definition?: components["schemas"]["SegmentDefinition"];
+            definition?: components['schemas']['SegmentDefinition'];
         };
         SegmentPreview: {
             /** Format: int64 */
             count: number;
-            sample: components["schemas"]["Contact"][];
+            sample: components['schemas']['Contact'][];
         };
         ContactImport: {
             /** Format: uuid */
             id: string;
             filename: string;
             /** @enum {string} */
-            status: "uploaded" | "queued" | "running" | "completed" | "failed" | "cancelled";
+            status:
+                | 'uploaded'
+                | 'queued'
+                | 'running'
+                | 'completed'
+                | 'failed'
+                | 'cancelled';
             headers: string[];
             preview: string[][];
             mapping: {
                 [key: string]: string;
             };
             /** @enum {string} */
-            duplicate_policy: "skip" | "update";
+            duplicate_policy: 'skip' | 'update';
             add_tags: string[];
             /** Format: uuid */
             group_id?: string | null;
@@ -7601,66 +7738,66 @@ export interface components {
              * @default skip
              * @enum {string}
              */
-            duplicate_policy: "skip" | "update";
+            duplicate_policy: 'skip' | 'update';
             add_tags?: string[];
             /** Format: uuid */
             group_id?: string;
         };
         ContactResponse: {
-            data: components["schemas"]["Contact"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Contact'];
+            meta: components['schemas']['Meta'];
         };
         ContactListResponse: {
-            data: components["schemas"]["Contact"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Contact'][];
+            meta: components['schemas']['Meta'];
         };
         NoteResponse: {
-            data: components["schemas"]["Note"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Note'];
+            meta: components['schemas']['Meta'];
         };
         NoteListResponse: {
-            data: components["schemas"]["Note"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Note'][];
+            meta: components['schemas']['Meta'];
         };
         TagResponse: {
-            data: components["schemas"]["Tag"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Tag'];
+            meta: components['schemas']['Meta'];
         };
         TagListResponse: {
-            data: components["schemas"]["Tag"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Tag'][];
+            meta: components['schemas']['Meta'];
         };
         GroupResponse: {
-            data: components["schemas"]["Group"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Group'];
+            meta: components['schemas']['Meta'];
         };
         GroupListResponse: {
-            data: components["schemas"]["Group"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Group'][];
+            meta: components['schemas']['Meta'];
         };
         CountResponse: {
-            data: components["schemas"]["Count"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Count'];
+            meta: components['schemas']['Meta'];
         };
         SegmentResponse: {
-            data: components["schemas"]["Segment"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Segment'];
+            meta: components['schemas']['Meta'];
         };
         SegmentListResponse: {
-            data: components["schemas"]["Segment"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Segment'][];
+            meta: components['schemas']['Meta'];
         };
         SegmentPreviewResponse: {
-            data: components["schemas"]["SegmentPreview"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['SegmentPreview'];
+            meta: components['schemas']['Meta'];
         };
         ContactImportResponse: {
-            data: components["schemas"]["ContactImport"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['ContactImport'];
+            meta: components['schemas']['Meta'];
         };
         ContactImportListResponse: {
-            data: components["schemas"]["ContactImport"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['ContactImport'][];
+            meta: components['schemas']['Meta'];
         };
         ConversationContact: {
             /** Format: uuid */
@@ -7690,7 +7827,7 @@ export interface components {
         };
         ConversationLastMessage: {
             /** @enum {string} */
-            direction: "inbound" | "outbound";
+            direction: 'inbound' | 'outbound';
             type: string;
             body: string;
             status: string;
@@ -7741,11 +7878,11 @@ export interface components {
         Conversation: {
             /** Format: uuid */
             id: string;
-            contact: components["schemas"]["ConversationContact"];
-            phone_number: components["schemas"]["ConversationPhoneNumber"];
+            contact: components['schemas']['ConversationContact'];
+            phone_number: components['schemas']['ConversationPhoneNumber'];
             /** @enum {string} */
-            status: "open" | "closed";
-            assignee: components["schemas"]["UserRef"] | null;
+            status: 'open' | 'closed';
+            assignee: components['schemas']['UserRef'] | null;
             /** Format: int32 */
             unread_count: number;
             /** Format: date-time */
@@ -7759,18 +7896,19 @@ export interface components {
             window_open: boolean;
             /** Format: date-time */
             window_expires_at: string | null;
-            last_message: components["schemas"]["ConversationLastMessage"] | null;
+            last_message:
+                components['schemas']['ConversationLastMessage'] | null;
             /** Format: date-time */
             closed_at: string | null;
             /** Format: date-time */
             created_at: string;
-            owner_type: components["schemas"]["ConversationOwnerType"];
-            ai_mode: components["schemas"]["ConversationAIMode"];
+            owner_type: components['schemas']['ConversationOwnerType'];
+            ai_mode: components['schemas']['ConversationAIMode'];
             /**
              * @description The AI's live state in the conversation.
              * @enum {string}
              */
-            ai_status: "idle" | "thinking" | "error";
+            ai_status: 'idle' | 'thinking' | 'error';
             /** @description Why the AI stopped (with error), e.g. disabled or rate_limited. */
             ai_status_detail: string | null;
             /** Format: uuid */
@@ -7782,12 +7920,12 @@ export interface components {
             pending_handoff_id: string | null;
         };
         ConversationResponse: {
-            data: components["schemas"]["Conversation"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Conversation'];
+            meta: components['schemas']['Meta'];
         };
         ConversationListResponse: {
-            data: components["schemas"]["Conversation"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Conversation'][];
+            meta: components['schemas']['Meta'];
         };
         InboxMedia: {
             /** Format: uuid */
@@ -7797,7 +7935,98 @@ export interface components {
             /** Format: int64 */
             size_bytes: number | null;
             /** @enum {string} */
-            status: "pending" | "stored" | "failed";
+            status: 'pending' | 'stored' | 'failed';
+        };
+        TemplateSnapshotText: {
+            /** @description The text with its parameters substituted; a variable without a known value stays as {{name}}. */
+            text: string;
+            /** @description The template's text with its variables. */
+            raw_text: string;
+            /** @description Value of each variable ("1", "2" … or the parameter's name). */
+            params?: {
+                [key: string]: string;
+            };
+        };
+        TemplateSnapshotMedia: {
+            /** @description Meta media id the header was sent with. */
+            id?: string;
+            /** @description https link the header was sent with. */
+            link?: string;
+            filename?: string;
+            mime_type?: string;
+            /**
+             * Format: uuid
+             * @description Messora's copy of the file, served by GET /conversations/{conversationId}/media/{mediaId} (absent until it is recorded; campaign messages have none).
+             */
+            readonly file_id?: string;
+        };
+        TemplateSnapshotHeader: {
+            /** @enum {string} */
+            format: 'TEXT' | 'IMAGE' | 'VIDEO' | 'DOCUMENT' | 'LOCATION';
+            text?: components['schemas']['TemplateSnapshotText'];
+            media?: components['schemas']['TemplateSnapshotMedia'];
+            location?: {
+                latitude: string;
+                longitude: string;
+                name?: string;
+                address?: string;
+            };
+        };
+        TemplateSnapshotButton: {
+            /** @description QUICK_REPLY, URL, PHONE_NUMBER, COPY_CODE, OTP, FLOW, VOICE_CALL, CATALOG, MPM … */
+            type: string;
+            text?: string;
+            /** @description The address the button opens, its dynamic part filled. */
+            url?: string;
+            phone_number?: string;
+            /** @description What a copy code or one-time password button copies. */
+            code?: string;
+            /** @description What a quick reply reports when tapped. */
+            payload?: string;
+            /** @description COPY_CODE, ONE_TAP or ZERO_TAP. */
+            otp_type?: string;
+            flow_id?: string;
+            flow_action?: string;
+            flow_token?: string;
+        };
+        TemplateSnapshotCard: {
+            header?: components['schemas']['TemplateSnapshotHeader'];
+            body?: components['schemas']['TemplateSnapshotText'];
+            buttons?: components['schemas']['TemplateSnapshotButton'][];
+        };
+        /** @description What a template message showed the customer. `source` is `sent` when it was captured as the message was queued (exactly what was sent), `reconstructed` when it was rebuilt from the template's current definition and the parameters stored with an older message (`missing_params` marks variables whose value is unknown), and `missing` when the template no longer exists (only name and language). */
+        TemplateSnapshot: {
+            version: number;
+            /** @enum {string} */
+            source: 'sent' | 'reconstructed' | 'missing';
+            /** Format: uuid */
+            template_id?: string;
+            meta_template_id?: string;
+            name: string;
+            language: string;
+            category?: string;
+            parameter_format?: string;
+            missing_params?: boolean;
+            header?: components['schemas']['TemplateSnapshotHeader'];
+            body?: components['schemas']['TemplateSnapshotText'];
+            footer?: string;
+            buttons?: components['schemas']['TemplateSnapshotButton'][];
+            cards?: components['schemas']['TemplateSnapshotCard'][];
+            limited_time_offer?: {
+                text?: string;
+                has_expiration: boolean;
+                /**
+                 * Format: int64
+                 * @description The offer's end as Unix milliseconds.
+                 */
+                expiration_time_ms?: number;
+            };
+            authentication?: {
+                /** @description The one-time password that was sent. */
+                code?: string;
+                security_recommendation?: boolean;
+                code_expiration_minutes?: number;
+            };
         };
         /**
          * @example {
@@ -7815,6 +8044,7 @@ export interface components {
          *       "error_code": null,
          *       "error_title": null,
          *       "media": null,
+         *       "template": null,
          *       "occurred_at": "2026-11-25T08:45:00Z",
          *       "sent_at": "2026-11-25T08:45:01Z",
          *       "delivered_at": "2026-11-25T08:45:03Z",
@@ -7827,21 +8057,34 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            direction: "inbound" | "outbound";
+            direction: 'inbound' | 'outbound';
             type: string;
             body: string;
             /** @enum {string} */
-            status: "pending" | "sending" | "unknown" | "sent" | "delivered" | "read" | "failed" | "received" | "held" | "cancelled" | "deferred" | "skipped";
-            failure_class?: components["schemas"]["FailureClass"];
+            status:
+                | 'pending'
+                | 'sending'
+                | 'unknown'
+                | 'sent'
+                | 'delivered'
+                | 'read'
+                | 'failed'
+                | 'received'
+                | 'held'
+                | 'cancelled'
+                | 'deferred'
+                | 'skipped';
+            failure_class?: components['schemas']['FailureClass'];
             wamid: string | null;
             reply_to_wamid: string | null;
             /** @enum {string} */
-            source: "api" | "panel" | "webhook" | "campaign" | "automation" | "ai";
+            source:
+                'api' | 'panel' | 'webhook' | 'campaign' | 'automation' | 'ai';
             /**
              * @description Who wrote an outbound message; ai for AI replies.
              * @enum {string|null}
              */
-            sent_by: "user" | "api_key" | "system" | "ai" | null;
+            sent_by: 'user' | 'api_key' | 'system' | 'ai' | null;
             /**
              * Format: uuid
              * @description The AI request that wrote the message.
@@ -7849,7 +8092,9 @@ export interface components {
             ai_usage_id: string | null;
             error_code: string | null;
             error_title: string | null;
-            media: components["schemas"]["InboxMedia"] | null;
+            media: components['schemas']['InboxMedia'] | null;
+            /** @description Template messages: what the customer saw (header, body with its parameters, footer, buttons, carousel cards …); null for other types. */
+            template: components['schemas']['TemplateSnapshot'] | null;
             /** Format: date-time */
             occurred_at: string;
             /** Format: date-time */
@@ -7864,12 +8109,12 @@ export interface components {
             created_at: string;
         };
         InboxMessageResponse: {
-            data: components["schemas"]["InboxMessage"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['InboxMessage'];
+            meta: components['schemas']['Meta'];
         };
         InboxMessageListResponse: {
-            data: components["schemas"]["InboxMessage"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['InboxMessage'][];
+            meta: components['schemas']['Meta'];
         };
         /**
          * @example {
@@ -7881,7 +8126,8 @@ export interface components {
          */
         ReplyRequest: {
             /** @enum {string} */
-            type: "text" | "template" | "image" | "video" | "audio" | "document";
+            type:
+                'text' | 'template' | 'image' | 'video' | 'audio' | 'document';
             /** @description WhatsApp message ID to quote. */
             reply_to?: string;
             text?: {
@@ -7896,9 +8142,9 @@ export interface components {
                     [key: string]: unknown;
                 }[];
                 /** @description Values for the template's variables, header media and URL buttons, in the campaign format; placeholders such as {{first_name}} are filled from the conversation's contact. Checked against the template before sending. */
-                params?: components["schemas"]["CampaignParams"];
+                params?: components['schemas']['CampaignParams'];
             };
-            media?: components["schemas"]["MediaRef"];
+            media?: components['schemas']['MediaRef'];
         };
         /**
          * @example {
@@ -7929,40 +8175,48 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            kind: "assigned" | "unassigned" | "closed" | "reopened" | "opt_out_requested" | "opted_out" | "resubscribed";
+            kind:
+                | 'assigned'
+                | 'unassigned'
+                | 'closed'
+                | 'reopened'
+                | 'opt_out_requested'
+                | 'opted_out'
+                | 'resubscribed';
             /** @enum {string} */
-            actor_type: "user" | "api_key" | "system";
+            actor_type: 'user' | 'api_key' | 'system';
             /** @description The user who acted; null for API keys and automatic reopening. */
             actor_name: string | null;
-            assignee: components["schemas"]["UserRef"] | null;
+            assignee: components['schemas']['UserRef'] | null;
             /** Format: date-time */
             created_at: string;
         };
         ConversationEventListResponse: {
-            data: components["schemas"]["ConversationEvent"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['ConversationEvent'][];
+            meta: components['schemas']['Meta'];
         };
         /**
          * @description Who answers the conversation.
          * @enum {string}
          */
-        ConversationOwnerType: "none" | "human" | "ai";
+        ConversationOwnerType: 'none' | 'human' | 'ai';
         /**
          * @description off — no AI; suggest — the AI drafts replies for the agent; auto_reply — the AI answers the customer; awaiting_approval — the AI writes replies an agent approves before they are sent.
          * @enum {string}
          */
-        ConversationAIMode: "off" | "suggest" | "auto_reply" | "awaiting_approval";
+        ConversationAIMode:
+            'off' | 'suggest' | 'auto_reply' | 'awaiting_approval';
         SetConversationAIModeRequest: {
-            mode: components["schemas"]["ConversationAIMode"];
+            mode: components['schemas']['ConversationAIMode'];
         };
         HandoffRequest: {
             /** @enum {string} */
-            to: "ai" | "human";
+            to: 'ai' | 'human';
             /**
              * @description With `to: ai`; default auto_reply.
              * @enum {string}
              */
-            mode?: "auto_reply" | "awaiting_approval";
+            mode?: 'auto_reply' | 'awaiting_approval';
             /**
              * Format: uuid
              * @description With `to: human`: the person, or null for the team's pool.
@@ -7975,7 +8229,19 @@ export interface components {
          * @description ai_budget: the company's monthly AI budget (own keys) is used up; ai_credits: its AI credits (Messora's keys) are used up.
          * @enum {string}
          */
-        HandoffReason: "customer_request" | "no_answer" | "low_confidence" | "critical_intent" | "unauthorized_action" | "window_closed" | "ai_error" | "manual" | "ai_budget" | "ai_credits" | "profile_complete" | "automation";
+        HandoffReason:
+            | 'customer_request'
+            | 'no_answer'
+            | 'low_confidence'
+            | 'critical_intent'
+            | 'unauthorized_action'
+            | 'window_closed'
+            | 'ai_error'
+            | 'manual'
+            | 'ai_budget'
+            | 'ai_credits'
+            | 'profile_complete'
+            | 'automation';
         /**
          * @example {
          *       "id": "0195f0c2-6b1e-7c4a-9d3e-2f1a4b5c6d7e",
@@ -8001,19 +8267,19 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            from_type: "ai" | "human" | "none";
-            from_user: components["schemas"]["UserRef"] | null;
+            from_type: 'ai' | 'human' | 'none';
+            from_user: components['schemas']['UserRef'] | null;
             /** @enum {string} */
-            to_type: "ai" | "human" | "pool";
-            to_user: components["schemas"]["UserRef"] | null;
-            reason: components["schemas"]["HandoffReason"];
+            to_type: 'ai' | 'human' | 'pool';
+            to_user: components['schemas']['UserRef'] | null;
+            reason: components['schemas']['HandoffReason'];
             reason_detail: string;
             summary: string;
             /**
              * @description ai — written by the AI; fallback — built from the last messages.
              * @enum {string}
              */
-            summary_source: "ai" | "fallback" | "none";
+            summary_source: 'ai' | 'fallback' | 'none';
             detected_need: string;
             suggested_next_action: string;
             /** @description What the AI collected (not verified). */
@@ -8022,13 +8288,13 @@ export interface components {
             };
             /** Format: date-time */
             created_at: string;
-            accepted_by: components["schemas"]["UserRef"] | null;
+            accepted_by: components['schemas']['UserRef'] | null;
             /** Format: date-time */
             accepted_at: string | null;
         };
         ConversationHandoffListResponse: {
-            data: components["schemas"]["ConversationHandoff"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['ConversationHandoff'][];
+            meta: components['schemas']['Meta'];
         };
         /**
          * @example {
@@ -8047,8 +8313,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            author_type: "user" | "system" | "ai";
-            author: components["schemas"]["UserRef"] | null;
+            author_type: 'user' | 'system' | 'ai';
+            author: components['schemas']['UserRef'] | null;
             body: string;
             /** @description Given to the AI as an instruction from the team. */
             for_ai: boolean;
@@ -8061,15 +8327,37 @@ export interface components {
             for_ai: boolean;
         };
         ConversationNoteResponse: {
-            data: components["schemas"]["ConversationNote"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['ConversationNote'];
+            meta: components['schemas']['Meta'];
         };
         ConversationNoteListResponse: {
-            data: components["schemas"]["ConversationNote"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['ConversationNote'][];
+            meta: components['schemas']['Meta'];
         };
         /** @enum {string} */
-        ConversationActivityKind: "handed_to_ai" | "handed_to_human" | "ai_mode_changed" | "assignee_changed" | "closed" | "reopened" | "note_added" | "ai_action" | "ai_reply_sent" | "ai_draft_created" | "ai_draft_decided" | "ai_error" | "escalation" | "handoff_accepted" | "automation_started" | "automation_completed" | "automation_failed" | "message_sent" | "message_failed" | "contact_ai_disabled" | "contact_ai_enabled" | "profile_completed";
+        ConversationActivityKind:
+            | 'handed_to_ai'
+            | 'handed_to_human'
+            | 'ai_mode_changed'
+            | 'assignee_changed'
+            | 'closed'
+            | 'reopened'
+            | 'note_added'
+            | 'ai_action'
+            | 'ai_reply_sent'
+            | 'ai_draft_created'
+            | 'ai_draft_decided'
+            | 'ai_error'
+            | 'escalation'
+            | 'handoff_accepted'
+            | 'automation_started'
+            | 'automation_completed'
+            | 'automation_failed'
+            | 'message_sent'
+            | 'message_failed'
+            | 'contact_ai_disabled'
+            | 'contact_ai_enabled'
+            | 'profile_completed';
         /**
          * @example {
          *       "id": "0195f0c2-6b1e-7c4a-9d3e-2f1a4b5c6d7e",
@@ -8089,9 +8377,9 @@ export interface components {
         ConversationActivity: {
             /** Format: uuid */
             id: string;
-            kind: components["schemas"]["ConversationActivityKind"];
+            kind: components['schemas']['ConversationActivityKind'];
             /** @enum {string} */
-            actor_type: "user" | "api_key" | "system" | "ai";
+            actor_type: 'user' | 'api_key' | 'system' | 'ai';
             /** @description The user who acted; null for the AI, the system and API keys. */
             actor_name: string | null;
             /** @description Details of the item, by kind: mode, reason, handoff_id, assignee_id/assignee_name, note_id/preview/for_ai, action, field, automation_id/automation_name/run_id/steps/error, message_id, source, error_code. */
@@ -8102,8 +8390,8 @@ export interface components {
             created_at: string;
         };
         ConversationActivityListResponse: {
-            data: components["schemas"]["ConversationActivity"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['ConversationActivity'][];
+            meta: components['schemas']['Meta'];
         };
         /**
          * @example {
@@ -8127,13 +8415,14 @@ export interface components {
              * @description suggestion — for the agent (suggest mode); approval — the AI's reply waiting for approval.
              * @enum {string}
              */
-            kind: "suggestion" | "approval";
+            kind: 'suggestion' | 'approval';
             body: string;
             /** Format: double */
             confidence: number;
             intent: string;
             /** @enum {string} */
-            status: "pending" | "accepted" | "edited" | "rejected" | "superseded";
+            status:
+                'pending' | 'accepted' | 'edited' | 'rejected' | 'superseded';
             /**
              * Format: uuid
              * @description The customer message the draft answers.
@@ -8153,12 +8442,12 @@ export interface components {
             body?: string;
         };
         AIDraftResponse: {
-            data: components["schemas"]["AIDraft"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['AIDraft'];
+            meta: components['schemas']['Meta'];
         };
         AIDraftListResponse: {
-            data: components["schemas"]["AIDraft"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['AIDraft'][];
+            meta: components['schemas']['Meta'];
         };
         /**
          * @example {
@@ -8182,9 +8471,15 @@ export interface components {
             automation_id: string;
             automation_name: string;
             /** @enum {string} */
-            status: "queued" | "running" | "waiting" | "completed" | "failed" | "cancelled";
+            status:
+                | 'queued'
+                | 'running'
+                | 'waiting'
+                | 'completed'
+                | 'failed'
+                | 'cancelled';
             /** @enum {string} */
-            started_by: "system" | "user" | "ai";
+            started_by: 'system' | 'user' | 'ai';
             /** Format: int64 */
             steps_done: number;
             /** @description The step type that ran last. */
@@ -8198,8 +8493,8 @@ export interface components {
             finished_at: string | null;
         };
         ConversationAutomationRunListResponse: {
-            data: components["schemas"]["ConversationAutomationRun"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['ConversationAutomationRun'][];
+            meta: components['schemas']['Meta'];
         };
         ContactAISettingRequest: {
             disabled: boolean;
@@ -8210,8 +8505,8 @@ export interface components {
             ai_disabled: boolean;
         };
         ContactAISettingResponse: {
-            data: components["schemas"]["ContactAISetting"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['ContactAISetting'];
+            meta: components['schemas']['Meta'];
         };
         RealtimeSubscriptionRequest: {
             /** @description Wire channel name, e.g. tenant:<tenant_id>:inbox:all or tenant:<tenant_id>:campaign:<id>. */
@@ -8226,8 +8521,8 @@ export interface components {
             channel_prefix?: string;
         };
         RealtimeTokenResponse: {
-            data: components["schemas"]["RealtimeToken"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['RealtimeToken'];
+            meta: components['schemas']['Meta'];
         };
         /** @description A realtime event: the envelope below plus the fields of its type (see docs/ARCHITECTURE.md, realtime). */
         RealtimeEvent: {
@@ -8245,19 +8540,28 @@ export interface components {
             [key: string]: unknown;
         };
         RealtimeSync: {
-            events: components["schemas"]["RealtimeEvent"][];
+            events: components['schemas']['RealtimeEvent'][];
             /** @description More changed than returned; reload instead. */
             has_more: boolean;
         };
         RealtimeSyncResponse: {
-            data: components["schemas"]["RealtimeSync"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['RealtimeSync'];
+            meta: components['schemas']['Meta'];
         };
         /**
          * @description paused_limit waits for the portfolio messaging limit and resumes by itself; other pauses are paused.
          * @enum {string}
          */
-        CampaignStatus: "draft" | "scheduled" | "preparing" | "running" | "paused" | "paused_limit" | "completed" | "cancelled" | "failed";
+        CampaignStatus:
+            | 'draft'
+            | 'scheduled'
+            | 'preparing'
+            | 'running'
+            | 'paused'
+            | 'paused_limit'
+            | 'completed'
+            | 'cancelled'
+            | 'failed';
         /** @description Exactly one of the properties. */
         CampaignAudience: {
             /** Format: uuid */
@@ -8272,24 +8576,35 @@ export interface components {
             previous_campaign?: {
                 /** Format: uuid */
                 campaign_id: string;
-                classes: ("temporary" | "rejected_by_meta" | "ecosystem_limit" | "undeliverable" | "permanent" | "never_sent")[];
+                classes: (
+                    | 'temporary'
+                    | 'rejected_by_meta'
+                    | 'ecosystem_limit'
+                    | 'undeliverable'
+                    | 'permanent'
+                    | 'never_sent'
+                )[];
             };
             /** @description An explicit list of contacts (e.g. a follow-up to a selection of another campaign's recipients). */
             contact_ids?: string[];
         };
         /** @description Template variables. Values may contain {{name}}, {{first_name}}, {{phone}}, {{email}}, {{var1}}–{{var5}} and {{attr:<key>}}. Use a list for positional templates and an object for named parameters. */
         CampaignParams: {
-            header?: string[] | {
-                [key: string]: string;
-            };
-            body?: string[] | {
-                [key: string]: string;
-            };
+            header?:
+                | string[]
+                | {
+                      [key: string]: string;
+                  };
+            body?:
+                | string[]
+                | {
+                      [key: string]: string;
+                  };
             buttons?: string[];
             fallback?: {
                 [key: string]: string;
             };
-            header_media?: components["schemas"]["TemplateHeaderMedia"];
+            header_media?: components['schemas']['TemplateHeaderMedia'];
             /** @description The place of a location header, in decimal degrees; name and address may contain placeholders. */
             location?: {
                 latitude: string;
@@ -8306,10 +8621,12 @@ export interface components {
             expiration_time_ms?: number;
             /** @description Carousel cards in order (as many as the template defines). */
             cards?: {
-                header_media?: components["schemas"]["TemplateHeaderMedia"];
-                body?: string[] | {
-                    [key: string]: string;
-                };
+                header_media?: components['schemas']['TemplateHeaderMedia'];
+                body?:
+                    | string[]
+                    | {
+                          [key: string]: string;
+                      };
                 buttons?: string[];
             }[];
             /** @description The one-time password of an authentication template (the body and the button take it). */
@@ -8327,7 +8644,7 @@ export interface components {
         /** @description Media for an image, video or document header (exactly one of id or https link). */
         TemplateHeaderMedia: {
             /** @enum {string} */
-            type: "image" | "video" | "document";
+            type: 'image' | 'video' | 'document';
             id?: string;
             /** Format: uri */
             link?: string;
@@ -8381,13 +8698,13 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
-            status: components["schemas"]["CampaignStatus"];
+            status: components['schemas']['CampaignStatus'];
             /** Format: uuid */
             phone_number_id: string;
             template_name: string;
             template_language: string;
-            template_params: components["schemas"]["CampaignParams"];
-            audience: components["schemas"]["CampaignAudience"];
+            template_params: components['schemas']['CampaignParams'];
+            audience: components['schemas']['CampaignAudience'];
             /** @description Messages in flight at once; 0 means automatic. */
             window_size: number;
             /** Format: int64 */
@@ -8408,7 +8725,7 @@ export interface components {
              * @description The offer the campaign promotes (see Offer).
              */
             offer_id?: string | null;
-            priority: components["schemas"]["CampaignPriority"];
+            priority: components['schemas']['CampaignPriority'];
             /**
              * Format: double
              * @description Rate cap in messages per second; null = its fair share.
@@ -8435,7 +8752,7 @@ export interface components {
              * @description Estimated time left at the measured rate.
              */
             eta_seconds?: number | null;
-            reaction_map?: components["schemas"]["ReactionMap"];
+            reaction_map?: components['schemas']['ReactionMap'];
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -8463,21 +8780,21 @@ export interface components {
             phone_number_id?: string;
             template_name: string;
             template_language: string;
-            template_params?: components["schemas"]["CampaignParams"];
-            audience: components["schemas"]["CampaignAudience"];
+            template_params?: components['schemas']['CampaignParams'];
+            audience: components['schemas']['CampaignAudience'];
             window_size?: number;
             /**
              * Format: uuid
              * @description Link an offer. A limited-time offer template takes its end as expiration_time_ms and its coupon; other templates can use the placeholders offer_title, offer_discount, offer_coupon, offer_ends, offer_url, offer_product and offer_description (e.g. {{offer_title}}). Starting or resuming is refused once the offer ended; a running campaign pauses with reason offer_expired.
              */
             offer_id?: string;
-            priority?: components["schemas"]["CampaignPriority"];
+            priority?: components['schemas']['CampaignPriority'];
             /**
              * Format: double
              * @description Rate cap in messages per second.
              */
             max_mps?: number;
-            reaction_map?: components["schemas"]["ReactionMap"];
+            reaction_map?: components['schemas']['ReactionMap'];
         };
         /**
          * @example {
@@ -8493,8 +8810,8 @@ export interface components {
             phone_number_id?: string;
             template_name?: string;
             template_language?: string;
-            template_params?: components["schemas"]["CampaignParams"];
-            audience?: components["schemas"]["CampaignAudience"];
+            template_params?: components['schemas']['CampaignParams'];
+            audience?: components['schemas']['CampaignAudience'];
             window_size?: number;
             /**
              * Format: uuid
@@ -8503,11 +8820,11 @@ export interface components {
             offer_id?: string;
             /** @description Unlink the offer. */
             clear_offer?: boolean;
-            priority?: components["schemas"]["CampaignPriority"];
+            priority?: components['schemas']['CampaignPriority'];
             /** Format: double */
             max_mps?: number;
             clear_max_mps?: boolean;
-            reaction_map?: components["schemas"]["ReactionMap"];
+            reaction_map?: components['schemas']['ReactionMap'];
         };
         /**
          * @example {
@@ -8553,24 +8870,44 @@ export interface components {
             contact_id?: string | null;
             phone: string;
             /** @enum {string} */
-            state: "pending" | "queued" | "skipped" | "cancelled";
+            state: 'pending' | 'queued' | 'skipped' | 'cancelled';
             skip_reason?: string | null;
             /** Format: uuid */
             message_id?: string | null;
             message_status?: string | null;
             error_code?: string | null;
             error_title?: string | null;
-            failure_class?: components["schemas"]["FailureClass"];
+            failure_class?: components['schemas']['FailureClass'];
             /**
              * @description Recipient state and message status combined.
              * @enum {string}
              */
-            outcome?: "pending" | "retry_scheduled" | "in_flight" | "deferred" | "sent" | "delivered" | "read" | "unknown" | "failed" | "skipped" | "cancelled";
+            outcome?:
+                | 'pending'
+                | 'retry_scheduled'
+                | 'in_flight'
+                | 'deferred'
+                | 'sent'
+                | 'delivered'
+                | 'read'
+                | 'unknown'
+                | 'failed'
+                | 'skipped'
+                | 'cancelled';
             /**
              * @description Why the recipient was not reached (see UnreachedClass); null = reached or still in progress.
              * @enum {string|null}
              */
-            unreached_class?: "temporary" | "rejected_by_meta" | "ecosystem_limit" | "undeliverable" | "permanent" | "never_sent" | "user_stopped_marketing" | "blocked_by_consent" | null;
+            unreached_class?:
+                | 'temporary'
+                | 'rejected_by_meta'
+                | 'ecosystem_limit'
+                | 'undeliverable'
+                | 'permanent'
+                | 'never_sent'
+                | 'user_stopped_marketing'
+                | 'blocked_by_consent'
+                | null;
             /** @description New messages sent after Meta withheld an accepted one (131049). */
             resends?: number;
             /**
@@ -8589,7 +8926,7 @@ export interface components {
          *     }
          */
         CampaignPreflightRequest: {
-            audience: components["schemas"]["CampaignAudience"];
+            audience: components['schemas']['CampaignAudience'];
             /**
              * Format: uuid
              * @description The sending number; the default one when omitted.
@@ -8600,7 +8937,13 @@ export interface components {
         };
         PreflightReason: {
             /** @enum {string} */
-            reason: "opted_out" | "meta_marketing_stopped" | "undeliverable" | "opt_out_requested" | "consent_unknown" | "replied_after_opt_out";
+            reason:
+                | 'opted_out'
+                | 'meta_marketing_stopped'
+                | 'undeliverable'
+                | 'opt_out_requested'
+                | 'consent_unknown'
+                | 'replied_after_opt_out';
             /** Format: int64 */
             count: number;
             /** @description A hard block cannot be overridden by any setting. */
@@ -8641,12 +8984,12 @@ export interface components {
              * @description From the template.
              * @enum {string}
              */
-            category: "marketing" | "utility" | "authentication";
+            category: 'marketing' | 'utility' | 'authentication';
             /**
              * @description The company's current policy for unknown consent.
              * @enum {string}
              */
-            unknown_marketing: "allow" | "block";
+            unknown_marketing: 'allow' | 'block';
             /** Format: int64 */
             total: number;
             /**
@@ -8660,27 +9003,35 @@ export interface components {
             blocked: number;
             /** Format: int64 */
             hard_blocked: number;
-            blocked_reasons: components["schemas"]["PreflightReason"][];
-            warned_reasons: components["schemas"]["PreflightReason"][];
+            blocked_reasons: components['schemas']['PreflightReason'][];
+            warned_reasons: components['schemas']['PreflightReason'][];
             /** @description For a previous_campaign audience: the source campaign's customers by why they were not reached (all classes, including those that cannot be selected, and "reached"). */
             by_failure_class?: {
                 [key: string]: number;
             };
         };
         CampaignPreflightResponse: {
-            data: components["schemas"]["CampaignPreflight"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['CampaignPreflight'];
+            meta: components['schemas']['Meta'];
         };
         /**
          * @description Why a campaign recipient was not reached: temporary (gave up after temporary errors), rejected_by_meta, ecosystem_limit (131049), undeliverable (131026), permanent (account, payload or missing variables), never_sent (cancelled or never queued), user_stopped_marketing (131050, hard block) and blocked_by_consent (hard block).
          * @enum {string}
          */
-        UnreachedClass: "temporary" | "rejected_by_meta" | "ecosystem_limit" | "undeliverable" | "permanent" | "never_sent" | "user_stopped_marketing" | "blocked_by_consent";
+        UnreachedClass:
+            | 'temporary'
+            | 'rejected_by_meta'
+            | 'ecosystem_limit'
+            | 'undeliverable'
+            | 'permanent'
+            | 'never_sent'
+            | 'user_stopped_marketing'
+            | 'blocked_by_consent';
         /**
          * @description Weight in the number's send scheduler (high 4, normal 2, low 1).
          * @enum {string}
          */
-        CampaignPriority: "high" | "normal" | "low";
+        CampaignPriority: 'high' | 'normal' | 'low';
         /**
          * @example {
          *       "priority": "high",
@@ -8689,7 +9040,7 @@ export interface components {
          */
         CampaignSettingsRequest: {
             name?: string;
-            priority?: components["schemas"]["CampaignPriority"];
+            priority?: components['schemas']['CampaignPriority'];
             /**
              * Format: double
              * @description Messages per second this campaign may use at most.
@@ -8707,7 +9058,7 @@ export interface components {
          */
         CampaignResumeRequest: {
             name?: string;
-            priority?: components["schemas"]["CampaignPriority"];
+            priority?: components['schemas']['CampaignPriority'];
             /** Format: double */
             max_mps?: number;
             clear_max_mps?: boolean;
@@ -8749,7 +9100,7 @@ export interface components {
         CampaignPause: {
             /** Format: uuid */
             id: string;
-            status: components["schemas"]["CampaignStatus"];
+            status: components['schemas']['CampaignStatus'];
             /** @description manual, system, messaging_limit, offer_expired, or a later automatic reason (license_restricted on pauses made by the former licence check). */
             reason: string;
             detail: {
@@ -8775,8 +9126,8 @@ export interface components {
             } | null;
         };
         CampaignPauseListResponse: {
-            data: components["schemas"]["CampaignPause"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['CampaignPause'][];
+            meta: components['schemas']['Meta'];
         };
         /**
          * @example {
@@ -8859,8 +9210,8 @@ export interface components {
             blocked: number;
             /** Format: int64 */
             warned: number;
-            blocked_reasons: components["schemas"]["PreflightReason"][];
-            warned_reasons: components["schemas"]["PreflightReason"][];
+            blocked_reasons: components['schemas']['PreflightReason'][];
+            warned_reasons: components['schemas']['PreflightReason'][];
             /**
              * Format: double
              * @description Rate the campaign would get now.
@@ -8874,11 +9225,11 @@ export interface components {
             rate_mps: number;
             /** Format: double */
             reserved_share: number;
-            limit: components["schemas"]["PortfolioLimit"];
+            limit: components['schemas']['PortfolioLimit'];
         };
         CampaignResumePreviewResponse: {
-            data: components["schemas"]["CampaignResumePreview"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['CampaignResumePreview'];
+            meta: components['schemas']['Meta'];
         };
         /**
          * @example {
@@ -8901,8 +9252,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
-            status: components["schemas"]["CampaignStatus"];
-            priority: components["schemas"]["CampaignPriority"];
+            status: components['schemas']['CampaignStatus'];
+            priority: components['schemas']['CampaignPriority'];
             /** Format: double */
             weight: number;
             /** Format: double */
@@ -8969,32 +9320,32 @@ export interface components {
             reserved_share: number;
             /** Format: double */
             campaign_capacity_mps: number;
-            limit: components["schemas"]["PortfolioLimit"];
-            campaigns: components["schemas"]["CampaignQueueEntry"][];
+            limit: components['schemas']['PortfolioLimit'];
+            campaigns: components['schemas']['CampaignQueueEntry'][];
         };
         CampaignQueueResponse: {
-            data: components["schemas"]["CampaignQueueNumber"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['CampaignQueueNumber'][];
+            meta: components['schemas']['Meta'];
         };
         CampaignResponse: {
-            data: components["schemas"]["Campaign"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Campaign'];
+            meta: components['schemas']['Meta'];
         };
         CampaignListResponse: {
-            data: components["schemas"]["Campaign"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Campaign'][];
+            meta: components['schemas']['Meta'];
         };
         CampaignEventListResponse: {
-            data: components["schemas"]["CampaignEventItem"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['CampaignEventItem'][];
+            meta: components['schemas']['Meta'];
         };
         CampaignRecipientListResponse: {
-            data: components["schemas"]["CampaignRecipient"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['CampaignRecipient'][];
+            meta: components['schemas']['Meta'];
         };
         /** @description Quick reply button payload or text → positive | negative | neutral. */
         ReactionMap: {
-            [key: string]: "positive" | "negative" | "neutral";
+            [key: string]: 'positive' | 'negative' | 'neutral';
         };
         /**
          * @example {
@@ -9009,12 +9360,12 @@ export interface components {
          *     }
          */
         CampaignForecastRequest: {
-            audience: components["schemas"]["CampaignAudience"];
+            audience: components['schemas']['CampaignAudience'];
             /** Format: uuid */
             phone_number_id?: string;
             template_name: string;
             template_language: string;
-            priority?: components["schemas"]["CampaignPriority"];
+            priority?: components['schemas']['CampaignPriority'];
             /** Format: double */
             max_mps?: number;
             /**
@@ -9135,7 +9486,7 @@ export interface components {
             blocked: number;
             /** Format: int64 */
             warned: number;
-            blocked_reasons: components["schemas"]["PreflightReason"][];
+            blocked_reasons: components['schemas']['PreflightReason'][];
             capacity: {
                 ceiling_mps: number;
                 rate_mps: number;
@@ -9208,7 +9559,7 @@ export interface components {
             };
             rates: {
                 /** @enum {string} */
-                status: "ok" | "insufficient_history";
+                status: 'ok' | 'insufficient_history';
                 campaigns: number;
                 /** Format: int64 */
                 recipients: number;
@@ -9249,8 +9600,8 @@ export interface components {
             };
         };
         CampaignForecastResponse: {
-            data: components["schemas"]["CampaignForecast"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['CampaignForecast'];
+            meta: components['schemas']['Meta'];
         };
         ForecastComparison: {
             metric: string;
@@ -9506,23 +9857,23 @@ export interface components {
         CampaignForecastVsActual: {
             /** @description The campaign ended; the figures no longer change (replies may still arrive within the attribution window). */
             final: boolean;
-            forecast: components["schemas"]["CampaignForecast"] | null;
+            forecast: components['schemas']['CampaignForecast'] | null;
             /** Format: date-time */
             stored_at?: string | null;
-            metrics: components["schemas"]["ForecastComparison"][];
+            metrics: components['schemas']['ForecastComparison'][];
             actual_cost: string;
             currency: string;
         };
         CampaignForecastVsActualResponse: {
-            data: components["schemas"]["CampaignForecastVsActual"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['CampaignForecastVsActual'];
+            meta: components['schemas']['Meta'];
         };
         CampaignMetric: {
             key: string;
             /** Format: int64 */
             value: number;
             /** @enum {string} */
-            source: "meta" | "system";
+            source: 'meta' | 'system';
         };
         CampaignRates: {
             /** Format: double */
@@ -9761,8 +10112,8 @@ export interface components {
             counts: {
                 [key: string]: number;
             };
-            metrics: components["schemas"]["CampaignMetric"][];
-            rates: components["schemas"]["CampaignRates"];
+            metrics: components['schemas']['CampaignMetric'][];
+            rates: components['schemas']['CampaignRates'];
             currency: string;
             /** @description Sum of per-message costs (Meta's pricing category × the imported rate card). */
             cost_estimate: string;
@@ -9823,8 +10174,8 @@ export interface components {
             }[];
         };
         CampaignAnalyticsResponse: {
-            data: components["schemas"]["CampaignAnalytics"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['CampaignAnalytics'];
+            meta: components['schemas']['Meta'];
         };
         /**
          * @example {
@@ -9863,8 +10214,8 @@ export interface components {
             cost: string;
         };
         CampaignBreakdownResponse: {
-            data: components["schemas"]["CampaignBreakdownBucket"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['CampaignBreakdownBucket'][];
+            meta: components['schemas']['Meta'];
         };
         CampaignRecipientFilter: {
             q?: string;
@@ -9899,7 +10250,7 @@ export interface components {
          *     }
          */
         CampaignRecipientSearchRequest: {
-            filter?: components["schemas"]["CampaignRecipientFilter"];
+            filter?: components['schemas']['CampaignRecipientFilter'];
             /** @description created, name, phone, sent_at, delivered_at, read_at, replied_at or cost; a leading - sorts descending. */
             sort?: string;
             offset?: number;
@@ -9975,9 +10326,9 @@ export interface components {
             replied_at?: string | null;
             reply_payload?: string | null;
             /** @enum {string|null} */
-            reaction?: "positive" | "negative" | "neutral" | null;
+            reaction?: 'positive' | 'negative' | 'neutral' | null;
             /** @enum {string|null} */
-            reaction_source?: "quick_reply" | "ai" | "manual" | null;
+            reaction_source?: 'quick_reply' | 'ai' | 'manual' | null;
             /** Format: date-time */
             opted_out_at?: string | null;
             cost?: string | null;
@@ -9985,13 +10336,13 @@ export interface components {
             resends: number;
         };
         CampaignRecipientSearchResponse: {
-            data: components["schemas"]["CampaignRecipientRow"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['CampaignRecipientRow'][];
+            meta: components['schemas']['Meta'];
         };
         CampaignRecipientBulkRequest: {
-            filter?: components["schemas"]["CampaignRecipientFilter"];
+            filter?: components['schemas']['CampaignRecipientFilter'];
             /** @enum {string} */
-            action: "add_tag" | "add_to_group" | "follow_up";
+            action: 'add_tag' | 'add_to_group' | 'follow_up';
             /**
              * Format: uuid
              * @description The tag or group.
@@ -10002,16 +10353,16 @@ export interface components {
             data: {
                 /** Format: int64 */
                 affected: number;
-                campaign?: components["schemas"]["Campaign"];
+                campaign?: components['schemas']['Campaign'];
             };
-            meta: components["schemas"]["Meta"];
+            meta: components['schemas']['Meta'];
         };
         CampaignExportRequest: {
             /** @enum {string} */
-            kind: "recipients" | "report";
+            kind: 'recipients' | 'report';
             /** @enum {string} */
-            format: "csv" | "xlsx" | "pdf";
-            filter?: components["schemas"]["CampaignRecipientFilter"];
+            format: 'csv' | 'xlsx' | 'pdf';
+            filter?: components['schemas']['CampaignRecipientFilter'];
         };
         CampaignExport: {
             /** Format: uuid */
@@ -10019,11 +10370,11 @@ export interface components {
             /** Format: uuid */
             campaign_id: string;
             /** @enum {string} */
-            kind: "recipients" | "report";
+            kind: 'recipients' | 'report';
             /** @enum {string} */
-            format: "csv" | "xlsx" | "pdf";
+            format: 'csv' | 'xlsx' | 'pdf';
             /** @enum {string} */
-            status: "queued" | "running" | "done" | "failed" | "expired";
+            status: 'queued' | 'running' | 'done' | 'failed' | 'expired';
             filename?: string | null;
             /** Format: int64 */
             size_bytes?: number | null;
@@ -10038,12 +10389,12 @@ export interface components {
             expires_at?: string | null;
         };
         CampaignExportResponse: {
-            data: components["schemas"]["CampaignExport"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['CampaignExport'];
+            meta: components['schemas']['Meta'];
         };
         CampaignExportListResponse: {
-            data: components["schemas"]["CampaignExport"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['CampaignExport'][];
+            meta: components['schemas']['Meta'];
         };
         CampaignProtectionSettings: {
             enabled: boolean;
@@ -10060,33 +10411,44 @@ export interface components {
             /** Format: double */
             opt_out_rate_pct: number;
             /** @enum {string} */
-            quality_stop: "red" | "yellow" | "off";
+            quality_stop: 'red' | 'yellow' | 'off';
             stop_on_template_paused: boolean;
             attribution_days: number;
         };
         CampaignProtectionSettingsResponse: {
-            data: components["schemas"]["CampaignProtectionSettings"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['CampaignProtectionSettings'];
+            meta: components['schemas']['Meta'];
         };
         /** @enum {string} */
-        AutomationTriggerType: "message_received" | "new_contact" | "tag_added" | "message_status" | "conversation_closed" | "subscription_request" | "window_closing" | "no_reply" | "campaign_reply" | "reaction" | "ai_escalation";
+        AutomationTriggerType:
+            | 'message_received'
+            | 'new_contact'
+            | 'tag_added'
+            | 'message_status'
+            | 'conversation_closed'
+            | 'subscription_request'
+            | 'window_closing'
+            | 'no_reply'
+            | 'campaign_reply'
+            | 'reaction'
+            | 'ai_escalation';
         /** @description Options for the trigger type; see docs/AUTOMATIONS.md. */
         AutomationTrigger: {
             /** @enum {string} */
-            match?: "any" | "contains" | "exact" | "starts_with";
+            match?: 'any' | 'contains' | 'exact' | 'starts_with';
             keywords?: string[];
             /** Format: uuid */
             phone_number_id?: string;
             tag?: string;
             /** @enum {string} */
-            status?: "delivered" | "read" | "failed";
+            status?: 'delivered' | 'read' | 'failed';
             /** Format: uuid */
             campaign_id?: string;
             /**
              * @description subscription_request: only this kind (stop word, opt-out request phrase, resubscribe word); omitted = any.
              * @enum {string}
              */
-            subscription?: "stop" | "request" | "resume";
+            subscription?: 'stop' | 'request' | 'resume';
             /** @description window_closing: minutes before the 24-hour customer service window closes (5–1380, default 60). no_reply: minutes without an answer (5–43200). */
             minutes?: number;
             /** @description window_closing: also when the team answered last (default: only an unanswered customer message). */
@@ -10095,16 +10457,24 @@ export interface components {
              * @description no_reply: customer = the customer has not answered our message; agent = the team has not answered the customer.
              * @enum {string}
              */
-            no_reply_from?: "customer" | "agent";
+            no_reply_from?: 'customer' | 'agent';
             /** @description no_reply from customer: campaign messages count as our message too (default: conversation messages only). */
             include_campaigns?: boolean;
             /**
              * @description reaction: only this polarity; omitted = both.
              * @enum {string}
              */
-            reaction?: "positive" | "negative";
+            reaction?: 'positive' | 'negative';
             /** @description ai_escalation: only these handoff reasons; omitted = any. */
-            reasons?: ("customer_request" | "no_answer" | "low_confidence" | "critical_intent" | "unauthorized_action" | "window_closed" | "ai_error")[];
+            reasons?: (
+                | 'customer_request'
+                | 'no_answer'
+                | 'low_confidence'
+                | 'critical_intent'
+                | 'unauthorized_action'
+                | 'window_closed'
+                | 'ai_error'
+            )[];
             cooldown_seconds?: number;
         };
         /** @description One step: reply, send_template, add_tag, remove_tag, add_to_group, set_field, condition (with if/then/else), http_request, send_email, delay, assign, close_conversation, mute, handoff_to_ai, handoff_to_human, add_internal_note, and the AI steps ai_generate_message, ai_analyze_message, ai_detect_intent, ai_extract_fields, ai_classify_segment, ai_auto_reply, ai_route_to_agent, ai_build_profile. HTTP, e-mail, message and AI steps accept retry {max, backoff}. Text values accept placeholders such as {{name}}, {{first_name}}, {{var1}}, {{message}} and {{var:<name>}} (run variables AI steps produce). See docs/AUTOMATIONS.md. */
@@ -10123,7 +10493,7 @@ export interface components {
         };
         /** @description Canvas positions of the editor's nodes by step id ("trigger" for the trigger node). Positions of unknown ids are dropped on save. */
         AutomationLayout: {
-            [key: string]: components["schemas"]["AutomationPoint"];
+            [key: string]: components['schemas']['AutomationPoint'];
         };
         /**
          * @example {
@@ -10180,15 +10550,15 @@ export interface components {
             name: string;
             description: string;
             active: boolean;
-            trigger_type: components["schemas"]["AutomationTriggerType"];
-            trigger: components["schemas"]["AutomationTrigger"];
+            trigger_type: components['schemas']['AutomationTriggerType'];
+            trigger: components['schemas']['AutomationTrigger'];
             /** @description Every step has an id (automations saved before ids existed get ids derived from their position). */
-            steps: components["schemas"]["AutomationStep"][];
-            layout: components["schemas"]["AutomationLayout"];
+            steps: components['schemas']['AutomationStep'][];
+            layout: components['schemas']['AutomationLayout'];
             /** @description Values still to choose (an installed preset's template, agent …). An automation with open setup items cannot be enabled; the list empties as the steps are filled. */
-            setup: components["schemas"]["AutomationSetupItem"][];
+            setup: components['schemas']['AutomationSetupItem'][];
             /** @description The preset this automation was installed from (null when built by hand). */
-            preset?: components["schemas"]["AutomationPresetRef"] | null;
+            preset?: components['schemas']['AutomationPresetRef'] | null;
             version: number;
             /** Format: int64 */
             run_count: number;
@@ -10203,19 +10573,19 @@ export interface components {
             name: string;
             description?: string;
             active?: boolean;
-            trigger_type: components["schemas"]["AutomationTriggerType"];
-            trigger?: components["schemas"]["AutomationTrigger"];
-            steps: components["schemas"]["AutomationStep"][];
-            layout?: components["schemas"]["AutomationLayout"];
+            trigger_type: components['schemas']['AutomationTriggerType'];
+            trigger?: components['schemas']['AutomationTrigger'];
+            steps: components['schemas']['AutomationStep'][];
+            layout?: components['schemas']['AutomationLayout'];
         };
         UpdateAutomationRequest: {
             name?: string;
             description?: string;
             active?: boolean;
-            trigger_type?: components["schemas"]["AutomationTriggerType"];
-            trigger?: components["schemas"]["AutomationTrigger"];
-            steps?: components["schemas"]["AutomationStep"][];
-            layout?: components["schemas"]["AutomationLayout"];
+            trigger_type?: components['schemas']['AutomationTriggerType'];
+            trigger?: components['schemas']['AutomationTrigger'];
+            steps?: components['schemas']['AutomationStep'][];
+            layout?: components['schemas']['AutomationLayout'];
         };
         /**
          * @example {
@@ -10243,26 +10613,26 @@ export interface components {
         AutomationPresetSetup: {
             step_id: string;
             field: string;
-            label: components["schemas"]["LocalizedText"];
+            label: components['schemas']['LocalizedText'];
         };
         AutomationPreset: {
             key: string;
             version: number;
             /** @description engagement, consent, ai, handoff, window, follow_up, campaign or feedback. */
             category: string;
-            title: components["schemas"]["LocalizedText"];
-            description: components["schemas"]["LocalizedText"];
+            title: components['schemas']['LocalizedText'];
+            description: components['schemas']['LocalizedText'];
             /** @description Advice shown with the preset (for example Meta's window rule). */
-            guidance?: components["schemas"]["LocalizedText"] | null;
+            guidance?: components['schemas']['LocalizedText'] | null;
             requires_ai: boolean;
-            trigger_type: components["schemas"]["AutomationTriggerType"];
-            trigger: components["schemas"]["AutomationTrigger"];
-            steps: components["schemas"]["AutomationStep"][];
-            setup: components["schemas"]["AutomationPresetSetup"][];
+            trigger_type: components['schemas']['AutomationTriggerType'];
+            trigger: components['schemas']['AutomationTrigger'];
+            steps: components['schemas']['AutomationStep'][];
+            setup: components['schemas']['AutomationPresetSetup'][];
         };
         AutomationPresetListResponse: {
-            data: components["schemas"]["AutomationPreset"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['AutomationPreset'][];
+            meta: components['schemas']['Meta'];
         };
         AutomationRunStep: {
             pc: number;
@@ -10271,7 +10641,7 @@ export interface components {
              * @description retrying: the attempt failed and the step runs again after detail.retry_in_seconds.
              * @enum {string}
              */
-            outcome: "ok" | "skipped" | "failed" | "waiting" | "retrying";
+            outcome: 'ok' | 'skipped' | 'failed' | 'waiting' | 'retrying';
             detail: {
                 [key: string]: unknown;
             };
@@ -10287,7 +10657,13 @@ export interface components {
             contact_id?: string | null;
             phone?: string;
             /** @enum {string} */
-            status: "queued" | "running" | "waiting" | "completed" | "failed" | "cancelled";
+            status:
+                | 'queued'
+                | 'running'
+                | 'waiting'
+                | 'completed'
+                | 'failed'
+                | 'cancelled';
             event: {
                 [key: string]: unknown;
             };
@@ -10302,7 +10678,7 @@ export interface components {
             };
             /** Format: date-time */
             resume_at?: string | null;
-            steps?: components["schemas"]["AutomationRunStep"][];
+            steps?: components['schemas']['AutomationRunStep'][];
             /** @description Ids of the steps the run executed, in order (run trace for the canvas). Empty for runs started before step ids existed. */
             visited: string[];
             /** Format: date-time */
@@ -10313,26 +10689,38 @@ export interface components {
             finished_at?: string | null;
         };
         AutomationResponse: {
-            data: components["schemas"]["Automation"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Automation'];
+            meta: components['schemas']['Meta'];
         };
         AutomationListResponse: {
-            data: components["schemas"]["Automation"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Automation'][];
+            meta: components['schemas']['Meta'];
         };
         AutomationRunResponse: {
-            data: components["schemas"]["AutomationRun"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['AutomationRun'];
+            meta: components['schemas']['Meta'];
         };
         AutomationRunListResponse: {
-            data: components["schemas"]["AutomationRun"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['AutomationRun'][];
+            meta: components['schemas']['Meta'];
         };
         /**
          * @description See docs/WEBHOOKS.md for each payload.
          * @enum {string}
          */
-        WebhookEventType: "message.received" | "message.status" | "conversation.assigned" | "conversation.closed" | "conversation.reopened" | "campaign.completed" | "campaign.failed" | "campaign.cancelled" | "contact.created" | "contact.updated" | "contact.opted_out" | "contact.opted_in";
+        WebhookEventType:
+            | 'message.received'
+            | 'message.status'
+            | 'conversation.assigned'
+            | 'conversation.closed'
+            | 'conversation.reopened'
+            | 'campaign.completed'
+            | 'campaign.failed'
+            | 'campaign.cancelled'
+            | 'contact.created'
+            | 'contact.updated'
+            | 'contact.opted_out'
+            | 'contact.opted_in';
         /**
          * @example {
          *       "type": "message.received",
@@ -10340,7 +10728,7 @@ export interface components {
          *     }
          */
         WebhookEventTypeInfo: {
-            type: components["schemas"]["WebhookEventType"];
+            type: components['schemas']['WebhookEventType'];
             description: string;
         };
         /**
@@ -10370,7 +10758,7 @@ export interface components {
             id: string;
             url: string;
             description: string;
-            event_types: components["schemas"]["WebhookEventType"][];
+            event_types: components['schemas']['WebhookEventType'][];
             active: boolean;
             /** @description Last four characters of the signing secret. */
             secret_last4: string;
@@ -10428,7 +10816,7 @@ export interface components {
          *     }
          */
         WebhookEndpointSecret: {
-            endpoint: components["schemas"]["WebhookEndpoint"];
+            endpoint: components['schemas']['WebhookEndpoint'];
             /** @description Signing secret (`whsec_…`). Shown once; store it securely. */
             secret: string;
         };
@@ -10445,7 +10833,7 @@ export interface components {
         CreateWebhookEndpointRequest: {
             url: string;
             description?: string;
-            event_types: components["schemas"]["WebhookEventType"][];
+            event_types: components['schemas']['WebhookEventType'][];
             /** @default true */
             active: boolean;
         };
@@ -10462,11 +10850,12 @@ export interface components {
         UpdateWebhookEndpointRequest: {
             url?: string;
             description?: string;
-            event_types?: components["schemas"]["WebhookEventType"][];
+            event_types?: components['schemas']['WebhookEventType'][];
             active?: boolean;
         };
         /** @enum {string} */
-        WebhookDeliveryStatus: "pending" | "delivering" | "retrying" | "succeeded" | "failed";
+        WebhookDeliveryStatus:
+            'pending' | 'delivering' | 'retrying' | 'succeeded' | 'failed';
         /**
          * @example {
          *       "id": "019a8c2e-4f1b-7a15-9c3d-5e7a10000015",
@@ -10496,7 +10885,7 @@ export interface components {
             event_type: string;
             /** Format: uuid */
             endpoint_id: string;
-            status: components["schemas"]["WebhookDeliveryStatus"];
+            status: components['schemas']['WebhookDeliveryStatus'];
             attempts: number;
             /**
              * Format: date-time
@@ -10516,28 +10905,28 @@ export interface components {
             created_at: string;
         };
         WebhookEventTypeListResponse: {
-            data: components["schemas"]["WebhookEventTypeInfo"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['WebhookEventTypeInfo'][];
+            meta: components['schemas']['Meta'];
         };
         WebhookEndpointResponse: {
-            data: components["schemas"]["WebhookEndpoint"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['WebhookEndpoint'];
+            meta: components['schemas']['Meta'];
         };
         WebhookEndpointListResponse: {
-            data: components["schemas"]["WebhookEndpoint"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['WebhookEndpoint'][];
+            meta: components['schemas']['Meta'];
         };
         WebhookEndpointSecretResponse: {
-            data: components["schemas"]["WebhookEndpointSecret"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['WebhookEndpointSecret'];
+            meta: components['schemas']['Meta'];
         };
         WebhookDeliveryResponse: {
-            data: components["schemas"]["WebhookDelivery"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['WebhookDelivery'];
+            meta: components['schemas']['Meta'];
         };
         WebhookDeliveryListResponse: {
-            data: components["schemas"]["WebhookDelivery"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['WebhookDelivery'][];
+            meta: components['schemas']['Meta'];
         };
         /**
          * @example {
@@ -10566,8 +10955,8 @@ export interface components {
             size: number;
         };
         TemplateSampleResponse: {
-            data: components["schemas"]["TemplateSample"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['TemplateSample'];
+            meta: components['schemas']['Meta'];
         };
         AudienceInsights: {
             summary: {
@@ -10619,7 +11008,7 @@ export interface components {
                 /** Format: int64 */
                 from_campaigns: number;
             };
-            campaigns: components["schemas"]["AudienceCampaign"][];
+            campaigns: components['schemas']['AudienceCampaign'][];
             daily: {
                 /** Format: date */
                 day: string;
@@ -10647,7 +11036,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
-            status: components["schemas"]["CampaignStatus"];
+            status: components['schemas']['CampaignStatus'];
             template_name: string;
             /** Format: date-time */
             started_at: string | null;
@@ -10681,28 +11070,29 @@ export interface components {
             opted_out_after: number;
         };
         AudienceInsightsResponse: {
-            data: components["schemas"]["AudienceInsights"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['AudienceInsights'];
+            meta: components['schemas']['Meta'];
         };
         UploadedMediaResponse: {
-            data: components["schemas"]["UploadedMedia"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['UploadedMedia'];
+            meta: components['schemas']['Meta'];
         };
         /** @description Sub-domain label; reserved labels are refused (SLUG_RESERVED). */
         WorkspaceSlug: string;
         SignupRequest: {
-            name: components["schemas"]["PersonName"];
-            email: components["schemas"]["Email"];
-            password: components["schemas"]["Password"];
+            name: components['schemas']['PersonName'];
+            email: components['schemas']['Email'];
+            password: components['schemas']['Password'];
             company_name: string;
             /**
              * @deprecated
              * @description Ignored. Workspaces are used at the shared app host; the internal slug is generated from the company name, and a sub-domain is set up by the platform for Kurumsal plans.
              */
             workspace_slug?: string;
-            locale: components["schemas"]["Locale"];
+            locale: components['schemas']['Locale'];
             /** @enum {boolean} */
             accept_terms: true;
+            attribution?: components['schemas']['SignupAttribution'];
         };
         TenantRef: {
             /** Format: uuid */
@@ -10712,14 +11102,14 @@ export interface components {
         };
         Signup: {
             email: string;
-            tenant: components["schemas"]["TenantRef"];
+            tenant: components['schemas']['TenantRef'];
             verification_required: boolean;
         };
         SlugAvailability: {
             slug: string;
             available: boolean;
             /** @enum {string} */
-            reason?: "taken" | "reserved";
+            reason?: 'taken' | 'reserved';
         };
         VerifyEmailRequest: {
             token: string;
@@ -10734,7 +11124,7 @@ export interface components {
             login_url: string;
         };
         ResendVerificationRequest: {
-            email: components["schemas"]["Email"];
+            email: components['schemas']['Email'];
         };
         Membership: {
             tenant: {
@@ -10761,13 +11151,13 @@ export interface components {
             /** @description Where to go: a hand-over link of the target's own address (`https://<address>/auth/handoff?token=…`), or `/` with `session` when the switch stays at the shared app host. */
             redirect_url: string;
             /** @description At the shared app host, when the target is used there too: the new session of the target (the current one has ended). The panel stores it in place of the old one. */
-            session?: components["schemas"]["SessionCreated"];
+            session?: components['schemas']['SessionCreated'];
         };
         WorkspaceHandoffRequest: {
             token: string;
         };
         EmailChangeRequest: {
-            email: components["schemas"]["Email"];
+            email: components['schemas']['Email'];
         };
         /** @description Set while Messora support has this workspace open. */
         SupportInfo: {
@@ -10782,7 +11172,7 @@ export interface components {
         SupportGrant: {
             /** Format: uuid */
             id: string;
-            tenant: components["schemas"]["TenantRef"];
+            tenant: components['schemas']['TenantRef'];
             admin: {
                 /** Format: uuid */
                 id: string;
@@ -10800,21 +11190,22 @@ export interface components {
             active: boolean;
         };
         /** @enum {string} */
-        TenantStatus: "active" | "suspended" | "deleted";
+        TenantStatus: 'active' | 'suspended' | 'deleted';
         /**
          * @description trial (14 days), active (a paid period, or none before billing), past_due (the renewal is unpaid: 7 days of grace), read_only (the trial or the grace ended: reading and exports only), canceled (no renewal; read-only once the period ends).
          * @enum {string}
          */
-        SubscriptionStatus: "trial" | "active" | "past_due" | "read_only" | "canceled";
+        SubscriptionStatus:
+            'trial' | 'active' | 'past_due' | 'read_only' | 'canceled';
         PlatformAuthCapabilities: {
             /** @description No platform admin exists yet; use the link `messora migrate` printed or `messora admin create`. */
             bootstrap_required: boolean;
         };
         PlatformBootstrapRequest: {
             token: string;
-            name: components["schemas"]["PersonName"];
-            email: components["schemas"]["Email"];
-            password: components["schemas"]["Password"];
+            name: components['schemas']['PersonName'];
+            email: components['schemas']['Email'];
+            password: components['schemas']['Password'];
         };
         PlatformAdmin: {
             /** Format: uuid */
@@ -10828,16 +11219,16 @@ export interface components {
             session_token: string;
             /** Format: date-time */
             expires_at: string;
-            admin: components["schemas"]["PlatformAdmin"];
+            admin: components['schemas']['PlatformAdmin'];
         };
         PlatformLoginResult: {
             /** @enum {string} */
-            status: "authenticated" | "mfa_required";
-            session?: components["schemas"]["PlatformSessionCreated"];
+            status: 'authenticated' | 'mfa_required';
+            session?: components['schemas']['PlatformSessionCreated'];
             mfa_token?: string;
         };
         PlatformMe: {
-            admin: components["schemas"]["PlatformAdmin"];
+            admin: components['schemas']['PlatformAdmin'];
             session: {
                 /** Format: uuid */
                 id: string;
@@ -10870,8 +11261,8 @@ export interface components {
             name: string;
             /** @description The company's plan (null: the platform's default plan). */
             plan_key: string | null;
-            status: components["schemas"]["TenantStatus"];
-            subscription_status: components["schemas"]["SubscriptionStatus"];
+            status: components['schemas']['TenantStatus'];
+            subscription_status: components['schemas']['SubscriptionStatus'];
             /** Format: date-time */
             trial_ends_at: string | null;
             /** Format: date-time */
@@ -10891,7 +11282,7 @@ export interface components {
             tenant_id: string;
             hostname: string;
             /** @enum {string} */
-            kind: "subdomain" | "custom";
+            kind: 'subdomain' | 'custom';
             is_primary: boolean;
             /** @description Whether the address answers now: verified, and the company's plan includes own addresses (Kurumsal). Addresses of other plans are kept and answer again after an upgrade. */
             serving: boolean;
@@ -10905,14 +11296,14 @@ export interface components {
             /** @description The DNS record that proves ownership (custom domains). */
             verification: {
                 /** @enum {string} */
-                type: "TXT";
+                type: 'TXT';
                 name: string;
                 value: string;
             } | null;
         };
-        PlatformTenantDetail: components["schemas"]["PlatformTenant"] & {
-            hosting: components["schemas"]["PlatformTenantHosting"];
-            domains: components["schemas"]["PlatformDomain"][];
+        PlatformTenantDetail: components['schemas']['PlatformTenant'] & {
+            hosting: components['schemas']['PlatformTenantHosting'];
+            domains: components['schemas']['PlatformDomain'][];
             owners: {
                 /** Format: uuid */
                 id: string;
@@ -10938,8 +11329,8 @@ export interface components {
         CreatePlatformTenantRequest: {
             name: string;
             slug: string;
-            owner_email?: components["schemas"]["Email"];
-            locale?: components["schemas"]["Locale"];
+            owner_email?: components['schemas']['Email'];
+            locale?: components['schemas']['Locale'];
             /** @description 0 starts the company without a trial (subscription active). */
             trial_days?: number;
         };
@@ -10952,21 +11343,21 @@ export interface components {
             expires_at: string;
         };
         PlatformTenantCreated: {
-            tenant: components["schemas"]["PlatformTenantDetail"];
-            owner_invitation?: components["schemas"]["OwnerInvitation"];
+            tenant: components['schemas']['PlatformTenantDetail'];
+            owner_invitation?: components['schemas']['OwnerInvitation'];
         };
         UpdatePlatformTenantRequest: {
             name?: string;
             /** Format: date-time */
             trial_ends_at?: string | null;
-            subscription_status?: components["schemas"]["SubscriptionStatus"];
+            subscription_status?: components['schemas']['SubscriptionStatus'];
         };
         SuspendTenantRequest: {
             reason: string;
         };
         InviteOwnerRequest: {
-            email: components["schemas"]["Email"];
-            locale?: components["schemas"]["Locale"];
+            email: components['schemas']['Email'];
+            locale?: components['schemas']['Locale'];
         };
         AddDomainRequest: {
             hostname: string;
@@ -10982,7 +11373,7 @@ export interface components {
             write: boolean;
         };
         SupportSessionStarted: {
-            grant: components["schemas"]["SupportGrant"];
+            grant: components['schemas']['SupportGrant'];
             redirect_url: string;
         };
         PlatformUser: {
@@ -10991,7 +11382,7 @@ export interface components {
             email: string;
             name: string;
             /** @enum {string} */
-            status: "active" | "disabled";
+            status: 'active' | 'disabled';
             is_platform_admin: boolean;
             mfa_enabled: boolean;
             email_verified: boolean;
@@ -11006,12 +11397,12 @@ export interface components {
             created_at: string;
         };
         PlatformUserDetail: {
-            user: components["schemas"]["PlatformUser"];
+            user: components['schemas']['PlatformUser'];
             memberships: {
-                tenant: components["schemas"]["TenantRef"];
+                tenant: components['schemas']['TenantRef'];
                 role: string;
                 /** @enum {string} */
-                status: "active" | "disabled";
+                status: 'active' | 'disabled';
                 /** Format: date-time */
                 created_at: string;
             }[];
@@ -11032,7 +11423,7 @@ export interface components {
         };
         UpdatePlatformSettingsRequest: {
             signup_enabled?: boolean;
-            reply_to?: components["schemas"]["Email"] | null;
+            reply_to?: components['schemas']['Email'] | null;
         };
         PlatformAuditLog: {
             /** Format: uuid */
@@ -11057,90 +11448,90 @@ export interface components {
             };
         };
         SignupResponse: {
-            data: components["schemas"]["Signup"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Signup'];
+            meta: components['schemas']['Meta'];
         };
         SlugAvailabilityResponse: {
-            data: components["schemas"]["SlugAvailability"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['SlugAvailability'];
+            meta: components['schemas']['Meta'];
         };
         VerifyEmailResponse: {
-            data: components["schemas"]["VerifyEmailResult"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['VerifyEmailResult'];
+            meta: components['schemas']['Meta'];
         };
         MembershipListResponse: {
-            data: components["schemas"]["Membership"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Membership'][];
+            meta: components['schemas']['Meta'];
         };
         SwitchWorkspaceResponse: {
-            data: components["schemas"]["SwitchWorkspace"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['SwitchWorkspace'];
+            meta: components['schemas']['Meta'];
         };
         SupportGrantListResponse: {
-            data: components["schemas"]["SupportGrant"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['SupportGrant'][];
+            meta: components['schemas']['Meta'];
         };
         PlatformAuthCapabilitiesResponse: {
-            data: components["schemas"]["PlatformAuthCapabilities"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformAuthCapabilities'];
+            meta: components['schemas']['Meta'];
         };
         PlatformSessionCreatedResponse: {
-            data: components["schemas"]["PlatformSessionCreated"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformSessionCreated'];
+            meta: components['schemas']['Meta'];
         };
         PlatformLoginResponse: {
-            data: components["schemas"]["PlatformLoginResult"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformLoginResult'];
+            meta: components['schemas']['Meta'];
         };
         PlatformMeResponse: {
-            data: components["schemas"]["PlatformMe"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformMe'];
+            meta: components['schemas']['Meta'];
         };
         PlatformOverviewResponse: {
-            data: components["schemas"]["PlatformOverview"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformOverview'];
+            meta: components['schemas']['Meta'];
         };
         PlatformTenantListResponse: {
-            data: components["schemas"]["PlatformTenant"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformTenant'][];
+            meta: components['schemas']['Meta'];
         };
         PlatformTenantDetailResponse: {
-            data: components["schemas"]["PlatformTenantDetail"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformTenantDetail'];
+            meta: components['schemas']['Meta'];
         };
         PlatformTenantCreatedResponse: {
-            data: components["schemas"]["PlatformTenantCreated"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformTenantCreated'];
+            meta: components['schemas']['Meta'];
         };
         OwnerInvitationResponse: {
-            data: components["schemas"]["OwnerInvitation"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['OwnerInvitation'];
+            meta: components['schemas']['Meta'];
         };
         PlatformDomainResponse: {
-            data: components["schemas"]["PlatformDomain"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformDomain'];
+            meta: components['schemas']['Meta'];
         };
         SupportSessionStartedResponse: {
-            data: components["schemas"]["SupportSessionStarted"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['SupportSessionStarted'];
+            meta: components['schemas']['Meta'];
         };
         PlatformUserListResponse: {
-            data: components["schemas"]["PlatformUser"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformUser'][];
+            meta: components['schemas']['Meta'];
         };
         PlatformUserDetailResponse: {
-            data: components["schemas"]["PlatformUserDetail"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformUserDetail'];
+            meta: components['schemas']['Meta'];
         };
         PlatformSettingsResponse: {
-            data: components["schemas"]["PlatformSettings"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformSettings'];
+            meta: components['schemas']['Meta'];
         };
         PlatformAuditLogListResponse: {
-            data: components["schemas"]["PlatformAuditLog"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformAuditLog'][];
+            meta: components['schemas']['Meta'];
         };
-        PlatformFailedJob: components["schemas"]["FailedJob"] & {
+        PlatformFailedJob: components['schemas']['FailedJob'] & {
             /**
              * Format: uuid
              * @description The company the job ran for (null: a platform job).
@@ -11148,16 +11539,29 @@ export interface components {
             tenant_id: string | null;
         };
         PlatformFailedJobListResponse: {
-            data: components["schemas"]["PlatformFailedJob"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformFailedJob'][];
+            meta: components['schemas']['Meta'];
         };
         /**
          * @description custom_smtp: the company's own SMTP server; byo_ai_keys: the company's own AI keys; custom_domain: its own domain; public_api: API keys; webhooks: outgoing webhooks; ai_agents: AI replies and AI steps.
          * @enum {string}
          */
-        PlanFeature: "custom_smtp" | "byo_ai_keys" | "custom_domain" | "public_api" | "webhooks" | "ai_agents";
+        PlanFeature:
+            | 'custom_smtp'
+            | 'byo_ai_keys'
+            | 'custom_domain'
+            | 'public_api'
+            | 'webhooks'
+            | 'ai_agents';
         /** @enum {string} */
-        PlanResource: "users" | "phone_numbers" | "ai_agents" | "automation_flows" | "contacts" | "webhook_endpoints" | "storage_bytes";
+        PlanResource:
+            | 'users'
+            | 'phone_numbers'
+            | 'ai_agents'
+            | 'automation_flows'
+            | 'contacts'
+            | 'webhook_endpoints'
+            | 'storage_bytes';
         /** @description Every count and quota of a plan; 0 means no limit. */
         PlanLimits: {
             /** Format: int64 */
@@ -11242,11 +11646,11 @@ export interface components {
             description_en: string;
             /** Format: int64 */
             sort_order: number;
-            limits: components["schemas"]["PlanLimits"];
-            features: components["schemas"]["PlanFeatures"];
+            limits: components['schemas']['PlanLimits'];
+            features: components['schemas']['PlanFeatures'];
             currency: string;
-            price_monthly: components["schemas"]["Price"];
-            price_yearly: components["schemas"]["Price"];
+            price_monthly: components['schemas']['Price'];
+            price_yearly: components['schemas']['Price'];
             /** @description Priced per offer; price_monthly is the starting price. */
             custom_pricing: boolean;
             /** @description The workspace is on this plan. */
@@ -11334,7 +11738,7 @@ export interface components {
          *     }
          */
         PublicPlanCatalog: {
-            data: components["schemas"]["PublicPlan"][];
+            data: components['schemas']['PublicPlan'][];
             /**
              * Format: date-time
              * @description When a plan was last changed (null without plans).
@@ -11344,11 +11748,11 @@ export interface components {
         PublicPlan: {
             /** @description Stable plan key, e.g. `starter`. */
             key: string;
-            name: components["schemas"]["LocalizedText"];
-            description: components["schemas"]["LocalizedText"];
-            prices: components["schemas"]["PublicPlanPrices"];
-            limits: components["schemas"]["PublicPlanLimits"];
-            features: components["schemas"]["PlanFeatures"];
+            name: components['schemas']['LocalizedText'];
+            description: components['schemas']['LocalizedText'];
+            prices: components['schemas']['PublicPlanPrices'];
+            limits: components['schemas']['PublicPlanLimits'];
+            features: components['schemas']['PlanFeatures'];
         };
         PublicPlanPrices: {
             /**
@@ -11417,11 +11821,11 @@ export interface components {
             campaign_messages_per_second: number | null;
         };
         CatalogPlanListResponse: {
-            data: components["schemas"]["CatalogPlan"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['CatalogPlan'][];
+            meta: components['schemas']['Meta'];
         };
         PlanUsage: {
-            resource: components["schemas"]["PlanResource"];
+            resource: components['schemas']['PlanResource'];
             /** Format: int64 */
             used: number;
             /**
@@ -11469,10 +11873,10 @@ export interface components {
             current_plan: string | null;
             requested_plan: string;
             /** @enum {string} */
-            billing_cycle: "monthly" | "yearly";
+            billing_cycle: 'monthly' | 'yearly';
             message: string;
             /** @enum {string} */
-            status: "open" | "done" | "declined";
+            status: 'open' | 'done' | 'declined';
             resolution_note: string;
             /** Format: date-time */
             created_at: string;
@@ -11480,8 +11884,8 @@ export interface components {
             resolved_at: string | null;
         };
         PlanChangeRequestResponse: {
-            data: components["schemas"]["PlanChangeRequest"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlanChangeRequest'];
+            meta: components['schemas']['Meta'];
         };
         CreatePlanChangeRequest: {
             plan_key: string;
@@ -11489,7 +11893,7 @@ export interface components {
              * @default monthly
              * @enum {string}
              */
-            billing_cycle: "monthly" | "yearly";
+            billing_cycle: 'monthly' | 'yearly';
             message?: string;
         };
         PlanOverview: {
@@ -11497,14 +11901,14 @@ export interface components {
             key: string;
             name_tr: string;
             name_en: string;
-            subscription_status: components["schemas"]["SubscriptionStatus"];
+            subscription_status: components['schemas']['SubscriptionStatus'];
             /** Format: date-time */
             trial_ends_at: string | null;
             /** @description The workspace has limits of its own (enterprise). */
             overridden: boolean;
-            limits: components["schemas"]["PlanLimits"];
-            features: components["schemas"]["PlanFeatures"];
-            usage: components["schemas"]["PlanUsage"][];
+            limits: components['schemas']['PlanLimits'];
+            features: components['schemas']['PlanFeatures'];
+            usage: components['schemas']['PlanUsage'][];
             /** @description API key calls this calendar month (UTC). */
             api_calls: {
                 /** Format: int64 */
@@ -11515,21 +11919,21 @@ export interface components {
                 /** Format: date-time */
                 month_start: string;
             };
-            ai_credits: components["schemas"]["AICreditBalance"];
-            open_request: components["schemas"]["PlanChangeRequest"] | null;
+            ai_credits: components['schemas']['AICreditBalance'];
+            open_request: components['schemas']['PlanChangeRequest'] | null;
         };
         PlanOverviewResponse: {
-            data: components["schemas"]["PlanOverview"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlanOverview'];
+            meta: components['schemas']['Meta'];
         };
         /** @description What the panel needs to show or hide gated features and billing banners (the API checks them too). */
         MePlan: {
             key: string;
             name_tr: string;
             name_en: string;
-            features: components["schemas"]["PlanFeature"][];
+            features: components['schemas']['PlanFeature'][];
             ai_credits_exhausted: boolean;
-            subscription_status: components["schemas"]["SubscriptionStatus"];
+            subscription_status: components['schemas']['SubscriptionStatus'];
             /** @description The subscription is read-only: sending, AI, automations and creating answer 402. */
             read_only: boolean;
             /** Format: date-time */
@@ -11544,7 +11948,7 @@ export interface components {
              * @description platform: Messora's sender; custom: the company's own SMTP server.
              * @enum {string}
              */
-            mode: "platform" | "custom";
+            mode: 'platform' | 'custom';
             /** @description The plan includes custom_smtp. */
             custom_smtp_allowed: boolean;
             /** @description An own SMTP server is stored (used only with custom_smtp). */
@@ -11565,24 +11969,24 @@ export interface components {
             } | null;
         };
         EmailSettingsResponse: {
-            data: components["schemas"]["EmailSettings"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['EmailSettings'];
+            meta: components['schemas']['Meta'];
         };
         UpdateEmailSettingsRequest: {
-            reply_to: components["schemas"]["Email"] | null;
+            reply_to: components['schemas']['Email'] | null;
         };
         AIPlatformProvider: {
             /** Format: uuid */
             id: string;
-            kind: components["schemas"]["AIProviderKind"];
+            kind: components['schemas']['AIProviderKind'];
             name: string;
             enabled: boolean;
             /** @enum {string} */
-            status: "unknown" | "ok" | "invalid" | "no_balance" | "error";
+            status: 'unknown' | 'ok' | 'invalid' | 'no_balance' | 'error';
         };
         AIPlatformProviderListResponse: {
-            data: components["schemas"]["AIPlatformProvider"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['AIPlatformProvider'][];
+            meta: components['schemas']['Meta'];
         };
         PlatformPlan: {
             key: string;
@@ -11592,11 +11996,11 @@ export interface components {
             description_en: string;
             /** Format: int64 */
             sort_order: number;
-            limits: components["schemas"]["PlanLimits"];
-            features: components["schemas"]["PlanFeatures"];
+            limits: components['schemas']['PlanLimits'];
+            features: components['schemas']['PlanFeatures'];
             currency: string;
-            price_monthly: components["schemas"]["Price"];
-            price_yearly: components["schemas"]["Price"];
+            price_monthly: components['schemas']['Price'];
+            price_yearly: components['schemas']['Price'];
             custom_pricing: boolean;
             /** @description May be assigned to companies. */
             active: boolean;
@@ -11610,12 +12014,12 @@ export interface components {
             updated_at: string;
         };
         PlatformPlanResponse: {
-            data: components["schemas"]["PlatformPlan"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformPlan'];
+            meta: components['schemas']['Meta'];
         };
         PlatformPlanListResponse: {
-            data: components["schemas"]["PlatformPlan"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformPlan'][];
+            meta: components['schemas']['Meta'];
         };
         PlatformPlanInput: {
             key: string;
@@ -11625,11 +12029,11 @@ export interface components {
             description_en?: string;
             /** Format: int64 */
             sort_order?: number;
-            limits: components["schemas"]["PlanLimitsInput"];
-            features: components["schemas"]["PlanFeaturesInput"];
+            limits: components['schemas']['PlanLimitsInput'];
+            features: components['schemas']['PlanFeaturesInput'];
             currency?: string;
-            price_monthly?: components["schemas"]["Price"];
-            price_yearly?: components["schemas"]["Price"];
+            price_monthly?: components['schemas']['Price'];
+            price_yearly?: components['schemas']['Price'];
             custom_pricing?: boolean;
             active?: boolean;
             public?: boolean;
@@ -11641,11 +12045,11 @@ export interface components {
             description_en?: string;
             /** Format: int64 */
             sort_order?: number;
-            limits?: components["schemas"]["PlanLimitsInput"];
-            features?: components["schemas"]["PlanFeaturesInput"];
+            limits?: components['schemas']['PlanLimitsInput'];
+            features?: components['schemas']['PlanFeaturesInput'];
             currency?: string;
-            price_monthly?: components["schemas"]["Price"];
-            price_yearly?: components["schemas"]["Price"];
+            price_monthly?: components['schemas']['Price'];
+            price_yearly?: components['schemas']['Price'];
             custom_pricing?: boolean;
             active?: boolean;
             public?: boolean;
@@ -11654,7 +12058,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            source: "plan" | "grant" | "purchase";
+            source: 'plan' | 'grant' | 'purchase';
             /** Format: date */
             period_start: string | null;
             /** Format: double */
@@ -11672,8 +12076,8 @@ export interface components {
             created_at: string;
         };
         AICreditLotResponse: {
-            data: components["schemas"]["AICreditLot"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['AICreditLot'];
+            meta: components['schemas']['Meta'];
         };
         GrantAICreditsRequest: {
             /** Format: int64 */
@@ -11690,12 +12094,12 @@ export interface components {
             overrides: {
                 [key: string]: unknown;
             };
-            overview: components["schemas"]["PlanOverview"];
-            lots: components["schemas"]["AICreditLot"][];
+            overview: components['schemas']['PlanOverview'];
+            lots: components['schemas']['AICreditLot'][];
         };
         PlatformTenantPlanResponse: {
-            data: components["schemas"]["PlatformTenantPlan"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformTenantPlan'];
+            meta: components['schemas']['Meta'];
         };
         SetTenantPlanRequest: {
             plan_key: string;
@@ -11704,40 +12108,40 @@ export interface components {
                 [key: string]: unknown;
             };
         };
-        PlatformAIProvider: components["schemas"]["AIProvider"] & {
+        PlatformAIProvider: components['schemas']['AIProvider'] & {
             /** Format: int64 */
             model_count: number;
         };
         PlatformAIProviderResponse: {
-            data: components["schemas"]["PlatformAIProvider"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformAIProvider'];
+            meta: components['schemas']['Meta'];
         };
         PlatformAIProviderListResponse: {
-            data: components["schemas"]["PlatformAIProvider"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformAIProvider'][];
+            meta: components['schemas']['Meta'];
         };
         Decimal: string;
         /** @description Credits charged for a call with Messora's keys = cost at the platform price table (USD) × markup ÷ usd_per_credit, rounded up to 0.001 credit; a model without a price costs unpriced_call_credits per successful call. */
         PlatformAISettings: {
-            usd_per_credit: components["schemas"]["Decimal"];
-            markup: components["schemas"]["Decimal"];
-            unpriced_call_credits: components["schemas"]["Decimal"];
+            usd_per_credit: components['schemas']['Decimal'];
+            markup: components['schemas']['Decimal'];
+            unpriced_call_credits: components['schemas']['Decimal'];
             /**
              * Format: uuid
              * @description Messora's key used when a workspace chose no provider.
              */
             default_provider_id: string | null;
             default_model: string;
-            models: components["schemas"]["AIModel"][];
+            models: components['schemas']['AIModel'][];
         };
         PlatformAISettingsResponse: {
-            data: components["schemas"]["PlatformAISettings"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformAISettings'];
+            meta: components['schemas']['Meta'];
         };
         UpdatePlatformAISettingsRequest: {
-            usd_per_credit?: components["schemas"]["Decimal"];
-            markup?: components["schemas"]["Decimal"];
-            unpriced_call_credits?: components["schemas"]["Decimal"];
+            usd_per_credit?: components['schemas']['Decimal'];
+            markup?: components['schemas']['Decimal'];
+            unpriced_call_credits?: components['schemas']['Decimal'];
             /** Format: uuid */
             default_provider_id?: string | null;
             default_model?: string;
@@ -11747,12 +12151,12 @@ export interface components {
              * @description panel: the sender set here; env: SMTP_* of the environment; none: e-mail is off.
              * @enum {string}
              */
-            source: "panel" | "env" | "none";
+            source: 'panel' | 'env' | 'none';
             host: string;
             port: number;
             username: string;
             from: string;
-            tls: components["schemas"]["SmtpTls"];
+            tls: components['schemas']['SmtpTls'];
             password_set: boolean;
             reply_to: string | null;
             env: {
@@ -11762,27 +12166,101 @@ export interface components {
             };
         };
         PlatformEmailResponse: {
-            data: components["schemas"]["PlatformEmail"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformEmail'];
+            meta: components['schemas']['Meta'];
         };
-        PlatformPlanRequest: components["schemas"]["PlanChangeRequest"] & {
-            tenant: components["schemas"]["TenantRef"];
+        PlatformPlanRequest: components['schemas']['PlanChangeRequest'] & {
+            tenant: components['schemas']['TenantRef'];
             requested_by: {
                 email: string;
                 name: string;
             } | null;
         };
         PlatformPlanRequestResponse: {
-            data: components["schemas"]["PlatformPlanRequest"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformPlanRequest'];
+            meta: components['schemas']['Meta'];
+        };
+        /** @description One marketing touch: campaign parameters (utm_*), ad click IDs (kept only with marketing consent), the landing path, the referring site's host name and when. */
+        AttributionTouch: {
+            source?: string;
+            medium?: string;
+            campaign?: string;
+            term?: string;
+            content?: string;
+            gclid?: string;
+            gbraid?: string;
+            wbraid?: string;
+            fbclid?: string;
+            landing_page?: string;
+            referrer?: string;
+            /** Format: date-time */
+            at?: string;
+        };
+        /** @description How the person reached the sign-up (the website's first and last touch). */
+        SignupAttribution: {
+            first_touch?: components['schemas']['AttributionTouch'];
+            last_touch?: components['schemas']['AttributionTouch'];
+        };
+        PlatformAcquisitionRow: {
+            /** Format: uuid */
+            tenant_id: string;
+            slug: string;
+            name: string;
+            plan_key?: string | null;
+            status: components['schemas']['TenantStatus'];
+            subscription_status: components['schemas']['SubscriptionStatus'];
+            /** Format: date-time */
+            created_at: string;
+            /** @description false: opened by a platform admin (no attribution). */
+            self_signup: boolean;
+            /** @description The first touch's channel as reported: utm_source, else google for an ad click ID of Google, facebook for fbclid, else the referring host, else "(direct)"; "(admin)" for a workspace a platform admin opened. */
+            source: string;
+            /** @description utm_medium, else cpc (Google click ID), social (fbclid), referral (a referrer) or (none). */
+            medium: string;
+            /** @description utm_campaign, else (none). */
+            campaign: string;
+            first_touch: components['schemas']['AttributionTouch'];
+            last_touch: components['schemas']['AttributionTouch'];
+            /** Format: date-time */
+            verified_at?: string | null;
+            paying: boolean;
+            /** Format: date-time */
+            first_paid_at?: string | null;
+        };
+        AcquisitionBucket: {
+            /** @description The source, medium or campaign; "(direct)" without one, "(admin)" for workspaces a platform admin opened. */
+            key: string;
+            /** Format: int64 */
+            signups: number;
+            /** Format: int64 */
+            verified: number;
+            /** Format: int64 */
+            paying: number;
+        };
+        PlatformAcquisition: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            items: components['schemas']['PlatformAcquisitionRow'][];
+            truncated: boolean;
+            totals: components['schemas']['AcquisitionBucket'];
+            /** @description First-touch source, most sign-ups first. */
+            by_source: components['schemas']['AcquisitionBucket'][];
+            by_medium: components['schemas']['AcquisitionBucket'][];
+            by_campaign: components['schemas']['AcquisitionBucket'][];
+        };
+        PlatformAcquisitionResponse: {
+            data: components['schemas']['PlatformAcquisition'];
+            meta: components['schemas']['Meta'];
         };
         PlatformPlanRequestListResponse: {
-            data: components["schemas"]["PlatformPlanRequest"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformPlanRequest'][];
+            meta: components['schemas']['Meta'];
         };
         ResolvePlanRequest: {
             /** @enum {string} */
-            status: "done" | "declined";
+            status: 'done' | 'declined';
             note?: string;
             /**
              * @description With done: assign the requested plan now.
@@ -11793,11 +12271,11 @@ export interface components {
         /** @description TL as a decimal string with two decimals (kuruş), e.g. "3588.00". */
         Amount: string;
         /** @enum {string} */
-        BillingCycle: "monthly" | "yearly";
+        BillingCycle: 'monthly' | 'yearly';
         /** @enum {string} */
-        ProformaStatus: "open" | "partially_paid" | "paid" | "void";
+        ProformaStatus: 'open' | 'partially_paid' | 'paid' | 'void';
         BillingSubscription: {
-            status: components["schemas"]["SubscriptionStatus"];
+            status: components['schemas']['SubscriptionStatus'];
             /** @description Sending, AI, automations and creating are blocked (402 SUBSCRIPTION_READ_ONLY). */
             read_only: boolean;
             /** @description The workspace's code in payment references. */
@@ -11805,7 +12283,7 @@ export interface components {
             plan_key: string | null;
             plan_name_tr: string;
             plan_name_en: string;
-            billing_cycle: components["schemas"]["BillingCycle"];
+            billing_cycle: components['schemas']['BillingCycle'];
             /** Format: date-time */
             period_start: string | null;
             /** Format: date-time */
@@ -11824,19 +12302,19 @@ export interface components {
             status_reason: string;
             /** @description A lower plan the next renewal switches to. */
             pending_plan_key: string | null;
-            pending_cycle: components["schemas"]["BillingCycle"] | null;
-            account_credit: components["schemas"]["Amount"];
-            custom_price: components["schemas"]["Amount"] | null;
+            pending_cycle: components['schemas']['BillingCycle'] | null;
+            account_credit: components['schemas']['Amount'];
+            custom_price: components['schemas']['Amount'] | null;
             /** @description The price of one period of the plan and cycle (VAT excluded); null when the plan has no list price. */
-            price: components["schemas"]["Amount"] | null;
+            price: components['schemas']['Amount'] | null;
         };
         BillingSubscriptionResponse: {
-            data: components["schemas"]["BillingSubscription"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['BillingSubscription'];
+            meta: components['schemas']['Meta'];
         };
         BillingProfileInput: {
             /** @enum {string} */
-            kind: "company" | "individual";
+            kind: 'company' | 'individual';
             /** @description Company title (ticari unvan) or full name. */
             title: string;
             /** @description Required for companies. */
@@ -11852,7 +12330,7 @@ export interface components {
         };
         BillingProfile: {
             /** @enum {string} */
-            kind: "company" | "individual";
+            kind: 'company' | 'individual';
             title: string;
             tax_office: string;
             tax_number: string;
@@ -11865,8 +12343,8 @@ export interface components {
             updated_at: string;
         };
         BillingProfileResponse: {
-            data: components["schemas"]["BillingProfile"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['BillingProfile'];
+            meta: components['schemas']['Meta'];
         };
         BankAccount: {
             bank_name: string;
@@ -11877,7 +12355,7 @@ export interface components {
              * @default TRY
              * @enum {string}
              */
-            currency: "TRY";
+            currency: 'TRY';
         };
         /** @description Who sells and invoices (a platform setting until the legal entity is settled). */
         BillingSeller: {
@@ -11891,13 +12369,13 @@ export interface components {
             mersis_no?: string;
             /** @description Shown on proformas, e.g. how the e-Fatura/e-Arşiv invoice is sent. */
             invoice_note: string;
-            bank_accounts: components["schemas"]["BankAccount"][];
+            bank_accounts: components['schemas']['BankAccount'][];
         };
         AICreditPack: {
             key: string;
             /** Format: int64 */
             credits: number;
-            price: components["schemas"]["Amount"];
+            price: components['schemas']['Amount'];
         };
         BillingPricing: {
             vat_rate_percent: string;
@@ -11909,34 +12387,34 @@ export interface components {
             marketing_markup: string;
             /** @description Other categories cost Meta's price + this (USD per message). */
             other_markup_usd: string;
-            ai_credit_packs: components["schemas"]["AICreditPack"][];
-            message_topups: components["schemas"]["Amount"][];
-            min_message_topup: components["schemas"]["Amount"];
-            low_balance_threshold: components["schemas"]["Amount"];
+            ai_credit_packs: components['schemas']['AICreditPack'][];
+            message_topups: components['schemas']['Amount'][];
+            min_message_topup: components['schemas']['Amount'];
+            low_balance_threshold: components['schemas']['Amount'];
             renewal_lead_days: number;
             due_days: number;
             grace_days: number;
             ai_credit_validity_months: number;
         };
         PlatformBillingSettings: {
-            seller: components["schemas"]["BillingSeller"];
-            pricing: components["schemas"]["BillingPricing"];
+            seller: components['schemas']['BillingSeller'];
+            pricing: components['schemas']['BillingPricing'];
         };
         PlatformBillingSettingsResponse: {
-            data: components["schemas"]["PlatformBillingSettings"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformBillingSettings'];
+            meta: components['schemas']['Meta'];
         };
         UpdatePlatformBillingSettingsRequest: {
-            seller?: components["schemas"]["BillingSeller"];
-            pricing?: components["schemas"]["BillingPricing"];
+            seller?: components['schemas']['BillingSeller'];
+            pricing?: components['schemas']['BillingPricing'];
         };
         ProformaLine: {
             description_tr: string;
             description_en: string;
             /** Format: int64 */
             quantity: number;
-            unit_price: components["schemas"]["Amount"];
-            net: components["schemas"]["Amount"];
+            unit_price: components['schemas']['Amount'];
+            net: components['schemas']['Amount'];
         };
         Proforma: {
             /** Format: uuid */
@@ -11948,26 +12426,26 @@ export interface components {
             /** @description The reference grouped for reading, e.g. MSR-4F8K-002C-7. */
             reference_display: string;
             /** @enum {string} */
-            kind: "subscription" | "upgrade" | "ai_credits" | "message_balance";
-            status: components["schemas"]["ProformaStatus"];
+            kind: 'subscription' | 'upgrade' | 'ai_credits' | 'message_balance';
+            status: components['schemas']['ProformaStatus'];
             renewal: boolean;
-            lines: components["schemas"]["ProformaLine"][];
-            net: components["schemas"]["Amount"];
+            lines: components['schemas']['ProformaLine'][];
+            net: components['schemas']['Amount'];
             vat_rate_percent: string;
-            vat: components["schemas"]["Amount"];
-            total: components["schemas"]["Amount"];
-            paid: components["schemas"]["Amount"];
-            due: components["schemas"]["Amount"];
+            vat: components['schemas']['Amount'];
+            total: components['schemas']['Amount'];
+            paid: components['schemas']['Amount'];
+            due: components['schemas']['Amount'];
             currency: string;
             plan_key: string | null;
-            billing_cycle: components["schemas"]["BillingCycle"] | null;
+            billing_cycle: components['schemas']['BillingCycle'] | null;
             /** Format: date-time */
             period_start: string | null;
             /** Format: date-time */
             period_end: string | null;
             /** Format: int64 */
             ai_credits: number | null;
-            message_amount: components["schemas"]["Amount"] | null;
+            message_amount: components['schemas']['Amount'] | null;
             buyer: {
                 [key: string]: unknown;
             };
@@ -11983,15 +12461,15 @@ export interface components {
             void_reason: string;
             /** Format: date-time */
             created_at: string;
-            tenant?: components["schemas"]["TenantRef"];
+            tenant?: components['schemas']['TenantRef'];
         };
         ProformaResponse: {
-            data: components["schemas"]["Proforma"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Proforma'];
+            meta: components['schemas']['Meta'];
         };
         ProformaListResponse: {
-            data: components["schemas"]["Proforma"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Proforma'][];
+            meta: components['schemas']['Meta'];
         };
         Invoice: {
             /** Format: uuid */
@@ -12003,25 +12481,25 @@ export interface components {
             /** @description "manual": the official invoice is issued outside Messora and recorded here. */
             issuer: string;
             /** @enum {string} */
-            status: "pending" | "issued";
+            status: 'pending' | 'issued';
             official_number: string | null;
             /** Format: date */
             issued_on: string | null;
             has_pdf: boolean;
-            net: components["schemas"]["Amount"];
-            vat: components["schemas"]["Amount"];
-            total: components["schemas"]["Amount"];
+            net: components['schemas']['Amount'];
+            vat: components['schemas']['Amount'];
+            total: components['schemas']['Amount'];
             /** Format: date-time */
             created_at: string;
-            tenant?: components["schemas"]["TenantRef"];
+            tenant?: components['schemas']['TenantRef'];
         };
         InvoiceResponse: {
-            data: components["schemas"]["Invoice"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Invoice'];
+            meta: components['schemas']['Meta'];
         };
         InvoiceListResponse: {
-            data: components["schemas"]["Invoice"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['Invoice'][];
+            meta: components['schemas']['Meta'];
         };
         RecordInvoiceRequest: {
             official_number: string;
@@ -12031,12 +12509,12 @@ export interface components {
         MessageBalance: {
             /** @description The workspace sends through Messora's Tech Provider connection (Messora pays Meta). */
             used: boolean;
-            balance: components["schemas"]["Amount"];
+            balance: components['schemas']['Amount'];
             /** @description TL with six decimals. */
             balance_exact: string;
             low: boolean;
             exhausted: boolean;
-            low_threshold: components["schemas"]["Amount"];
+            low_threshold: components['schemas']['Amount'];
             fx_usd_try: string;
             marketing_markup: string;
             other_markup_usd: string;
@@ -12045,7 +12523,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            kind: "top_up" | "charge" | "adjustment";
+            kind: 'top_up' | 'charge' | 'adjustment';
             /** @description TL with six decimals (negative for charges). */
             amount: string;
             balance_after: string;
@@ -12058,63 +12536,63 @@ export interface components {
             created_at: string;
         };
         MessageBalanceDetail: {
-            balance: components["schemas"]["MessageBalance"];
-            entries: components["schemas"]["MessageBalanceEntry"][];
+            balance: components['schemas']['MessageBalance'];
+            entries: components['schemas']['MessageBalanceEntry'][];
         };
         MessageBalanceDetailResponse: {
-            data: components["schemas"]["MessageBalanceDetail"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['MessageBalanceDetail'];
+            meta: components['schemas']['Meta'];
         };
         /** @description What a workspace can buy, with VAT shown apart. */
         BillingOffer: {
             vat_rate_percent: string;
-            ai_credit_packs: components["schemas"]["AICreditPack"][];
-            message_topups: components["schemas"]["Amount"][];
-            min_message_topup: components["schemas"]["Amount"];
-            plans: components["schemas"]["BillingOfferPlan"][];
+            ai_credit_packs: components['schemas']['AICreditPack'][];
+            message_topups: components['schemas']['Amount'][];
+            min_message_topup: components['schemas']['Amount'];
+            plans: components['schemas']['BillingOfferPlan'][];
         };
         BillingOfferPlan: {
             key: string;
             name_tr: string;
             name_en: string;
-            monthly: components["schemas"]["Amount"] | null;
-            yearly: components["schemas"]["Amount"] | null;
+            monthly: components['schemas']['Amount'] | null;
+            yearly: components['schemas']['Amount'] | null;
             custom_pricing: boolean;
             current: boolean;
         };
         BillingOverview: {
-            subscription: components["schemas"]["BillingSubscription"];
-            profile: components["schemas"]["BillingProfile"] | null;
-            seller: components["schemas"]["BillingSeller"];
-            offer: components["schemas"]["BillingOffer"];
-            ai_credits: components["schemas"]["AICreditBalance"];
-            message_balance: components["schemas"]["MessageBalance"];
-            open_proformas: components["schemas"]["Proforma"][];
+            subscription: components['schemas']['BillingSubscription'];
+            profile: components['schemas']['BillingProfile'] | null;
+            seller: components['schemas']['BillingSeller'];
+            offer: components['schemas']['BillingOffer'];
+            ai_credits: components['schemas']['AICreditBalance'];
+            message_balance: components['schemas']['MessageBalance'];
+            open_proformas: components['schemas']['Proforma'][];
         };
         BillingOverviewResponse: {
-            data: components["schemas"]["BillingOverview"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['BillingOverview'];
+            meta: components['schemas']['Meta'];
         };
         BillingPlanChangeRequest: {
             plan_key: string;
-            billing_cycle: components["schemas"]["BillingCycle"];
+            billing_cycle: components['schemas']['BillingCycle'];
         };
         BillingPlanChangeResult: {
             /** @enum {string} */
-            effect: "proforma" | "scheduled";
-            proforma: components["schemas"]["Proforma"] | null;
-            subscription: components["schemas"]["BillingSubscription"];
+            effect: 'proforma' | 'scheduled';
+            proforma: components['schemas']['Proforma'] | null;
+            subscription: components['schemas']['BillingSubscription'];
         };
         BillingPlanChangeResultResponse: {
-            data: components["schemas"]["BillingPlanChangeResult"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['BillingPlanChangeResult'];
+            meta: components['schemas']['Meta'];
         };
         CreateBillingProformaRequest: {
             /** @enum {string} */
-            kind: "ai_credits" | "message_balance";
+            kind: 'ai_credits' | 'message_balance';
             /** @description An AI credit pack of the catalogue. */
             pack_key?: string;
-            amount?: components["schemas"]["Amount"];
+            amount?: components['schemas']['Amount'];
         };
         BillingReasonRequest: {
             reason: string;
@@ -12122,7 +12600,7 @@ export interface components {
         BankTransfer: {
             /** Format: uuid */
             id: string;
-            amount: components["schemas"]["Amount"];
+            amount: components['schemas']['Amount'];
             /** Format: date */
             received_on: string;
             sender_name: string;
@@ -12131,19 +12609,19 @@ export interface components {
             /** @description The payment reference found in the description. */
             reference: string | null;
             /** @enum {string} */
-            source: "manual" | "csv";
+            source: 'manual' | 'csv';
             /** @enum {string} */
-            status: "unmatched" | "matched" | "ignored";
+            status: 'unmatched' | 'matched' | 'ignored';
             /**
              * @description How the suggested proforma was found: reference_amount (reference and the amount due agree), reference (the amount differs: partial or over payment), amount (no reference; exactly one open proforma owes this amount).
              * @enum {string|null}
              */
-            suggestion: "reference_amount" | "reference" | "amount" | null;
-            suggested_proforma: components["schemas"]["Proforma"] | null;
+            suggestion: 'reference_amount' | 'reference' | 'amount' | null;
+            suggested_proforma: components['schemas']['Proforma'] | null;
             /** @description Open proformas owing the amount when it alone is ambiguous. */
-            candidates: components["schemas"]["Proforma"][];
+            candidates: components['schemas']['Proforma'][];
             match_method: string | null;
-            tenant: components["schemas"]["TenantRef"] | null;
+            tenant: components['schemas']['TenantRef'] | null;
             /** Format: uuid */
             proforma_id: string | null;
             note: string;
@@ -12153,15 +12631,15 @@ export interface components {
             matched_at: string | null;
         };
         BankTransferResponse: {
-            data: components["schemas"]["BankTransfer"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['BankTransfer'];
+            meta: components['schemas']['Meta'];
         };
         BankTransferListResponse: {
-            data: components["schemas"]["BankTransfer"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['BankTransfer'][];
+            meta: components['schemas']['Meta'];
         };
         CreateBankTransferRequest: {
-            amount: components["schemas"]["Amount"];
+            amount: components['schemas']['Amount'];
             /** Format: date */
             received_on: string;
             sender_name?: string;
@@ -12174,16 +12652,16 @@ export interface components {
         BankTransferImport: {
             created: number;
             duplicates: number;
-            errors: components["schemas"]["BankTransferImportError"][];
-            transfers: components["schemas"]["BankTransfer"][];
+            errors: components['schemas']['BankTransferImportError'][];
+            transfers: components['schemas']['BankTransfer'][];
         };
         BankTransferImportError: {
             line: number;
             message: string;
         };
         BankTransferImportResponse: {
-            data: components["schemas"]["BankTransferImport"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['BankTransferImport'];
+            meta: components['schemas']['Meta'];
         };
         MatchBankTransferRequest: {
             /**
@@ -12204,8 +12682,8 @@ export interface components {
             /** Format: uuid */
             proforma_id: string;
             /** @enum {string} */
-            source: "transfer" | "account_credit";
-            amount: components["schemas"]["Amount"];
+            source: 'transfer' | 'account_credit';
+            amount: components['schemas']['Amount'];
             /** Format: date */
             received_on: string;
             /** Format: date-time */
@@ -12214,21 +12692,21 @@ export interface components {
         BillingAccountEntry: {
             /** Format: uuid */
             id: string;
-            amount: components["schemas"]["Amount"];
-            balance_after: components["schemas"]["Amount"];
+            amount: components['schemas']['Amount'];
+            balance_after: components['schemas']['Amount'];
             /** @enum {string} */
-            reason: "overpayment" | "unallocated" | "applied" | "adjustment";
+            reason: 'overpayment' | 'unallocated' | 'applied' | 'adjustment';
             note: string;
             /** Format: date-time */
             created_at: string;
         };
         PlatformSubscription: {
-            tenant: components["schemas"]["TenantRef"];
-            status: components["schemas"]["SubscriptionStatus"];
+            tenant: components['schemas']['TenantRef'];
+            status: components['schemas']['SubscriptionStatus'];
             plan_key: string | null;
             plan_name_tr: string;
             plan_name_en: string;
-            billing_cycle: components["schemas"]["BillingCycle"] | null;
+            billing_cycle: components['schemas']['BillingCycle'] | null;
             /** Format: date-time */
             period_end: string | null;
             /** Format: date-time */
@@ -12238,17 +12716,17 @@ export interface components {
             /** Format: date-time */
             trial_ends_at: string | null;
             status_reason: string;
-            open_amount: components["schemas"]["Amount"];
-            account_credit: components["schemas"]["Amount"];
-            monthly_value: components["schemas"]["Amount"];
+            open_amount: components['schemas']['Amount'];
+            account_credit: components['schemas']['Amount'];
+            monthly_value: components['schemas']['Amount'];
         };
         PlatformSubscriptionListResponse: {
-            data: components["schemas"]["PlatformSubscription"][];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformSubscription'][];
+            meta: components['schemas']['Meta'];
         };
         PlatformBillingOverview: {
-            mrr: components["schemas"]["Amount"];
-            arr: components["schemas"]["Amount"];
+            mrr: components['schemas']['Amount'];
+            arr: components['schemas']['Amount'];
             counts: {
                 /** Format: int64 */
                 trial: number;
@@ -12261,48 +12739,55 @@ export interface components {
                 /** Format: int64 */
                 canceled: number;
             };
-            collected_this_month: components["schemas"]["Amount"];
-            collected_last_month: components["schemas"]["Amount"];
-            open_amount: components["schemas"]["Amount"];
+            collected_this_month: components['schemas']['Amount'];
+            collected_last_month: components['schemas']['Amount'];
+            open_amount: components['schemas']['Amount'];
             /** Format: int64 */
             unmatched_transfers: number;
             /** Format: int64 */
             pending_invoices: number;
         };
         PlatformBillingOverviewResponse: {
-            data: components["schemas"]["PlatformBillingOverview"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformBillingOverview'];
+            meta: components['schemas']['Meta'];
         };
         PlatformTenantBilling: {
-            tenant: components["schemas"]["TenantRef"];
-            subscription: components["schemas"]["BillingSubscription"];
-            profile: components["schemas"]["BillingProfile"] | null;
-            proformas: components["schemas"]["Proforma"][];
-            invoices: components["schemas"]["Invoice"][];
-            payments: components["schemas"]["BillingPayment"][];
-            account_entries: components["schemas"]["BillingAccountEntry"][];
-            message_balance: components["schemas"]["MessageBalance"];
+            tenant: components['schemas']['TenantRef'];
+            subscription: components['schemas']['BillingSubscription'];
+            profile: components['schemas']['BillingProfile'] | null;
+            proformas: components['schemas']['Proforma'][];
+            invoices: components['schemas']['Invoice'][];
+            payments: components['schemas']['BillingPayment'][];
+            account_entries: components['schemas']['BillingAccountEntry'][];
+            message_balance: components['schemas']['MessageBalance'];
         };
         PlatformTenantBillingResponse: {
-            data: components["schemas"]["PlatformTenantBilling"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformTenantBilling'];
+            meta: components['schemas']['Meta'];
         };
         PlatformBillingActionRequest: {
             /** @enum {string} */
-            action: "extend_days" | "comp_months" | "set_cycle" | "set_status" | "set_custom_price" | "adjust_message_balance" | "adjust_account_credit";
+            action:
+                | 'extend_days'
+                | 'comp_months'
+                | 'set_cycle'
+                | 'set_status'
+                | 'set_custom_price'
+                | 'adjust_message_balance'
+                | 'adjust_account_credit';
             /** @description extend_days */
             days?: number;
             /** @description comp_months */
             months?: number;
-            cycle?: components["schemas"]["BillingCycle"];
+            cycle?: components['schemas']['BillingCycle'];
             /**
              * @description set_status
              * @enum {string}
              */
-            status?: "active" | "read_only" | "canceled";
+            status?: 'active' | 'read_only' | 'canceled';
             /** @description set_custom_price (VAT excluded, per cycle); null returns to the list price. */
-            price?: components["schemas"]["Amount"] | null;
-            amount?: components["schemas"]["Amount"];
+            price?: components['schemas']['Amount'] | null;
+            amount?: components['schemas']['Amount'];
             reason: string;
         };
         NotificationChannels: {
@@ -12311,12 +12796,12 @@ export interface components {
             email: boolean;
         };
         /** @enum {string} */
-        NotificationChannel: "in_app" | "push" | "email";
+        NotificationChannel: 'in_app' | 'push' | 'email';
         /**
          * @description immediate: one e-mail per notification; hourly or daily: a summary e-mail.
          * @enum {string}
          */
-        NotificationDigest: "immediate" | "hourly" | "daily";
+        NotificationDigest: 'immediate' | 'hourly' | 'daily';
         Notification: {
             /** Format: uuid */
             id: string;
@@ -12338,14 +12823,14 @@ export interface components {
             updated_at: string;
         };
         NotificationList: {
-            items: components["schemas"]["Notification"][];
+            items: components['schemas']['Notification'][];
             /** Format: int64 */
             unread_count: number;
             has_more: boolean;
         };
         NotificationListResponse: {
-            data: components["schemas"]["NotificationList"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['NotificationList'];
+            meta: components['schemas']['Meta'];
         };
         NotificationReadResponse: {
             data: {
@@ -12354,7 +12839,7 @@ export interface components {
                 /** Format: int64 */
                 unread_count: number;
             };
-            meta: components["schemas"]["Meta"];
+            meta: components['schemas']['Meta'];
         };
         NotificationEventPreference: {
             kind: string;
@@ -12362,8 +12847,8 @@ export interface components {
             in_app: boolean;
             push: boolean;
             email: boolean;
-            defaults: components["schemas"]["NotificationChannels"];
-            locked: components["schemas"]["NotificationChannel"][];
+            defaults: components['schemas']['NotificationChannels'];
+            locked: components['schemas']['NotificationChannel'][];
         };
         NotificationQuietHours: {
             enabled: boolean;
@@ -12372,16 +12857,16 @@ export interface components {
             end: string;
         };
         NotificationPreferences: {
-            events: components["schemas"]["NotificationEventPreference"][];
-            email_digest: components["schemas"]["NotificationDigest"];
-            email_digest_default: components["schemas"]["NotificationDigest"];
-            quiet_hours: components["schemas"]["NotificationQuietHours"];
+            events: components['schemas']['NotificationEventPreference'][];
+            email_digest: components['schemas']['NotificationDigest'];
+            email_digest_default: components['schemas']['NotificationDigest'];
+            quiet_hours: components['schemas']['NotificationQuietHours'];
             /** @description The user's time zone (quiet hours and the daily digest follow it). */
             timezone: string;
         };
         NotificationPreferencesResponse: {
-            data: components["schemas"]["NotificationPreferences"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['NotificationPreferences'];
+            meta: components['schemas']['Meta'];
         };
         NotificationEventInput: {
             kind: string;
@@ -12390,10 +12875,10 @@ export interface components {
             email?: boolean;
         };
         NotificationPreferencesInput: {
-            events: components["schemas"]["NotificationEventInput"][];
+            events: components['schemas']['NotificationEventInput'][];
             /** @description null follows the workspace default. */
-            email_digest?: components["schemas"]["NotificationDigest"] | null;
-            quiet_hours?: components["schemas"]["NotificationQuietHours"];
+            email_digest?: components['schemas']['NotificationDigest'] | null;
+            quiet_hours?: components['schemas']['NotificationQuietHours'];
         };
         NotificationDefaultEvent: {
             kind: string;
@@ -12401,20 +12886,20 @@ export interface components {
             in_app: boolean;
             push: boolean;
             email: boolean;
-            catalog: components["schemas"]["NotificationChannels"];
-            locked: components["schemas"]["NotificationChannel"][];
+            catalog: components['schemas']['NotificationChannels'];
+            locked: components['schemas']['NotificationChannel'][];
         };
         NotificationDefaults: {
-            events: components["schemas"]["NotificationDefaultEvent"][];
-            email_digest: components["schemas"]["NotificationDigest"];
+            events: components['schemas']['NotificationDefaultEvent'][];
+            email_digest: components['schemas']['NotificationDigest'];
         };
         NotificationDefaultsResponse: {
-            data: components["schemas"]["NotificationDefaults"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['NotificationDefaults'];
+            meta: components['schemas']['Meta'];
         };
         NotificationDefaultsInput: {
-            events: components["schemas"]["NotificationEventInput"][];
-            email_digest: components["schemas"]["NotificationDigest"];
+            events: components['schemas']['NotificationEventInput'][];
+            email_digest: components['schemas']['NotificationDigest'];
         };
         PushSubscription: {
             /** Format: uuid */
@@ -12430,11 +12915,11 @@ export interface components {
             enabled: boolean;
             /** @description The VAPID public key (applicationServerKey), empty when disabled. */
             public_key: string;
-            items: components["schemas"]["PushSubscription"][];
+            items: components['schemas']['PushSubscription'][];
         };
         PushSubscriptionListResponse: {
-            data: components["schemas"]["PushSubscriptionList"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PushSubscriptionList'];
+            meta: components['schemas']['Meta'];
         };
         PushSubscriptionInput: {
             endpoint: string;
@@ -12445,15 +12930,15 @@ export interface components {
             user_agent?: string;
         };
         PushSubscriptionResponse: {
-            data: components["schemas"]["PushSubscription"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PushSubscription'];
+            meta: components['schemas']['Meta'];
         };
         PushTestResponse: {
             data: {
                 sent: number;
                 failed: number;
             };
-            meta: components["schemas"]["Meta"];
+            meta: components['schemas']['Meta'];
         };
         PlatformWebPush: {
             enabled: boolean;
@@ -12464,8 +12949,8 @@ export interface components {
             subject: string;
         };
         PlatformWebPushResponse: {
-            data: components["schemas"]["PlatformWebPush"];
-            meta: components["schemas"]["Meta"];
+            data: components['schemas']['PlatformWebPush'];
+            meta: components['schemas']['Meta'];
         };
         PlatformWebPushInput: {
             enabled: boolean;
@@ -12480,7 +12965,7 @@ export interface components {
                 [name: string]: unknown;
             };
             content: {
-                "application/json": components["schemas"]["ErrorEnvelope"];
+                'application/json': components['schemas']['ErrorEnvelope'];
             };
         };
         /** @description Missing, invalid, expired or revoked credentials. */
@@ -12501,7 +12986,7 @@ export interface components {
                  *       }
                  *     }
                  */
-                "application/json": components["schemas"]["ErrorEnvelope"];
+                'application/json': components['schemas']['ErrorEnvelope'];
             };
         };
         /** @description The credentials lack the required scope (or cannot be used for this operation). */
@@ -12522,7 +13007,7 @@ export interface components {
                  *       }
                  *     }
                  */
-                "application/json": components["schemas"]["ErrorEnvelope"];
+                'application/json': components['schemas']['ErrorEnvelope'];
             };
         };
         /** @description The resource does not exist (or is not visible to the caller). */
@@ -12543,7 +13028,7 @@ export interface components {
                  *       }
                  *     }
                  */
-                "application/json": components["schemas"]["ErrorEnvelope"];
+                'application/json': components['schemas']['ErrorEnvelope'];
             };
         };
         /** @description The request conflicts with the current state (e.g. a duplicate, a campaign in the wrong status, or an Idempotency-Key reused with a different body). */
@@ -12564,7 +13049,7 @@ export interface components {
                  *       }
                  *     }
                  */
-                "application/json": components["schemas"]["ErrorEnvelope"];
+                'application/json': components['schemas']['ErrorEnvelope'];
             };
         };
         /** @description The request does not match the schema or a business rule; `details` names the fields. */
@@ -12591,17 +13076,17 @@ export interface components {
                  *       }
                  *     }
                  */
-                "application/json": components["schemas"]["ErrorEnvelope"];
+                'application/json': components['schemas']['ErrorEnvelope'];
             };
         };
         /** @description Too many requests; the per-key budget is used up. Wait `Retry-After` seconds. */
         RateLimited: {
             headers: {
-                "Retry-After": components["headers"]["Retry-After"];
-                "RateLimit-Limit": components["headers"]["RateLimit-Limit"];
-                "RateLimit-Remaining": components["headers"]["RateLimit-Remaining"];
-                "RateLimit-Reset": components["headers"]["RateLimit-Reset"];
-                "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                'Retry-After': components['headers']['Retry-After'];
+                'RateLimit-Limit': components['headers']['RateLimit-Limit'];
+                'RateLimit-Remaining': components['headers']['RateLimit-Remaining'];
+                'RateLimit-Reset': components['headers']['RateLimit-Reset'];
+                'RateLimit-Policy': components['headers']['RateLimit-Policy'];
                 [name: string]: unknown;
             };
             content: {
@@ -12617,7 +13102,7 @@ export interface components {
                  *       }
                  *     }
                  */
-                "application/json": components["schemas"]["ErrorEnvelope"];
+                'application/json': components['schemas']['ErrorEnvelope'];
             };
         };
     };
@@ -12660,7 +13145,7 @@ export interface components {
         /** @description Opaque cursor from `meta.next_cursor`. */
         Cursor: string;
         Limit: number;
-        QueuePath: components["schemas"]["QueueName"];
+        QueuePath: components['schemas']['QueueName'];
         JobId: string;
         /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
         IdempotencyKey: string;
@@ -12668,15 +13153,15 @@ export interface components {
     requestBodies: never;
     headers: {
         /** @description Requests allowed in a burst (the per-minute budget of the caller). */
-        "RateLimit-Limit": number;
+        'RateLimit-Limit': number;
         /** @description Requests the caller can still make right now. */
-        "RateLimit-Remaining": number;
+        'RateLimit-Remaining': number;
         /** @description Seconds until the full budget is available again. */
-        "RateLimit-Reset": number;
+        'RateLimit-Reset': number;
         /** @description The quota policy: `<limit>;w=<window seconds>`. */
-        "RateLimit-Policy": string;
+        'RateLimit-Policy': string;
         /** @description Seconds to wait before the next request is allowed. */
-        "Retry-After": number;
+        'Retry-After': number;
     };
     pathItems: never;
 }
@@ -12691,7 +13176,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LoginRequest"];
+                'application/json': components['schemas']['LoginRequest'];
             };
         };
         responses: {
@@ -12701,10 +13186,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LoginResponse"];
+                    'application/json': components['schemas']['LoginResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     loginMfa: {
@@ -12716,7 +13201,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LoginMfaRequest"];
+                'application/json': components['schemas']['LoginMfaRequest'];
             };
         };
         responses: {
@@ -12726,10 +13211,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SessionCreatedResponse"];
+                    'application/json': components['schemas']['SessionCreatedResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     logout: {
@@ -12748,7 +13233,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     reauthenticate: {
@@ -12760,7 +13245,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReauthRequest"];
+                'application/json': components['schemas']['ReauthRequest'];
             };
         };
         responses: {
@@ -12770,10 +13255,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ReauthResponse"];
+                    'application/json': components['schemas']['ReauthResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     requestPasswordReset: {
@@ -12785,7 +13270,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ForgotPasswordRequest"];
+                'application/json': components['schemas']['ForgotPasswordRequest'];
             };
         };
         responses: {
@@ -12796,7 +13281,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     resetPassword: {
@@ -12808,7 +13293,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ResetPasswordRequest"];
+                'application/json': components['schemas']['ResetPasswordRequest'];
             };
         };
         responses: {
@@ -12819,7 +13304,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getAuthCapabilities: {
@@ -12837,10 +13322,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AuthCapabilitiesResponse"];
+                    'application/json': components['schemas']['AuthCapabilitiesResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getMe: {
@@ -12858,10 +13343,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MeResponse"];
+                    'application/json': components['schemas']['MeResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updateMe: {
@@ -12873,7 +13358,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateMeRequest"];
+                'application/json': components['schemas']['UpdateMeRequest'];
             };
         };
         responses: {
@@ -12883,10 +13368,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MeResponse"];
+                    'application/json': components['schemas']['MeResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     changePassword: {
@@ -12898,7 +13383,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ChangePasswordRequest"];
+                'application/json': components['schemas']['ChangePasswordRequest'];
             };
         };
         responses: {
@@ -12909,7 +13394,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listMySessions: {
@@ -12927,10 +13412,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SessionListResponse"];
+                    'application/json': components['schemas']['SessionListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     revokeOtherSessions: {
@@ -12949,7 +13434,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     revokeMySession: {
@@ -12957,7 +13442,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                sessionId: components["parameters"]["SessionId"];
+                sessionId: components['parameters']['SessionId'];
             };
             cookie?: never;
         };
@@ -12970,7 +13455,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     startTotpSetup: {
@@ -12988,10 +13473,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TotpSetupResponse"];
+                    'application/json': components['schemas']['TotpSetupResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     disableTotp: {
@@ -13010,7 +13495,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     confirmTotp: {
@@ -13022,7 +13507,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TotpConfirmRequest"];
+                'application/json': components['schemas']['TotpConfirmRequest'];
             };
         };
         responses: {
@@ -13032,10 +13517,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RecoveryCodesResponse"];
+                    'application/json': components['schemas']['RecoveryCodesResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     regenerateRecoveryCodes: {
@@ -13053,10 +13538,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RecoveryCodesResponse"];
+                    'application/json': components['schemas']['RecoveryCodesResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listUsers: {
@@ -13074,10 +13559,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserListResponse"];
+                    'application/json': components['schemas']['UserListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updateUser: {
@@ -13085,13 +13570,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                userId: components["parameters"]["UserId"];
+                userId: components['parameters']['UserId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateUserRequest"];
+                'application/json': components['schemas']['UpdateUserRequest'];
             };
         };
         responses: {
@@ -13101,10 +13586,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserResponse"];
+                    'application/json': components['schemas']['UserResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listInvitations: {
@@ -13122,10 +13607,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InvitationListResponse"];
+                    'application/json': components['schemas']['InvitationListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     createInvitation: {
@@ -13133,14 +13618,14 @@ export interface operations {
             query?: never;
             header?: {
                 /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                'Idempotency-Key'?: components['parameters']['IdempotencyKey'];
             };
             path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateInvitationRequest"];
+                'application/json': components['schemas']['CreateInvitationRequest'];
             };
         };
         responses: {
@@ -13150,10 +13635,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InvitationCreatedResponse"];
+                    'application/json': components['schemas']['InvitationCreatedResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     revokeInvitation: {
@@ -13161,7 +13646,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                invitationId: components["parameters"]["InvitationId"];
+                invitationId: components['parameters']['InvitationId'];
             };
             cookie?: never;
         };
@@ -13174,7 +13659,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     lookupInvitation: {
@@ -13186,7 +13671,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["InvitationTokenRequest"];
+                'application/json': components['schemas']['InvitationTokenRequest'];
             };
         };
         responses: {
@@ -13196,10 +13681,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InvitationPreviewResponse"];
+                    'application/json': components['schemas']['InvitationPreviewResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     acceptInvitation: {
@@ -13211,7 +13696,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AcceptInvitationRequest"];
+                'application/json': components['schemas']['AcceptInvitationRequest'];
             };
         };
         responses: {
@@ -13221,10 +13706,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SessionCreatedResponse"];
+                    'application/json': components['schemas']['SessionCreatedResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listRoles: {
@@ -13242,10 +13727,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RoleListResponse"];
+                    'application/json': components['schemas']['RoleListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getSettings: {
@@ -13263,10 +13748,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SettingsResponse"];
+                    'application/json': components['schemas']['SettingsResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updateSettings: {
@@ -13278,7 +13763,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateSettingsRequest"];
+                'application/json': components['schemas']['UpdateSettingsRequest'];
             };
         };
         responses: {
@@ -13288,10 +13773,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SettingsResponse"];
+                    'application/json': components['schemas']['SettingsResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listMetaRates: {
@@ -13309,10 +13794,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MetaRateListResponse"];
+                    'application/json': components['schemas']['MetaRateListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getAISettings: {
@@ -13330,10 +13815,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AISettingsResponse"];
+                    'application/json': components['schemas']['AISettingsResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updateAISettings: {
@@ -13345,7 +13830,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateAISettingsRequest"];
+                'application/json': components['schemas']['UpdateAISettingsRequest'];
             };
         };
         responses: {
@@ -13355,10 +13840,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AISettingsResponse"];
+                    'application/json': components['schemas']['AISettingsResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listAIProviders: {
@@ -13376,10 +13861,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AIProviderListResponse"];
+                    'application/json': components['schemas']['AIProviderListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     createAIProvider: {
@@ -13391,7 +13876,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateAIProviderRequest"];
+                'application/json': components['schemas']['CreateAIProviderRequest'];
             };
         };
         responses: {
@@ -13401,10 +13886,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AIProviderResponse"];
+                    'application/json': components['schemas']['AIProviderResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     deleteAIProvider: {
@@ -13412,7 +13897,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                providerId: components["parameters"]["ProviderId"];
+                providerId: components['parameters']['ProviderId'];
             };
             cookie?: never;
         };
@@ -13425,7 +13910,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updateAIProvider: {
@@ -13433,13 +13918,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                providerId: components["parameters"]["ProviderId"];
+                providerId: components['parameters']['ProviderId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateAIProviderRequest"];
+                'application/json': components['schemas']['UpdateAIProviderRequest'];
             };
         };
         responses: {
@@ -13449,10 +13934,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AIProviderResponse"];
+                    'application/json': components['schemas']['AIProviderResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     checkAIProvider: {
@@ -13460,7 +13945,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                providerId: components["parameters"]["ProviderId"];
+                providerId: components['parameters']['ProviderId'];
             };
             cookie?: never;
         };
@@ -13472,10 +13957,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AIProviderResponse"];
+                    'application/json': components['schemas']['AIProviderResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     syncAIModels: {
@@ -13483,7 +13968,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                providerId: components["parameters"]["ProviderId"];
+                providerId: components['parameters']['ProviderId'];
             };
             cookie?: never;
         };
@@ -13495,10 +13980,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AIModelSyncResponse"];
+                    'application/json': components['schemas']['AIModelSyncResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listAIModels: {
@@ -13516,10 +14001,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AIModelListResponse"];
+                    'application/json': components['schemas']['AIModelListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listAIPrices: {
@@ -13537,10 +14022,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AIPriceListResponse"];
+                    'application/json': components['schemas']['AIPriceListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listAIProfiles: {
@@ -13558,10 +14043,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AIProfileListResponse"];
+                    'application/json': components['schemas']['AIProfileListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     createAIProfile: {
@@ -13573,7 +14058,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AIProfileInput"];
+                'application/json': components['schemas']['AIProfileInput'];
             };
         };
         responses: {
@@ -13583,10 +14068,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AIProfileResponse"];
+                    'application/json': components['schemas']['AIProfileResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getAIProfile: {
@@ -13594,7 +14079,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                profileId: components["parameters"]["ProfileId"];
+                profileId: components['parameters']['ProfileId'];
             };
             cookie?: never;
         };
@@ -13606,10 +14091,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AIProfileResponse"];
+                    'application/json': components['schemas']['AIProfileResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updateAIProfile: {
@@ -13617,13 +14102,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                profileId: components["parameters"]["ProfileId"];
+                profileId: components['parameters']['ProfileId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AIProfileInput"];
+                'application/json': components['schemas']['AIProfileInput'];
             };
         };
         responses: {
@@ -13633,10 +14118,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AIProfileResponse"];
+                    'application/json': components['schemas']['AIProfileResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     deleteAIProfile: {
@@ -13644,7 +14129,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                profileId: components["parameters"]["ProfileId"];
+                profileId: components['parameters']['ProfileId'];
             };
             cookie?: never;
         };
@@ -13657,7 +14142,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getAIUsageSummary: {
@@ -13665,7 +14150,8 @@ export interface operations {
             query: {
                 from: string;
                 to: string;
-                group_by?: "model" | "provider" | "purpose" | "campaign" | "day";
+                group_by?:
+                    'model' | 'provider' | 'purpose' | 'campaign' | 'day';
                 /** @description IANA time zone of the day groups (default UTC). */
                 tz?: string;
             };
@@ -13681,10 +14167,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AIUsageSummaryResponse"];
+                    'application/json': components['schemas']['AIUsageSummaryResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     testAIProfile: {
@@ -13692,13 +14178,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                profileId: components["parameters"]["ProfileId"];
+                profileId: components['parameters']['ProfileId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TestAIProfileRequest"];
+                'application/json': components['schemas']['TestAIProfileRequest'];
             };
         };
         responses: {
@@ -13708,10 +14194,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AITestResultResponse"];
+                    'application/json': components['schemas']['AITestResultResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getAppearance: {
@@ -13729,10 +14215,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AppearanceResponse"];
+                    'application/json': components['schemas']['AppearanceResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getLogo: {
@@ -13750,10 +14236,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "image/*": string;
+                    'image/*': string;
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     uploadLogo: {
@@ -13765,7 +14251,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/octet-stream": string;
+                'application/octet-stream': string;
             };
         };
         responses: {
@@ -13775,10 +14261,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SettingsResponse"];
+                    'application/json': components['schemas']['SettingsResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     deleteLogo: {
@@ -13796,10 +14282,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SettingsResponse"];
+                    'application/json': components['schemas']['SettingsResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getSmtpSettings: {
@@ -13817,10 +14303,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SmtpSettingsResponse"];
+                    'application/json': components['schemas']['SmtpSettingsResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updateSmtpSettings: {
@@ -13832,7 +14318,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SmtpSettingsInput"];
+                'application/json': components['schemas']['SmtpSettingsInput'];
             };
         };
         responses: {
@@ -13842,10 +14328,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SmtpSettingsResponse"];
+                    'application/json': components['schemas']['SmtpSettingsResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getConsentSettings: {
@@ -13863,10 +14349,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ConsentSettingsResponse"];
+                    'application/json': components['schemas']['ConsentSettingsResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updateConsentSettings: {
@@ -13878,7 +14364,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ConsentSettings"];
+                'application/json': components['schemas']['ConsentSettings'];
             };
         };
         responses: {
@@ -13888,10 +14374,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ConsentSettingsResponse"];
+                    'application/json': components['schemas']['ConsentSettingsResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     testSmtpSettings: {
@@ -13903,7 +14389,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SmtpTestRequest"];
+                'application/json': components['schemas']['SmtpTestRequest'];
             };
         };
         responses: {
@@ -13914,15 +14400,15 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listAuditLogs: {
         parameters: {
             query?: {
                 /** @description Opaque cursor from `meta.next_cursor`. */
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
                 action?: string;
                 actor_id?: string;
                 entity_type?: string;
@@ -13940,10 +14426,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AuditLogListResponse"];
+                    'application/json': components['schemas']['AuditLogListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listApiKeys: {
@@ -13961,10 +14447,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiKeyListResponse"];
+                    'application/json': components['schemas']['ApiKeyListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     createApiKey: {
@@ -13972,14 +14458,14 @@ export interface operations {
             query?: never;
             header?: {
                 /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                'Idempotency-Key'?: components['parameters']['IdempotencyKey'];
             };
             path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateApiKeyRequest"];
+                'application/json': components['schemas']['CreateApiKeyRequest'];
             };
         };
         responses: {
@@ -13989,10 +14475,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiKeyCreatedResponse"];
+                    'application/json': components['schemas']['ApiKeyCreatedResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     revokeApiKey: {
@@ -14000,7 +14486,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                apiKeyId: components["parameters"]["ApiKeyId"];
+                apiKeyId: components['parameters']['ApiKeyId'];
             };
             cookie?: never;
         };
@@ -14013,7 +14499,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getApiKeySelf: {
@@ -14031,13 +14517,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiKeyResponse"];
+                    'application/json': components['schemas']['ApiKeyResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     getSystemStatus: {
@@ -14055,19 +14541,19 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SystemStatusResponse"];
+                    'application/json': components['schemas']['SystemStatusResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listFailedJobs: {
         parameters: {
             query?: {
-                queue?: components["schemas"]["QueueName"];
+                queue?: components['schemas']['QueueName'];
                 /** @description 1-based page number; meta.total is the number of failed jobs. */
                 page?: number;
-                limit?: components["parameters"]["Limit"];
+                limit?: components['parameters']['Limit'];
             };
             header?: never;
             path?: never;
@@ -14081,10 +14567,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FailedJobListResponse"];
+                    'application/json': components['schemas']['FailedJobListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     deleteFailedJob: {
@@ -14092,8 +14578,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                queue: components["parameters"]["QueuePath"];
-                jobId: components["parameters"]["JobId"];
+                queue: components['parameters']['QueuePath'];
+                jobId: components['parameters']['JobId'];
             };
             cookie?: never;
         };
@@ -14106,7 +14592,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     retryFailedJob: {
@@ -14114,8 +14600,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                queue: components["parameters"]["QueuePath"];
-                jobId: components["parameters"]["JobId"];
+                queue: components['parameters']['QueuePath'];
+                jobId: components['parameters']['JobId'];
             };
             cookie?: never;
         };
@@ -14128,14 +14614,20 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getOpsOverview: {
         parameters: {
             query?: {
                 /** @description Comma-separated sections to return (default all the caller may read). */
-                sections?: ("campaigns" | "conversations" | "activity" | "automations" | "alerts")[];
+                sections?: (
+                    | 'campaigns'
+                    | 'conversations'
+                    | 'activity'
+                    | 'automations'
+                    | 'alerts'
+                )[];
                 /** @description IANA time zone that starts "today" (default UTC). */
                 tz?: string;
             };
@@ -14151,13 +14643,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OpsOverviewResponse"];
+                    'application/json': components['schemas']['OpsOverviewResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     listWhatsAppAccounts: {
@@ -14175,10 +14667,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WhatsAppAccountListResponse"];
+                    'application/json': components['schemas']['WhatsAppAccountListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     connectWhatsAppAccount: {
@@ -14186,14 +14678,14 @@ export interface operations {
             query?: never;
             header?: {
                 /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                'Idempotency-Key'?: components['parameters']['IdempotencyKey'];
             };
             path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ConnectWhatsAppAccountRequest"];
+                'application/json': components['schemas']['ConnectWhatsAppAccountRequest'];
             };
         };
         responses: {
@@ -14203,10 +14695,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WhatsAppAccountResponse"];
+                    'application/json': components['schemas']['WhatsAppAccountResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     disconnectWhatsAppAccount: {
@@ -14214,7 +14706,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                accountId: components["parameters"]["AccountId"];
+                accountId: components['parameters']['AccountId'];
             };
             cookie?: never;
         };
@@ -14227,7 +14719,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updateWhatsAppAccount: {
@@ -14235,13 +14727,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                accountId: components["parameters"]["AccountId"];
+                accountId: components['parameters']['AccountId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateWhatsAppAccountRequest"];
+                'application/json': components['schemas']['UpdateWhatsAppAccountRequest'];
             };
         };
         responses: {
@@ -14251,10 +14743,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WhatsAppAccountResponse"];
+                    'application/json': components['schemas']['WhatsAppAccountResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     checkWhatsAppAccount: {
@@ -14262,7 +14754,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                accountId: components["parameters"]["AccountId"];
+                accountId: components['parameters']['AccountId'];
             };
             cookie?: never;
         };
@@ -14274,10 +14766,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WhatsAppAccountResponse"];
+                    'application/json': components['schemas']['WhatsAppAccountResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     testWhatsAppAccount: {
@@ -14285,7 +14777,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                accountId: components["parameters"]["AccountId"];
+                accountId: components['parameters']['AccountId'];
             };
             cookie?: never;
         };
@@ -14297,10 +14789,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MetaConnectionTestResponse"];
+                    'application/json': components['schemas']['MetaConnectionTestResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     syncWhatsAppAccount: {
@@ -14308,7 +14800,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                accountId: components["parameters"]["AccountId"];
+                accountId: components['parameters']['AccountId'];
             };
             cookie?: never;
         };
@@ -14320,10 +14812,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SyncResultResponse"];
+                    'application/json': components['schemas']['SyncResultResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listPhoneNumbers: {
@@ -14341,13 +14833,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PhoneNumberListResponse"];
+                    'application/json': components['schemas']['PhoneNumberListResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     setDefaultPhoneNumber: {
@@ -14355,7 +14847,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                phoneNumberId: components["parameters"]["PhoneNumberId"];
+                phoneNumberId: components['parameters']['PhoneNumberId'];
             };
             cookie?: never;
         };
@@ -14368,7 +14860,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getMetaConnection: {
@@ -14386,10 +14878,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MetaConnectionResponse"];
+                    'application/json': components['schemas']['MetaConnectionResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     rotateMetaWebhookKey: {
@@ -14401,7 +14893,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RotateMetaWebhookKeyRequest"];
+                'application/json': components['schemas']['RotateMetaWebhookKeyRequest'];
             };
         };
         responses: {
@@ -14411,10 +14903,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MetaConnectionResponse"];
+                    'application/json': components['schemas']['MetaConnectionResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     rotateMetaVerifyToken: {
@@ -14432,10 +14924,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MetaConnectionResponse"];
+                    'application/json': components['schemas']['MetaConnectionResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getTechProvider: {
@@ -14453,10 +14945,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TechProviderResponse"];
+                    'application/json': components['schemas']['TechProviderResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     startTechProviderOnboarding: {
@@ -14468,7 +14960,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["StartTechProviderOnboardingRequest"];
+                'application/json': components['schemas']['StartTechProviderOnboardingRequest'];
             };
         };
         responses: {
@@ -14478,10 +14970,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TechProviderOnboardingResponse"];
+                    'application/json': components['schemas']['TechProviderOnboardingResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     cancelTechProviderOnboarding: {
@@ -14489,7 +14981,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                onboardingId: components["parameters"]["OnboardingId"];
+                onboardingId: components['parameters']['OnboardingId'];
             };
             cookie?: never;
         };
@@ -14501,10 +14993,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TechProviderOnboardingResponse"];
+                    'application/json': components['schemas']['TechProviderOnboardingResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     retryTechProviderOnboarding: {
@@ -14512,13 +15004,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                onboardingId: components["parameters"]["OnboardingId"];
+                onboardingId: components['parameters']['OnboardingId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RetryTechProviderOnboardingRequest"];
+                'application/json': components['schemas']['RetryTechProviderOnboardingRequest'];
             };
         };
         responses: {
@@ -14528,10 +15020,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TechProviderOnboardingResponse"];
+                    'application/json': components['schemas']['TechProviderOnboardingResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     disconnectTechProviderAccount: {
@@ -14539,7 +15031,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                accountId: components["parameters"]["AccountId"];
+                accountId: components['parameters']['AccountId'];
             };
             cookie?: never;
         };
@@ -14551,10 +15043,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TechProviderDisconnectResponse"];
+                    'application/json': components['schemas']['TechProviderDisconnectResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listTemplates: {
@@ -14575,14 +15067,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TemplateListResponse"];
+                    'application/json': components['schemas']['TemplateListResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     createTemplate: {
@@ -14590,14 +15082,14 @@ export interface operations {
             query?: never;
             header?: {
                 /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                'Idempotency-Key'?: components['parameters']['IdempotencyKey'];
             };
             path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateTemplateRequest"];
+                'application/json': components['schemas']['CreateTemplateRequest'];
             };
         };
         responses: {
@@ -14607,10 +15099,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TemplateResponse"];
+                    'application/json': components['schemas']['TemplateResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     deleteTemplate: {
@@ -14618,7 +15110,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                templateId: components["parameters"]["TemplateId"];
+                templateId: components['parameters']['TemplateId'];
             };
             cookie?: never;
         };
@@ -14631,13 +15123,13 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listOffers: {
         parameters: {
             query?: {
-                status?: components["schemas"]["OfferStatus"];
+                status?: components['schemas']['OfferStatus'];
             };
             header?: never;
             path?: never;
@@ -14651,14 +15143,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OfferListResponse"];
+                    'application/json': components['schemas']['OfferListResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     createOffer: {
@@ -14666,14 +15158,14 @@ export interface operations {
             query?: never;
             header?: {
                 /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                'Idempotency-Key'?: components['parameters']['IdempotencyKey'];
             };
             path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["OfferInput"];
+                'application/json': components['schemas']['OfferInput'];
             };
         };
         responses: {
@@ -14683,10 +15175,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OfferResponse"];
+                    'application/json': components['schemas']['OfferResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getOffer: {
@@ -14694,7 +15186,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                offerId: components["parameters"]["OfferId"];
+                offerId: components['parameters']['OfferId'];
             };
             cookie?: never;
         };
@@ -14706,15 +15198,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OfferResponse"];
+                    'application/json': components['schemas']['OfferResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     deleteOffer: {
@@ -14722,7 +15214,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                offerId: components["parameters"]["OfferId"];
+                offerId: components['parameters']['OfferId'];
             };
             cookie?: never;
         };
@@ -14735,7 +15227,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updateOffer: {
@@ -14743,13 +15235,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                offerId: components["parameters"]["OfferId"];
+                offerId: components['parameters']['OfferId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["OfferUpdate"];
+                'application/json': components['schemas']['OfferUpdate'];
             };
         };
         responses: {
@@ -14759,10 +15251,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OfferResponse"];
+                    'application/json': components['schemas']['OfferResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     sendMessage: {
@@ -14770,14 +15262,14 @@ export interface operations {
             query?: never;
             header?: {
                 /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                'Idempotency-Key'?: components['parameters']['IdempotencyKey'];
             };
             path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SendMessageRequest"];
+                'application/json': components['schemas']['SendMessageRequest'];
             };
         };
         responses: {
@@ -14787,15 +15279,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MessageResponse"];
+                    'application/json': components['schemas']['MessageResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     uploadTemplateSample: {
@@ -14810,7 +15302,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/octet-stream": string;
+                'application/octet-stream': string;
             };
         };
         responses: {
@@ -14820,10 +15312,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TemplateSampleResponse"];
+                    'application/json': components['schemas']['TemplateSampleResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     uploadMedia: {
@@ -14839,7 +15331,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/octet-stream": string;
+                'application/octet-stream': string;
             };
         };
         responses: {
@@ -14849,15 +15341,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UploadedMediaResponse"];
+                    'application/json': components['schemas']['UploadedMediaResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     getMessage: {
@@ -14865,7 +15357,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                messageId: components["parameters"]["MessageId"];
+                messageId: components['parameters']['MessageId'];
             };
             cookie?: never;
         };
@@ -14877,15 +15369,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MessageResponse"];
+                    'application/json': components['schemas']['MessageResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     listContacts: {
@@ -14898,18 +15390,18 @@ export interface operations {
                 segment_id?: string;
                 /** @description Opted out of everything (both consent categories). */
                 opted_out?: boolean;
-                marketing_consent?: components["schemas"]["ConsentStatus"];
-                service_consent?: components["schemas"]["ConsentStatus"];
+                marketing_consent?: components['schemas']['ConsentStatus'];
+                service_consent?: components['schemas']['ConsentStatus'];
                 /** @description meta_marketing_stopped: stopped marketing in WhatsApp; undeliverable: Meta could not deliver to the number. */
-                reachability?: components["schemas"]["Reachability"];
+                reachability?: components['schemas']['Reachability'];
                 /** @description true: contacts whose profile the AI built from an unknown number (profile_status collecting or complete). */
                 ai_profile?: boolean;
-                sort?: components["schemas"]["ContactSort"];
+                sort?: components['schemas']['ContactSort'];
                 /** @description 1-based page number. With it the list is paged by offset (cursor is ignored) and meta.total is set. */
                 page?: number;
                 /** @description Opaque cursor from `meta.next_cursor`. */
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
             };
             header?: never;
             path?: never;
@@ -14923,14 +15415,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ContactListResponse"];
+                    'application/json': components['schemas']['ContactListResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     createContact: {
@@ -14938,14 +15430,14 @@ export interface operations {
             query?: never;
             header?: {
                 /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                'Idempotency-Key'?: components['parameters']['IdempotencyKey'];
             };
             path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateContactRequest"];
+                'application/json': components['schemas']['CreateContactRequest'];
             };
         };
         responses: {
@@ -14955,15 +15447,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ContactResponse"];
+                    'application/json': components['schemas']['ContactResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     listContactAttributeKeys: {
@@ -14993,16 +15485,16 @@ export interface operations {
                      *       }
                      *     }
                      */
-                    "application/json": {
+                    'application/json': {
                         data: string[];
-                        meta: components["schemas"]["Meta"];
+                        meta: components['schemas']['Meta'];
                     };
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     bulkContacts: {
@@ -15014,7 +15506,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ContactBulkRequest"];
+                'application/json': components['schemas']['ContactBulkRequest'];
             };
         };
         responses: {
@@ -15024,15 +15516,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ContactBulkResponse"];
+                    'application/json': components['schemas']['ContactBulkResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     setContactAI: {
@@ -15040,7 +15532,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                contactId: components["parameters"]["ContactId"];
+                contactId: components['parameters']['ContactId'];
             };
             cookie?: never;
         };
@@ -15051,7 +15543,7 @@ export interface operations {
                  *       "disabled": true
                  *     }
                  */
-                "application/json": components["schemas"]["ContactAISettingRequest"];
+                'application/json': components['schemas']['ContactAISettingRequest'];
             };
         };
         responses: {
@@ -15072,15 +15564,15 @@ export interface operations {
                      *       }
                      *     }
                      */
-                    "application/json": components["schemas"]["ContactAISettingResponse"];
+                    'application/json': components['schemas']['ContactAISettingResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     verifyContactFields: {
@@ -15088,13 +15580,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                contactId: components["parameters"]["ContactId"];
+                contactId: components['parameters']['ContactId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["VerifyContactFieldsRequest"];
+                'application/json': components['schemas']['VerifyContactFieldsRequest'];
             };
         };
         responses: {
@@ -15104,10 +15596,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ContactResponse"];
+                    'application/json': components['schemas']['ContactResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getContact: {
@@ -15115,7 +15607,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                contactId: components["parameters"]["ContactId"];
+                contactId: components['parameters']['ContactId'];
             };
             cookie?: never;
         };
@@ -15127,15 +15619,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ContactResponse"];
+                    'application/json': components['schemas']['ContactResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     deleteContact: {
@@ -15143,7 +15635,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                contactId: components["parameters"]["ContactId"];
+                contactId: components['parameters']['ContactId'];
             };
             cookie?: never;
         };
@@ -15156,12 +15648,12 @@ export interface operations {
                 };
                 content?: never;
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     updateContact: {
@@ -15169,13 +15661,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                contactId: components["parameters"]["ContactId"];
+                contactId: components['parameters']['ContactId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateContactRequest"];
+                'application/json': components['schemas']['UpdateContactRequest'];
             };
         };
         responses: {
@@ -15185,15 +15677,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ContactResponse"];
+                    'application/json': components['schemas']['ContactResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     recordConsent: {
@@ -15201,13 +15693,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                contactId: components["parameters"]["ContactId"];
+                contactId: components['parameters']['ContactId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ConsentRequest"];
+                'application/json': components['schemas']['ConsentRequest'];
             };
         };
         responses: {
@@ -15217,16 +15709,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ContactResponse"];
+                    'application/json': components['schemas']['ContactResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     listConsentEvents: {
@@ -15234,7 +15726,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                contactId: components["parameters"]["ContactId"];
+                contactId: components['parameters']['ContactId'];
             };
             cookie?: never;
         };
@@ -15246,15 +15738,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ConsentEventListResponse"];
+                    'application/json': components['schemas']['ConsentEventListResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     listContactNotes: {
@@ -15262,7 +15754,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                contactId: components["parameters"]["ContactId"];
+                contactId: components['parameters']['ContactId'];
             };
             cookie?: never;
         };
@@ -15274,10 +15766,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["NoteListResponse"];
+                    'application/json': components['schemas']['NoteListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     addContactNote: {
@@ -15285,13 +15777,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                contactId: components["parameters"]["ContactId"];
+                contactId: components['parameters']['ContactId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": {
+                'application/json': {
                     body: string;
                 };
             };
@@ -15303,10 +15795,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["NoteResponse"];
+                    'application/json': components['schemas']['NoteResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     deleteContactNote: {
@@ -15314,8 +15806,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                contactId: components["parameters"]["ContactId"];
-                noteId: components["parameters"]["NoteId"];
+                contactId: components['parameters']['ContactId'];
+                noteId: components['parameters']['NoteId'];
             };
             cookie?: never;
         };
@@ -15328,17 +15820,17 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     exportContacts: {
         parameters: {
             query?: {
-                format?: "csv" | "xlsx";
+                format?: 'csv' | 'xlsx';
                 opted_out?: boolean;
-                marketing_consent?: components["schemas"]["ConsentStatus"];
-                service_consent?: components["schemas"]["ConsentStatus"];
-                reachability?: components["schemas"]["Reachability"];
+                marketing_consent?: components['schemas']['ConsentStatus'];
+                service_consent?: components['schemas']['ConsentStatus'];
+                reachability?: components['schemas']['Reachability'];
                 /** @description true: contacts whose profile the AI built from an unknown number. */
                 ai_profile?: boolean;
                 q?: string;
@@ -15358,15 +15850,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/csv": string;
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    'text/csv': string;
+                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': string;
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     listContactImports: {
@@ -15384,10 +15876,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ContactImportListResponse"];
+                    'application/json': components['schemas']['ContactImportListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     uploadContactImport: {
@@ -15401,8 +15893,8 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "text/csv": string;
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                'text/csv': string;
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': string;
             };
         };
         responses: {
@@ -15412,10 +15904,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ContactImportResponse"];
+                    'application/json': components['schemas']['ContactImportResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getContactImport: {
@@ -15423,7 +15915,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                importId: components["parameters"]["ImportId"];
+                importId: components['parameters']['ImportId'];
             };
             cookie?: never;
         };
@@ -15435,10 +15927,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ContactImportResponse"];
+                    'application/json': components['schemas']['ContactImportResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     startContactImport: {
@@ -15446,13 +15938,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                importId: components["parameters"]["ImportId"];
+                importId: components['parameters']['ImportId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["StartContactImportRequest"];
+                'application/json': components['schemas']['StartContactImportRequest'];
             };
         };
         responses: {
@@ -15462,10 +15954,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ContactImportResponse"];
+                    'application/json': components['schemas']['ContactImportResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     cancelContactImport: {
@@ -15473,7 +15965,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                importId: components["parameters"]["ImportId"];
+                importId: components['parameters']['ImportId'];
             };
             cookie?: never;
         };
@@ -15485,10 +15977,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ContactImportResponse"];
+                    'application/json': components['schemas']['ContactImportResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getContactImportErrors: {
@@ -15496,7 +15988,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                importId: components["parameters"]["ImportId"];
+                importId: components['parameters']['ImportId'];
             };
             cookie?: never;
         };
@@ -15508,10 +16000,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/csv": string;
+                    'text/csv': string;
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listTags: {
@@ -15529,13 +16021,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TagListResponse"];
+                    'application/json': components['schemas']['TagListResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     createTag: {
@@ -15547,7 +16039,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TagInput"];
+                'application/json': components['schemas']['TagInput'];
             };
         };
         responses: {
@@ -15557,10 +16049,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TagResponse"];
+                    'application/json': components['schemas']['TagResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getTagInsights: {
@@ -15571,7 +16063,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                tagId: components["parameters"]["TagId"];
+                tagId: components['parameters']['TagId'];
             };
             cookie?: never;
         };
@@ -15583,10 +16075,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AudienceInsightsResponse"];
+                    'application/json': components['schemas']['AudienceInsightsResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     deleteTag: {
@@ -15594,7 +16086,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                tagId: components["parameters"]["TagId"];
+                tagId: components['parameters']['TagId'];
             };
             cookie?: never;
         };
@@ -15607,7 +16099,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updateTag: {
@@ -15615,13 +16107,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                tagId: components["parameters"]["TagId"];
+                tagId: components['parameters']['TagId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TagInput"];
+                'application/json': components['schemas']['TagInput'];
             };
         };
         responses: {
@@ -15631,10 +16123,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TagResponse"];
+                    'application/json': components['schemas']['TagResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listGroups: {
@@ -15652,13 +16144,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GroupListResponse"];
+                    'application/json': components['schemas']['GroupListResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     createGroup: {
@@ -15670,7 +16162,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["GroupInput"];
+                'application/json': components['schemas']['GroupInput'];
             };
         };
         responses: {
@@ -15680,10 +16172,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GroupResponse"];
+                    'application/json': components['schemas']['GroupResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getGroupInsights: {
@@ -15694,7 +16186,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                groupId: components["parameters"]["GroupId"];
+                groupId: components['parameters']['GroupId'];
             };
             cookie?: never;
         };
@@ -15706,10 +16198,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AudienceInsightsResponse"];
+                    'application/json': components['schemas']['AudienceInsightsResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     deleteGroup: {
@@ -15717,7 +16209,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                groupId: components["parameters"]["GroupId"];
+                groupId: components['parameters']['GroupId'];
             };
             cookie?: never;
         };
@@ -15730,7 +16222,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updateGroup: {
@@ -15738,13 +16230,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                groupId: components["parameters"]["GroupId"];
+                groupId: components['parameters']['GroupId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["GroupInput"];
+                'application/json': components['schemas']['GroupInput'];
             };
         };
         responses: {
@@ -15754,10 +16246,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GroupResponse"];
+                    'application/json': components['schemas']['GroupResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     changeGroupMembers: {
@@ -15765,13 +16257,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                groupId: components["parameters"]["GroupId"];
+                groupId: components['parameters']['GroupId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["GroupMembersRequest"];
+                'application/json': components['schemas']['GroupMembersRequest'];
             };
         };
         responses: {
@@ -15781,16 +16273,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CountResponse"];
+                    'application/json': components['schemas']['CountResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     listSegments: {
@@ -15808,13 +16300,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SegmentListResponse"];
+                    'application/json': components['schemas']['SegmentListResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     createSegment: {
@@ -15826,7 +16318,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SegmentInput"];
+                'application/json': components['schemas']['SegmentInput'];
             };
         };
         responses: {
@@ -15836,10 +16328,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SegmentResponse"];
+                    'application/json': components['schemas']['SegmentResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     previewSegment: {
@@ -15851,8 +16343,8 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    definition: components["schemas"]["SegmentDefinition"];
+                'application/json': {
+                    definition: components['schemas']['SegmentDefinition'];
                 };
             };
         };
@@ -15863,10 +16355,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SegmentPreviewResponse"];
+                    'application/json': components['schemas']['SegmentPreviewResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getSegmentInsights: {
@@ -15877,7 +16369,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                segmentId: components["parameters"]["SegmentId"];
+                segmentId: components['parameters']['SegmentId'];
             };
             cookie?: never;
         };
@@ -15889,10 +16381,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AudienceInsightsResponse"];
+                    'application/json': components['schemas']['AudienceInsightsResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getSegment: {
@@ -15900,7 +16392,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                segmentId: components["parameters"]["SegmentId"];
+                segmentId: components['parameters']['SegmentId'];
             };
             cookie?: never;
         };
@@ -15912,15 +16404,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SegmentResponse"];
+                    'application/json': components['schemas']['SegmentResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     deleteSegment: {
@@ -15928,7 +16420,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                segmentId: components["parameters"]["SegmentId"];
+                segmentId: components['parameters']['SegmentId'];
             };
             cookie?: never;
         };
@@ -15941,7 +16433,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updateSegment: {
@@ -15949,13 +16441,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                segmentId: components["parameters"]["SegmentId"];
+                segmentId: components['parameters']['SegmentId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateSegmentRequest"];
+                'application/json': components['schemas']['UpdateSegmentRequest'];
             };
         };
         responses: {
@@ -15965,10 +16457,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SegmentResponse"];
+                    'application/json': components['schemas']['SegmentResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     createRealtimeConnectionToken: {
@@ -15986,10 +16478,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RealtimeTokenResponse"];
+                    'application/json': components['schemas']['RealtimeTokenResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     createRealtimeSubscriptionToken: {
@@ -16001,7 +16493,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RealtimeSubscriptionRequest"];
+                'application/json': components['schemas']['RealtimeSubscriptionRequest'];
             };
         };
         responses: {
@@ -16011,10 +16503,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RealtimeTokenResponse"];
+                    'application/json': components['schemas']['RealtimeTokenResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getRealtimeSync: {
@@ -16035,19 +16527,19 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RealtimeSyncResponse"];
+                    'application/json': components['schemas']['RealtimeSyncResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listCampaigns: {
         parameters: {
             query?: {
-                status?: components["schemas"]["CampaignStatus"];
+                status?: components['schemas']['CampaignStatus'];
                 /** @description Opaque cursor from `meta.next_cursor`. */
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
             };
             header?: never;
             path?: never;
@@ -16061,14 +16553,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CampaignListResponse"];
+                    'application/json': components['schemas']['CampaignListResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     createCampaign: {
@@ -16076,14 +16568,14 @@ export interface operations {
             query?: never;
             header?: {
                 /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                'Idempotency-Key'?: components['parameters']['IdempotencyKey'];
             };
             path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateCampaignRequest"];
+                'application/json': components['schemas']['CreateCampaignRequest'];
             };
         };
         responses: {
@@ -16093,15 +16585,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CampaignResponse"];
+                    'application/json': components['schemas']['CampaignResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     getCampaignQueue: {
@@ -16119,13 +16611,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CampaignQueueResponse"];
+                    'application/json': components['schemas']['CampaignQueueResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     preflightCampaign: {
@@ -16137,7 +16629,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CampaignPreflightRequest"];
+                'application/json': components['schemas']['CampaignPreflightRequest'];
             };
         };
         responses: {
@@ -16147,15 +16639,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CampaignPreflightResponse"];
+                    'application/json': components['schemas']['CampaignPreflightResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     forecastCampaign: {
@@ -16167,7 +16659,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CampaignForecastRequest"];
+                'application/json': components['schemas']['CampaignForecastRequest'];
             };
         };
         responses: {
@@ -16177,15 +16669,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CampaignForecastResponse"];
+                    'application/json': components['schemas']['CampaignForecastResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     getCampaign: {
@@ -16193,7 +16685,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                campaignId: components["parameters"]["CampaignId"];
+                campaignId: components['parameters']['CampaignId'];
             };
             cookie?: never;
         };
@@ -16205,15 +16697,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CampaignResponse"];
+                    'application/json': components['schemas']['CampaignResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     deleteCampaign: {
@@ -16221,7 +16713,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                campaignId: components["parameters"]["CampaignId"];
+                campaignId: components['parameters']['CampaignId'];
             };
             cookie?: never;
         };
@@ -16234,7 +16726,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updateCampaign: {
@@ -16242,13 +16734,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                campaignId: components["parameters"]["CampaignId"];
+                campaignId: components['parameters']['CampaignId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateCampaignRequest"];
+                'application/json': components['schemas']['UpdateCampaignRequest'];
             };
         };
         responses: {
@@ -16258,16 +16750,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CampaignResponse"];
+                    'application/json': components['schemas']['CampaignResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     startCampaign: {
@@ -16275,10 +16767,10 @@ export interface operations {
             query?: never;
             header?: {
                 /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                'Idempotency-Key'?: components['parameters']['IdempotencyKey'];
             };
             path: {
-                campaignId: components["parameters"]["CampaignId"];
+                campaignId: components['parameters']['CampaignId'];
             };
             cookie?: never;
         };
@@ -16289,7 +16781,7 @@ export interface operations {
                  *       "scheduled_at": "2026-11-26T07:00:00Z"
                  *     }
                  */
-                "application/json": {
+                'application/json': {
                     /** Format: date-time */
                     scheduled_at?: string;
                 };
@@ -16302,16 +16794,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CampaignResponse"];
+                    'application/json': components['schemas']['CampaignResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     pauseCampaign: {
@@ -16319,7 +16811,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                campaignId: components["parameters"]["CampaignId"];
+                campaignId: components['parameters']['CampaignId'];
             };
             cookie?: never;
         };
@@ -16331,16 +16823,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CampaignResponse"];
+                    'application/json': components['schemas']['CampaignResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     resumeCampaign: {
@@ -16348,13 +16840,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                campaignId: components["parameters"]["CampaignId"];
+                campaignId: components['parameters']['CampaignId'];
             };
             cookie?: never;
         };
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["CampaignResumeRequest"];
+                'application/json': components['schemas']['CampaignResumeRequest'];
             };
         };
         responses: {
@@ -16364,16 +16856,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CampaignResponse"];
+                    'application/json': components['schemas']['CampaignResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     cancelCampaign: {
@@ -16381,7 +16873,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                campaignId: components["parameters"]["CampaignId"];
+                campaignId: components['parameters']['CampaignId'];
             };
             cookie?: never;
         };
@@ -16393,16 +16885,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CampaignResponse"];
+                    'application/json': components['schemas']['CampaignResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     updateCampaignSettings: {
@@ -16410,13 +16902,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                campaignId: components["parameters"]["CampaignId"];
+                campaignId: components['parameters']['CampaignId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CampaignSettingsRequest"];
+                'application/json': components['schemas']['CampaignSettingsRequest'];
             };
         };
         responses: {
@@ -16426,16 +16918,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CampaignResponse"];
+                    'application/json': components['schemas']['CampaignResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     listCampaignPauses: {
@@ -16443,7 +16935,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                campaignId: components["parameters"]["CampaignId"];
+                campaignId: components['parameters']['CampaignId'];
             };
             cookie?: never;
         };
@@ -16455,15 +16947,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CampaignPauseListResponse"];
+                    'application/json': components['schemas']['CampaignPauseListResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     previewCampaignResume: {
@@ -16471,13 +16963,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                campaignId: components["parameters"]["CampaignId"];
+                campaignId: components['parameters']['CampaignId'];
             };
             cookie?: never;
         };
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["CampaignSettingsRequest"];
+                'application/json': components['schemas']['CampaignSettingsRequest'];
             };
         };
         responses: {
@@ -16487,16 +16979,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CampaignResumePreviewResponse"];
+                    'application/json': components['schemas']['CampaignResumePreviewResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     listCampaignEvents: {
@@ -16504,7 +16996,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                campaignId: components["parameters"]["CampaignId"];
+                campaignId: components['parameters']['CampaignId'];
             };
             cookie?: never;
         };
@@ -16516,30 +17008,31 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CampaignEventListResponse"];
+                    'application/json': components['schemas']['CampaignEventListResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     listCampaignRecipients: {
         parameters: {
             query?: {
-                state?: "pending" | "queued" | "skipped" | "cancelled" | "retry";
+                state?:
+                    'pending' | 'queued' | 'skipped' | 'cancelled' | 'retry';
                 /** @description Only recipients not reached for this reason. */
-                class?: components["schemas"]["UnreachedClass"];
+                class?: components['schemas']['UnreachedClass'];
                 /** @description Opaque cursor from `meta.next_cursor`. */
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
             };
             header?: never;
             path: {
-                campaignId: components["parameters"]["CampaignId"];
+                campaignId: components['parameters']['CampaignId'];
             };
             cookie?: never;
         };
@@ -16551,15 +17044,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CampaignRecipientListResponse"];
+                    'application/json': components['schemas']['CampaignRecipientListResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     searchCampaignRecipients: {
@@ -16567,13 +17060,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                campaignId: components["parameters"]["CampaignId"];
+                campaignId: components['parameters']['CampaignId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CampaignRecipientSearchRequest"];
+                'application/json': components['schemas']['CampaignRecipientSearchRequest'];
             };
         };
         responses: {
@@ -16583,15 +17076,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CampaignRecipientSearchResponse"];
+                    'application/json': components['schemas']['CampaignRecipientSearchResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     bulkCampaignRecipients: {
@@ -16599,13 +17092,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                campaignId: components["parameters"]["CampaignId"];
+                campaignId: components['parameters']['CampaignId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CampaignRecipientBulkRequest"];
+                'application/json': components['schemas']['CampaignRecipientBulkRequest'];
             };
         };
         responses: {
@@ -16615,16 +17108,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CampaignRecipientBulkResponse"];
+                    'application/json': components['schemas']['CampaignRecipientBulkResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     exportCampaignRecipients: {
         parameters: {
             query?: {
-                format?: "csv" | "xlsx";
+                format?: 'csv' | 'xlsx';
                 q?: string;
                 /** @description Comma-separated status filters. */
                 status?: string;
@@ -16637,7 +17130,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                campaignId: components["parameters"]["CampaignId"];
+                campaignId: components['parameters']['CampaignId'];
             };
             cookie?: never;
         };
@@ -16649,17 +17142,17 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/csv": string;
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    'text/csv': string;
+                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': string;
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     setCampaignRecipientReaction: {
@@ -16667,16 +17160,16 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                campaignId: components["parameters"]["CampaignId"];
+                campaignId: components['parameters']['CampaignId'];
                 recipientId: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": {
+                'application/json': {
                     /** @enum {string|null} */
-                    reaction: "positive" | "negative" | "neutral" | null;
+                    reaction: 'positive' | 'negative' | 'neutral' | null;
                 };
             };
         };
@@ -16688,7 +17181,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     setCampaignReactionMap: {
@@ -16696,14 +17189,14 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                campaignId: components["parameters"]["CampaignId"];
+                campaignId: components['parameters']['CampaignId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": {
-                    reaction_map: components["schemas"]["ReactionMap"];
+                'application/json': {
+                    reaction_map: components['schemas']['ReactionMap'];
                 };
             };
         };
@@ -16714,10 +17207,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CampaignResponse"];
+                    'application/json': components['schemas']['CampaignResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getCampaignAnalytics: {
@@ -16725,7 +17218,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                campaignId: components["parameters"]["CampaignId"];
+                campaignId: components['parameters']['CampaignId'];
             };
             cookie?: never;
         };
@@ -16737,26 +17230,27 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CampaignAnalyticsResponse"];
+                    'application/json': components['schemas']['CampaignAnalyticsResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     getCampaignBreakdown: {
         parameters: {
             query: {
-                dimension: "group" | "segment" | "tag" | "contact_type" | "attribute";
+                dimension:
+                    'group' | 'segment' | 'tag' | 'contact_type' | 'attribute';
                 attr_key?: string;
             };
             header?: never;
             path: {
-                campaignId: components["parameters"]["CampaignId"];
+                campaignId: components['parameters']['CampaignId'];
             };
             cookie?: never;
         };
@@ -16768,15 +17262,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CampaignBreakdownResponse"];
+                    'application/json': components['schemas']['CampaignBreakdownResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     getCampaignForecast: {
@@ -16784,7 +17278,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                campaignId: components["parameters"]["CampaignId"];
+                campaignId: components['parameters']['CampaignId'];
             };
             cookie?: never;
         };
@@ -16796,15 +17290,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CampaignForecastVsActualResponse"];
+                    'application/json': components['schemas']['CampaignForecastVsActualResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     listCampaignExports: {
@@ -16812,7 +17306,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                campaignId: components["parameters"]["CampaignId"];
+                campaignId: components['parameters']['CampaignId'];
             };
             cookie?: never;
         };
@@ -16824,10 +17318,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CampaignExportListResponse"];
+                    'application/json': components['schemas']['CampaignExportListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     createCampaignExport: {
@@ -16835,13 +17329,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                campaignId: components["parameters"]["CampaignId"];
+                campaignId: components['parameters']['CampaignId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CampaignExportRequest"];
+                'application/json': components['schemas']['CampaignExportRequest'];
             };
         };
         responses: {
@@ -16851,10 +17345,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CampaignExportResponse"];
+                    'application/json': components['schemas']['CampaignExportResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     downloadCampaignExport: {
@@ -16862,7 +17356,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                campaignId: components["parameters"]["CampaignId"];
+                campaignId: components['parameters']['CampaignId'];
                 exportId: string;
             };
             cookie?: never;
@@ -16875,10 +17369,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/octet-stream": string;
+                    'application/octet-stream': string;
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getCampaignProtectionSettings: {
@@ -16896,10 +17390,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CampaignProtectionSettingsResponse"];
+                    'application/json': components['schemas']['CampaignProtectionSettingsResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updateCampaignProtectionSettings: {
@@ -16911,7 +17405,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CampaignProtectionSettings"];
+                'application/json': components['schemas']['CampaignProtectionSettings'];
             };
         };
         responses: {
@@ -16921,16 +17415,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CampaignProtectionSettingsResponse"];
+                    'application/json': components['schemas']['CampaignProtectionSettingsResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listConversations: {
         parameters: {
             query?: {
-                status?: "open" | "closed";
+                status?: 'open' | 'closed';
                 /** @description `me`, `unassigned` or a user ID. */
                 assignee?: string;
                 /** @description Only conversations with unread customer messages. */
@@ -16939,10 +17433,10 @@ export interface operations {
                 /** @description Contact name or phone contains */
                 q?: string;
                 /** @description `ai` — conversations the AI owns; `waiting_human` — escalated to a person and not taken yet. */
-                ai?: "ai" | "waiting_human";
+                ai?: 'ai' | 'waiting_human';
                 /** @description Opaque cursor from `meta.next_cursor`. */
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
             };
             header?: never;
             path?: never;
@@ -16956,14 +17450,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ConversationListResponse"];
+                    'application/json': components['schemas']['ConversationListResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     getConversation: {
@@ -16971,7 +17465,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                conversationId: components["parameters"]["ConversationId"];
+                conversationId: components['parameters']['ConversationId'];
             };
             cookie?: never;
         };
@@ -16983,27 +17477,27 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ConversationResponse"];
+                    'application/json': components['schemas']['ConversationResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     listConversationMessages: {
         parameters: {
             query?: {
                 /** @description Opaque cursor from `meta.next_cursor`. */
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
             };
             header?: never;
             path: {
-                conversationId: components["parameters"]["ConversationId"];
+                conversationId: components['parameters']['ConversationId'];
             };
             cookie?: never;
         };
@@ -17015,15 +17509,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InboxMessageListResponse"];
+                    'application/json': components['schemas']['InboxMessageListResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     replyToConversation: {
@@ -17031,16 +17525,16 @@ export interface operations {
             query?: never;
             header?: {
                 /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                'Idempotency-Key'?: components['parameters']['IdempotencyKey'];
             };
             path: {
-                conversationId: components["parameters"]["ConversationId"];
+                conversationId: components['parameters']['ConversationId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReplyRequest"];
+                'application/json': components['schemas']['ReplyRequest'];
             };
         };
         responses: {
@@ -17050,16 +17544,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InboxMessageResponse"];
+                    'application/json': components['schemas']['InboxMessageResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     assignConversation: {
@@ -17067,13 +17561,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                conversationId: components["parameters"]["ConversationId"];
+                conversationId: components['parameters']['ConversationId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AssignConversationRequest"];
+                'application/json': components['schemas']['AssignConversationRequest'];
             };
         };
         responses: {
@@ -17083,15 +17577,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ConversationResponse"];
+                    'application/json': components['schemas']['ConversationResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     closeConversation: {
@@ -17099,7 +17593,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                conversationId: components["parameters"]["ConversationId"];
+                conversationId: components['parameters']['ConversationId'];
             };
             cookie?: never;
         };
@@ -17111,16 +17605,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ConversationResponse"];
+                    'application/json': components['schemas']['ConversationResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     reopenConversation: {
@@ -17128,7 +17622,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                conversationId: components["parameters"]["ConversationId"];
+                conversationId: components['parameters']['ConversationId'];
             };
             cookie?: never;
         };
@@ -17140,16 +17634,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ConversationResponse"];
+                    'application/json': components['schemas']['ConversationResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     markConversationRead: {
@@ -17157,7 +17651,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                conversationId: components["parameters"]["ConversationId"];
+                conversationId: components['parameters']['ConversationId'];
             };
             cookie?: never;
         };
@@ -17169,10 +17663,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ConversationResponse"];
+                    'application/json': components['schemas']['ConversationResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listConversationEvents: {
@@ -17180,7 +17674,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                conversationId: components["parameters"]["ConversationId"];
+                conversationId: components['parameters']['ConversationId'];
             };
             cookie?: never;
         };
@@ -17192,15 +17686,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ConversationEventListResponse"];
+                    'application/json': components['schemas']['ConversationEventListResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     downloadConversationMedia: {
@@ -17208,8 +17702,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                conversationId: components["parameters"]["ConversationId"];
-                mediaId: components["parameters"]["MediaId"];
+                conversationId: components['parameters']['ConversationId'];
+                mediaId: components['parameters']['MediaId'];
             };
             cookie?: never;
         };
@@ -17221,15 +17715,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/octet-stream": string;
+                    'application/octet-stream': string;
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     setConversationAIMode: {
@@ -17237,7 +17731,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                conversationId: components["parameters"]["ConversationId"];
+                conversationId: components['parameters']['ConversationId'];
             };
             cookie?: never;
         };
@@ -17248,7 +17742,7 @@ export interface operations {
                  *       "mode": "auto_reply"
                  *     }
                  */
-                "application/json": components["schemas"]["SetConversationAIModeRequest"];
+                'application/json': components['schemas']['SetConversationAIModeRequest'];
             };
         };
         responses: {
@@ -17258,12 +17752,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ConversationResponse"];
+                    'application/json': components['schemas']['ConversationResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
             /** @description AI_UNAVAILABLE — AI is off, the number has no active AI profile or AI is disabled for the contact. */
             409: {
                 headers: {
@@ -17282,12 +17776,12 @@ export interface operations {
                      *       }
                      *     }
                      */
-                    "application/json": components["schemas"]["ErrorEnvelope"];
+                    'application/json': components['schemas']['ErrorEnvelope'];
                 };
             };
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     handOffConversation: {
@@ -17295,13 +17789,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                conversationId: components["parameters"]["ConversationId"];
+                conversationId: components['parameters']['ConversationId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["HandoffRequest"];
+                'application/json': components['schemas']['HandoffRequest'];
             };
         };
         responses: {
@@ -17311,16 +17805,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ConversationResponse"];
+                    'application/json': components['schemas']['ConversationResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     takeOverConversation: {
@@ -17328,7 +17822,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                conversationId: components["parameters"]["ConversationId"];
+                conversationId: components['parameters']['ConversationId'];
             };
             cookie?: never;
         };
@@ -17340,16 +17834,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ConversationResponse"];
+                    'application/json': components['schemas']['ConversationResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     listConversationHandoffs: {
@@ -17357,7 +17851,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                conversationId: components["parameters"]["ConversationId"];
+                conversationId: components['parameters']['ConversationId'];
             };
             cookie?: never;
         };
@@ -17369,15 +17863,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ConversationHandoffListResponse"];
+                    'application/json': components['schemas']['ConversationHandoffListResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     listConversationNotes: {
@@ -17385,7 +17879,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                conversationId: components["parameters"]["ConversationId"];
+                conversationId: components['parameters']['ConversationId'];
             };
             cookie?: never;
         };
@@ -17397,15 +17891,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ConversationNoteListResponse"];
+                    'application/json': components['schemas']['ConversationNoteListResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     createConversationNote: {
@@ -17413,7 +17907,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                conversationId: components["parameters"]["ConversationId"];
+                conversationId: components['parameters']['ConversationId'];
             };
             cookie?: never;
         };
@@ -17425,7 +17919,7 @@ export interface operations {
                  *       "for_ai": true
                  *     }
                  */
-                "application/json": components["schemas"]["CreateConversationNoteRequest"];
+                'application/json': components['schemas']['CreateConversationNoteRequest'];
             };
         };
         responses: {
@@ -17435,27 +17929,27 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ConversationNoteResponse"];
+                    'application/json': components['schemas']['ConversationNoteResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     listConversationActivity: {
         parameters: {
             query?: {
                 /** @description Opaque cursor from `meta.next_cursor`. */
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
             };
             header?: never;
             path: {
-                conversationId: components["parameters"]["ConversationId"];
+                conversationId: components['parameters']['ConversationId'];
             };
             cookie?: never;
         };
@@ -17467,15 +17961,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ConversationActivityListResponse"];
+                    'application/json': components['schemas']['ConversationActivityListResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     listConversationAIDrafts: {
@@ -17486,7 +17980,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                conversationId: components["parameters"]["ConversationId"];
+                conversationId: components['parameters']['ConversationId'];
             };
             cookie?: never;
         };
@@ -17498,15 +17992,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AIDraftListResponse"];
+                    'application/json': components['schemas']['AIDraftListResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     acceptConversationAIDraft: {
@@ -17514,8 +18008,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                conversationId: components["parameters"]["ConversationId"];
-                draftId: components["parameters"]["DraftId"];
+                conversationId: components['parameters']['ConversationId'];
+                draftId: components['parameters']['DraftId'];
             };
             cookie?: never;
         };
@@ -17526,7 +18020,7 @@ export interface operations {
                  *       "body": "Siparişiniz yarın kargoya veriliyor."
                  *     }
                  */
-                "application/json": components["schemas"]["AcceptAIDraftRequest"];
+                'application/json': components['schemas']['AcceptAIDraftRequest'];
             };
         };
         responses: {
@@ -17536,24 +18030,24 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AIDraftResponse"];
+                    'application/json': components['schemas']['AIDraftResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
             /** @description DRAFT_DECIDED — someone already decided on this draft. */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
+                    'application/json': components['schemas']['ErrorEnvelope'];
                 };
             };
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     rejectConversationAIDraft: {
@@ -17561,8 +18055,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                conversationId: components["parameters"]["ConversationId"];
-                draftId: components["parameters"]["DraftId"];
+                conversationId: components['parameters']['ConversationId'];
+                draftId: components['parameters']['DraftId'];
             };
             cookie?: never;
         };
@@ -17574,16 +18068,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AIDraftResponse"];
+                    'application/json': components['schemas']['AIDraftResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     listConversationAutomationRuns: {
@@ -17591,7 +18085,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                conversationId: components["parameters"]["ConversationId"];
+                conversationId: components['parameters']['ConversationId'];
             };
             cookie?: never;
         };
@@ -17603,15 +18097,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ConversationAutomationRunListResponse"];
+                    'application/json': components['schemas']['ConversationAutomationRunListResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     listAutomations: {
@@ -17629,13 +18123,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AutomationListResponse"];
+                    'application/json': components['schemas']['AutomationListResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     createAutomation: {
@@ -17647,7 +18141,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateAutomationRequest"];
+                'application/json': components['schemas']['CreateAutomationRequest'];
             };
         };
         responses: {
@@ -17657,10 +18151,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AutomationResponse"];
+                    'application/json': components['schemas']['AutomationResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getAutomation: {
@@ -17668,7 +18162,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                automationId: components["parameters"]["AutomationId"];
+                automationId: components['parameters']['AutomationId'];
             };
             cookie?: never;
         };
@@ -17680,15 +18174,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AutomationResponse"];
+                    'application/json': components['schemas']['AutomationResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     deleteAutomation: {
@@ -17696,7 +18190,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                automationId: components["parameters"]["AutomationId"];
+                automationId: components['parameters']['AutomationId'];
             };
             cookie?: never;
         };
@@ -17709,7 +18203,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updateAutomation: {
@@ -17717,13 +18211,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                automationId: components["parameters"]["AutomationId"];
+                automationId: components['parameters']['AutomationId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateAutomationRequest"];
+                'application/json': components['schemas']['UpdateAutomationRequest'];
             };
         };
         responses: {
@@ -17733,22 +18227,22 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AutomationResponse"];
+                    'application/json': components['schemas']['AutomationResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listAutomationRuns: {
         parameters: {
             query?: {
                 /** @description Opaque cursor from `meta.next_cursor`. */
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
             };
             header?: never;
             path: {
-                automationId: components["parameters"]["AutomationId"];
+                automationId: components['parameters']['AutomationId'];
             };
             cookie?: never;
         };
@@ -17760,10 +18254,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AutomationRunListResponse"];
+                    'application/json': components['schemas']['AutomationRunListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getAutomationRun: {
@@ -17771,7 +18265,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                runId: components["parameters"]["RunId"];
+                runId: components['parameters']['RunId'];
             };
             cookie?: never;
         };
@@ -17783,10 +18277,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AutomationRunResponse"];
+                    'application/json': components['schemas']['AutomationRunResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listAutomationPresets: {
@@ -17804,17 +18298,17 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AutomationPresetListResponse"];
+                    'application/json': components['schemas']['AutomationPresetListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     installAutomationPreset: {
         parameters: {
             query?: {
                 /** @description Language of the name and setup labels (tr or en; default the workspace language). */
-                lang?: "tr" | "en";
+                lang?: 'tr' | 'en';
             };
             header?: never;
             path: {
@@ -17830,10 +18324,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AutomationResponse"];
+                    'application/json': components['schemas']['AutomationResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listWebhookEventTypes: {
@@ -17851,13 +18345,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WebhookEventTypeListResponse"];
+                    'application/json': components['schemas']['WebhookEventTypeListResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     listWebhookEndpoints: {
@@ -17875,13 +18369,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WebhookEndpointListResponse"];
+                    'application/json': components['schemas']['WebhookEndpointListResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     createWebhookEndpoint: {
@@ -17889,14 +18383,14 @@ export interface operations {
             query?: never;
             header?: {
                 /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                'Idempotency-Key'?: components['parameters']['IdempotencyKey'];
             };
             path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateWebhookEndpointRequest"];
+                'application/json': components['schemas']['CreateWebhookEndpointRequest'];
             };
         };
         responses: {
@@ -17906,15 +18400,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WebhookEndpointSecretResponse"];
+                    'application/json': components['schemas']['WebhookEndpointSecretResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     getWebhookEndpoint: {
@@ -17922,7 +18416,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                endpointId: components["parameters"]["EndpointId"];
+                endpointId: components['parameters']['EndpointId'];
             };
             cookie?: never;
         };
@@ -17934,15 +18428,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WebhookEndpointResponse"];
+                    'application/json': components['schemas']['WebhookEndpointResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     deleteWebhookEndpoint: {
@@ -17950,7 +18444,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                endpointId: components["parameters"]["EndpointId"];
+                endpointId: components['parameters']['EndpointId'];
             };
             cookie?: never;
         };
@@ -17963,12 +18457,12 @@ export interface operations {
                 };
                 content?: never;
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     updateWebhookEndpoint: {
@@ -17976,13 +18470,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                endpointId: components["parameters"]["EndpointId"];
+                endpointId: components['parameters']['EndpointId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateWebhookEndpointRequest"];
+                'application/json': components['schemas']['UpdateWebhookEndpointRequest'];
             };
         };
         responses: {
@@ -17992,15 +18486,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WebhookEndpointResponse"];
+                    'application/json': components['schemas']['WebhookEndpointResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     rotateWebhookSecret: {
@@ -18008,13 +18502,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                endpointId: components["parameters"]["EndpointId"];
+                endpointId: components['parameters']['EndpointId'];
             };
             cookie?: never;
         };
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["RotateWebhookSecretRequest"];
+                'application/json': components['schemas']['RotateWebhookSecretRequest'];
             };
         };
         responses: {
@@ -18024,16 +18518,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WebhookEndpointSecretResponse"];
+                    'application/json': components['schemas']['WebhookEndpointSecretResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     sendWebhookTest: {
@@ -18041,7 +18535,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                endpointId: components["parameters"]["EndpointId"];
+                endpointId: components['parameters']['EndpointId'];
             };
             cookie?: never;
         };
@@ -18053,29 +18547,29 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WebhookDeliveryResponse"];
+                    'application/json': components['schemas']['WebhookDeliveryResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     listWebhookDeliveries: {
         parameters: {
             query?: {
-                status?: components["schemas"]["WebhookDeliveryStatus"];
+                status?: components['schemas']['WebhookDeliveryStatus'];
                 /** @description Opaque cursor from `meta.next_cursor`. */
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
             };
             header?: never;
             path: {
-                endpointId: components["parameters"]["EndpointId"];
+                endpointId: components['parameters']['EndpointId'];
             };
             cookie?: never;
         };
@@ -18087,15 +18581,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WebhookDeliveryListResponse"];
+                    'application/json': components['schemas']['WebhookDeliveryListResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     redeliverWebhook: {
@@ -18103,7 +18597,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                deliveryId: components["parameters"]["DeliveryId"];
+                deliveryId: components['parameters']['DeliveryId'];
             };
             cookie?: never;
         };
@@ -18115,16 +18609,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WebhookDeliveryResponse"];
+                    'application/json': components['schemas']['WebhookDeliveryResponse'];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
         };
     };
     signup: {
@@ -18136,7 +18630,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SignupRequest"];
+                'application/json': components['schemas']['SignupRequest'];
             };
         };
         responses: {
@@ -18146,10 +18640,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SignupResponse"];
+                    'application/json': components['schemas']['SignupResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getSlugAvailability: {
@@ -18169,10 +18663,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SlugAvailabilityResponse"];
+                    'application/json': components['schemas']['SlugAvailabilityResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     verifyEmail: {
@@ -18184,7 +18678,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["VerifyEmailRequest"];
+                'application/json': components['schemas']['VerifyEmailRequest'];
             };
         };
         responses: {
@@ -18194,10 +18688,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["VerifyEmailResponse"];
+                    'application/json': components['schemas']['VerifyEmailResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     resendVerification: {
@@ -18209,7 +18703,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ResendVerificationRequest"];
+                'application/json': components['schemas']['ResendVerificationRequest'];
             };
         };
         responses: {
@@ -18220,7 +18714,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     switchWorkspace: {
@@ -18232,7 +18726,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SwitchWorkspaceRequest"];
+                'application/json': components['schemas']['SwitchWorkspaceRequest'];
             };
         };
         responses: {
@@ -18242,10 +18736,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SwitchWorkspaceResponse"];
+                    'application/json': components['schemas']['SwitchWorkspaceResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     completeHandoff: {
@@ -18257,7 +18751,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["WorkspaceHandoffRequest"];
+                'application/json': components['schemas']['WorkspaceHandoffRequest'];
             };
         };
         responses: {
@@ -18267,10 +18761,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SessionCreatedResponse"];
+                    'application/json': components['schemas']['SessionCreatedResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     confirmEmailChange: {
@@ -18282,7 +18776,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["VerifyEmailRequest"];
+                'application/json': components['schemas']['VerifyEmailRequest'];
             };
         };
         responses: {
@@ -18293,7 +18787,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listMyMemberships: {
@@ -18311,10 +18805,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MembershipListResponse"];
+                    'application/json': components['schemas']['MembershipListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     requestEmailChange: {
@@ -18326,7 +18820,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["EmailChangeRequest"];
+                'application/json': components['schemas']['EmailChangeRequest'];
             };
         };
         responses: {
@@ -18337,7 +18831,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listSupportAccess: {
@@ -18355,10 +18849,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SupportGrantListResponse"];
+                    'application/json': components['schemas']['SupportGrantListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getPlan: {
@@ -18376,10 +18870,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlanOverviewResponse"];
+                    'application/json': components['schemas']['PlanOverviewResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listPlans: {
@@ -18397,10 +18891,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CatalogPlanListResponse"];
+                    'application/json': components['schemas']['CatalogPlanListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listPublicPlans: {
@@ -18418,15 +18912,15 @@ export interface operations {
                     /** @description Identifies this version of the catalogue. */
                     ETag?: string;
                     /** @description When a plan was last changed. */
-                    "Last-Modified"?: string;
+                    'Last-Modified'?: string;
                     /** @description `public, max-age=300, stale-while-revalidate=600` */
-                    "Cache-Control"?: string;
+                    'Cache-Control'?: string;
                     /** @description `*`: any website may read it. */
-                    "Access-Control-Allow-Origin"?: string;
+                    'Access-Control-Allow-Origin'?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PublicPlanCatalog"];
+                    'application/json': components['schemas']['PublicPlanCatalog'];
                 };
             };
             /** @description Not modified since the `ETag` or date sent. */
@@ -18439,7 +18933,7 @@ export interface operations {
             /** @description Too many requests from this client address (60 per minute). Wait `Retry-After` seconds. */
             429: {
                 headers: {
-                    "Retry-After": components["headers"]["Retry-After"];
+                    'Retry-After': components['headers']['Retry-After'];
                     [name: string]: unknown;
                 };
                 content: {
@@ -18455,10 +18949,10 @@ export interface operations {
                      *       }
                      *     }
                      */
-                    "application/json": components["schemas"]["ErrorEnvelope"];
+                    'application/json': components['schemas']['ErrorEnvelope'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     createPlanChangeRequest: {
@@ -18470,7 +18964,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreatePlanChangeRequest"];
+                'application/json': components['schemas']['CreatePlanChangeRequest'];
             };
         };
         responses: {
@@ -18480,10 +18974,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlanChangeRequestResponse"];
+                    'application/json': components['schemas']['PlanChangeRequestResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getEmailSettings: {
@@ -18501,10 +18995,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EmailSettingsResponse"];
+                    'application/json': components['schemas']['EmailSettingsResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updateEmailSettings: {
@@ -18516,7 +19010,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateEmailSettingsRequest"];
+                'application/json': components['schemas']['UpdateEmailSettingsRequest'];
             };
         };
         responses: {
@@ -18526,10 +19020,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EmailSettingsResponse"];
+                    'application/json': components['schemas']['EmailSettingsResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listAIPlatformProviders: {
@@ -18547,10 +19041,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AIPlatformProviderListResponse"];
+                    'application/json': components['schemas']['AIPlatformProviderListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listNotifications: {
@@ -18573,10 +19067,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["NotificationListResponse"];
+                    'application/json': components['schemas']['NotificationListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     markAllNotificationsRead: {
@@ -18594,10 +19088,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["NotificationReadResponse"];
+                    'application/json': components['schemas']['NotificationReadResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     markNotificationRead: {
@@ -18617,10 +19111,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["NotificationReadResponse"];
+                    'application/json': components['schemas']['NotificationReadResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getNotificationPreferences: {
@@ -18638,10 +19132,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["NotificationPreferencesResponse"];
+                    'application/json': components['schemas']['NotificationPreferencesResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updateNotificationPreferences: {
@@ -18653,7 +19147,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NotificationPreferencesInput"];
+                'application/json': components['schemas']['NotificationPreferencesInput'];
             };
         };
         responses: {
@@ -18663,10 +19157,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["NotificationPreferencesResponse"];
+                    'application/json': components['schemas']['NotificationPreferencesResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getNotificationDefaults: {
@@ -18684,10 +19178,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["NotificationDefaultsResponse"];
+                    'application/json': components['schemas']['NotificationDefaultsResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updateNotificationDefaults: {
@@ -18699,7 +19193,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NotificationDefaultsInput"];
+                'application/json': components['schemas']['NotificationDefaultsInput'];
             };
         };
         responses: {
@@ -18709,10 +19203,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["NotificationDefaultsResponse"];
+                    'application/json': components['schemas']['NotificationDefaultsResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listPushSubscriptions: {
@@ -18730,10 +19224,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PushSubscriptionListResponse"];
+                    'application/json': components['schemas']['PushSubscriptionListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     createPushSubscription: {
@@ -18745,7 +19239,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PushSubscriptionInput"];
+                'application/json': components['schemas']['PushSubscriptionInput'];
             };
         };
         responses: {
@@ -18755,10 +19249,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PushSubscriptionResponse"];
+                    'application/json': components['schemas']['PushSubscriptionResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     testPushSubscriptions: {
@@ -18776,10 +19270,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PushTestResponse"];
+                    'application/json': components['schemas']['PushTestResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     deletePushSubscription: {
@@ -18800,7 +19294,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getPlatformAuthCapabilities: {
@@ -18818,10 +19312,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformAuthCapabilitiesResponse"];
+                    'application/json': components['schemas']['PlatformAuthCapabilitiesResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     bootstrapPlatformAdmin: {
@@ -18833,7 +19327,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PlatformBootstrapRequest"];
+                'application/json': components['schemas']['PlatformBootstrapRequest'];
             };
         };
         responses: {
@@ -18843,10 +19337,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformSessionCreatedResponse"];
+                    'application/json': components['schemas']['PlatformSessionCreatedResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     platformLogin: {
@@ -18858,7 +19352,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LoginRequest"];
+                'application/json': components['schemas']['LoginRequest'];
             };
         };
         responses: {
@@ -18868,10 +19362,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformLoginResponse"];
+                    'application/json': components['schemas']['PlatformLoginResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     platformLoginMfa: {
@@ -18883,7 +19377,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LoginMfaRequest"];
+                'application/json': components['schemas']['LoginMfaRequest'];
             };
         };
         responses: {
@@ -18893,10 +19387,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformSessionCreatedResponse"];
+                    'application/json': components['schemas']['PlatformSessionCreatedResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     platformLogout: {
@@ -18915,7 +19409,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getPlatformMe: {
@@ -18933,10 +19427,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformMeResponse"];
+                    'application/json': components['schemas']['PlatformMeResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     startPlatformTotpSetup: {
@@ -18954,10 +19448,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TotpSetupResponse"];
+                    'application/json': components['schemas']['TotpSetupResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     confirmPlatformTotp: {
@@ -18969,7 +19463,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TotpConfirmRequest"];
+                'application/json': components['schemas']['TotpConfirmRequest'];
             };
         };
         responses: {
@@ -18979,10 +19473,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RecoveryCodesResponse"];
+                    'application/json': components['schemas']['RecoveryCodesResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getPlatformOverview: {
@@ -19000,20 +19494,20 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformOverviewResponse"];
+                    'application/json': components['schemas']['PlatformOverviewResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listPlatformTenants: {
         parameters: {
             query?: {
                 q?: string;
-                status?: components["schemas"]["TenantStatus"];
+                status?: components['schemas']['TenantStatus'];
                 /** @description Opaque cursor from `meta.next_cursor`. */
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
             };
             header?: never;
             path?: never;
@@ -19027,10 +19521,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformTenantListResponse"];
+                    'application/json': components['schemas']['PlatformTenantListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     createPlatformTenant: {
@@ -19042,7 +19536,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreatePlatformTenantRequest"];
+                'application/json': components['schemas']['CreatePlatformTenantRequest'];
             };
         };
         responses: {
@@ -19052,10 +19546,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformTenantCreatedResponse"];
+                    'application/json': components['schemas']['PlatformTenantCreatedResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getPlatformTenant: {
@@ -19063,7 +19557,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                tenantId: components["parameters"]["TenantId"];
+                tenantId: components['parameters']['TenantId'];
             };
             cookie?: never;
         };
@@ -19075,10 +19569,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformTenantDetailResponse"];
+                    'application/json': components['schemas']['PlatformTenantDetailResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updatePlatformTenant: {
@@ -19086,13 +19580,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                tenantId: components["parameters"]["TenantId"];
+                tenantId: components['parameters']['TenantId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdatePlatformTenantRequest"];
+                'application/json': components['schemas']['UpdatePlatformTenantRequest'];
             };
         };
         responses: {
@@ -19102,10 +19596,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformTenantDetailResponse"];
+                    'application/json': components['schemas']['PlatformTenantDetailResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     suspendPlatformTenant: {
@@ -19113,13 +19607,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                tenantId: components["parameters"]["TenantId"];
+                tenantId: components['parameters']['TenantId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SuspendTenantRequest"];
+                'application/json': components['schemas']['SuspendTenantRequest'];
             };
         };
         responses: {
@@ -19129,10 +19623,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformTenantDetailResponse"];
+                    'application/json': components['schemas']['PlatformTenantDetailResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     unsuspendPlatformTenant: {
@@ -19140,7 +19634,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                tenantId: components["parameters"]["TenantId"];
+                tenantId: components['parameters']['TenantId'];
             };
             cookie?: never;
         };
@@ -19152,10 +19646,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformTenantDetailResponse"];
+                    'application/json': components['schemas']['PlatformTenantDetailResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     invitePlatformTenantOwner: {
@@ -19163,13 +19657,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                tenantId: components["parameters"]["TenantId"];
+                tenantId: components['parameters']['TenantId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["InviteOwnerRequest"];
+                'application/json': components['schemas']['InviteOwnerRequest'];
             };
         };
         responses: {
@@ -19179,10 +19673,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OwnerInvitationResponse"];
+                    'application/json': components['schemas']['OwnerInvitationResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     addPlatformTenantDomain: {
@@ -19190,13 +19684,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                tenantId: components["parameters"]["TenantId"];
+                tenantId: components['parameters']['TenantId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AddDomainRequest"];
+                'application/json': components['schemas']['AddDomainRequest'];
             };
         };
         responses: {
@@ -19206,10 +19700,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformDomainResponse"];
+                    'application/json': components['schemas']['PlatformDomainResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     setPlatformTenantSubdomain: {
@@ -19217,13 +19711,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                tenantId: components["parameters"]["TenantId"];
+                tenantId: components['parameters']['TenantId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SetTenantSubdomainRequest"];
+                'application/json': components['schemas']['SetTenantSubdomainRequest'];
             };
         };
         responses: {
@@ -19233,10 +19727,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformTenantDetailResponse"];
+                    'application/json': components['schemas']['PlatformTenantDetailResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     startSupportSession: {
@@ -19244,13 +19738,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                tenantId: components["parameters"]["TenantId"];
+                tenantId: components['parameters']['TenantId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["StartSupportSessionRequest"];
+                'application/json': components['schemas']['StartSupportSessionRequest'];
             };
         };
         responses: {
@@ -19260,10 +19754,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SupportSessionStartedResponse"];
+                    'application/json': components['schemas']['SupportSessionStartedResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     verifyPlatformDomain: {
@@ -19271,7 +19765,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                domainId: components["parameters"]["DomainId"];
+                domainId: components['parameters']['DomainId'];
             };
             cookie?: never;
         };
@@ -19283,10 +19777,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformDomainResponse"];
+                    'application/json': components['schemas']['PlatformDomainResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     setPlatformPrimaryDomain: {
@@ -19294,7 +19788,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                domainId: components["parameters"]["DomainId"];
+                domainId: components['parameters']['DomainId'];
             };
             cookie?: never;
         };
@@ -19306,10 +19800,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformDomainResponse"];
+                    'application/json': components['schemas']['PlatformDomainResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     deletePlatformDomain: {
@@ -19317,7 +19811,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                domainId: components["parameters"]["DomainId"];
+                domainId: components['parameters']['DomainId'];
             };
             cookie?: never;
         };
@@ -19330,7 +19824,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listPlatformUsers: {
@@ -19338,8 +19832,8 @@ export interface operations {
             query?: {
                 q?: string;
                 /** @description Opaque cursor from `meta.next_cursor`. */
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
             };
             header?: never;
             path?: never;
@@ -19353,10 +19847,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformUserListResponse"];
+                    'application/json': components['schemas']['PlatformUserListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getPlatformUser: {
@@ -19364,7 +19858,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                userId: components["parameters"]["UserId"];
+                userId: components['parameters']['UserId'];
             };
             cookie?: never;
         };
@@ -19376,10 +19870,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformUserDetailResponse"];
+                    'application/json': components['schemas']['PlatformUserDetailResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     disablePlatformUser: {
@@ -19387,7 +19881,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                userId: components["parameters"]["UserId"];
+                userId: components['parameters']['UserId'];
             };
             cookie?: never;
         };
@@ -19399,10 +19893,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformUserDetailResponse"];
+                    'application/json': components['schemas']['PlatformUserDetailResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     enablePlatformUser: {
@@ -19410,7 +19904,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                userId: components["parameters"]["UserId"];
+                userId: components['parameters']['UserId'];
             };
             cookie?: never;
         };
@@ -19422,10 +19916,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformUserDetailResponse"];
+                    'application/json': components['schemas']['PlatformUserDetailResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     forcePlatformUserPasswordReset: {
@@ -19433,7 +19927,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                userId: components["parameters"]["UserId"];
+                userId: components['parameters']['UserId'];
             };
             cookie?: never;
         };
@@ -19445,10 +19939,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformUserDetailResponse"];
+                    'application/json': components['schemas']['PlatformUserDetailResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listSupportSessions: {
@@ -19468,10 +19962,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SupportGrantListResponse"];
+                    'application/json': components['schemas']['SupportGrantListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     endSupportSession: {
@@ -19479,7 +19973,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                grantId: components["parameters"]["GrantId"];
+                grantId: components['parameters']['GrantId'];
             };
             cookie?: never;
         };
@@ -19492,7 +19986,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getPlatformSettings: {
@@ -19510,10 +20004,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformSettingsResponse"];
+                    'application/json': components['schemas']['PlatformSettingsResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updatePlatformSettings: {
@@ -19525,7 +20019,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdatePlatformSettingsRequest"];
+                'application/json': components['schemas']['UpdatePlatformSettingsRequest'];
             };
         };
         responses: {
@@ -19535,10 +20029,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformSettingsResponse"];
+                    'application/json': components['schemas']['PlatformSettingsResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listPlatformAuditLogs: {
@@ -19546,8 +20040,8 @@ export interface operations {
             query?: {
                 tenant_id?: string;
                 /** @description Opaque cursor from `meta.next_cursor`. */
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
             };
             header?: never;
             path?: never;
@@ -19561,18 +20055,18 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformAuditLogListResponse"];
+                    'application/json': components['schemas']['PlatformAuditLogListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listPlatformFailedJobs: {
         parameters: {
             query?: {
-                queue?: components["schemas"]["QueueName"];
+                queue?: components['schemas']['QueueName'];
                 page?: number;
-                limit?: components["parameters"]["Limit"];
+                limit?: components['parameters']['Limit'];
             };
             header?: never;
             path?: never;
@@ -19586,10 +20080,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformFailedJobListResponse"];
+                    'application/json': components['schemas']['PlatformFailedJobListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     deletePlatformFailedJob: {
@@ -19597,8 +20091,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                queue: components["parameters"]["QueuePath"];
-                jobId: components["parameters"]["JobId"];
+                queue: components['parameters']['QueuePath'];
+                jobId: components['parameters']['JobId'];
             };
             cookie?: never;
         };
@@ -19611,7 +20105,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     retryPlatformFailedJob: {
@@ -19619,8 +20113,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                queue: components["parameters"]["QueuePath"];
-                jobId: components["parameters"]["JobId"];
+                queue: components['parameters']['QueuePath'];
+                jobId: components['parameters']['JobId'];
             };
             cookie?: never;
         };
@@ -19633,7 +20127,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listPlatformMetaRates: {
@@ -19651,10 +20145,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MetaRateListResponse"];
+                    'application/json': components['schemas']['MetaRateListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     importMetaRates: {
@@ -19666,7 +20160,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "multipart/form-data": {
+                'multipart/form-data': {
                     /** Format: binary */
                     file: string;
                 };
@@ -19679,10 +20173,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MetaRateImportResponse"];
+                    'application/json': components['schemas']['MetaRateImportResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listPlatformAIPrices: {
@@ -19700,10 +20194,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AIPriceListResponse"];
+                    'application/json': components['schemas']['AIPriceListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     createAIPrice: {
@@ -19715,7 +20209,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateAIPriceRequest"];
+                'application/json': components['schemas']['CreateAIPriceRequest'];
             };
         };
         responses: {
@@ -19725,10 +20219,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AIPriceResponse"];
+                    'application/json': components['schemas']['AIPriceResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     deleteAIPrice: {
@@ -19736,7 +20230,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                priceId: components["parameters"]["PriceId"];
+                priceId: components['parameters']['PriceId'];
             };
             cookie?: never;
         };
@@ -19749,7 +20243,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updateAIPrice: {
@@ -19757,13 +20251,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                priceId: components["parameters"]["PriceId"];
+                priceId: components['parameters']['PriceId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateAIPriceRequest"];
+                'application/json': components['schemas']['UpdateAIPriceRequest'];
             };
         };
         responses: {
@@ -19773,10 +20267,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AIPriceResponse"];
+                    'application/json': components['schemas']['AIPriceResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     importAIPrices: {
@@ -19788,7 +20282,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "multipart/form-data": {
+                'multipart/form-data': {
                     /** Format: binary */
                     file: string;
                     /** Format: date */
@@ -19803,10 +20297,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AIPriceImportResponse"];
+                    'application/json': components['schemas']['AIPriceImportResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getPlatformTechProvider: {
@@ -19824,10 +20318,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformTechProviderResponse"];
+                    'application/json': components['schemas']['PlatformTechProviderResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updatePlatformTechProvider: {
@@ -19839,7 +20333,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdatePlatformTechProviderRequest"];
+                'application/json': components['schemas']['UpdatePlatformTechProviderRequest'];
             };
         };
         responses: {
@@ -19849,10 +20343,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformTechProviderResponse"];
+                    'application/json': components['schemas']['PlatformTechProviderResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     testPlatformTechProvider: {
@@ -19870,10 +20364,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformTechProviderTestResponse"];
+                    'application/json': components['schemas']['PlatformTechProviderTestResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listPlatformPlans: {
@@ -19891,10 +20385,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformPlanListResponse"];
+                    'application/json': components['schemas']['PlatformPlanListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     createPlatformPlan: {
@@ -19906,7 +20400,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PlatformPlanInput"];
+                'application/json': components['schemas']['PlatformPlanInput'];
             };
         };
         responses: {
@@ -19916,10 +20410,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformPlanResponse"];
+                    'application/json': components['schemas']['PlatformPlanResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updatePlatformPlan: {
@@ -19927,13 +20421,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                planKey: components["parameters"]["PlanKey"];
+                planKey: components['parameters']['PlanKey'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PlatformPlanPatch"];
+                'application/json': components['schemas']['PlatformPlanPatch'];
             };
         };
         responses: {
@@ -19943,10 +20437,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformPlanResponse"];
+                    'application/json': components['schemas']['PlatformPlanResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getPlatformTenantPlan: {
@@ -19954,7 +20448,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                tenantId: components["parameters"]["TenantId"];
+                tenantId: components['parameters']['TenantId'];
             };
             cookie?: never;
         };
@@ -19966,10 +20460,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformTenantPlanResponse"];
+                    'application/json': components['schemas']['PlatformTenantPlanResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     setPlatformTenantPlan: {
@@ -19977,13 +20471,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                tenantId: components["parameters"]["TenantId"];
+                tenantId: components['parameters']['TenantId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SetTenantPlanRequest"];
+                'application/json': components['schemas']['SetTenantPlanRequest'];
             };
         };
         responses: {
@@ -19993,10 +20487,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformTenantPlanResponse"];
+                    'application/json': components['schemas']['PlatformTenantPlanResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     grantPlatformTenantAICredits: {
@@ -20004,13 +20498,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                tenantId: components["parameters"]["TenantId"];
+                tenantId: components['parameters']['TenantId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["GrantAICreditsRequest"];
+                'application/json': components['schemas']['GrantAICreditsRequest'];
             };
         };
         responses: {
@@ -20020,10 +20514,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AICreditLotResponse"];
+                    'application/json': components['schemas']['AICreditLotResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listPlatformAIProviders: {
@@ -20041,10 +20535,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformAIProviderListResponse"];
+                    'application/json': components['schemas']['PlatformAIProviderListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     createPlatformAIProvider: {
@@ -20056,7 +20550,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateAIProviderRequest"];
+                'application/json': components['schemas']['CreateAIProviderRequest'];
             };
         };
         responses: {
@@ -20066,10 +20560,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformAIProviderResponse"];
+                    'application/json': components['schemas']['PlatformAIProviderResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     deletePlatformAIProvider: {
@@ -20077,7 +20571,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                providerId: components["parameters"]["ProviderId"];
+                providerId: components['parameters']['ProviderId'];
             };
             cookie?: never;
         };
@@ -20090,7 +20584,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updatePlatformAIProvider: {
@@ -20098,13 +20592,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                providerId: components["parameters"]["ProviderId"];
+                providerId: components['parameters']['ProviderId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateAIProviderRequest"];
+                'application/json': components['schemas']['UpdateAIProviderRequest'];
             };
         };
         responses: {
@@ -20114,10 +20608,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformAIProviderResponse"];
+                    'application/json': components['schemas']['PlatformAIProviderResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     testPlatformAIProvider: {
@@ -20125,7 +20619,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                providerId: components["parameters"]["ProviderId"];
+                providerId: components['parameters']['ProviderId'];
             };
             cookie?: never;
         };
@@ -20137,10 +20631,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformAIProviderResponse"];
+                    'application/json': components['schemas']['PlatformAIProviderResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getPlatformAISettings: {
@@ -20158,10 +20652,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformAISettingsResponse"];
+                    'application/json': components['schemas']['PlatformAISettingsResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updatePlatformAISettings: {
@@ -20173,7 +20667,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdatePlatformAISettingsRequest"];
+                'application/json': components['schemas']['UpdatePlatformAISettingsRequest'];
             };
         };
         responses: {
@@ -20183,10 +20677,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformAISettingsResponse"];
+                    'application/json': components['schemas']['PlatformAISettingsResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getPlatformEmail: {
@@ -20204,10 +20698,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformEmailResponse"];
+                    'application/json': components['schemas']['PlatformEmailResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updatePlatformEmail: {
@@ -20219,7 +20713,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SmtpSettingsInput"];
+                'application/json': components['schemas']['SmtpSettingsInput'];
             };
         };
         responses: {
@@ -20229,10 +20723,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformEmailResponse"];
+                    'application/json': components['schemas']['PlatformEmailResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     testPlatformEmail: {
@@ -20244,7 +20738,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SmtpTestRequest"];
+                'application/json': components['schemas']['SmtpTestRequest'];
             };
         };
         responses: {
@@ -20255,7 +20749,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getPlatformWebPush: {
@@ -20273,10 +20767,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformWebPushResponse"];
+                    'application/json': components['schemas']['PlatformWebPushResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updatePlatformWebPush: {
@@ -20288,7 +20782,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PlatformWebPushInput"];
+                'application/json': components['schemas']['PlatformWebPushInput'];
             };
         };
         responses: {
@@ -20298,16 +20792,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformWebPushResponse"];
+                    'application/json': components['schemas']['PlatformWebPushResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listPlatformPlanRequests: {
         parameters: {
             query?: {
-                status?: "open" | "done" | "declined";
+                status?: 'open' | 'done' | 'declined';
             };
             header?: never;
             path?: never;
@@ -20321,10 +20815,58 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformPlanRequestListResponse"];
+                    'application/json': components['schemas']['PlatformPlanRequestListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformAcquisition: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sign-ups and totals */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformAcquisitionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    exportPlatformAcquisition: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV (UTF-8 with header row) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'text/csv': string;
+                };
+            };
+            default: components['responses']['Error'];
         };
     };
     resolvePlatformPlanRequest: {
@@ -20332,13 +20874,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                requestId: components["parameters"]["RequestId"];
+                requestId: components['parameters']['RequestId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ResolvePlanRequest"];
+                'application/json': components['schemas']['ResolvePlanRequest'];
             };
         };
         responses: {
@@ -20348,10 +20890,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformPlanRequestResponse"];
+                    'application/json': components['schemas']['PlatformPlanRequestResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getBilling: {
@@ -20369,10 +20911,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BillingOverviewResponse"];
+                    'application/json': components['schemas']['BillingOverviewResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updateBillingProfile: {
@@ -20384,7 +20926,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BillingProfileInput"];
+                'application/json': components['schemas']['BillingProfileInput'];
             };
         };
         responses: {
@@ -20394,10 +20936,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BillingProfileResponse"];
+                    'application/json': components['schemas']['BillingProfileResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     changeBillingPlan: {
@@ -20409,7 +20951,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BillingPlanChangeRequest"];
+                'application/json': components['schemas']['BillingPlanChangeRequest'];
             };
         };
         responses: {
@@ -20419,10 +20961,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BillingPlanChangeResultResponse"];
+                    'application/json': components['schemas']['BillingPlanChangeResultResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     cancelBillingPlanChange: {
@@ -20440,10 +20982,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BillingSubscriptionResponse"];
+                    'application/json': components['schemas']['BillingSubscriptionResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listBillingProformas: {
@@ -20461,10 +21003,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProformaListResponse"];
+                    'application/json': components['schemas']['ProformaListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     createBillingProforma: {
@@ -20476,7 +21018,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateBillingProformaRequest"];
+                'application/json': components['schemas']['CreateBillingProformaRequest'];
             };
         };
         responses: {
@@ -20486,10 +21028,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProformaResponse"];
+                    'application/json': components['schemas']['ProformaResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getBillingProforma: {
@@ -20497,7 +21039,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                proformaId: components["parameters"]["ProformaId"];
+                proformaId: components['parameters']['ProformaId'];
             };
             cookie?: never;
         };
@@ -20509,10 +21051,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProformaResponse"];
+                    'application/json': components['schemas']['ProformaResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     cancelBillingProforma: {
@@ -20520,7 +21062,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                proformaId: components["parameters"]["ProformaId"];
+                proformaId: components['parameters']['ProformaId'];
             };
             cookie?: never;
         };
@@ -20532,10 +21074,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProformaResponse"];
+                    'application/json': components['schemas']['ProformaResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     downloadBillingProformaPdf: {
@@ -20543,7 +21085,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                proformaId: components["parameters"]["ProformaId"];
+                proformaId: components['parameters']['ProformaId'];
             };
             cookie?: never;
         };
@@ -20555,10 +21097,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/pdf": string;
+                    'application/pdf': string;
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listBillingInvoices: {
@@ -20576,10 +21118,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InvoiceListResponse"];
+                    'application/json': components['schemas']['InvoiceListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     downloadBillingInvoicePdf: {
@@ -20587,7 +21129,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                invoiceId: components["parameters"]["InvoiceId"];
+                invoiceId: components['parameters']['InvoiceId'];
             };
             cookie?: never;
         };
@@ -20599,10 +21141,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/pdf": string;
+                    'application/pdf': string;
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getMessageBalance: {
@@ -20622,10 +21164,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MessageBalanceDetailResponse"];
+                    'application/json': components['schemas']['MessageBalanceDetailResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getPlatformBillingOverview: {
@@ -20643,16 +21185,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformBillingOverviewResponse"];
+                    'application/json': components['schemas']['PlatformBillingOverviewResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listPlatformSubscriptions: {
         parameters: {
             query?: {
-                status?: components["schemas"]["SubscriptionStatus"];
+                status?: components['schemas']['SubscriptionStatus'];
             };
             header?: never;
             path?: never;
@@ -20666,10 +21208,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformSubscriptionListResponse"];
+                    'application/json': components['schemas']['PlatformSubscriptionListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getPlatformBillingSettings: {
@@ -20687,10 +21229,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformBillingSettingsResponse"];
+                    'application/json': components['schemas']['PlatformBillingSettingsResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     updatePlatformBillingSettings: {
@@ -20702,7 +21244,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdatePlatformBillingSettingsRequest"];
+                'application/json': components['schemas']['UpdatePlatformBillingSettingsRequest'];
             };
         };
         responses: {
@@ -20712,16 +21254,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformBillingSettingsResponse"];
+                    'application/json': components['schemas']['PlatformBillingSettingsResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listPlatformProformas: {
         parameters: {
             query?: {
-                status?: components["schemas"]["ProformaStatus"];
+                status?: components['schemas']['ProformaStatus'];
                 tenant_id?: string;
             };
             header?: never;
@@ -20736,10 +21278,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProformaListResponse"];
+                    'application/json': components['schemas']['ProformaListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     voidPlatformProforma: {
@@ -20747,13 +21289,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                proformaId: components["parameters"]["ProformaId"];
+                proformaId: components['parameters']['ProformaId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BillingReasonRequest"];
+                'application/json': components['schemas']['BillingReasonRequest'];
             };
         };
         responses: {
@@ -20763,10 +21305,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProformaResponse"];
+                    'application/json': components['schemas']['ProformaResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     downloadPlatformProformaPdf: {
@@ -20774,7 +21316,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                proformaId: components["parameters"]["ProformaId"];
+                proformaId: components['parameters']['ProformaId'];
             };
             cookie?: never;
         };
@@ -20786,16 +21328,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/pdf": string;
+                    'application/pdf': string;
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listPlatformTransfers: {
         parameters: {
             query?: {
-                status?: "unmatched" | "matched" | "ignored";
+                status?: 'unmatched' | 'matched' | 'ignored';
             };
             header?: never;
             path?: never;
@@ -20809,10 +21351,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BankTransferListResponse"];
+                    'application/json': components['schemas']['BankTransferListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     createPlatformTransfer: {
@@ -20824,7 +21366,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateBankTransferRequest"];
+                'application/json': components['schemas']['CreateBankTransferRequest'];
             };
         };
         responses: {
@@ -20834,10 +21376,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BankTransferResponse"];
+                    'application/json': components['schemas']['BankTransferResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     importPlatformTransfers: {
@@ -20849,7 +21391,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "text/csv": string;
+                'text/csv': string;
             };
         };
         responses: {
@@ -20859,10 +21401,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BankTransferImportResponse"];
+                    'application/json': components['schemas']['BankTransferImportResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     matchPlatformTransfer: {
@@ -20870,13 +21412,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                transferId: components["parameters"]["TransferId"];
+                transferId: components['parameters']['TransferId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MatchBankTransferRequest"];
+                'application/json': components['schemas']['MatchBankTransferRequest'];
             };
         };
         responses: {
@@ -20886,10 +21428,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BankTransferResponse"];
+                    'application/json': components['schemas']['BankTransferResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     ignorePlatformTransfer: {
@@ -20897,13 +21439,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                transferId: components["parameters"]["TransferId"];
+                transferId: components['parameters']['TransferId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BillingReasonRequest"];
+                'application/json': components['schemas']['BillingReasonRequest'];
             };
         };
         responses: {
@@ -20913,16 +21455,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BankTransferResponse"];
+                    'application/json': components['schemas']['BankTransferResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     listPlatformInvoices: {
         parameters: {
             query?: {
-                status?: "pending" | "issued";
+                status?: 'pending' | 'issued';
                 tenant_id?: string;
             };
             header?: never;
@@ -20937,10 +21479,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InvoiceListResponse"];
+                    'application/json': components['schemas']['InvoiceListResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     recordPlatformInvoice: {
@@ -20948,13 +21490,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                invoiceId: components["parameters"]["InvoiceId"];
+                invoiceId: components['parameters']['InvoiceId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RecordInvoiceRequest"];
+                'application/json': components['schemas']['RecordInvoiceRequest'];
             };
         };
         responses: {
@@ -20964,10 +21506,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InvoiceResponse"];
+                    'application/json': components['schemas']['InvoiceResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     downloadPlatformInvoicePdf: {
@@ -20975,7 +21517,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                invoiceId: components["parameters"]["InvoiceId"];
+                invoiceId: components['parameters']['InvoiceId'];
             };
             cookie?: never;
         };
@@ -20987,10 +21529,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/pdf": string;
+                    'application/pdf': string;
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     uploadPlatformInvoicePdf: {
@@ -20998,13 +21540,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                invoiceId: components["parameters"]["InvoiceId"];
+                invoiceId: components['parameters']['InvoiceId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/pdf": string;
+                'application/pdf': string;
             };
         };
         responses: {
@@ -21014,10 +21556,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InvoiceResponse"];
+                    'application/json': components['schemas']['InvoiceResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     getPlatformTenantBilling: {
@@ -21025,7 +21567,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                tenantId: components["parameters"]["TenantId"];
+                tenantId: components['parameters']['TenantId'];
             };
             cookie?: never;
         };
@@ -21037,10 +21579,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformTenantBillingResponse"];
+                    'application/json': components['schemas']['PlatformTenantBillingResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
     applyPlatformBillingAction: {
@@ -21048,13 +21590,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                tenantId: components["parameters"]["TenantId"];
+                tenantId: components['parameters']['TenantId'];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PlatformBillingActionRequest"];
+                'application/json': components['schemas']['PlatformBillingActionRequest'];
             };
         };
         responses: {
@@ -21064,10 +21606,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformTenantBillingResponse"];
+                    'application/json': components['schemas']['PlatformTenantBillingResponse'];
                 };
             };
-            default: components["responses"]["Error"];
+            default: components['responses']['Error'];
         };
     };
 }

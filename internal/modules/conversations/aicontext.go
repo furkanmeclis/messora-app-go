@@ -9,6 +9,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 )
 
 // TurnInput is what one AI turn of a conversation sees.
@@ -114,8 +115,9 @@ func messageText(m db.Message) string {
 	case "reaction":
 		return ""
 	}
-	if strings.HasPrefix(body, "[template] ") {
-		return body
+	if m.Type == "template" {
+		// The full text the customer saw (older messages: the summary).
+		return "[template] " + strings.TrimSpace(messaging.TemplateText(m))
 	}
 	if body != "" {
 		return "[" + m.Type + "] " + body

@@ -17,7 +17,10 @@ const tr = lang === 'tr';
 const m = meta.dataRequest[lang];
 const crumbs = [{ name: u.footer.legal, path: r(lang, 'legal') }, { name: m.title, path: r(lang, 'dataRequest') }];
 const kvkkMail = companyText('kvkkEposta', lang);
-const delId = tr ? 'veri-silme' : 'user-data-deletion';
+// Meta's data deletion URL points at #data-deletion. The old ids stay as
+// anchors: /kvkk-basvuru#veri-silme answers 301 to /data-request and the
+// browser keeps the fragment.
+const oldDelId = tr ? 'veri-silme' : 'user-data-deletion';
 ---
 <Base lang={lang} title={m.title} description={m.description} path={r(lang, 'dataRequest')} alt={staticRoutes.dataRequest} crumbs={crumbs}>
   <PageHero lang={lang} eyebrow={m.eyebrow} crumbs={crumbs}
@@ -54,7 +57,8 @@ const delId = tr ? 'veri-silme' : 'user-data-deletion';
           </Fragment>
         )}
 
-        <h2 id={delId}>{tr ? 'WhatsApp / Meta kullanıcı verisi silme talimatları' : 'User Data Deletion instructions (WhatsApp / Meta)'}</h2>
+        <span id={oldDelId} class="anchor-alias" aria-hidden="true"></span>
+        <h2 id="data-deletion">{tr ? 'WhatsApp / Meta kullanıcı verisi silme talimatları' : 'User Data Deletion instructions (WhatsApp / Meta)'}</h2>
         {tr ? (
           <Fragment>
             <p>Messora, işletmelerin WhatsApp Business Platform (Meta) üzerinden müşterileriyle yazışmasını sağlayan bir yazılımdır. Messora kullanan bir işletmeyle WhatsApp’ta yazıştıysanız, mesajlarınız ve telefon numaranız o işletme adına Messora’da işlenir. Bu verilerin silinmesini istemek için:</p>

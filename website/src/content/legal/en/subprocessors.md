@@ -5,7 +5,7 @@ updated: 2026-11-28
 version: "1.0"
 ---
 
-This page lists the third-party service providers that process personal data while {{unvan}} ("**{{marka}}**") provides the Service. The list is published under clause 8 of the [Data Processing Agreement](/en/legal/data-processing-agreement).
+This page lists the third-party service providers that process personal data while {{unvan}} ("**{{marka}}**") provides the Service. The list is published under clause 8 of the [Data Processing Agreement](/en/legal/dpa).
 
 This English version is provided for convenience; the Turkish version prevails in case of any discrepancy.
 
@@ -53,12 +53,12 @@ PayTR may also act as a data controller in its own right with respect to its own
 
 ## 6. International transfers
 
-Transfers to sub-processors located abroad are made, under Article 9 of Law No. 6698 on the Protection of Personal Data (KVKK), using the standard contracts announced by the Personal Data Protection Board (Kurul), and, where the GDPR applies, using the European Commission's standard contractual clauses. Details are set out in clause 10 of the [Data Processing Agreement](/en/legal/data-processing-agreement).
+Transfers to sub-processors located abroad are made, under Article 9 of Law No. 6698 on the Protection of Personal Data (KVKK), using the standard contracts announced by the Personal Data Protection Board (Kurul), and, where the GDPR applies, using the European Commission's standard contractual clauses. Details are set out in clause 10 of the [Data Processing Agreement](/en/legal/dpa).
 
 ## 7. Notification of changes
 
 - At least **30 days** before adding a new sub-processor or replacing an existing one, we inform our Customers at the Owner e-mail address or by panel notification, and we update this page.
-- The Customer may object in writing to {{kvkkEposta}} within 30 days of the notification on reasonable grounds relating to data protection. The consequences of an objection are set out in clause 8.3 of the [Data Processing Agreement](/en/legal/data-processing-agreement).
+- The Customer may object in writing to {{kvkkEposta}} within 30 days of the notification on reasonable grounds relating to data protection. The consequences of an objection are set out in clause 8.3 of the [Data Processing Agreement](/en/legal/dpa).
 - No prior notice is given for removing a sub-processor or narrowing the scope of data processed by an existing sub-processor; this page is updated.
 
 For questions: {{kvkkEposta}}

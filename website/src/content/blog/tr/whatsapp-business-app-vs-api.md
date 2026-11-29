@@ -27,7 +27,7 @@ Bu yazıda iki ürünü yan yana koyuyoruz, hangisinin ne zaman yeterli olduğun
 
 **WhatsApp Business API** (bugün pratikte Meta'nın Cloud API'si) ise bir arayüz değil, bir altyapı. Kendi başına bir ekranı yok; bir yazılım platformu veya kendi geliştirdiğiniz sistem üzerinden kullanılır. Ekip gelen kutusu, kampanya aracı, otomasyon ve entegrasyonlar bu altyapının üstüne kurulur.
 
-Kavramın ayrıntısı için [WhatsApp Business API nedir?](/whatsapp-business-api-nedir) rehberimize bakabilirsiniz.
+Kavramın ayrıntısı için [WhatsApp Business API nedir?](/what-is-whatsapp-business-api) rehberimize bakabilirsiniz.
 
 ## Karşılaştırma tablosu
 
@@ -93,7 +93,7 @@ Uygulama ücretsiz olduğu için karşılaştırma ilk bakışta tek taraflı g�
 - Ölçülemediği için tekrarlanan etkisiz kampanyalar
 - Telefon değiştiğinde veya çalışan ayrıldığında kaybolan konuşma geçmişi
 
-API tarafındaki maliyet iki parçadır: Meta'nın mesaj başı ücreti ve platform aboneliği. Türkiye'de fayda mesajları (sipariş, kargo, randevu bildirimi) çok düşük ücretlidir; maliyetin büyük kısmı pazarlama mesajlarından gelir. Kendi hacminizle bir hesap yapmak için [ücret rehberimizdeki](/blog/meta-whatsapp-ucretleri-2026-rehberi) örnekleri kullanabilirsiniz.
+API tarafındaki maliyet iki parçadır: Meta'nın mesaj başı ücreti ve platform aboneliği. Türkiye'de fayda mesajları (sipariş, kargo, randevu bildirimi) çok düşük ücretlidir; maliyetin büyük kısmı pazarlama mesajlarından gelir. Kendi hacminizle bir hesap yapmak için [ücret rehberimizdeki](/blog/whatsapp-pricing-2026-guide) örnekleri kullanabilirsiniz.
 
 ## Sık yapılan geçiş hataları
 
@@ -107,10 +107,10 @@ API tarafındaki maliyet iki parçadır: Meta'nın mesaj başı ücreti ve platf
 
 API'ye geçerken bazı alışkanlıkları değiştirmeniz gerekir:
 
-1. **24 saat kuralı.** Müşteri size son 24 saat içinde yazmadıysa serbest metin gönderemezsiniz, yalnızca Meta'nın onayladığı şablonları kullanırsınız. Ayrıntılar için [şablon mesajları ve onay süreci](/blog/whatsapp-sablon-mesajlari-onay-sureci) yazımıza bakın.
-2. **Mesaj başı ücret.** Teslim edilen mesajlar kategoriye göre ücretlendirilir. Türkiye fiyatları ve TL örnekleri için [Meta WhatsApp ücretleri 2026 rehberi](/blog/meta-whatsapp-ucretleri-2026-rehberi).
+1. **24 saat kuralı.** Müşteri size son 24 saat içinde yazmadıysa serbest metin gönderemezsiniz, yalnızca Meta'nın onayladığı şablonları kullanırsınız. Ayrıntılar için [şablon mesajları ve onay süreci](/blog/whatsapp-template-message-approval) yazımıza bakın.
+2. **Mesaj başı ücret.** Teslim edilen mesajlar kategoriye göre ücretlendirilir. Türkiye fiyatları ve TL örnekleri için [Meta WhatsApp ücretleri 2026 rehberi](/blog/whatsapp-pricing-2026-guide).
 3. **Mesaj limitleri.** Yeni bir hesap 24 saatte 250 farklı kişiye mesaj başlatabilir; limit işletme doğrulaması ve kaliteli gönderimlerle kademeli olarak artar.
-4. **Onay zorunluluğu.** Meta, kişinin işletmenizden mesaj almayı kabul etmesini istiyor. Türkiye'deki ticari ileti mevzuatı ve İYS de ayrıca geçerli; [yasal çerçeve yazımız](/blog/whatsapp-toplu-mesaj-gonderme-yasal-cerceve) bu konuyu ayrıntılı anlatıyor.
+4. **Onay zorunluluğu.** Meta, kişinin işletmenizden mesaj almayı kabul etmesini istiyor. Türkiye'deki ticari ileti mevzuatı ve İYS de ayrıca geçerli; [yasal çerçeve yazımız](/blog/whatsapp-bulk-messaging-legal-framework) bu konuyu ayrıntılı anlatıyor.
 
 Bu kurallar ilk bakışta kısıtlayıcı görünse de numaranızın kalitesini ve müşterinin güvenini korur.
 
@@ -188,6 +188,6 @@ Bazı paneller hem resmi API hem de "QR ile bağlanan" resmi olmayan hat seçene
 
 ## Messora ile geçiş
 
-Messora resmi WhatsApp Business Cloud API üzerinde çalışır; resmi olmayan bağlantı seçeneği yoktur. [Ekip gelen kutusunda](/ozellikler/ekip-gelen-kutusu) konuşmaları temsilcilere atar, iç not alır ve 24 saat kuralını panelde görürsünüz. Müşteri listenizi CSV veya XLSX ile içe aktarabilir, [kampanyaları](/ozellikler/whatsapp-kampanyalari) onay kurallarına uygun şekilde gönderebilirsiniz. Meta bağlantısı şu an kendi Meta uygulamanızla yapılıyor; tek tıkla Embedded Signup yakında geliyor, bu nedenle coexistence de şu an Messora üzerinden sunulmuyor.
+Messora resmi WhatsApp Business Cloud API üzerinde çalışır; resmi olmayan bağlantı seçeneği yoktur. [Ekip gelen kutusunda](/features/team-inbox) konuşmaları temsilcilere atar, iç not alır ve 24 saat kuralını panelde görürsünüz. Müşteri listenizi CSV veya XLSX ile içe aktarabilir, [kampanyaları](/features/campaigns) onay kurallarına uygun şekilde gönderebilirsiniz. Meta bağlantısı şu an kendi Meta uygulamanızla yapılıyor; tek tıkla Embedded Signup yakında geliyor, bu nedenle coexistence de şu an Messora üzerinden sunulmuyor.
 
-14 günlük ücretsiz denemeyle başlamak için [fiyatlar sayfasına](/fiyatlar) göz atabilir ya da kendi durumunuzu konuşmak için [demo talep edebilirsiniz](/demo).
+14 günlük ücretsiz denemeyle başlamak için [fiyatlar sayfasına](/pricing) göz atabilir ya da kendi durumunuzu konuşmak için [demo talep edebilirsiniz](/demo).

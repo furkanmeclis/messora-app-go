@@ -387,6 +387,7 @@ type Querier interface {
 	GetTag(ctx context.Context, id uuid.UUID) (Tag, error)
 	GetTemplate(ctx context.Context, id uuid.UUID) (MessageTemplate, error)
 	GetTenant(ctx context.Context, id uuid.UUID) (Tenant, error)
+	GetTenantAttribution(ctx context.Context, tenantID uuid.UUID) (TenantAttribution, error)
 	// The tenant registry row with its plan (readable without a tenant).
 	GetTenantBilling(ctx context.Context, id uuid.UUID) (GetTenantBillingRow, error)
 	GetTenantDomain(ctx context.Context, id uuid.UUID) (TenantDomain, error)
@@ -503,6 +504,9 @@ type Querier interface {
 	// ── Tech Provider / Embedded Signup (Phase 17 WP6) ─────────────────────────
 	// The account of an Embedded Signup; disabled until the onboarding finishes.
 	InsertTechProviderAccount(ctx context.Context, arg InsertTechProviderAccountParams) (WhatsappAccount, error)
+	// Sign-up attribution (Phase 18 P13, migration 00038). Platform role only:
+	// written by the sign-up, read by the platform admin panel.
+	InsertTenantAttribution(ctx context.Context, arg InsertTenantAttributionParams) error
 	InsertWebhookDelivery(ctx context.Context, arg InsertWebhookDeliveryParams) (WebhookDelivery, error)
 	InsertWebhookEndpoint(ctx context.Context, arg InsertWebhookEndpointParams) (WebhookEndpoint, error)
 	// ── Webhook events ──────────────────────────────────────────────────────────
@@ -542,6 +546,10 @@ type Querier interface {
 	ListAIProviders(ctx context.Context) ([]AiProvider, error)
 	ListAIUsage(ctx context.Context, lim int32) ([]AiUsage, error)
 	ListAccountEntries(ctx context.Context, lim int32) ([]BillingAccountEntry, error)
+	// Workspaces opened in [from, to): self sign-ups with their attribution,
+	// workspaces the platform admin opened (no attribution row) too. A company
+	// pays once a payment was applied to one of its proformas.
+	ListAcquisition(ctx context.Context, arg ListAcquisitionParams) ([]ListAcquisitionRow, error)
 	ListActiveWhatsAppAccounts(ctx context.Context) ([]WhatsappAccount, error)
 	ListApiKeys(ctx context.Context) ([]ListApiKeysRow, error)
 	// The app secrets the tenant's own webhook address accepts: those of its
@@ -715,6 +723,7 @@ type Querier interface {
 	MarkRecipientQueued(ctx context.Context, arg MarkRecipientQueuedParams) error
 	MarkRecipientSkipped(ctx context.Context, arg MarkRecipientSkippedParams) error
 	MarkSessionReauthenticated(ctx context.Context, id uuid.UUID) (*time.Time, error)
+	MarkTenantAttributionVerified(ctx context.Context, tenantID uuid.UUID) error
 	MarkWalletLowNotified(ctx context.Context) (int64, error)
 	MarkWebhookAttempt(ctx context.Context, arg MarkWebhookAttemptParams) error
 	MarkWebhookProcessed(ctx context.Context, id uuid.UUID) error
