@@ -211,7 +211,7 @@ func (h *Handler) DeleteMediaAsset(w http.ResponseWriter, r *http.Request, id ap
 // DownloadMediaAsset implements api.ServerInterface.
 func (h *Handler) DownloadMediaAsset(w http.ResponseWriter, r *http.Request, id api.AssetId, p api.DownloadMediaAssetParams) {
 	thumb := p.Thumbnail != nil && *p.Thumbnail
-	a, key, err := h.svc.Open(r.Context(), id, thumb)
+	a, key, err := h.svc.Open(r.Context(), id, thumb, p.ConversationId)
 	if err != nil {
 		httpx.WriteError(w, r, err, h.log)
 		return

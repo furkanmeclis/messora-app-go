@@ -1192,6 +1192,9 @@ type Querier interface {
 	TakePendingEmails(ctx context.Context, arg TakePendingEmailsParams) ([]Notification, error)
 	TenantOwners(ctx context.Context, tenantID uuid.UUID) ([]TenantOwnersRow, error)
 	TenantSubdomain(ctx context.Context, tenantID uuid.UUID) (TenantDomain, error)
+	// Whether a template message of the thread showed the library file as its
+	// header or a carousel card's (messages.template_snapshot).
+	ThreadHasTemplateAsset(ctx context.Context, arg ThreadHasTemplateAssetParams) (bool, error)
 	// Updates at most once a minute to avoid write amplification under load.
 	TouchApiKey(ctx context.Context, id uuid.UUID) error
 	TouchCampaign(ctx context.Context, id uuid.UUID) error

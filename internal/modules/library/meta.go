@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net/http"
 	"time"
 
 	"github.com/google/uuid"
@@ -36,8 +37,21 @@ func (s *Service) open(ctx context.Context, key string) (io.ReadCloser, storage.
 }
 
 // Open returns an asset the viewer sees and its stored file (or preview).
-func (s *Service) Open(ctx context.Context, id uuid.UUID, thumbnail bool) (db.MediaAsset, string, error) {
+//
+// With a conversation, a file the viewer does not see in the library (a
+// private one) still opens when a template message of that conversation
+// was sent with it and the viewer reads the conversation: the message was
+// sent, so whoever sees the thread sees its header.
+func (s *Service) Open(ctx context.Context, id uuid.UUID, thumbnail bool, conversationID *uuid.UUID) (db.MediaAsset, string, error) {
 	a, err := s.Get(ctx, id)
+	if e, ok := apperr.As(err); ok && e.Status == http.StatusNotFound && conversationID != nil && s.inThread != nil {
+		if s.inThread(ctx, *conversationID, id) != nil {
+			return a, "", notFound()
+		}
+		if a, err = s.q.GetMediaAssetAny(ctx, id); errors.Is(err, pgx.ErrNoRows) {
+			return a, "", notFound()
+		}
+	}
 	if err != nil {
 		return a, "", err
 	}
@@ -52,6 +66,13 @@ func (s *Service) Open(ctx context.Context, id uuid.UUID, thumbnail bool) (db.Me
 		return a, "", notFound()
 	}
 	return a, key, nil
+}
+
+// SetConversationAccess installs the conversation check of Open: check
+// returns nil when the request's user reads the conversation and one of its
+// template messages showed the asset.
+func (s *Service) SetConversationAccess(check func(ctx context.Context, conversationID, assetID uuid.UUID) error) {
+	s.inThread = check
 }
 
 // CheckUse checks that an asset can be used as use (image, video, audio,

@@ -26,6 +26,7 @@ export function TemplateBubble({
     const v = templateView(
         snapshot,
         (id) => `/bff/media/${conversationId}/${id}`,
+        (id) => `/bff/library/${id}?conversation=${conversationId}`,
     );
     const meta = (
         <p

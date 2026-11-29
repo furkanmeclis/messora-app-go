@@ -84,6 +84,68 @@ test('media header uses the stored copy, else the link', () => {
     assert.equal(v.mediaName, 'a.pdf');
 });
 
+test('media library header: image through the library, others keep the fallback', () => {
+    const asset = (id: string) => `/bff/library/${id}?conversation=conv`;
+    const s: TemplateSnapshot = {
+        version: 1,
+        source: 'sent',
+        name: 'promo',
+        language: 'tr',
+        header: {
+            format: 'IMAGE',
+            media: {
+                asset_id: 'a1',
+                mime_type: 'image/png',
+                filename: 'kampanya.png',
+            },
+        },
+        cards: [
+            { header: { format: 'IMAGE', media: { asset_id: 'a2' } } },
+            { header: { format: 'VIDEO', media: { asset_id: 'a3' } } },
+        ],
+    };
+    const v = templateView(s, url, asset);
+    assert.equal(v.mediaSrc, '/bff/library/a1?conversation=conv');
+    assert.deepEqual(v.cardMedia, [
+        '/bff/library/a2?conversation=conv',
+        undefined,
+    ]);
+    // Without a library address there is nothing to draw.
+    assert.equal(templateView(s, url).mediaSrc, undefined);
+    const doc = templateView(
+        {
+            ...s,
+            header: {
+                format: 'DOCUMENT',
+                media: {
+                    asset_id: 'a4',
+                    mime_type: 'application/pdf',
+                    filename: 'katalog.pdf',
+                },
+            },
+        },
+        url,
+        asset,
+    );
+    assert.equal(doc.mediaSrc, undefined);
+    assert.equal(doc.mediaName, 'katalog.pdf');
+    // A stored copy (direct upload) still wins.
+    assert.equal(
+        templateView(
+            {
+                ...s,
+                header: {
+                    format: 'IMAGE',
+                    media: { id: 'm1', file_id: 'f1' },
+                },
+            },
+            url,
+            asset,
+        ).mediaSrc,
+        '/bff/media/conv/f1',
+    );
+});
+
 test('authentication: code, expiry and OTP button', () => {
     const v = templateView(
         {

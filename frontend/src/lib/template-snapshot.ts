@@ -51,10 +51,18 @@ function button(b: SnapshotButton): TemplateButton {
 function headerMedia(
     h: SnapshotHeader | undefined,
     mediaUrl: (fileId: string) => string,
+    assetUrl?: (assetId: string) => string,
 ): string | undefined {
     const md = h?.media;
     if (!md) return undefined;
     if (md.file_id) return mediaUrl(md.file_id);
+    // A media library file: images are drawn, videos and documents keep
+    // their placeholder and file name.
+    if (md.asset_id) {
+        return h.format === 'IMAGE' && assetUrl
+            ? assetUrl(md.asset_id)
+            : undefined;
+    }
     return md.link || undefined;
 }
 
@@ -62,11 +70,13 @@ const text = (t: SnapshotText | undefined) => t?.raw_text ?? t?.text;
 
 /**
  * Maps a snapshot onto the renderer's input. mediaUrl turns a stored
- * file's id into the panel's media proxy address.
+ * file's id into the panel's media proxy address, assetUrl a media library
+ * file's id into the library's (headers sent with asset_id).
  */
 export function templateView(
     s: TemplateSnapshot,
     mediaUrl: (fileId: string) => string,
+    assetUrl?: (assetId: string) => string,
 ): TemplateView {
     const auth = s.authentication;
     const parsed: ParsedTemplate = {
@@ -99,9 +109,11 @@ export function templateView(
         header: s.header?.text?.params ?? {},
         body: s.body?.params ?? {},
         cards: (s.cards ?? []).map((c) => c.body?.params ?? {}),
-        mediaSrc: headerMedia(s.header, mediaUrl),
+        mediaSrc: headerMedia(s.header, mediaUrl, assetUrl),
         mediaName: s.header?.media?.filename,
-        cardMedia: (s.cards ?? []).map((c) => headerMedia(c.header, mediaUrl)),
+        cardMedia: (s.cards ?? []).map((c) =>
+            headerMedia(c.header, mediaUrl, assetUrl),
+        ),
         location: loc && { name: loc.name, address: loc.address },
         otp: auth?.code || undefined,
         coupon:

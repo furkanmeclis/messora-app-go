@@ -1950,6 +1950,14 @@ paths:
         - { $ref: "#/components/parameters/AssetId" }
         - { name: thumbnail, in: query, schema: { type: boolean }, description: The image preview (JPEG) instead of the file. }
         - { name: download, in: query, schema: { type: boolean }, description: As an attachment. }
+        - name: conversation_id
+          in: query
+          schema: { type: string, format: uuid }
+          description: >-
+            Opens the file as the header of a template sent in this
+            conversation: a file the viewer does not see in the library (a
+            private one) is served when a template message of a conversation
+            the viewer reads shows it.
       responses:
         "200":
           description: The bytes
@@ -12932,6 +12940,12 @@ components:
         link: { type: string, description: https link the header was sent with. }
         filename: { type: string }
         mime_type: { type: string }
+        asset_id:
+          type: string
+          format: uuid
+          description: >-
+            The media library file the header was sent with, served by
+            GET /library/assets/{assetId}/content?conversation_id=….
         file_id:
           type: string
           format: uuid

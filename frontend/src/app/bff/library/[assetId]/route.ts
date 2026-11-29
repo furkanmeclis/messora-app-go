@@ -4,7 +4,8 @@ import { streamDownload, UUID_RE } from '@/lib/server/stream';
 /**
  * A library file or its preview (`?thumbnail=1`), or the file as an
  * attachment (`?download=1`), streamed from the API with the session (the
- * API checks that the viewer sees it).
+ * API checks that the viewer sees it). `?conversation=<id>` opens it as a
+ * template header sent in that conversation (the inbox bubble).
  */
 export async function GET(
     req: NextRequest,
@@ -18,6 +19,10 @@ export async function GET(
     const q = new URLSearchParams();
     if (p.get('thumbnail') === '1') q.set('thumbnail', 'true');
     if (p.get('download') === '1') q.set('download', 'true');
+    const conversation = p.get('conversation');
+    if (conversation && UUID_RE.test(conversation)) {
+        q.set('conversation_id', conversation);
+    }
     const qs = q.size ? `?${q}` : '';
     return streamDownload(req, `/library/assets/${assetId}/content${qs}`);
 }

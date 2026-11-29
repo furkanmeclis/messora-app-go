@@ -532,6 +532,25 @@ func (s *Service) OpenMedia(ctx context.Context, p *principal.Principal, id, med
 	return f, *f.StorageKey, nil
 }
 
+// TemplateAsset checks that p reads the conversation and that one of its
+// template messages was sent with the library file as a header (the
+// library serves it then, whoever owns it).
+func (s *Service) TemplateAsset(ctx context.Context, p *principal.Principal, id, assetID uuid.UUID) error {
+	c, err := s.load(ctx, s.q, p, id)
+	if err != nil {
+		return err
+	}
+	ok, err := s.q.ThreadHasTemplateAsset(ctx, db.ThreadHasTemplateAssetParams{ContactID: c.ContactID,
+		PhoneNumberID: c.PhoneNumberID, AssetID: assetID.String()})
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return errNotFound
+	}
+	return nil
+}
+
 // MediaStore returns where conversation media is kept.
 func (s *Service) MediaStore() *messaging.MediaStore { return s.media }
 
