@@ -158,6 +158,25 @@ export async function saveTemplateDefaultsAction(
     return res;
 }
 
+/** Replaces the workspace quiet hours (campaign and automation sends wait). */
+export async function saveQuietHoursAction(
+    input: Schemas['QuietHoursSettings'],
+): Promise<ActionResult<Schemas['QuietHours']>> {
+    const t = await getT();
+    const res = await runAction(
+        async () =>
+            (
+                await api<Schemas['QuietHours']>('/settings/quiet-hours', {
+                    method: 'PUT',
+                    body: input,
+                })
+            ).data,
+        t('settings.quietHours.saved'),
+    );
+    if (res.ok) revalidatePath('/settings/quiet-hours');
+    return res;
+}
+
 /** Replaces the campaign protection settings (spam thresholds, attribution). */
 export async function saveCampaignProtectionAction(
     input: Schemas['CampaignProtectionSettings'],

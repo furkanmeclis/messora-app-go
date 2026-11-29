@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
 // The contact quota (Phase 18 P1, docs/ENTITLEMENTS.md "Contact tiers and
@@ -105,6 +106,8 @@ type ContactReservation struct {
 	Limit   int64
 	// Used is what the period counts so far; Take raises it.
 	Used int64
+	// Period is the quota period counted (set when Limited).
+	Period QuotaPeriod
 	// known phones count already (existing contacts, or created earlier in
 	// the period and deleted since): creating them again is free.
 	known map[string]bool
@@ -125,8 +128,34 @@ func (r *ContactReservation) Take(phone string) bool {
 }
 
 // Err is the 409 PLAN_LIMIT_REACHED of the contact limit (current = the
-// period's count).
-func (r *ContactReservation) Err() error { return ErrLimitAt(Contacts, r.Limit, r.Used) }
+// period's count), as a *Refusal that names the period.
+func (r *ContactReservation) Err() error {
+	return &Refusal{Err: ErrLimitAt(Contacts, r.Limit, r.Used), Resource: Contacts, Used: r.Used, Limit: r.Limit, Period: r.Period.Start}
+}
+
+// Refusal is a request refused at a plan limit, with what the limit's
+// notification needs (docs/NOTIFICATIONS.md): the 409 it answers with,
+// the resource, the use, the limit and the start of the counted period.
+// The refusing transaction usually rolls back, so whoever owns it reports
+// the refusal once it ended (errors.As finds it).
+type Refusal struct {
+	Err         *apperr.Error
+	Resource    Resource
+	Used, Limit int64
+	Period      time.Time
+}
+
+func (r *Refusal) Error() string { return r.Err.Error() }
+
+// Unwrap gives the API error (the response stays PLAN_LIMIT_REACHED).
+func (r *Refusal) Unwrap() error { return r.Err }
+
+// AsRefusal finds a plan limit refusal in err.
+func AsRefusal(err error) (*Refusal, bool) {
+	var r *Refusal
+	ok := errors.As(err, &r)
+	return r, ok
+}
 
 // ReserveContacts prepares creating contacts for phones in the caller's
 // transaction q (the tenant's context): with a contact limit it takes the
@@ -152,6 +181,7 @@ func ReserveContacts(ctx context.Context, q db.Querier, p Provider, phones []str
 	if err := openPeriod(ctx, q, per); err != nil {
 		return nil, err
 	}
+	r.Period = per
 	if r.Used, err = q.CountContactQuota(ctx, per.Start); err != nil {
 		return nil, err
 	}

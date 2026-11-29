@@ -732,6 +732,27 @@ func (s *Service) Tick(ctx context.Context) (TickResult, error) {
 				}
 			}
 		}
+		// billing.payment_due once per renewal, PaymentDueDays before it is
+		// due (the period's end), naming the card automatic renewal will
+		// charge.
+		if open && t.SubscriptionStatus == StatusActive && !now.Before(renewal.DueAt.AddDate(0, 0, -PaymentDueDays)) && now.Before(renewal.DueAt) {
+			n, err := q.InsertBillingEvent(ctx, db.InsertBillingEventParams{Kind: "payment_due_notice", Key: renewal.ID.String(), ProformaID: &renewal.ID})
+			if err != nil {
+				return err
+			}
+			if n == 1 {
+				card := ""
+				if sub.AutoRenew {
+					if c, err := q.GetDefaultCard(ctx); err == nil {
+						card = cardName(c)
+					} else if !errors.Is(err, pgx.ErrNoRows) {
+						return err
+					}
+				}
+				r := renewal
+				fx.later(func(ctx context.Context) { s.noticePaymentDue(ctx, id, r, card) })
+			}
+		}
 		// Automatic renewal: the default stored card pays the open renewal
 		// a few days before it is due, with retries (docs/BILLING.md "Card
 		// payments"); the timeline below goes on while it is unpaid.

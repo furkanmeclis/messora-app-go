@@ -19,6 +19,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
@@ -38,10 +39,15 @@ type Handler struct {
 	plans entitlements.Provider
 	// logoLimit is the platform's logo size limit.
 	logoLimit func(ctx context.Context) int64
+	// limits reports the logo's storage notifications (nil: none).
+	limits *notify.Limits
 }
 
 // SetPlans installs the plan provider.
 func (h *Handler) SetPlans(p entitlements.Provider) { h.plans = p }
+
+// SetLimits installs the plan-limit notification reporter.
+func (h *Handler) SetLimits(l *notify.Limits) { h.limits = l }
 
 // SetLogoLimit installs the platform's logo size limit (runtime settings);
 // it never exceeds maxLogoBytes.
@@ -366,12 +372,16 @@ func (h *Handler) UploadLogo(w http.ResponseWriter, r *http.Request) {
 	} else if plan.Limited(entitlements.Storage) {
 		used, err := db.New(h.pool).StorageBytesUsed(r.Context())
 		if err == nil {
-			err = plan.AllowAdd(entitlements.Storage, used, int64(len(body)))
+			err = plan.AllowStorage(used, int64(len(body)), time.Now())
+			// No transaction is open here: the notification has its own.
+			h.limits.ReportRefusal(r.Context(), err)
 		}
 		if err != nil {
 			httpx.WriteError(w, r, err, h.log)
 			return
 		}
+		h.limits.Report(r.Context(), notify.Usage{Resource: notify.LimitStorage, Used: used + int64(len(body)), Limit: plan.StorageBytes,
+			Period: notify.MonthPeriod(time.Now())})
 	}
 	sum := sha256.Sum256(body)
 	logo := &Logo{ContentType: ct, Version: hex.EncodeToString(sum[:8])}

@@ -22,6 +22,7 @@ const settingsNav = {
         'meta-rates': 'Meta prices',
         consent: 'Consent and opt-out',
         'campaign-protection': 'Campaign protection',
+        'quiet-hours': 'Quiet hours',
         'template-defaults': 'Template defaults',
         library: 'Media library',
         'ai-settings': 'AI settings',
@@ -86,6 +87,11 @@ const settingsNav = {
             title: 'Campaign protection',
             description:
                 'When a running campaign pauses itself to protect your number.',
+        },
+        'quiet-hours': {
+            title: 'Quiet hours',
+            description:
+                'Hours when campaigns and automations hold their messages until morning.',
         },
         'template-defaults': {
             title: 'Template defaults',

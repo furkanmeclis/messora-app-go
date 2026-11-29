@@ -627,6 +627,9 @@ type Querier interface {
 	InsertPaytrCallback(ctx context.Context, arg InsertPaytrCallbackParams) (PaytrCallback, error)
 	// ── Plan change requests ───────────────────────────────────────────────────
 	InsertPlanChangeRequest(ctx context.Context, arg InsertPlanChangeRequestParams) (PlanChangeRequest, error)
+	// The once-per-period marker of a plan-limit notification: 0 rows when
+	// this limit, period and level were notified before.
+	InsertPlanLimitNotice(ctx context.Context, arg InsertPlanLimitNoticeParams) (int64, error)
 	InsertPlatformAIProvider(ctx context.Context, arg InsertPlatformAIProviderParams) (PlatformAiProvider, error)
 	InsertPlatformAuditLog(ctx context.Context, arg InsertPlatformAuditLogParams) error
 	InsertPlatformSettingIfAbsent(ctx context.Context, arg InsertPlatformSettingIfAbsentParams) (int64, error)
@@ -1023,6 +1026,10 @@ type Querier interface {
 	// Waiting runs whose resume task may have been lost.
 	OverdueWaitingRuns(ctx context.Context) ([]uuid.UUID, error)
 	PhoneNumberExists(ctx context.Context, id uuid.UUID) (bool, error)
+	// Reports the marker of a plan-limit notification already sent (read
+	// before InsertPlanLimitNotice so creations above the threshold do not
+	// write, and wait on, the marker every time).
+	PlanLimitNoticeExists(ctx context.Context, arg PlanLimitNoticeExistsParams) (bool, error)
 	// ── Usage meters (tenant context) ──────────────────────────────────────────
 	PlanUsageCounts(ctx context.Context) (PlanUsageCountsRow, error)
 	// The last change of any plan (the public catalogue's Last-Modified; a
@@ -1357,6 +1364,10 @@ type Querier interface {
 	// A member's consent: the live connection of the member and client is
 	// updated (new categories, resource), else a new one is opened.
 	UpsertOAuthGrant(ctx context.Context, arg UpsertOAuthGrantParams) (OauthGrant, error)
+	// A client by its Client ID Metadata Document (client_id is the document's
+	// https URL): created on first use, refreshed from every fetch. Only such
+	// public clients are ever updated here.
+	UpsertOAuthMetadataClient(ctx context.Context, arg UpsertOAuthMetadataClientParams) (OauthClient, error)
 	// ── Phone numbers ───────────────────────────────────────────────────────────
 	// Called with Meta's current values (connect, sync and the hourly signal
 	// sync); a throughput Meta did not report keeps the stored one.

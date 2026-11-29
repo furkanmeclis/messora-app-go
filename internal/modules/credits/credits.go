@@ -28,6 +28,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
@@ -355,17 +356,21 @@ func (s *Service) Available(ctx context.Context) (bool, error) {
 // ErrNoTenant is returned outside a tenant.
 var ErrNoTenant = errors.New("credits: no tenant in context")
 
-// Consume books amount millicredits on the context tenant's lots inside q's
-// transaction (the one recording the usage row). It stores the month's
-// plan lot with the plan's allowance first, locks every usable lot
-// (FOR UPDATE, in consumption order: concurrent consumers queue, no update
-// is lost) and takes from the plan's month first, then from the lots that
-// expire first. What no lot covers is booked on the plan lot (a call that
-// started with credits left is never refused afterwards; the next one is).
-func (s *Service) Consume(ctx context.Context, q *db.Queries, amount int64) error {
+// Consume books amount millicredits on the context tenant's lots inside tx
+// (the transaction recording the usage row). It stores the month's plan
+// lot with the plan's allowance first, locks every usable lot (FOR UPDATE,
+// in consumption order: concurrent consumers queue, no update is lost) and
+// takes from the plan's month first, then from the lots that expire first.
+// What no lot covers is booked on the plan lot (a call that started with
+// credits left is never refused afterwards; the next one is). The
+// booking queues plan.limit_approaching once the month's plan allowance
+// is 80 % used and plan.limit_reached once no credits are left (AI with
+// Messora's keys pauses then), in tx.
+func (s *Service) Consume(ctx context.Context, tx pgx.Tx, amount int64) error {
 	if amount <= 0 {
 		return nil
 	}
+	q := db.New(tx)
 	if _, ok := tenant.FromCtx(ctx); !ok {
 		return ErrNoTenant
 	}
@@ -396,27 +401,50 @@ func (s *Service) Consume(ctx context.Context, q *db.Queries, amount int64) erro
 		}
 	}
 	left := amount
-	for _, l := range lots {
+	for i := range lots {
+		l := &lots[i]
 		if l.Source == "plan" && !l.PeriodStart.Time.Equal(month) {
 			continue
 		}
 		avail := l.Granted - l.Used
-		if avail <= 0 {
+		if avail <= 0 || left == 0 {
 			continue
 		}
 		take := min(avail, left)
 		if err := q.AddCreditLotUsage(ctx, db.AddCreditLotUsageParams{ID: l.ID, Amount: take}); err != nil {
 			return err
 		}
+		l.Used += take // plan points into lots: it follows
 		left -= take
-		if left == 0 {
-			return nil
+	}
+	if left > 0 {
+		if plan == nil {
+			return fmt.Errorf("credits: the month's plan lot is missing")
 		}
+		if err := q.AddCreditLotUsage(ctx, db.AddCreditLotUsageParams{ID: plan.ID, Amount: left}); err != nil {
+			return err
+		}
+		plan.Used += left
 	}
-	if plan == nil {
-		return fmt.Errorf("credits: the month's plan lot is missing")
+	return s.noticeUsage(ctx, tx, lots, plan, month)
+}
+
+// noticeUsage queues the AI credit notifications after a booking: lots are
+// the locked lots with their new use, plan the month's plan lot.
+func (s *Service) noticeUsage(ctx context.Context, tx pgx.Tx, lots []db.AiCreditLot, plan *db.AiCreditLot, month time.Time) error {
+	if plan == nil || plan.Granted <= 0 {
+		return nil // an unlimited plan meters without a limit
 	}
-	return q.AddCreditLotUsage(ctx, db.AddCreditLotUsageParams{ID: plan.ID, Amount: left})
+	remaining := int64(0)
+	for _, l := range lots {
+		if l.Source == "plan" && !l.PeriodStart.Time.Equal(month) {
+			continue
+		}
+		remaining += max(l.Granted-l.Used, 0)
+	}
+	u := notify.Usage{Resource: notify.LimitAICredits, Used: min(plan.Used, plan.Granted) / Milli, Limit: plan.Granted / Milli,
+		Period: month, Reached: remaining <= 0}
+	return notify.PlanLimit(ctx, tx, u)
 }
 
 // Grant is a credit lot to add.

@@ -144,6 +144,10 @@ test('settings paths are English and the active item is the most specific', () =
         'ai-providers',
     );
     assert.equal(activeSettingsItem('/settings/webhooks')?.id, 'webhooks');
+    assert.equal(
+        activeSettingsItem('/settings/quiet-hours')?.id,
+        'quiet-hours',
+    );
     assert.equal(activeSettingsItem('/settings/unknown'), undefined);
 });
 

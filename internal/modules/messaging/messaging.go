@@ -31,6 +31,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/metacost"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -137,17 +138,30 @@ type Service struct {
 	mediaLimit  func(ctx context.Context) int64
 	sendGate    SendGate
 	contactGate ContactGate
-	charge      MessageCharge
-	assets      Assets
+	limits      *notify.Limits
+	// quiet reports the workspace's quiet hours (nil: none).
+	quiet  func(ctx context.Context) (time.Time, bool)
+	charge MessageCharge
+	assets Assets
 }
 
 // ContactGate checks the plan's contact quota before a send creates a
 // contact for a new number (Phase 18 P1): 409 PLAN_LIMIT_REACHED when the
 // period's unique contacts are used up. Existing contacts always pass.
-type ContactGate func(ctx context.Context, q *db.Queries, phone string) error
+type ContactGate func(ctx context.Context, tx pgx.Tx, phone string) error
 
 // SetContactGate installs the contact quota check.
 func (s *Service) SetContactGate(g ContactGate) { s.contactGate = g }
+
+// SetQuietHours installs the workspace's quiet hours: a campaign message
+// whose send comes inside the window waits until it ends (the campaign
+// itself pauses at its next dispatcher tick). Other messages (inbox, API,
+// automations, which defer their own send steps) are not affected.
+func (s *Service) SetQuietHours(fn func(ctx context.Context) (time.Time, bool)) { s.quiet = fn }
+
+// SetLimits installs the plan-limit notification reporter: Queue reports
+// a contact quota refusal once its transaction rolled back.
+func (s *Service) SetLimits(l *notify.Limits) { s.limits = l }
 
 // SendGate is billing's check before a message is queued (Phase 17 WP9):
 // a read-only subscription refuses every send, a used-up message balance
@@ -301,12 +315,16 @@ func (s *Service) Queue(ctx context.Context, in SendInput) (db.Message, error) {
 		out, err = s.QueueTx(ctx, tx, in)
 		return err
 	})
+	// A contact quota refusal rolled the transaction back: its
+	// notification goes out now.
+	s.limits.ReportRefusal(ctx, err)
 	return out, err
 }
 
 // QueueTx is Queue inside the caller's transaction, so callers such as the
 // automation runner can record "message queued" and their own progress
-// atomically.
+// atomically. A contact quota refusal (entitlements.Refusal) is the
+// caller's to report (notify.Refused) once the refused work rolled back.
 func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Message, error) {
 	to, ok := NormalizePhone(in.To)
 	if !ok {
@@ -369,7 +387,7 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 	}
 	err = func() error {
 		if s.contactGate != nil {
-			if err := s.contactGate(ctx, q, to); err != nil {
+			if err := s.contactGate(ctx, tx, to); err != nil {
 				return err
 			}
 		}
@@ -466,6 +484,22 @@ func (s *Service) Send(ctx context.Context, id uuid.UUID) error {
 		return nil
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return err
+	}
+	if s.quiet != nil {
+		if until, quiet := s.quiet(ctx); quiet {
+			cur, err := s.q.GetMessage(ctx, id)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil
+			}
+			if err != nil {
+				return err
+			}
+			if cur.CampaignID != nil && cur.Status == "pending" {
+				// Not a failed attempt: the window's end sends it, or holds
+				// it if the campaign paused meanwhile.
+				return &ErrRetry{After: max(time.Until(until), time.Second), Reason: "quiet hours"}
+			}
+		}
 	}
 	if s.throttle != nil {
 		cur, err := s.q.GetMessage(ctx, id)

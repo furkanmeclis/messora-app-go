@@ -39,6 +39,39 @@ Playwright jobs, images built once and cached.
   `make mobile-api` writes `mobile/openapi.yaml`, CI fails when it is stale;
   the lint refuses billing, platform and panel- or API-key-only operations.
 
+### Added (Phase 18 follow-ups)
+
+- **MCP Client ID Metadata Documents:** a client may use an https URL as
+  its `client_id` instead of registering (docs/MCP.md). The document is
+  fetched through the SSRF-safe client (public https addresses only, no
+  redirects, 5 s, 16 KiB), cached as its cache headers say (30 s to 24 h),
+  and must name its own URL; redirect addresses match exactly. Advertised
+  in the authorization server metadata; the consent screen shows the
+  document's name, logo and host; it counts as a brand only when every
+  redirect address is the brand's own (never on multi-tenant hosting
+  domains such as n8n.cloud or vercel.app), otherwise a brand name gets the
+  impersonation warning. Migration 00060.
+- **Plan-limit notifications** for contacts (panel, API and automation
+  sends to a new number, imports), storage (library, import files, logo),
+  AI credits and API calls: `plan.limit_approaching` at 80 % and
+  `plan.limit_reached` on the first refusal (AI credits: when none are
+  left), once per limit and period (`plan_limit_notices`, migration 00059),
+  to owners and admins. A refusal whose transaction rolls back is reported
+  after it, in its own transaction. There is no per-period message limit.
+- **Payment notifications:** `billing.payment_due` three days before an
+  open renewal is due (naming the card automatic renewal charges, last
+  four digits only) and `billing.payment_failed` for every failed card
+  attempt, with a TR/EN summary, to owners and admins.
+- **Workspace quiet hours** (Settings → Messaging → Quiet hours,
+  `GET/PUT /settings/quiet-hours`, also in the mobile subset): a daily
+  window on chosen days in the workspace time zone. A running campaign
+  pauses with reason `quiet_hours` and resumes by itself at the window's
+  end (a resume asked meanwhile is scheduled for the end); a campaign
+  message whose send comes inside the window waits for the end; an
+  automation's send step is rescheduled to the end. Inbox replies, the AI's
+  conversation replies, consent confirmations and API sends are not
+  affected.
+
 ## [0.14.0] - 2026-11-30
 
 Phase 18: card payments with PayTR and auto-renewal, TCMB exchange rates and

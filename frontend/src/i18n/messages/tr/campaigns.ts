@@ -204,6 +204,7 @@ const campaigns: Messages['campaigns'] = {
             license_restricted: 'lisans kısıtlı',
             offer_expired: 'teklifin süresi doldu',
             spam_protection: 'kampanya koruması (spam ve kalite sinyalleri)',
+            quiet_hours: 'sessiz saatler (bitince devam eder)',
         },
         pauses: 'Duraklatma geçmişi',
         noPauses: 'Kampanya hiç duraklatılmadı.',

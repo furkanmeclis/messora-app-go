@@ -186,6 +186,11 @@ type Options struct {
 	// the tests do when they mount the embedded API once per test. The
 	// guard's own checks of every operation still run.
 	SpecValidated bool
+	// OnQuota hears the monthly API quota crossing 80 % (reached false) and
+	// the first call it refuses in the month (reached true), once each:
+	// the counter is atomic, so one call sees each count. It runs in the
+	// request, outside any transaction (the plan-limit notifications).
+	OnQuota func(ctx context.Context, used, limit int64, month time.Time, reached bool)
 }
 
 // ReadOnlyExtension marks a changing operation a read-only subscription
@@ -756,6 +761,10 @@ const (
 	HeaderQuotaRemaining = "X-Messora-Quota-Remaining"
 )
 
+// QuotaApproachingAt is the call of the month that reaches 80 % of limit
+// (rounded up, at least the first).
+func QuotaApproachingAt(limit int64) int64 { return max((limit*80+99)/100, 1) }
+
 // entitled applies the plan's feature flags and the monthly API quota:
 // API keys need public_api, an operation with x-messora-feature needs its
 // feature, and API key calls count against api_calls_per_month.
@@ -808,6 +817,14 @@ func (g *Guard) entitled(w http.ResponseWriter, r *http.Request, p *principal.Pr
 	h := w.Header()
 	h.Set(HeaderQuotaLimit, strconv.FormatInt(plan.APICallsPerMonth, 10))
 	h.Set(HeaderQuotaRemaining, strconv.FormatInt(max(plan.APICallsPerMonth-n, 0), 10))
+	if g.o.OnQuota != nil {
+		switch n {
+		case QuotaApproachingAt(plan.APICallsPerMonth):
+			g.o.OnQuota(r.Context(), n, plan.APICallsPerMonth, month, false)
+		case plan.APICallsPerMonth + 1:
+			g.o.OnQuota(r.Context(), plan.APICallsPerMonth, plan.APICallsPerMonth, month, true)
+		}
+	}
 	if n <= plan.APICallsPerMonth {
 		return nil
 	}

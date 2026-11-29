@@ -185,23 +185,25 @@ func (d Def) IsLocked(ch Channel) bool {
 // params and count. Unknown placeholders become empty; text is cut to
 // what the table holds.
 func (d Def) Render(locale string, params map[string]string, count int) (title, body string) {
-	w := d.EN
+	w, lang := d.EN, "en"
 	if strings.HasPrefix(strings.ToLower(locale), "tr") {
-		w = d.TR
+		w, lang = d.TR, "tr"
 	}
 	tpl := w.Title
 	if count > 1 && w.TitleMany != "" {
 		tpl = w.TitleMany
 	}
-	title = clip(fill(tpl, params, count), 200)
-	body = clip(fill(w.Body, params, count), 1000)
+	title = clip(fill(tpl, params, lang, count), 200)
+	body = clip(fill(w.Body, params, lang, count), 1000)
 	if strings.Trim(title, " ·:") == "" {
 		title = string(d.Kind)
 	}
 	return title, strings.Trim(body, " ·")
 }
 
-func fill(tpl string, params map[string]string, count int) string {
+// fill replaces the placeholders of tpl; a parameter "name.<lang>" (e.g.
+// "summary.tr") wins over "name" in that language.
+func fill(tpl string, params map[string]string, lang string, count int) string {
 	var b strings.Builder
 	for {
 		i := strings.IndexByte(tpl, '{')
@@ -218,6 +220,8 @@ func fill(tpl string, params map[string]string, count int) string {
 		name := tpl[i+1 : i+j]
 		if name == "count" {
 			b.WriteString(strconv.Itoa(count))
+		} else if v, ok := params[name+"."+lang]; ok {
+			b.WriteString(oneLine(v))
 		} else {
 			b.WriteString(oneLine(params[name]))
 		}

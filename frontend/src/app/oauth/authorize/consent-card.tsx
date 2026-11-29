@@ -6,6 +6,7 @@ import {
     BadgeCheck,
     Building2,
     ChevronDown,
+    Globe,
     Lock,
     ShieldAlert,
     ShieldCheck,
@@ -157,12 +158,18 @@ export function ConsentCard({
                         <ShieldAlert />
                         <AlertTitle>{t('mcp.consent.unverified')}</AlertTitle>
                         <AlertDescription className="text-amber-900/90 dark:text-amber-200/90">
-                            {claims
-                                ? t('mcp.consent.claims', {
+                            {claims && client.metadata_host
+                                ? t('mcp.consent.claimsMetadata', {
                                       brand: claims,
-                                      host: client.redirect_host,
+                                      host: client.metadata_host,
+                                      redirect: client.redirect_host,
                                   })
-                                : t('mcp.consent.unverifiedBody')}
+                                : claims
+                                  ? t('mcp.consent.claims', {
+                                        brand: claims,
+                                        host: client.redirect_host,
+                                    })
+                                  : t('mcp.consent.unverifiedBody')}
                         </AlertDescription>
                     </Alert>
                 )}
@@ -204,6 +211,20 @@ export function ConsentCard({
                             )}
                         </dd>
                     </div>
+                    {client.metadata_host && (
+                        <div className="flex items-start justify-between gap-3">
+                            <dt className="flex items-center gap-2 text-muted-foreground">
+                                <Globe className="size-4" aria-hidden />
+                                {t('mcp.consent.metadataHost')}
+                            </dt>
+                            <dd
+                                className="text-right font-medium break-all"
+                                data-testid="consent-metadata-host"
+                            >
+                                {client.metadata_host}
+                            </dd>
+                        </div>
+                    )}
                     <p className="text-xs text-muted-foreground">
                         {t('mcp.consent.signedInAs', {
                             name: consent.user.name,

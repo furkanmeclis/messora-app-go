@@ -569,7 +569,7 @@ func (s *Service) applyBatch(ctx context.Context, imp db.ContactImport, rows []i
 		// A plan that caps contacts refuses the new contacts past its
 		// limit (existing ones are still updated).
 		var err error
-		if rows, err = s.withinContactLimit(ctx, q, rows, c, errs); err != nil || len(rows) == 0 {
+		if rows, err = s.withinContactLimit(ctx, tx, q, rows, c, errs); err != nil || len(rows) == 0 {
 			return err
 		}
 		b := &pgx.Batch{}
@@ -701,8 +701,10 @@ func nonNilSlice(s []string) []string {
 // withinContactLimit drops (as failed rows) the rows that would create a
 // contact past the plan's contact quota: the period's unique contacts,
 // deleted ones included (docs/ENTITLEMENTS.md "Contact tiers and quota").
-// Rows updating an existing contact always pass.
-func (s *Service) withinContactLimit(ctx context.Context, q *db.Queries, rows []importRow, c *counters, errs *[]rowError) ([]importRow, error) {
+// Rows updating an existing contact always pass. The batch's transaction
+// (tx, which commits the rows that passed) queues plan.limit_approaching
+// and, when a row was refused, plan.limit_reached.
+func (s *Service) withinContactLimit(ctx context.Context, tx pgx.Tx, q *db.Queries, rows []importRow, c *counters, errs *[]rowError) ([]importRow, error) {
 	plan, err := entitlements.For(ctx, s.plans)
 	if err != nil || !plan.Limited(entitlements.Contacts) {
 		return rows, err
@@ -724,9 +726,11 @@ func (s *Service) withinContactLimit(ctx context.Context, q *db.Queries, rows []
 		known[p] = true
 	}
 	out := rows[:0]
+	refused := false
 	for _, r := range rows {
 		if !known[r.phone] {
 			if !res.Take(r.phone) {
+				refused = true
 				*errs = append(*errs, rowError{line: r.line, reason: fmt.Sprintf("the plan's contact limit is reached (%d of %d this period)", res.Used, res.Limit), rec: r.rec})
 				c.failed++
 				c.processed++
@@ -736,6 +740,10 @@ func (s *Service) withinContactLimit(ctx context.Context, q *db.Queries, rows []
 			known[r.phone] = true
 		}
 		out = append(out, r)
+	}
+	u := notify.Usage{Resource: notify.LimitContacts, Used: res.Used, Limit: res.Limit, Period: res.Period.Start, Reached: refused}
+	if err := notify.PlanLimit(ctx, tx, u); err != nil {
+		return nil, err
 	}
 	return out, nil
 }
@@ -751,5 +759,11 @@ func (s *Service) checkStorage(ctx context.Context, size int64) error {
 	if err != nil {
 		return err
 	}
-	return plan.AllowAdd(entitlements.Storage, used, size)
+	// No transaction is open here: the notification has its own.
+	if err := plan.AllowStorage(used, size, time.Now()); err != nil {
+		s.limits.ReportRefusal(ctx, err)
+		return err
+	}
+	s.limits.Report(ctx, notify.Usage{Resource: notify.LimitStorage, Used: used + size, Limit: plan.StorageBytes, Period: notify.MonthPeriod(time.Now())})
+	return nil
 }

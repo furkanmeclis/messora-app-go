@@ -952,6 +952,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/settings/quiet-hours': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Workspace quiet hours
+         * @description A daily window in the workspace time zone (Settings → Language and time) on the chosen days. Campaign sends and automation messages that fall inside it wait until it ends: a running campaign pauses with reason quiet_hours and resumes by itself at the window's end, an automation's send step is rescheduled to the end. Inbox replies, the AI's conversation replies, consent confirmations and messages sent through the API (POST /messages) are not affected. A day names the day a window starts on (22:00–08:00 on Friday ends on Saturday morning).
+         */
+        get: operations['getQuietHours'];
+        /** Change the workspace quiet hours */
+        put: operations['updateQuietHours'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/settings/template-defaults': {
         parameters: {
             query?: never;
@@ -7828,6 +7849,7 @@ export interface components {
         /** @description The query parameters of the authorization request (RFC 6749 §4.1.1, PKCE, RFC 8707). */
         OAuthAuthorizationRequest: {
             response_type?: string;
+            /** @description A registered client ID, or the https URL of a Client ID Metadata Document. */
             client_id: string;
             redirect_uri?: string;
             scope?: string;
@@ -7855,13 +7877,15 @@ export interface components {
             name: string;
             /** @description A client Messora recognises (claude, chatgpt, cursor, vscode, windsurf, gemini, lechat, perplexity, zed, n8n). */
             brand: string | null;
-            /** @description The redirect addresses belong to the recognised client (or to the member's own computer). */
+            /** @description The redirect addresses (or the client's metadata document) belong to the recognised client, or the redirects go to the member's own computer. */
             verified: boolean;
             /** @description The brand an unrecognised client's name claims while its codes go elsewhere. */
             claims: string | null;
             client_uri?: string | null;
             /** @description Where the browser goes after the decision (host or app scheme). */
             redirect_host: string;
+            /** @description The host of the client's Client ID Metadata Document (its client_id is that https URL); absent for a registered client. */
+            metadata_host?: string;
         };
         MCPCategoryInfo: {
             key: components['schemas']['MCPCategory'];
@@ -10449,6 +10473,48 @@ export interface components {
         };
         ConsentSettingsResponse: {
             data: components['schemas']['ConsentSettings'];
+            meta: components['schemas']['Meta'];
+        };
+        /** @enum {string} */
+        QuietHoursDay: 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+        QuietHoursSettings: {
+            enabled: boolean;
+            /**
+             * @description HH:MM in the workspace time zone.
+             * @example 21:00
+             */
+            start: string;
+            /**
+             * @description HH:MM; earlier than start ends on the next day. Not equal to start.
+             * @example 09:00
+             */
+            end: string;
+            /** @description The days a window starts on. Enabled quiet hours need at least one. */
+            days: components['schemas']['QuietHoursDay'][];
+        };
+        QuietHoursWindow: {
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+        };
+        QuietHours: {
+            enabled: boolean;
+            start: string;
+            end: string;
+            days: components['schemas']['QuietHoursDay'][];
+            /**
+             * @description The workspace time zone the window is in (default_timezone of /settings).
+             * @example Europe/Istanbul
+             */
+            time_zone: string;
+            /** @description Whether a window is in effect now. */
+            active: boolean;
+            /** @description The window in effect now, else the next one (within a week); absent when disabled. */
+            next_window?: components['schemas']['QuietHoursWindow'];
+        };
+        QuietHoursResponse: {
+            data: components['schemas']['QuietHours'];
             meta: components['schemas']['Meta'];
         };
         TemplateDefaults: {
@@ -19462,6 +19528,52 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['ConsentSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getQuietHours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Quiet hours */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['QuietHoursResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updateQuietHours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['QuietHoursSettings'];
+            };
+        };
+        responses: {
+            /** @description Quiet hours */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['QuietHoursResponse'];
                 };
             };
             default: components['responses']['Error'];

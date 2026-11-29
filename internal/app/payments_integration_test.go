@@ -372,6 +372,21 @@ func TestCardPaymentsPaytr(t *testing.T) {
 		if hc.count("SELECT count(*) FROM card_payments WHERE kind = 'recurring' AND status = 'paid'") != 1 {
 			t.Fatal("renewal charge not recorded")
 		}
+		// billing.payment_due went to the billing people once, naming the
+		// card by its last digits only; another tick sends nothing new.
+		hc.notifyPump()
+		hc.billingTick()
+		hc.notifyPump()
+		due := hc.notificationsOf(owner, "billing.payment_due")
+		if len(due) != 1 || due[0]["count"] != float64(1) || due[0]["link"] != "/settings/billing" {
+			t.Fatalf("payment due: %v", due)
+		}
+		if body := due[0]["body"].(string); !strings.Contains(body, "•••• 4358") || strings.Contains(body, "4355084355084358") {
+			t.Fatalf("payment due body: %q", body)
+		}
+		if !strings.Contains(due[0]["body"].(string), "Otomatik yenileme") && !strings.Contains(due[0]["body"].(string), "Automatic renewal") {
+			t.Fatalf("payment due does not name the automatic renewal: %v", due[0])
+		}
 		// The callback that follows changes nothing.
 		waitFor(t, func() bool {
 			return h.ownerCount("SELECT count(*) FROM paytr_callbacks WHERE merchant_oid LIKE 'R%' AND outcome = 'duplicate'") >= 1
@@ -387,6 +402,8 @@ func TestCardPaymentsPaytr(t *testing.T) {
 		clk.set(end.AddDate(0, 0, -10))
 		hc.billingTick()
 		before := hc.countMailTo("owner@cardco.test", "Kartla otomatik ödeme") + hc.countMailTo("owner@cardco.test", "Automatic card payment")
+		hc.notifyPump()
+		failedBefore := hc.kindTotal(owner, "billing.payment_failed")
 		at := end.AddDate(0, 0, -3).Add(time.Minute)
 		clk.set(at)
 		if res := hc.billingTick(); len(res.Charges) != 1 {
@@ -415,6 +432,23 @@ func TestCardPaymentsPaytr(t *testing.T) {
 		}
 		if after := hc.countMailTo("owner@cardco.test", "Kartla otomatik ödeme") + hc.countMailTo("owner@cardco.test", "Automatic card payment"); after-before != 4 {
 			t.Fatalf("failure e-mails %d", after-before)
+		}
+		// One billing.payment_failed per failed attempt (coalesced on the
+		// renewal while unread), none for a retried delivery task.
+		hc.notifyPump()
+		if n := hc.kindTotal(owner, "billing.payment_failed") - failedBefore; n != 4 {
+			t.Fatalf("%d payment failed notifications, want 4", n)
+		}
+		if _, err := h.pool.Exec(hc.ctx(), "UPDATE outbox_events SET published_at = NULL WHERE topic = 'task:notify:deliver'"); err != nil {
+			t.Fatal(err)
+		}
+		hc.notifyPump()
+		if n := hc.kindTotal(owner, "billing.payment_failed") - failedBefore; n != 4 {
+			t.Fatalf("retried deliveries: %d payment failed notifications", n)
+		}
+		pf := hc.notificationsOf(owner, "billing.payment_failed")
+		if body := pf[0]["body"].(string); !strings.Contains(body, "•••• 4358") || !strings.Contains(body, "alınamadı") && !strings.Contains(body, "could not be charged") {
+			t.Fatalf("payment failed body: %q", body)
 		}
 		if s := hc.subStatus(); s != billing.StatusReadOnly {
 			t.Fatalf("status %s after the grace period", s)
@@ -639,7 +673,7 @@ func TestContactTiersAndQuota(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		err = h.svc.contacts.AllowNewContact(hq.ctx(), db.New(tx), "+905553000001")
+		err = h.svc.contacts.AllowNewContact(hq.ctx(), tx, "+905553000001")
 		_ = tx.Rollback(hq.ctx())
 		if e := asAppErr(err); e == nil || e.Code != entitlements.CodePlanLimitReached {
 			t.Fatalf("send to a new number: %v", err)

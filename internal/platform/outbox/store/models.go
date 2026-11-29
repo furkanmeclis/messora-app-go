@@ -1210,20 +1210,21 @@ type NotificationWorkspaceDefault struct {
 }
 
 type OauthClient struct {
-	ID              pgtype.UUID
-	ClientID        string
-	SecretHash      []byte
-	AuthMethod      string
-	Name            string
-	ClientUri       *string
-	LogoUri         *string
-	RedirectUris    []string
-	SoftwareID      *string
-	SoftwareVersion *string
-	Brand           *string
-	RegisteredIp    *netip.Addr
-	CreatedAt       pgtype.Timestamptz
-	LastUsedAt      pgtype.Timestamptz
+	ID                pgtype.UUID
+	ClientID          string
+	SecretHash        []byte
+	AuthMethod        string
+	Name              string
+	ClientUri         *string
+	LogoUri           *string
+	RedirectUris      []string
+	SoftwareID        *string
+	SoftwareVersion   *string
+	Brand             *string
+	RegisteredIp      *netip.Addr
+	CreatedAt         pgtype.Timestamptz
+	LastUsedAt        pgtype.Timestamptz
+	MetadataFetchedAt pgtype.Timestamptz
 }
 
 type OauthCode struct {
@@ -1396,6 +1397,16 @@ type PlanChangeRequest struct {
 	ResolvedBy     pgtype.UUID
 	ResolvedAt     pgtype.Timestamptz
 	CreatedAt      pgtype.Timestamptz
+}
+
+type PlanLimitNotice struct {
+	TenantID    pgtype.UUID
+	Resource    string
+	PeriodStart pgtype.Timestamptz
+	Level       string
+	Used        int64
+	Max         int64
+	CreatedAt   pgtype.Timestamptz
 }
 
 type PlatformAiModel struct {

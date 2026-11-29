@@ -201,6 +201,7 @@ const campaigns = {
             license_restricted: 'licence restricted',
             offer_expired: 'the offer ended',
             spam_protection: 'campaign protection (spam and quality signals)',
+            quiet_hours: 'quiet hours (resumes when they end)',
         },
         pauses: 'Pause history',
         noPauses: 'The campaign has not been paused.',

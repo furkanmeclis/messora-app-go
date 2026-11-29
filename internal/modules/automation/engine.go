@@ -22,6 +22,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation/trigger"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer"
@@ -100,6 +101,8 @@ type Service struct {
 	// readOnly reports a read-only subscription (Phase 17 WP9): no
 	// automation starts or continues while it is.
 	readOnly func(ctx context.Context) bool
+	// quiet reports the workspace's quiet hours (nil: none).
+	quiet func(ctx context.Context) (time.Time, bool)
 }
 
 // SetPlans installs the plan provider.
@@ -107,6 +110,39 @@ func (s *Service) SetPlans(p entitlements.Provider) { s.plans = p }
 
 // SetReadOnly installs billing's read-only check.
 func (s *Service) SetReadOnly(fn func(ctx context.Context) bool) { s.readOnly = fn }
+
+// SetQuietHours installs the workspace's quiet hours: a step that sends the
+// customer a message inside the window waits until it ends (the run is
+// rescheduled to the window's end and runs the step then).
+func (s *Service) SetQuietHours(fn func(ctx context.Context) (time.Time, bool)) { s.quiet = fn }
+
+// sendsMessage reports whether an instruction sends the customer a
+// WhatsApp message (deferred by quiet hours).
+func sendsMessage(in Instr) bool {
+	if in.Op != "action" || in.Step == nil {
+		return false
+	}
+	switch in.Step.Type {
+	case "reply", "send_template", "ai_auto_reply":
+		return true
+	case "ai_generate_message":
+		return in.Step.Output == "send"
+	}
+	return false
+}
+
+// quietWait is the waiting result of a send step inside quiet hours.
+func (s *Service) quietWait(ctx context.Context, in Instr, rc runCtx) (stepResult, bool) {
+	if s.quiet == nil || !sendsMessage(in) {
+		return stepResult{}, false
+	}
+	until, quiet := s.quiet(ctx)
+	if !quiet {
+		return stepResult{}, false
+	}
+	return stepResult{outcome: "waiting", next: rc.pc, wait: max(time.Until(until), time.Second),
+		detail: map[string]any{"reason": "quiet_hours", "until": until.UTC()}}, true
+}
 
 // ErrorReadOnly is the error of a run stopped by a read-only subscription.
 const ErrorReadOnly = "subscription_read_only: the workspace is read-only until its subscription is paid"
@@ -335,6 +371,11 @@ func (s *Service) step(ctx context.Context, id uuid.UUID) (done bool, err error)
 			if in.StepID == "" && in.Op != "jump" {
 				in.StepID = legacyStepID(a.Steps, int(run.Pc))
 			}
+			// Quiet hours: the send waits for the window's end (the run
+			// resumes at this step then).
+			if res, wait := s.quietWait(ctx, in, rc); wait {
+				return s.record(ctx, tx, q, rc, in, res, &done, &exhausted)
+			}
 			if external(in) {
 				ext = &in
 				return nil // runs outside the transaction (network I/O)
@@ -516,6 +557,13 @@ func (s *Service) sendOnce(ctx context.Context, tx pgx.Tx, q *db.Queries, rc run
 	var ae *apperr.Error
 	if errors.As(err, &ae) {
 		_ = sp.Rollback(ctx)
+		// A new number past the contact quota: the savepoint rolled back,
+		// the run's transaction goes on and carries the notification.
+		if u, ok := notify.Refused(err); ok {
+			if err := notify.PlanLimit(ctx, tx, u); err != nil {
+				return stepResult{err: err}
+			}
+		}
 		// Window closed, opted out, template not approved: record and
 		// carry on with the next step.
 		return stepResult{outcome: "skipped", next: next, detail: map[string]any{"reason": ae.Code, "message": ae.Message}}

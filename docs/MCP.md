@@ -74,6 +74,47 @@ request and nothing is kept between requests; GET/DELETE answer 405. Server
   cross-tenant lookup.
 - The redirect carries `iss` (RFC 9207) and `state`.
 
+### Client ID metadata documents
+
+A client may skip registration and use an https URL as its `client_id`
+(Client ID Metadata Documents, as in the MCP authorization spec); the
+authorization server metadata says `client_id_metadata_document_supported:
+true`. The URL serves the client's metadata as JSON:
+
+- **URL rules:** https, a host and a path; no user info, query, fragment or
+  dot segments; at most 500 characters. Registered clients keep their
+  generated `mcp_` IDs, so the two never collide.
+- **Fetching** (`internal/modules/mcp/metadata.go`): through the SSRF-safe
+  client (`safehttp`: https only, public addresses only, checked again on
+  the dialled address after DNS resolution), 5 s timeout, 16 KiB cap,
+  `application/json` only, **no redirects** (a 3xx is an error).
+- **Caching:** per replica (1,000 documents), as `Cache-Control: max-age`
+  (minus `Age`) or `Expires` say, between 30 s and 24 h; 5 minutes
+  without either; `no-store`/`no-cache` fetch every time. The document is
+  read when the consent screen opens and at the decision; the token and
+  revocation endpoints use the client row the last fetch stored (the code
+  is bound to the redirect address checked at consent).
+- **Validation:** the document's `client_id` must equal the URL exactly;
+  1–10 `redirect_uris` under the registration rules, and the request's
+  `redirect_uri` must be one of them exactly; public clients only
+  (`token_endpoint_auth_method` `none` or absent; a `client_secret` is
+  refused); the same grant types as registration.
+- Grants need a client row, so the client gets one in `oauth_clients`
+  with the URL as its `client_id` (migration 00060), refreshed from each
+  fetch (`metadata_fetched_at`).
+- **Recognition:** a document client is a brand only when **every**
+  `redirect_uri` is the brand's own (an https address on its domain or its
+  app scheme), so the codes can only go to the brand. Where the document is
+  published does not count on its own, and neither does a brand name (not
+  even with loopback redirects): a document whose `client_name` claims a
+  brand while any redirect goes elsewhere gets the impersonation warning.
+  Multi-tenant hosting domains (`n8n.cloud`, `vercel.app`, `netlify.app`,
+  `github.io`, `pages.dev`, `herokuapp.com`, … — `MultiTenantSuffixes` in
+  `clients.go`) never count as a brand's, since anyone can get a
+  sub-domain there and serve a document from a webhook. The consent screen
+  shows the
+  document's `client_name` and `logo_uri` and the host it came from.
+
 ## Consent screen
 
 `/oauth/authorize` shows the client and the workspace side by side:
@@ -181,7 +222,6 @@ none. The built-in default plan (self-hosted without plans) has everything.
 
 ## Not (yet)
 
-- Client ID Metadata Documents (URL client ids) and the client credentials
-  grant; MCP resources, prompts and server → client requests.
+- The client credentials grant; MCP resources, prompts and server → client requests.
 - The runtime feature flag `mcp_server` (platform settings) is not consulted;
   plans decide, like the other Phase 18 flags.

@@ -724,19 +724,24 @@ func (s *Service) settleFailure(ctx context.Context, tid, cpID uuid.UUID, code, 
 			Changes: ch}); err != nil {
 			return err
 		}
+		f, err := q.GetProforma(ctx, cp.ProformaID)
+		if err != nil {
+			return err
+		}
+		card := "••••"
+		if cp.CardID != nil {
+			if c, err := q.GetSavedCard(ctx, *cp.CardID); err == nil {
+				card = cardName(c)
+			}
+		}
 		if cp.Kind == "recurring" {
-			f, err := q.GetProforma(ctx, cp.ProformaID)
-			if err != nil {
-				return err
-			}
-			card := "••••"
-			if cp.CardID != nil {
-				if c, err := q.GetSavedCard(ctx, *cp.CardID); err == nil {
-					card = cardName(c)
-				}
-			}
 			fx.later(func(ctx context.Context) { s.mailCardFailed(ctx, tid, f, card, reason, next) })
 		}
+		// Every failed attempt (automatic or at checkout) is a
+		// billing.payment_failed for the billing people, once: this runs
+		// only for a pending attempt.
+		failed := cp
+		fx.later(func(ctx context.Context) { s.noticePaymentFailed(ctx, tid, f, failed, card, next) })
 		return nil
 	})
 	return outcome, err

@@ -9,6 +9,20 @@ VALUES (@client_id, sqlc.narg(secret_hash), @auth_method, @name, sqlc.narg(clien
         @redirect_uris, sqlc.narg(software_id), sqlc.narg(software_version), sqlc.narg(brand), sqlc.narg(registered_ip))
 RETURNING *;
 
+-- name: UpsertOAuthMetadataClient :one
+-- A client by its Client ID Metadata Document (client_id is the document's
+-- https URL): created on first use, refreshed from every fetch. Only such
+-- public clients are ever updated here.
+INSERT INTO oauth_clients (client_id, auth_method, name, client_uri, logo_uri, redirect_uris, software_id, software_version,
+                           brand, metadata_fetched_at)
+VALUES (@client_id, 'none', @name, sqlc.narg(client_uri), sqlc.narg(logo_uri), @redirect_uris, sqlc.narg(software_id),
+        sqlc.narg(software_version), sqlc.narg(brand), now())
+ON CONFLICT (client_id) DO UPDATE SET name = EXCLUDED.name, client_uri = EXCLUDED.client_uri, logo_uri = EXCLUDED.logo_uri,
+    redirect_uris = EXCLUDED.redirect_uris, software_id = EXCLUDED.software_id, software_version = EXCLUDED.software_version,
+    brand = EXCLUDED.brand, metadata_fetched_at = now()
+WHERE oauth_clients.metadata_fetched_at IS NOT NULL AND oauth_clients.secret_hash IS NULL
+RETURNING *;
+
 -- name: GetOAuthClient :one
 SELECT * FROM oauth_clients WHERE client_id = @client_id;
 

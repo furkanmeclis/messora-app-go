@@ -30,6 +30,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -77,7 +78,13 @@ type Service struct {
 	// inThread reports (nil) that a template message of a conversation the
 	// request's user reads showed the asset; see SetConversationAccess.
 	inThread func(ctx context.Context, conversationID, assetID uuid.UUID) error
+	// limits reports a refused upload's storage notification after its
+	// transaction (nil: not reported).
+	limits *notify.Limits
 }
+
+// SetLimits installs the plan-limit notification reporter.
+func (s *Service) SetLimits(l *notify.Limits) { s.limits = l }
 
 // New returns the library on the private store; send uploads to Meta
 // through msg.
