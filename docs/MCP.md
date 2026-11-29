@@ -1,0 +1,183 @@
+# MCP server
+
+Messora has one [Model Context Protocol](https://modelcontextprotocol.io)
+endpoint per workspace address. AI clients such as Claude, ChatGPT, Cursor
+or VS Code connect to it, a member allows them on a consent screen, and the
+client then works in the workspace **as that member, with exactly the
+member's role**. Phase 18 P10; decisions in docs/PHASE-18.md §13.
+
+Code: `internal/modules/mcp` (server, OAuth, tool catalogue),
+`internal/platform/apiguard` (`WithDelegate`), migration 00049, panel pages
+`frontend/src/app/oauth/authorize` (consent),
+`frontend/src/app/(panel)/settings/connected-apps`,
+`frontend/src/app/platform-admin/(console)/mcp`.
+
+## Connecting a client
+
+The address is shown in **Settings → Developer → Connected apps**:
+
+- Workspaces at the shared app host: `https://app.messora.tech/mcp` (the
+  token names the workspace, chosen on the consent screen).
+- Kurumsal workspaces at their own address: `https://<slug>.messora.tech/mcp`
+  or their custom domain.
+- Self-hosted: `<PUBLIC_APP_URL>/mcp`.
+
+| Client | Where |
+|---|---|
+| Claude (claude.ai, Desktop) | Settings → Connectors → Add custom connector → paste the address |
+| ChatGPT | Settings → Apps & Connectors → Create (developer mode) → the address, authentication OAuth |
+| Cursor | Settings → Tools & MCP → New MCP server, or `.cursor/mcp.json`: `{"mcpServers": {"messora": {"url": "https://app.messora.tech/mcp"}}}` |
+| VS Code | Command Palette → "MCP: Add Server" → HTTP → the address |
+| Claude Code | `claude mcp add --transport http messora https://app.messora.tech/mcp` |
+
+The client discovers everything else itself: it gets `401` with
+`WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource/mcp"`,
+reads the authorization server, registers itself and opens the consent
+page in the browser.
+
+## Transport
+
+Streamable HTTP (current protocol versions, official Go SDK
+`github.com/modelcontextprotocol/go-sdk` v1.8.0), **stateless** with JSON
+responses: every POST is self-contained, so any API replica answers any
+request and nothing is kept between requests; GET/DELETE answer 405. Server
+→ client requests (sampling, elicitation) are not used.
+
+## OAuth 2.1
+
+| Endpoint | Standard |
+|---|---|
+| `GET /.well-known/oauth-protected-resource[/mcp]` | RFC 9728 (resource, authorization server, scopes) |
+| `GET /.well-known/oauth-authorization-server` | RFC 8414 |
+| `POST /oauth/register` | RFC 7591 dynamic client registration (open; 30 per hour per address) |
+| `GET /oauth/authorize` | the panel's consent page (sign-in first) |
+| `POST /oauth/token` | `authorization_code` (PKCE **S256 only**) and `refresh_token` |
+| `POST /oauth/revoke` | RFC 7009 |
+
+- Issuer = the request's origin; the endpoints are served only at workspace
+  addresses (the admin host and the marketing domain answer 404). Caddy
+  routes these paths to the API (`deployments/caddy/routes.caddy`).
+- Clients: `none` (public, the usual for MCP clients), `client_secret_post`
+  or `client_secret_basic` (secret returned once, stored as SHA-256).
+  Redirect addresses: https anywhere, http only to loopback (any port,
+  RFC 8252), or a private app scheme (`cursor://`, `vscode://`); never a
+  fragment, `javascript:` or `data:`.
+- Codes live 10 minutes and work once; a second use revokes what the first
+  one issued. Access tokens live 1 hour, refresh tokens 30 days and rotate
+  on every use; a used refresh token presented again revokes every token
+  of the connection (audit `mcp.refresh_reuse`).
+- Tokens are bound to the workspace and to the MCP address (RFC 8707
+  `resource`): a token of `app.` does not work at a Kurumsal address and
+  the other way round. Codes and tokens are opaque, stored as SHA-256; the
+  value carries its workspace (`mca_<tenant>_<secret>`), so the shared host
+  finds it under that workspace's row-level security without a
+  cross-tenant lookup.
+- The redirect carries `iss` (RFC 9207) and `state`.
+
+## Consent screen
+
+`/oauth/authorize` shows the client and the workspace side by side:
+
+- **Recognised clients** (Claude, ChatGPT, Cursor, VS Code, Windsurf,
+  Gemini, Le Chat, Perplexity, Zed, n8n) get their logo: recognised by a
+  redirect address on their own domain or app scheme, or by their name when
+  the codes go to the member's own computer (loopback). A client whose name
+  claims a brand while its codes go elsewhere is shown generically with a
+  warning ("calls itself Claude, but its codes go to …"). Everything else
+  is **unverified** with a warning.
+- The workspace (switchable to another of the member's workspaces), the
+  member, and the requested tool packs: tools per pack for the member's
+  role, "read only", "not in your plan", "nothing for your role". Packs can
+  be left out; the decision is stored per member and client (approving
+  again updates it).
+- Where the browser goes afterwards. Support sessions cannot connect apps;
+  without `mcp_server` in the plan the screen says so.
+
+## Tools
+
+Every tool is an API operation (`internal/modules/mcp/tools.go`). The tool
+calls it in-process **through the API guard as the member**
+(`apiguard.WithDelegate`): the operation's session permissions, plan
+features (`x-messora-feature`), schema validation, read-only subscriptions,
+and handlers' own rules and audit entries apply exactly as in the panel.
+Input schemas are derived from the OpenAPI spec at start-up (a spec change
+that breaks a tool fails `NewCatalogue` and the tests).
+
+A tool is **listed only when**: the plan has `mcp_server` and the tool's
+pack, the connection was granted the pack, and the member's role satisfies
+the operation's session permissions. The role is read at every request, so
+a role change applies immediately.
+
+| Pack (scope) | Feature | Tools |
+|---|---|---|
+| `contacts` | `mcp_contacts` | search_contacts, get_contact, create_contact, update_contact, tag_contacts, group_contacts, list_tags, create_tag, list_groups, list_segments, list_contact_notes, add_contact_note |
+| `inbox` | `mcp_inbox` | list_conversations, get_conversation, read_conversation, reply_to_conversation, assign_conversation, close_conversation, reopen_conversation, list_conversation_notes, add_conversation_note |
+| `messaging` | `mcp_messaging` | list_phone_numbers, send_message, get_message |
+| `templates` | `mcp_templates` | list_templates, list_template_drafts, create_template_draft, list_offers, get_offer, create_offer, update_offer |
+| `campaigns` | `mcp_campaigns` | list_campaigns, get_campaign, create_campaign_draft, update_campaign_draft, preflight_campaign, schedule_campaign, pause_campaign, resume_campaign, get_campaign_stats |
+| `automations` | `mcp_automations` | list_automations, get_automation, create_automation, update_automation, set_automation_active, list_automation_presets, install_automation_preset, list_automation_runs |
+| `webhooks` | `mcp_webhooks` | list_webhook_event_types, list_webhook_endpoints, get_webhook_endpoint, create_webhook_endpoint, update_webhook_endpoint, test_webhook_endpoint, list_webhook_deliveries |
+| `library` | `mcp_library` | list_media_assets, get_media_asset |
+| `insights` | `mcp_insights` | search (P5 `/search`), get_overview, get_tag_insights, get_segment_insights |
+
+**Never tools** (critical operations, docs/PHASE-18.md §2): deleting
+anything (the workspace, contacts, campaigns …), ownership, members, roles
+and invitations, API keys and sessions, billing, payments and the plan,
+security and two-factor settings, workspace settings, data exports and
+imports, rotating secrets. `TestCatalogueExcludesCriticalOperations` keeps
+the catalogue that way; bulk tools accept ids (≤ 1000), never a filter.
+
+Results are the operation's `data` (plus `next_cursor`/`total`) as JSON
+text and structured content; errors are tool errors with the API's code and
+message, so the model can correct itself. Answers over 800 KB are refused
+(`RESULT_TOO_LARGE`: ask for fewer items).
+
+## Limits and idempotency
+
+- Each connection has an API key's budget of its own
+  (`api_key_requests_per_minute` of the plan, key `rl:api:mcp:<connection>`)
+  and its tool calls count toward the monthly API quota
+  (`api_calls_per_month`). `/mcp` itself is additionally limited to twice
+  that per minute.
+- Tools whose operation takes `Idempotency-Key` have an optional
+  `idempotency_key` argument: the same key within 24 hours returns the first
+  result (stored per connection).
+
+## Audit
+
+- Every change a tool makes is recorded as the member, with
+  `audit_logs.via = 'mcp'` and `via_client` = the app's name (the audit log
+  page shows "via Claude (MCP)"), and each changing tool call additionally
+  as `mcp.tool_call` (tool, operation, status, target).
+- `mcp.connection_create`, `mcp.connection_revoke`, `mcp.refresh_reuse`;
+  the platform panel's revocation also as `platform.mcp_connection_revoke`.
+
+## Connected apps
+
+- **Settings → Developer → Connected apps** (every member): the address,
+  how to connect each client, the plan's packs with the member's tool
+  counts, and the member's connections (access, last use, calls) with
+  **Disconnect**. Members with `api_keys.manage` also see and disconnect
+  every member's ("All members").
+- **Platform admin → MCP connections**: every workspace's connections
+  (filters, search, CSV), live connections, companies, tool calls; disconnect.
+- API: `GET /mcp/info`, `GET /mcp/connections?scope=mine|workspace`,
+  `DELETE /mcp/connections/{id}`, `GET /platform/mcp/connections`,
+  `DELETE /platform/mcp/connections/{id}`; the consent page uses
+  `POST /oauth/consent/preview` and `POST /oauth/consent`. Panel only (not
+  in the public API reference).
+
+## Plans
+
+`mcp_server` (Integrations) and the nine packs (group "MCP tool packs") are
+plan features like any other, edited in the platform panel's plan editor.
+Migration 00049 gives Growth `mcp_server` with contacts, inbox, messaging,
+templates, library and insights; Pro and Enterprise every pack; Starter
+none. The built-in default plan (self-hosted without plans) has everything.
+
+## Not (yet)
+
+- Client ID Metadata Documents (URL client ids) and the client credentials
+  grant; MCP resources, prompts and server → client requests.
+- The runtime feature flag `mcp_server` (platform settings) is not consulted;
+  plans decide, like the other Phase 18 flags.

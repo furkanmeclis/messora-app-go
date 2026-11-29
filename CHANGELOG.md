@@ -6,6 +6,32 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 18 P10: MCP server)
+
+- **MCP server** at `/mcp` of every workspace address (streamable HTTP,
+  stateless, official Go SDK; docs/MCP.md): Claude, ChatGPT, Cursor, VS Code
+  and other AI clients work in the workspace as the member who connected
+  them, with exactly that member's role. 61 tools in nine packs (contacts,
+  inbox, messages, templates and offers, campaigns, automations, webhooks,
+  media library, search and analytics); critical operations (deleting,
+  members and roles, API keys, billing, security, exports) are never tools.
+- **OAuth 2.1 authorization server**: RFC 8414 and RFC 9728 metadata,
+  dynamic client registration (RFC 7591), PKCE S256 only, refresh token
+  rotation with reuse detection, revocation (RFC 7009); tokens bound to the
+  workspace and the MCP address, stored hashed. Migration 00049
+  (`oauth_clients`, `oauth_grants`, `oauth_codes`, `oauth_tokens`,
+  `audit_logs.via`, `via_client`).
+- **Consent screen** `/oauth/authorize` (TR/EN): the client's logo when
+  recognised, an "unverified" warning otherwise, the workspace (switchable),
+  the tool packs with the member's tool counts.
+- **Connected apps** in Settings → Developer (disconnect; admins see every
+  member's) and **MCP connections** in the platform admin panel.
+- Plan features `mcp_server` (no longer "planned") and `mcp_contacts` …
+  `mcp_insights`; each connection has an API key's request budget and
+  counts toward the monthly API quota; `idempotency_key` on tools whose
+  operation takes one. Audit entries made through an app say "via <app>
+  (MCP)", plus `mcp.tool_call`.
+
 ### Added (Phase 18 P9: media library)
 
 - **Company media library** (`/library`, docs/LIBRARY.md): upload once
