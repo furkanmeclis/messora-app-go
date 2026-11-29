@@ -1342,6 +1342,16 @@ type PlanChangeRequest struct {
 	CreatedAt      pgtype.Timestamptz
 }
 
+type PlanLimitNotice struct {
+	TenantID    pgtype.UUID
+	Resource    string
+	PeriodStart pgtype.Timestamptz
+	Level       string
+	Used        int64
+	Max         int64
+	CreatedAt   pgtype.Timestamptz
+}
+
 type PlatformAiModel struct {
 	ProviderID    pgtype.UUID
 	ModelID       string

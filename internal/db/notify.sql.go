@@ -268,6 +268,36 @@ func (q *Queries) InsertNotificationReceipt(ctx context.Context, arg InsertNotif
 	return result.RowsAffected(), nil
 }
 
+const insertPlanLimitNotice = `-- name: InsertPlanLimitNotice :execrows
+INSERT INTO plan_limit_notices (resource, period_start, level, used, max)
+VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT DO NOTHING
+`
+
+type InsertPlanLimitNoticeParams struct {
+	Resource    string
+	PeriodStart time.Time
+	Level       string
+	Used        int64
+	Max         int64
+}
+
+// The once-per-period marker of a plan-limit notification: 0 rows when
+// this limit, period and level were notified before.
+func (q *Queries) InsertPlanLimitNotice(ctx context.Context, arg InsertPlanLimitNoticeParams) (int64, error) {
+	result, err := q.db.Exec(ctx, insertPlanLimitNotice,
+		arg.Resource,
+		arg.PeriodStart,
+		arg.Level,
+		arg.Used,
+		arg.Max,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const listMentionCandidates = `-- name: ListMentionCandidates :many
 SELECT u.id, u.name, u.email, bool_or(rp.permission_key = 'conversations.read_all')::bool AS reads_all FROM users u
 JOIN tenant_memberships m ON m.user_id = u.id AND m.status = 'active'
@@ -579,6 +609,29 @@ UPDATE push_subscriptions SET last_used_at = now(), failures = 0 WHERE id = $1
 func (q *Queries) MarkPushSubscriptionUsed(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, markPushSubscriptionUsed, id)
 	return err
+}
+
+const planLimitNoticeExists = `-- name: PlanLimitNoticeExists :one
+SELECT EXISTS (
+    SELECT 1 FROM plan_limit_notices
+    WHERE tenant_id = app_tenant_id() AND resource = $1 AND period_start = $2 AND level = $3
+)
+`
+
+type PlanLimitNoticeExistsParams struct {
+	Resource    string
+	PeriodStart time.Time
+	Level       string
+}
+
+// Reports the marker of a plan-limit notification already sent (read
+// before InsertPlanLimitNotice so creations above the threshold do not
+// write, and wait on, the marker every time).
+func (q *Queries) PlanLimitNoticeExists(ctx context.Context, arg PlanLimitNoticeExistsParams) (bool, error) {
+	row := q.db.QueryRow(ctx, planLimitNoticeExists, arg.Resource, arg.PeriodStart, arg.Level)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const setNotificationEmailPending = `-- name: SetNotificationEmailPending :exec
