@@ -67,6 +67,7 @@ import {
     saveOfferAction,
     type OfferForm,
 } from './actions';
+import { HelpLink } from '@/components/help-link';
 
 const STATUS: Record<
     OfferStatus,
@@ -574,6 +575,7 @@ export function OffersTable({
                     <EmptyTitle>{t('offers.empty')}</EmptyTitle>
                     <EmptyDescription>{t('offers.emptyHint')}</EmptyDescription>
                 </EmptyHeader>
+                <HelpLink article="offers" />
             </Empty>
         );
     }

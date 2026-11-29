@@ -48,7 +48,7 @@ func (s *Service) renderer(ctx context.Context) *templates.Renderer {
 		return s.rt.tpl
 	}
 	r, err := s.tpl.WithBrand(templates.Brand{ProductName: b.ProductName, CompanyName: b.CompanyName, CompanyAddress: b.CompanyAddress,
-		WebsiteURL: b.WebsiteURL, SupportURL: b.SupportURL})
+		WebsiteURL: b.WebsiteURL, SupportURL: b.SupportURL, HelpURL: b.HelpURL})
 	if err != nil {
 		s.o.Logger.WarnContext(ctx, "e-mail branding refused; using the built-in brand", "error", err)
 		r = s.tpl

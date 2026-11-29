@@ -34,15 +34,16 @@ for (const f of htmlFiles) {
   if (!canonical) continue;
   const alts = [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g)].map((m) => ({ lang: m[1], href: m[2] }));
   const mod = html.match(/article:modified_time" content="([^"]+)"/)?.[1] ?? html.match(/article:published_time" content="([^"]+)"/)?.[1];
-  entries.push({ loc: canonical, alts, lastmod: (mod ? new Date(mod) : new Date()).toISOString().slice(0, 10), blog: /\/blog\//.test(canonical) });
+  entries.push({ loc: canonical, alts, lastmod: (mod ? new Date(mod) : new Date()).toISOString().slice(0, 10), blog: /\/blog\//.test(canonical), help: /\/help(\/|$)/.test(canonical) });
 }
 entries.sort((a, b) => a.loc.localeCompare(b.loc));
 const urlset = (list) => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${list.map((e) =>
   `  <url>\n    <loc>${e.loc}</loc>\n    <lastmod>${e.lastmod}</lastmod>\n${e.alts.map((a) => `    <xhtml:link rel="alternate" hreflang="${a.lang}" href="${a.href}"/>\n`).join('')}  </url>`).join('\n')}\n</urlset>\n`;
 const today = new Date().toISOString().slice(0, 10);
-await writeFile(join(DIST, 'sitemap-pages.xml'), urlset(entries.filter((e) => !e.blog)));
+await writeFile(join(DIST, 'sitemap-pages.xml'), urlset(entries.filter((e) => !e.blog && !e.help)));
+await writeFile(join(DIST, 'sitemap-help.xml'), urlset(entries.filter((e) => e.help)));
 await writeFile(join(DIST, 'sitemap-blog.xml'), urlset(entries.filter((e) => e.blog)));
-await writeFile(join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <sitemap><loc>${SITE}/sitemap-pages.xml</loc><lastmod>${today}</lastmod></sitemap>\n  <sitemap><loc>${SITE}/sitemap-blog.xml</loc><lastmod>${today}</lastmod></sitemap>\n</sitemapindex>\n`);
+await writeFile(join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <sitemap><loc>${SITE}/sitemap-pages.xml</loc><lastmod>${today}</lastmod></sitemap>\n  <sitemap><loc>${SITE}/sitemap-blog.xml</loc><lastmod>${today}</lastmod></sitemap>\n  <sitemap><loc>${SITE}/sitemap-help.xml</loc><lastmod>${today}</lastmod></sitemap>\n</sitemapindex>\n`);
 await writeFile(join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${SITE}/sitemap.xml\n`);
 console.log(`sitemap: ${entries.length} indexable pages`);
 

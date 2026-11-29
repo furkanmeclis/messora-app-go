@@ -24,6 +24,7 @@ coverage.out
 /frontend/*.tsbuildinfo
 /frontend/playwright-report/
 /frontend/test-results/
+/frontend/e2e-content/out/
 
 # Editors / OS
 .DS_Store

@@ -7,6 +7,8 @@ import { ContextMenuProvider } from '@/components/context-menu';
 import { DisplayPreferences } from '@/components/display-preferences';
 import { getAppearance } from '@/lib/server/appearance';
 import { requireMe } from '@/lib/server/auth';
+import { getCapabilities } from '@/lib/server/auth-context';
+import { HelpCenterProvider } from '@/components/help-link';
 import { RealtimeProvider } from '@/components/realtime';
 import { ReauthProvider } from '@/components/reauth';
 import { AppSidebar } from './app-sidebar';
@@ -37,7 +39,15 @@ export default async function PanelLayout({
     }
     // Name, logo and formats are public appearance settings (never fail:
     // getAppearance falls back to defaults).
-    const appearance = await getAppearance();
+    // The help center the help menu and empty states link to (the
+    // platform's branding.help_url). Without one the API answers the support
+    // page, which is not a help center: then nothing links to it.
+    const [appearance, caps] = await Promise.all([
+        getAppearance(),
+        getCapabilities(),
+    ]);
+    const helpCenter =
+        caps.links.help !== caps.links.support ? caps.links.help : '';
     const isOwner = me.user.role.key === 'owner';
     const can = (p: string) => me.permissions.includes(p);
     // Starting values for the live top bar; events keep them current. A
@@ -94,86 +104,93 @@ export default async function PanelLayout({
             channels={channels}
             enabled={!me.mfa_required}
         >
-            <ContextMenuProvider>
-                <SidebarProvider>
-                    <AppSidebar
-                        user={me.user}
-                        permissions={me.permissions}
-                        organization={appearance.organization_name}
-                        logoVersion={appearance.logo?.version}
-                        restricted={me.mfa_required}
-                        workspaces={workspaces}
-                        locks={locksFor(
-                            me,
-                            NAV.map((i) => i.id),
-                        )}
-                    />
-                    <SidebarInset>
-                        <Shortcuts
+            <HelpCenterProvider url={helpCenter}>
+                <ContextMenuProvider>
+                    <SidebarProvider>
+                        <AppSidebar
+                            user={me.user}
                             permissions={me.permissions}
+                            organization={appearance.organization_name}
+                            logoVersion={appearance.logo?.version}
                             restricted={me.mfa_required}
+                            workspaces={workspaces}
+                            locks={locksFor(
+                                me,
+                                NAV.map((i) => i.id),
+                            )}
                         />
-                        <Topbar
-                            userId={me.user.id}
-                            permissions={me.permissions}
-                            restricted={me.mfa_required}
-                            initialUnread={unread}
-                            initialRunning={running}
-                        />
-                        <ReauthProvider mfaEnabled={me.user.mfa_enabled}>
-                            <ConfirmProvider>
-                                <div className="w-full flex-1 p-4 md:p-6 xl:px-8">
-                                    {me.support && (
-                                        <SupportBanner support={me.support} />
-                                    )}
-                                    {!me.mfa_required && (
-                                        <BillingBanner
-                                            plan={me.tenant?.plan}
-                                            prefs={prefsFor(
-                                                me.user.timezone,
-                                                me.user.locale,
-                                                appearance.date_format,
-                                                appearance.time_format,
-                                            )}
-                                        />
-                                    )}
-                                    {me.tenant?.plan?.ai_credits_exhausted &&
-                                        !me.mfa_required && <CreditsBanner />}
-                                    {isOwner &&
-                                        !me.support &&
-                                        !appearance.setup_completed &&
-                                        !me.mfa_required && (
-                                            <SetupBanner
-                                                organization={
-                                                    appearance.organization_name
-                                                }
+                        <SidebarInset>
+                            <Shortcuts
+                                permissions={me.permissions}
+                                restricted={me.mfa_required}
+                            />
+                            <Topbar
+                                userId={me.user.id}
+                                permissions={me.permissions}
+                                restricted={me.mfa_required}
+                                initialUnread={unread}
+                                initialRunning={running}
+                            />
+                            <ReauthProvider mfaEnabled={me.user.mfa_enabled}>
+                                <ConfirmProvider>
+                                    <div className="w-full flex-1 p-4 md:p-6 xl:px-8">
+                                        {me.support && (
+                                            <SupportBanner
+                                                support={me.support}
                                             />
                                         )}
-                                    <DisplayPreferences
-                                        timeZone={me.user.timezone}
-                                        locale={me.user.locale}
-                                        dateFormat={appearance.date_format}
-                                        timeFormat={appearance.time_format}
-                                    >
-                                        {children}
                                         {!me.mfa_required && (
-                                            <AssistantSheet
-                                                userName={me.user.name}
-                                                locked={
-                                                    lockOf(
-                                                        me,
-                                                        'ai-assistant',
-                                                    ) !== null
-                                                }
+                                            <BillingBanner
+                                                plan={me.tenant?.plan}
+                                                prefs={prefsFor(
+                                                    me.user.timezone,
+                                                    me.user.locale,
+                                                    appearance.date_format,
+                                                    appearance.time_format,
+                                                )}
                                             />
                                         )}
-                                    </DisplayPreferences>
-                                </div>
-                            </ConfirmProvider>
-                        </ReauthProvider>
-                    </SidebarInset>
-                </SidebarProvider>
-            </ContextMenuProvider>
+                                        {me.tenant?.plan
+                                            ?.ai_credits_exhausted &&
+                                            !me.mfa_required && (
+                                                <CreditsBanner />
+                                            )}
+                                        {isOwner &&
+                                            !me.support &&
+                                            !appearance.setup_completed &&
+                                            !me.mfa_required && (
+                                                <SetupBanner
+                                                    organization={
+                                                        appearance.organization_name
+                                                    }
+                                                />
+                                            )}
+                                        <DisplayPreferences
+                                            timeZone={me.user.timezone}
+                                            locale={me.user.locale}
+                                            dateFormat={appearance.date_format}
+                                            timeFormat={appearance.time_format}
+                                        >
+                                            {children}
+                                            {!me.mfa_required && (
+                                                <AssistantSheet
+                                                    userName={me.user.name}
+                                                    locked={
+                                                        lockOf(
+                                                            me,
+                                                            'ai-assistant',
+                                                        ) !== null
+                                                    }
+                                                />
+                                            )}
+                                        </DisplayPreferences>
+                                    </div>
+                                </ConfirmProvider>
+                            </ReauthProvider>
+                        </SidebarInset>
+                    </SidebarProvider>
+                </ContextMenuProvider>
+            </HelpCenterProvider>
         </RealtimeProvider>
     );
 }

@@ -22,6 +22,7 @@ export const staticRoutes = {
   legal: { tr: '/legal', en: '/en/legal' },
   dataRequest: { tr: '/data-request', en: '/en/data-request' },
   status: { tr: '/status', en: '/en/status' },
+  help: { tr: '/help', en: '/en/help' },
 } as const satisfies Record<string, Record<Lang, string>>;
 
 export type StaticKey = keyof typeof staticRoutes;

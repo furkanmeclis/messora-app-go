@@ -1,0 +1,99 @@
+---
+// One help center article: category navigation and search beside the
+// text, screenshots, previous/next, "was this helpful".
+import Base from '../layouts/Base.astro';
+import '../styles/help.css';
+import Icon from '../components/Icon.astro';
+import PageHero from '../components/PageHero.astro';
+import FaqList from '../components/FaqList.astro';
+import HelpSearch from '../components/HelpSearch.astro';
+import type { Lang } from '../data/types';
+import { helpBase, helpCategories, helpCategory, helpText, supportTicketUrl } from '../data/help';
+import { t } from '../i18n/ui';
+import { r, abs, fmtDate, readingMinutes, ogFor } from '../lib/site';
+import { articleLd, faqLd } from '../lib/schema';
+import { helpArticles, helpPath, withShots, type HelpEntry } from '../lib/help';
+import { getCollection } from 'astro:content';
+interface Props { lang: Lang; entry: HelpEntry }
+const { lang, entry } = Astro.props;
+const u = t(lang);
+const h = helpText[lang];
+const d = entry.data;
+const path = helpPath(lang, d.slug);
+const other: Lang = lang === 'tr' ? 'en' : 'tr';
+const pair = (await getCollection('help', (e) => e.data.lang === other && e.data.slug === d.slug))[0];
+const alt = { [lang]: path, ...(pair ? { [other]: helpPath(other, d.slug) } : {}) };
+const all = await helpArticles(lang);
+const i = all.findIndex((e) => e.id === entry.id);
+const prev = all[i - 1];
+const next = all[i + 1];
+const cat = helpCategory(d.category);
+const html = await withShots(entry.rendered?.html ?? '', lang, entry.filePath ?? entry.id);
+const h2 = [...html.matchAll(/<h2 id="([^"]+)">([\s\S]*?)<\/h2>/g)].map((m) => ({ slug: m[1], text: m[2].replace(/<[^>]+>/g, '') }));
+const crumbs = [{ name: h.title, path: helpBase[lang] }, { name: cat.name[lang], path: `${helpBase[lang]}#${cat.key}` }, { name: d.title, path }];
+const ld: Record<string, unknown>[] = [{ ...articleLd({ lang, title: d.title, description: d.description, path, published: d.updated, modified: d.updated, image: ogFor(path), words: d.words }), '@type': 'TechArticle', articleSection: cat.name[lang] }];
+if (d.howto) ld.push({ '@type': 'HowTo', name: d.howto.name, inLanguage: lang === 'tr' ? 'tr-TR' : 'en', url: abs(path), step: d.howto.steps.map((s, n) => ({ '@type': 'HowToStep', position: n + 1, name: s.replace(/\.$/, ''), text: s })) });
+if (d.faq?.length) ld.push(faqLd(d.faq));
+---
+<Base lang={lang} title={d.seoTitle ?? d.title} description={d.description} path={path} alt={alt} crumbs={crumbs} jsonLd={ld} ogType="article" article={{ published: d.updated, modified: d.updated }}>
+  <PageHero lang={lang} eyebrow={cat.name[lang]} title={d.title} lead={d.description} crumbs={crumbs}>
+    <p class="docmeta"><span>{h.updated}: {fmtDate(d.updated, lang)}</span><span>{readingMinutes(d.words)} {u.minRead}</span></p>
+  </PageHero>
+  <section class="sec help-sec">
+    <div class="wrap help-doc">
+      <aside class="help-side">
+        <HelpSearch lang={lang} id="help-side-q" />
+        <details class="help-nav" open>
+          <summary>{h.allArticles}</summary>
+          <nav aria-label={h.nav}>
+            {helpCategories.map((c) => (
+              <div>
+                <p class:list={['hn-cat', { on: c.key === cat.key }]}><Icon name={c.icon} />{c.name[lang]}</p>
+                <ul>
+                  {all.filter((a) => a.data.category === c.key).map((a) => (
+                    <li><a href={helpPath(lang, a.data.slug)} aria-current={a.id === entry.id ? 'page' : undefined}>{a.data.title}</a></li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
+        </details>
+      </aside>
+      <div class="help-main">
+        {h2.length > 2 && (
+          <nav class="help-toc" aria-label={h.onThisPage}>
+            <strong>{h.onThisPage}</strong>
+            <ol>{h2.map((x) => <li><a href={`#${x.slug}`}>{x.text}</a></li>)}</ol>
+          </nav>
+        )}
+        <article class="prose help-prose">
+          <Fragment set:html={html} />
+          {d.faq && d.faq.length > 0 && (
+            <Fragment>
+              <h2 id="faq">{lang === 'tr' ? 'Sık sorulan sorular' : 'Frequently asked questions'}</h2>
+              <FaqList items={d.faq} />
+            </Fragment>
+          )}
+        </article>
+        <div class="help-fb" data-helpful>
+          <p class="q"><strong>{h.helpful}</strong>
+            <span class="btns">
+              <button type="button" class="btn btn-ghost btn-sm" data-v="yes"><Icon name="thumb-up" />{h.yes}</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-v="no"><Icon name="thumb-down" />{h.no}</button>
+            </span>
+          </p>
+          <p class="a-yes" role="status">{h.thanks}</p>
+          <p class="a-no" role="status">{h.sorry} <a href={r(lang, 'contact')}>{h.contact}</a> · <a href={supportTicketUrl}>{h.ticket}</a></p>
+        </div>
+        <nav class="help-pn" aria-label={lang === 'tr' ? 'Önceki ve sonraki makale' : 'Previous and next article'}>
+          {prev ? <a class="card" href={helpPath(lang, prev.data.slug)} rel="prev"><span class="small muted">{h.prev}</span><strong>{prev.data.title}</strong></a> : <span />}
+          {next ? <a class="card nx" href={helpPath(lang, next.data.slug)} rel="next"><span class="small muted">{h.next}</span><strong>{next.data.title}</strong></a> : <span />}
+        </nav>
+      </div>
+    </div>
+  </section>
+  <dialog class="shot-dlg" aria-label={h.shotZoom}>
+    <form method="dialog"><button class="shot-x" aria-label={h.closeZoom}><Icon name="x" /></button></form>
+    <img alt="" />
+  </dialog>
+</Base>

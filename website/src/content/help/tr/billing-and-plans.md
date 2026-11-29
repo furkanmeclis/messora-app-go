@@ -1,0 +1,101 @@
+---
+title: "Faturalama, planlar ve ödeme"
+seoTitle: "Faturalama, planlar ve ödeme | Messora"
+description: "Messora planları ve deneme süresi, kişi aralıkları, PayTR ile kartla ödeme ve otomatik yenileme, havale, proforma ve faturalar, AI kredisi ve Meta ücretleri."
+category: "account"
+order: 2
+updated: 2026-11-29
+howto:
+  name: "Messora aboneliğini kartla ödeme"
+  steps:
+    - "Ayarlar menüsünde Faturalama sayfasını açın."
+    - "İlk ödemeden önce Fatura bilgileri bölümünü doldurup kaydedin."
+    - "Planlar bölümünden planınızı ve dönemi seçip Seç'e basın; bir proforma oluşturulur."
+    - "Açık proformada Kartla öde'ye tıklayın."
+    - "Otomatik yenileme istiyorsanız kartınızı kaydetme seçeneğini işaretleyip Ödemeye geç'e basın."
+    - "Ödemeyi PayTR'nin güvenli sayfasında 3-D Secure ile tamamlayın."
+faq:
+  - q: "Deneme süresi bitince verilerim silinir mi?"
+    a: "Hayır. Ödeme yapılmazsa çalışma alanı salt okunur olur: her şeyi görüntüleyip dışa aktarabilirsiniz, gönderim ve yeni kayıt oluşturma duraklar. Ödeme yapıldığında çalışma alanı hemen eski hâline döner."
+  - q: "WhatsApp mesaj ücretleri plan fiyatına dahil mi?"
+    a: "Hayır. Meta'nın mesaj başı ücretleri plandan ayrıdır. Kendi Meta uygulamanızla bağlıysanız Meta size doğrudan fatura eder; Messora'nın Tech Provider bağlantısını kullanıyorsanız ücretler mesaj bakiyenizden düşülür."
+  - q: "Kartım saklanıyor mu?"
+    a: "Kart numaranız ve CVV hiçbir zaman Messora'da saklanmaz. Kartı kaydetmeyi seçerseniz yalnızca PayTR'nin kart anahtarı, son dört hane, marka ve son kullanma tarihi tutulur."
+---
+
+Aboneliğinizi, ödemelerinizi ve belgelerinizi **Ayarlar** → **Faturalama** sayfasından yönetirsiniz. Planınızın neleri kapsadığını ve ne kadarının kullanıldığını ise **Plan ve kullanım** sayfası gösterir. Bu yazıda fiyat yer almaz; güncel fiyatlar için [Fiyatlandırma](/pricing) sayfasına bakın.
+
+{{shot:billing|Faturalama sayfası: mevcut plan, bakiyeler, plan seçenekleri ve açık proformalar.}}
+
+## Planlar ve deneme süresi
+
+Messora'da dört plan vardır: **Başlangıç**, **Büyüme**, **Pro** ve **Kurumsal**. Planlar; kullanıcı, WhatsApp numarası, AI ajanı, aktif otomasyon, aylık AI kredisi, API çağrısı ve depolama gibi limitlerle, API erişimi ya da MCP sunucusu gibi özelliklerle birbirinden ayrılır. Kurumsal plan teklifle fiyatlandırılır (**Teklif isteyin**).
+
+Yeni bir çalışma alanı 14 günlük deneme süresiyle, Büyüme planının limitleriyle açılır. Son 3 günde panelde bir hatırlatma görürsünüz. Deneme bitmeden bir plan seçip ödediğinizde kalan deneme günleri korunur.
+
+Daha düşük bir plana geçtiğinizde hiçbir şey silinmez ya da kapatılmaz: var olanlar çalışmaya devam eder, yalnızca limitin üstünde yenisi eklenemez.
+
+## Kişi aralıkları
+
+Bir plan kişi sayısı aralıklarıyla satılabilir; aralık yükseldikçe plan fiyatına bir tutar eklenir. Plan seçerken **Kişi sayısı** alanından aralığınızı seçersiniz.
+
+- Sayılan, **dönem içindeki benzersiz kişilerdir**: dönem başında var olan kişiler ve dönem içinde eklenenler, sonradan silinmiş olsalar da. Aynı numara silinip yeniden eklenirse bir kez sayılır.
+- Sınıra ulaşıldığında elle, içe aktarmayla, API ya da otomasyonla yeni kişi eklenemez; mevcut kişiler güncellenebilir.
+- Size yazan bir müşteri **hiçbir zaman reddedilmez**; kaydedilir ve sayılır. Sınır aşılmışsa yeni kampanya başlatılamaz.
+- Üst aralığa geçiş kalan süreye göre hesaplanır; alt aralığa geçiş bir sonraki yenilemede uygulanır.
+
+## Plan seçme ve değiştirme
+
+1. Faturalama sayfasında **Fatura bilgileri** bölümünü doldurun: firma (ticari unvan, vergi dairesi, VKN) ya da şahıs (ad soyad, TCKN), adres ve fatura e-postası. İlk proformadan önce zorunludur.
+2. **Planlar** bölümünden planı ve dönemi (**Aylık** ya da **Yıllık**) seçip **Seç**'e basın.
+3. Bir proforma oluşturulur; ödendiğinde plan geçerli olur.
+
+Üst plana geçiş, kalan süreye göre hesaplanan proforma ödendiğinde hemen geçerli olur. Alt plan ya da dönem değişikliği bir sonraki yenilemede uygulanır; planlanan değişikliği **Mevcut planda kal** ile geri alabilirsiniz. Fiyatlar KDV hariç gösterilir; proformada KDV dahil tutar yer alır.
+
+## Ödeme yöntemleri
+
+### Kartla ödeme (PayTR)
+
+Açık bir proformada **Kartla öde**'ye tıklayın. Ödemeyi panelin içinde açılan PayTR'nin güvenli sayfasında yaparsınız; 3-D Secure bu sayfada çalışır ve Messora kart numaranızı hiçbir zaman görmez. **Kartımı otomatik yenilemeler için kaydet** seçeneğini işaretleyip **Ödemeye geç**'e basın. Ödeme sonucu ayrı bir sayfada gösterilir ve makbuz e-postanıza gönderilir.
+
+**Kayıtlı kartlar** bölümünde kartlarınızı görür, **Varsayılan yap** ile yenilemeleri ödeyecek kartı seçer, **Sil** ile kartı kaldırırsınız (kart PayTR'de de silinir).
+
+**Otomatik yenileme** açıkken varsayılan kart, yenilemeyi dönem bitmeden birkaç gün önce (varsayılan olarak 3 gün) öder. Çekim başarısız olursa birkaç gün arayla yeniden denenir ve her başarısız denemede e-posta alırsınız. Son deneme de başarısız olursa aşağıdaki ödenmeme süreci işler. Otomatik yenileme için kayıtlı bir kart gerekir; kart kalmazsa kapanır.
+
+### Havale/EFT
+
+Proformada banka hesap bilgileri ve bir **Ödeme referansı** gösterilir. Ödemenin proformayla eşleşmesi için referansı havale/EFT açıklamasına yazın. Havaleler Messora ekibi tarafından kontrol edilip onaylandıktan sonra uygulanır. Fazla ödenen tutar **Hesap alacağı** olarak saklanır ve sonraki proformalarınızı öder.
+
+## Proformalar ve faturalar
+
+- **Açık proformalar**: ödenmeyi bekleyen belgeler, son ödeme tarihi, KDV dahil toplam ve kalan tutar. Her proformanın PDF'ini indirebilirsiniz.
+- **Proformalar**: abonelik, plan yükseltme, AI kredi paketi ve mesaj bakiyesi proformalarının geçmişi.
+- **Faturalar**: ödeme alındığında faturanız burada **Düzenleniyor** olarak görünür; resmî fatura düzenlendiğinde fatura numarasıyla **Düzenlendi** olur ve **İndir** ile alabilirsiniz.
+
+Proformalar, hatırlatmalar ve ödeme bildirimleri fatura e-postasına ve çalışma alanının sahiplerine gönderilir.
+
+## AI kredisi
+
+Her plan her ay belirli bir AI kredisi içerir; kredi Messora'nın anahtarlarıyla yapılan yapay zekâ isteklerinde harcanır ve her ay yenilenir. Daha fazlasına ihtiyacınız olursa **AI kredisi ve mesaj bakiyesi** bölümünden **AI kredi paketleri** satın alabilirsiniz; satın alınan paketler 12 ay geçerlidir. Kalan krediyi **Bakiyeler** bölümünde görürsünüz.
+
+## Meta mesaj ücretleri ayrıdır
+
+Meta, WhatsApp mesajları için mesaj başı ücret alır ve bu ücretler Messora planına dahil değildir.
+
+- **Kendi Meta uygulamanızla bağlıysanız** Meta size doğrudan fatura eder; Messora'da mesaj bakiyesi gerekmez.
+- **Messora'nın Tech Provider bağlantısını kullanıyorsanız** Meta ücretleri **Mesaj bakiyesi**'nden düşülür. Bakiyeyi **Mesaj bakiyesi yükle** ile proforma oluşturup yüklersiniz. Bakiye biterse şablon mesajları ve kampanyalar duraklar; 24 saatlik müşteri hizmeti penceresindeki ücretsiz yanıtlar çalışmaya devam eder.
+
+Ücret kategorileri için [WhatsApp fiyatlandırma rehberi](/blog/whatsapp-pricing-2026-guide) yazımıza ve [Fiyatlandırma](/pricing) sayfasına bakabilirsiniz.
+
+## Ödeme yapılmazsa ne olur?
+
+1. Dönem bitmeden yenileme proforması oluşturulur ve e-postayla gönderilir.
+2. Son ödeme tarihinden 7 ve 3 gün önce ve son gün hatırlatma e-postası gelir.
+3. Dönem sonunda ödenmemişse durum **Ödeme bekliyor** olur ve ek süre başlar (varsayılan 7 gün). Bu sürede her şey çalışmaya devam eder.
+4. Ek süre de dolarsa çalışma alanı **Salt okunur** olur.
+
+Salt okunur modda her şeyi görüntüleyip dışa aktarabilirsiniz; ancak gönderim, kampanyalar, otomasyonlar, AI yanıtları ve yeni kayıt oluşturma duraklar. Müşterilerinizden gelen mesajlar kaybolmaz, gelmeye devam eder ve hiçbir veri silinmez. Ödeme yapıldığında çalışma alanı hemen etkin duruma döner. Ödeme yapılmadan biten bir deneme süresi doğrudan salt okunur moda geçer.
+
+## İptal ve iade
+
+İptal, iade ve cayma koşulları [İptal, iade ve cayma koşulları](/legal/cancellation-refund) sayfasında yer alır. Aboneliğinizi iptal etmek ya da iade istemek için bir destek talebi açın; bkz. [Destek ve geri bildirim](/help/support-and-feedback). Kartla yapılan ödemelerin iadesi PayTR üzerinden ödemenin yapıldığı karta yapılır.

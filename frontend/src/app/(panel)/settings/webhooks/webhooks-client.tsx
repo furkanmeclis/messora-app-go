@@ -84,6 +84,7 @@ import {
     setWebhookActiveAction,
 } from './actions';
 import { EndpointEditor, SecretNotice } from './endpoint-editor';
+import { HelpLink } from '@/components/help-link';
 
 type Endpoint = Schemas['WebhookEndpoint'];
 type EventInfo = Schemas['WebhookEventTypeInfo'];
@@ -217,6 +218,7 @@ export function EndpointTable({
                                 {t('webhooks.emptyHint')}
                             </EmptyDescription>
                         </EmptyHeader>
+                        <HelpLink article="api-keys-and-webhooks" />
                     </Empty>
                 }
                 noMatch={

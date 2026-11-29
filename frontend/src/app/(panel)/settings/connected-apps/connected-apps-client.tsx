@@ -23,6 +23,7 @@ import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
 import type { Schemas } from '@/lib/types';
 import { revokeConnectionAction } from './actions';
+import { HelpLink } from '@/components/help-link';
 
 type Connection = Schemas['MCPConnection'];
 
@@ -218,6 +219,7 @@ export function ConnectionsTable({
                                 {t('mcp.page.emptyBody')}
                             </EmptyDescription>
                         </EmptyHeader>
+                        <HelpLink article="mcp-connected-apps" />
                     </Empty>
                 }
                 noMatch={

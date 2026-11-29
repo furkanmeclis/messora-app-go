@@ -23,6 +23,7 @@ import { ClientDataTable } from '@/components/client-data-table';
 import type { Automation } from '@/lib/types';
 import { deleteAutomationAction, setActiveAction } from './actions';
 import { describeTrigger } from './model';
+import { HelpLink } from '@/components/help-link';
 
 type Option = { id: string; label: string };
 
@@ -62,6 +63,7 @@ export function AutomationTable({
                         {t('automations.list.emptyDescription')}
                     </EmptyDescription>
                 </EmptyHeader>
+                <HelpLink article="automations" />
                 {canManage && (
                     <EmptyContent>
                         <Button asChild>

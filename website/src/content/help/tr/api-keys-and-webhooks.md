@@ -1,0 +1,120 @@
+---
+title: "API anahtarları ve webhook'lar"
+seoTitle: "API anahtarları ve webhook'lar | Messora"
+description: "Messora API anahtarı oluşturma, yetki kapsamları ve istek sınırları; imzalı webhook uç noktası ekleme, olaylar, test gönderimi ve yeniden denemeler."
+category: "developers"
+order: 1
+updated: 2026-11-29
+howto:
+  name: "Messora'da API anahtarı ve webhook uç noktası oluşturma"
+  steps:
+    - "Ayarlar menüsünde Geliştirici grubundan API anahtarları sayfasını açın."
+    - "Anahtar oluştur'a tıklayın, bir ad ve gerekirse geçerlilik süresi girin, yalnızca gereken yetki kapsamlarını seçin."
+    - "Gösterilen anahtarı hemen kopyalayıp güvenli bir yerde saklayın; bir daha gösterilmez."
+    - "Webhook'lar sayfasında Uç nokta ekle'ye tıklayın ve olayları alacak HTTPS adresini girin."
+    - "Göndermek istediğiniz olayları seçin, özeti kontrol edip uç noktayı ekleyin."
+    - "İmzalama anahtarını kopyalayın ve alıcınızda Messora-Signature başlığını bu anahtarla doğrulayın."
+    - "Test olayı gönder ile alıcınızın yanıtını kontrol edin."
+faq:
+  - q: "API anahtarımı kaybettim, tekrar görebilir miyim?"
+    a: "Hayır. Anahtar güvenliğiniz için yalnızca oluşturulduğu anda gösterilir. Eski anahtarı iptal edip yenisini oluşturun."
+  - q: "Webhook alıcım bir süre kapalı kalırsa olaylar kaybolur mu?"
+    a: "Hayır, hemen kaybolmaz. Başarısız gönderimler yaklaşık 24 saat boyunca 10 kez denenir; kaçırdıklarınızı gönderim kaydından yeniden gönderebilirsiniz. Olaylar ve gönderim kaydı 30 gün saklanır."
+  - q: "API erişimi hangi planlarda var?"
+    a: "API anahtarları Büyüme ve üstü planlarda kullanılabilir. Webhook'lar her planda vardır; ekleyebileceğiniz uç nokta sayısı planınıza bağlıdır."
+---
+
+Messora'yı mağazanıza, CRM'inize ya da kendi yazılımınıza iki yoldan bağlarsınız: **API anahtarlarıyla** sisteminiz Messora'ya istek gönderir, **webhook'larla** Messora bir olay olduğunda sisteminize haber verir. Bu yazı ikisini de adım adım anlatır.
+
+## API anahtarları
+
+API anahtarlarını **Ayarlar** → **Geliştirici** → **API anahtarları** sayfasında yönetirsiniz. Sayfayı API anahtarı yönetme yetkisi olan roller (varsayılan olarak **Sahip** ve **Yönetici**) açabilir. API erişimi Büyüme ve üstü planlarda vardır; planınız içermiyorsa sayfa kilitli görünür.
+
+{{shot:api-keys|API anahtarları sayfası: çalışma alanının API adresi ve anahtar listesi.}}
+
+### API adresiniz
+
+Sayfanın üstündeki **API adresiniz** kartı, çalışma alanınızın kendi API taban adresini gösterir. Bir çalışma alanının anahtarları yalnızca o adreste çalışır; başka bir adreste `401` yanıtı alırlar. **Taban adresi kopyala** ile adresi alabilirsiniz.
+
+### Anahtar oluşturma
+
+1. **Anahtar oluştur**'a tıklayın.
+2. **Ad** alanına anahtarın nerede kullanılacağını yazın (örneğin "CRM senkronizasyonu").
+3. İsterseniz **Geçerlilik süresi (gün)** girin; süresiz bir anahtar için boş bırakın.
+4. **Yetki kapsamları** listesinden yalnızca entegrasyonun ihtiyaç duyduklarını seçin. Listede sizin rolünüzün sahip olduğu yetkiler bulunur; kendinizde olmayan bir yetkiyi bir anahtara veremezsiniz.
+5. Anahtar gösterildiğinde **Anahtarı kopyala** ile hemen kopyalayın.
+
+> **Önemli:** Anahtar güvenliğiniz için bir daha gösterilmez. Kaybederseniz eskisini iptal edip yenisini oluşturun.
+
+İsteklerde anahtarı `Authorization: Bearer msk_live_…` başlığıyla gönderin. Yetki kapsamları, [Roller ve yetkiler](/help/roles-and-permissions) yazısındaki yetki anahtarlarıyla aynıdır; örneğin mesaj göndermek için `messages.send`, kişileri okumak için `contacts.read` gerekir.
+
+### Anahtarı iptal etme
+
+Listede bir anahtarın satırından **İptal et**'i seçin; birden çok anahtarı seçip birlikte de iptal edebilirsiniz. İptal edilen anahtarla yapılan istekler hemen reddedilir. Tabloda her anahtarın kapsamlarını, son kullanımını ve son geçerlilik tarihini görürsünüz.
+
+### İstek sınırları
+
+- Her anahtarın dakikalık bir istek bütçesi vardır (varsayılan olarak dakikada 300 istek). Bütçe aşılırsa API `429` yanıtı ve `Retry-After` başlığı döner; yanıtlardaki `RateLimit-*` başlıkları kalan hakkınızı gösterir.
+- Planınıza bağlı olarak bütün anahtarların toplamı için aylık bir API çağrısı kotası da vardır. Bu ayki kullanımınızı **Plan ve kullanım** sayfasında görürsünüz.
+
+### API dokümanı
+
+Bütün uç noktalar, istek ve yanıt örnekleri ve kod parçalarıyla etkileşimli API referansı [https://app.messora.tech/docs/api](https://app.messora.tech/docs/api) adresindedir. Panelde API anahtarları sayfasındaki **API dokümantasyonu** düğmesi ya da ayar menüsündeki **API dokümanı** bağlantısı da aynı referansı açar; örneklerde çalışma alanınızın kendi adresi kullanılır.
+
+## Webhook'lar
+
+Webhook'ları **Ayarlar** → **Geliştirici** → **Webhook'lar** sayfasında yönetirsiniz (webhook yönetme yetkisi gerekir). Messora, seçtiğiniz her olay için adresinize imzalı bir HTTPS `POST` isteği gönderir.
+
+{{shot:webhooks|Webhook'lar sayfası: uç nokta listesi, olaylar ve durum sütunları.}}
+
+### Uç nokta ekleme
+
+**Uç nokta ekle**'ye tıkladığınızda sağdan üç adımlı bir pencere açılır:
+
+1. **Adres**: olayları alacak URL ve isteğe bağlı bir açıklama. Yalnızca `https://` adresleri kabul edilir; özel ağlardaki adreslere gönderim yapılmaz.
+2. **Olaylar**: olaylar gruplar hâlinde listelenir. Arayabilir, bir grubu topluca seçebilir ve her olayın **Örnek veri**'sine bakabilirsiniz.
+3. **Özet**: adresi ve seçilen olayları kontrol edip **Uç nokta ekle** ile kaydedin.
+
+Kaydettiğinizde **İmzalama anahtarı** (`whsec_…`) bir kez gösterilir. Hemen kopyalayın.
+
+| Grup | Olaylar |
+|---|---|
+| Mesajlar | `message.received` (müşteri mesaj gönderdi), `message.status` (gönderdiğiniz mesaj gönderildi, iletildi, okundu ya da başarısız oldu) |
+| Konuşmalar | `conversation.assigned`, `conversation.closed`, `conversation.reopened` |
+| Kampanyalar | `campaign.completed`, `campaign.failed`, `campaign.cancelled` |
+| Kişiler | `contact.created`, `contact.updated`, `contact.opted_out`, `contact.opted_in` |
+
+Her istek aynı zarfla gelir:
+
+```json
+{"id": "01a207bd-…", "type": "message.received", "version": 1,
+ "created_at": "2026-11-23T09:30:05.123Z", "data": {…}}
+```
+
+Gönderim "en az bir kez" yapılır ve sıra garanti edilmez: aynı olay birden fazla gelebilir, yinelenenleri `id` ile ayıklayın.
+
+> **Not:** Webhook gövdeleri müşteri verisi içerir (telefon numarası, ad ve `message.received` için mesaj metni). Bunları diğer müşteri verileriniz gibi koruyun. Gövdelerde hiçbir zaman gizli anahtar, token ya da medya dosyası bulunmaz.
+
+### İmzayı doğrulama
+
+Her istekte `Messora-Signature: t=<unix saniye>,v1=<hex>` başlığı bulunur. `v1`, uç noktanın imzalama anahtarıyla `"<t>.<ham gövde>"` metni üzerinden hesaplanan HMAC-SHA256 değeridir. Ham gövdeyle doğrulayın, karşılaştırmayı sabit zamanlı yapın ve saatinizden beş dakikadan fazla sapan zaman damgalarını reddedin. Birden fazla `v1` değeri gelirse herhangi biri eşleştiğinde isteği kabul edin.
+
+Anahtarı **Anahtarı yenile** ile değiştirebilirsiniz. **Eski anahtar geçerli kalsın** seçeneğiyle (geçiş yok, 24 saat, 3 gün ya da 7 gün) geçiş süresince her gönderim iki anahtarla imzalanır; alıcınızı olay kaybetmeden güncellersiniz.
+
+### Test gönderimi
+
+Satırdaki **Test olayı gönder** ile yalnızca o uç noktaya (etkin değilse de) bir `webhook.test` olayı gidir. Pencere alıcınızın yanıtını bekler ve durum kodunu, gecikmeyi ve yanıt gövdesinin başını gösterir. Henüz yanıt yoksa gönderim kuyruktadır; birazdan gönderim kaydına bakın.
+
+### Yanıtlar, yeniden denemeler ve gönderim kaydı
+
+- 10 saniye içinde `2xx` ile yanıt verin; uzun işleri yanıttan sonra yapın.
+- `408`, `429`, `5xx`, zaman aşımı ya da bağlantı hatasında gönderim yeniden denenir: bir olay yaklaşık 24 saat içinde toplam 10 kez denenir.
+- Diğer `4xx` ve `3xx` yanıtları yeniden denenmez. `410 Gone` yanıtı uç noktayı hemen kapatır.
+- Art arda 20 deneme başarısız olur ve bu durum en az 24 saat sürerse Messora uç noktayı kapatır, sahiplere ve yöneticilere e-posta gönderir. Durum sütunundaki **Yeniden etkinleştir** ile tekrar açabilirsiniz.
+
+**Gönderimler** altındaki **Gönderim kaydı**, her gönderimin durumunu, deneme sayısını, yanıtını ve zamanını gösterir. Kaçırılan bir olayı **Yeniden gönder** ile tekrar iletebilirsiniz. Olaylar ve kayıt 30 gün saklanır.
+
+## İlgili yazılar
+
+- [MCP ve bağlı uygulamalar](/help/mcp-connected-apps): Claude, ChatGPT ve Cursor gibi yapay zekâ araçlarını bağlama.
+- [Ayarlar turu](/help/settings-tour): Geliştirici grubundaki diğer sayfalar.

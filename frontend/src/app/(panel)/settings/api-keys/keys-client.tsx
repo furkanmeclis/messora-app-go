@@ -41,6 +41,7 @@ import { useFormatDateTime } from '@/components/display-preferences';
 import { useT } from '@/i18n/client';
 import type { ActionResult, ApiKey, Schemas } from '@/lib/types';
 import { createApiKeyAction, revokeApiKeyAction } from '../../actions';
+import { HelpLink } from '@/components/help-link';
 
 /** The workspace's API base URL with a copy button and a curl sample. */
 export function ApiBaseCard({ baseUrl }: { baseUrl: string }) {
@@ -135,6 +136,7 @@ export function ApiKeyTable({ keys }: { keys: ApiKey[] }) {
                             {t('apiKeys.emptyHint')}
                         </EmptyDescription>
                     </EmptyHeader>
+                    <HelpLink article="api-keys-and-webhooks" />
                 </Empty>
             }
             noMatch={

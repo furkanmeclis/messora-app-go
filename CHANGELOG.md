@@ -6,6 +6,25 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 18 P14: content)
+
+- **Help center** at messora.tech/help and /en/help: 22 illustrated
+  articles in Turkish and English, categories, in-browser search with
+  Turkish folding, breadcrumbs, previous/next, "was this helpful",
+  HowTo/FAQPage/TechArticle data and a help sitemap. Screenshots are real
+  panel captures regenerated with `make help-screenshots`.
+- The panel's help menu opens the help center and the main empty states
+  link their article; the platform's default help address is `/help`
+  (migration 00052) and e-mail footers link it in the e-mail's language.
+- Meta App Review screencasts (TR/EN) generated with
+  `make meta-review-videos`; use-case texts in docs/META-APP-REVIEW.md.
+
+### Fixed (Phase 18 P14)
+
+- Role cards name the AI, library, search and support areas; G then O
+  opens notifications (B is the library).
+- The website's status page links status.messora.tech.
+
 ### Added (Phase 18 P11: AI assistant)
 
 - **AI assistant in the panel** (docs/ASSISTANT.md), built with

@@ -9,7 +9,7 @@
 
 ----------------------------------------
 {{.Reason}}
-{{.L.NeedHelp}} {{.L.Support}}: {{.Brand.SupportURL}}
+{{.L.NeedHelp}} {{.L.Support}}: {{.HelpURL}}
 {{- if .C.UnsubscribeURL}}
 {{.L.Unsubscribe}}: {{.C.UnsubscribeURL}}
 {{- end}}

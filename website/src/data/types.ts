@@ -12,7 +12,8 @@ export type IconName =
   | 'cart' | 'store' | 'health' | 'education' | 'plane' | 'home' | 'wrench'
   | 'message' | 'send' | 'filter' | 'bell' | 'receipt' | 'coin' | 'download'
   | 'link' | 'webhook' | 'handoff' | 'note' | 'bolt' | 'eye' | 'mail' | 'building'
-  | 'layers' | 'refresh' | 'pause' | 'list' | 'plus' | 'minus' | 'info' | 'x' | 'menu' | 'chevron-down';
+  | 'layers' | 'refresh' | 'pause' | 'list' | 'plus' | 'minus' | 'info' | 'x' | 'menu' | 'chevron-down'
+  | 'search' | 'thumb-up' | 'thumb-down' | 'life-buoy';
 
 export interface Faq { q: string; a: string }
 export interface Block { title: string; body: string; points?: string[] }

@@ -3,7 +3,14 @@
 import { useCallback, useEffect, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { CircleHelp, LifeBuoy, MessageSquareHeart, Plus } from 'lucide-react';
+import {
+    BookOpen,
+    CircleHelp,
+    LifeBuoy,
+    MessageSquareHeart,
+    Plus,
+} from 'lucide-react';
+import { useHelpLink } from '@/components/help-link';
 import { notify } from '@/components/notify';
 import { useRealtimeEvents } from '@/components/realtime';
 import { Badge } from '@/components/ui/badge';
@@ -164,8 +171,9 @@ export function FeedbackDialog({
 }
 
 /**
- * "Help & support" in the sidebar footer: the tickets, a new ticket about
- * the current page and quick feedback, with a badge for unread replies
+ * "Help & support" in the sidebar footer: the help center (when the
+ * platform has one), the tickets, a new ticket about the current page and
+ * quick feedback, with a badge for unread replies
  * (refreshed when the support team answers: realtime notice).
  */
 export function HelpMenu() {
@@ -173,6 +181,7 @@ export function HelpMenu() {
     const pathname = usePathname();
     const [unread, setUnread] = useState(0);
     const [feedback, setFeedback] = useState(false);
+    const helpCenter = useHelpLink();
 
     const load = useCallback(() => {
         void supportSummaryAction().then((s) => s && setUnread(s.unread));
@@ -215,6 +224,19 @@ export function HelpMenu() {
                     </SidebarMenuButton>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent side="top" align="start" className="w-60">
+                    {helpCenter && (
+                        <DropdownMenuItem asChild>
+                            <a
+                                href={helpCenter}
+                                target="_blank"
+                                rel="noopener"
+                                data-testid="help-center"
+                            >
+                                <BookOpen className="size-4" />
+                                {t('support.help.center')}
+                            </a>
+                        </DropdownMenuItem>
+                    )}
                     <DropdownMenuItem asChild>
                         <Link href="/support" prefetch={false}>
                             <LifeBuoy className="size-4" />

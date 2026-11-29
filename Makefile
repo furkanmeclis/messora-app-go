@@ -171,6 +171,13 @@ links-check: ## No broken links: build + crawl the website (links, anchors, href
 	cd website && npm ci --no-audit --no-fund && PLANS_API_URL=file:src/data/plans-fallback.json npm run build && npm run linkcheck:serve
 	node frontend/scripts/check-links.mjs --site-dist website/dist
 
+## ── Content (screenshots, screencasts) ───────────────────────────────────────
+.PHONY: help-screenshots meta-review-videos
+help-screenshots: ## Help center screenshots (TR/EN) from the real panel on a throw-away stack → website/src/assets/help
+	scripts/content.sh help-screenshots.spec.ts
+meta-review-videos: ## Meta App Review screencasts (TR/EN, MP4) on a throw-away stack with the fake Meta → META_REVIEW_OUT (not committed)
+	scripts/content.sh meta-review.spec.ts
+
 ## ── Repository hygiene ───────────────────────────────────────────────────────
 .PHONY: secrets-scan
 secrets-scan: ## Scan the working tree for committed secrets

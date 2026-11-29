@@ -1,0 +1,106 @@
+---
+title: "Automations: automatic replies and follow-ups on a flow canvas"
+seoTitle: "How to set up WhatsApp automations | Messora"
+description: "Build Messora automations on the flow canvas: triggers, steps, conditions, waits, template sends, AI steps, ready-made automations and run history."
+category: "messaging"
+order: 3
+updated: 2026-11-29
+howto:
+  name: "How to set up an automation in Messora"
+  steps:
+    - "Open Automations in the sidebar and click New automation or Ready-made automations."
+    - "Select the trigger node on the canvas and choose when the automation starts."
+    - "Drag steps from the Nodes panel onto the canvas and connect the nodes."
+    - "Select each node and fill in its fields in the Inspector on the right."
+    - "Name the automation and save it with Create automation or Save changes."
+    - "When you are ready, switch on Active and follow the results in Run history."
+faq:
+  - q: "Why does my new automation not run?"
+    a: "Automations are created switched off. Turn on the Active switch in the Inspector or in the list. A ready-made automation cannot be switched on until the steps marked Setup needed are filled in."
+  - q: "Can an automation send a message after the 24-hour window has closed?"
+    a: "The Reply step sends free text and only works while the 24-hour customer service window is open; otherwise it is skipped. To reach the customer outside the window, use the Send template step with an approved template."
+  - q: "Can two automations trigger each other in a loop?"
+    a: "No. Nothing an automation does (messages it sends, tags it adds, conversations it closes) starts another automation. An automation also runs only once for the same event."
+---
+
+Automations act for you when something happens: they answer an incoming message, tag a contact, wait a while and follow up, or hand the conversation to your team. Each automation has one **trigger** followed by **steps**, and you edit it on an n8n-style flow canvas.
+
+## The Automations page
+
+Open **Automations** in the sidebar. The list shows each automation's name, trigger, **Active** switch, number of runs and last run. At the top there are two starting points:
+
+- **New automation**: starts with an empty canvas.
+- **Ready-made automations**: adds a proven flow with one click (see below).
+
+> **Note:** Seeing and editing automations depends on your role's permissions. If you may only view them, the editor says "You can view this automation but not change it." See [Roles and permissions](/en/help/roles-and-permissions).
+
+## The flow canvas
+
+{{shot:automation-canvas|An automation's flow canvas: the trigger node at the top, connected steps below it, the node palette on the left and the inspector on the right.}}
+
+The canvas has three parts:
+
+- **Nodes** (left): every step you can add, grouped into **Message**, **Contact & inbox**, **Flow**, **AI** and **Integration**. Drag a node onto the canvas, or click it to add it after the selected node.
+- **Canvas** (centre): the trigger is at the top. To connect two nodes, drag from a node's bottom handle to another node's top handle. Each node has exactly one incoming connection.
+- **Inspector** (right): the settings of the selected node, of the trigger, or of the automation itself (name, description, **Active**).
+
+The canvas controls offer **Zoom in**, **Zoom out**, **Fit to screen**, **Overview map**, **Tidy up the layout** (automatic arrangement) and **Full screen**. ⌘/Ctrl+Z undoes, ⇧⌘/Ctrl+Shift+Z redoes, Backspace or Delete removes the selection. If you delete a step between two nodes, the nodes before and after it are connected. A missing value, an unconnected node or a condition nested too deeply is shown on the node with a red outline and a message.
+
+## Triggers
+
+| Trigger | Fires when |
+|---|---|
+| **Message received** | A customer message arrives: any message, or one that contains, exactly matches or starts with a keyword |
+| **New contact** | The first message ever arrives from a contact |
+| **Tag added** | A person or an integration adds the tag to a contact (CSV imports do not fire it) |
+| **Message status** | An outbound message is delivered, read or fails |
+| **Conversation closed** | A conversation is closed |
+| **Subscription request** | The customer writes a stop word, an opt-out request or a resubscribe word |
+| **Window closing** | The 24-hour window is about to close and the customer's message is still unanswered |
+| **No reply** | Nobody answered for a set time: the customer, or the team |
+| **Campaign reply** | A customer replies to a campaign message |
+| **Reaction** | The customer reacts positively or negatively (an emoji or a campaign reaction) |
+| **AI escalation** | The AI hands a conversation to a person |
+
+Every trigger has a **Cooldown per contact**: within that time, at most one run per contact.
+
+> **Important:** On WhatsApp only a message from the customer reopens the 24-hour window. Use **Window closing** to give the customer a genuinely useful answer or to alert your team, never to send filler to "keep the window open".
+
+## Steps
+
+Common steps:
+
+- **Reply**: a free-text message; only sent inside the 24-hour window.
+- **Send template**: an approved template message with its variables. For templates with an image header you can pick the image from the [media library](/en/help/media-library). For templates see [Message templates](/en/help/message-templates).
+- **Add tag**, **Remove tag**, **Add to group**, **Set field**: update the contact.
+- **Assign conversation**, **Close conversation**, **Hand to a person**, **Internal note**: inbox workflow. An internal note is never sent to the customer.
+- **Wait**: pauses the run for 1 second to 30 days. Waits resume where they left off, even after a server restart.
+- **Condition**: splits the flow. One of the **Yes** and **No** paths runs; the steps on the **Then** output run afterwards in both cases. A condition can look at the message text, contact fields, tags, whether the window is open and more.
+- **Mute automations**: no automation starts for the contact for a set time.
+- **HTTP request** and **Send e-mail**: notify outside systems (e-mail needs SMTP to be configured).
+
+Text fields accept placeholders such as `{{name}}`, `{{first_name}}`, `{{phone}}`, `{{email}}`, `{{var1}}`–`{{var5}}`, and `{{message}}` for the triggering message.
+
+A step that cannot apply (window closed, contact opted out, empty template variable) is logged as **Skipped** and the run continues. A step that errors stops the run as **Failed**.
+
+### AI steps
+
+The steps in the **AI** group bring AI into the flow: **AI: write a message**, **AI: analyse message**, **AI: detect intent** (follow it with a **Condition** to branch), **AI: collect details**, **AI: choose segment**, **AI: auto reply**, **AI: route to an agent** and **AI: build customer profile**. **Hand to the AI** gives the conversation to the number's AI profile.
+
+AI steps need AI to be switched on for the workspace; while it is off, the canvas marks these nodes with a warning. AI steps use AI credits. See [AI agents](/en/help/ai-agents).
+
+## Ready-made automations and sector suggestions
+
+**Ready-made automations** offers flows such as welcoming new customers, an unsubscribe request, handing over to an agent, a 24-hour window reminder, following up when the customer goes quiet, campaign follow-up, and positive and negative customer responses. A flow added with **Add** starts switched off and is fully editable. Some flows have values only you can choose (for example which template); those nodes are marked **Setup needed** and the automation cannot be switched on until they are filled in. Those labelled **Needs AI** require AI.
+
+If you chose your sector in the setup wizard or in the **Suggestions for your sector** card on the overview page, you can also create automations with your sector's starting text from **Recommended automations** in one go. They are installed switched off too.
+
+## Switching on, off and saving
+
+A new automation is saved with **Create automation**, an existing one with **Save changes**. To run it, switch on **Active**; inactive automations never start. How many automations can be active at once depends on your plan ([Pricing](/en/pricing)).
+
+> **Tip:** Saving a change to the trigger or the steps cancels that automation's runs in progress. Moving nodes around on the canvas does not affect them.
+
+## Run history
+
+The editor's **Run history** link lists every run of the automation: the status (**Queued**, **Running**, **Waiting**, **Completed**, **Failed**, **Cancelled**), the contact, start and end time, and the error. **Details** shows the result of each step. **View on canvas** numbers the path the run took on the canvas; steps it did not reach are dimmed, and the step where it failed or waits is marked. Failed runs also reach the [notification centre](/en/help/notifications) if you have that notification switched on.

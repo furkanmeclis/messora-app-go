@@ -1,0 +1,113 @@
+---
+title: "Connecting Claude, ChatGPT and Cursor with MCP"
+seoTitle: "MCP: connect Claude, ChatGPT, Cursor | Messora"
+description: "Connect Claude, ChatGPT, Cursor and VS Code to your workspace with the Messora MCP address: consent screen, tool packs, permissions and connected apps."
+category: "developers"
+order: 2
+updated: 2026-11-29
+howto:
+  name: "How to connect an AI app to the Messora MCP server"
+  steps:
+    - "In the settings menu, open Connected apps (MCP) in the Developer group and copy the MCP address."
+    - "In your AI app, open the screen for adding a remote MCP server or custom connector."
+    - "Paste the address you copied; if authentication is asked for, choose OAuth."
+    - "On the Messora consent screen that opens, check the app, the workspace and the tool packs."
+    - "Click Allow access and return to the app."
+faq:
+  - q: "Can a connected app see data I cannot see?"
+    a: "No. The app works as you and only with your role's permissions. If your role changes, the app's access changes with the next request."
+  - q: "Can an AI app delete the workspace or make payments?"
+    a: "No. Deleting, managing members and roles, payments and the plan, API keys, security settings and data exports are never offered as MCP tools."
+  - q: "Which plans include MCP?"
+    a: "The MCP server is included on Growth and higher plans. Growth includes the contacts, inbox, messages, templates, media library and search packs; Pro and Enterprise include every pack."
+---
+
+Messora's MCP (Model Context Protocol) server lets AI apps such as Claude, ChatGPT and Cursor work with your workspace. You connect an app once; from then on it works as you, doing only what your role allows.
+
+## The MCP address
+
+You find the address in the **MCP address** card on **Settings** → **Developer** → **Connected apps (MCP)**. Every member can open this page. For workspaces on the shared address, it is:
+
+```text
+https://app.messora.tech/mcp
+```
+
+Enterprise workspaces with their own address use that address followed by `/mcp`; always take the exact value from the card on the page with **Copy**.
+
+{{shot:connected-apps|The Connected apps page: the MCP address, connection steps per app, the tool packs and the list of connected apps.}}
+
+> **Note:** The MCP server is included on Growth and higher plans. If your plan does not include it, the page is shown locked and the consent screen says so.
+
+## Connecting your app
+
+The **How to connect** section on the page shows the steps for each app:
+
+| App | Where to add it |
+|---|---|
+| Claude (claude.ai and desktop) | Settings → Connectors → Add custom connector; paste the address. |
+| ChatGPT | Settings → Apps & Connectors → Create (developer mode); paste the address and choose OAuth as authentication. |
+| Cursor | Settings → Tools & MCP → New MCP server; enter the address as its url. |
+| VS Code | Command Palette → "MCP: Add Server" → HTTP; paste the address. |
+| Claude Code | In a terminal: `claude mcp add --transport http messora https://app.messora.tech/mcp` |
+
+If you prefer Cursor's configuration file, add this to `.cursor/mcp.json`:
+
+```json
+{"mcpServers": {"messora": {"url": "https://app.messora.tech/mcp"}}}
+```
+
+Once the address is added, the app does the rest itself: it opens Messora in your browser, asks you to sign in if needed and shows the consent screen.
+
+## The consent screen
+
+The consent screen shows the app and the workspace side by side:
+
+- **The app**: apps Messora recognises (Claude, ChatGPT, Cursor, VS Code and others) are shown with their logo and a **Recognised app** label. An app Messora does not recognise comes with an **Unverified app** warning. You also get a warning when an app calls itself a known brand but sends its codes to another address.
+- **Workspace**: if you have several workspaces, switch with **Use another workspace**.
+- **It will be able to**: the requested tool packs and, for each pack, how many tools your role opens. Packs can be marked **Read only**, **Not in your plan** or **Nothing for your role**; you can leave out packs you do not want.
+
+When you have checked everything, click **Allow access**, or **Cancel** to stop. If you connected the same app before, allowing again updates its access.
+
+> **Important:** Approve only if you started the connection yourself and trust the app. Support sessions cannot connect apps.
+
+## Permissions: your role and your plan
+
+A connected app can never do more than you. A tool is available only when all three of these hold:
+
+1. Your plan includes the MCP server and the tool's pack.
+2. You allowed that pack for the connection.
+3. Your role has the permission the tool needs.
+
+Your role is read on every request, so if it changes, the app's access changes immediately. Every change the app makes is written to the audit log as you, with a note such as "via Claude (MCP)". Each connection has its own per-minute request budget, and tool calls count towards your plan's monthly API quota.
+
+### Tool packs
+
+| Pack | What it can do |
+|---|---|
+| **Contacts** | Search, add and update contacts; tags, groups, notes. |
+| **Inbox** | Read, reply to, assign and close conversations; internal notes. |
+| **Messages** | Send WhatsApp messages and approved templates. |
+| **Templates and offers** | List templates, create template drafts and offers. |
+| **Campaigns** | Campaign drafts, preflight checks, scheduling, results. |
+| **Automations** | Create automations, switch them on and off. |
+| **Webhooks** | Configure and test webhook endpoints. |
+| **Media library** | List the workspace's files. |
+| **Search and analytics** | Search the workspace, overview and insights. |
+
+Growth includes the Contacts, Inbox, Messages, Templates and offers, Media library and Search and analytics packs; Pro and Enterprise include every pack.
+
+### Actions that are never open
+
+Critical actions are closed to apps: deleting anything (the workspace, contacts, campaigns…), ownership, members, roles and invitations, API keys and sessions, billing, payments and the plan, security and two-factor settings, workspace settings, data exports and imports, and rotating secrets.
+
+## Seeing connected apps and disconnecting
+
+The **Connected apps** list shows, under **My apps**, the apps you connected: app, access, last use, number of calls and when it was connected. Members who can manage API keys also see the whole team's connections under **All members**.
+
+To remove an app's access, choose **Disconnect** on its row and confirm. The app loses access at once; someone has to allow it again for it to reconnect.
+
+## Related articles
+
+- [API keys and webhooks](/en/help/api-keys-and-webhooks)
+- [Roles and permissions](/en/help/roles-and-permissions)
+- [AI assistant](/en/help/ai-assistant): the assistant inside the panel that works with the same tools.

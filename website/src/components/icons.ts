@@ -58,4 +58,8 @@ export const icons: Record<IconName, string> = {
   x: '<path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   'chevron-down': '<path d="m6.5 9.5 5.5 5.5 5.5-5.5"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
+  'thumb-up': '<path d="M7.5 10.5v9H5a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h2.5Zm0 0L11 4a2 2 0 0 1 2.6 2.3L13 10h5.4a2 2 0 0 1 2 2.3l-1 6a2 2 0 0 1-2 1.7H7.5"/>',
+  'thumb-down': '<path d="M7.5 13.5v-9H5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h2.5Zm0 0L11 20a2 2 0 0 0 2.6-2.3L13 14h5.4a2 2 0 0 0 2-2.3l-1-6a2 2 0 0 0-2-1.7H7.5"/>',
+  'life-buoy': '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/><path d="m6 6 3.5 3.5M14.5 14.5 18 18M18 6l-3.5 3.5M9.5 14.5 6 18"/>',
 };

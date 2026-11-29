@@ -17,6 +17,7 @@ import {
 import { useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import { deleteProfileAction } from './actions';
+import { HelpLink } from '@/components/help-link';
 
 type Profile = Schemas['AIProfile'];
 
@@ -82,6 +83,7 @@ export function ProfilesTable({
                             {t('ai.profiles.emptyHint')}
                         </EmptyDescription>
                     </EmptyHeader>
+                    <HelpLink article="ai-agents" />
                 </Empty>
             }
             noMatch={

@@ -13,11 +13,21 @@ export type MessageKey<T = Messages> = {
 export type Vars = Record<string, string | number>;
 export type Translate = (key: MessageKey, vars?: Vars) => string;
 
-function lookup(messages: Messages, key: string): string | undefined {
+/**
+ * The message at a dotted key. A leaf's own name may contain dots (the
+ * notification kinds, `notifications.kinds.note.mention`): at every level
+ * the rest of the key is tried as one name first.
+ */
+export function lookup(messages: Messages, key: string): string | undefined {
+    const parts = key.split('.');
     let node: unknown = messages;
-    for (const part of key.split('.')) {
+    for (let i = 0; i < parts.length; i++) {
         if (node === null || typeof node !== 'object') return undefined;
-        node = (node as Record<string, unknown>)[part];
+        const level = node as Record<string, unknown>;
+        const rest = parts.slice(i).join('.');
+        if (i < parts.length - 1 && typeof level[rest] === 'string')
+            return level[rest] as string;
+        node = level[parts[i]!];
     }
     return typeof node === 'string' ? node : undefined;
 }
