@@ -105,7 +105,7 @@ test("the API keys page and the reference show the workspace's own address", asy
     baseURL,
 }) => {
     await signIn(page);
-    await page.goto('/api-keys');
+    await page.goto('/settings/api-keys');
     const base = (await page.getByTestId('api-base-url').textContent())?.trim();
     // Tenant #1's primary address: localhost or its sub-domain.
     expect(base).toMatch(/^http:\/\/([a-z0-9-]+\.)*localhost:\d+\/api\/v1$/);
@@ -146,21 +146,64 @@ test('a test event reaches a local receiver, signed', async ({ page }) => {
         await page.goto('/settings/webhooks');
         await page.getByRole('button', { name: 'Add endpoint' }).click();
         const dialog = page.getByRole('dialog');
+        await expect(dialog.getByTestId('webhook-editor')).toBeVisible();
+        // 1. Address: a private-network receiver gets a hint (the stack
+        // allowlists Docker's networks, WEBHOOK_ALLOWED_CIDRS).
         await dialog
             .getByLabel('URL', { exact: true })
             .fill(`http://host.docker.internal:${rc.port}/hooks/messora`);
-        await dialog.getByLabel('contact.created').check();
+        await expect(dialog.getByText(/private network/)).toBeVisible();
+        await dialog.getByLabel('Description').fill('E2E receiver');
+        await dialog.getByRole('button', { name: 'Continue' }).click();
+
+        // 2. Events, grouped by category, with search and select-all.
+        for (const g of ['messages', 'conversations', 'campaigns', 'contacts'])
+            await expect(
+                dialog.getByTestId(`webhook-group-${g}`),
+            ).toBeVisible();
+        await dialog.getByLabel('Search events').fill('opted');
+        await expect(dialog.getByTestId('webhook-group-messages')).toHaveCount(
+            0,
+        );
+        await dialog.getByLabel('Search events').fill('');
+        await dialog.getByLabel('Select all: Contacts').check();
+        await expect(dialog.getByTestId('webhook-selected-count')).toHaveText(
+            '4 events selected',
+        );
+        await expect(
+            dialog.getByText(
+                'A contact was added in the panel or through the API.',
+            ),
+        ).toBeVisible();
+        // An example payload per event.
+        const created = dialog
+            .getByRole('listitem')
+            .filter({ hasText: 'contact.created' });
+        await created.getByRole('button', { name: 'Example payload' }).click();
+        await expect(created.locator('pre')).toContainText('"contact.created"');
+        await dialog.getByRole('button', { name: 'Continue' }).click();
+
+        // 3. Summary, then create: the secret once, and a test delivery
+        // whose answer the sheet shows.
+        await expect(dialog.getByText('Check and confirm')).toBeVisible();
         await dialog.getByRole('button', { name: 'Add endpoint' }).click();
         const secret = await dialog.getByLabel('Signing secret').inputValue();
         expect(secret).toMatch(/^whsec_/);
+        await dialog.getByRole('button', { name: 'Send test' }).click();
+        await expect(dialog.getByTestId('webhook-test-status')).toContainText(
+            '200',
+            { timeout: 45_000 },
+        );
+        await expect(dialog.getByTestId('webhook-test-latency')).toBeVisible();
+        await expect(dialog.getByTestId('webhook-test-body')).toContainText(
+            '"ok":true',
+        );
         await dialog.getByRole('button', { name: 'Done' }).click();
 
         const row = page
             .getByRole('row')
             .filter({ hasText: `:${rc.port}/hooks/messora` });
         await expect(row).toBeVisible();
-        await row.getByRole('button', { name: 'More actions' }).click();
-        await page.getByRole('menuitem', { name: 'Send test event' }).click();
 
         await expect
             .poll(() => rc.got.length, { timeout: 30_000 })
