@@ -207,7 +207,7 @@ export const NAV: NavItem[] = [
     },
     {
         id: 'notifications',
-        goKey: 'b',
+        goKey: 'o',
         href: '/account/notifications',
         label: 'nav.notifications',
         icon: Bell,
