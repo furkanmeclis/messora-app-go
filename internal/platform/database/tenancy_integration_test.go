@@ -507,6 +507,13 @@ func TestPlatformRole(t *testing.T) {
 	if err := db.App.QueryRow(pctx, "SELECT current_user").Scan(&role); err != nil || role != "messora_platform" {
 		t.Fatalf("platform connection runs as %q %v", role, err)
 	}
+	// The admin panel's system health reads the schema version.
+	if st, err := database.Status(pctx, db.App); err != nil || !st.UpToDate() {
+		t.Fatalf("platform work cannot read the schema version: %+v %v", st, err)
+	}
+	if _, err := db.App.Exec(pctx, "DELETE FROM goose_db_version WHERE false"); err == nil {
+		t.Fatal("platform work may write goose_db_version")
+	}
 	// The role is reset when the connection goes back to the pool.
 	for range 5 {
 		if err := db.App.QueryRow(tenant.System(ctx), "SELECT current_user").Scan(&role); err != nil || role != "messora_app" {
