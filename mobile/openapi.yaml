@@ -1,0 +1,732 @@
+# Messora mobile API contract: the subset of api/openapi.yaml that the app
+# calls. Mobile CI, OTA updates and native builds react to this file, never to
+# api/openapi.yaml, so spec changes elsewhere do not ship anything to phones.
+#
+# PLACEHOLDER (Mobile 1/4): only sign-in, appearance and service status, copied
+# verbatim from api/openapi.yaml. Mobile 2/4 replaces it with the generated
+# subset and its drift check. After editing, run `npm run api:generate`.
+openapi: 3.1.0
+info:
+  title: Messora mobile API (subset)
+  version: 0.2.0
+  description: |
+    The operations of api/openapi.yaml that the Messora mobile app calls.
+servers:
+  - url: /api/v1
+tags:
+  - name: auth
+  - name: settings
+  - name: status
+    x-displayName: Service status
+    description: The state of Messora's services and past incidents (status.messora.tech); public, without authentication.
+paths:
+  /auth/login:
+    post:
+      operationId: login
+      x-messora-read-only: allow
+      tags:
+        - auth
+      summary: Sign in with e-mail and password
+      security:
+        - panel: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Signed in, or a second factor is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        default:
+          $ref: "#/components/responses/Error"
+  /auth/login/mfa:
+    post:
+      operationId: loginMfa
+      x-messora-read-only: allow
+      tags:
+        - auth
+      summary: Complete sign-in with a TOTP or recovery code
+      security:
+        - panel: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginMfaRequest"
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionCreatedResponse"
+        default:
+          $ref: "#/components/responses/Error"
+  /auth/logout:
+    post:
+      operationId: logout
+      x-messora-read-only: allow
+      tags:
+        - auth
+      summary: End the current session
+      security:
+        - session: []
+      responses:
+        "204":
+          description: Signed out
+        default:
+          $ref: "#/components/responses/Error"
+  /auth/capabilities:
+    get:
+      operationId: getAuthCapabilities
+      tags:
+        - auth
+      summary: Which optional sign-in features are available
+      security:
+        - panel: []
+      x-messora-host: any
+      responses:
+        "200":
+          description: Capabilities
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthCapabilitiesResponse"
+        default:
+          $ref: "#/components/responses/Error"
+  /appearance:
+    get:
+      operationId: getAppearance
+      tags:
+        - settings
+      summary: Look and regional defaults for every page, including sign-in
+      description: At a company's own address, that company's. At the shared app host, the signed-in session's company (or the company a workspace link names), else Messora's defaults.
+      security:
+        - session: []
+        - panel: []
+      x-messora-host: any
+      responses:
+        "200":
+          description: Appearance
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppearanceResponse"
+        default:
+          $ref: "#/components/responses/Error"
+  /status:
+    get:
+      operationId: getPublicStatus
+      tags:
+        - status
+      summary: Service status
+      description: |-
+        The state of Messora's services as customers see them (the status page, status.messora.tech): one overall state, each user-facing component, and the incidents and maintenance windows that are open or scheduled. States are coarse on purpose (`operational`, `degraded`, `partial_outage`, `major_outage`, `maintenance`); no internal detail is ever part of it. No authentication is needed and any host answers, so any website can fetch it from the browser (`Access-Control-Allow-Origin: *`).
+
+        Responses may be cached for 30 seconds and served stale for 30 more while revalidating; send `If-None-Match` with the last `ETag` to get `304 Not Modified`.
+      security: []
+      x-messora-public: true
+      x-messora-host: any
+      x-rate-limit:
+        limit: 60
+        window: 1m
+        per: client address
+      responses:
+        "200":
+          description: Current status
+          headers:
+            ETag:
+              description: Identifies this version of the status.
+              schema:
+                type: string
+                example: '"3f9a1c2b7d4e5f60a1b2c3d4"'
+            Cache-Control:
+              description: "`public, max-age=30, stale-while-revalidate=30`"
+              schema:
+                type: string
+            Access-Control-Allow-Origin:
+              description: "`*`: any website may read it."
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicStatus"
+        "304":
+          description: Not modified since the `ETag` sent.
+        "429":
+          description: Too many requests from this client address (60 per minute). Wait `Retry-After` seconds.
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/Retry-After"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        default:
+          $ref: "#/components/responses/Error"
+components:
+  headers:
+    Retry-After:
+      description: Seconds to wait before the next request is allowed.
+      schema:
+        type: integer
+        example: 1
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+  schemas:
+    Appearance:
+      type: object
+      required:
+        - organization_name
+        - default_locale
+        - default_timezone
+        - date_format
+        - time_format
+        - logo
+        - setup_completed
+      properties:
+        organization_name:
+          type: string
+        default_locale:
+          $ref: "#/components/schemas/Locale"
+        default_timezone:
+          type: string
+        date_format:
+          $ref: "#/components/schemas/DateFormat"
+        time_format:
+          $ref: "#/components/schemas/TimeFormat"
+        logo:
+          oneOf:
+            - $ref: "#/components/schemas/LogoInfo"
+            - type: "null"
+        setup_completed:
+          type: boolean
+    AppearanceResponse:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: "#/components/schemas/Appearance"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    AuthCapabilities:
+      type: object
+      required:
+        - password_reset
+        - signup_enabled
+        - links
+      properties:
+        password_reset:
+          type: boolean
+          description: False when outgoing e-mail is not configured.
+        signup_enabled:
+          type: boolean
+          description: Self sign-up is open (platform setting).
+        links:
+          type: object
+          description: Legal and help pages the sign-in screens link to (platform settings).
+          required:
+            - privacy
+            - terms
+            - help
+            - support
+          properties:
+            privacy:
+              type: string
+            terms:
+              type: string
+            help:
+              type: string
+            support:
+              type: string
+        passkeys:
+          type: boolean
+          description: Passkeys work at this address (the platform's own hosts; not custom domains).
+        oauth_providers:
+          type: array
+          description: External sign-in providers the platform admin turned on.
+          items:
+            $ref: "#/components/schemas/OAuthProviderName"
+        oauth_signup:
+          type: boolean
+          description: Sign-up may start with an external provider.
+    AuthCapabilitiesResponse:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: "#/components/schemas/AuthCapabilities"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    DateFormat:
+      type: string
+      enum:
+        - dd.MM.yyyy
+        - dd/MM/yyyy
+        - MM/dd/yyyy
+        - yyyy-MM-dd
+        - d MMM yyyy
+    Email:
+      type: string
+      format: email
+      minLength: 3
+      maxLength: 254
+    ErrorBody:
+      type: object
+      required:
+        - code
+        - message
+        - details
+      properties:
+        code:
+          type: string
+          examples:
+            - VALIDATION_ERROR
+            - UNAUTHORIZED
+            - FORBIDDEN
+            - NOT_FOUND
+            - CONFLICT
+            - RATE_LIMITED
+            - REAUTH_REQUIRED
+            - INTERNAL_ERROR
+        message:
+          type: string
+        details:
+          type: array
+          items:
+            $ref: "#/components/schemas/ErrorDetail"
+    ErrorDetail:
+      type: object
+      required:
+        - code
+      properties:
+        field:
+          type: string
+        code:
+          type: string
+        message:
+          type: string
+    ErrorEnvelope:
+      type: object
+      required:
+        - error
+        - meta
+      properties:
+        error:
+          $ref: "#/components/schemas/ErrorBody"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    Locale:
+      type: string
+      enum:
+        - en
+        - tr
+    LocalizedText:
+      type: object
+      additionalProperties: false
+      required:
+        - tr
+        - en
+      properties:
+        tr:
+          type: string
+          maxLength: 1024
+        en:
+          type: string
+          maxLength: 1024
+    LoginMfaRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - mfa_token
+      properties:
+        mfa_token:
+          type: string
+          minLength: 20
+          maxLength: 200
+        code:
+          type: string
+          pattern: ^\d{6}$
+        recovery_code:
+          type: string
+          pattern: ^[a-z2-9]{5}-?[a-z2-9]{5}$
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+        - password
+      properties:
+        email:
+          $ref: "#/components/schemas/Email"
+        password:
+          type: string
+          minLength: 1
+          maxLength: 256
+    LoginResponse:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: "#/components/schemas/LoginResult"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    LoginResult:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - authenticated
+            - mfa_required
+        session:
+          $ref: "#/components/schemas/SessionCreated"
+        mfa_token:
+          type: string
+          description: Present when status is mfa_required; valid for 5 minutes.
+    LogoInfo:
+      type: object
+      required:
+        - content_type
+        - version
+      properties:
+        content_type:
+          type: string
+        version:
+          type: string
+          description: Changes with every upload (cache key).
+    Meta:
+      type: object
+      required:
+        - request_id
+      properties:
+        request_id:
+          type: string
+        next_cursor:
+          type: string
+        total:
+          type: integer
+          format: int64
+          description: Matching items, for paged lists.
+    OAuthProviderName:
+      type: string
+      enum:
+        - github
+        - google
+    PublicStatus:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+        - updated_at
+        - components
+        - incidents
+        - maintenances
+      properties:
+        status:
+          $ref: "#/components/schemas/StatusLevel"
+        updated_at:
+          type: string
+          format: date-time
+          description: When the services were last checked.
+        components:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicStatusComponent"
+        incidents:
+          type: array
+          description: Published incidents not yet resolved.
+          items:
+            $ref: "#/components/schemas/PublicStatusIncident"
+        maintenances:
+          type: array
+          description: Published maintenance windows in progress or scheduled.
+          items:
+            $ref: "#/components/schemas/PublicStatusIncident"
+      example:
+        status: operational
+        updated_at: 2026-11-28T09:00:00Z
+        components:
+          - key: app
+            name:
+              tr: Panel
+              en: Panel
+            status: operational
+          - key: api
+            name:
+              tr: API
+              en: API
+            status: operational
+        incidents: []
+        maintenances: []
+    PublicStatusComponent:
+      type: object
+      additionalProperties: false
+      required:
+        - key
+        - name
+        - status
+      properties:
+        key:
+          $ref: "#/components/schemas/StatusComponentKey"
+        name:
+          $ref: "#/components/schemas/LocalizedText"
+        status:
+          $ref: "#/components/schemas/StatusLevel"
+    PublicStatusIncident:
+      type: object
+      required:
+        - id
+        - kind
+        - status
+        - impact
+        - title
+        - components
+        - starts_at
+        - ends_at
+        - resolved_at
+        - updated_at
+        - updates
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/StatusIncidentKind"
+        status:
+          $ref: "#/components/schemas/StatusIncidentStatus"
+        impact:
+          $ref: "#/components/schemas/StatusIncidentImpact"
+        title:
+          $ref: "#/components/schemas/StatusTitle"
+        components:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatusComponentKey"
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: The planned end of a maintenance window.
+        resolved_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        updates:
+          type: array
+          description: Newest first.
+          items:
+            $ref: "#/components/schemas/PublicStatusIncidentUpdate"
+    PublicStatusIncidentUpdate:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+        - body
+        - created_at
+      properties:
+        status:
+          $ref: "#/components/schemas/StatusIncidentStatus"
+        body:
+          $ref: "#/components/schemas/StatusText"
+        created_at:
+          type: string
+          format: date-time
+    RoleKey:
+      type: string
+      enum:
+        - owner
+        - admin
+        - manager
+        - agent
+    RoleRef:
+      type: object
+      required:
+        - key
+        - name
+      properties:
+        key:
+          $ref: "#/components/schemas/RoleKey"
+        name:
+          type: string
+    SessionCreated:
+      type: object
+      required:
+        - session_token
+        - expires_at
+        - user
+      properties:
+        session_token:
+          type: string
+          description: Opaque token. The panel stores it in an HttpOnly cookie; never expose it to browsers.
+        expires_at:
+          type: string
+          format: date-time
+        user:
+          $ref: "#/components/schemas/User"
+    SessionCreatedResponse:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: "#/components/schemas/SessionCreated"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    StatusComponentKey:
+      type: string
+      description: "`app` (the panel), `api` (the developer API), `webhooks` (messages and events from Meta), `realtime` (live updates in the panel), `email` (Messora's e-mails), `website` (messora.tech)."
+      enum:
+        - app
+        - api
+        - webhooks
+        - realtime
+        - email
+        - website
+    StatusIncidentImpact:
+      type: string
+      enum:
+        - degraded
+        - partial_outage
+        - major_outage
+        - maintenance
+    StatusIncidentKind:
+      type: string
+      enum:
+        - incident
+        - maintenance
+    StatusIncidentStatus:
+      type: string
+      description: An incident is `investigating`, `identified`, `monitoring` or `resolved`; a maintenance window `scheduled`, `in_progress` or `completed`.
+      enum:
+        - investigating
+        - identified
+        - monitoring
+        - resolved
+        - scheduled
+        - in_progress
+        - completed
+    StatusLevel:
+      type: string
+      description: "The coarse state of a service: `operational`, `degraded` (slower or partly failing), `partial_outage` (some of it is down), `major_outage` (down) or `maintenance` (planned work)."
+      enum:
+        - operational
+        - degraded
+        - partial_outage
+        - major_outage
+        - maintenance
+    StatusText:
+      type: object
+      additionalProperties: false
+      required:
+        - tr
+        - en
+      properties:
+        tr:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        en:
+          type: string
+          minLength: 1
+          maxLength: 2000
+    StatusTitle:
+      type: object
+      additionalProperties: false
+      required:
+        - tr
+        - en
+      properties:
+        tr:
+          type: string
+          minLength: 1
+          maxLength: 200
+        en:
+          type: string
+          minLength: 1
+          maxLength: 200
+    TimeFormat:
+      type: string
+      enum:
+        - 24h
+        - 12h
+    User:
+      type: object
+      required:
+        - id
+        - email
+        - name
+        - status
+        - role
+        - mfa_enabled
+        - locale
+        - timezone
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+          enum:
+            - active
+            - disabled
+        role:
+          $ref: "#/components/schemas/RoleRef"
+        mfa_enabled:
+          type: boolean
+        locale:
+          type: string
+        timezone:
+          type: string
+        last_login_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+  securitySchemes:
+    panel:
+      type: apiKey
+      in: header
+      name: X-Messora-BFF
+      description: Shared secret of the panel; only present on the internal network.
+    session:
+      type: http
+      scheme: bearer
+      description: Opaque panel session token, accepted only together with the panel secret.

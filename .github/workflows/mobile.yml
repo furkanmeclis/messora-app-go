@@ -1,0 +1,183 @@
+name: Mobile
+
+# Only the app's own files start this workflow: mobile/** (which includes the
+# committed API subset mobile/openapi.yaml) and this file. Backend, web and
+# api/openapi.yaml changes never run a mobile job, and ci.yml has none.
+on:
+  push:
+    branches: [main, mobile]
+    paths:
+      - "mobile/**"
+      - ".github/workflows/mobile.yml"
+  pull_request:
+    paths:
+      - "mobile/**"
+      - ".github/workflows/mobile.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  # Releases queue up (never cancelled half-way); PR checks restart.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  EAS_CLI: eas-cli@27.11.0
+  EXPO_NO_TELEMETRY: "1"
+
+defaults:
+  run:
+    working-directory: mobile
+
+jobs:
+  check:
+    name: Mobile · lint, types, tests, doctor, API types, release dry run
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Install (fails if package-lock.json is out of sync)
+        run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run format:check
+      - name: Unit tests (jest-expo)
+        run: npm test
+      - name: Release planner tests (OTA vs build)
+        run: npm run test:scripts
+      - name: expo-doctor
+        run: npm run doctor
+      - name: mobile/openapi.yaml and the generated types are up to date
+        run: npm run api:check
+      - name: Release plan (dry run, no EAS access)
+        run: |
+          android=$(npx expo-updates fingerprint:generate --platform android | node -p 'JSON.parse(require("fs").readFileSync(0)).hash')
+          ios=$(npx expo-updates fingerprint:generate --platform ios | node -p 'JSON.parse(require("fs").readFileSync(0)).hash')
+          ref="${GITHUB_BASE_REF:+refs/heads/$GITHUB_BASE_REF}"
+          npm run --silent release:plan -- --dry-run --ref "${ref:-$GITHUB_REF}" \
+            --android-fingerprint "$android" --ios-fingerprint "$ios" --expo-token
+
+  release:
+    # Pushes to `mobile` ship to the preview channel, pushes to `main` to
+    # production. OTA when a binary with this fingerprint exists, else a
+    # native build. docs/MOBILE.md "Release flow".
+    name: Mobile · release (OTA or native build)
+    needs: check
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/mobile' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      IOS_RELEASES_ENABLED: ${{ vars.IOS_RELEASES_ENABLED }}
+      PLAY_FIRST_RELEASE_DONE: ${{ vars.PLAY_FIRST_RELEASE_DONE }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci --no-audit --no-fund
+
+      - name: Fingerprints and released binaries
+        id: facts
+        run: |
+          android=$(npx expo-updates fingerprint:generate --platform android | node -p 'JSON.parse(require("fs").readFileSync(0)).hash')
+          ios=$(npx expo-updates fingerprint:generate --platform ios | node -p 'JSON.parse(require("fs").readFileSync(0)).hash')
+          echo "android=$android" >> "$GITHUB_OUTPUT"
+          echo "ios=$ios" >> "$GITHUB_OUTPUT"
+          echo '[]' > "$RUNNER_TEMP/android-builds.json"
+          echo '[]' > "$RUNNER_TEMP/ios-builds.json"
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::notice::EXPO_TOKEN is not set; nothing will be released."
+            exit 0
+          fi
+          channel=$([ "$GITHUB_REF" = refs/heads/main ] && echo production || echo preview)
+          npx --yes "$EAS_CLI" build:list --platform android --channel "$channel" \
+            --runtime-version "$android" --limit 10 --json --non-interactive > "$RUNNER_TEMP/android-builds.json"
+          if [ "$IOS_RELEASES_ENABLED" = "true" ]; then
+            npx --yes "$EAS_CLI" build:list --platform ios --fingerprint-hash "$ios" \
+              --status finished --limit 10 --json --non-interactive > "$RUNNER_TEMP/ios-builds.json"
+          fi
+
+      - name: Release plan
+        id: plan
+        env:
+          ANDROID_FP: ${{ steps.facts.outputs.android }}
+          IOS_FP: ${{ steps.facts.outputs.ios }}
+        run: |
+          flags=()
+          [ -n "$EXPO_TOKEN" ] && flags+=(--expo-token)
+          [ "$IOS_RELEASES_ENABLED" = "true" ] && flags+=(--ios-enabled)
+          [ "$PLAY_FIRST_RELEASE_DONE" = "true" ] && flags+=(--play-first-release-done)
+          npm run --silent release:plan -- --ref "$GITHUB_REF" \
+            --android-fingerprint "$ANDROID_FP" --android-builds "$RUNNER_TEMP/android-builds.json" \
+            --ios-fingerprint "$IOS_FP" --ios-builds "$RUNNER_TEMP/ios-builds.json" \
+            "${flags[@]}"
+
+      - name: Android · OTA update
+        if: steps.plan.outputs.android == 'update'
+        env:
+          CHANNEL: ${{ steps.plan.outputs.channel }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          npx --yes "$EAS_CLI" update --platform android --channel "$CHANNEL" \
+            --environment "$CHANNEL" --message "${MESSAGE%%$'\n'*}" --non-interactive
+
+      - name: Android · native build (EAS Build)
+        id: build
+        if: steps.plan.outputs.android == 'build'
+        env:
+          PROFILE: ${{ steps.plan.outputs.profile }}
+        run: |
+          npx --yes "$EAS_CLI" build --platform android --profile "$PROFILE" \
+            --non-interactive --wait --json > "$RUNNER_TEMP/build.json"
+          id=$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))[0].id' "$RUNNER_TEMP/build.json")
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          echo "::notice::Android build $id ($PROFILE)"
+
+      - name: Android · submit to Play (internal track, draft)
+        if: steps.plan.outputs.android == 'build' && steps.plan.outputs.android_submit == 'true'
+        env:
+          BUILD_ID: ${{ steps.build.outputs.id }}
+        run: |
+          # The Play service account is the EAS file variable
+          # GOOGLE_SERVICE_ACCOUNT_KEY (production environment); eas.json
+          # reads it as $GOOGLE_SERVICE_ACCOUNT_KEY.
+          npx --yes "$EAS_CLI" env:pull --environment production --path .env.eas --non-interactive
+          key=$(sed -n 's/^GOOGLE_SERVICE_ACCOUNT_KEY=//p' .env.eas)
+          if [ -z "$key" ] || [ ! -f "$key" ]; then
+            echo "::error::GOOGLE_SERVICE_ACCOUNT_KEY could not be read from EAS (it must be a file variable with Sensitive visibility, not Secret)."
+            exit 1
+          fi
+          GOOGLE_SERVICE_ACCOUNT_KEY="$key" npx --yes "$EAS_CLI" submit --platform android \
+            --profile production --id "$BUILD_ID" --non-interactive --wait
+          rm -rf .env.eas .eas/.env
+
+      - name: Android · Play submit skipped
+        if: steps.plan.outputs.android == 'build' && steps.plan.outputs.android_submit != 'true' && steps.plan.outputs.profile == 'production'
+        run: echo "::notice::Play submit skipped until the first release is uploaded by hand and PLAY_FIRST_RELEASE_DONE=true (docs/MOBILE.md)."
+
+      - name: iOS · OTA update
+        if: steps.plan.outputs.ios == 'update'
+        env:
+          CHANNEL: ${{ steps.plan.outputs.channel }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          npx --yes "$EAS_CLI" update --platform ios --channel "$CHANNEL" \
+            --environment "$CHANNEL" --message "${MESSAGE%%$'\n'*}" --non-interactive
+
+      - name: iOS · native build
+        if: steps.plan.outputs.ios == 'xcode-cloud'
+        run: echo "::notice::iOS fingerprint changed; the Xcode Cloud workflow for this branch builds it (docs/MOBILE.md)."
