@@ -6,6 +6,35 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 18 P7: passkeys and GitHub/Google sign-in groundwork)
+
+- **Passkeys (WebAuthn)** for workspace users and platform admins:
+  Account → Security lists passkeys (name, synced, added, last used) and
+  adds, renames and removes them (fresh re-authentication; the admin panel
+  confirms with a TOTP code on its new "My security" page). The sign-in
+  pages offer them in the e-mail field's autofill
+  (`autocomplete="username webauthn"`) and with a "Sign in with a passkey"
+  button; usernameless, user verification required, so no TOTP step.
+  RP ID is the base domain: one passkey works at `app.`, `admin.` and
+  Kurumsal sub-domains; custom domains keep password + TOTP.
+  Challenges live in Redis for 5 minutes and are single use. Adding one
+  sends the `login_alert` notice ("a new sign-in method was added").
+  Migration 00040 (`webauthn_credentials`, `user_identities`).
+- **GitHub and Google sign-in groundwork**, off by default: the admin
+  panel's "Sign-in methods" page stores each client (secret sealed) and
+  whether sign-up may start with a provider. PKCE + state (+ nonce for
+  Google's OpenID Connect); the callback is the shared app host, and a
+  Kurumsal address gets the session back through the hand-over token.
+  Accounts link by the provider's subject; a first sign-in links by
+  e-mail only when both addresses are verified. Linking and unlinking
+  from Account → Security need re-authentication. Buttons appear only
+  for enabled providers.
+- API: `/auth/passkey/*`, `/me/passkeys*`, `/platform/auth/passkey/*`,
+  `/platform/me/passkeys*`, `/auth/oauth/{provider}/start|callback`,
+  `/me/identities*`, `/platform/settings/sign-in`; `AuthCapabilities`
+  gains `passkeys`, `oauth_providers`, `oauth_signup`; `SignupRequest`
+  gains `oauth_ticket`.
+
 ### Added (Phase 18 P0: sent templates in the inbox)
 
 - **A sent template looks like what the customer received.** Every template
