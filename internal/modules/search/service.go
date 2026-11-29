@@ -278,8 +278,8 @@ func toHit(k Kind, tid uuid.UUID, raw meilisearch.Hit, q string) (Hit, bool) {
 	}
 	r := rules[k]
 	h := Hit{Kind: k, ID: id, URL: r.url(doc, id.String()), Status: str(doc, "status")}
-	h.Title, h.TitleRanges = pick(r.title, doc, formatted, q)
-	h.Subtitle, h.SubtitleRanges = pick(r.subtitle, doc, formatted, q)
+	h.Title, h.TitleRanges = pick(r.title, doc, formatted, q, false)
+	h.Subtitle, h.SubtitleRanges = pick(r.subtitle, doc, formatted, q, true)
 	if h.Subtitle == h.Title {
 		h.Subtitle, h.SubtitleRanges = "", nil
 	}
@@ -296,9 +296,11 @@ func toHit(k Kind, tid uuid.UUID, raw meilisearch.Hit, q string) (Hit, bool) {
 	return h, true
 }
 
-// pick returns the first non-empty attribute, preferring one with a match,
-// with its highlighted ranges (the engine's, else a folded comparison).
-func pick(attrs []string, doc, formatted map[string]any, q string) (string, []Range) {
+// pick returns the first non-empty attribute (with preferMatch, the first
+// one with a match: a subtitle shows the phone a number search matched)
+// with its highlighted ranges (the engine's, else a folded comparison). A
+// title stays the record's name whatever matched.
+func pick(attrs []string, doc, formatted map[string]any, q string, preferMatch bool) (string, []Range) {
 	first, firstRanges := "", []Range(nil)
 	for _, a := range attrs {
 		plain := str(doc, a)
@@ -312,7 +314,10 @@ func pick(attrs []string, doc, formatted map[string]any, q string) (string, []Ra
 		if len(ranges) == 0 {
 			ranges = Highlight(text, q)
 		}
-		if len(ranges) > 0 {
+		if len(ranges) > 0 && (preferMatch || first == "") {
+			return text, ranges
+		}
+		if !preferMatch && first == "" {
 			return text, ranges
 		}
 		if first == "" {
