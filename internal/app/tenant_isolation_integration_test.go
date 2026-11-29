@@ -197,6 +197,8 @@ func TestTenantIsolationMatrix(t *testing.T) {
 		// WP8: the plan, its usage and AI credits, the e-mail settings,
 		// Messora's AI keys and the model catalogue.
 		"/api/v1/plan", "/api/v1/plan/catalog", "/api/v1/settings/email", "/api/v1/ai/platform-providers", "/api/v1/ai/models",
+		// Phase 18 P9: the media library.
+		"/api/v1/library", "/api/v1/library/assets",
 	}
 	for _, p := range lists {
 		leaks(hb, ownerB, p, secretsA)
