@@ -1508,6 +1508,19 @@ type Tag struct {
 	TenantID  pgtype.UUID
 }
 
+type TemplateDraft struct {
+	ID         pgtype.UUID
+	TenantID   pgtype.UUID
+	Name       string
+	Language   string
+	Category   string
+	Components []byte
+	Source     string
+	CreatedBy  pgtype.UUID
+	CreatedAt  pgtype.Timestamptz
+	UpdatedAt  pgtype.Timestamptz
+}
+
 type Tenant struct {
 	ID                 pgtype.UUID
 	Slug               string
@@ -1523,6 +1536,7 @@ type Tenant struct {
 	PlanKey            *string
 	PlanOverrides      []byte
 	PlanChangedAt      pgtype.Timestamptz
+	Industry           *string
 }
 
 type TenantAttribution struct {

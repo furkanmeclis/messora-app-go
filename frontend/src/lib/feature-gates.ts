@@ -1,0 +1,179 @@
+/**
+ * Plan-gated modules (Phase 18 P3): the single mapping from a module of
+ * the panel (a sidebar item, a settings page) to the plan feature it needs,
+ * and what the feature intro shows. Data-driven: a new pack (MCP, the AI
+ * assistant) adds a row here and a nav item naming it. Pure: unit-tested.
+ */
+
+/** Plan features (docs/ENTITLEMENTS.md) plus packs not sold yet. */
+export type GatedFeature =
+    | 'public_api'
+    | 'webhooks'
+    | 'ai_agents'
+    | 'byo_ai_keys'
+    | 'custom_smtp'
+    | 'custom_domain'
+    | 'mcp'
+    | 'ai_assistant';
+
+export type FeatureIntro = {
+    feature: GatedFeature;
+    /** lucide icon name, resolved by the component. */
+    icon:
+        | 'code'
+        | 'webhook'
+        | 'bot'
+        | 'key'
+        | 'mail'
+        | 'globe'
+        | 'plug'
+        | 'sparkles';
+    /** "Learn more" on the website, per language (English paths). */
+    learnMore: { tr: string; en: string };
+};
+
+/** What each gated feature's intro shows (texts: gates.<feature>.*). */
+export const FEATURE_INTROS: Record<GatedFeature, FeatureIntro> = {
+    public_api: {
+        feature: 'public_api',
+        icon: 'code',
+        learnMore: {
+            tr: 'https://messora.tech/features/api-and-webhooks',
+            en: 'https://messora.tech/en/features/api-and-webhooks',
+        },
+    },
+    webhooks: {
+        feature: 'webhooks',
+        icon: 'webhook',
+        learnMore: {
+            tr: 'https://messora.tech/features/api-and-webhooks',
+            en: 'https://messora.tech/en/features/api-and-webhooks',
+        },
+    },
+    ai_agents: {
+        feature: 'ai_agents',
+        icon: 'bot',
+        learnMore: {
+            tr: 'https://messora.tech/features/ai-agents',
+            en: 'https://messora.tech/en/features/ai-agents',
+        },
+    },
+    byo_ai_keys: {
+        feature: 'byo_ai_keys',
+        icon: 'key',
+        learnMore: {
+            tr: 'https://messora.tech/features/ai-agents',
+            en: 'https://messora.tech/en/features/ai-agents',
+        },
+    },
+    custom_smtp: {
+        feature: 'custom_smtp',
+        icon: 'mail',
+        learnMore: {
+            tr: 'https://messora.tech/pricing',
+            en: 'https://messora.tech/en/pricing',
+        },
+    },
+    custom_domain: {
+        feature: 'custom_domain',
+        icon: 'globe',
+        learnMore: {
+            tr: 'https://messora.tech/pricing',
+            en: 'https://messora.tech/en/pricing',
+        },
+    },
+    mcp: {
+        feature: 'mcp',
+        icon: 'plug',
+        learnMore: {
+            tr: 'https://messora.tech/features',
+            en: 'https://messora.tech/en/features',
+        },
+    },
+    ai_assistant: {
+        feature: 'ai_assistant',
+        icon: 'sparkles',
+        learnMore: {
+            tr: 'https://messora.tech/features',
+            en: 'https://messora.tech/en/features',
+        },
+    },
+};
+
+/**
+ * Module → the feature it needs. Keys are nav item ids (lib/navigation.ts)
+ * and settings page ids (lib/settings-nav.ts); one table for both, so the
+ * sidebar lock, the settings rail and the locked page agree.
+ */
+export const MODULE_FEATURE: Record<string, GatedFeature> = {
+    'api-keys': 'public_api',
+    webhooks: 'webhooks',
+    'ai-profiles': 'ai_agents',
+    'ai-providers': 'byo_ai_keys',
+    mcp: 'mcp',
+    'ai-assistant': 'ai_assistant',
+};
+
+type MeLike = {
+    tenant?: { plan?: { features: readonly string[] } | null } | null;
+};
+
+/**
+ * Whether the plan includes feature. Without plan information (older
+ * API, platform host) nothing is locked: the API decides anyway.
+ */
+export function planHas(me: MeLike, feature: GatedFeature): boolean {
+    const plan = me.tenant?.plan;
+    if (!plan) return true;
+    return plan.features.includes(feature);
+}
+
+/** The feature a module needs and the plan lacks, or null. */
+export function lockOf(me: MeLike, moduleId: string): GatedFeature | null {
+    const f = MODULE_FEATURE[moduleId];
+    if (!f) return null;
+    return planHas(me, f) ? null : f;
+}
+
+/** Locks of many modules at once (id → feature), for the client. */
+export function locksFor(
+    me: MeLike,
+    moduleIds: readonly string[],
+): Record<string, GatedFeature> {
+    const out: Record<string, GatedFeature> = {};
+    for (const id of moduleIds) {
+        const f = lockOf(me, id);
+        if (f) out[id] = f;
+    }
+    return out;
+}
+
+type CatalogPlanLike = {
+    key: string;
+    name_tr: string;
+    name_en: string;
+    /** The catalogue's feature switches (missing = not included). */
+    features: Partial<Record<string, boolean>>;
+    sort_order?: number;
+};
+
+/** The plans of the catalogue that include feature, in order. */
+export function plansWith(
+    plans: readonly CatalogPlanLike[],
+    feature: GatedFeature,
+    locale: string,
+): { key: string; name: string }[] {
+    return [...plans]
+        .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+        .filter((p) => p.features[feature] === true)
+        .map((p) => ({
+            key: p.key,
+            name: locale.startsWith('tr') ? p.name_tr : p.name_en,
+        }));
+}
+
+/** The website link of a feature in the panel language. */
+export function learnMoreUrl(feature: GatedFeature, locale: string): string {
+    const l = FEATURE_INTROS[feature].learnMore;
+    return locale.startsWith('tr') ? l.tr : l.en;
+}

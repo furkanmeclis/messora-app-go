@@ -11,12 +11,26 @@ const wizard: Messages['wizard'] = {
     saveAndContinue: 'Kaydet ve devam et',
     steps: {
         organization: 'Organizasyon',
+        industry: 'Sektör',
         language: 'Dil',
         region: 'Tarih ve saat',
         email: 'E-posta',
         whatsapp: 'WhatsApp',
         security: 'Güvenlik',
         team: 'Ekip',
+    },
+    industry: {
+        title: 'Sektörünüz',
+        body: 'Sektörünüzü seçin: size uygun örnek şablon, otomasyon ve ipuçları önerelim.',
+    },
+    whatsappMethod: {
+        techProvider: 'Meta ile bağlan (önerilen)',
+        techProviderHint:
+            'Facebook ile giriş yapıp WhatsApp Business hesabınızı seçin ya da oluşturun: kopyalanacak anahtar yok.',
+        ownApp: 'Kendi Meta uygulamam',
+        ownAppHint:
+            'Meta’da kendiniz kurduğunuz uygulama, sistem kullanıcısı ve anahtarla bağlanın.',
+        inProgress: 'Meta ile bağlantı sürüyor: {name}.',
     },
     organization: {
         title: 'Organizasyonunuz',
@@ -78,6 +92,7 @@ const wizard: Messages['wizard'] = {
             import: 'Kişilerinizi içe aktarın',
             template: 'Mesaj şablonlarınızı eşitleyin',
             automation: 'Bir karşılama otomasyonu oluşturun',
+            guide: 'Sektörünüz için önerileri görün',
         },
         open: 'Paneli aç',
     },

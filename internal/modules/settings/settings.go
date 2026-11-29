@@ -33,6 +33,10 @@ type Settings struct {
 	Logo                *Logo    `json:"logo,omitempty"`
 	Setup               Setup    `json:"setup"`
 
+	// Industry is the company's sector (tenants.industry, never stored in
+	// the document); "" until chosen.
+	Industry string `json:"-"`
+
 	// Locked lists the fields set by environment variables (never stored).
 	Locked []string `json:"-"`
 }
@@ -48,6 +52,15 @@ type Logo struct {
 type Setup struct {
 	Completed bool     `json:"completed"`
 	Steps     []string `json:"steps"`
+	// Suggestions is the sector guide's selection waiting for a WhatsApp
+	// connection (the panel's catalogue keys).
+	Suggestions Suggestions `json:"suggestions"`
+}
+
+// Suggestions are keys of the panel's sector guide catalogue.
+type Suggestions struct {
+	Templates   []string `json:"templates"`
+	Automations []string `json:"automations"`
 }
 
 // Locales, date and time formats the panel supports.
@@ -55,7 +68,9 @@ var (
 	Locales     = []string{"en", "tr"}
 	DateFormats = []string{"dd.MM.yyyy", "dd/MM/yyyy", "MM/dd/yyyy", "yyyy-MM-dd", "d MMM yyyy"}
 	TimeFormats = []string{"24h", "12h"}
-	SetupSteps  = []string{"organization", "language", "region", "email", "whatsapp", "security", "team"}
+	SetupSteps  = []string{"organization", "industry", "language", "region", "email", "whatsapp", "security", "team"}
+	// Industries are the sectors of the setup wizard (migration 00040).
+	Industries = []string{"ecommerce", "retail", "health", "education", "travel", "realestate", "services", "other"}
 )
 
 // Defaults returns the initial settings. Two-factor authentication is not
@@ -70,7 +85,7 @@ func Defaults() Settings {
 		MFARequiredRoles:    []string{},
 		SessionIdleHours:    12,
 		SessionLifetimeDays: 30,
-		Setup:               Setup{Steps: []string{}},
+		Setup:               Setup{Steps: []string{}, Suggestions: Suggestions{Templates: []string{}, Automations: []string{}}},
 	}
 }
 
@@ -86,6 +101,7 @@ type Patch struct {
 	SessionLifetimeDays *int
 	SetupSteps          *[]string
 	SetupCompleted      *bool
+	SetupSuggestions    *Suggestions
 }
 
 // fields names the patched fields (API names), for lock checks.
@@ -162,6 +178,9 @@ func (s Settings) Apply(p Patch) (Settings, error) {
 	if p.SetupCompleted != nil {
 		s.Setup.Completed = *p.SetupCompleted
 	}
+	if p.SetupSuggestions != nil {
+		s.Setup.Suggestions = Suggestions{Templates: dedupe(p.SetupSuggestions.Templates), Automations: dedupe(p.SetupSuggestions.Automations)}
+	}
 	if p.MFARequiredRoles != nil {
 		r := slices.Clone(*p.MFARequiredRoles)
 		slices.Sort(r)
@@ -177,6 +196,16 @@ func (s Settings) Apply(p Patch) (Settings, error) {
 		return s, fmt.Errorf("%w: idle timeout cannot exceed the session lifetime", ErrInvalid)
 	}
 	return s, nil
+}
+
+func dedupe(in []string) []string {
+	out := []string{}
+	for _, v := range in {
+		if !slices.Contains(out, v) {
+			out = append(out, v)
+		}
+	}
+	return out
 }
 
 // MFARequired reports whether role must use two-factor authentication.
@@ -285,14 +314,29 @@ func (s *Store) Get(ctx context.Context) (Settings, error) {
 func (s *Store) load(ctx context.Context, q db.Querier) (Settings, error) {
 	out := Defaults()
 	raw, err := q.GetSetting(ctx, workspaceKey)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return out, nil
-	}
-	if err != nil {
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+	case err != nil:
 		return out, err
+	default:
+		if err := json.Unmarshal(raw, &out); err != nil {
+			return Defaults(), fmt.Errorf("settings: corrupt workspace document: %w", err)
+		}
 	}
-	if err := json.Unmarshal(raw, &out); err != nil {
-		return Defaults(), fmt.Errorf("settings: corrupt workspace document: %w", err)
+	if out.Setup.Suggestions.Templates == nil {
+		out.Setup.Suggestions.Templates = []string{}
+	}
+	if out.Setup.Suggestions.Automations == nil {
+		out.Setup.Suggestions.Automations = []string{}
+	}
+	if id, ok := tenant.FromCtx(ctx); ok {
+		ind, err := q.GetTenantIndustry(ctx, id)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return out, err
+		}
+		if ind != nil {
+			out.Industry = *ind
+		}
 	}
 	return out, nil
 }

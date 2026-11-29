@@ -8,6 +8,22 @@ import { getT } from '@/i18n/server';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
+/** Deletes a template draft (after submitting it, or by hand). */
+export async function deleteTemplateDraftAction(
+    id: string,
+): Promise<ActionResult> {
+    if (!UUID.test(id)) {
+        return { ok: false, code: 'NOT_FOUND', message: 'Not found.' };
+    }
+    const res = await runAction(() =>
+        api(`/template-drafts/${id}`, { method: 'DELETE' }).then(
+            () => undefined,
+        ),
+    );
+    revalidatePath('/templates');
+    return res;
+}
+
 /** Submits a template to Meta for review (it starts as PENDING). */
 export async function createTemplateAction(
     input: Schemas['CreateTemplateRequest'],

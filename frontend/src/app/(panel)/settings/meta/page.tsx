@@ -8,6 +8,7 @@ import type {
     WhatsAppAccount,
 } from '@/lib/types';
 import { MetaConnectionView } from './meta-connection-client';
+import { SettingsHeading } from '../heading';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -31,10 +32,13 @@ export default async function MetaConnectionPage() {
               .catch(() => null)
         : null;
     return (
-        <MetaConnectionView
-            connection={connection}
-            accounts={accounts}
-            techProvider={techProvider}
-        />
+        <>
+            <SettingsHeading page="meta" />
+            <MetaConnectionView
+                connection={connection}
+                accounts={accounts}
+                techProvider={techProvider}
+            />
+        </>
     );
 }

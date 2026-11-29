@@ -1,6 +1,7 @@
 import { requirePermission } from '@/lib/server/auth';
-import { AITabs } from './ai-tabs';
+import { SettingsHeading } from '../heading';
 
+/** Settings → AI: its pages are entries of the settings navigation. */
 export default async function AISettingsLayout({
     children,
 }: {
@@ -9,7 +10,7 @@ export default async function AISettingsLayout({
     await requirePermission('ai.read');
     return (
         <>
-            <AITabs />
+            <SettingsHeading page="ai" />
             {children}
         </>
     );

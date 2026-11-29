@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { api } from '@/lib/server/api';
 import { can, requirePermission } from '@/lib/server/auth';
-import type { Template, WhatsAppAccount } from '@/lib/types';
+import type { Schemas, Template, WhatsAppAccount } from '@/lib/types';
+import { TemplateDrafts } from './drafts-list';
 import { TEMPLATE_STATUSES } from '@/lib/templates';
 import { getT } from '@/i18n/server';
 import { PageHeading } from '../panel-header';
@@ -32,13 +33,16 @@ export default async function TemplatesPage({
     if (account) query.set('account_id', account);
     if (status) query.set('status', status);
 
-    const [templates, accounts] = await Promise.all([
+    const [templates, accounts, drafts] = await Promise.all([
         api<Template[]>(`/templates?${query}`).then((r) => r.data),
         can(me, 'channels.read')
             ? api<WhatsAppAccount[]>('/channels/accounts')
                   .then((r) => r.data.map((a) => ({ id: a.id, name: a.name })))
                   .catch(() => null)
             : Promise.resolve(null),
+        api<Schemas['TemplateDraft'][]>('/template-drafts')
+            .then((r) => r.data)
+            .catch(() => [] as Schemas['TemplateDraft'][]),
     ]);
     // Without channels.read the accounts are known from the templates.
     const accountOptions =
@@ -71,6 +75,11 @@ export default async function TemplatesPage({
                 }
             />
             <div className="space-y-4">
+                <TemplateDrafts
+                    drafts={drafts}
+                    manage={manage}
+                    hasAccounts={!!accounts && accounts.length > 0}
+                />
                 <TemplateFilters
                     accounts={accountOptions}
                     account={account}

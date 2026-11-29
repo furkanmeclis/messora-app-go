@@ -4,6 +4,7 @@ import { api } from '@/lib/server/api';
 import { can, requirePermission } from '@/lib/server/auth';
 import type { Schemas } from '@/lib/types';
 import { ProtectionForm } from './protection-form';
+import { SettingsHeading } from '../heading';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -18,11 +19,14 @@ export default async function CampaignProtectionPage() {
         )
     ).data;
     return (
-        <div className="max-w-3xl">
-            <ProtectionForm
-                settings={settings}
-                readOnly={!can(me, 'settings.update')}
-            />
-        </div>
+        <>
+            <SettingsHeading page="campaign-protection" />
+            <div className="max-w-3xl">
+                <ProtectionForm
+                    settings={settings}
+                    readOnly={!can(me, 'settings.update')}
+                />
+            </div>
+        </>
     );
 }

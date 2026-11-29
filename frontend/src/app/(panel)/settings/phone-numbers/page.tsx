@@ -13,7 +13,7 @@ import { ArrowRight, Webhook } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { PhoneNumber, WhatsAppAccount } from '@/lib/types';
 import { getT } from '@/i18n/server';
-import { PageHeading } from '../panel-header';
+import { PageHeading } from '../../panel-header';
 import {
     AccountList,
     ConnectAccountDialog,

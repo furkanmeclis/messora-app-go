@@ -1188,7 +1188,7 @@ func (q *Queries) SetPlatformAIProviderStatus(ctx context.Context, arg SetPlatfo
 const setTenantPlan = `-- name: SetTenantPlan :one
 UPDATE tenants SET plan_key = $1, plan_overrides = $2, plan_changed_at = now(), updated_at = now()
 WHERE id = $3
-RETURNING id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at
+RETURNING id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at, industry
 `
 
 type SetTenantPlanParams struct {
@@ -1215,6 +1215,7 @@ func (q *Queries) SetTenantPlan(ctx context.Context, arg SetTenantPlanParams) (T
 		&i.PlanKey,
 		&i.PlanOverrides,
 		&i.PlanChangedAt,
+		&i.Industry,
 	)
 	return i, err
 }

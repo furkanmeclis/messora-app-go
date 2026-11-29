@@ -407,7 +407,7 @@ func (s *Service) VerifyEmail(ctx context.Context, token string) (api.VerifyEmai
 	}
 	if u, err := s.q.GetUserByID(pctx, row.UserID); err == nil {
 		s.sendTo(ctx, w, u.Email, u.Locale, templates.Welcome, templates.WelcomeData{Common: w.common(u.Name),
-			DashboardURL: w.link("/"), ConnectWhatsAppURL: w.link("/channels"), ImportContactsURL: w.link("/contacts"),
+			DashboardURL: w.link("/"), ConnectWhatsAppURL: w.link("/settings/phone-numbers"), ImportContactsURL: w.link("/contacts"),
 			NewCampaignURL: w.link("/campaigns/new")})
 	}
 	out := api.VerifyEmailResult{Email: row.Email, LoginUrl: w.link("/login", "verified", "1")}

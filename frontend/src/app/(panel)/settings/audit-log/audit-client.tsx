@@ -10,7 +10,7 @@ import { useFormatDateTime } from '@/components/display-preferences';
 import { useCursorRows } from '@/hooks/use-cursor-rows';
 import { useT } from '@/i18n/client';
 import type { AuditLog } from '@/lib/types';
-import { loadAuditPage } from '../actions';
+import { loadAuditPage } from '../../actions';
 
 function summarize(changes: Record<string, unknown>): string {
     return Object.entries(changes)
@@ -46,7 +46,7 @@ export function AuditTable({
         },
     });
     const filterBy = (a: string) =>
-        router.push(`/audit?action=${encodeURIComponent(a)}`);
+        router.push(`/settings/audit-log?action=${encodeURIComponent(a)}`);
     const who = (e: AuditLog) =>
         e.actor.name ??
         (e.actor.type === 'system' ? t('audit.system') : t('audit.unknown'));
@@ -74,7 +74,7 @@ export function AuditTable({
                             size="icon"
                             variant="ghost"
                             aria-label={t('audit.clearFilter')}
-                            onClick={() => router.push('/audit')}
+                            onClick={() => router.push('/settings/audit-log')}
                         >
                             <X />
                         </Button>

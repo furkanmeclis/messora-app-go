@@ -182,6 +182,52 @@ export function emptyDraft(account: string): Draft {
     };
 }
 
+/**
+ * A saved template draft (the sector guide's examples, Phase 18 P4) as
+ * the builder's starting state: body with its samples and quick replies.
+ */
+export function draftFromSaved(
+    account: string,
+    saved: {
+        name: string;
+        language: string;
+        category: string;
+        components: Record<string, unknown>[];
+    },
+): Draft {
+    const d = emptyDraft(account);
+    d.name = saved.name;
+    d.language = saved.language;
+    if (saved.category === 'MARKETING' || saved.category === 'UTILITY')
+        d.category = saved.category;
+    let key = 1;
+    for (const c of saved.components) {
+        if (c.type === 'BODY' && typeof c.text === 'string') {
+            d.body = c.text;
+            const ex = (c.example as { body_text?: unknown[][] } | undefined)
+                ?.body_text?.[0];
+            if (Array.isArray(ex))
+                ex.forEach((v, i) => (d.examples[`b:${i + 1}`] = String(v)));
+        }
+        if (c.type === 'FOOTER' && typeof c.text === 'string')
+            d.footer = c.text;
+        if (c.type === 'BUTTONS' && Array.isArray(c.buttons)) {
+            for (const b of c.buttons as { type?: string; text?: string }[]) {
+                if (b.type !== 'QUICK_REPLY' || !b.text) continue;
+                d.buttons.push({
+                    key: key++,
+                    type: 'QUICK_REPLY',
+                    text: b.text,
+                    value: '',
+                    example: '',
+                    flowAction: 'navigate',
+                });
+            }
+        }
+    }
+    return d;
+}
+
 /** The variable "Add variable" inserts next. */
 export function nextVariable(body: string, named: boolean): string {
     const vars = variablesOf(body);

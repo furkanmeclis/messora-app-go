@@ -1,85 +1,24 @@
-import { getT } from '@/i18n/server';
+import { UnsavedGuard } from '@/components/unsaved-guard';
 import { requireMe } from '@/lib/server/auth';
-import { PageHeading } from '../panel-header';
-import { SettingsTabs } from './settings-tabs';
+import { settingsNavFor } from '@/lib/settings-nav';
+import { SettingsNav } from './settings-tabs';
 
+/**
+ * The settings area (Phase 18 P3): its own grouped navigation beside the
+ * page. Each page renders its own heading; unsaved changes are guarded.
+ */
 export default async function SettingsLayout({
     children,
 }: {
     children: React.ReactNode;
 }) {
-    const [me, t] = await Promise.all([requireMe(), getT()]);
-    const has = (p: string) => me.permissions.includes(p);
-    const tabs = [
-        has('settings.read') && {
-            href: '/settings',
-            label: t('settings.tabs.general'),
-            icon: 'general',
-        },
-        has('settings.read') && {
-            href: '/settings/plan',
-            label: t('plans.tab'),
-            icon: 'plan',
-        },
-        has('settings.read') && {
-            href: '/settings/billing',
-            label: t('billing.tab'),
-            icon: 'billing',
-        },
-        has('settings.read') && {
-            href: '/settings/email',
-            label: t('settings.tabs.email'),
-            icon: 'email',
-        },
-        has('settings.read') && {
-            href: '/settings/notifications',
-            label: t('notifications.workspace.tab'),
-            icon: 'notifications',
-        },
-        has('settings.read') && {
-            href: '/settings/consent',
-            label: t('consent.settings.tab'),
-            icon: 'consent',
-        },
-        has('settings.read') && {
-            href: '/settings/campaign-protection',
-            label: t('analytics.settings.title'),
-            icon: 'protection',
-        },
-        has('settings.read') && {
-            href: '/settings/security',
-            label: t('settings.tabs.security'),
-            icon: 'security',
-        },
-        has('settings.read') && {
-            href: '/settings/meta-rates',
-            label: t('settings.tabs.metaRates'),
-            icon: 'metaRates',
-        },
-        has('channels.manage') && {
-            href: '/settings/meta',
-            label: t('channels.meta.tab'),
-            icon: 'meta',
-        },
-        has('ai.read') && {
-            href: '/settings/ai',
-            label: t('ai.tab'),
-            icon: 'ai',
-        },
-        has('webhooks.manage') && {
-            href: '/settings/webhooks',
-            label: t('settings.tabs.webhooks'),
-            icon: 'webhooks',
-        },
-    ].filter(Boolean) as { href: string; label: string; icon: string }[];
+    const me = await requireMe();
     return (
-        <>
-            <PageHeading
-                title={t('settings.title')}
-                description={t('settings.description')}
-            />
-            <SettingsTabs tabs={tabs} />
-            <div className="mt-6">{children}</div>
-        </>
+        <div className="grid items-start gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] xl:gap-10">
+            <SettingsNav groups={settingsNavFor(me)} />
+            <div className="min-w-0">
+                <UnsavedGuard>{children}</UnsavedGuard>
+            </div>
+        </div>
     );
 }

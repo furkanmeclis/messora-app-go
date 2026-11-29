@@ -680,7 +680,10 @@ export function CampaignWizard({
                                 </p>
                             ))}
                             {failure.code === 'NO_PHONE_NUMBER' && (
-                                <Link href="/channels" className="underline">
+                                <Link
+                                    href="/settings/phone-numbers"
+                                    className="underline"
+                                >
                                     {t('campaigns.wizard.openChannels')}
                                 </Link>
                             )}
@@ -743,7 +746,7 @@ export function CampaignWizard({
                                             {t('campaigns.wizard.connectFirst')}
                                         </p>
                                         <Link
-                                            href="/channels"
+                                            href="/settings/phone-numbers"
                                             className="underline"
                                         >
                                             {t('campaigns.wizard.openChannels')}

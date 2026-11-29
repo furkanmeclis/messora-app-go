@@ -118,7 +118,7 @@ var rules = map[Kind]kindRule{
 	KindWebhooks: {anyOf: []string{"webhooks.manage"}, feature: entitlements.Webhooks, title: []string{"url"}, subtitle: []string{"description"},
 		url: func(_ map[string]any, id string) string { return "/settings/webhooks?endpoint=" + id }},
 	KindUsers: {anyOf: []string{"users.manage"}, title: []string{"name"}, subtitle: []string{"email"},
-		url: func(_ map[string]any, id string) string { return "/users?user=" + id }},
+		url: func(_ map[string]any, id string) string { return "/settings/team?user=" + id }},
 }
 
 // allowed reports whether p may search kind k under plan.
@@ -395,7 +395,7 @@ var actions = []action{
 		words: "yapay zeka ai ajan asistan oluştur create ai agent assistant bot"},
 	{key: "webhook.create", title: "Add webhook", url: "/settings/webhooks?new=1", perm: "webhooks.manage", feature: entitlements.Webhooks,
 		words: "webhook ekle uç nokta entegrasyon add webhook endpoint integration"},
-	{key: "user.invite", title: "Invite a teammate", url: "/users?invite=1", perm: "users.manage",
+	{key: "user.invite", title: "Invite a teammate", url: "/settings/team?invite=1", perm: "users.manage",
 		words: "ekip arkadaşı davet kullanıcı ekle invite teammate user team member"},
 	{key: "settings.open", title: "Open settings", url: "/settings", perm: "settings.read",
 		words: "ayarlar ayarlara git yapılandırma settings preferences configuration"},

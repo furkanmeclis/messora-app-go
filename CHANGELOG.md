@@ -6,6 +6,51 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed (Phase 18 P3: the company panel)
+
+- **Settings have their own navigation**, grouped: Workspace (general,
+  language and time, team and roles, plan and usage, billing), Channels
+  (WhatsApp connection, numbers, Meta prices), Messaging (consent and
+  opt-out, campaign protection), AI (settings, agents, providers, models,
+  usage), Developer (API keys, webhooks, API reference), E-mail, Security
+  (two-factor and sessions, audit log) and Notifications. A rail on wide
+  screens, a select on phones; every page has its own title and
+  description, save bars stick to the screen while there are changes, and
+  leaving a page with unsaved changes asks first.
+- **Moved under /settings:** `/users` → `/settings/team`, `/api-keys` →
+  `/settings/api-keys`, `/audit` → `/settings/audit-log`, `/channels` →
+  `/settings/phone-numbers` (old addresses answer 308 on workspace hosts,
+  query kept; the admin host keeps its own `/users` and `/audit`). The
+  language and time defaults moved from General to `/settings/regional`.
+- **Webhook endpoints are created in a stepped sheet:** address (HTTPS and
+  private-network hints), events grouped by category with select-all,
+  search, Turkish/English descriptions and an example payload per event,
+  a summary, then the signing secret and a test delivery whose status
+  code, latency and response excerpt are shown. The same sheet edits.
+- **Modules outside the plan are locked:** one feature → module mapping
+  (API keys, webhooks, AI agents; MCP and the AI assistant prepared). The
+  sidebar shows a lock and opens a feature intro (what it does, three
+  points, the plans that include it from the plan catalogue, "Upgrade
+  plan", "Learn more" on messora.tech); the module's address shows the
+  same intro full page, or a notice above what is left after a downgrade.
+
+### Added (Phase 18 P4: setup wizard)
+
+- **Sector step** after the organisation (e-commerce, retail, healthcare
+  and clinics, education, travel and hotels, real estate, service
+  businesses, other), stored on the company (`tenants.industry`, migration
+  00046). A **sector guide** copied from the website's solution pages:
+  example templates (saved as **template drafts**, `/template-drafts`,
+  opened in the template builder with `?draft=`), presets with the
+  sector's welcome text (`POST /automations/presets/{key}/install` takes an
+  optional `name` and `values`) and tips. "Create these" waits for a
+  WhatsApp connection; until then the selection is saved
+  (`setup.suggestions`). The guide stays at `/recommendations`, linked
+  from the dashboard.
+- The e-mail step appears only on plans with `custom_smtp`; with Tech
+  Provider on, the WhatsApp step offers "Connect with Meta (recommended)"
+  first and the own Meta app second, and shows a running onboarding.
+- Flags (SVG) next to language names in every language picker.
 ### Added (Phase 18 P5: global search)
 
 - **⌘K finds the workspace's data, not only pages.** A bundled Meilisearch

@@ -119,6 +119,20 @@ test('the owner joins, runs the wizard and enrols two-factor authentication', as
         page.getByRole('button', { name: 'Continue', exact: true }).click();
     await page.getByLabel('Organisation name').fill(OWNER.org);
     await next(); // organisation
+    // Phase 18 P4: the sector, with a guide for it. Without WhatsApp the
+    // guide's "Create these" waits; the choice is saved with the step.
+    await expect(
+        page.getByRole('heading', { name: 'Your sector' }),
+    ).toBeVisible();
+    await page.getByTestId('sector-health').click();
+    const guide = page.getByTestId('sector-guide');
+    await expect(guide.getByText('appointment_reminder')).toBeVisible();
+    await expect(guide.getByText('Welcome new customers')).toBeVisible();
+    await expect(page.getByTestId('guide-create')).toBeDisabled();
+    await next(); // sector
+    // Languages show their flags.
+    await expect(page.locator('[data-flag="tr"]').first()).toBeVisible();
+    await expect(page.locator('[data-flag="en"]').first()).toBeVisible();
     await page.getByRole('radio', { name: /English/ }).click();
     await next(); // language
     await expect(page.getByText('Date format')).toBeVisible();

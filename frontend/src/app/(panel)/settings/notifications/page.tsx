@@ -4,6 +4,7 @@ import { api } from '@/lib/server/api';
 import { can, requirePermission } from '@/lib/server/auth';
 import type { Schemas } from '@/lib/types';
 import { DefaultsForm } from './defaults-form';
+import { SettingsHeading } from '../heading';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -17,9 +18,12 @@ export default async function NotificationDefaultsPage() {
         await api<Schemas['NotificationDefaults']>('/settings/notifications')
     ).data;
     return (
-        <DefaultsForm
-            defaults={defaults}
-            readOnly={!can(me, 'settings.update')}
-        />
+        <>
+            <SettingsHeading page="notifications" />
+            <DefaultsForm
+                defaults={defaults}
+                readOnly={!can(me, 'settings.update')}
+            />
+        </>
     );
 }

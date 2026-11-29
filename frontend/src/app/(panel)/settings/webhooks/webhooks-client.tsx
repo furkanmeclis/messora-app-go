@@ -1,6 +1,5 @@
 'use client';
 
-import { useOpenFromQuery } from '@/hooks/use-open-from-query';
 import {
     Fragment,
     useCallback,
@@ -9,22 +8,17 @@ import {
     useTransition,
 } from 'react';
 import {
-    Copy,
     MoreHorizontal,
     Pencil,
-    Plus,
     RotateCw,
     ScrollText,
     Send,
     Trash2,
     Webhook,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { ClientDataTable } from '@/components/client-data-table';
 import type { MenuGroup } from '@/components/context-menu';
-import { TextField } from '@/components/forms';
-import { newIdempotencyKey, notify } from '@/components/notify';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { notify } from '@/components/notify';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -37,14 +31,12 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
     DialogContent,
     DialogDescription,
     DialogHeader,
     DialogTitle,
-    DialogTrigger,
 } from '@/components/ui/dialog';
 import {
     DropdownMenu,
@@ -60,8 +52,6 @@ import {
     EmptyMedia,
     EmptyTitle,
 } from '@/components/ui/empty';
-import { FieldGroup } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
     Select,
@@ -78,267 +68,25 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
-import { Switch } from '@/components/ui/switch';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { useCursorRows } from '@/hooks/use-cursor-rows';
 import { useT } from '@/i18n/client';
 import { NUMBER_LOCALE } from '@/lib/format';
 import type { ActionResult, Schemas } from '@/lib/types';
 import {
-    createWebhookAction,
     deleteWebhookAction,
     loadWebhookDeliveries,
     redeliverWebhookAction,
     rotateWebhookSecretAction,
     sendWebhookTestAction,
     setWebhookActiveAction,
-    updateWebhookAction,
 } from './actions';
+import { EndpointEditor, SecretNotice } from './endpoint-editor';
 
 type Endpoint = Schemas['WebhookEndpoint'];
 type EventInfo = Schemas['WebhookEventTypeInfo'];
 type Delivery = Schemas['WebhookDelivery'];
 type DeliveryStatus = Schemas['WebhookDeliveryStatus'];
-
-/** Shows a signing secret once, with a copy button. */
-function SecretNotice({ secret }: { secret: string }) {
-    const t = useT();
-    return (
-        <div className="space-y-3 text-sm">
-            <Alert>
-                <AlertDescription>
-                    {t('webhooks.secret.notice')}
-                </AlertDescription>
-            </Alert>
-            <div className="flex gap-2">
-                <Input
-                    readOnly
-                    value={secret}
-                    className="font-mono text-xs"
-                    aria-label={t('webhooks.secret.label')}
-                />
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    aria-label={t('webhooks.secret.copy')}
-                    onClick={() => {
-                        void navigator.clipboard.writeText(secret);
-                        toast.success(t('webhooks.secret.copied'));
-                    }}
-                >
-                    <Copy />
-                </Button>
-            </div>
-        </div>
-    );
-}
-
-function EndpointFields({
-    catalogue,
-    endpoint,
-    errors,
-}: {
-    catalogue: EventInfo[];
-    endpoint?: Endpoint;
-    errors?: Record<string, string>;
-}) {
-    const t = useT();
-    const selected = new Set(endpoint?.event_types ?? []);
-    return (
-        <FieldGroup>
-            <TextField
-                label={t('webhooks.fields.url')}
-                name="url"
-                type="url"
-                required
-                maxLength={2048}
-                placeholder={t('webhooks.fields.urlPlaceholder')}
-                defaultValue={endpoint?.url}
-                error={errors?.url}
-                hint={t('webhooks.fields.urlHint')}
-            />
-            <TextField
-                label={t('webhooks.fields.description')}
-                name="description"
-                maxLength={500}
-                placeholder={t('webhooks.fields.descriptionPlaceholder')}
-                defaultValue={endpoint?.description}
-                error={errors?.description}
-            />
-            <fieldset className="space-y-2">
-                <legend className="mb-2 text-sm font-medium">
-                    {t('webhooks.fields.events')}
-                </legend>
-                {catalogue.map((e) => (
-                    <div key={e.type} className="flex items-start gap-2">
-                        <Checkbox
-                            id={`event-${e.type}`}
-                            name="event_types"
-                            value={e.type}
-                            defaultChecked={selected.has(e.type)}
-                        />
-                        <Label
-                            htmlFor={`event-${e.type}`}
-                            className="grid gap-0.5 font-normal"
-                        >
-                            <span className="font-mono text-xs">{e.type}</span>
-                            <span className="text-xs text-muted-foreground">
-                                {e.description}
-                            </span>
-                        </Label>
-                    </div>
-                ))}
-                {errors?.event_types && (
-                    <p role="alert" className="text-sm text-destructive">
-                        {errors.event_types}
-                    </p>
-                )}
-            </fieldset>
-            <div className="flex items-center gap-2">
-                <Switch
-                    id="endpoint-active"
-                    name="active"
-                    defaultChecked={endpoint?.active ?? true}
-                />
-                <Label htmlFor="endpoint-active">
-                    {t('webhooks.fields.active')}
-                </Label>
-            </div>
-        </FieldGroup>
-    );
-}
-
-/** Create dialog; the edit variant is EditEndpointDialog. */
-export function EndpointDialog({ catalogue }: { catalogue: EventInfo[] }) {
-    const t = useT();
-    const [open, setOpen] = useState(false);
-    useOpenFromQuery(setOpen);
-    const [idem, setIdem] = useState(newIdempotencyKey);
-    const [pending, startTransition] = useTransition();
-    const [result, setResult] = useState<ActionResult<
-        Schemas['WebhookEndpointSecret']
-    > | null>(null);
-    const created = result?.ok ? result.data : null;
-
-    const submit = (form: FormData) =>
-        startTransition(async () => {
-            form.set('idempotency_key', idem);
-            const r = await createWebhookAction(null, form);
-            setResult(r);
-            if (!r.ok) void notify(r);
-        });
-
-    return (
-        <Dialog
-            open={open}
-            onOpenChange={(o) => {
-                setOpen(o);
-                if (!o) {
-                    setResult(null);
-                    setIdem(newIdempotencyKey());
-                }
-            }}
-        >
-            <DialogTrigger asChild>
-                <Button shortcut="n">
-                    <Plus /> {t('webhooks.add.button')}
-                </Button>
-            </DialogTrigger>
-            <DialogContent className="max-h-[90svh] overflow-y-auto">
-                <DialogHeader>
-                    <DialogTitle>{t('webhooks.add.title')}</DialogTitle>
-                    <DialogDescription>
-                        {t('webhooks.add.description')}
-                    </DialogDescription>
-                </DialogHeader>
-                {created ? (
-                    <div className="space-y-3">
-                        <SecretNotice secret={created.secret} />
-                        <Button
-                            className="w-full"
-                            onClick={() => setOpen(false)}
-                        >
-                            {t('webhooks.add.done')}
-                        </Button>
-                    </div>
-                ) : (
-                    <form action={submit} className="space-y-4">
-                        <EndpointFields
-                            catalogue={catalogue}
-                            errors={
-                                result && !result.ok
-                                    ? result.fieldErrors
-                                    : undefined
-                            }
-                        />
-                        <Button
-                            type="submit"
-                            className="w-full"
-                            disabled={pending}
-                        >
-                            {pending && <Spinner />} {t('webhooks.add.button')}
-                        </Button>
-                    </form>
-                )}
-            </DialogContent>
-        </Dialog>
-    );
-}
-
-function EditEndpointDialog({
-    endpoint,
-    catalogue,
-    open,
-    onOpenChange,
-}: {
-    endpoint: Endpoint;
-    catalogue: EventInfo[];
-    open: boolean;
-    onOpenChange: (o: boolean) => void;
-}) {
-    const t = useT();
-    const [pending, startTransition] = useTransition();
-    const [result, setResult] = useState<ActionResult | null>(null);
-    const submit = (form: FormData) =>
-        startTransition(async () => {
-            const r = await updateWebhookAction(endpoint.id, null, form);
-            setResult(r);
-            if (notify(r)) onOpenChange(false);
-        });
-    return (
-        <Dialog
-            open={open}
-            onOpenChange={(o) => {
-                onOpenChange(o);
-                if (!o) setResult(null);
-            }}
-        >
-            <DialogContent className="max-h-[90svh] overflow-y-auto">
-                <DialogHeader>
-                    <DialogTitle>{t('webhooks.edit.title')}</DialogTitle>
-                    <DialogDescription>
-                        {t('webhooks.edit.description')}
-                    </DialogDescription>
-                </DialogHeader>
-                <form action={submit} className="space-y-4">
-                    <EndpointFields
-                        catalogue={catalogue}
-                        endpoint={endpoint}
-                        errors={
-                            result && !result.ok
-                                ? result.fieldErrors
-                                : undefined
-                        }
-                    />
-                    <Button type="submit" className="w-full" disabled={pending}>
-                        {pending && <Spinner />} {t('common.save')}
-                    </Button>
-                </form>
-            </DialogContent>
-        </Dialog>
-    );
-}
 
 type Confirm = { kind: 'rotate' | 'delete'; endpoint: Endpoint } | null;
 
@@ -643,12 +391,16 @@ export function EndpointTable({
             />
 
             {editFor && (
-                <EditEndpointDialog
+                <EndpointEditor
                     key={editFor.id}
                     endpoint={editFor}
                     catalogue={catalogue}
                     open={editing}
                     onOpenChange={setEditing}
+                    onRotate={() => {
+                        setEditing(false);
+                        setConfirm({ kind: 'rotate', endpoint: editFor });
+                    }}
                 />
             )}
             {logFor && (

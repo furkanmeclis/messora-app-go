@@ -7,6 +7,7 @@ import {
     workspaceImageSource,
 } from '@/lib/platform-host';
 import { isSignupPage, SDK_CSP } from '@/lib/embedded-signup';
+import { legacySettingsRedirect } from '@/lib/settings-nav';
 import {
     isBillingPage,
     isPaymentReturnPage,
@@ -94,6 +95,15 @@ export async function proxy(req: NextRequest) {
             res.headers.set('Cache-Control', 'no-store');
             return res;
         }
+    }
+    // Pages that moved under /settings (Phase 18 P3) keep their old
+    // addresses as permanent redirects. Only workspace hosts: the admin
+    // panel has its own /users and /audit.
+    const moved = admin ? null : legacySettingsRedirect(pathname);
+    if (moved) {
+        const url = req.nextUrl.clone();
+        url.pathname = moved;
+        return NextResponse.redirect(url, 308);
     }
     const isPublic = admin
         ? shared || matches(pathname, PLATFORM_PUBLIC)

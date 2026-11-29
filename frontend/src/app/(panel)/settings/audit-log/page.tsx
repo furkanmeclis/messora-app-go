@@ -3,7 +3,7 @@ import { getT } from '@/i18n/server';
 import { api } from '@/lib/server/api';
 import { requirePermission } from '@/lib/server/auth';
 import type { AuditLog, Schemas } from '@/lib/types';
-import { PageHeading } from '../panel-header';
+import { PageHeading } from '../../panel-header';
 import { AuditTable } from './audit-client';
 import { SupportAccess } from './support-access';
 

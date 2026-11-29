@@ -41,7 +41,7 @@ export async function connectAccountAction(
             ).data,
         t('channels.connect.done'),
     );
-    revalidatePath('/channels');
+    revalidatePath('/settings/phone-numbers');
     return res;
 }
 
@@ -81,7 +81,7 @@ export async function updateAccountAction(
             }).then(() => undefined),
         message,
     );
-    revalidatePath('/channels');
+    revalidatePath('/settings/phone-numbers');
     return res;
 }
 
@@ -99,7 +99,7 @@ export async function checkAccountAction(
                 })
             ).data,
     );
-    revalidatePath('/channels');
+    revalidatePath('/settings/phone-numbers');
     return res;
 }
 
@@ -114,7 +114,7 @@ export async function syncAccountAction(
         });
         return r.data;
     });
-    revalidatePath('/channels');
+    revalidatePath('/settings/phone-numbers');
     revalidatePath('/templates');
     return res;
 }
@@ -131,7 +131,7 @@ export async function disconnectAccountAction(
             ),
         t('channels.disconnect.done'),
     );
-    revalidatePath('/channels');
+    revalidatePath('/settings/phone-numbers');
     return res;
 }
 
@@ -147,6 +147,6 @@ export async function setDefaultNumberAction(
             }).then(() => undefined),
         t('channels.numbers.defaultChanged'),
     );
-    revalidatePath('/channels');
+    revalidatePath('/settings/phone-numbers');
     return res;
 }

@@ -22,6 +22,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
@@ -84,8 +85,17 @@ func toAPI(s Settings) api.Settings {
 	return api.Settings{OrganizationName: s.OrganizationName, DefaultTimezone: s.DefaultTimezone, MfaRequiredRoles: roles,
 		SessionIdleHours: s.SessionIdleHours, SessionLifetimeDays: s.SessionLifetimeDays,
 		DefaultLocale: api.Locale(s.DefaultLocale), DateFormat: api.DateFormat(s.DateFormat), TimeFormat: api.TimeFormat(s.TimeFormat),
-		Logo: logoToAPI(s.Logo), Setup: api.SetupProgress{Completed: s.Setup.Completed, Steps: steps},
-		Locked: locked}
+		Logo: logoToAPI(s.Logo), Setup: api.SetupProgress{Completed: s.Setup.Completed, Steps: steps,
+			Suggestions: api.SetupSuggestions{Templates: s.Setup.Suggestions.Templates, Automations: s.Setup.Suggestions.Automations}},
+		Locked: locked, Industry: industryToAPI(s.Industry)}
+}
+
+func industryToAPI(v string) *api.Industry {
+	if v == "" {
+		return nil
+	}
+	i := api.Industry(v)
+	return &i
 }
 
 // GetAppearance implements api.ServerInterface. Every page needs it, the
@@ -147,14 +157,47 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		}
 		p.SetupSteps = &steps
 	}
+	if req.SetupSuggestions != nil {
+		p.SetupSuggestions = &Suggestions{Templates: req.SetupSuggestions.Templates, Automations: req.SetupSuggestions.Automations}
+	}
+	var industry *string
+	if req.Industry != nil {
+		v := string(*req.Industry)
+		if !slices.Contains(Industries, v) {
+			httpx.WriteError(w, r, apperr.Validation("industry", "Unknown sector."), h.log)
+			return
+		}
+		industry = &v
+	}
 	var updated Settings
 	err := inTx(r.Context(), h.pool, func(q *db.Queries) error {
 		old, upd, err := h.store.Update(r.Context(), q, p, &actor.ID)
 		if err != nil {
 			return err
 		}
+		if industry != nil && *industry != old.Industry {
+			// The registry is a platform table: the column is written by a
+			// platform transaction naming this company only.
+			id, ok := tenant.FromCtx(r.Context())
+			if !ok {
+				return tenant.ErrNoTenant
+			}
+			if err := inTx(tenant.Platform(r.Context()), h.pool, func(pq *db.Queries) error {
+				_, err := pq.SetTenantIndustry(r.Context(), db.SetTenantIndustryParams{ID: id, Industry: industry})
+				return err
+			}); err != nil {
+				return err
+			}
+		}
+		if industry != nil {
+			upd.Industry = *industry
+		}
 		updated = upd
-		return audit.Record(r.Context(), q, audit.Entry{Action: "settings.update", EntityType: "settings", Changes: changes(old, upd)})
+		ch := changes(old, upd)
+		if old.Industry != upd.Industry {
+			ch["industry"] = []string{old.Industry, upd.Industry}
+		}
+		return audit.Record(r.Context(), q, audit.Entry{Action: "settings.update", EntityType: "settings", Changes: ch})
 	})
 	h.store.Invalidate()
 	if err != nil {

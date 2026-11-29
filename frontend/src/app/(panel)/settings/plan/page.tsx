@@ -4,6 +4,7 @@ import { api } from '@/lib/server/api';
 import { can, requirePermission } from '@/lib/server/auth';
 import type { Schemas } from '@/lib/types';
 import { PlanPage } from './plan-client';
+import { SettingsHeading } from '../heading';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -17,12 +18,15 @@ export default async function PlanSettingsPage() {
         api<Schemas['CatalogPlan'][]>('/plan/catalog').then((r) => r.data),
     ]);
     return (
-        <div className="max-w-6xl">
-            <PlanPage
-                overview={overview}
-                plans={plans}
-                canRequest={can(me, 'settings.update') && !me.support}
-            />
-        </div>
+        <>
+            <SettingsHeading page="plan" />
+            <div className="max-w-6xl">
+                <PlanPage
+                    overview={overview}
+                    plans={plans}
+                    canRequest={can(me, 'settings.update') && !me.support}
+                />
+            </div>
+        </>
     );
 }

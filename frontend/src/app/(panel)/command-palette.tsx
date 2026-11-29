@@ -72,6 +72,7 @@ import {
     type SectionKey,
 } from '@/lib/search-palette';
 import { cn } from '@/lib/utils';
+import { SETTINGS_ITEMS } from '@/lib/settings-nav';
 
 type Payload =
     | { kind: 'hit'; hit: SearchHit }
@@ -126,56 +127,13 @@ const CONTEXT_ICONS: Record<ContextAction['key'], LucideIcon> = {
     newCampaign: Megaphone,
 };
 
-/** Settings sub-pages, as in the settings layout. */
-const SETTINGS: { href: string; label: MessageKey; permission: string }[] = [
-    {
-        href: '/settings',
-        label: 'settings.tabs.general',
-        permission: 'settings.read',
-    },
-    { href: '/settings/plan', label: 'plans.tab', permission: 'settings.read' },
-    {
-        href: '/settings/billing',
-        label: 'billing.tab',
-        permission: 'settings.read',
-    },
-    {
-        href: '/settings/email',
-        label: 'settings.tabs.email',
-        permission: 'settings.read',
-    },
-    {
-        href: '/settings/consent',
-        label: 'consent.settings.tab',
-        permission: 'settings.read',
-    },
-    {
-        href: '/settings/campaign-protection',
-        label: 'analytics.settings.title',
-        permission: 'settings.read',
-    },
-    {
-        href: '/settings/security',
-        label: 'settings.tabs.security',
-        permission: 'settings.read',
-    },
-    {
-        href: '/settings/meta-rates',
-        label: 'settings.tabs.metaRates',
-        permission: 'settings.read',
-    },
-    {
-        href: '/settings/meta',
-        label: 'channels.meta.tab',
-        permission: 'channels.manage',
-    },
-    { href: '/settings/ai', label: 'ai.tab', permission: 'ai.read' },
-    {
-        href: '/settings/webhooks',
-        label: 'settings.tabs.webhooks',
-        permission: 'webhooks.manage',
-    },
-];
+/** Settings pages, as in the settings navigation (lib/settings-nav.ts). */
+const SETTINGS: { href: string; label: MessageKey; permission: string }[] =
+    SETTINGS_ITEMS.filter((i) => !i.external && i.permission).map((i) => ({
+        href: i.href,
+        label: `settingsNav.items.${i.id}` as MessageKey,
+        permission: i.permission!,
+    }));
 
 /** Plain and matched parts of a text, from the API's UTF-16 ranges. */
 function Highlighted({ text, ranges }: { text: string; ranges?: Range[] }) {

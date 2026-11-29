@@ -178,6 +178,7 @@ type Querier interface {
 	// Earlier sessions of the user in this tenant, and those from ip, for the
 	// "new sign-in" e-mail.
 	CountSessionsFrom(ctx context.Context, arg CountSessionsFromParams) (CountSessionsFromRow, error)
+	CountTemplateDrafts(ctx context.Context) (int64, error)
 	CountTenantMembers(ctx context.Context, tenantID uuid.UUID) (int64, error)
 	CountTenants(ctx context.Context, arg CountTenantsParams) (int64, error)
 	CountUnmatchedTransfers(ctx context.Context) (int64, error)
@@ -256,6 +257,7 @@ type Querier interface {
 	DeleteStalePlatformAIModels(ctx context.Context, arg DeleteStalePlatformAIModelsParams) (int64, error)
 	DeleteTag(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteTemplate(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteTemplateDraft(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteTemplatesNotSynced(ctx context.Context, arg DeleteTemplatesNotSyncedParams) (int64, error)
 	DeleteTenantDomain(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteWebhookEndpoint(ctx context.Context, id uuid.UUID) (int64, error)
@@ -411,12 +413,17 @@ type Querier interface {
 	GetSupportGrantForSession(ctx context.Context, id uuid.UUID) (GetSupportGrantForSessionRow, error)
 	GetTag(ctx context.Context, id uuid.UUID) (Tag, error)
 	GetTemplate(ctx context.Context, id uuid.UUID) (MessageTemplate, error)
+	GetTemplateDraft(ctx context.Context, id uuid.UUID) (TemplateDraft, error)
 	GetTenant(ctx context.Context, id uuid.UUID) (Tenant, error)
 	GetTenantAttribution(ctx context.Context, tenantID uuid.UUID) (TenantAttribution, error)
 	// The tenant registry row with its plan (readable without a tenant).
 	GetTenantBilling(ctx context.Context, id uuid.UUID) (GetTenantBillingRow, error)
 	GetTenantDomain(ctx context.Context, id uuid.UUID) (TenantDomain, error)
 	GetTenantForUpdate(ctx context.Context, id uuid.UUID) (Tenant, error)
+	// Phase 18 P4: the setup wizard's sector and the template drafts of the
+	// sector guide (migration 00040).
+	// The company's own sector (the application role may read the registry).
+	GetTenantIndustry(ctx context.Context, id uuid.UUID) (*string, error)
 	// Plans, usage meters, AI credits and plan change requests (Phase 17 WP8,
 	// docs/ENTITLEMENTS.md). The catalogue (plans) and the platform's AI keys
 	// are platform tables: the application reads them, the platform role
@@ -546,6 +553,7 @@ type Querier interface {
 	// ── Tech Provider / Embedded Signup (Phase 17 WP6) ─────────────────────────
 	// The account of an Embedded Signup; disabled until the onboarding finishes.
 	InsertTechProviderAccount(ctx context.Context, arg InsertTechProviderAccountParams) (WhatsappAccount, error)
+	InsertTemplateDraft(ctx context.Context, arg InsertTemplateDraftParams) (TemplateDraft, error)
 	// Sign-up attribution (Phase 18 P13, migration 00038). Platform role only:
 	// written by the sign-up, read by the platform admin panel.
 	InsertTenantAttribution(ctx context.Context, arg InsertTenantAttributionParams) error
@@ -714,6 +722,7 @@ type Querier interface {
 	// ── Tags ────────────────────────────────────────────────────────────────────
 	ListTags(ctx context.Context) ([]ListTagsRow, error)
 	ListTechProviderWABAIDs(ctx context.Context) ([]string, error)
+	ListTemplateDrafts(ctx context.Context) ([]TemplateDraft, error)
 	ListTemplates(ctx context.Context, arg ListTemplatesParams) ([]ListTemplatesRow, error)
 	ListTenantDomains(ctx context.Context, tenantID uuid.UUID) ([]TenantDomain, error)
 	ListTenants(ctx context.Context, arg ListTenantsParams) ([]ListTenantsRow, error)
@@ -1008,6 +1017,9 @@ type Querier interface {
 	SetSubscriptionUToken(ctx context.Context, paytrUtokenEnc []byte) error
 	SetTechProviderAccountToken(ctx context.Context, arg SetTechProviderAccountTokenParams) (WhatsappAccount, error)
 	SetTemplateQualityByMetaID(ctx context.Context, arg SetTemplateQualityByMetaIDParams) (int64, error)
+	// Platform transaction (messora_app cannot write the registry): the
+	// settings handler names the company of the request.
+	SetTenantIndustry(ctx context.Context, arg SetTenantIndustryParams) (int64, error)
 	// Scopes the rest of the transaction to one tenant (row-level security of
 	// the tenant tables). Only for platform transactions that create or touch
 	// that tenant's rows.

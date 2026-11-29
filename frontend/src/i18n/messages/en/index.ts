@@ -39,6 +39,9 @@ import cards from './cards';
 import ops from './ops';
 import signin from './signin';
 import acquisition from './acquisition';
+import guide from './guide';
+import gates from './gates';
+import settingsNav from './settings-nav';
 
 /**
  * The English dictionary defines the shape every language must match.
@@ -80,6 +83,9 @@ export const en = {
     ops,
     signin,
     acquisition,
+    guide,
+    gates,
+    settingsNav,
     auth,
     overview,
     inbox,
