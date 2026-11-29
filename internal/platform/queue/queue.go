@@ -34,6 +34,11 @@ var AllQueues = []string{Critical, Campaigns, AI, Default, Bulk}
 const (
 	TypeOutboxCleanup   = "maintenance:outbox_cleanup"
 	TypeIdentityCleanup = "maintenance:identity_cleanup"
+	// TypeSearchMaintenance is the search module's platform job.
+	TypeSearchMaintenance = "search:maintenance"
+	// TypeStatusMonitor is the uptime monitor (internal/modules/status),
+	// once a minute without a tenant.
+	TypeStatusMonitor = "platform:status_monitor"
 )
 
 // Policy is where a task type runs and how often a failing task is retried
@@ -56,6 +61,8 @@ const periodicMaxRetry = 2
 var policies = map[string]Policy{
 	TypeOutboxCleanup:   {Default, periodicMaxRetry},
 	TypeIdentityCleanup: {Default, periodicMaxRetry},
+	// The next minute runs it again: retried once at most.
+	TypeStatusMonitor: {Critical, 1},
 	// One slot of a periodic job, turned into a task per tenant. Retried a
 	// little more: when it is lost, every tenant misses the slot.
 	TypeTenantFanOut: {Critical, 5},
@@ -91,6 +98,13 @@ var policies = map[string]Policy{
 	// contact) and the campaign attribution reconcile job.
 	"ai:classify":              {AI, 5},
 	"ai:attribution_reconcile": {AI, periodicMaxRetry},
+	// Search (docs/PHASE-18.md §P5): a batch of changed records, a full
+	// reindex of one tenant, the per-tenant reconcile job and the platform
+	// upkeep. Every handler is idempotent (upserts and deletes by ID).
+	"search:sync":         {Default, 10},
+	"search:reindex":      {Bulk, 3},
+	"search:reconcile":    {Bulk, periodicMaxRetry},
+	TypeSearchMaintenance: {Default, periodicMaxRetry},
 }
 
 // campaignAware task types move to the Campaigns queue when their payload

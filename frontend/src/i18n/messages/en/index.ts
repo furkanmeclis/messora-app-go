@@ -32,6 +32,12 @@ import analytics from './analytics';
 import platform from './platform';
 import plans from './plans';
 import billing from './billing';
+import search from './search';
+import notifications from './notifications';
+import admin from './admin';
+import cards from './cards';
+import ops from './ops';
+import signin from './signin';
 import acquisition from './acquisition';
 import guide from './guide';
 import gates from './gates';
@@ -70,6 +76,12 @@ export const en = {
     platform,
     plans,
     billing,
+    search,
+    notifications,
+    admin,
+    cards,
+    ops,
+    signin,
     acquisition,
     guide,
     gates,

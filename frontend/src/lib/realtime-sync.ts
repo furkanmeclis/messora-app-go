@@ -70,6 +70,11 @@ export class ChannelPositions {
     get(channel: string): Position | undefined {
         return this.map.get(channel);
     }
+
+    /** Drops channel (unsubscribed: its next subscription is a first). */
+    forget(channel: string): void {
+        this.map.delete(channel);
+    }
 }
 
 /** Longest gap re-synced through /realtime/sync; longer ones reload. */
@@ -98,4 +103,39 @@ export function planResync(
 /** Channels that carry inbox activity for the current user. */
 export function isInboxChannel(channel: string): boolean {
     return channel.startsWith('inbox:') || channel.startsWith('personal:');
+}
+
+/**
+ * Whether GET /realtime/sync answers for channel (a logical name). System
+ * notices and operations hints have no snapshots.
+ */
+export function isSyncable(channel: string): boolean {
+    return !channel.startsWith('system:');
+}
+
+/**
+ * What to fetch right after a channel's first subscription: the page was
+ * rendered from the API at about `renderedAt`, and the subscription started
+ * later, so events published in between were never delivered. Snapshots of
+ * what changed since then close that gap (sync-after-subscribe). The
+ * margin covers clock skew and events in flight while the page rendered.
+ */
+export function planCatchUp(renderedAt: number, now: number): ResyncPlan {
+    if (!Number.isFinite(renderedAt) || now - renderedAt > MAX_SYNC_GAP_MS) {
+        return { kind: 'reload' };
+    }
+    return {
+        kind: 'sync',
+        since: new Date(renderedAt - SYNC_MARGIN_MS).toISOString(),
+    };
+}
+
+/**
+ * Whether a connection token belongs to the workspace the client was
+ * started for. A session replaced by another workspace's (switching at the
+ * shared app host) makes the next token carry another prefix: the client
+ * must start over instead of keeping the old workspace's channels.
+ */
+export function sameWorkspace(current: string, next: string): boolean {
+    return current === '' || current === next;
 }

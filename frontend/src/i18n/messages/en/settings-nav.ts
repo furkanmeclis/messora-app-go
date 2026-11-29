@@ -33,7 +33,7 @@ const settingsNav = {
         email: 'E-mail server',
         security: 'Two-factor and sessions',
         'audit-log': 'Audit log',
-        notifications: 'Notification preferences',
+        notifications: 'Notification defaults',
     },
     pages: {
         general: {
@@ -90,8 +90,9 @@ const settingsNav = {
                 'The sender of your workspace’s e-mails and your own SMTP server.',
         },
         notifications: {
-            title: 'Notification preferences',
-            description: 'Which notifications you receive, and where.',
+            title: 'Notification defaults',
+            description:
+                'What members of this workspace get by default; each person can change it in their account.',
             body: 'Notifications are set per person: each member chooses them in their own account.',
             open: 'Open my notification preferences',
         },

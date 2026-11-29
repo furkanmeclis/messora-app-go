@@ -1,0 +1,12 @@
+{{define "subject"}}Kartla otomatik ödeme gerçekleşmedi: {{.D.InvoiceNo}}{{end}}
+{{define "preheader"}}{{money .D.Amount}} tutarındaki yenileme ödemesi kartınızdan çekilemedi.{{end}}
+{{define "title"}}Otomatik ödeme gerçekleşmedi{{end}}
+{{define "reason"}}Bu e-postayı, Messora aboneliğinizin fatura bildirimleri bu adrese gönderildiği için aldınız.{{end}}
+{{define "content"}}{{.D.InvoiceNo}} numaralı faturanız için kayıtlı kartınızdan ({{.D.Card}}) yaptığımız otomatik ödeme gerçekleşmedi.
+{{if not .D.NextAttempt.IsZero}}Kartınızdan {{date .D.NextAttempt}} tarihinde tekrar çekmeyi deneyeceğiz.{{else}}Otomatik deneme kalmadı: lütfen faturayı başka bir kartla ya da havaleyle ödeyin.{{end}}
+{{template "rows" (rows "Fatura no" .D.InvoiceNo "Tutar" (money .D.Amount) "Kart" .D.Card "Neden" .D.Reason "Son ödeme tarihi" (date .D.DueDate))}}
+{{- with .D.Bank}}
+{{template "bank" (dict "B" . "L" $.L)}}{{end}}
+Ödemek için:
+{{.D.PayURL}}
+{{end}}

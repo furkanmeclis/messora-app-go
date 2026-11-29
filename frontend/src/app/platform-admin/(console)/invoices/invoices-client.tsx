@@ -3,8 +3,9 @@
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FileDown } from 'lucide-react';
+import { Eye, FileDown, ReceiptText } from 'lucide-react';
 import { toast } from 'sonner';
+import { ClientDataTable } from '@/components/client-data-table';
 import { useMoney } from '@/components/billing';
 import { useFormatDate } from '@/components/display-preferences';
 import { notify } from '@/components/notify';
@@ -16,29 +17,193 @@ import { Input } from '@/components/ui/input';
 import { useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import { recordInvoiceAction } from '../../billing-actions';
+import {
+    ClearFilters,
+    CsvButton,
+    DateRange,
+    DetailSheet,
+    EmptyState,
+    SearchBox,
+    StatusChips,
+    type AdminClientColumn,
+} from '../admin-table';
 
 type Invoice = Schemas['Invoice'];
 
 /** Invoice records: official number, PDF upload and download (admin). */
 export function InvoicesTable({ rows }: { rows: Invoice[] }) {
     const t = useT();
-    if (rows.length === 0) {
-        return (
-            <p className="rounded-xl border bg-card py-10 text-center text-sm text-muted-foreground">
-                {t('billing.admin.invoices.empty')}
-            </p>
-        );
-    }
+    const money = useMoney();
+    const fmtDate = useFormatDate();
+    const [open, setOpen] = useState<Invoice | null>(null);
+    const columns: AdminClientColumn<Invoice>[] = [
+        {
+            id: 'proforma',
+            header: t('admin.invoices.proforma'),
+            hideable: false,
+            sortValue: (i) => i.created_at,
+            csv: (i) => i.proforma_number,
+            cell: (i) => (
+                <div>
+                    <div className="font-medium">{i.proforma_number}</div>
+                    <div className="text-xs text-muted-foreground">
+                        {fmtDate(i.created_at)}
+                    </div>
+                </div>
+            ),
+        },
+        {
+            id: 'company',
+            header: t('billing.admin.subs.company'),
+            sortValue: (i) => i.tenant?.name ?? '',
+            csv: (i) => i.tenant?.name,
+            cell: (i) =>
+                i.tenant ? (
+                    <Link
+                        href={`/tenants/${i.tenant.id}`}
+                        className="hover:underline"
+                    >
+                        {i.tenant.name}
+                    </Link>
+                ) : (
+                    '—'
+                ),
+        },
+        {
+            id: 'total',
+            header: t('billing.docs.total'),
+            className: 'text-right',
+            sortValue: (i) => Number(i.total),
+            csv: (i) => i.total,
+            cell: (i) => <span className="tabular-nums">{money(i.total)}</span>,
+        },
+        {
+            id: 'official',
+            header: t('billing.admin.invoices.number'),
+            csv: (i) => i.official_number,
+            cell: (i) =>
+                i.official_number ? (
+                    <span className="font-mono text-xs">
+                        {i.official_number}
+                        {i.issued_on && ` · ${fmtDate(i.issued_on)}`}
+                    </span>
+                ) : (
+                    <span className="text-muted-foreground">—</span>
+                ),
+        },
+        {
+            id: 'status',
+            header: t('billing.docs.status'),
+            sortValue: (i) => i.status,
+            csv: (i) => i.status,
+            cell: (i) => (
+                <div className="flex flex-wrap gap-1">
+                    <Badge variant="outline">
+                        {t(`billing.docs.invoiceState.${i.status}`)}
+                    </Badge>
+                    <Badge variant="outline">{i.issuer}</Badge>
+                </div>
+            ),
+        },
+    ];
     return (
-        <div className="grid gap-3" data-testid="admin-invoices">
-            {rows.map((i) => (
-                <InvoiceRow key={i.id} invoice={i} />
-            ))}
+        <div data-testid="admin-invoices">
+            <ClientDataTable
+                rows={rows}
+                columns={columns}
+                rowId={(i) => i.id}
+                storageKey="admin:invoices"
+                initialSort="-proforma"
+                rowTestId="admin-invoice"
+                onRowClick={setOpen}
+                rowActions={(i) =>
+                    i.has_pdf ? (
+                        <Button asChild size="icon-xs" variant="ghost">
+                            <a
+                                href={`/bff/billing/invoices/${i.id}/pdf`}
+                                download
+                                aria-label={t('billing.docs.download')}
+                            >
+                                <FileDown />
+                            </a>
+                        </Button>
+                    ) : (
+                        <Button
+                            size="xs"
+                            variant="outline"
+                            onClick={() => setOpen(i)}
+                        >
+                            {t('billing.admin.invoices.record')}
+                        </Button>
+                    )
+                }
+                rowMenu={(i) => [
+                    [
+                        {
+                            id: 'open',
+                            label: t('admin.table.details'),
+                            icon: Eye,
+                            run: () => setOpen(i),
+                        },
+                    ],
+                ]}
+                toolbar={
+                    <>
+                        <SearchBox placeholder={t('admin.invoices.search')} />
+                        <StatusChips
+                            allLabel={t('billing.admin.invoices.all')}
+                            allValue="all"
+                            fallback="pending"
+                            chips={(['pending', 'issued'] as const).map(
+                                (s) => ({
+                                    value: s,
+                                    label: t(`billing.docs.invoiceState.${s}`),
+                                    tone: s === 'issued' ? 'good' : 'warn',
+                                }),
+                            )}
+                        />
+                        <DateRange />
+                        <ClearFilters keys={['q', 'from', 'to']} />
+                        <CsvButton
+                            rows={rows}
+                            columns={columns}
+                            name="invoices"
+                        />
+                    </>
+                }
+                empty={
+                    <EmptyState
+                        icon={<ReceiptText />}
+                        title={t('billing.admin.invoices.empty')}
+                    />
+                }
+                noMatch={<EmptyState title={t('table.noMatch')} />}
+            />
+            <DetailSheet
+                open={open !== null}
+                onOpenChange={(o) => !o && setOpen(null)}
+                title={open?.proforma_number}
+                description={open?.tenant?.name}
+            >
+                {open && (
+                    <InvoiceRow
+                        key={open.id}
+                        invoice={open}
+                        onDone={() => setOpen(null)}
+                    />
+                )}
+            </DetailSheet>
         </div>
     );
 }
 
-function InvoiceRow({ invoice: i }: { invoice: Invoice }) {
+function InvoiceRow({
+    invoice: i,
+    onDone,
+}: {
+    invoice: Invoice;
+    onDone?: () => void;
+}) {
     const t = useT();
     const money = useMoney();
     const fmtDate = useFormatDate();
@@ -59,6 +224,7 @@ function InvoiceRow({ invoice: i }: { invoice: Invoice }) {
                 )
             ) {
                 router.refresh();
+                onDone?.();
             }
         });
     const upload = (file: File) =>
@@ -80,8 +246,8 @@ function InvoiceRow({ invoice: i }: { invoice: Invoice }) {
         });
     return (
         <article
-            className="grid gap-3 rounded-2xl border bg-card p-4 shadow-xs lg:grid-cols-[1fr_auto]"
-            data-testid="admin-invoice"
+            className="grid gap-4"
+            data-testid="admin-invoice-detail"
             data-status={i.status}
         >
             <div className="grid gap-1">
@@ -106,19 +272,17 @@ function InvoiceRow({ invoice: i }: { invoice: Invoice }) {
                         ` · ${t('billing.docs.official', { number: i.official_number })}`}
                 </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid gap-2">
                 <Input
                     aria-label={t('billing.admin.invoices.number')}
                     placeholder={t('billing.admin.invoices.number')}
                     value={number}
                     onChange={(e) => setNumber(e.target.value)}
-                    className="w-52"
                 />
                 <DatePicker
                     value={issuedOn}
                     onValueChange={setIssuedOn}
                     placeholder={t('billing.admin.invoices.issuedOn')}
-                    className="w-40"
                 />
                 <Button
                     size="sm"
@@ -135,7 +299,6 @@ function InvoiceRow({ invoice: i }: { invoice: Invoice }) {
                     disabled={pending}
                     hint={t('billing.admin.invoices.upload')}
                     onFile={(f) => f && upload(f)}
-                    className="w-56"
                 />
                 {i.has_pdf && (
                     <Button asChild size="icon-xs" variant="ghost">

@@ -5,6 +5,15 @@ import { attributionFromRequest } from '@/lib/attribution';
 import { getCapabilities } from '@/lib/server/auth-context';
 import { AuthCard, AuthLink } from '../_components/shell';
 import { SignupForm } from '../forms';
+import { FormAlert } from '../_components/fields';
+import { OAuthButtons, OrDivider } from '../_components/alt-sign-in';
+import { getOAuthSignup } from '@/lib/server/oauth';
+import {
+    isProvider,
+    oauthErrorCode,
+    PROVIDER_LABELS,
+} from '@/lib/auth/providers';
+import { AlertCircle, BadgeCheck } from 'lucide-react';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -19,12 +28,19 @@ export default async function SignupPage({
 }: {
     searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-    const [t, caps, query, h] = await Promise.all([
+    const [t, caps, query, h, oauth] = await Promise.all([
         getT(),
         getCapabilities(),
         searchParams,
         headers(),
+        getOAuthSignup(),
     ]);
+    const providers = caps.oauth_signup
+        ? (caps.oauth_providers ?? []).filter(isProvider)
+        : [];
+    const oauthError = oauthErrorCode(
+        typeof query.oauth_error === 'string' ? query.oauth_error : undefined,
+    );
     // The website's utm_*/ft_* parameters (or an ad's), sent with the sign-up.
     const attribution = attributionFromRequest(query, h.get('referer'));
     return (
@@ -38,11 +54,50 @@ export default async function SignupPage({
                 </>
             }
         >
-            <SignupForm
-                contactUrl={CONTACT_URL}
-                closed={!caps.signup_enabled}
-                attribution={attribution}
-            />
+            <div className="flex flex-col gap-5">
+                {oauthError && (
+                    <FormAlert>
+                        <AlertCircle
+                            className="mt-0.5 size-4 shrink-0"
+                            aria-hidden
+                        />
+                        <span>{t(`signin.oauth.errors.${oauthError}`)}</span>
+                    </FormAlert>
+                )}
+                {oauth && (
+                    <FormAlert tone="success">
+                        <BadgeCheck
+                            className="mt-0.5 size-4 shrink-0"
+                            aria-hidden
+                        />
+                        <span>
+                            {t('signin.oauth.signupNotice', {
+                                provider: isProvider(oauth.provider)
+                                    ? PROVIDER_LABELS[oauth.provider]
+                                    : oauth.provider,
+                                email: oauth.email,
+                            })}
+                        </span>
+                    </FormAlert>
+                )}
+                {!oauth && caps.signup_enabled && providers.length > 0 && (
+                    <>
+                        <OAuthButtons providers={providers} intent="signup" />
+                        <OrDivider />
+                    </>
+                )}
+                <SignupForm
+                    contactUrl={CONTACT_URL}
+                    closed={!caps.signup_enabled}
+                    legal={caps.links}
+                    attribution={attribution}
+                    oauth={
+                        oauth
+                            ? { email: oauth.email, name: oauth.name }
+                            : undefined
+                    }
+                />
+            </div>
         </AuthCard>
     );
 }

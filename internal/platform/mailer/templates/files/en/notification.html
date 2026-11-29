@@ -1,0 +1,6 @@
+{{define "content"}}
+{{with .D.Item.Body}}<p {{ui "p"}}>{{.}}</p>{{end}}
+{{if gt .D.Item.Count 1}}<p {{ui "p"}}>This notification gathers <strong>{{.D.Item.Count}}</strong> events.</p>{{end}}
+{{template "button" (dict "URL" .D.Item.URL "Label" "Open in Messora")}}
+<p {{ui "small"}}>{{datetime .D.Item.At}} · {{template "link" (dict "URL" .D.PreferencesURL "Label" "Notification settings")}}</p>
+{{end}}

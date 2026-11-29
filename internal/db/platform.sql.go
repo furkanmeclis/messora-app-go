@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const aPIKeyTenantByHash = `-- name: APIKeyTenantByHash :one
@@ -849,12 +850,19 @@ const listSupportGrants = `-- name: ListSupportGrants :many
 SELECT g.id, g.tenant_id, g.admin_id, g.reason, g.read_only, g.created_at, g.expires_at, g.ended_at, u.email AS admin_email, u.name AS admin_name, t.name AS tenant_name, t.slug
 FROM support_access_grants g JOIN users u ON u.id = g.admin_id JOIN tenants t ON t.id = g.tenant_id
 WHERE ($1::uuid IS NULL OR g.tenant_id = $1::uuid)
+  AND ($2::boolean IS NULL
+       OR ($2::boolean = (g.ended_at IS NULL AND g.expires_at > now())))
+  AND ($3::date IS NULL OR g.created_at >= $3::date)
+  AND ($4::date IS NULL OR g.created_at < $4::date + 1)
 ORDER BY g.created_at DESC
-LIMIT $2
+LIMIT $5
 `
 
 type ListSupportGrantsParams struct {
 	TenantID *uuid.UUID
+	Active   *bool
+	FromDate pgtype.Date
+	ToDate   pgtype.Date
 	Lim      int32
 }
 
@@ -874,7 +882,13 @@ type ListSupportGrantsRow struct {
 }
 
 func (q *Queries) ListSupportGrants(ctx context.Context, arg ListSupportGrantsParams) ([]ListSupportGrantsRow, error) {
-	rows, err := q.db.Query(ctx, listSupportGrants, arg.TenantID, arg.Lim)
+	rows, err := q.db.Query(ctx, listSupportGrants,
+		arg.TenantID,
+		arg.Active,
+		arg.FromDate,
+		arg.ToDate,
+		arg.Lim,
+	)
 	if err != nil {
 		return nil, err
 	}

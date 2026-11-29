@@ -1,127 +1,238 @@
 'use client';
 
-import { useState, useTransition } from 'react';
 import Link from 'next/link';
-import { notify } from '@/components/notify';
+import { useState } from 'react';
+import { Copy, Eye, Filter, ScrollText } from 'lucide-react';
 import { useFormatDateTime } from '@/components/display-preferences';
-import { Button } from '@/components/ui/button';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
 import { useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
-import { loadAuditAction } from '../../actions';
+import {
+    ClearFilters,
+    DateRange,
+    DetailSheet,
+    EmptyState,
+    Facts,
+    FilterSelect,
+    SearchBox,
+    ServerTable,
+    useUrlParams,
+    type AdminColumn,
+} from '../admin-table';
 
 type Entry = Schemas['PlatformAuditLog'];
 
-function details(e: Entry): string {
-    const parts = Object.entries(e.changes).map(
-        ([k, v]) => `${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`,
-    );
-    return parts.join(' · ');
+/** Short one-line form of an entry's changes. */
+export function summarize(changes: Record<string, unknown>): string {
+    return Object.entries(changes)
+        .map(([k, v]) => {
+            if (Array.isArray(v) && v.length === 2)
+                return `${k}: ${String(v[0])} → ${String(v[1])}`;
+            return `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`;
+        })
+        .join(' · ');
 }
 
+const AREAS = [
+    'tenant.',
+    'domain.',
+    'support.',
+    'user.',
+    'plan.',
+    'billing.',
+    'platform.',
+    'tech_provider.',
+] as const;
+
+/** The audit trail of platform admins. */
 export function AuditList({
-    initial,
-    initialCursor,
+    rows,
+    total,
+    page,
+    pageSize,
+    compact = false,
 }: {
-    initial: Entry[];
-    initialCursor?: string;
+    rows: Entry[];
+    total: number;
+    page: number;
+    pageSize: number;
+    /** Embedded (e.g. a plan's history): no filters. */
+    compact?: boolean;
 }) {
     const t = useT();
     const fmt = useFormatDateTime();
-    const [rows, setRows] = useState(initial);
-    const [cursor, setCursor] = useState(initialCursor);
-    const [pending, start] = useTransition();
-    return (
-        <div className="space-y-4">
-            <div className="overflow-x-auto rounded-xl border bg-card">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>
-                                {t('platform.audit.columns.when')}
-                            </TableHead>
-                            <TableHead>
-                                {t('platform.audit.columns.who')}
-                            </TableHead>
-                            <TableHead>
-                                {t('platform.audit.columns.action')}
-                            </TableHead>
-                            <TableHead>
-                                {t('platform.audit.columns.company')}
-                            </TableHead>
-                            <TableHead>
-                                {t('platform.audit.columns.details')}
-                            </TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {rows.length === 0 && (
-                            <TableRow>
-                                <TableCell
-                                    colSpan={5}
-                                    className="py-10 text-center text-muted-foreground"
-                                >
-                                    {t('platform.audit.empty')}
-                                </TableCell>
-                            </TableRow>
-                        )}
-                        {rows.map((e) => (
-                            <TableRow
-                                key={e.id}
-                                data-testid="platform-audit-row"
-                            >
-                                <TableCell className="text-sm whitespace-nowrap text-muted-foreground">
-                                    {fmt(e.occurred_at)}
-                                </TableCell>
-                                <TableCell className="text-sm">
-                                    {e.actor_email ?? '—'}
-                                </TableCell>
-                                <TableCell className="font-mono text-xs">
-                                    {e.action}
-                                </TableCell>
-                                <TableCell className="text-sm">
-                                    {e.tenant ? (
-                                        <Link
-                                            href={`/tenants/${e.tenant.id}`}
-                                            className="hover:underline"
-                                        >
-                                            {e.tenant.slug}
-                                        </Link>
-                                    ) : (
-                                        '—'
-                                    )}
-                                </TableCell>
-                                <TableCell className="max-w-96 truncate text-xs text-muted-foreground">
-                                    {details(e)}
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            </div>
-            {cursor && (
-                <Button
-                    variant="outline"
-                    disabled={pending}
-                    onClick={() =>
-                        start(async () => {
-                            const r = await loadAuditAction(cursor);
-                            if (!notify(r)) return;
-                            setRows((x) => [...x, ...r.data.rows]);
-                            setCursor(r.data.next);
-                        })
-                    }
+    const { set } = useUrlParams();
+    const [open, setOpen] = useState<Entry | null>(null);
+    const columns: AdminColumn<Entry>[] = [
+        {
+            id: 'when',
+            header: t('platform.audit.columns.when'),
+            csv: (e) => e.occurred_at,
+            cell: (e) => (
+                <span className="text-sm whitespace-nowrap text-muted-foreground">
+                    {fmt(e.occurred_at)}
+                </span>
+            ),
+        },
+        {
+            id: 'who',
+            header: t('platform.audit.columns.who'),
+            csv: (e) => e.actor_email,
+            cell: (e) => (
+                <div className="text-sm">
+                    {e.actor_email ?? '—'}
+                    {e.ip && (
+                        <div className="text-xs text-muted-foreground">
+                            {e.ip}
+                        </div>
+                    )}
+                </div>
+            ),
+        },
+        {
+            id: 'action',
+            header: t('platform.audit.columns.action'),
+            hideable: false,
+            csv: (e) => e.action,
+            cell: (e) => (
+                <Badge variant="secondary" className="font-mono">
+                    {e.action}
+                </Badge>
+            ),
+        },
+        {
+            id: 'company',
+            header: t('platform.audit.columns.company'),
+            csv: (e) => e.tenant?.slug,
+            cell: (e) =>
+                e.tenant ? (
+                    <Link
+                        href={`/tenants/${e.tenant.id}`}
+                        className="text-sm hover:underline"
+                    >
+                        {e.tenant.slug}
+                    </Link>
+                ) : (
+                    <span className="text-muted-foreground">—</span>
+                ),
+        },
+        {
+            id: 'details',
+            header: t('platform.audit.columns.details'),
+            csv: (e) => JSON.stringify(e.changes),
+            cell: (e) => (
+                <div
+                    className="max-w-md truncate text-xs text-muted-foreground"
+                    title={summarize(e.changes)}
                 >
-                    {t('platform.audit.more')}
-                </Button>
-            )}
-        </div>
+                    {summarize(e.changes)}
+                </div>
+            ),
+        },
+    ];
+    return (
+        <>
+            <ServerTable
+                rows={rows}
+                total={total}
+                page={page}
+                pageSize={pageSize}
+                columns={columns}
+                rowId={(e) => e.id}
+                storageKey={compact ? 'audit-compact' : 'audit'}
+                csvName={compact ? undefined : 'platform-audit'}
+                rowTestId="platform-audit-row"
+                onRowClick={setOpen}
+                rowMenu={(e) => [
+                    [
+                        {
+                            id: 'open',
+                            label: t('admin.table.details'),
+                            icon: Eye,
+                            run: () => setOpen(e),
+                        },
+                        ...(compact
+                            ? []
+                            : [
+                                  {
+                                      id: 'filter',
+                                      label: t('admin.audit.filterAction'),
+                                      icon: Filter,
+                                      run: () => set({ action: e.action }),
+                                  },
+                              ]),
+                        {
+                            id: 'copy',
+                            label: t('admin.table.copyId'),
+                            icon: Copy,
+                            run: () => void navigator.clipboard.writeText(e.id),
+                        },
+                    ],
+                ]}
+                toolbar={
+                    compact ? undefined : (
+                        <>
+                            <SearchBox placeholder={t('admin.audit.search')} />
+                            <FilterSelect
+                                param="action"
+                                label={t('admin.audit.allAreas')}
+                                options={AREAS.map((a) => ({
+                                    value: a,
+                                    label: t(
+                                        `admin.audit.areas.${a.slice(0, -1)}` as Parameters<
+                                            typeof t
+                                        >[0],
+                                    ),
+                                }))}
+                            />
+                            <DateRange />
+                            <ClearFilters
+                                keys={['q', 'action', 'from', 'to']}
+                            />
+                        </>
+                    )
+                }
+                empty={
+                    <EmptyState
+                        icon={<ScrollText />}
+                        title={t('platform.audit.empty')}
+                    />
+                }
+            />
+            <DetailSheet
+                open={open !== null}
+                onOpenChange={(o) => !o && setOpen(null)}
+                title={open?.action}
+                description={open ? fmt(open.occurred_at) : undefined}
+            >
+                {open && (
+                    <>
+                        <Facts
+                            items={[
+                                {
+                                    label: t('platform.audit.columns.who'),
+                                    value: open.actor_email,
+                                },
+                                { label: 'IP', value: open.ip, mono: true },
+                                {
+                                    label: t('platform.audit.columns.company'),
+                                    value: open.tenant?.slug,
+                                },
+                                {
+                                    label: t('admin.audit.entity'),
+                                    value: open.entity_type
+                                        ? `${open.entity_type}${open.entity_id ? ' · ' + open.entity_id : ''}`
+                                        : null,
+                                    mono: true,
+                                },
+                            ]}
+                        />
+                        <pre className="max-h-96 overflow-auto rounded-xl bg-muted p-3 text-xs">
+                            {JSON.stringify(open.changes, null, 2)}
+                        </pre>
+                    </>
+                )}
+            </DetailSheet>
+        </>
     );
 }

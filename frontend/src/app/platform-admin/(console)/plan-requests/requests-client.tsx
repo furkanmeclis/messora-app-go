@@ -3,6 +3,8 @@
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { CheckCircle2, Eye, Inbox } from 'lucide-react';
+import { ClientDataTable } from '@/components/client-data-table';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { notify } from '@/components/notify';
 import { usePlanName } from '@/components/plan-usage';
@@ -18,34 +20,32 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Segmented } from '@/components/ui/segmented';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
-import { cn } from '@/lib/utils';
 import { resolvePlanRequestAction } from '../../plan-actions';
+import {
+    ClearFilters,
+    CsvButton,
+    DateRange,
+    EmptyState,
+    SearchBox,
+    StatusChips,
+    type AdminClientColumn,
+} from '../admin-table';
 
 type Req = Schemas['PlatformPlanRequest'];
-const FILTERS = ['open', 'done', 'declined', 'all'] as const;
 
 export function RequestsClient({
     requests,
     plans,
-    status,
 }: {
     requests: Req[];
     plans: Schemas['PlatformPlan'][];
-    status: string;
 }) {
     const t = useT();
     const fmt = useFormatDateTime();
+    const router = useRouter();
     const planName = usePlanName();
     const [resolving, setResolving] = useState<Req | null>(null);
     const nameOf = (key: string | null) => {
@@ -53,134 +53,190 @@ export function RequestsClient({
         const p = plans.find((x) => x.key === key);
         return p ? planName(p) : key;
     };
-    return (
-        <div className="grid gap-4">
-            <nav className="flex flex-wrap gap-2">
-                {FILTERS.map((f) => (
+    const columns: AdminClientColumn<Req>[] = [
+        {
+            id: 'company',
+            header: t('plans.admin.requests.company'),
+            hideable: false,
+            sortValue: (r) => r.tenant.name,
+            csv: (r) => r.tenant.name,
+            cell: (r) => (
+                <div>
                     <Link
-                        key={f}
-                        href={`/plan-requests?status=${f}`}
-                        className={cn(
-                            'rounded-full border px-3 py-1 text-sm',
-                            status === f
-                                ? 'border-primary bg-primary/10 text-primary'
-                                : 'text-muted-foreground hover:text-foreground',
-                        )}
+                        href={`/tenants/${r.tenant.id}`}
+                        className="font-medium hover:underline"
                     >
-                        {f === 'all'
-                            ? t('plans.admin.requests.all')
-                            : t(`plans.admin.requests.status.${f}`)}
+                        {r.tenant.name}
                     </Link>
-                ))}
-            </nav>
-            <div className="overflow-x-auto rounded-xl border bg-card">
-                <Table data-testid="plan-requests">
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>
-                                {t('plans.admin.requests.company')}
-                            </TableHead>
-                            <TableHead>
-                                {t('plans.admin.requests.from')}
-                            </TableHead>
-                            <TableHead>
-                                {t('plans.admin.requests.to')}
-                            </TableHead>
-                            <TableHead>
-                                {t('plans.admin.requests.cycle')}
-                            </TableHead>
-                            <TableHead>
-                                {t('plans.admin.requests.message')}
-                            </TableHead>
-                            <TableHead>
-                                {t('plans.admin.requests.requestedBy')}
-                            </TableHead>
-                            <TableHead>
-                                {t('plans.admin.requests.created')}
-                            </TableHead>
-                            <TableHead />
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {requests.length === 0 && (
-                            <TableRow>
-                                <TableCell
-                                    colSpan={8}
-                                    className="py-10 text-center text-muted-foreground"
-                                >
-                                    {t('plans.admin.requests.empty')}
-                                </TableCell>
-                            </TableRow>
-                        )}
-                        {requests.map((r) => (
-                            <TableRow key={r.id} data-testid="plan-request-row">
-                                <TableCell>
-                                    <Link
-                                        href={`/tenants/${r.tenant.id}`}
-                                        className="font-medium hover:underline"
-                                    >
-                                        {r.tenant.name}
-                                    </Link>
-                                    <div className="text-xs text-muted-foreground">
-                                        {r.tenant.slug}
-                                    </div>
-                                </TableCell>
-                                <TableCell>{nameOf(r.current_plan)}</TableCell>
-                                <TableCell className="font-medium">
-                                    {nameOf(r.requested_plan)}
-                                </TableCell>
-                                <TableCell>
-                                    {r.billing_cycle === 'yearly'
-                                        ? t('plans.yearly')
-                                        : t('plans.monthly')}
-                                </TableCell>
-                                <TableCell className="max-w-64 text-sm">
-                                    <p className="line-clamp-3">
-                                        {r.message || '—'}
-                                    </p>
-                                    {r.resolution_note && (
-                                        <p className="mt-1 text-xs text-muted-foreground">
-                                            {r.resolution_note}
-                                        </p>
-                                    )}
-                                </TableCell>
-                                <TableCell className="text-sm">
-                                    {r.requested_by ? (
-                                        <>
-                                            {r.requested_by.name}
-                                            <div className="text-xs text-muted-foreground">
-                                                {r.requested_by.email}
-                                            </div>
-                                        </>
-                                    ) : (
-                                        '—'
-                                    )}
-                                </TableCell>
-                                <TableCell className="text-sm whitespace-nowrap text-muted-foreground">
-                                    {fmt(r.created_at)}
-                                </TableCell>
-                                <TableCell className="text-right">
-                                    {r.status === 'open' ? (
-                                        <Button
-                                            size="sm"
-                                            variant="outline"
-                                            onClick={() => setResolving(r)}
-                                        >
-                                            {t('plans.admin.requests.resolve')}
-                                        </Button>
-                                    ) : (
-                                        <Badge variant="outline">
-                                            {t(
-                                                `plans.admin.requests.status.${r.status}`,
-                                            )}
-                                        </Badge>
-                                    )}
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            </div>
+                    <div className="text-xs text-muted-foreground">
+                        {r.tenant.slug}
+                    </div>
+                </div>
+            ),
+        },
+        {
+            id: 'from',
+            header: t('plans.admin.requests.from'),
+            csv: (r) => r.current_plan,
+            cell: (r) => nameOf(r.current_plan),
+        },
+        {
+            id: 'to',
+            header: t('plans.admin.requests.to'),
+            sortValue: (r) => r.requested_plan,
+            csv: (r) => r.requested_plan,
+            cell: (r) => (
+                <span className="font-medium">{nameOf(r.requested_plan)}</span>
+            ),
+        },
+        {
+            id: 'cycle',
+            header: t('plans.admin.requests.cycle'),
+            csv: (r) => r.billing_cycle,
+            cell: (r) =>
+                r.billing_cycle === 'yearly'
+                    ? t('plans.yearly')
+                    : t('plans.monthly'),
+        },
+        {
+            id: 'message',
+            header: t('plans.admin.requests.message'),
+            csv: (r) => r.message,
+            cell: (r) => (
+                <div className="max-w-64 text-sm">
+                    <p className="line-clamp-2">{r.message || '—'}</p>
+                    {r.resolution_note && (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            {r.resolution_note}
+                        </p>
+                    )}
+                </div>
+            ),
+        },
+        {
+            id: 'requestedBy',
+            header: t('plans.admin.requests.requestedBy'),
+            csv: (r) => r.requested_by?.email,
+            cell: (r) =>
+                r.requested_by ? (
+                    <div className="text-sm">
+                        {r.requested_by.name}
+                        <div className="text-xs text-muted-foreground">
+                            {r.requested_by.email}
+                        </div>
+                    </div>
+                ) : (
+                    '—'
+                ),
+        },
+        {
+            id: 'created',
+            header: t('plans.admin.requests.created'),
+            sortValue: (r) => r.created_at,
+            csv: (r) => r.created_at,
+            cell: (r) => (
+                <span className="text-sm whitespace-nowrap text-muted-foreground">
+                    {fmt(r.created_at)}
+                </span>
+            ),
+        },
+        {
+            id: 'status',
+            header: t('admin.table.status'),
+            csv: (r) => r.status,
+            cell: (r) =>
+                r.status === 'open' ? (
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setResolving(r)}
+                    >
+                        {t('plans.admin.requests.resolve')}
+                    </Button>
+                ) : (
+                    <Badge variant="outline">
+                        {t(`plans.admin.requests.status.${r.status}`)}
+                    </Badge>
+                ),
+        },
+    ];
+    return (
+        <div className="grid gap-4" data-testid="plan-requests">
+            <ClientDataTable
+                rows={requests}
+                columns={columns}
+                rowId={(r) => r.id}
+                storageKey="admin:plan-requests"
+                initialSort="-created"
+                rowTestId="plan-request-row"
+                rowMenu={(r) => [
+                    [
+                        {
+                            id: 'tenant',
+                            label: t('admin.onboardings.openCompany'),
+                            icon: Eye,
+                            run: () => router.push(`/tenants/${r.tenant.id}`),
+                        },
+                        ...(r.status === 'open'
+                            ? [
+                                  {
+                                      id: 'resolve',
+                                      label: t('plans.admin.requests.resolve'),
+                                      icon: CheckCircle2,
+                                      run: () => setResolving(r),
+                                  },
+                              ]
+                            : []),
+                    ],
+                ]}
+                toolbar={
+                    <>
+                        <SearchBox placeholder={t('admin.requests.search')} />
+                        <StatusChips
+                            allLabel={t('plans.admin.requests.all')}
+                            allValue="all"
+                            fallback="open"
+                            chips={[
+                                {
+                                    value: 'open',
+                                    label: t(
+                                        'plans.admin.requests.status.open',
+                                    ),
+                                    tone: 'warn',
+                                },
+                                {
+                                    value: 'done',
+                                    label: t(
+                                        'plans.admin.requests.status.done',
+                                    ),
+                                    tone: 'good',
+                                },
+                                {
+                                    value: 'declined',
+                                    label: t(
+                                        'plans.admin.requests.status.declined',
+                                    ),
+                                    tone: 'muted',
+                                },
+                            ]}
+                        />
+                        <DateRange />
+                        <ClearFilters keys={['q', 'from', 'to']} />
+                        <CsvButton
+                            rows={requests}
+                            columns={columns}
+                            name="plan-requests"
+                        />
+                    </>
+                }
+                empty={
+                    <EmptyState
+                        icon={<Inbox />}
+                        title={t('plans.admin.requests.empty')}
+                    />
+                }
+                noMatch={<EmptyState title={t('table.noMatch')} />}
+            />
             {resolving && (
                 <ResolveDialog
                     request={resolving}

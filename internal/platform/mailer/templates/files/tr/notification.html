@@ -1,0 +1,6 @@
+{{define "content"}}
+{{with .D.Item.Body}}<p {{ui "p"}}>{{.}}</p>{{end}}
+{{if gt .D.Item.Count 1}}<p {{ui "p"}}>Bu bildirim <strong>{{.D.Item.Count}}</strong> olayı bir arada gösteriyor.</p>{{end}}
+{{template "button" (dict "URL" .D.Item.URL "Label" "Messora'da aç")}}
+<p {{ui "small"}}>{{datetime .D.Item.At}} · {{template "link" (dict "URL" .D.PreferencesURL "Label" "Bildirim ayarları")}}</p>
+{{end}}

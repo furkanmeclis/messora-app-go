@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -35,10 +36,25 @@ type Handler struct {
 	log    *slog.Logger
 	// plans caps the storage an upload may take (Phase 17 WP8).
 	plans entitlements.Provider
+	// logoLimit is the platform's logo size limit.
+	logoLimit func(ctx context.Context) int64
 }
 
 // SetPlans installs the plan provider.
 func (h *Handler) SetPlans(p entitlements.Provider) { h.plans = p }
+
+// SetLogoLimit installs the platform's logo size limit (runtime settings);
+// it never exceeds maxLogoBytes.
+func (h *Handler) SetLogoLimit(fn func(ctx context.Context) int64) { h.logoLimit = fn }
+
+func (h *Handler) maxLogo(ctx context.Context) int64 {
+	if h.logoLimit != nil {
+		if n := h.logoLimit(ctx); n > 0 && n < maxLogoBytes {
+			return n
+		}
+	}
+	return maxLogoBytes
+}
 
 // NewHandler returns the settings handler. mail may be nil when e-mail is
 // injected by tests; the SMTP operations then report it as unavailable.
@@ -282,13 +298,18 @@ func sniffLogo(b []byte) string {
 
 // UploadLogo implements api.ServerInterface.
 func (h *Handler) UploadLogo(w http.ResponseWriter, r *http.Request) {
-	body, err := io.ReadAll(io.LimitReader(r.Body, maxLogoBytes+1))
+	limit := h.maxLogo(r.Context())
+	body, err := io.ReadAll(io.LimitReader(r.Body, limit+1))
 	if err != nil {
 		httpx.WriteError(w, r, err, h.log)
 		return
 	}
-	if len(body) > maxLogoBytes {
-		httpx.WriteError(w, r, apperr.Validation("", "The logo must be 2 MB or smaller."), h.log)
+	if int64(len(body)) > limit {
+		msg := fmt.Sprintf("The logo must be %d KB or smaller.", limit>>10)
+		if limit == maxLogoBytes {
+			msg = "The logo must be 2 MB or smaller."
+		}
+		httpx.WriteError(w, r, apperr.Validation("", msg), h.log)
 		return
 	}
 	ct := sniffLogo(body)

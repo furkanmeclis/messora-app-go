@@ -1,0 +1,14 @@
+{{define "subject"}}{{if .D.Daily}}Your daily summary{{else}}Your notifications of the last hour{{end}}{{with .C.TenantName}}: {{.}}{{end}}{{end}}
+{{define "preheader"}}{{len .D.Items}}{{if .D.More}}+{{end}} new notification{{if or (gt (len .D.Items) 1) .D.More}}s{{end}} while you were away.{{end}}
+{{define "title"}}{{if .D.Daily}}Your daily summary{{else}}What happened in the last hour{{end}}{{end}}
+{{define "reason"}}You're receiving this because you chose a {{if .D.Daily}}daily{{else}}hourly{{end}} e-mail summary of your notifications{{with .C.TenantName}} in {{.}}{{end}}. You can change it in your notification settings.{{end}}
+{{define "content"}}Here is what happened {{with .C.TenantName}}in {{.}} {{end}}since the last summary:
+{{range .D.Items}}
+- {{.Title}}{{if gt .Count 1}} ({{.Count}}){{end}}{{with .Body}}: {{.}}{{end}}
+  {{.URL}}
+{{end}}{{if .D.More}}
+…and {{.D.More}} more.
+{{end}}
+All notifications: {{.D.InboxURL}}
+Notification settings: {{.D.PreferencesURL}}
+{{end}}

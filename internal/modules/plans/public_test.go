@@ -35,7 +35,9 @@ func TestPublicCatalogMapping(t *testing.T) {
 				"api_calls_per_month": 0, "webhook_endpoints": 3, "storage_bytes": 5368709120, "campaign_messages_per_second": 20,
 				"session_requests_per_minute": 600}`),
 			Features: []byte(`{"webhooks": true, "ai_agents": true, "public_api": false}`),
-			Currency: "TRY", PriceMonthly: numeric(t, "1290.00"), PriceYearly: numeric(t, "12900.50"), Active: true, Public: true},
+			Currency: "TRY", PriceMonthly: numeric(t, "1290.00"), PriceYearly: numeric(t, "12900.50"), Active: true, Public: true,
+			ContactTiers: []byte(`[{"key":"t1","max_contacts":1000,"monthly_price":"0.00","yearly_price":null},` +
+				`{"key":"t2","max_contacts":5000,"monthly_price":"490.00","yearly_price":"4500.00"},{"key":"t3","max_contacts":0,"monthly_price":"990.50"}]`)},
 		{Key: "enterprise", NameTr: "Kurumsal", NameEn: "Enterprise", SortOrder: 40,
 			Limits: []byte(`{"users": 0, "phone_numbers": 0, "ai_agents": 0, "automation_flows": 0, "ai_credits_per_month": 20000,
 				"api_calls_per_month": 0, "webhook_endpoints": 50, "storage_bytes": 0, "campaign_messages_per_second": 0}`),
@@ -47,11 +49,14 @@ func TestPublicCatalogMapping(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := `{"data":[` +
-		`{"description":{"en":"en","tr":"tr"},"features":{"ai_agents":true,"byo_ai_keys":false,"custom_domain":false,"custom_smtp":false,"public_api":false,"webhooks":true},` +
+		`{"contact_tiers":[{"key":"t1","max_contacts":1000,"min_contacts":0,"monthly_try":0,"yearly_try":0},` +
+		`{"key":"t2","max_contacts":5000,"min_contacts":1001,"monthly_try":490,"yearly_try":4500},` +
+		`{"key":"t3","max_contacts":null,"min_contacts":5001,"monthly_try":990.5,"yearly_try":9905}],` +
+		`"description":{"en":"en","tr":"tr"},"features":{"ai_agents":true,"byo_ai_keys":false,"custom_domain":false,"custom_smtp":false,"public_api":false,"webhooks":true},` +
 		`"key":"starter","limits":{"ai_agents":1,"ai_credits_per_month":300,"api_calls_per_month":0,"automation_flows":3,"campaign_messages_per_second":20,` +
 		`"phone_numbers":1,"storage_bytes":5368709120,"users":2,"webhook_endpoints":3},"name":{"en":"Starter","tr":"Başlangıç"},` +
 		`"prices":{"currency":"TRY","custom_pricing":false,"monthly_try":1290,"vat_rate":0.2,"yearly_try":12900.5}},` +
-		`{"description":{"en":"","tr":""},"features":{"ai_agents":true,"byo_ai_keys":true,"custom_domain":true,"custom_smtp":true,"public_api":true,"webhooks":true},` +
+		`{"contact_tiers":[],"description":{"en":"","tr":""},"features":{"ai_agents":true,"byo_ai_keys":true,"custom_domain":true,"custom_smtp":true,"public_api":true,"webhooks":true},` +
 		`"key":"enterprise","limits":{"ai_agents":null,"ai_credits_per_month":20000,"api_calls_per_month":null,"automation_flows":null,"campaign_messages_per_second":null,` +
 		`"phone_numbers":null,"storage_bytes":null,"users":null,"webhook_endpoints":50},"name":{"en":"Enterprise","tr":"Kurumsal"},` +
 		`"prices":{"currency":"TRY","custom_pricing":true,"monthly_try":14990,"vat_rate":0.2,"yearly_try":null}}],` +

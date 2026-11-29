@@ -24,6 +24,8 @@ PORT="${E2E_PORT:-8090}"
 PROJECT="${E2E_PROJECT:-messora-e2e}"
 export HTTP_PORT="$PORT" HTTPS_PORT="$((PORT + 363))" PUBLIC_APP_URL="http://localhost:$PORT" SITE_ADDRESS=":80"
 export TENANT_BASE_DOMAIN="${E2E_BASE_DOMAIN:-e2e.localhost}" MAILPIT_HTTP_PORT="${E2E_MAILPIT_PORT:-$((PORT + 7))}" EDGE_MODE=proxy
+# The fake PayTR's payment page (card-payments.spec.ts), opened by the browser.
+export FAKE_PAYTR_PORT="${E2E_PAYTR_PORT:-$((PORT + 9))}"
 ADMIN_EMAIL="pat@example.com"
 ADMIN_PASSWORD="Platform-keeper-$PROJECT-x" # gitleaks:allow (throw-away test stack)
 # Separate image tags per project, so parallel runs never test each other's build.
@@ -63,5 +65,5 @@ echo "second company opened at beta.$TENANT_BASE_DOMAIN"
 cd frontend
 export E2E_BASE_URL="http://localhost:$PORT" E2E_PROJECT="$PROJECT" E2E_BASE_DOMAIN="$TENANT_BASE_DOMAIN" \
   E2E_ADMIN_URL="http://admin.$TENANT_BASE_DOMAIN:$PORT" E2E_PLATFORM_URL="http://app.$TENANT_BASE_DOMAIN:$PORT" \
-  E2E_MAILPIT_URL="http://127.0.0.1:$MAILPIT_HTTP_PORT" E2E_ADMIN_EMAIL="$ADMIN_EMAIL" E2E_ADMIN_PASSWORD="$ADMIN_PASSWORD"
+  E2E_PAYTR_URL="http://localhost:$FAKE_PAYTR_PORT" E2E_MAILPIT_URL="http://127.0.0.1:$MAILPIT_HTTP_PORT" E2E_ADMIN_EMAIL="$ADMIN_EMAIL" E2E_ADMIN_PASSWORD="$ADMIN_PASSWORD"
 npx playwright test "$@"

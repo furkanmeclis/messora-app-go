@@ -411,6 +411,27 @@ func TestVerifyEmailWithoutCode(t *testing.T) {
 	}
 }
 
+// The login_alert notice also tells about a new way to sign in (a passkey
+// or a linked account, Phase 18 P7).
+func TestLoginAlertForAddedSignInMethod(t *testing.T) {
+	r := renderer(t)
+	for loc, want := range map[string][2]string{
+		"en": {"A new sign-in method was added to your account", "Sign-in method"},
+		"tr": {"Hesabınıza yeni bir giriş yöntemi eklendi", "Giriş yöntemi"},
+	} {
+		d := Sample(LoginAlert, loc).(LoginAlertData)
+		d.Added = "Passkey · MacBook"
+		e, err := r.Email(LoginAlert, loc, d)
+		if err != nil {
+			t.Fatal(err)
+		}
+		checkHTML(t, e.HTML, e.Subject, e.Preheader)
+		if e.Subject != want[0] || !strings.Contains(e.Text, want[1]) || !strings.Contains(e.HTML, "Passkey · MacBook") {
+			t.Errorf("%s: subject %q, text %q", loc, e.Subject, e.Text)
+		}
+	}
+}
+
 // TestPresetsAreThemed: every style preset that sets a colour carries a
 // theming class, so the dark theme reaches it.
 func TestPresetsAreThemed(t *testing.T) {
@@ -481,5 +502,30 @@ func TestSharedChrome(t *testing.T) {
 				t.Errorf("%s.%s: %d titles, want 1", k, loc, n)
 			}
 		}
+	}
+}
+
+// The platform admin's branding (Phase 18 P2) reaches every e-mail without
+// parsing the templates again; empty fields keep the built-in values.
+func TestWithBrand(t *testing.T) {
+	r := renderer(t)
+	b, err := r.WithBrand(Brand{ProductName: "Acme Mesaj", CompanyName: "Acme Ltd", SupportURL: "https://acme.example.com/help"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e, err := b.Email(PasswordReset, "en", PasswordResetData{ResetURL: "https://a.example.com/r", ExpiresIn: time.Hour})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"Acme Ltd", "https://acme.example.com/help", r.Brand().WebsiteURL} {
+		if !strings.Contains(e.Text, want) {
+			t.Errorf("text lacks %q", want)
+		}
+	}
+	if r.Brand().CompanyName == "Acme Ltd" {
+		t.Error("the original renderer changed")
+	}
+	if _, err := r.WithBrand(Brand{SupportURL: "http://insecure.example.com"}); err == nil {
+		t.Error("an http support link was accepted")
 	}
 }

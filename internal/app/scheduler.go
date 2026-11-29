@@ -14,7 +14,9 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/offers"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/search"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/health"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/metrics"
@@ -27,6 +29,8 @@ import (
 func PeriodicJobs() []scheduler.Job {
 	return []scheduler.Job{
 		{Name: "outbox_cleanup", Every: time.Hour, TaskType: queue.TypeOutboxCleanup, Platform: true},
+		// The uptime monitor and the status page (Phase 18 P12).
+		{Name: "status_monitor", Every: time.Minute, TaskType: queue.TypeStatusMonitor, Platform: true},
 		{Name: "identity_cleanup", Every: time.Hour, TaskType: queue.TypeIdentityCleanup},
 		{Name: "campaigns_due", Every: time.Minute, TaskType: campaigns.TypeStartDue},
 		{Name: "campaign_reaper", Every: time.Minute, TaskType: campaigns.TypeReaper},
@@ -41,8 +45,18 @@ func PeriodicJobs() []scheduler.Job {
 		{Name: "ai_model_sync", Every: 24 * time.Hour, TaskType: ai.TypeModelSync},
 		{Name: "ai_attribution_reconcile", Every: time.Hour, TaskType: ai.TypeAttributionReconcile},
 		{Name: "contact_import_retention", Every: 6 * time.Hour, TaskType: contacts.TypeImportRetention},
+		// Search: per tenant, rebuild old documents and expire old
+		// messages; once, index settings and deleted workspaces' purge.
+		{Name: "search_reconcile", Every: time.Hour, TaskType: search.TypeReconcile},
+		{Name: "search_maintenance", Every: time.Hour, TaskType: queue.TypeSearchMaintenance, Platform: true},
 		// Billing: trial end, renewals, reminders, grace and read-only.
 		{Name: "billing_tick", Every: 15 * time.Minute, TaskType: billing.TypeTick},
+		// Notification e-mail digests (hourly/daily, and what quiet hours
+		// held back) and the notification retention.
+		{Name: "notification_digest", Every: 15 * time.Minute, TaskType: notify.TypeDigest},
+		{Name: "notification_retention", Every: 24 * time.Hour, TaskType: notify.TypeRetention},
+		// The TCMB exchange rate: once per bulletin, checked hourly.
+		{Name: "billing_fx_fetch", Every: time.Hour, TaskType: billing.TypeFXFetch, Platform: true},
 	}
 }
 

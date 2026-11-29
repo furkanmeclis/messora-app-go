@@ -126,11 +126,11 @@ test('settings rail: permissions, locks and hidden packs', () => {
     const entIds = ent.flatMap((g) => g.items.map((i) => i.id));
     assert.ok(entIds.includes('email') && entIds.includes('ai-providers'));
     assert.ok(ent.every((g) => g.items.every((i) => !i.locked)));
-    // An agent without settings permissions sees the API docs and notifications.
+    // An agent without settings permissions sees only the API reference.
     const agent = settingsNavFor({ permissions: [] });
     assert.deepEqual(
         agent.map((g) => g.group),
-        ['developer', 'notifications'],
+        ['developer'],
     );
 });
 

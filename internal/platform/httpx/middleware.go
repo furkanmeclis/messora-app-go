@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/subtle"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"runtime/debug"
@@ -137,6 +138,7 @@ func Recover(log *slog.Logger) func(http.Handler) http.Handler {
 						panic(p)
 					}
 					log.ErrorContext(r.Context(), "panic serving request", "panic", p, "stack", string(debug.Stack()))
+					report(r, "panic", fmt.Sprint(p))
 					Error(w, r, http.StatusInternalServerError, CodeInternal, "Internal server error")
 				}
 			}()

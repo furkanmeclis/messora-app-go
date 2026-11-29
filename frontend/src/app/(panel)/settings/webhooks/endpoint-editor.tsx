@@ -1,6 +1,14 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    useTransition,
+} from 'react';
+import { useOpenFromQuery } from '@/hooks/use-open-from-query';
 import {
     ArrowLeft,
     ArrowRight,
@@ -1135,6 +1143,13 @@ export function EndpointDialog({ catalogue }: { catalogue: EventInfo[] }) {
     const [open, setOpen] = useState(false);
     // A fresh form (and idempotency key) every time the sheet opens.
     const [generation, setGeneration] = useState(0);
+    // The command palette's quick action links to ?new=1.
+    const openFresh = useCallback((o: boolean) => {
+        if (!o) return;
+        setGeneration((g) => g + 1);
+        setOpen(true);
+    }, []);
+    useOpenFromQuery(openFresh);
     return (
         <>
             <Button

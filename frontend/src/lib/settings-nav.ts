@@ -172,6 +172,7 @@ export const SETTINGS_ITEMS: SettingsItem[] = [
         id: 'notifications',
         group: 'notifications',
         href: '/settings/notifications',
+        permission: 'settings.read',
     },
 ];
 

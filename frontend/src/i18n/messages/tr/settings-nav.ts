@@ -35,7 +35,7 @@ const settingsNav: Messages['settingsNav'] = {
         email: 'E-posta sunucusu',
         security: 'İki adımlı doğrulama ve oturumlar',
         'audit-log': 'Denetim kaydı',
-        notifications: 'Bildirim tercihleri',
+        notifications: 'Bildirim varsayılanları',
     },
     pages: {
         general: {
@@ -92,8 +92,9 @@ const settingsNav: Messages['settingsNav'] = {
                 'Çalışma alanınızın e-postalarının göndereni ve kendi SMTP sunucunuz.',
         },
         notifications: {
-            title: 'Bildirim tercihleri',
-            description: 'Hangi bildirimleri, nereden alacağınız.',
+            title: 'Bildirim varsayılanları',
+            description:
+                'Bu çalışma alanının üyelerinin varsayılan bildirimleri; herkes kendi hesabından değiştirebilir.',
             body: 'Bildirimler kişi bazındadır: her üye kendi hesabından seçer.',
             open: 'Bildirim tercihlerimi aç',
         },

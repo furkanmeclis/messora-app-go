@@ -14,7 +14,6 @@ import {
     Search,
     Send,
     Sun,
-    Activity,
 } from 'lucide-react';
 import {
     Popover,
@@ -38,6 +37,7 @@ import { activeNav } from '@/lib/navigation';
 import { NUMBER_LOCALE } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { CommandPalette } from './command-palette';
+import { NotificationCenter } from '@/components/notification-center';
 import { campaignSummaryAction } from './topbar-actions';
 
 export type RunningCampaign = {
@@ -516,26 +516,11 @@ export function Topbar({
                 )}
 
                 {!restricted && (
-                    <Popover onOpenChange={(o) => o && setSeen(feed.length)}>
-                        <PopoverTrigger asChild>
-                            <button
-                                type="button"
-                                aria-label={t('topbar.activity')}
-                                className={iconButton}
-                            >
-                                <Bell className="size-4" />
-                                {fresh > 0 && (
-                                    <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary ring-2 ring-background" />
-                                )}
-                            </button>
-                        </PopoverTrigger>
-                        <PopoverContent align="end" className="w-80 p-0">
-                            <div className="flex items-center justify-between border-b px-3 py-2.5">
-                                <span className="flex items-center gap-2 text-sm font-medium">
-                                    <Activity className="size-4 text-primary" />
-                                    {t('topbar.activity')}
-                                </span>
-                            </div>
+                    <NotificationCenter
+                        userId={userId}
+                        activityFresh={fresh}
+                        onActivitySeen={() => setSeen(feed.length)}
+                        activity={
                             <ul className="max-h-80 overflow-y-auto p-1">
                                 {feed.length === 0 && (
                                     <li className="px-3 py-8 text-center text-xs text-muted-foreground">
@@ -592,8 +577,8 @@ export function Topbar({
                                     );
                                 })}
                             </ul>
-                        </PopoverContent>
-                    </Popover>
+                        }
+                    />
                 )}
 
                 <button
@@ -614,6 +599,7 @@ export function Topbar({
                 onOpenChange={setPalette}
                 permissions={permissions}
                 restricted={restricted}
+                userId={userId}
             />
         </header>
     );

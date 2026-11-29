@@ -4,7 +4,8 @@ import { MessoraLogo } from '@/components/messora-logo';
 import { localeNames, type Locale } from '@/i18n/config';
 import { LanguageFlag } from '@/components/language-option';
 import { getLocale, getT } from '@/i18n/server';
-import { legalLinks } from '@/lib/auth/contracts';
+import { legalLinks, localizedSiteLink } from '@/lib/auth/contracts';
+import { getCapabilities } from '@/lib/server/auth-context';
 import { cn } from '@/lib/utils';
 import { setLocaleAction } from '../actions';
 
@@ -148,7 +149,18 @@ function Conversation({
 }
 
 async function AuthFooter() {
-    const [t, locale] = await Promise.all([getT(), getLocale()]);
+    const [t, locale, caps] = await Promise.all([
+        getT(),
+        getLocale(),
+        getCapabilities(),
+    ]);
+    // The platform admin sets the legal pages (Phase 18 P2).
+    const legal = caps.links
+        ? {
+              privacy: localizedSiteLink(caps.links.privacy, locale),
+              terms: localizedSiteLink(caps.links.terms, locale),
+          }
+        : legalLinks(locale);
     const link =
         'inline-flex min-h-11 items-center rounded-md px-2 underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none';
     return (
@@ -190,11 +202,11 @@ async function AuthFooter() {
                 aria-label={t('auth.shell.legal')}
                 className="-mx-2 flex items-center"
             >
-                <a href={legalLinks(locale).privacy} className={link}>
+                <a href={legal.privacy} className={link}>
                     {t('auth.shell.privacy')}
                 </a>
                 <span aria-hidden>·</span>
-                <a href={legalLinks(locale).terms} className={link}>
+                <a href={legal.terms} className={link}>
                     {t('auth.shell.terms')}
                 </a>
             </nav>

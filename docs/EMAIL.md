@@ -101,11 +101,12 @@ triggered them, once each (`billing_events`). Links go to the workspace's
 | --- | --- | --- |
 | `invoice_issued` | a proforma is issued (a renewal 10 days before the period ends, a plan choice, an upgrade, an AI credit pack, a message balance top-up) | `InvoiceNo` is the proforma number; `PeriodStart`/`PeriodEnd` (Istanbul days) are written in the recipient's language ("1 – 31 Aralık 2026", "1 – 31 December 2026"); the bank block carries the first IBAN and the payment reference |
 | `payment_reminder` | 7 and 3 days before a renewal's due date and on the due day; `Overdue` with `GraceEndsAt` when the period ended unpaid | |
-| `payment_received` | a proforma is paid in full (matched transfer or account credit) | `Method: templates.MethodBankTransfer` ("Havale / EFT", "Bank transfer") |
+| `payment_received` | a proforma is paid in full (matched transfer, account credit or card) | `Method`: `templates.MethodBankTransfer` ("Havale / EFT", "Bank transfer") or `templates.MethodCard` ("Kredi / banka kartı", "Card") |
+| `card_payment_failed` | an automatic renewal charge of the saved card failed (Phase 18 P1) | the card ("Visa •••• 4358"), the bank's reason, the due date, `NextAttempt` (zero after the last retry: pay by hand) and the bank transfer block |
 | `subscription_suspended` | the workspace turns read-only (trial ended, grace ended) | the unpaid renewal and its open amount when there is one |
 | `credit_low` | the message balance of a Tech Provider workspace falls below the threshold (once until a top-up re-arms it) | `CreditType` `message`, amounts in whole TL; queued as the outbox task `billing:notify` |
 
-No new kind was needed.
+WP9 needed no new kind; Phase 18 P1 added `card_payment_failed`.
 
 ## Templates
 
@@ -123,9 +124,12 @@ No new kind was needed.
 | `payment_reminder` | Upcoming or overdue (`Overdue` + `GraceEndsAt`) invoice | no |
 | `payment_received` | Payment confirmation | no |
 | `subscription_suspended` | Workspace switched to read-only, how to fix it | no |
+| `card_payment_failed` | An automatic card renewal charge failed: next attempt or none left, how to pay | no |
 | `credit_low` | Message or AI credit balance below the alert threshold | yes |
 | `plan_change_request` | Platform admins: a workspace's plan change request (current and requested plan, billing, who, message) | no |
 | `channel_attention` | Owners and admins (`identity.NotifyChannelAttention`): a WhatsApp account Meta refuses, the reason, button to `/settings/meta`; at most once a day per account | no |
+| `notification` | One notification at once (Phase 18 P6, `internal/modules/notify`): title, text, time, button to the object, link to the notification settings; in the recipient's language | yes |
+| `notification_digest` | The hourly or daily summary of a person's notifications (20 listed, "and N more"), and immediate e-mails held back by quiet hours | yes |
 | `smtp_test` | The test e-mail of a workspace's own SMTP server (button to `/settings/email`) or of the platform sender (button to the admin panel's `/email`), in the asker's language (`identity.SMTPTestMessage`) | no |
 
 Every kind has a typed data struct (`VerifyEmailData`, …) that embeds

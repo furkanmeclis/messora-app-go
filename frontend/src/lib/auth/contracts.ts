@@ -61,6 +61,17 @@ export const AUTH_ERROR_CODES = {
  * English pages under /en (website/src/data/routes.ts). */
 export const SITE_URL = 'https://messora.tech';
 
+/**
+ * A marketing-site address in the screen's language: the site's English
+ * pages live under /en. The platform admin sets the legal pages once
+ * (Phase 18 P2); other sites' addresses are kept as they are.
+ */
+export function localizedSiteLink(url: string, locale: Locale): string {
+    if (locale !== 'en' || !url.startsWith(SITE_URL + '/')) return url;
+    const path = url.slice(SITE_URL.length);
+    return path.startsWith('/en/') ? url : `${SITE_URL}/en${path}`;
+}
+
 /** Legal pages linked from every sign-in screen, in the screen's language.
  * scripts/check-links.mjs checks them against the website's pages. */
 export function legalLinks(locale: Locale) {

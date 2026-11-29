@@ -1,5 +1,6 @@
 'use client';
 
+import { useOpenFromQuery } from '@/hooks/use-open-from-query';
 import { useActionState, useState, useTransition } from 'react';
 import { Ban, Copy, Mail, UserCheck, UserPlus, UserX } from 'lucide-react';
 import { toast } from 'sonner';
@@ -244,6 +245,7 @@ export function UserTable({
 export function InviteDialog({ roles }: { roles: RoleOption[] }) {
     const t = useT();
     const [open, setOpen] = useState(false);
+    useOpenFromQuery(setOpen, 'invite');
     const [key, setKey] = useState(newIdempotencyKey);
     const [state, action] = useActionState<
         ActionResult<Schemas['InvitationCreated']> | null,

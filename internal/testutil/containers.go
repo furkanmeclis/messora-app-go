@@ -18,6 +18,7 @@ import (
 	"github.com/testcontainers/testcontainers-go"
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
 	tcredis "github.com/testcontainers/testcontainers-go/modules/redis"
+	"github.com/testcontainers/testcontainers-go/wait"
 
 	"github.com/furkanmeclis/messora-app-go/internal/platform/database"
 )
@@ -151,4 +152,39 @@ func Redis(t testing.TB) *goredis.Client {
 		t.Fatal(err)
 	}
 	return rdb
+}
+
+// MeilisearchImage must match docker-compose.yml.
+const MeilisearchImage = "getmeili/meilisearch:v1.58.0"
+
+// MeiliMasterKey is the master key of the test engine (a test fixture).
+const MeiliMasterKey = "test-master-key-0123456789" //nolint:gosec // test fixture
+
+// Meilisearch starts a fresh search engine and returns its URL and a
+// function that stops it (the database fallback tests).
+func Meilisearch(t testing.TB) (endpoint string, stop func()) {
+	t.Helper()
+	ctx := context.Background()
+	c, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
+		ContainerRequest: testcontainers.ContainerRequest{
+			Image:        MeilisearchImage,
+			ExposedPorts: []string{"7700/tcp"},
+			Env:          map[string]string{"MEILI_MASTER_KEY": MeiliMasterKey, "MEILI_ENV": "production", "MEILI_NO_ANALYTICS": "true"},
+			WaitingFor:   wait.ForHTTP("/health").WithPort("7700/tcp").WithStartupTimeout(90 * time.Second),
+		},
+		Started: true,
+	})
+	if err != nil {
+		t.Fatalf("start meilisearch: %v", err)
+	}
+	t.Cleanup(func() { _ = testcontainers.TerminateContainer(c) })
+	host, err := c.Host(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	port, err := c.MappedPort(ctx, "7700/tcp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return "http://" + host + ":" + port.Port(), func() { _ = c.Stop(ctx, nil) }
 }

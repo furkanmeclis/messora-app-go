@@ -1,0 +1,26 @@
+Subject: [KRİTİK] Redis yanıt vermiyor
+Preheader: Bileşen çalışmıyor · 27 Kasım 2026, 14:05 (UTC+03:00)
+
+Messora
+========================================
+
+Operasyon uyarısı
+
+Merhaba,
+
+Redis yanıt vermiyor (27 Kasım 2026, 14:05 (UTC+03:00)).
+
+  Olay: Bileşen çalışmıyor
+  Önem: Kritik
+
+  Kontrol: redis
+  Ayrıntı: dial tcp 10.0.3.7:6379: connect: connection refused
+  Etkilenen: Panel, API, Webhook'lar (Meta)
+
+Ayrıntılar platform yönetici panelinde:
+https://admin.messora.tech/system
+
+----------------------------------------
+Bu e-postayı Messora platform uyarılarının alıcısı olduğunuz için aldınız.
+Bir sorunuz mu var? Destek ekibimize yazın: https://messora.tech/contact
+Bu e-posta otomatik gönderildi. © Messora · https://messora.tech

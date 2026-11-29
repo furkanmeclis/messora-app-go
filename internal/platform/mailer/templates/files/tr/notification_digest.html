@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}>{{with .C.TenantName}}<strong>{{.}}</strong> çalışma alanında s{{else}}S{{end}}on özetten bu yana olanlar:</p>
+{{range .D.Items}}<p {{ui "p"}}>{{template "link" (dict "URL" .URL "Label" .Title)}}{{if gt .Count 1}} ({{.Count}}){{end}}{{with .Body}}<br>{{.}}{{end}}</p>
+{{end}}{{if .D.More}}<p {{ui "small"}}>…ve {{.D.More}} bildirim daha.</p>{{end}}
+{{template "button" (dict "URL" .D.InboxURL "Label" "Tüm bildirimleri gör")}}
+<p {{ui "small"}}>{{template "link" (dict "URL" .D.PreferencesURL "Label" "Bildirim ayarları")}}</p>
+{{end}}

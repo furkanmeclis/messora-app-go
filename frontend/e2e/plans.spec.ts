@@ -230,17 +230,19 @@ test('the platform admin edits a plan', async ({ browser }) => {
     const page = await ctx.newPage();
     await adminSignIn(page);
     await page.goto(PLATFORM.adminUrl + '/plans');
-    const row = page.locator('[data-testid="plan-row"][data-plan="starter"]');
-    await expect(row.getByTestId('plan-users')).toHaveText('2');
+    const card = page.locator('[data-testid="plan-card"][data-plan="starter"]');
+    await expect(card.getByTestId('plan-users')).toHaveText('2');
 
+    // The plan editor: Limits tab, save, back to the cards.
     const edit = async (users: string) => {
-        await row.getByTestId('plan-edit').click();
-        const dialog = page.getByRole('dialog');
-        const field = dialog.getByLabel('Users', { exact: true });
-        await field.fill(users);
-        await dialog.getByTestId('plan-save').click();
+        await card.getByTestId('plan-edit').click();
+        await expect(page.getByTestId('plan-editor')).toBeVisible();
+        await page.getByTestId('plan-tab-limits').click();
+        await page.getByLabel('Users', { exact: true }).fill(users);
+        await page.getByTestId('plan-save').click();
         await expect(page.getByText('Plan saved.')).toBeVisible();
-        await expect(row.getByTestId('plan-users')).toHaveText(users);
+        await page.goto(PLATFORM.adminUrl + '/plans');
+        await expect(card.getByTestId('plan-users')).toHaveText(users);
     };
     await edit('4');
     await edit('2');

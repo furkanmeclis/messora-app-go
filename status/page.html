@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="60">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="{{.Title}} · {{.T.Heading}}">
+<title>{{.Title}} · {{.T.Heading}}</title>
+<link rel="alternate" hreflang="tr" href="/">
+<link rel="alternate" hreflang="en" href="/en">
+<link rel="alternate" type="application/atom+xml" title="{{.Title}} · {{.T.Feed}}" href="{{.FeedHref}}">
+<style>
+:root{--bg:#F4F6FB;--card:#fff;--text:#0B1220;--muted:#5B6479;--border:#E2E6F0;--indigo:#3B4CCA;--mint:#2DD4A7;
+--ok:#2DD4A7;--deg:#F5B841;--part:#F08A3E;--major:#E5484D;--maint:#3B4CCA;--none:#D5DAE5}
+@media (prefers-color-scheme:dark){:root{--bg:#0B1220;--card:#141C2F;--text:#F4F6FB;--muted:#A9B2C6;--border:#25304A;--indigo:#7C8CFF;--none:#2C3650;--maint:#7C8CFF}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif}
+a{color:var(--indigo)}
+.wrap{max-width:860px;margin:0 auto;padding:24px 16px 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:24px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);font-weight:700;font-size:20px}
+.brand svg{width:36px;height:36px}
+.brand small{font-weight:500;color:var(--muted);font-size:14px}
+.lang{font-size:14px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:20px}
+.banner{display:flex;align-items:center;gap:12px;font-size:19px;font-weight:650;color:#fff;border:0}
+.banner.operational{background:#1F9E7C}.banner.degraded{background:#B7791F}.banner.partial_outage{background:#C2571A}
+.banner.major_outage{background:#C5303A}.banner.maintenance{background:#3B4CCA}.banner.checking{background:#5B6479}
+.dot{width:12px;height:12px;border-radius:50%;background:#fff;flex:none}
+.note{background:var(--card);border:1px dashed var(--border);border-radius:10px;padding:10px 14px;color:var(--muted);margin-bottom:20px}
+h2{font-size:16px;margin:0 0 12px}
+.comp{padding:14px 0;border-top:1px solid var(--border)}.comp:first-of-type{border-top:0;padding-top:0}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.name{font-weight:600}
+.state{font-size:14px;font-weight:600}
+.state.operational{color:#1F9E7C}.state.degraded{color:#B7791F}.state.partial_outage{color:#C2571A}.state.major_outage{color:#C5303A}.state.maintenance{color:var(--maint)}
+@media (prefers-color-scheme:dark){.state.operational{color:var(--mint)}}
+.bars{display:flex;gap:2px;height:30px;margin:8px 0 4px}
+.bar{flex:1;min-width:2px;border-radius:2px;background:var(--none)}
+.bar.operational{background:var(--ok)}.bar.degraded{background:var(--deg)}.bar.partial_outage{background:var(--part)}
+.bar.major_outage{background:var(--major)}.bar.maintenance{background:var(--maint)}
+.axis{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+.inc{border-left:4px solid var(--deg);padding:4px 0 4px 14px;margin-bottom:16px}
+.inc.major_outage{border-color:var(--major)}.inc.partial_outage{border-color:var(--part)}.inc.maintenance{border-color:var(--maint)}
+.inc h3{font-size:15px;margin:0 0 4px}
+.meta{color:var(--muted);font-size:13px}
+.upd{margin:8px 0 0}.upd b{font-weight:600}
+.day{margin-bottom:14px}.day h3{font-size:14px;margin:0 0 6px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
+@media (max-width:520px){.bars{height:24px;gap:1px}.banner{font-size:17px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="brand" href="{{.Self}}">
+    <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M14 6h36a10 10 0 0 1 10 10v24a10 10 0 0 1-10 10H26l-12 9v-9a10 10 0 0 1-10-10V16A10 10 0 0 1 14 6z" fill="#3B4CCA"/><path d="M19 39V24a5 5 0 0 1 10 0v15M29 24a5 5 0 0 1 10 0v15M39 24a5 5 0 0 1 6-4.9" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><circle cx="47" cy="17" r="4" fill="#2DD4A7"/></svg>
+    <span>{{lower .Title}} <small>{{.T.Heading}}</small></span>
+  </a>
+  <a class="lang" href="{{.OtherHref}}" hreflang="{{if eq .Lang "tr"}}en{{else}}tr{{end}}">{{.OtherLang}}</a>
+</header>
+
+<main>
+<div class="card banner {{.Overall}}" data-testid="overall" data-status="{{.Overall}}"><span class="dot"></span><span>{{.OverallText}}</span></div>
+{{if .Stale}}<p class="note" data-testid="stale">{{.T.StaleNote}}</p>{{end}}
+
+{{if .Active}}<section class="card" aria-labelledby="active"><h2 id="active">{{.T.ActiveIncidents}}</h2>
+{{range .Active}}{{template "incident" .}}{{end}}</section>{{end}}
+{{if .Maintenances}}<section class="card" aria-labelledby="maint"><h2 id="maint">{{.T.Maintenance}}</h2>
+{{range .Maintenances}}{{template "incident" .}}{{end}}</section>{{end}}
+
+{{if .Loaded}}
+<section class="card" aria-labelledby="components"><h2 id="components">{{.T.Components}}</h2>
+{{$t := .T}}{{range .Components}}
+<div class="comp" data-testid="component" data-key="{{.Key}}" data-status="{{.Status}}">
+  <div class="row"><span class="name">{{.Name}}</span><span class="state {{.Status}}">{{.StatusText}}</span></div>
+  <div class="bars" role="img" aria-label="{{$t.Legend}}">{{range .Bars}}<span class="bar {{.Status}}" title="{{.Title}}"></span>{{end}}</div>
+  <div class="axis"><span>{{$t.DaysAgo}}</span>{{if .Uptime}}<span>{{.Uptime}} {{$t.UptimeLabel}}</span>{{end}}<span>{{$t.Today}}</span></div>
+</div>
+{{end}}
+</section>
+
+<section class="card" aria-labelledby="past"><h2 id="past">{{.T.Past}}</h2>
+{{if .Past}}{{range .Past}}<div class="day"><h3>{{.Date}}</h3>{{range .Incidents}}{{template "incident" .}}{{end}}</div>{{end}}
+{{else}}<p class="meta">{{.T.NoPast}}</p>{{end}}
+</section>
+{{end}}
+</main>
+
+<footer>
+  <span>{{if .Updated}}{{.T.Updated}}: {{.Updated}}{{end}}</span>
+  <span>{{if .AppURL}}<a href="{{.AppURL}}">{{.T.Panel}}</a> · {{end}}{{if .SiteURL}}<a href="{{.SiteURL}}">{{.T.Website}}</a> · {{end}}<a href="{{.FeedHref}}">{{.T.Feed}}</a> · © {{.Year}} {{.Title}}</span>
+</footer>
+</div>
+</body>
+</html>
+{{define "incident"}}<article class="inc {{.Impact}}" data-testid="incident">
+  <h3>{{.Title}}</h3>
+  <div class="meta">{{.Status}} · {{.ImpactText}} · {{.When}}{{if .Components}} · {{.Components}}{{end}}</div>
+  {{range .Updates}}<p class="upd"><b>{{.Status}}</b> — {{.Body}} <span class="meta">{{.At}}</span></p>{{end}}
+</article>{{end}}

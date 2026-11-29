@@ -4,6 +4,7 @@ import { getT } from '@/i18n/server';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
 import { Heading } from '../heading';
+import { TrialForm } from './runtime-forms';
 import { SettingsForm } from './settings-form';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,11 +13,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function PlatformSettingsPage() {
-    const [t, settings] = await Promise.all([
+    const [t, settings, runtime] = await Promise.all([
         getT(),
         papi<Schemas['PlatformSettings']>('/platform/settings').then(
             (r) => r.data,
         ),
+        papi<Schemas['PlatformRuntimeSettings']>(
+            '/platform/runtime-settings',
+        ).then((r) => r.data),
     ]);
     return (
         <>
@@ -25,7 +29,10 @@ export default async function PlatformSettingsPage() {
                 title={t('platform.settings.title')}
                 description={t('platform.settings.description')}
             />
-            <SettingsForm settings={settings} />
+            <div className="grid max-w-3xl gap-6">
+                <SettingsForm settings={settings} />
+                <TrialForm settings={runtime} />
+            </div>
         </>
     );
 }

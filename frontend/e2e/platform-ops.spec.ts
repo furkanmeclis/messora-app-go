@@ -1,0 +1,158 @@
+import { expect, test, type Page } from '@playwright/test';
+import { PLATFORM, platformSecret } from './platform';
+import { totp } from './totp';
+
+/**
+ * The operations pages of the platform admin panel (Phase 18 P12): system
+ * health, the status page's incidents (a published incident reaches the
+ * public GET /api/v1/status), alert settings with a test alert, and the
+ * grouped errors. Runs after identity.spec.ts (the admin's second factor).
+ * Screenshots (light and dark) go to P12_SCREENS.
+ */
+
+const RUN = Date.now().toString(36);
+const SCREENS = process.env.P12_SCREENS ?? 'test-results/p12-status';
+
+test.describe.configure({ mode: 'serial' });
+
+async function signIn(page: Page) {
+    await page.goto(PLATFORM.adminUrl + '/login');
+    await page.getByLabel('E-mail').fill(PLATFORM.email);
+    await page.getByLabel('Password', { exact: true }).fill(PLATFORM.password);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(/\/login\/verify$/);
+    await page
+        .getByLabel('Digit 1 of 6')
+        .fill(totp(platformSecret().secret, Date.now() + 30_000));
+    await page.getByRole('button', { name: 'Verify' }).click();
+    await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+}
+
+async function shoot(page: Page, name: string) {
+    for (const scheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme: scheme });
+        await page.waitForTimeout(300);
+        await page.screenshot({
+            path: `${SCREENS}/${name}-${scheme}.png`,
+            fullPage: true,
+        });
+    }
+    await page.emulateMedia({ colorScheme: 'light' });
+}
+
+/** The public status through the browser (*.localhost resolves there). */
+async function publicStatus(page: Page) {
+    const res = await page.goto(PLATFORM.platformUrl + '/api/v1/status');
+    expect(res?.status()).toBe(200);
+    return (await res!.json()) as {
+        status: string;
+        components: { key: string; status: string }[];
+        incidents: { title: { en: string } }[];
+    };
+}
+
+test('system health shows the components, queues and the monitor', async ({
+    page,
+}) => {
+    await signIn(page);
+    await page.getByRole('link', { name: 'System health' }).click();
+    const health = page.getByTestId('system-health');
+    await expect(health).toBeVisible();
+    for (const c of ['postgres', 'redis', 'worker', 'centrifugo']) {
+        await expect(page.getByTestId(`health-component-${c}`)).toBeVisible();
+    }
+    await expect(page.getByTestId('health-queue-critical')).toBeVisible();
+    // The monitor runs every minute from the worker: its probes appear.
+    await expect(async () => {
+        await page.reload();
+        await expect(page.getByTestId('probes')).toBeVisible({
+            timeout: 1_000,
+        });
+    }).toPass({ timeout: 120_000, intervals: [2_000, 5_000, 10_000] });
+    await expect(page.getByTestId('public-component-app')).toBeVisible();
+    await shoot(page, 'admin-system-health');
+});
+
+test('a published incident is on the public status', async ({ page }) => {
+    const title = `E2E incident ${RUN}`;
+    await signIn(page);
+    await page.goto(PLATFORM.adminUrl + '/status-incidents');
+    await page.getByRole('button', { name: 'New incident' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Title (Turkish)').fill(`E2E olayı ${RUN}`);
+    await dialog.getByLabel('Title (English)').fill(title);
+    await dialog.getByTestId('component-api').click();
+    await dialog
+        .getByLabel('Message (Turkish)')
+        .fill('API yanıtlarında gecikme inceleniyor.');
+    await dialog
+        .getByLabel('Message (English)')
+        .fill('We are looking into slow API responses.');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog).toBeHidden();
+
+    const card = page.getByTestId('incident').filter({ hasText: title });
+    await expect(card).toBeVisible();
+    await expect(card.getByTestId('draft')).toBeVisible();
+    // A draft is not public.
+    expect(
+        (await publicStatus(page)).incidents.some((i) => i.title.en === title),
+    ).toBe(false);
+
+    await page.goto(PLATFORM.adminUrl + '/status-incidents');
+    await shoot(page, 'admin-status-incidents');
+    await card.getByRole('button', { name: 'Publish' }).click();
+    await expect(card.getByTestId('draft')).toBeHidden();
+
+    // Responses may be cached for 30 seconds.
+    await expect(async () => {
+        const s = await publicStatus(page);
+        expect(s.incidents.some((i) => i.title.en === title)).toBe(true);
+        expect(s.components.find((c) => c.key === 'api')?.status).not.toBe(
+            'operational',
+        );
+    }).toPass({ timeout: 70_000, intervals: [2_000, 5_000, 10_000] });
+
+    // Resolved and removed again, so later runs start clean.
+    await page.goto(PLATFORM.adminUrl + '/status-incidents');
+    await card.getByRole('button', { name: 'Delete' }).click();
+    await page.getByRole('alertdialog').getByRole('button').last().click();
+    await expect(card).toBeHidden();
+});
+
+test('alert settings are saved and a test alert reports its outcome', async ({
+    page,
+}) => {
+    await signIn(page);
+    // Platform settings → Alerts (the settings' own navigation).
+    await page.getByRole('link', { name: 'Platform settings' }).click();
+    await page
+        .getByTestId('settings-nav')
+        .getByRole('link', { name: 'Alerts' })
+        .click();
+    await expect(page.getByTestId('alerts')).toBeVisible();
+    const recipient = `ops-${RUN}@example.com`;
+    await page.getByLabel('E-mail addresses').fill(recipient);
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('Alert settings saved.')).toBeVisible();
+    await page.reload();
+    await expect(page.getByLabel('E-mail addresses')).toHaveValue(recipient);
+
+    await page.getByLabel('Send to (empty: every recipient)').fill('');
+    await page.getByRole('button', { name: 'Send test alert' }).click();
+    await expect(page.getByText(/^Test alert: /)).toBeVisible();
+    await expect(page.getByTestId('alert-outcome').first()).toBeVisible();
+    await shoot(page, 'admin-alerts');
+});
+
+test('the errors page lists error groups', async ({ page }) => {
+    await signIn(page);
+    await page.getByRole('link', { name: 'Errors' }).click();
+    await expect(page.getByTestId('errors')).toBeVisible();
+    const rows = page.getByTestId('error-row');
+    if ((await rows.count()) > 0) {
+        await rows.first().click();
+        await expect(page.getByTestId('error-detail')).toBeVisible();
+    }
+    await shoot(page, 'admin-errors');
+});

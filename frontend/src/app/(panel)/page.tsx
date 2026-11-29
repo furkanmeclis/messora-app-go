@@ -7,15 +7,12 @@ import { getT } from '@/i18n/server';
 import { api, ApiError } from '@/lib/server/api';
 import { errorMessage } from '@/lib/server/actions';
 import { can, requireMe } from '@/lib/server/auth';
-import type { Settings, SystemStatus } from '@/lib/types';
+import type { Settings } from '@/lib/types';
 import { isIndustry, type Industry } from '@/lib/sector-guide';
 import { SectorGuideCard } from '@/components/sector-guide';
 import { OpsCenter } from './ops-center';
-import { OverviewTabs } from './overview-tabs';
 import type { OpsOverview } from './ops-actions';
 import { PageHeading } from './panel-header';
-import { RefreshButton } from './refresh-button';
-import { SystemStatusSection } from './system-status';
 
 /** The workspace's sector for the guide card (null when unknown). */
 async function sectorOf(canRead: boolean): Promise<Industry | null> {
@@ -33,33 +30,21 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * The operations center: what needs attention now, live (ops-center.tsx).
- * The health of the installation is on the System tab.
+ * The health of the installation is not shown to workspaces: it is the
+ * platform admin panel's (System health) and, in coarse form, the public
+ * status page's.
  */
-export default async function OverviewPage({
-    searchParams,
-}: {
-    searchParams: Promise<Record<string, string | undefined>>;
-}) {
+export default async function OverviewPage() {
     const me = await requireMe();
     const t = await getT();
-    const sp = await searchParams;
-    const canSystem = can(me, 'settings.read');
-    const tab = sp.tab === 'system' && canSystem ? 'system' : 'ops';
     const tz = me.user.timezone || 'UTC';
 
-    let status: SystemStatus | null = null;
     let overview: OpsOverview | null = null;
     let loadError: string | null = null;
     try {
-        if (tab === 'system') {
-            status = (await api<SystemStatus>('/system/status')).data;
-        } else {
-            overview = (
-                await api<OpsOverview>(
-                    `/ops/overview?tz=${encodeURIComponent(tz)}`,
-                )
-            ).data;
-        }
+        overview = (
+            await api<OpsOverview>(`/ops/overview?tz=${encodeURIComponent(tz)}`)
+        ).data;
     } catch (err) {
         if (!(err instanceof ApiError)) throw err;
         loadError = await errorMessage(err);
@@ -71,7 +56,6 @@ export default async function OverviewPage({
             <PageHeading
                 title={t('overview.welcome', { name: firstName })}
                 description={t('overview.description')}
-                actions={tab === 'system' && status && <RefreshButton />}
             />
 
             {!me.user.mfa_enabled && (
@@ -89,31 +73,22 @@ export default async function OverviewPage({
                 </Alert>
             )}
 
-            {can(me, 'templates.manage') && tab === 'ops' && (
+            {can(me, 'templates.manage') && (
                 <div className="mb-6">
-                    <SectorGuideCard industry={await sectorOf(canSystem)} />
+                    <SectorGuideCard
+                        industry={await sectorOf(can(me, 'settings.read'))}
+                    />
                 </div>
-            )}
-
-            {canSystem && (
-                <OverviewTabs tab={tab} failedJobs={status?.failed_jobs} />
             )}
 
             {loadError && (
                 <Alert variant="destructive" className="mb-6">
-                    <AlertTitle>
-                        {tab === 'system'
-                            ? t('overview.status.unavailable')
-                            : t('overview.ops.unavailable')}
-                    </AlertTitle>
+                    <AlertTitle>{t('overview.ops.unavailable')}</AlertTitle>
                     <AlertDescription>{loadError}</AlertDescription>
                 </Alert>
             )}
 
-            {tab === 'system' && status && (
-                <SystemStatusSection status={status} t={t} />
-            )}
-            {tab === 'ops' && overview && (
+            {overview && (
                 <OpsCenter
                     initial={overview}
                     userId={me.user.id}
