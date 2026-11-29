@@ -21,7 +21,9 @@ export default defineConfig({
     retries: 0,
     timeout: 90_000,
     expect: { timeout: 15_000 },
-    reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+    // CI runs the specs in shards (`--shard`), each writing a blob report
+    // that the e2e-report job merges into one HTML report.
+    reporter: process.env.CI ? [['list'], ['blob']] : 'list',
     use: {
         baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:8090',
         trace: 'retain-on-failure',

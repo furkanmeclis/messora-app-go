@@ -89,6 +89,22 @@ const (
 	testAppID     = whatsapptest.DefaultAppID
 )
 
+// contractRouter finds the documented operation of a test request. It is
+// read-only once built, so every harness of the binary shares it (as the
+// API's guard shares its spec between concurrent requests).
+var contractRouter = sync.OnceValues(func() (routers.Router, error) {
+	spec, err := api.GetSpec()
+	if err != nil {
+		return nil, err
+	}
+	spec.Servers = nil // match paths relative to the test server
+	for p, item := range spec.Paths.Map() {
+		spec.Paths.Delete(p)
+		spec.Paths.Set("/api/v1"+p, item)
+	}
+	return gorillamux.NewRouter(spec)
+})
+
 func newHarness(t *testing.T) *harness {
 	t.Helper()
 	tdb := testutil.TenantDB(t)
@@ -132,13 +148,7 @@ func newHarness(t *testing.T) *harness {
 	srv := httptest.NewServer(r)
 	t.Cleanup(srv.Close)
 
-	spec, _ := api.GetSpec()
-	spec.Servers = nil // match paths relative to the test server
-	for p, item := range spec.Paths.Map() {
-		spec.Paths.Delete(p)
-		spec.Paths.Set("/api/v1"+p, item)
-	}
-	router, err := gorillamux.NewRouter(spec)
+	router, err := contractRouter()
 	if err != nil {
 		t.Fatal(err)
 	}

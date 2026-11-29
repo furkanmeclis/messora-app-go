@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -429,6 +430,11 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	return out, nil
 }
 
+// embeddedSpecValid records that the embedded spec passed validation in
+// this process: it never changes, so later mounts (the tests mount the API
+// once per test) skip validating it again.
+var embeddedSpecValid atomic.Bool
+
 // mountAPI registers the guarded API under /api/v1 on r.
 func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handler, rdb goredis.UniversalClient, log *slog.Logger) error {
 	spec, err := api.GetSpec()
@@ -447,10 +453,12 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		AnonymousLimit:  ratelimit.PerMinute(apiguard.AnonymousPerMinute),
 		Plans:           svc.planOf(),
 		ReadOnly:        svc.billing.ReadOnlyTenant,
+		SpecValidated:   embeddedSpecValid.Load(),
 	})
 	if err != nil {
 		return err
 	}
+	embeddedSpecValid.Store(true)
 	rtIssuer, err := realtime.NewIssuer(svc.cfg.Centrifugo.HMACSecret.Reveal())
 	if err != nil {
 		return err

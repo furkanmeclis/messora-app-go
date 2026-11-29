@@ -16,6 +16,7 @@
 *.out
 coverage.*
 coverage.out
+shard-app-*.manifest
 
 # Frontend
 /frontend/node_modules/
@@ -24,6 +25,8 @@ coverage.out
 /frontend/*.tsbuildinfo
 /frontend/playwright-report/
 /frontend/test-results/
+/frontend/blob-report/
+/frontend/all-blob-reports/
 /frontend/e2e-content/out/
 
 # Editors / OS

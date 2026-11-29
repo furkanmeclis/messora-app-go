@@ -10,6 +10,8 @@ GOVULNCHECK     := golang.org/x/vuln/cmd/govulncheck@v1.10.0
 GO_LICENSES     := github.com/google/go-licenses/v2@v2.0.1
 HADOLINT_IMAGE  := hadolint/hadolint:v2.15.1
 ACTIONLINT_IMAGE:= rhysd/actionlint:1.7.12
+# golangci-lint's build and analysis caches (make lint), kept between runs.
+LINT_CACHE      ?= $(HOME)/.cache/messora-lint
 TRIVY_IMAGE     := aquasec/trivy:0.76.2
 SQUAWK          := squawk-cli@2.73.0
 NPM_LICENSES    := license-checker-rseidelsohn@5.0.1
@@ -42,36 +44,53 @@ test-integration: ## Run unit + integration tests against real PostgreSQL/Redis 
 # full 100,000-recipient criterion runs without -race in `make load-test`.
 COVER_LOAD_RECIPIENTS ?= 10000
 
-# The suite runs as two shards so neither test binary nears its timeout:
-# `app` is ./internal/app (the HTTP/worker integration suite, by far the
-# longest), `rest` is every other package. Each shard writes its own profile
-# with -coverpkg=./internal/...; cover-gate merges them (go tool cover sums
-# the counts of identical blocks) and checks the total. CI runs the shards as
-# parallel jobs; `make cover` runs both here, one after the other.
-COVER_APP_PKGS   := ./internal/app/...
+# The suite runs in shards. `rest` is every package but ./internal/app, in
+# one `go test`; `app` is ./internal/app (the HTTP/worker integration suite,
+# by far the longest), split into APP_SHARDS shards by scripts/go-shard.sh (a
+# deterministic split by test name and the durations in
+# scripts/go-shard-weights.txt). Each shard writes its own profile with
+# -coverpkg=./internal/... and a manifest of the tests it ran; cover-gate
+# checks that the app shards ran every test exactly once, merges the profiles
+# (go tool cover sums the counts of identical blocks) and checks the total.
+# CI runs the shards as parallel jobs; `make cover` runs them here, one after
+# the other.
 COVER_REST_PKGS   = $(shell go list $(GO_PKGS) | grep -v '/internal/app$$')
+# CI runs 4 app shards; locally one shard is the whole suite. APP_JOBS runs
+# that many shards at once (separate processes, each with its own
+# containers), e.g. make cover APP_SHARDS=4 APP_JOBS=2.
+APP_SHARDS      ?= 1
+APP_JOBS        ?= 1
 
 cover: ## Integration tests with race detector + coverage gate (COVERAGE_MIN)
+	rm -f coverage-app-*.out shard-app-*.manifest
 	$(MAKE) cover-shard SHARD=rest
-	$(MAKE) cover-shard SHARD=app
+	seq 1 $(APP_SHARDS) | xargs -P $(APP_JOBS) -I{} $(MAKE) --no-print-directory cover-shard SHARD=app INDEX={} TOTAL=$(APP_SHARDS)
 	$(MAKE) cover-gate
 
 .PHONY: cover-shard
-cover-shard: ## One coverage shard: SHARD=app (./internal/app) or SHARD=rest (all other packages)
-	@case "$(SHARD)" in app) pkgs="$(COVER_APP_PKGS)";; rest) pkgs="$(COVER_REST_PKGS)";; *) echo "SHARD must be app or rest"; exit 2;; esac; \
-	MESSORA_LOAD_RECIPIENTS=$(COVER_LOAD_RECIPIENTS) go test -race -count=1 -tags=integration -timeout 40m -coverpkg=./internal/... -coverprofile=coverage-$(SHARD).out $$pkgs
+cover-shard: ## One coverage shard: SHARD=rest (all but ./internal/app) or SHARD=app INDEX=i TOTAL=n
+	@case "$(SHARD)" in \
+	  app) MESSORA_LOAD_RECIPIENTS=$(COVER_LOAD_RECIPIENTS) ./scripts/go-shard.sh run $(or $(INDEX),1) $(or $(TOTAL),1);; \
+	  rest) MESSORA_LOAD_RECIPIENTS=$(COVER_LOAD_RECIPIENTS) go test -race -count=1 -tags=integration -timeout 40m -coverpkg=./internal/... -coverprofile=coverage-rest.out $(COVER_REST_PKGS);; \
+	  *) echo "SHARD must be app or rest"; exit 2;; \
+	esac
 
 .PHONY: cover-gate
-cover-gate: ## Merge coverage-app.out + coverage-rest.out into coverage.out and enforce COVERAGE_MIN
-	@test -f coverage-app.out && test -f coverage-rest.out || { echo "coverage-app.out and coverage-rest.out are both required"; exit 1; }
-	@{ head -n 1 coverage-app.out; tail -q -n +2 coverage-app.out coverage-rest.out; } > coverage.out
+cover-gate: ## Check the app shards ran every test once, merge coverage-rest.out + coverage-app-*.out, enforce COVERAGE_MIN
+	@test -f coverage-rest.out || { echo "coverage-rest.out is required"; exit 1; }
+	@./scripts/go-shard.sh check .
+	@for f in shard-app-*.manifest; do p="coverage-app-$${f#shard-app-}"; p="$${p%.manifest}.out"; \
+	  test -f "$$p" || { echo "$$f has no $$p"; exit 1; }; done
+	@{ head -n 1 coverage-rest.out; tail -q -n +2 coverage-rest.out coverage-app-*.out; } > coverage.out
 	@total=$$(go tool cover -func=coverage.out | awk '/^total:/{sub("%","",$$3); print $$3}'); \
 	echo "total coverage: $$total% (minimum $(COVERAGE_MIN)%)"; \
 	awk -v t="$$total" -v m="$(COVERAGE_MIN)" 'BEGIN{exit (t+0 < m+0)}' || { echo "coverage below minimum"; exit 1; }
 
 .PHONY: load-test
-load-test: ## Campaign load criterion: 100,000 recipients, no duplicate, no loss (no race detector)
-	go test -count=1 -tags=integration -timeout 20m -run '^TestCampaignLoadHundredThousand$$' ./internal/app/
+# CI runs it nightly, on release tags and on demand (.github/workflows/load.yml).
+LOAD_RECIPIENTS ?= 100000
+load-test: ## Campaign load criterion: LOAD_RECIPIENTS (100,000) recipients, no duplicate, no loss (no race detector)
+	MESSORA_LOAD_RECIPIENTS=$(LOAD_RECIPIENTS) go test -count=1 -tags=integration -timeout 25m -run '^TestCampaignLoadHundredThousand$$' ./internal/app/
 
 .PHONY: tidy-check
 tidy-check: ## Fail if go.mod/go.sum are not tidy
@@ -111,10 +130,13 @@ config-scan: ## Scan Dockerfiles and Compose for misconfigurations
 .PHONY: lint
 lint: ## Run golangci-lint (pinned, in Docker)
 	@# Runs as the host user so the shared module cache never gets root-owned files.
-	@# Create the cache first: Docker would create a missing bind-mount source as root.
-	@mkdir -p "$$(go env GOMODCACHE)"
+	@# Create the caches first: Docker would create a missing bind-mount source as root.
+	@# The build and analysis caches persist in LINT_CACHE, so a second run
+	@# only re-checks what changed.
+	@mkdir -p "$$(go env GOMODCACHE)" "$(LINT_CACHE)/go-build" "$(LINT_CACHE)/golangci"
 	docker run --rm -u "$$(id -u):$$(id -g)" -v "$(CURDIR)":/src -v "$$(go env GOMODCACHE)":/go/pkg/mod -w /src \
-	  -e HOME=/tmp -e GOPATH=/tmp/gopath -e GOMODCACHE=/go/pkg/mod -e GOCACHE=/tmp/gocache -e GOLANGCI_LINT_CACHE=/tmp/lintcache -e GOTOOLCHAIN=auto -e GOFLAGS=-buildvcs=false \
+	  -v "$(LINT_CACHE)/go-build":/cache/go-build -v "$(LINT_CACHE)/golangci":/cache/golangci \
+	  -e HOME=/tmp -e GOPATH=/tmp/gopath -e GOMODCACHE=/go/pkg/mod -e GOCACHE=/cache/go-build -e GOLANGCI_LINT_CACHE=/cache/golangci -e GOTOOLCHAIN=auto -e GOFLAGS=-buildvcs=false \
 	  $(GOLANGCI_IMAGE) golangci-lint run ./...
 
 .PHONY: vuln
