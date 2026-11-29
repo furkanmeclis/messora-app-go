@@ -799,6 +799,21 @@ type ErrorEvent struct {
 	LastSeen      time.Time
 }
 
+type FeedbackItem struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	Rating    int16
+	Message   string
+	PageUrl   string
+	Context   []byte
+	CreatedBy *uuid.UUID
+	Tags      []string
+	Status    string
+	TicketID  *uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type FxRate struct {
 	ID              uuid.UUID
 	Day             pgtype.Date
@@ -1500,6 +1515,74 @@ type SupportAccessGrant struct {
 	CreatedAt time.Time
 	ExpiresAt time.Time
 	EndedAt   *time.Time
+}
+
+type SupportAttachment struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	TicketID     *uuid.UUID
+	MessageID    *uuid.UUID
+	FeedbackID   *uuid.UUID
+	StorageKey   string
+	Filename     string
+	ContentType  string
+	SizeBytes    int64
+	UploaderKind string
+	UploadedBy   *uuid.UUID
+	Internal     bool
+	CreatedAt    time.Time
+}
+
+type SupportCannedResponse struct {
+	ID        uuid.UUID
+	Title     string
+	Body      string
+	Locale    string
+	CreatedBy *uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type SupportMessage struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	TicketID   uuid.UUID
+	AuthorKind string
+	AuthorID   *uuid.UUID
+	Body       string
+	Internal   bool
+	Event      *string
+	EventData  []byte
+	CreatedAt  time.Time
+}
+
+type SupportTicket struct {
+	ID                 uuid.UUID
+	TenantID           uuid.UUID
+	Number             int64
+	Category           string
+	Priority           string
+	Status             string
+	Subject            string
+	Description        string
+	Context            []byte
+	Source             string
+	CreatedBy          *uuid.UUID
+	AssigneeID         *uuid.UUID
+	MergedInto         *uuid.UUID
+	FirstResponseDueAt *time.Time
+	ResolutionDueAt    *time.Time
+	FirstRespondedAt   *time.Time
+	ResolvedAt         *time.Time
+	ClosedAt           *time.Time
+	LastActivityAt     time.Time
+	LastSupportReplyAt *time.Time
+	CustomerSeenAt     *time.Time
+	Rating             *int16
+	RatingComment      string
+	RatedAt            *time.Time
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
 }
 
 type Tag struct {

@@ -1,0 +1,11 @@
+{{define "subject"}}{{if eq .D.Priority "high"}}High-priority support ticket{{else}}New support ticket{{end}}: {{.D.TicketNumber}}{{end}}
+{{define "preheader"}}{{.D.Workspace}}: {{.D.Subject}}{{end}}
+{{define "title"}}{{if eq .D.Priority "high"}}High-priority support ticket{{else}}New support ticket{{end}}{{end}}
+{{define "reason"}}You're receiving this because you get Messora's support notifications.{{end}}
+{{define "content"}}The {{.D.Workspace}} workspace opened a support ticket on {{datetime .D.CreatedAt}}.
+{{template "rows" (rows "Ticket number" .D.TicketNumber "Workspace" .D.Workspace "Subject" .D.Subject "Category" .D.Category "Priority" (index (dict "low" "Low" "normal" "Normal" "high" "High") .D.Priority) "Opened by" .D.RequestedBy)}}
+{{with .D.Excerpt}}{{.}}
+{{end}}
+Answer it in the platform admin panel:
+{{.D.TicketURL}}
+{{end}}

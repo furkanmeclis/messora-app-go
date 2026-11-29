@@ -54,6 +54,8 @@ var platformTables = []string{
 	// Sign-up attribution (Phase 18 P13): written by the sign-up, read by
 	// the platform panel only; a company never sees its own row.
 	"tenant_attribution",
+	// Canned responses of the support team (Phase 18 P8).
+	"support_canned_responses",
 }
 
 // routingTables are platform tables whose tenant_id names the tenant a

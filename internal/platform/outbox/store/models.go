@@ -797,6 +797,21 @@ type ErrorEvent struct {
 	LastSeen      pgtype.Timestamptz
 }
 
+type FeedbackItem struct {
+	ID        pgtype.UUID
+	TenantID  pgtype.UUID
+	Rating    int16
+	Message   string
+	PageUrl   string
+	Context   []byte
+	CreatedBy pgtype.UUID
+	Tags      []string
+	Status    string
+	TicketID  pgtype.UUID
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
 type FxRate struct {
 	ID              pgtype.UUID
 	Day             pgtype.Date
@@ -1498,6 +1513,74 @@ type SupportAccessGrant struct {
 	CreatedAt pgtype.Timestamptz
 	ExpiresAt pgtype.Timestamptz
 	EndedAt   pgtype.Timestamptz
+}
+
+type SupportAttachment struct {
+	ID           pgtype.UUID
+	TenantID     pgtype.UUID
+	TicketID     pgtype.UUID
+	MessageID    pgtype.UUID
+	FeedbackID   pgtype.UUID
+	StorageKey   string
+	Filename     string
+	ContentType  string
+	SizeBytes    int64
+	UploaderKind string
+	UploadedBy   pgtype.UUID
+	Internal     bool
+	CreatedAt    pgtype.Timestamptz
+}
+
+type SupportCannedResponse struct {
+	ID        pgtype.UUID
+	Title     string
+	Body      string
+	Locale    string
+	CreatedBy pgtype.UUID
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
+type SupportMessage struct {
+	ID         pgtype.UUID
+	TenantID   pgtype.UUID
+	TicketID   pgtype.UUID
+	AuthorKind string
+	AuthorID   pgtype.UUID
+	Body       string
+	Internal   bool
+	Event      *string
+	EventData  []byte
+	CreatedAt  pgtype.Timestamptz
+}
+
+type SupportTicket struct {
+	ID                 pgtype.UUID
+	TenantID           pgtype.UUID
+	Number             int64
+	Category           string
+	Priority           string
+	Status             string
+	Subject            string
+	Description        string
+	Context            []byte
+	Source             string
+	CreatedBy          pgtype.UUID
+	AssigneeID         pgtype.UUID
+	MergedInto         pgtype.UUID
+	FirstResponseDueAt pgtype.Timestamptz
+	ResolutionDueAt    pgtype.Timestamptz
+	FirstRespondedAt   pgtype.Timestamptz
+	ResolvedAt         pgtype.Timestamptz
+	ClosedAt           pgtype.Timestamptz
+	LastActivityAt     pgtype.Timestamptz
+	LastSupportReplyAt pgtype.Timestamptz
+	CustomerSeenAt     pgtype.Timestamptz
+	Rating             *int16
+	RatingComment      string
+	RatedAt            pgtype.Timestamptz
+	CreatedAt          pgtype.Timestamptz
+	UpdatedAt          pgtype.Timestamptz
 }
 
 type Tag struct {

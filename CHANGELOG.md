@@ -6,6 +6,34 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 18 P8: support tickets and feedback)
+
+- **Support tickets in the panel** (`/support`, `/support/new`,
+  `/support/<id>`, TR/EN): category, priority, subject, a Markdown
+  description, screenshots (screen capture with `getDisplayMedia`, else an
+  image) and files, and the context sent with it (page, browser, operating
+  system, app version, workspace, user) shown before sending; the
+  conversation with the support team, close / reopen and a satisfaction
+  rating. Ticket numbers like `MSR-T-000123`.
+- **Help & support** in the sidebar (tickets, a new ticket about the current
+  page, feedback) with a badge for unread replies and a toast when support
+  answers; **quick feedback** with an emoji scale, text and a screenshot.
+- **Support inbox in the platform admin panel** (`/tickets`): filters by
+  status, category, priority, company and assignee, SLA timers (first
+  response, resolution); the ticket page with internal notes, canned
+  responses, files, status/priority/category/assignee, merging duplicates,
+  a link to the company and one-click support access; the feedback board
+  (`/feedback`: ratings, tags, turn into a ticket); support settings
+  (`/settings/support`: categories, SLA targets, automatic closing,
+  attachment limits, notification recipients, canned responses).
+- E-mails `support_ticket_received`, `support_reply` and
+  `support_new_ticket` (TR/EN, the unified design system), sent through the
+  platform sender.
+- Migration 00047: tenant-scoped tickets, messages, attachments and
+  feedback with platform access, internal notes hidden from the application
+  role by a restrictive policy, the `support.manage` permission (owner,
+  admin) and the hourly `support:tick` job (automatic closing, unsent
+  uploads). docs/SUPPORT.md.
 ### Changed (Phase 18 P3: the company panel)
 
 - **Settings have their own navigation**, grouped: Workspace (general,

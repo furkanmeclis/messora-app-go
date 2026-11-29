@@ -6181,6 +6181,496 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/support/options': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Categories and attachment limits of the support form */
+        get: operations['getSupportOptions'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/support/summary': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Unread support replies of the signed-in person and open tickets of the workspace */
+        get: operations['getSupportSummary'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/support/tickets': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The workspace's support tickets
+         * @description Every member sees the workspace's tickets; `mine=true` keeps the person's own. At most 500, latest activity first.
+         */
+        get: operations['listSupportTickets'];
+        put?: never;
+        /**
+         * Open a support ticket
+         * @description The context (page, browser, operating system, app version, workspace, user) is stored with the ticket; the panel shows it before sending. Uploads named in `attachment_ids` (POST /support/attachments, by the same person) are attached.
+         */
+        post: operations['createSupportTicket'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/support/tickets/{ticketId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        /**
+         * A ticket with its conversation
+         * @description Opening one's own ticket marks the support team's replies as read. Internal notes of the support team are never part of it.
+         */
+        get: operations['getSupportTicket'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/support/tickets/{ticketId}/messages': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reply to a ticket
+         * @description The ticket's creator, or a member with `support.manage`. A reply reopens a ticket that waited for the customer, was resolved or closed.
+         */
+        post: operations['replySupportTicket'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/support/tickets/{ticketId}/close': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close a ticket */
+        post: operations['closeSupportTicket'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/support/tickets/{ticketId}/reopen': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reopen a resolved or closed ticket
+         * @description A ticket merged into another stays closed (409 SUPPORT_TICKET_MERGED).
+         */
+        post: operations['reopenSupportTicket'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/support/tickets/{ticketId}/rating': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Rate the support of a resolved or closed ticket */
+        put: operations['rateSupportTicket'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/support/attachments': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a screenshot or file for a ticket, a reply or feedback
+         * @description Send the raw file with its Content-Type. The size and type limits are the platform's support settings (GET /support/options). Uploads not sent with a ticket, a reply or feedback within a day are removed.
+         */
+        post: operations['uploadSupportAttachment'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/support/attachments/{attachmentId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attachmentId: components['parameters']['AttachmentId'];
+            };
+            cookie?: never;
+        };
+        /** Download an attachment of the workspace's tickets */
+        get: operations['downloadSupportAttachment'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/support/feedback': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send quick feedback about Messora */
+        post: operations['createFeedback'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/support/tickets': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The support inbox of every company */
+        get: operations['listPlatformSupportTickets'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/support/tickets/{ticketId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        /** A ticket with its conversation and internal notes */
+        get: operations['getPlatformSupportTicket'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a ticket's status, priority, category or assignee */
+        patch: operations['updatePlatformSupportTicket'];
+        trace?: never;
+    };
+    '/platform/support/tickets/{ticketId}/messages': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reply to a ticket or add an internal note
+         * @description A public reply e-mails the ticket's creator and sets the status (default `pending`: waiting for the customer); an internal note is never shown to the company and changes nothing for it.
+         */
+        post: operations['replyPlatformSupportTicket'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/support/tickets/{ticketId}/attachments': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload a file for a reply or a note of this ticket */
+        post: operations['uploadPlatformSupportAttachment'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/support/tickets/{ticketId}/merge': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge a duplicate into another ticket of the same company
+         * @description The duplicate is closed and points to the other ticket; both threads note the merge.
+         */
+        post: operations['mergePlatformSupportTicket'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/support/tickets/{ticketId}/support-access': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open the company's panel through support access for this ticket
+         * @description A support access grant whose reason names the ticket (both audit logs, as POST /platform/tenants/{tenantId}/support-sessions); the thread gets an internal note.
+         */
+        post: operations['startPlatformSupportTicketAccess'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/support/attachments/{attachmentId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attachmentId: components['parameters']['AttachmentId'];
+            };
+            cookie?: never;
+        };
+        /** Download an attachment of any company's ticket or feedback */
+        get: operations['downloadPlatformSupportAttachment'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/support/admins': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Platform admins a ticket can be assigned to */
+        get: operations['listPlatformSupportAdmins'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/support/settings': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Support categories, SLA targets, automatic closing, attachment limits and notifications */
+        get: operations['getPlatformSupportSettings'];
+        /** Replace the support settings */
+        put: operations['updatePlatformSupportSettings'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/support/canned-responses': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Canned responses of the support team */
+        get: operations['listPlatformCannedResponses'];
+        put?: never;
+        /** Add a canned response */
+        post: operations['createPlatformCannedResponse'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/support/canned-responses/{cannedResponseId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cannedResponseId: components['parameters']['CannedResponseId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a canned response */
+        delete: operations['deletePlatformCannedResponse'];
+        options?: never;
+        head?: never;
+        /** Change a canned response */
+        patch: operations['updatePlatformCannedResponse'];
+        trace?: never;
+    };
+    '/platform/support/feedback': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The feedback board of every company */
+        get: operations['listPlatformFeedback'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/support/feedback/{feedbackId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feedbackId: components['parameters']['FeedbackId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Tag a feedback item or mark it reviewed */
+        patch: operations['updatePlatformFeedback'];
+        trace?: never;
+    };
+    '/platform/support/feedback/{feedbackId}/ticket': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feedbackId: components['parameters']['FeedbackId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn a feedback item into a support ticket
+         * @description The ticket belongs to the feedback's company and author and brings its screenshot along (409 FEEDBACK_CONVERTED once done).
+         */
+        post: operations['convertPlatformFeedback'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -15323,6 +15813,383 @@ export interface components {
         ManualFXRequest: {
             usd_try: string;
         };
+        /**
+         * @description open: waiting for support; pending: waiting for the customer; resolved; closed.
+         * @enum {string}
+         */
+        SupportStatus: 'open' | 'pending' | 'resolved' | 'closed';
+        /** @enum {string} */
+        SupportPriority: 'low' | 'normal' | 'high';
+        SupportCategory: {
+            key: string;
+            label_tr: string;
+            label_en: string;
+            /** @description Offered on the form; inactive categories stay on old tickets. */
+            active: boolean;
+        };
+        SupportSLATarget: {
+            first_response_hours: number;
+            resolution_hours: number;
+        };
+        SupportAttachmentLimits: {
+            /**
+             * Format: int64
+             * @description Largest file.
+             */
+            max_bytes: number;
+            /** @description Files per ticket, reply or feedback. */
+            max_files: number;
+            allowed_types: string[];
+        };
+        SupportSettings: {
+            categories: components['schemas']['SupportCategory'][];
+            sla: {
+                low: components['schemas']['SupportSLATarget'];
+                normal: components['schemas']['SupportSLATarget'];
+                high: components['schemas']['SupportSLATarget'];
+            };
+            /** @description Close tickets waiting for the customer (or resolved) after this many days without activity; 0 never. */
+            auto_close_days: number;
+            attachments: components['schemas']['SupportAttachmentLimits'];
+            notify: {
+                /**
+                 * @description Which new tickets the platform admins are e-mailed about.
+                 * @enum {string}
+                 */
+                new_tickets: 'all' | 'high' | 'none';
+                /** @description Addresses to e-mail; empty means every active platform admin. */
+                recipients: string[];
+            };
+        };
+        SupportSettingsResponse: {
+            data: components['schemas']['SupportSettings'];
+            meta: components['schemas']['Meta'];
+        };
+        SupportOptions: {
+            /** @description The running Messora version (sent with a ticket). */
+            app_version: string;
+            categories: {
+                key: string;
+                /** @description In the person's language. */
+                label: string;
+            }[];
+            priorities: components['schemas']['SupportPriority'][];
+            attachments: components['schemas']['SupportAttachmentLimits'];
+        };
+        SupportOptionsResponse: {
+            data: components['schemas']['SupportOptions'];
+            meta: components['schemas']['Meta'];
+        };
+        SupportSummary: {
+            /**
+             * Format: int64
+             * @description The person's tickets with a support reply not opened yet.
+             */
+            unread: number;
+            /**
+             * Format: int64
+             * @description The workspace's open and pending tickets.
+             */
+            open: number;
+        };
+        SupportSummaryResponse: {
+            data: components['schemas']['SupportSummary'];
+            meta: components['schemas']['Meta'];
+        };
+        SupportPerson: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            email?: string;
+        };
+        /** @description What the panel knows of the page; the server adds the browser, the app version, the workspace and the user. */
+        SupportClientContext: {
+            page_url?: string;
+            locale?: string;
+            timezone?: string;
+            screen?: string;
+            viewport?: string;
+        };
+        SupportAttachment: {
+            /** Format: uuid */
+            id: string;
+            filename: string;
+            content_type: string;
+            /** Format: int64 */
+            size_bytes: number;
+            /** @enum {string} */
+            uploader_kind: 'customer' | 'support';
+            /** @description Attached to an internal note (platform only). */
+            internal?: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        SupportAttachmentResponse: {
+            data: components['schemas']['SupportAttachment'];
+            meta: components['schemas']['Meta'];
+        };
+        SupportMessage: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            author_kind: 'customer' | 'support' | 'system';
+            author: components['schemas']['SupportPerson'] | null;
+            /** @description Markdown. */
+            body: string;
+            internal: boolean;
+            /** @description A system event: status, priority, category, assigned, merged, merged_from, support_access, auto_closed, rated. */
+            event: string | null;
+            event_data: {
+                [key: string]: unknown;
+            };
+            attachments: components['schemas']['SupportAttachment'][];
+            /** Format: date-time */
+            created_at: string;
+        };
+        SupportTicket: {
+            /** Format: uuid */
+            id: string;
+            /** @example MSR-T-000123 */
+            number: string;
+            category: string;
+            priority: components['schemas']['SupportPriority'];
+            status: components['schemas']['SupportStatus'];
+            subject: string;
+            /** @description Markdown. */
+            description: string;
+            context: {
+                [key: string]: string;
+            };
+            /** @enum {string} */
+            source: 'panel' | 'feedback';
+            created_by: components['schemas']['SupportPerson'] | null;
+            merged_into: {
+                /** Format: uuid */
+                id: string;
+                number: string;
+            } | null;
+            /** Format: date-time */
+            first_responded_at: string | null;
+            /** Format: date-time */
+            resolved_at: string | null;
+            /** Format: date-time */
+            closed_at: string | null;
+            /** Format: date-time */
+            last_activity_at: string;
+            /** Format: date-time */
+            last_support_reply_at: string | null;
+            /** @description A support reply the ticket's creator has not opened yet. */
+            unread: boolean;
+            /** Format: int64 */
+            reply_count: number;
+            rating: number | null;
+            rating_comment: string;
+            /** Format: date-time */
+            rated_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** @description The caller may reply, close, reopen and rate (the creator or `support.manage`). */
+            can_reply: boolean;
+        };
+        SupportTicketListResponse: {
+            data: components['schemas']['SupportTicket'][];
+            meta: components['schemas']['Meta'];
+        };
+        SupportTicketDetail: components['schemas']['SupportTicket'] & {
+            messages: components['schemas']['SupportMessage'][];
+            /** @description Files sent with the ticket itself. */
+            attachments: components['schemas']['SupportAttachment'][];
+        };
+        SupportTicketDetailResponse: {
+            data: components['schemas']['SupportTicketDetail'];
+            meta: components['schemas']['Meta'];
+        };
+        CreateSupportTicketRequest: {
+            category: string;
+            priority?: components['schemas']['SupportPriority'];
+            subject: string;
+            description: string;
+            context?: components['schemas']['SupportClientContext'];
+            attachment_ids?: string[];
+        };
+        SupportReplyRequest: {
+            body: string;
+            attachment_ids?: string[];
+        };
+        SupportRatingRequest: {
+            rating: number;
+            comment?: string;
+        };
+        CreateFeedbackRequest: {
+            /** @description 1 very unhappy … 5 very happy. */
+            rating: number;
+            message?: string;
+            context?: components['schemas']['SupportClientContext'];
+            attachment_ids?: string[];
+        };
+        FeedbackItem: {
+            /** Format: uuid */
+            id: string;
+            rating: number;
+            message: string;
+            page_url: string;
+            /** @enum {string} */
+            status: 'new' | 'reviewed' | 'converted';
+            tags: string[];
+            /** Format: uuid */
+            ticket_id: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        FeedbackItemResponse: {
+            data: components['schemas']['FeedbackItem'];
+            meta: components['schemas']['Meta'];
+        };
+        SupportSLA: {
+            first_response: components['schemas']['SupportSLAState'];
+            resolution: components['schemas']['SupportSLAState'];
+        };
+        SupportSLAState: {
+            /** Format: date-time */
+            due_at: string | null;
+            /**
+             * @description due_soon: less than a quarter of the target left; missed: met after the due time.
+             * @enum {string}
+             */
+            state:
+                'none' | 'running' | 'due_soon' | 'breached' | 'met' | 'missed';
+        };
+        PlatformSupportTicket: components['schemas']['SupportTicket'] & {
+            tenant: components['schemas']['TenantRef'];
+            assignee: components['schemas']['SupportPerson'] | null;
+            sla: components['schemas']['SupportSLA'];
+        };
+        PlatformSupportTicketList: {
+            tickets: components['schemas']['PlatformSupportTicket'][];
+            counts: {
+                /** Format: int64 */
+                open: number;
+                /** Format: int64 */
+                pending: number;
+                /** Format: int64 */
+                resolved: number;
+                /** Format: int64 */
+                closed: number;
+            };
+        };
+        PlatformSupportTicketListResponse: {
+            data: components['schemas']['PlatformSupportTicketList'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformSupportTicketDetail: components['schemas']['PlatformSupportTicket'] & {
+            messages: components['schemas']['SupportMessage'][];
+            attachments: components['schemas']['SupportAttachment'][];
+            /** @description The creator's language (canned responses). */
+            creator_locale: string;
+            /** Format: uuid */
+            feedback_id: string | null;
+        };
+        PlatformSupportTicketDetailResponse: {
+            data: components['schemas']['PlatformSupportTicketDetail'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformSupportTicketPatch: {
+            status?: components['schemas']['SupportStatus'];
+            priority?: components['schemas']['SupportPriority'];
+            category?: string;
+            /**
+             * Format: uuid
+             * @description A platform admin.
+             */
+            assignee_id?: string;
+            unassign?: boolean;
+        };
+        PlatformSupportReplyRequest: {
+            body: string;
+            /** @default false */
+            internal: boolean;
+            status?: components['schemas']['SupportStatus'];
+            attachment_ids?: string[];
+        };
+        PlatformSupportMergeRequest: {
+            /** Format: uuid */
+            into_ticket_id: string;
+        };
+        PlatformSupportAccessRequest: {
+            /** @default 30 */
+            minutes: number;
+            /** @default false */
+            write: boolean;
+            /** @description Added to the grant's reason after the ticket number. */
+            note?: string;
+        };
+        PlatformSupportAdminListResponse: {
+            data: components['schemas']['SupportPerson'][];
+            meta: components['schemas']['Meta'];
+        };
+        CannedResponse: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            body: string;
+            /** @enum {string} */
+            locale: 'tr' | 'en' | 'any';
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        CannedResponseInput: {
+            title: string;
+            body: string;
+            /**
+             * @default any
+             * @enum {string}
+             */
+            locale: 'tr' | 'en' | 'any';
+        };
+        CannedResponsePatch: {
+            title?: string;
+            body?: string;
+            /** @enum {string} */
+            locale?: 'tr' | 'en' | 'any';
+        };
+        CannedResponseResponse: {
+            data: components['schemas']['CannedResponse'];
+            meta: components['schemas']['Meta'];
+        };
+        CannedResponseListResponse: {
+            data: components['schemas']['CannedResponse'][];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformFeedbackItem: components['schemas']['FeedbackItem'] & {
+            tenant: components['schemas']['TenantRef'];
+            created_by: components['schemas']['SupportPerson'] | null;
+            context: {
+                [key: string]: string;
+            };
+            attachments: components['schemas']['SupportAttachment'][];
+        };
+        PlatformFeedbackItemResponse: {
+            data: components['schemas']['PlatformFeedbackItem'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformFeedbackListResponse: {
+            data: components['schemas']['PlatformFeedbackItem'][];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformFeedbackPatch: {
+            tags?: string[];
+            /** @enum {string} */
+            status?: 'new' | 'reviewed';
+        };
+        PlatformFeedbackConvertRequest: {
+            /** @description Default the first active category. */
+            category?: string;
+            priority?: components['schemas']['SupportPriority'];
+            /** @description Default the start of the feedback. */
+            subject?: string;
+        };
     };
     responses: {
         /** @description Error */
@@ -15473,6 +16340,10 @@ export interface components {
         };
     };
     parameters: {
+        TicketId: string;
+        AttachmentId: string;
+        FeedbackId: string;
+        CannedResponseId: string;
         ProformaId: string;
         InvoiceId: string;
         TransferId: string;
@@ -25654,6 +26525,748 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['FXOverviewResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getSupportOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The form's options */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SupportOptionsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getSupportSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts for the help menu */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SupportSummaryResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listSupportTickets: {
+        parameters: {
+            query?: {
+                status?: components['schemas']['SupportStatus'];
+                mine?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tickets */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SupportTicketListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createSupportTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CreateSupportTicketRequest'];
+            };
+        };
+        responses: {
+            /** @description Opened */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SupportTicketDetailResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getSupportTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The ticket */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SupportTicketDetailResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    replySupportTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['SupportReplyRequest'];
+            };
+        };
+        responses: {
+            /** @description Sent */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SupportTicketDetailResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    closeSupportTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Closed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SupportTicketDetailResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    reopenSupportTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reopened */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SupportTicketDetailResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    rateSupportTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['SupportRatingRequest'];
+            };
+        };
+        responses: {
+            /** @description Rated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SupportTicketDetailResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    uploadSupportAttachment: {
+        parameters: {
+            query: {
+                filename: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/octet-stream': string;
+            };
+        };
+        responses: {
+            /** @description Uploaded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SupportAttachmentResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    downloadSupportAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attachmentId: components['parameters']['AttachmentId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/octet-stream': string;
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createFeedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CreateFeedbackRequest'];
+            };
+        };
+        responses: {
+            /** @description Received */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['FeedbackItemResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformSupportTickets: {
+        parameters: {
+            query?: {
+                status?: components['schemas']['SupportStatus'];
+                category?: string;
+                priority?: components['schemas']['SupportPriority'];
+                tenant_id?: string;
+                /** @description A platform admin's id, `me` or `none`. */
+                assignee?: string;
+                /** @description Subject, ticket number or company name. */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tickets (at most 500, latest activity first) and counts by status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformSupportTicketListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformSupportTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The ticket */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformSupportTicketDetailResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformSupportTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PlatformSupportTicketPatch'];
+            };
+        };
+        responses: {
+            /** @description Changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformSupportTicketDetailResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    replyPlatformSupportTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PlatformSupportReplyRequest'];
+            };
+        };
+        responses: {
+            /** @description Sent */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformSupportTicketDetailResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    uploadPlatformSupportAttachment: {
+        parameters: {
+            query: {
+                filename: string;
+            };
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/octet-stream': string;
+            };
+        };
+        responses: {
+            /** @description Uploaded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SupportAttachmentResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    mergePlatformSupportTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PlatformSupportMergeRequest'];
+            };
+        };
+        responses: {
+            /** @description The ticket it was merged into */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformSupportTicketDetailResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    startPlatformSupportTicketAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PlatformSupportAccessRequest'];
+            };
+        };
+        responses: {
+            /** @description Started */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SupportSessionStartedResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    downloadPlatformSupportAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attachmentId: components['parameters']['AttachmentId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/octet-stream': string;
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformSupportAdmins: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Active platform admins */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformSupportAdminListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformSupportSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SupportSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformSupportSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['SupportSettings'];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SupportSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformCannedResponses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canned responses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CannedResponseListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createPlatformCannedResponse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CannedResponseInput'];
+            };
+        };
+        responses: {
+            /** @description Added */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CannedResponseResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    deletePlatformCannedResponse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cannedResponseId: components['parameters']['CannedResponseId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformCannedResponse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cannedResponseId: components['parameters']['CannedResponseId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CannedResponsePatch'];
+            };
+        };
+        responses: {
+            /** @description Changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CannedResponseResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformFeedback: {
+        parameters: {
+            query?: {
+                status?: 'new' | 'reviewed' | 'converted';
+                rating?: number;
+                tag?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Feedback, newest first (at most 500) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformFeedbackListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformFeedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feedbackId: components['parameters']['FeedbackId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PlatformFeedbackPatch'];
+            };
+        };
+        responses: {
+            /** @description Changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformFeedbackItemResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    convertPlatformFeedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feedbackId: components['parameters']['FeedbackId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PlatformFeedbackConvertRequest'];
+            };
+        };
+        responses: {
+            /** @description The new ticket */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformSupportTicketDetailResponse'];
                 };
             };
             default: components['responses']['Error'];

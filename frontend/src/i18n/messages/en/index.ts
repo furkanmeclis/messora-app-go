@@ -39,6 +39,7 @@ import cards from './cards';
 import ops from './ops';
 import signin from './signin';
 import acquisition from './acquisition';
+import support from './support';
 import guide from './guide';
 import gates from './gates';
 import settingsNav from './settings-nav';
@@ -83,6 +84,7 @@ export const en = {
     ops,
     signin,
     acquisition,
+    support,
     guide,
     gates,
     settingsNav,

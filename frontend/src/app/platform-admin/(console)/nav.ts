@@ -24,6 +24,8 @@ import {
     LifeBuoy,
     Mail,
     Megaphone,
+    MessageSquareHeart,
+    MessagesSquare,
     Palette,
     ReceiptText,
     Repeat,
@@ -91,6 +93,17 @@ export const NAV: NavGroup[] = [
                 href: '/acquisition',
                 label: 'acquisition.nav',
                 icon: Megaphone,
+            },
+            {
+                href: '/tickets',
+                label: 'support.admin.nav.tickets',
+                icon: MessagesSquare,
+                goKey: 'k',
+            },
+            {
+                href: '/feedback',
+                label: 'support.admin.nav.feedback',
+                icon: MessageSquareHeart,
             },
             {
                 href: '/support',
@@ -302,6 +315,11 @@ export const SETTINGS_NAV: SettingsGroup[] = [
                 href: '/settings/legal',
                 label: 'admin.settings.nav.legal',
                 icon: Scale,
+            },
+            {
+                href: '/settings/support',
+                label: 'support.admin.nav.settings',
+                icon: LifeBuoy,
             },
             {
                 href: '/settings/limits',

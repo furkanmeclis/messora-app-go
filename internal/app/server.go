@@ -41,6 +41,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/search"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/settings"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/status"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/support"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/system"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
@@ -81,6 +82,7 @@ type (
 	platformHandler   = platform.Handler
 	plansHandler      = plans.Handler
 	billingHandler    = billing.Handler
+	supportHandler    = support.Handler
 	notifyHandler     = notify.Handler
 	statusHandler     = status.Handler
 	alertsHandler     = alerts.Handler
@@ -110,6 +112,7 @@ type apiServer struct {
 	*platformHandler
 	*plansHandler
 	*billingHandler
+	*supportHandler
 	*notifyHandler
 	*statusHandler
 	*alertsHandler
@@ -162,6 +165,8 @@ type services struct {
 	// billing is subscriptions, proformas, transfers and the message
 	// balance (docs/BILLING.md).
 	billing *billing.Service
+	// support is support tickets and feedback (docs/SUPPORT.md).
+	support *support.Service
 	// notify is the per-user notification layer (docs/NOTIFICATIONS.md).
 	notify *notify.Service
 	// status is the status page's data, alerts the operations alerts,
@@ -371,6 +376,10 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		campaigns: camp, throttle: throttle, offers: offers.New(pool, camp, log), inbox: inbox, webhooks: hooks,
 		automation: auto, stores: stores, tenants: resolver, hosts: hosts, platform: plat, fairness: fair, runtime: rt, plans: planDB,
 		planDB: planDB, credits: credit}
+	// Support tickets (Phase 18 P8): attachments in the private store,
+	// e-mails through identity, support access through the platform module.
+	out.support = support.New(pool, support.Options{Identity: idsvc, Store: stores.Private, StartSupport: plat.StartSupport,
+		AppVersion: Version, Logger: log})
 	out.plansSvc = plans.New(pool, plans.Options{Plans: func() entitlements.Provider { return out.plans },
 		Invalidate: planDB.Invalidate, InvalidateAll: planDB.InvalidateAll, Credits: credit, AI: aiSvc, Identity: idsvc, Redis: rdb, Logger: log})
 	// /me tells the panel the plan's features, whether AI credits ran out
@@ -443,6 +452,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 			Budget: svc.ai.BudgetStatus}), log),
 		plansHandler:   plans.NewHandler(svc.plansSvc, svc.mail, log),
 		billingHandler: billing.NewHandler(svc.billing, log),
+		supportHandler: support.NewHandler(svc.support, log),
 		notifyHandler:  nh,
 		statusHandler:  status.NewHandler(svc.status, log),
 		alertsHandler:  alerts.NewHandler(svc.alerts, func() alerts.Monitor { return svc.monitorDefaults() }, log),

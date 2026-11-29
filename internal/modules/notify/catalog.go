@@ -137,7 +137,8 @@ var defs = []Def{
 	{Kind: PaymentFailed, Category: "billing", Defaults: Channels{true, true, false}, Coalesce: 24 * time.Hour, Urgency: "high",
 		TR: Words{Title: "Ödeme alınamadı", Body: "{summary}"},
 		EN: Words{Title: "A payment failed", Body: "{summary}"}},
-	{Kind: SupportReply, Category: "support", Defaults: Channels{true, true, true}, Coalesce: 10 * time.Minute,
+	// The branded support_reply e-mail goes out from the support module.
+	{Kind: SupportReply, Category: "support", Defaults: Channels{true, true, false}, Coalesce: 10 * time.Minute,
 		TR: Words{Title: "Destek talebinize yanıt geldi", Body: "{subject}"},
 		EN: Words{Title: "Support replied to your request", Body: "{subject}"}},
 	// The sign-in alert is e-mailed by identity; in-app it cannot be off.

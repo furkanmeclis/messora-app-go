@@ -59,6 +59,15 @@ const (
 	CardPaymentFailed Kind = "card_payment_failed"
 	// SMTPTest is the test message of an SMTP server.
 	SMTPTest Kind = "smtp_test"
+	// SupportTicketReceived confirms a new support ticket to the person
+	// who opened it (Phase 18 P8).
+	SupportTicketReceived Kind = "support_ticket_received"
+	// SupportReply tells a ticket's creator that the support team replied
+	// or changed the ticket's status.
+	SupportReply Kind = "support_reply"
+	// SupportNewTicket tells the platform's support team about a new (or
+	// high-priority) ticket.
+	SupportNewTicket Kind = "support_new_ticket"
 	// Notification is one notification e-mailed at once (Phase 18 P6,
 	// internal/modules/notify): what happened and a button to it.
 	Notification Kind = "notification"
@@ -77,6 +86,8 @@ var kinds = []Kind{
 	VerifyEmail, PasswordReset, PasswordChanged, Invitation, Welcome,
 	LoginAlert, TwoFactorCode, EmailChangeConfirm, InvoiceIssued,
 	PaymentReminder, PaymentReceived, SubscriptionSuspended, CreditLow,
+	WebhookDisabled, PlanChangeRequest, ChannelAttention, SMTPTest,
+	SupportTicketReceived, SupportReply, SupportNewTicket,
 	WebhookDisabled, PlanChangeRequest, ChannelAttention, SMTPTest, CardPaymentFailed,
 	OpsAlert, OpsRecovered, Notification, NotificationDigest,
 }

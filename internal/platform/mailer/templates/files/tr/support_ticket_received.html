@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}>Talebiniz destek ekibimize ulaştı. {{if .D.ResponseHours}}En geç <strong>{{.D.ResponseHours}} saat</strong> içinde yanıt vermeyi hedefliyoruz.{{else}}En kısa sürede yanıt vereceğiz.{{end}}</p>
+{{template "rows" (rows "Talep numarası" (mono .D.TicketNumber) "Konu" .D.Subject "Kategori" .D.Category "Öncelik" (index (dict "low" "Düşük" "normal" "Normal" "high" "Yüksek") .D.Priority))}}
+<p {{ui "p"}}>Yanıtları ve talebin durumunu panelden izleyebilir, ek bilgi ya da ekran görüntüsü gönderebilirsiniz.</p>
+{{template "button" (dict "URL" .D.TicketURL "Label" "Talebi görüntüle")}}
+<p {{ui "small"}}>Yanıt verdiğimizde size e-postayla haber veririz.</p>
+{{end}}

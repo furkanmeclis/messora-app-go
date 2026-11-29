@@ -108,6 +108,20 @@ triggered them, once each (`billing_events`). Links go to the workspace's
 
 WP9 needed no new kind; Phase 18 P1 added `card_payment_failed`.
 
+### Support (Phase 18 P8)
+
+`internal/modules/support` sends three kinds (docs/SUPPORT.md). They come
+from Messora, so they always go through the platform sender with the
+platform's reply-to (`identity.NotifySupportCustomer`,
+`identity.NotifySupportTeam`), even when they are about a workspace; the
+header still shows the workspace. The eyebrow is "Destek" / "Support".
+
+| Kind | Sent when | Link |
+| --- | --- | --- |
+| `support_ticket_received` | a ticket is opened (or a feedback item turned into one), to its creator | `<workspace>/support/<id>` |
+| `support_reply` | the support team replies, changes the status or the ticket closes automatically, to its creator (the agent's first name, the start of the reply as plain text and/or the new status) | `<workspace>/support/<id>` |
+| `support_new_ticket` | a new ticket (all, high-priority only or none: the support settings), to the configured addresses or every active platform admin, in their language | `https://admin.<base>/tickets/<id>` |
+
 ## Templates
 
 | Kind | When | Unsubscribe |
@@ -128,6 +142,9 @@ WP9 needed no new kind; Phase 18 P1 added `card_payment_failed`.
 | `credit_low` | Message or AI credit balance below the alert threshold | yes |
 | `plan_change_request` | Platform admins: a workspace's plan change request (current and requested plan, billing, who, message) | no |
 | `channel_attention` | Owners and admins (`identity.NotifyChannelAttention`): a WhatsApp account Meta refuses, the reason, button to `/settings/meta`; at most once a day per account | no |
+| `support_ticket_received` | Support ticket confirmation: number, subject, category, priority, first-response target, view button | no |
+| `support_reply` | The support team replied (agent, excerpt in an info notice) or the status changed; open button | no |
+| `support_new_ticket` | Platform support team: a new or high-priority ticket (company, number, subject, category, priority, who, excerpt) | no |
 | `notification` | One notification at once (Phase 18 P6, `internal/modules/notify`): title, text, time, button to the object, link to the notification settings; in the recipient's language | yes |
 | `notification_digest` | The hourly or daily summary of a person's notifications (20 listed, "and N more"), and immediate e-mails held back by quiet hours | yes |
 | `smtp_test` | The test e-mail of a workspace's own SMTP server (button to `/settings/email`) or of the platform sender (button to the admin panel's `/email`), in the asker's language (`identity.SMTPTestMessage`) | no |

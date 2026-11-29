@@ -30,6 +30,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/search"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/status"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/support"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/centrifugo"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/health"
@@ -181,6 +182,13 @@ func RunWorker(ctx context.Context) error {
 		res, err := svc.billing.Tick(ctx)
 		if len(res.Transitions)+len(res.Issued)+len(res.Reminders) > 0 {
 			log.InfoContext(ctx, "billing", "transitions", res.Transitions, "issued", res.Issued, "reminders", res.Reminders)
+		}
+		return err
+	})
+	mux.HandleFunc(support.TypeTick, func(ctx context.Context, _ *asynq.Task) error {
+		n, err := svc.support.AutoClose(ctx)
+		if n > 0 {
+			log.InfoContext(ctx, "support tickets closed automatically", "count", n)
 		}
 		return err
 	})

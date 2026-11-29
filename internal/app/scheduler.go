@@ -17,6 +17,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/offers"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/search"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/support"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/health"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/metrics"
@@ -51,6 +52,9 @@ func PeriodicJobs() []scheduler.Job {
 		{Name: "search_maintenance", Every: time.Hour, TaskType: queue.TypeSearchMaintenance, Platform: true},
 		// Billing: trial end, renewals, reminders, grace and read-only.
 		{Name: "billing_tick", Every: 15 * time.Minute, TaskType: billing.TypeTick},
+		// Support: tickets waiting too long for the customer close, unsent
+		// uploads go.
+		{Name: "support_tick", Every: time.Hour, TaskType: support.TypeTick},
 		// Notification e-mail digests (hourly/daily, and what quiet hours
 		// held back) and the notification retention.
 		{Name: "notification_digest", Every: 15 * time.Minute, TaskType: notify.TypeDigest},
