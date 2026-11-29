@@ -35,6 +35,8 @@ regexes = [
   # Made-up AI provider keys of the AI module tests.
   '''sk-test-0123456789abcdef''',
   '''sk-proj-AbCdEf0123456789xyz''',
+  # Made-up API key secret of the mobile developer-screen tests (in history).
+  '''msk_live_SECRET123''',
   # Sign-up E2E password (test only).
   '''Sunny-meadow-lantern-58''',
   # Custom-domain TXT verification prefix: the random part is generated at
