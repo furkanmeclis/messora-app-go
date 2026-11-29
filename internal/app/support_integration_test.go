@@ -262,7 +262,7 @@ func TestSupportTickets(t *testing.T) {
 	if len(r.list()) != 1 || len(r.list()[0].(map[string]any)["attachments"].([]any)) != 1 {
 		t.Fatalf("feedback board: %s", r.raw)
 	}
-	r = h.admin(admin, "PATCH", "/support/feedback/"+fid, map[string]any{"tags": []string{"Performans", "import", "performans"}})
+	r = h.admin(admin, "PATCH", "/support/feedback/"+fid, map[string]any{"tags": []string{"Hız", "import", "hız"}})
 	if tags := r.data()["tags"].([]any); len(tags) != 2 {
 		t.Fatalf("tags: %s", r.raw)
 	}

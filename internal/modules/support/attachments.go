@@ -3,6 +3,7 @@ package support
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"mime"
@@ -165,7 +166,7 @@ func (s *Service) serve(w http.ResponseWriter, r *http.Request, a db.SupportAtta
 	r = r.WithContext(tenant.WithID(r.Context(), a.TenantID))
 	err := storage.Serve(w, r, s.o.Store, a.StorageKey, storage.ServeOptions{ContentType: a.ContentType,
 		ContentDisposition: storage.DispositionHeader(disp, a.Filename), CacheControl: "private, no-store"})
-	if err == storage.ErrNotFound {
+	if errors.Is(err, storage.ErrNotFound) {
 		return apperr.NotFound("The file is gone.")
 	}
 	return err
@@ -180,7 +181,7 @@ func (s *Service) CleanUploads(ctx context.Context) (int, error) {
 	n := 0
 	for _, a := range rows {
 		if s.o.Store != nil && storage.CheckTenantKey(a.TenantID.String(), a.StorageKey) == nil {
-			if err := s.o.Store.Delete(ctx, a.StorageKey); err != nil && err != storage.ErrNotFound {
+			if err := s.o.Store.Delete(ctx, a.StorageKey); err != nil && !errors.Is(err, storage.ErrNotFound) {
 				s.o.Logger.WarnContext(ctx, "delete unsent support upload", "key", a.StorageKey, "err", err)
 				continue
 			}

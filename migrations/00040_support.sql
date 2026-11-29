@@ -47,6 +47,7 @@ CREATE TABLE support_tickets (
     last_support_reply_at timestamptz,
     -- When the ticket's creator last opened it (unread replies).
     customer_seen_at      timestamptz,
+    -- squawk-ignore prefer-bigint-over-smallint
     rating                smallint CHECK (rating BETWEEN 1 AND 5),
     rating_comment        text NOT NULL DEFAULT '' CHECK (length(rating_comment) <= 2000),
     rated_at              timestamptz,
@@ -87,6 +88,7 @@ CREATE TABLE feedback_items (
     id         uuid PRIMARY KEY DEFAULT uuidv7(),
     tenant_id  uuid NOT NULL DEFAULT app_tenant_id() REFERENCES tenants (id) ON DELETE CASCADE,
     -- The emoji scale: 1 (very unhappy) … 5 (very happy).
+    -- squawk-ignore prefer-bigint-over-smallint
     rating     smallint NOT NULL CHECK (rating BETWEEN 1 AND 5),
     message    text NOT NULL DEFAULT '' CHECK (length(message) <= 5000),
     page_url   text NOT NULL DEFAULT '' CHECK (length(page_url) <= 2000),
@@ -199,4 +201,5 @@ DROP TABLE IF EXISTS feedback_items;
 DROP TABLE IF EXISTS support_messages;
 -- squawk-ignore ban-drop-table
 DROP TABLE IF EXISTS support_tickets;
+-- squawk-ignore ban-drop-sequence
 DROP SEQUENCE IF EXISTS support_ticket_number_seq;

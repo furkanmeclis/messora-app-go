@@ -414,7 +414,7 @@ func (s *Service) Rate(ctx context.Context, id uuid.UUID, req api.SupportRatingR
 		if t.Status != "resolved" && t.Status != "closed" {
 			return apperr.Conflict("SUPPORT_TICKET_NOT_RESOLVED", "A ticket can be rated once it is resolved or closed")
 		}
-		if _, err := q.RateSupportTicket(ctx, db.RateSupportTicketParams{ID: id, Rating: ptr(int16(req.Rating)), RatingComment: comment}); err != nil {
+		if _, err := q.RateSupportTicket(ctx, db.RateSupportTicketParams{ID: id, Rating: ptr(int16(req.Rating)), RatingComment: comment}); err != nil { //nolint:gosec // 1..5, checked above
 			return err
 		}
 		data, _ := json.Marshal(map[string]any{"rating": req.Rating})
