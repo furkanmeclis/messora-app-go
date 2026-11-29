@@ -112,3 +112,9 @@ export async function deleteOfferAction(id: string): Promise<ActionResult> {
     revalidatePath('/templates/offers');
     return res;
 }
+
+/** One offer by id, for a search result past the list's cap. */
+export async function loadOffer(id: string): Promise<ActionResult<Offer>> {
+    if (!UUID.test(id)) throw new Error('invalid id');
+    return runAction(async () => (await api<Offer>(`/offers/${id}`)).data);
+}

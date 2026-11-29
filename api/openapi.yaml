@@ -1650,6 +1650,28 @@ paths:
         default: { $ref: "#/components/responses/Error" }
 
   /templates/{templateId}:
+    get:
+      operationId: getTemplate
+      tags: [templates]
+      summary: One message template
+      description: >-
+        One message template mirrored from Meta, with its account, approval status, category,
+        language and components.
+      security: [{ session: [templates.read] }, { apiKey: [templates.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/TemplateId" }
+      responses:
+        "200":
+          description: The template
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TemplateResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
     delete:
       operationId: deleteTemplate
       tags: [templates]

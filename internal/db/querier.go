@@ -453,6 +453,7 @@ type Querier interface {
 	GetTag(ctx context.Context, id uuid.UUID) (Tag, error)
 	GetTemplate(ctx context.Context, id uuid.UUID) (MessageTemplate, error)
 	GetTemplateDraft(ctx context.Context, id uuid.UUID) (TemplateDraft, error)
+	GetTemplateWithAccount(ctx context.Context, id uuid.UUID) (GetTemplateWithAccountRow, error)
 	GetTenant(ctx context.Context, id uuid.UUID) (Tenant, error)
 	GetTenantAttribution(ctx context.Context, tenantID uuid.UUID) (TenantAttribution, error)
 	// The tenant registry row with its plan (readable without a tenant).

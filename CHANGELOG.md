@@ -19,8 +19,9 @@ All notable changes to this project are documented here. The format follows
 - **Search results open the record**: template, offer, webhook and member
   hits link to their list page with `?id=<uuid>`, which opens the record
   (template details, the offer editor, the webhook's deliveries) or marks
-  and scrolls to its row; an unknown id shows the list and a "not found"
-  toast.
+  and scrolls to its row. A record the page does not hold (a capped or
+  filtered list) is loaded by id, with the new `GET /templates/{templateId}`
+  for templates; only a 404 shows the list and a "not found" toast.
 
 ### Fixed (Phase 18: panel follow-ups)
 

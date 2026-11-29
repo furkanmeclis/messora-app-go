@@ -74,16 +74,16 @@ function withoutPage(query: string) {
     return p.toString();
 }
 
-/**
- * A list with selection (shift-click ranges, whole page, everything that
- * matches), sorting, column visibility, density and numbered pages. Page,
- * size and sort live in the URL so the server renders the right page.
- */
 /** Brings a highlighted row into view once it is rendered. */
 function scrollToRow(el: HTMLTableRowElement | null) {
     el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
 }
 
+/**
+ * A list with selection (shift-click ranges, whole page, everything that
+ * matches), sorting, column visibility, density and numbered pages. Page,
+ * size and sort live in the URL so the server renders the right page.
+ */
 export function DataTable<T>({
     rows,
     columns,

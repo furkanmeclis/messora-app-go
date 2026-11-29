@@ -303,6 +303,10 @@ ORDER BY t.name, t.language;
 -- name: GetTemplate :one
 SELECT * FROM message_templates WHERE id = @id;
 
+-- name: GetTemplateWithAccount :one
+SELECT t.*, a.name AS account_name FROM message_templates t JOIN whatsapp_accounts a ON a.id = t.account_id
+WHERE t.id = @id;
+
 -- name: FindApprovedTemplate :one
 SELECT * FROM message_templates
 WHERE account_id = @account_id AND name = @name AND language = @language;

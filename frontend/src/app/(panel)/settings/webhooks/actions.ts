@@ -115,6 +115,13 @@ export async function sendWebhookTestAction(
     );
 }
 
+/** One endpoint by id, for a search result the list does not hold. */
+export async function loadWebhookEndpoint(
+    id: string,
+): Promise<ActionResult<Endpoint>> {
+    return runAction(async () => (await api<Endpoint>(path(id))).data);
+}
+
 export async function loadWebhookDeliveries(
     id: string,
     cursor: string | undefined,

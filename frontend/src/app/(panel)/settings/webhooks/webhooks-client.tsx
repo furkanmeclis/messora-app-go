@@ -77,6 +77,7 @@ import type { ActionResult, Schemas } from '@/lib/types';
 import {
     deleteWebhookAction,
     loadWebhookDeliveries,
+    loadWebhookEndpoint,
     redeliverWebhookAction,
     rotateWebhookSecretAction,
     sendWebhookTestAction,
@@ -138,17 +139,12 @@ export function EndpointTable({
     // ?id= (search results) marks the endpoint's row and opens its
     // deliveries, as a click on the row does.
     useOpenRecordFromQuery(
-        useCallback(
-            (id: string) => {
-                const found = endpoints.find((e) => e.id === id);
-                if (!found) return false;
-                setHighlight(found.id);
-                setLogFor(found);
-                setLogOpen(true);
-                return true;
-            },
-            [endpoints],
-        ),
+        (id) => endpoints.find((e) => e.id === id),
+        (found: Endpoint) => {
+            setHighlight(found.id);
+            openLog(found);
+        },
+        loadWebhookEndpoint,
     );
 
     const actions = (e: Endpoint): MenuGroup[] => [

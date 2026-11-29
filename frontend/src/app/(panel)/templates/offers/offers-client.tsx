@@ -4,13 +4,7 @@ import {
     useOpenFromQuery,
     useOpenRecordFromQuery,
 } from '@/hooks/use-open-from-query';
-import {
-    useCallback,
-    useEffect,
-    useMemo,
-    useState,
-    useTransition,
-} from 'react';
+import { useEffect, useMemo, useState, useTransition } from 'react';
 import {
     CalendarClock,
     CircleCheck,
@@ -69,6 +63,7 @@ import { ConfirmDelete } from '../../contacts/confirm-delete';
 import {
     deleteOfferAction,
     endOfferAction,
+    loadOffer,
     saveOfferAction,
     type OfferForm,
 } from './actions';
@@ -558,18 +553,15 @@ export function OffersTable({
     const [highlight, setHighlight] = useState<string>();
     const [pending, startTransition] = useTransition();
     // ?id= (search results) marks the offer's row and opens it where the
-    // row would (an offer that can still be edited).
+    // row would (an offer that can still be edited); an offer past the
+    // list's cap is loaded by id.
     useOpenRecordFromQuery(
-        useCallback(
-            (id: string) => {
-                const found = offers.find((o) => o.id === id);
-                if (!found) return false;
-                setHighlight(found.id);
-                if (manage && found.status !== 'expired') setEditing(found);
-                return true;
-            },
-            [offers, manage],
-        ),
+        (id) => offers.find((o) => o.id === id),
+        (found: Offer) => {
+            setHighlight(found.id);
+            if (manage && found.status !== 'expired') setEditing(found);
+        },
+        loadOffer,
     );
     const names = new Map(templates.map((x) => [x.id, x]));
     if (offers.length === 0) {

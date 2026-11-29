@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pageOf, takeDeepLink } from './deep-link.ts';
+import { pageOf, resolveRecord, takeDeepLink } from './deep-link.ts';
+
+type Loaded =
+    { ok: true; data: string } | { ok: false; code: string; message: string };
 
 const ID = '0b6f8a52-4c1e-4f7a-9d1e-2a3b4c5d6e7f';
 
@@ -35,4 +38,52 @@ test('pageOf finds the page of a row', () => {
     assert.equal(pageOf(25, 25), 2);
     assert.equal(pageOf(-1, 25), 1);
     assert.equal(pageOf(3, 0), 1);
+});
+
+test('resolveRecord uses the loaded rows first', async () => {
+    let calls = 0;
+    const got = await resolveRecord<string, Loaded>(
+        ID,
+        (id) => (id === ID ? 'row' : undefined),
+        async () => {
+            calls++;
+            return { ok: true as const, data: 'api' };
+        },
+    );
+    assert.deepEqual(got, { kind: 'found', record: 'row' });
+    assert.equal(calls, 0);
+});
+
+test('resolveRecord loads a record the rows do not hold', async () => {
+    const got = await resolveRecord<string, Loaded>(
+        ID,
+        () => undefined,
+        async (id) => ({ ok: true as const, data: `api:${id}` }),
+    );
+    assert.deepEqual(got, { kind: 'found', record: `api:${ID}` });
+});
+
+test('resolveRecord is missing only on NOT_FOUND', async () => {
+    const notFound = { ok: false as const, code: 'NOT_FOUND', message: 'x' };
+    assert.deepEqual(
+        await resolveRecord(
+            ID,
+            () => undefined,
+            async () => notFound,
+        ),
+        { kind: 'missing' },
+    );
+    // Without a loader the rows are the whole list.
+    assert.deepEqual(await resolveRecord(ID, () => undefined), {
+        kind: 'missing',
+    });
+    const forbidden = { ok: false as const, code: 'FORBIDDEN', message: 'no' };
+    assert.deepEqual(
+        await resolveRecord(
+            ID,
+            () => undefined,
+            async () => forbidden,
+        ),
+        { kind: 'error', result: forbidden },
+    );
 });

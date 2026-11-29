@@ -1316,7 +1316,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * One message template
+         * @description One message template mirrored from Meta, with its account, approval status, category, language and components.
+         */
+        get: operations['getTemplate'];
         put?: never;
         post?: never;
         /** Delete one language version of a template on Meta and locally */
@@ -19139,6 +19143,34 @@ export interface operations {
                 };
                 content?: never;
             };
+            default: components['responses']['Error'];
+        };
+    };
+    getTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                templateId: components['parameters']['TemplateId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The template */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TemplateResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
             default: components['responses']['Error'];
         };
     };
