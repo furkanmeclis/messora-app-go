@@ -48,10 +48,10 @@ The subject of the Agreement is the determination, in accordance with the provis
 | Service | {{marka}} — team inbox, campaign, template, automation, artificial intelligence and reporting software (SaaS) running on the official WhatsApp Business Cloud API |
 | Plan | The plan stated in the order summary (Starter, Growth or Pro) and the plan content and limits published on the [Pricing](/en/pricing) page on the order date |
 | Subscription period | The monthly or yearly period stated in the order summary |
-| Method of provision | Over the internet; access through the Buyer's `firma.messora.tech` address or a domain connected by the Buyer |
+| Method of provision | Over the internet; access through the shared panel at `app.messora.tech`; on the Enterprise plan, through the Buyer's own subdomain (`firma.messora.tech`) or a domain connected by the Buyer |
 | Operating environment | An up-to-date web browser and an internet connection. To send messages, the Buyer must connect its own Meta Business and WhatsApp Business account. |
 
-The detailed terms of the Service are set out in the [Terms of Service](/en/legal/terms-of-service), which form an integral part of the Agreement.
+The detailed terms of the Service are set out in the [Terms of Service](/en/legal/terms), which form an integral part of the Agreement.
 
 ## 4. Price and payment
 
@@ -87,13 +87,13 @@ The detailed terms of the Service are set out in the [Terms of Service](/en/lega
 
 ## 7. Ending the subscription
 
-The Buyer may end its subscription at any time through the panel or by notifying {{eposta}}. Termination takes effect at the end of the paid period. For Buyers who are consumers, Article 51 of the Law and the mandatory provisions of the relevant legislation on subscription contracts are reserved. Refund conditions are set out in the [Cancellation, Refund and Withdrawal Terms](/en/legal/cancellation-and-refunds).
+The Buyer may end its subscription at any time through the panel or by notifying {{eposta}}. Termination takes effect at the end of the paid period. For Buyers who are consumers, Article 51 of the Law and the mandatory provisions of the relevant legislation on subscription contracts are reserved. Refund conditions are set out in the [Cancellation, Refund and Withdrawal Terms](/en/legal/cancellation-refund).
 
 ## 8. Obligations of the parties
 
-8.1. The Seller is obliged to provide the Service in accordance with the characteristics stated in the order summary and in the [Terms of Service](/en/legal/terms-of-service).
+8.1. The Seller is obliged to provide the Service in accordance with the characteristics stated in the order summary and in the [Terms of Service](/en/legal/terms).
 
-8.2. The Buyer is obliged to use the Service in accordance with the [Terms of Service](/en/legal/terms-of-service), Meta and WhatsApp policies and the legislation, and to pay the price on time.
+8.2. The Buyer is obliged to use the Service in accordance with the [Terms of Service](/en/legal/terms), Meta and WhatsApp policies and the legislation, and to pay the price on time.
 
 ## 9. Complaints and objections
 
@@ -103,12 +103,12 @@ The Buyer may end its subscription at any time through the panel or by notifying
 
 ## 10. Where the Buyer is a merchant
 
-If the Buyer is a merchant or legal entity purchasing the Service for commercial or professional purposes, the Buyer is not deemed a consumer; in that case the rights granted to consumers by the Law and the Regulation, in particular the right of withdrawal, do not apply, and the [Terms of Service](/en/legal/terms-of-service) and general provisions apply to the relationship between the parties. The courts and enforcement offices of {{sehir}} have jurisdiction over disputes.
+If the Buyer is a merchant or legal entity purchasing the Service for commercial or professional purposes, the Buyer is not deemed a consumer; in that case the rights granted to consumers by the Law and the Regulation, in particular the right of withdrawal, do not apply, and the [Terms of Service](/en/legal/terms) and general provisions apply to the relationship between the parties. The courts and enforcement offices of {{sehir}} have jurisdiction over disputes.
 
 ## 11. Evidence and entry into force
 
 11.1. The parties accept that the Seller's electronic records and order records constitute evidence under Article 193 of Code of Civil Procedure No. 6100 (Hukuk Muhakemeleri Kanunu).
 
-11.2. Before approving the order, the Buyer confirms electronically that it has read the [Pre-contract Information Form](/en/legal/pre-contract-information) and this Agreement and has obtained information on the essential characteristics of the Service, the total price, the method of payment and the right of withdrawal.
+11.2. Before approving the order, the Buyer confirms electronically that it has read the [Pre-contract Information Form](/en/legal/pre-information-form) and this Agreement and has obtained information on the essential characteristics of the Service, the total price, the method of payment and the right of withdrawal.
 
 11.3. The Agreement is concluded and enters into force when the Buyer approves the order electronically. The Seller sends the Agreement and the pre-contract information text to the Buyer's e-mail address and retains the Agreement during the term of the contract and, after it ends, for the period provided in the legislation.

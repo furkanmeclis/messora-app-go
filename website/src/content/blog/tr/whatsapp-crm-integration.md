@@ -54,7 +54,7 @@ Bir mesajlaşma platformunun webhook'larında görmeyi bekleyeceğiniz olaylar v
 | Kişi oluşturuldu / güncellendi | Yeni kişi eklendiğinde veya bilgisi değiştiğinde | CRM'deki kişi eşitlenir |
 | Kişi abonelikten çıktı / yeniden abone oldu | Müşteri DUR yazdığında veya yeniden katıldığında | Tüm pazarlama kanallarında onay durumu güncellenir |
 
-Abonelikten çıkma olayı özellikle önemli. Müşteri WhatsApp'ta "DUR" yazdıysa, aynı kişinin e-posta veya SMS pazarlamasında da tercihini gözden geçirmek ve ret bildirimlerini ilgili sistemlere (Türkiye'de İYS dahil) iletmek isteyebilirsiniz. Yasal çerçeve için [WhatsApp toplu mesaj ve yasal çerçeve](/blog/whatsapp-toplu-mesaj-gonderme-yasal-cerceve) yazımıza bakabilirsiniz.
+Abonelikten çıkma olayı özellikle önemli. Müşteri WhatsApp'ta "DUR" yazdıysa, aynı kişinin e-posta veya SMS pazarlamasında da tercihini gözden geçirmek ve ret bildirimlerini ilgili sistemlere (Türkiye'de İYS dahil) iletmek isteyebilirsiniz. Yasal çerçeve için [WhatsApp toplu mesaj ve yasal çerçeve](/blog/whatsapp-bulk-messaging-legal-framework) yazımıza bakabilirsiniz.
 
 ## Güvenlik: imzalı webhook ve HMAC doğrulaması
 
@@ -127,7 +127,7 @@ Anahtarı iş olayından türetmek (sipariş numarası + olay türü) en sağlam
 3. İstek, sipariş numarası ve durumdan türetilmiş bir Idempotency-Key taşır.
 4. Mesaj durumu webhook'u geldiğinde sipariş kaydına "müşteriye bildirildi" notu düşülür.
 
-Fayda şablonlarında tanıtım olmamasına dikkat edin; aksi halde Meta şablonu pazarlama olarak sınıflandırır ve maliyet artar. Fiyat farkı için [Meta WhatsApp ücretleri 2026 rehberi](/blog/meta-whatsapp-ucretleri-2026-rehberi).
+Fayda şablonlarında tanıtım olmamasına dikkat edin; aksi halde Meta şablonu pazarlama olarak sınıflandırır ve maliyet artar. Fiyat farkı için [Meta WhatsApp ücretleri 2026 rehberi](/blog/whatsapp-pricing-2026-guide).
 
 ### 2. Sepet hatırlatma (onaylı müşterilere)
 
@@ -226,6 +226,6 @@ Entegrasyonu gerçek müşterilere açmadan önce bir test numarasıyla şu sena
 
 ## Messora'da API ve webhook
 
-Messora'nın [herkese açık REST API'si](/ozellikler/api-ve-webhook) yetki kapsamıyla sınırlanan API anahtarları, hız sınırları ve Idempotency-Key desteğiyle çalışır. Giden webhook'lar HMAC-SHA256 ile imzalanır, başarısız teslimler yaklaşık 24 saat boyunca yeniden denenir ve her teslimin kaydını panelde görürsünüz. Her şirketin API belgeleri kendi adresinde, kendi temel URL'siyle yayımlanır. Kod yazmadan yapılacak akışlar için [otomasyonlar](/ozellikler/otomasyonlar) da kullanılabilir.
+Messora'nın [herkese açık REST API'si](/features/api-and-webhooks) yetki kapsamıyla sınırlanan API anahtarları, hız sınırları ve Idempotency-Key desteğiyle çalışır. Giden webhook'lar HMAC-SHA256 ile imzalanır, başarısız teslimler yaklaşık 24 saat boyunca yeniden denenir ve her teslimin kaydını panelde görürsünüz. API'nin temel adresi `https://app.messora.tech/api/v1`; şirketinizi API anahtarı belirler (Kurumsal pakette kendi adresinizi kullanırsınız). Kod yazmadan yapılacak akışlar için [otomasyonlar](/features/automations) da kullanılabilir.
 
-API erişimi plana göre değişir; Başlangıç planında yalnızca webhook, üst planlarda aylık API çağrısı kotası bulunur. Ayrıntılar [fiyatlar sayfasında](/fiyatlar). Kendi sisteminize özel bir akışı konuşmak isterseniz [demo talep edebilirsiniz](/demo).
+API erişimi plana göre değişir; Başlangıç planında yalnızca webhook, üst planlarda aylık API çağrısı kotası bulunur. Ayrıntılar [fiyatlar sayfasında](/pricing). Kendi sisteminize özel bir akışı konuşmak isterseniz [demo talep edebilirsiniz](/demo).

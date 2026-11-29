@@ -3,7 +3,7 @@ import type { Solution } from './types';
 export const solutions: Solution[] = [
   {
     key: "ecommerce",
-    slug: "e-ticaret",
+    slug: "ecommerce",
     nav: "E-ticaret",
     icon: "cart",
     seoTitle: "E-ticaret için WhatsApp Business API",
@@ -106,7 +106,7 @@ export const solutions: Solution[] = [
   },
   {
     key: "retail",
-    slug: "perakende",
+    slug: "retail",
     nav: "Perakende",
     icon: "store",
     seoTitle: "Perakende ve Mağazalar için WhatsApp",
@@ -202,7 +202,7 @@ export const solutions: Solution[] = [
   },
   {
     key: "health",
-    slug: "saglik-ve-klinikler",
+    slug: "healthcare-and-clinics",
     nav: "Sağlık ve klinikler",
     icon: "health",
     seoTitle: "Klinikler için WhatsApp Randevu Hatırlatma",
@@ -304,7 +304,7 @@ export const solutions: Solution[] = [
   },
   {
     key: "education",
-    slug: "egitim",
+    slug: "education",
     nav: "Eğitim",
     icon: "education",
     seoTitle: "Eğitim Kurumları için WhatsApp",
@@ -399,7 +399,7 @@ export const solutions: Solution[] = [
   },
   {
     key: "travel",
-    slug: "turizm-ve-otel",
+    slug: "travel-and-hotels",
     nav: "Turizm ve otel",
     icon: "plane",
     seoTitle: "Otel ve Turizm için WhatsApp Business API",
@@ -501,7 +501,7 @@ export const solutions: Solution[] = [
   },
   {
     key: "realestate",
-    slug: "emlak",
+    slug: "real-estate",
     nav: "Emlak",
     icon: "home",
     seoTitle: "Emlak Ofisleri için WhatsApp Business API",
@@ -598,7 +598,7 @@ export const solutions: Solution[] = [
   },
   {
     key: "services",
-    slug: "hizmet-isletmeleri",
+    slug: "service-businesses",
     nav: "Hizmet işletmeleri",
     icon: "wrench",
     seoTitle: "Hizmet İşletmeleri için WhatsApp Randevu",

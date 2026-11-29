@@ -7,7 +7,7 @@ version: "1.0"
 
 Bu Aydınlatma Metni, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun ("**KVKK**" veya "**Kanun**") 10. maddesi ve Aydınlatma Yükümlülüğünün Yerine Getirilmesinde Uyulacak Usul ve Esaslar Hakkında Tebliğ uyarınca, {{marka}} markasıyla sunulan web sitesi ({{web}}) ve yazılım hizmeti ("**Hizmet**") kapsamında kişisel verileri işlenen gerçek kişileri bilgilendirmek amacıyla hazırlanmıştır.
 
-Bu metin, {{unvan}}'ın **veri sorumlusu** sıfatıyla işlediği kişisel verilere ilişkindir. Müşterilerimizin Hizmet'e kendi işleri için yüklediği ya da Hizmet aracılığıyla işlediği kişisel veriler (örneğin müşterilerimizin kendi müşterilerine ait telefon numaraları, WhatsApp mesajları, kişi listeleri ve kampanya verileri) bakımından veri sorumlusu ilgili müşteri şirketidir; {{unvan}} bu veriler bakımından **veri işleyen** sıfatıyla hareket eder. Bu verilere ilişkin aydınlatma yükümlülüğü ilgili müşteriye aittir. Bu konudaki ilişki [Veri İşleme Sözleşmesi](/yasal/veri-isleme-sozlesmesi) ile düzenlenmiştir.
+Bu metin, {{unvan}}'ın **veri sorumlusu** sıfatıyla işlediği kişisel verilere ilişkindir. Müşterilerimizin Hizmet'e kendi işleri için yüklediği ya da Hizmet aracılığıyla işlediği kişisel veriler (örneğin müşterilerimizin kendi müşterilerine ait telefon numaraları, WhatsApp mesajları, kişi listeleri ve kampanya verileri) bakımından veri sorumlusu ilgili müşteri şirketidir; {{unvan}} bu veriler bakımından **veri işleyen** sıfatıyla hareket eder. Bu verilere ilişkin aydınlatma yükümlülüğü ilgili müşteriye aittir. Bu konudaki ilişki [Veri İşleme Sözleşmesi](/legal/dpa) ile düzenlenmiştir.
 
 ## 1. Veri sorumlusu
 
@@ -46,7 +46,7 @@ Aşağıdaki tablolar, ilgili kişi grubuna göre işlediğimiz veri kategoriler
 | Web sitesi kullanımının ölçülmesi ve iyileştirilmesi (Google Analytics) | Açık rıza (md. 5/1) |
 | Reklam dönüşümlerinin ölçülmesi (Google Ads) | Açık rıza (md. 5/1) |
 
-Analitik ve pazarlama çerezleri yalnızca açık rızanızla çalışır; ayrıntılar [Çerez Politikası](/yasal/cerez-politikasi)'nda yer alır.
+Analitik ve pazarlama çerezleri yalnızca açık rızanızla çalışır; ayrıntılar [Çerez Politikası](/legal/cookie-policy)'nda yer alır.
 
 ### 3.2. Form dolduranlar ve potansiyel müşteriler
 
@@ -136,9 +136,9 @@ Hizmet'in altyapısını oluşturan bazı hizmet sağlayıcıların sunucuları 
 | Resend, Inc. | Amerika Birleşik Devletleri | İşlem e-postalarının gönderimi (doğrulama, parola sıfırlama, bildirimler, form yanıtları): ad, e-posta adresi, e-posta içeriği | Standart sözleşme (KVKK md. 9/4-c) |
 | Google LLC (Google Analytics, Google Ads) | Amerika Birleşik Devletleri | Yalnızca çerezlere onay veren web sitesi ziyaretçileri için kullanım ve dönüşüm ölçümü: çevrim içi tanımlayıcılar, kullanım verileri | Açık rıza ile işleme; aktarım için standart sözleşme (KVKK md. 9/4-c) |
 | Yapay zekâ sağlayıcıları (OpenAI, L.L.C.; Anthropic, PBC; Google LLC – Gemini API; DeepSeek) | Amerika Birleşik Devletleri; DeepSeek için Çin Halk Cumhuriyeti olabilir | Yalnızca Müşteri AI özelliklerini etkinleştirip sağlayıcıyı seçtiğinde ve AI özelliği kullanıldığında, ilgili istek içeriği (konuşma metni, Müşteri talimatları) | Standart sözleşme (KVKK md. 9/4-c); bu aktarımlarda Şirket çoğunlukla Müşterinin veri işleyeni sıfatıyla hareket eder |
-| Meta Platforms Ireland Ltd. (WhatsApp) | İrlanda, Amerika Birleşik Devletleri ve Meta'nın veri merkezlerinin bulunduğu diğer ülkeler | WhatsApp Business Cloud API üzerinden mesajların iletimi; Müşterinin kendi Meta hesabını bağlaması ve Meta ile yaptığı sözleşme kapsamında | Meta ile Müşteri arasındaki WhatsApp Business koşulları; ayrıntılar için [Veri İşleme Sözleşmesi](/yasal/veri-isleme-sozlesmesi) |
+| Meta Platforms Ireland Ltd. (WhatsApp) | İrlanda, Amerika Birleşik Devletleri ve Meta'nın veri merkezlerinin bulunduğu diğer ülkeler | WhatsApp Business Cloud API üzerinden mesajların iletimi; Müşterinin kendi Meta hesabını bağlaması ve Meta ile yaptığı sözleşme kapsamında | Meta ile Müşteri arasındaki WhatsApp Business koşulları; ayrıntılar için [Veri İşleme Sözleşmesi](/legal/dpa) |
 
-Alt işleyenlerin güncel listesi [Alt İşleyenler](/yasal/alt-isleyenler) sayfasında yayımlanır. Sağlayıcıların değişmesi hâlinde bu sayfa güncellenir.
+Alt işleyenlerin güncel listesi [Alt İşleyenler](/legal/subprocessors) sayfasında yayımlanır. Sağlayıcıların değişmesi hâlinde bu sayfa güncellenir.
 
 ## 6. Saklama süreleri
 
@@ -155,7 +155,7 @@ Kişisel veriler, işlendikleri amaç için gerekli olan ve ilgili mevzuatta ön
 | Destek talepleri | Talebin kapanmasından itibaren 3 yıl; bir uyuşmazlıkla ilgili ise uyuşmazlığın sonuçlanmasına kadar |
 | Ticari elektronik ileti onay ve ret kayıtları | Onayın geçerliliğinin sona ermesinden itibaren 3 yıl |
 | KVKK başvuruları ve yanıtları | Başvurunun sonuçlanmasından itibaren 3 yıl |
-| Çerez verileri | [Çerez Politikası](/yasal/cerez-politikasi)'nda her çerez için belirtilen süre |
+| Çerez verileri | [Çerez Politikası](/legal/cookie-policy)'nda her çerez için belirtilen süre |
 | Tedarikçi ve iş ortağı kayıtları | İlişkinin sona ermesinden itibaren 10 yıl |
 
 Bir uyuşmazlık, soruşturma veya yetkili merci talebi söz konusu olduğunda ilgili veriler, bu süreçlerin gerektirdiği süre boyunca saklanabilir.
