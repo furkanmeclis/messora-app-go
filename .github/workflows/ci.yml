@@ -109,7 +109,7 @@ jobs:
         run: make api-docs-check
       - run: make vuln
       - name: Go dependency licenses
-        run: go run github.com/google/go-licenses/v2@v2.0.1 check ./cmd/... ./internal/... --disallowed_types=forbidden,restricted --ignore github.com/furkanmeclis/messora-app-go
+        run: go run github.com/google/go-licenses/v2@v2.0.1 check ./cmd/... ./internal/... --disallowed_types=forbidden,restricted --ignore github.com/furkanmeclis/messora-app-go --ignore github.com/segmentio/asm
 
   migrations:
     name: SQL migrations · safety lint

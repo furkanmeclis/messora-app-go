@@ -56,6 +56,9 @@ var platformTables = []string{
 	"tenant_attribution",
 	// Canned responses of the support team (Phase 18 P8).
 	"support_canned_responses",
+	// MCP OAuth clients (Phase 18 P10): registered dynamically before any
+	// company is chosen; grants and tokens are tenant-scoped.
+	"oauth_clients",
 }
 
 // routingTables are platform tables whose tenant_id names the tenant a
