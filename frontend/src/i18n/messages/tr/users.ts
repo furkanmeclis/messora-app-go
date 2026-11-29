@@ -51,7 +51,7 @@ const users: Messages['users'] = {
         owner: 'Her şey: tema, sistem ayarları ve diğer sahipler dahil.',
         admin: 'Çalışma alanını yönetir: kullanıcılar, kanallar, ayarlar ve tüm özellikler.',
         manager:
-            'Mesajlaşmayı yönetir: kişiler, kampanyalar, şablonlar ve otomasyonlar.',
+            'Mesajlaşmayı yönetir: kişiler, segmentler, kampanyalar, otomasyonlar ve gelen kutusu; şablonları kullanır ama oluşturamaz.',
         agent: 'Gelen kutusunda müşterilere yanıt verir.',
     },
     areas: {
