@@ -3,6 +3,7 @@ package expopush
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -44,7 +45,7 @@ func TestSendAndReceipts(t *testing.T) {
 	if _, ok := rs["r2"]; ok {
 		t.Fatal("unknown receipt answered")
 	}
-	if _, err := New(srv.URL, "wrong", srv.Client()).Send(context.Background(), []Message{{To: "x"}}); err != ErrUnauthorized {
+	if _, err := New(srv.URL, "wrong", srv.Client()).Send(context.Background(), []Message{{To: "x"}}); !errors.Is(err, ErrUnauthorized) {
 		t.Fatalf("bad token: %v", err)
 	}
 }

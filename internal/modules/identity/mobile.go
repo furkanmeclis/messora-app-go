@@ -89,9 +89,10 @@ func deviceFrom(in api.MobileDeviceInput) mobileDevice {
 
 func (d mobileDevice) label() string {
 	label := "Messora app"
-	if d.Platform == "ios" {
+	switch d.Platform {
+	case "ios":
 		label += " · iOS"
-	} else if d.Platform == "android" {
+	case "android":
 		label += " · Android"
 	}
 	if d.Name != "" {
