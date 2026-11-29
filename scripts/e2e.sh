@@ -19,7 +19,8 @@
 #   E2E_PORT=9000 scripts/e2e.sh
 set -euo pipefail
 
-cd "$(dirname "$0")/.."
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
 PORT="${E2E_PORT:-8090}"
 PROJECT="${E2E_PROJECT:-messora-e2e}"
 export HTTP_PORT="$PORT" HTTPS_PORT="$((PORT + 363))" PUBLIC_APP_URL="http://localhost:$PORT" SITE_ADDRESS=":80"
@@ -34,12 +35,38 @@ export MESSORA_VERSION="${MESSORA_VERSION:-$PROJECT}"
 # production (see docs/AI.md).
 export APP_ENV="${E2E_APP_ENV:-development}" AI_FAKE_PROVIDER=true
 # docker-compose.e2e.yml adds the fake Meta Graph API (Embedded Signup specs).
-compose() { docker compose -p "$PROJECT" -f docker-compose.yml -f docker-compose.e2e.yml "$@"; }
+# The paths are absolute: the script changes into frontend/ before
+# Playwright, and the cleanup trap runs from there.
+compose() {
+  docker compose -p "$PROJECT" --project-directory "$ROOT" \
+    -f "$ROOT/docker-compose.yml" -f "$ROOT/docker-compose.e2e.yml" "$@"
+}
 
+# Removes the stack, its volumes and the images this run built (tagged
+# $MESSORA_VERSION; pulled images such as postgres stay cached) on every
+# exit: success, failure and Ctrl-C. KEEP_STACK=1 keeps all of it.
 cleanup() {
-  if [ "${KEEP_STACK:-0}" != 1 ]; then compose down -v --remove-orphans >/dev/null 2>&1 || true; fi
+  local status=$?
+  trap '' INT TERM # a second Ctrl-C must not cut the cleanup short
+  if [ "${KEEP_STACK:-0}" = 1 ]; then
+    echo "KEEP_STACK=1: Compose project $PROJECT left running" >&2
+    exit "$status"
+  fi
+  local images
+  images="$(compose config --images 2>/dev/null | grep -F ":$MESSORA_VERSION" | sort -u || true)"
+  if ! compose down -v --remove-orphans >/dev/null 2>&1; then
+    echo "warning: could not remove Compose project $PROJECT (docker compose -p $PROJECT down -v)" >&2
+  fi
+  if [ -n "$images" ]; then
+    # shellcheck disable=SC2086 # one image reference per word
+    docker image rm -f $images >/dev/null 2>&1 || true
+  fi
+  exit "$status"
 }
 trap cleanup EXIT
+# Signals end the script through the EXIT trap, with the usual exit codes.
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 [ -f .env ] || cp .env.example .env
 compose down -v --remove-orphans >/dev/null 2>&1 || true

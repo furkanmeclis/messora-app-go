@@ -14,6 +14,13 @@ All notable changes to this project are documented here. The format follows
   and scrolls to its row; an unknown id shows the list and a "not found"
   toast.
 
+### Fixed (Phase 18: panel follow-ups)
+
+- `scripts/e2e.sh` always removes its Compose project, volumes and the
+  images it built (`messora/*:$MESSORA_VERSION`) on success, failure and
+  Ctrl-C (unless `KEEP_STACK=1`): the cleanup trap ran from `frontend/`,
+  where the relative Compose file paths did not resolve.
+
 ### Added (Phase 18 P10: MCP server)
 
 - **MCP server** at `/mcp` of every workspace address (streamable HTTP,
