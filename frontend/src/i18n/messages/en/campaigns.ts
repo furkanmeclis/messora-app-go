@@ -299,8 +299,6 @@ const campaigns = {
             noNumber: 'No WhatsApp phone number is connected yet.',
             chooseNumber: 'Choose the number that sends.',
             chooseTemplate: 'Choose an approved template.',
-            mediaHeader:
-                'Templates with an image, video or document header cannot be used in campaigns yet.',
             required: 'Required.',
             buttonGap:
                 'This template has a dynamic website button after another button; campaigns can only fill dynamic buttons that come first.',
