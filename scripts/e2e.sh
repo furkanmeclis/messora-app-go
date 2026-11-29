@@ -17,6 +17,18 @@
 #
 #   scripts/e2e.sh            # port 8090
 #   E2E_PORT=9000 scripts/e2e.sh
+#   scripts/e2e.sh --shard=1/3 billing.spec.ts   # arguments go to Playwright
+#
+# Images: by default they are tagged by a hash of their build inputs
+# (MESSORA_VERSION=e2e-<hash>) and built only when no image with that tag
+# exists, so a second run on unchanged sources starts the stack straight
+# away; BuildKit's layer cache makes a rebuild after a change quick. The
+# images stay after the run (KEEP_IMAGES=1, the default); KEEP_IMAGES=0
+# removes them. Only the newest few e2e-<hash> tags are kept. E2E_BUILD
+# chooses: auto (the default), always, or never (the images must exist, as
+# in CI, where one job builds them for every shard). A MESSORA_VERSION set by
+# the caller names images that are not the script's own: auto builds them
+# every time and they are never removed.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -29,15 +41,35 @@ export TENANT_BASE_DOMAIN="${E2E_BASE_DOMAIN:-e2e.localhost}" MAILPIT_HTTP_PORT=
 export FAKE_PAYTR_PORT="${E2E_PAYTR_PORT:-$((PORT + 9))}"
 ADMIN_EMAIL="pat@example.com"
 ADMIN_PASSWORD="Platform-keeper-$PROJECT-x" # gitleaks:allow (throw-away test stack)
-# Separate image tags per project, so parallel runs never test each other's build.
-# Only a tag the script chose itself is its own to delete afterwards: a
-# MESSORA_VERSION set by the caller (dev, a release such as 0.13.0) may name
-# images that were there before the run.
+# The hash of everything the images are built from (the build contexts as
+# their .dockerignore files see them, tracked and untracked files alike):
+# equal sources give equal tags, so parallel runs of the same tree share
+# their images and a changed tree never tests a stale build.
+source_hash() {
+  git -C "$ROOT" ls-files -z -c -o --exclude-standard -- \
+    go.mod go.sum Dockerfile .dockerignore cmd internal migrations status \
+    frontend deployments/caddy deployments/backup \
+    ':(exclude)*_test.go' ':(exclude)internal/testutil' |
+    while IFS= read -r -d '' f; do [ -f "$ROOT/$f" ] && printf '%s\n' "$f"; done |
+    LC_ALL=C sort -u > "$HASH_LIST"
+  # shellcheck disable=SC2094 # both read the list
+  git -C "$ROOT" hash-object --stdin-paths < "$HASH_LIST" | paste "$HASH_LIST" - |
+    { if command -v sha256sum >/dev/null; then sha256sum; else shasum -a 256; fi; } | cut -c1-12
+}
 OWN_IMAGES=0
+BUILD="${E2E_BUILD:-auto}"
+case "$BUILD" in auto | always | never) ;; *) echo "E2E_BUILD must be auto, always or never" >&2; exit 2 ;; esac
 if [ -z "${MESSORA_VERSION:-}" ]; then
   OWN_IMAGES=1
+  HASH_LIST="$(mktemp "${TMPDIR:-/tmp}/messora-e2e-hash.XXXXXX")"
+  MESSORA_VERSION="e2e-$(source_hash)"
+  rm -f "$HASH_LIST"
+elif [ "$BUILD" = auto ]; then
+  BUILD=always
 fi
-export MESSORA_VERSION="${MESSORA_VERSION:-$PROJECT}"
+export MESSORA_VERSION
+# The stack never builds on `up`: the script builds first when it has to.
+export MESSORA_INIT_PULL=never
 # The AI specs use the scriptable fake provider, which only runs outside
 # production (see docs/AI.md).
 export APP_ENV="${E2E_APP_ENV:-development}" AI_FAKE_PROVIDER=true
@@ -49,10 +81,29 @@ compose() {
     -f "$ROOT/docker-compose.yml" -f "$ROOT/docker-compose.e2e.yml" "$@"
 }
 
+# The images this stack builds, with their MESSORA_VERSION tag.
+own_images() {
+  # Exactly this tag: e2e-<hash> must not match a longer tag.
+  compose config --images 2>/dev/null |
+    awk -v tag=":$MESSORA_VERSION" 'substr($0, length($0) - length(tag) + 1) == tag' | sort -u || true
+}
+
+# Older e2e-<hash> images beyond the newest few. Without -f an image that a
+# container (another run) uses stays.
+prune_old_images() {
+  local repo
+  for repo in $(own_images | sed 's/:[^:]*$//'); do
+    docker image ls "$repo" --format '{{.CreatedAt}}\t{{.Repository}}:{{.Tag}}' |
+      awk -F '\t' -v keep=":$MESSORA_VERSION" '$2 ~ /:e2e-[0-9a-f]+$/ && substr($2, length($2) - length(keep) + 1) != keep' |
+      sort -r | tail -n +"${E2E_KEEP_TAGS:-4}" | cut -f2 |
+      xargs docker image rm >/dev/null 2>&1 || true
+  done
+}
+
 # Removes the stack and its volumes on every exit (success, failure and
-# Ctrl-C), and the images this run built when their tag is the script's own
-# per-project default (see OWN_IMAGES; pulled images such as postgres stay
-# cached). KEEP_STACK=1 keeps all of it.
+# Ctrl-C). The images stay unless KEEP_IMAGES=0, and then only the
+# script's own (see OWN_IMAGES; pulled images such as postgres stay cached).
+# KEEP_STACK=1 keeps all of it.
 cleanup() {
   local status=$?
   trap '' INT TERM # a second Ctrl-C must not cut the cleanup short
@@ -61,17 +112,17 @@ cleanup() {
     exit "$status"
   fi
   local images=""
-  if [ "$OWN_IMAGES" = 1 ]; then
-    # Exactly this tag: messora-e2e must not match a parallel messora-e2e2.
-    images="$(compose config --images 2>/dev/null |
-      awk -v tag=":$MESSORA_VERSION" 'substr($0, length($0) - length(tag) + 1) == tag' | sort -u || true)"
+  if [ "$OWN_IMAGES" = 1 ] && [ "${KEEP_IMAGES:-1}" = 0 ]; then
+    images="$(own_images)"
   fi
   if ! compose down -v --remove-orphans >/dev/null 2>&1; then
     echo "warning: could not remove Compose project $PROJECT (docker compose -p $PROJECT down -v)" >&2
   fi
   if [ -n "$images" ]; then
     # shellcheck disable=SC2086 # one image reference per word
-    docker image rm -f $images >/dev/null 2>&1 || true
+    docker image rm $images >/dev/null 2>&1 || true
+  elif [ "$OWN_IMAGES" = 1 ]; then
+    prune_old_images
   fi
   exit "$status"
 }
@@ -82,7 +133,19 @@ trap 'exit 143' TERM
 
 [ -f .env ] || cp .env.example .env
 compose down -v --remove-orphans >/dev/null 2>&1 || true
-compose up -d --build --wait --wait-timeout 300
+images_present() {
+  local img
+  local img list
+  list="$(own_images)"
+  [ -n "$list" ] || return 1
+  for img in $list; do docker image inspect "$img" >/dev/null 2>&1 || return 1; done
+}
+case "$BUILD" in
+  always) compose build ;;
+  auto) if images_present; then echo "images $MESSORA_VERSION are up to date"; else compose build; fi ;;
+  never) images_present || { echo "E2E_BUILD=never, but the images $MESSORA_VERSION are missing" >&2; exit 1; } ;;
+esac
+compose up -d --wait --wait-timeout 300
 
 printf '%s\n' "$ADMIN_PASSWORD" |
   compose exec -T messora-api /usr/local/bin/messora admin create --email "$ADMIN_EMAIL" --name "Pat Platform" --password-stdin
