@@ -326,10 +326,10 @@ func (s *Service) measure(ctx context.Context, f *os.File) (w, h *int32, thumb [
 		return nil, nil, nil
 	}
 	cfg, _, err := image.DecodeConfig(bufio.NewReader(f))
-	if err != nil || cfg.Width <= 0 || cfg.Height <= 0 {
+	if err != nil || cfg.Width <= 0 || cfg.Height <= 0 || cfg.Width > 1<<20 || cfg.Height > 1<<20 {
 		return nil, nil, nil
 	}
-	cw, ch := int32(cfg.Width), int32(cfg.Height)
+	cw, ch := int32(cfg.Width), int32(cfg.Height) //nolint:gosec // G115: at most 1<<20
 	w, h = &cw, &ch
 	if cfg.Width*cfg.Height > maxThumbPixels {
 		return w, h, nil
