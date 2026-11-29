@@ -249,6 +249,8 @@ func (SMTPTestData) kind() Kind              { return SMTPTest }
 func (SupportTicketReceivedData) kind() Kind { return SupportTicketReceived }
 func (SupportReplyData) kind() Kind          { return SupportReply }
 func (SupportNewTicketData) kind() Kind      { return SupportNewTicket }
+func (SupportEmailReplyData) kind() Kind     { return SupportEmailReply }
+func (SupportEmailReceivedData) kind() Kind  { return SupportEmailReceived }
 func (OpsAlertData) kind() Kind              { return OpsAlert }
 func (OpsRecoveredData) kind() Kind          { return OpsRecovered }
 
@@ -630,6 +632,61 @@ type SupportReplyData struct {
 	// Status is the ticket's new status when it changed (optional).
 	Status    string
 	TicketURL string
+	// Signature is the support team's signature in the recipient's
+	// language (Markdown, optional; Phase 18 P15).
+	Signature string
+}
+
+// SupportEmailReplyData is a support reply to the external sender of an
+// e-mail ticket (Phase 18 P15): the whole reply and the signature, sent
+// from the address the mail came to, in the thread of the sender's mail.
+type SupportEmailReplyData struct {
+	Common
+	TicketNumber string
+	Subject      string
+	// Agent is the replying team member's name (optional).
+	Agent string
+	// Body is the reply (Markdown).
+	Body string
+	// Signature is the support team's signature (Markdown, optional).
+	Signature string
+	// Address is the address the sender wrote to (kvkk@messora.tech).
+	Address string
+	// Attachments are the names of the attached files (optional).
+	Attachments []string
+}
+
+func (d SupportEmailReplyData) validate(v *validator) {
+	v.str("TicketNumber", d.TicketNumber)
+	v.str("Subject", d.Subject)
+	v.str("Body", d.Body)
+	v.str("Address", d.Address)
+}
+
+// SupportEmailReceivedData confirms an e-mail that became a ticket to its
+// sender (Phase 18 P15).
+type SupportEmailReceivedData struct {
+	Common
+	TicketNumber string
+	Subject      string
+	Category     string // label in the recipient's language
+	// ResponseHours is the first-response target (optional).
+	ResponseHours int
+	// ResolutionDays is the answer period of the category (KVKK
+	// requests: 30; optional).
+	ResolutionDays int
+	// Address is the address the sender wrote to.
+	Address string
+}
+
+func (d SupportEmailReceivedData) validate(v *validator) {
+	v.str("TicketNumber", d.TicketNumber)
+	v.str("Subject", d.Subject)
+	v.str("Category", d.Category)
+	v.str("Address", d.Address)
+	if d.ResponseHours < 0 || d.ResolutionDays < 0 {
+		v.fail("ResponseHours and ResolutionDays must not be negative")
+	}
 }
 
 func (d SupportReplyData) validate(v *validator) {

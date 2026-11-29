@@ -1,0 +1,11 @@
+{{define "subject"}}Re: {{.D.Subject}} [{{.D.TicketNumber}}]{{end}}
+{{define "preheader"}}{{with .D.Agent}}{{.}} (Messora Support){{else}}Messora Support{{end}} answered your request.{{end}}
+{{define "title"}}A reply to your request{{end}}
+{{define "reason"}}You're receiving this because you wrote to {{.D.Address}}.{{end}}
+{{define "content"}}{{mdtext .D.Body}}
+{{template "rows" (rows "Ticket number" .D.TicketNumber "Subject" .D.Subject "Attachments" (join .D.Attachments))}}
+To answer, just reply to this e-mail; keep the number {{.D.TicketNumber}} in the subject line.
+{{with .D.Signature}}
+--
+{{mdtext .}}
+{{end}}{{end}}

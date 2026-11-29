@@ -68,6 +68,11 @@ const (
 	// SupportNewTicket tells the platform's support team about a new (or
 	// high-priority) ticket.
 	SupportNewTicket Kind = "support_new_ticket"
+	// SupportEmailReply is the support team's reply to the sender of an
+	// e-mail ticket (Phase 18 P15); SupportEmailReceived confirms such a
+	// ticket to its sender.
+	SupportEmailReply    Kind = "support_email_reply"
+	SupportEmailReceived Kind = "support_email_received"
 	// Notification is one notification e-mailed at once (Phase 18 P6,
 	// internal/modules/notify): what happened and a button to it.
 	Notification Kind = "notification"
@@ -87,7 +92,7 @@ var kinds = []Kind{
 	LoginAlert, TwoFactorCode, EmailChangeConfirm, InvoiceIssued,
 	PaymentReminder, PaymentReceived, SubscriptionSuspended, CreditLow,
 	WebhookDisabled, PlanChangeRequest, ChannelAttention, SMTPTest,
-	SupportTicketReceived, SupportReply, SupportNewTicket,
+	SupportTicketReceived, SupportReply, SupportNewTicket, SupportEmailReply, SupportEmailReceived,
 	WebhookDisabled, PlanChangeRequest, ChannelAttention, SMTPTest, CardPaymentFailed,
 	OpsAlert, OpsRecovered, Notification, NotificationDigest,
 }

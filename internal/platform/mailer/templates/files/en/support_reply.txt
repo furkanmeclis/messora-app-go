@@ -9,4 +9,7 @@
 {{end}}{{template "rows" (rows "Ticket number" .D.TicketNumber "Subject" .D.Subject "Status" (index (dict "" "" "open" "Open" "pending" "Waiting for your reply" "resolved" "Resolved" "closed" "Closed") .D.Status))}}
 {{if eq .D.Status "resolved" "closed"}}If your problem is solved you can rate our support; if not, reopen the ticket:{{else}}Open the ticket to read the whole reply and answer:{{end}}
 {{.D.TicketURL}}
-{{end}}
+{{with .D.Signature}}
+--
+{{mdtext .}}
+{{end}}{{end}}
