@@ -290,12 +290,18 @@ test('after a workspace switch at the shared host the connection follows the new
     await page.getByTestId('workspace-switcher').click();
     await page.getByRole('menuitem', { name: /Notify A E2E/ }).click();
     // Now in A: its entry in the switcher is the current (disabled) one.
+    // The switch lands with a redirect that renders the panel again and
+    // closes a menu opened meanwhile, so open it again until it shows A.
     await expect(page).not.toHaveURL(/\/login/);
-    await page.getByText('Nia Notify').first().click();
-    await page.getByTestId('workspace-switcher').click();
-    await expect(
-        page.getByRole('menuitem', { name: /Notify A E2E/ }),
-    ).toBeDisabled();
+    await expect(async () => {
+        await page.keyboard.press('Escape');
+        await page.keyboard.press('Escape');
+        await page.getByText('Nia Notify').first().click();
+        await page.getByTestId('workspace-switcher').click({ timeout: 2_000 });
+        await expect(
+            page.getByRole('menuitem', { name: /Notify A E2E/ }),
+        ).toBeDisabled({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
     // B's event must not reach the panel of A; A's arrives live.

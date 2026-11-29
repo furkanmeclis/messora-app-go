@@ -22,7 +22,7 @@ test('the shell: logo, breadcrumbs, shortcuts and language', async ({
     );
 
     // G then T opens Companies; the breadcrumbs follow.
-    await page.locator('main').click({ position: { x: 5, y: 5 } });
+    await page.getByRole('heading', { name: 'Overview', level: 1 }).click();
     await page.keyboard.press('g');
     await page.keyboard.press('t');
     await expect(page).toHaveURL(/\/tenants$/);
@@ -105,7 +105,10 @@ test('platform settings: sub-navigation, redirects and a legal link', async ({
     await page.getByTestId('runtime-flags-save').click();
     await expect(page.getByTestId('flag-passkeys')).not.toBeChecked();
 
-    // Legal pages: a new privacy address reaches the sign-in screen.
+    // Legal pages: a new privacy address reaches the sign-in screen. Each
+    // save's notice is awaited on its own, once the previous one is gone.
+    const saved = page.getByText('Settings saved.');
+    await expect(saved).toHaveCount(0);
     await nav.getByRole('link', { name: 'Legal pages' }).click();
     const privacy = page.getByLabel('Privacy policy');
     const before = await privacy.inputValue();
@@ -118,6 +121,7 @@ test('platform settings: sub-navigation, redirects and a legal link', async ({
         visitor.getByRole('link', { name: /^(Privacy|Gizlilik)/ }).last(),
     ).toHaveAttribute('href', /e2e=1/);
     await visitor.close();
+    await expect(saved).toHaveCount(0);
     await privacy.fill(before);
     await page.getByTestId('runtime-legal-save').click();
     await expect(page.getByText('Settings saved.')).toBeVisible();

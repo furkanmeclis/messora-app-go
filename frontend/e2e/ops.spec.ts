@@ -175,14 +175,11 @@ test('the overview shows the sections and follows a campaign live', async ({
         String(completed + 1),
     );
 
-    // System health moved to its own tab.
-    await page
-        .getByRole('navigation', { name: 'Overview sections' })
-        .getByRole('link', { name: 'System' })
-        .click();
+    // System health is no longer a tab here: it moved to the admin panel
+    // (platform-ops.spec.ts).
     await expect(
-        page.getByRole('heading', { name: 'System status' }),
-    ).toBeVisible();
+        page.getByRole('navigation', { name: 'Overview sections' }),
+    ).toHaveCount(0);
     noErrors();
 });
 
