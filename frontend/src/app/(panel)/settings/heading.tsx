@@ -12,6 +12,7 @@ export type SettingsPageKey =
     | 'meta-rates'
     | 'consent'
     | 'campaign-protection'
+    | 'quiet-hours'
     | 'library'
     | 'mcp'
     | 'ai'

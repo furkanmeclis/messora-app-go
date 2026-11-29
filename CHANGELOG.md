@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 18 follow-ups)
+
+- **Workspace quiet hours** (TEC-1346, Settings → Messaging → Quiet hours,
+  `GET`/`PUT /settings/quiet-hours`): a daily window on chosen weekdays in
+  the workspace time zone; running campaigns pause (`quiet_hours`) and
+  resume at its end, automation send steps wait for it; inbox agent replies
+  and API sends are not affected (docs/AUTOMATIONS.md "Quiet hours").
+
 ### Added (Phase 18 P10: MCP server)
 
 - **MCP server** at `/mcp` of every workspace address (streamable HTTP,

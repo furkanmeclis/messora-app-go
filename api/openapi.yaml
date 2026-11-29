@@ -3845,6 +3845,41 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/CampaignProtectionSettingsResponse" }
         default: { $ref: "#/components/responses/Error" }
+  /settings/quiet-hours:
+    get:
+      operationId: getQuietHoursSettings
+      tags: [settings]
+      summary: Workspace quiet hours of campaigns and automations
+      description: >-
+        A daily window, on the chosen weekdays and in the workspace's time zone (`default_timezone`),
+        in which campaigns pause and automation sends wait until the window ends. Inbox replies of
+        agents and messages sent through `POST /messages` are not affected. `next_window_start` and
+        `next_window_end` are computed by the server.
+      security: [{ session: [settings.read] }]
+      responses:
+        "200":
+          description: Quiet hours
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuietHoursResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updateQuietHoursSettings
+      tags: [settings]
+      summary: Change the workspace quiet hours
+      security: [{ session: [settings.update] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuietHoursSettings" }
+      responses:
+        "200":
+          description: Quiet hours
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuietHoursResponse" }
+        default: { $ref: "#/components/responses/Error" }
 
   # ── Inbox (Phase 7) ─────────────────────────────────────────────────────────
   # Visibility: conversations.read_all sees every conversation; with only
@@ -13631,7 +13666,7 @@ components:
         offer_id: { type: [string, "null"], format: uuid, description: The offer the campaign promotes (see Offer). }
         priority: { $ref: "#/components/schemas/CampaignPriority" }
         max_mps: { type: [number, "null"], format: double, description: Rate cap in messages per second; null = its fair share. }
-        paused_reason: { type: [string, "null"], description: "Why it is paused: manual, messaging_limit, offer_expired … (license_restricted on campaigns paused by the former licence check)" }
+        paused_reason: { type: [string, "null"], description: "Why it is paused: manual, messaging_limit, offer_expired, quiet_hours … (license_restricted on campaigns paused by the former licence check)" }
         paused_at: { type: [string, "null"], format: date-time }
         paused_by: { type: [string, "null"], format: uuid }
         resume_at: { type: [string, "null"], format: date-time, description: "When it resumes by itself (limit frees up, or a scheduled resume)." }
@@ -14631,6 +14666,46 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/CampaignProtectionSettings" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    QuietHoursWeekday:
+      type: string
+      enum: [mon, tue, wed, thu, fri, sat, sun]
+      x-enum-varnames: [QuietHoursMon, QuietHoursTue, QuietHoursWed, QuietHoursThu, QuietHoursFri, QuietHoursSat, QuietHoursSun]
+    QuietHoursSettings:
+      type: object
+      additionalProperties: false
+      required: [enabled, start, end, weekdays]
+      properties:
+        enabled: { type: boolean }
+        start: { type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", description: "HH:MM in the workspace's time zone." }
+        end: { type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", description: "HH:MM; before start, the window crosses midnight. Equal to start, the window is empty." }
+        weekdays:
+          type: array
+          maxItems: 7
+          description: The days a window starts on (a window crossing midnight belongs to the day it starts).
+          items: { $ref: "#/components/schemas/QuietHoursWeekday" }
+    QuietHours:
+      type: object
+      required: [enabled, start, end, weekdays, timezone, active, next_window_start, next_window_end]
+      properties:
+        enabled: { type: boolean }
+        start: { type: string }
+        end: { type: string }
+        weekdays: { type: array, items: { $ref: "#/components/schemas/QuietHoursWeekday" } }
+        timezone: { type: string, description: The workspace time zone the window is read in. }
+        active: { type: boolean, description: Whether the workspace is inside a quiet window now. }
+        next_window_start:
+          type: [string, "null"]
+          format: date-time
+          description: Start of the next window that has not begun yet (null when the quiet hours never apply).
+        next_window_end:
+          type: [string, "null"]
+          format: date-time
+          description: End of the current window while active, else of the next window (null when the quiet hours never apply).
+    QuietHoursResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/QuietHours" }, meta: { $ref: "#/components/schemas/Meta" } }
 
     # ── Automations (Phase 8) ──────────────────────────────────────────────
     AutomationTriggerType:

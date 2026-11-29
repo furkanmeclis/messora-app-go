@@ -30,6 +30,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts/segment"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/quiethours"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
@@ -81,7 +82,17 @@ type Service struct {
 	lib Library
 	// quotaGate refuses a start over the contact quota (nil: allowed).
 	quotaGate func(ctx context.Context, q *db.Queries) error
+	// quiet is the workspace's quiet hours (nil: none).
+	quiet quiethours.Gate
 }
+
+// PauseReasonQuietHours pauses a running campaign inside the workspace's
+// quiet hours; it resumes by itself when the window ends (TEC-1346).
+const PauseReasonQuietHours = "quiet_hours"
+
+// SetQuietHours installs the workspace quiet hours check of the
+// dispatcher.
+func (s *Service) SetQuietHours(g quiethours.Gate) { s.quiet = g }
 
 // Pause reasons set by billing (Phase 17 WP9).
 const (
@@ -984,6 +995,22 @@ func (s *Service) Dispatch(ctx context.Context, id uuid.UUID, gen int32) error {
 			return err
 		} else if err != nil {
 			return err
+		}
+		// Quiet hours: the tick pauses the campaign until the window ends
+		// (StartDue resumes it then). Queued messages not sent yet are held
+		// as on any pause; the remaining recipients stay pending. Each
+		// tenant's campaign reads its own window, so one workspace's quiet
+		// hours never hold another's.
+		if s.quiet != nil {
+			until, quiet, err := s.quiet(ctx, time.Now())
+			if err != nil {
+				return err
+			}
+			if quiet {
+				_, err := s.transition(ctx, q, tx, id, "paused", []string{"running"}, "paused",
+					map[string]any{"reason": PauseReasonQuietHours, "resume_at": until.UTC()}, nil, nil)
+				return err
+			}
 		}
 		// The scheduler sizes this tick: the campaign's fair share of the
 		// number's campaign capacity bounds what it keeps in flight, and the

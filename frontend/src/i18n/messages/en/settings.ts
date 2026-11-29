@@ -100,5 +100,31 @@ const settings = {
         turnOff: 'Turn e-mail off',
         saved: 'E-mail settings saved',
     },
+    quietHours: {
+        title: 'Quiet hours',
+        description:
+            'Times read in the workspace time zone ({timezone}). A window whose end is before its start crosses midnight and belongs to the day it starts.',
+        enabled: 'Hold campaigns and automations during quiet hours',
+        start: 'From',
+        end: 'Until',
+        weekdays: 'Days the window starts on',
+        days: {
+            mon: 'Mon',
+            tue: 'Tue',
+            wed: 'Wed',
+            thu: 'Thu',
+            fri: 'Fri',
+            sat: 'Sat',
+            sun: 'Sun',
+        },
+        affects:
+            'Running campaigns pause and resume by themselves when the window ends; automation send steps wait for the end. Agent replies in the inbox and messages sent through the API are not held.',
+        activeNow: 'Quiet hours are on now, until {end}.',
+        nextStart: 'Next window starts {start} and ends {end}.',
+        nextAfter: 'The window after that starts {start}.',
+        never: 'Quiet hours never apply with these settings.',
+        empty: 'Start and end are the same: the window is empty.',
+        saved: 'Quiet hours saved',
+    },
 };
 export default settings;

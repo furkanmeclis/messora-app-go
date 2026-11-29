@@ -182,6 +182,34 @@ recovered step never sends twice — the log shows `deduplicated`. Model calls
 and HTTP/e-mail steps happen at least once; their effects (messages, tags,
 fields, handoffs) commit exactly once, together with the run's progress.
 
+## Quiet hours
+
+Settings → Messaging → Quiet hours (`GET`/`PUT /settings/quiet-hours`,
+`settings.read` / `settings.update`; stored as the `quiet_hours` workspace
+setting) is a daily window — `start`/`end` (HH:MM), the `weekdays` it starts
+on, read in the workspace's `default_timezone` — in which campaigns and
+automations send nothing (TEC-1346). An end before the start crosses
+midnight and belongs to the day it starts; start = end is an empty window.
+A wall-clock time a DST change skips or repeats is resolved by Go's
+`time.Date` (a definite instant either way). The response carries
+`active`, `next_window_start` and `next_window_end`, computed by the server
+(`internal/modules/quiethours`).
+
+- **Automations:** a step that sends (`reply`, `send_template`,
+  `ai_auto_reply`, `ai_generate_message` with `output: send`) inside the
+  window does not run: the run waits — durably, like a delay — until the
+  window ends and then runs the same step (logged as `waiting`, reason
+  `quiet_hours`). Steps that do not send carry on.
+- **Campaigns:** the dispatcher pauses a running campaign at its next tick
+  (`paused`, reason `quiet_hours`, `resume_at` = the window's end); queued
+  messages not sent yet are held and the remaining recipients stay pending,
+  as on any pause. The scheduled-resume job resumes it at the end; each
+  recipient still gets one message. A campaign started inside the window
+  pauses at its first tick. The check reads each tenant's own window, so one
+  workspace's quiet hours never hold another's campaigns.
+- **Not affected:** agent replies in the inbox and messages sent through
+  `POST /messages` (transactional API sends).
+
 ## Preset library
 
 `GET /api/v1/automations/presets` lists the built-in presets

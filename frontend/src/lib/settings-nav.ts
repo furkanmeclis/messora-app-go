@@ -106,6 +106,12 @@ export const SETTINGS_ITEMS: SettingsItem[] = [
         permission: 'settings.read',
     },
     {
+        id: 'quiet-hours',
+        group: 'messaging',
+        href: '/settings/quiet-hours',
+        permission: 'settings.read',
+    },
+    {
         id: 'library',
         group: 'messaging',
         href: '/settings/library',

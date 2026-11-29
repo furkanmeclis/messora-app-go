@@ -24,6 +24,7 @@ const settingsNav: Messages['settingsNav'] = {
         'meta-rates': 'Meta ücretleri',
         consent: 'İzin ve abonelikten çıkma',
         'campaign-protection': 'Kampanya koruması',
+        'quiet-hours': 'Sessiz saatler',
         library: 'Medya kütüphanesi',
         'ai-settings': 'Yapay zekâ ayarları',
         'ai-profiles': 'Yapay zekâ ajanları',
@@ -92,6 +93,11 @@ const settingsNav: Messages['settingsNav'] = {
             title: 'Kampanya koruması',
             description:
                 'Çalışan bir kampanyanın numaranızı korumak için kendini ne zaman durduracağı.',
+        },
+        'quiet-hours': {
+            title: 'Sessiz saatler',
+            description:
+                'Kampanyaların ve otomasyonların hiçbir şey göndermediği saatler; gönderimler pencere bitene kadar bekler.',
         },
         ai: {
             title: 'Yapay zekâ',

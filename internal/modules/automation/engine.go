@@ -22,6 +22,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation/trigger"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/quiethours"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer"
@@ -100,7 +101,12 @@ type Service struct {
 	// readOnly reports a read-only subscription (Phase 17 WP9): no
 	// automation starts or continues while it is.
 	readOnly func(ctx context.Context) bool
+	// quiet is the workspace's quiet hours (nil: none).
+	quiet quiethours.Gate
 }
+
+// SetQuietHours installs the workspace quiet hours check of send steps.
+func (s *Service) SetQuietHours(g quiethours.Gate) { s.quiet = g }
 
 // SetPlans installs the plan provider.
 func (s *Service) SetPlans(p entitlements.Provider) { s.plans = p }
@@ -241,6 +247,25 @@ func (rc runCtx) textVars() map[string]string {
 
 func (rc runCtx) fill(s string) string { return campaigns.FillText(s, rc.contact, rc.textVars()) }
 
+// ReasonQuietHours is the reason of a send step waiting for the end of
+// the workspace's quiet hours (TEC-1346).
+const ReasonQuietHours = "quiet_hours"
+
+// sends reports whether an instruction sends a WhatsApp message to the
+// contact (the steps quiet hours hold back).
+func sends(in Instr) bool {
+	if in.Op != "action" || in.Step == nil {
+		return false
+	}
+	switch in.Step.Type {
+	case "reply", "send_template", "ai_auto_reply":
+		return true
+	case "ai_generate_message":
+		return in.Step.Output == "send"
+	}
+	return false
+}
+
 // external reports whether an instruction runs outside a transaction
 // (network I/O).
 func external(in Instr) bool {
@@ -334,6 +359,19 @@ func (s *Service) step(ctx context.Context, id uuid.UUID) (done bool, err error)
 			in := prog[run.Pc]
 			if in.StepID == "" && in.Op != "jump" {
 				in.StepID = legacyStepID(a.Steps, int(run.Pc))
+			}
+			// Quiet hours: a step that sends waits for the window's end and
+			// then runs (the same instruction again, nothing sent before).
+			if s.quiet != nil && sends(in) {
+				until, quiet, err := s.quiet(ctx, time.Now())
+				if err != nil {
+					return err
+				}
+				if quiet {
+					res := stepResult{outcome: "waiting", next: rc.pc, wait: time.Until(until),
+						detail: map[string]any{"reason": ReasonQuietHours, "until": until.UTC()}}
+					return s.record(ctx, tx, q, rc, in, res, &done, &exhausted)
+				}
 			}
 			if external(in) {
 				ext = &in

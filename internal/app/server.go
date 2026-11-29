@@ -377,6 +377,11 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// new number and campaign starts check it (docs/ENTITLEMENTS.md).
 	msg.SetContactGate(cts.AllowNewContact)
 	camp.SetQuotaGate(cts.CampaignQuotaGate)
+	// Workspace quiet hours (TEC-1346): campaigns pause and automation
+	// sends wait until the window ends; inbox and API sends do not.
+	quiet := st.QuietHoursGate(q)
+	camp.SetQuietHours(quiet)
+	auto.SetQuietHours(quiet)
 	// Operations (Phase 18 P12): alerts by e-mail through the platform
 	// sender, the status page's data, error tracking.
 	alertSvc, err := alerts.New(pool, alerts.Options{Mail: mail, AdminURL: hosts.AdminURL(), Logger: log})

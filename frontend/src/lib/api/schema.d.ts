@@ -2696,6 +2696,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/settings/quiet-hours': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Workspace quiet hours of campaigns and automations
+         * @description A daily window, on the chosen weekdays and in the workspace's time zone (`default_timezone`), in which campaigns pause and automation sends wait until the window ends. Inbox replies of agents and messages sent through `POST /messages` are not affected. `next_window_start` and `next_window_end` are computed by the server.
+         */
+        get: operations['getQuietHoursSettings'];
+        /** Change the workspace quiet hours */
+        put: operations['updateQuietHoursSettings'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/conversations': {
         parameters: {
             query?: never;
@@ -11058,7 +11079,7 @@ export interface components {
              * @description Rate cap in messages per second; null = its fair share.
              */
             max_mps?: number | null;
-            /** @description Why it is paused: manual, messaging_limit, offer_expired … (license_restricted on campaigns paused by the former licence check) */
+            /** @description Why it is paused: manual, messaging_limit, offer_expired, quiet_hours … (license_restricted on campaigns paused by the former licence check) */
             paused_reason?: string | null;
             /** Format: date-time */
             paused_at?: string | null;
@@ -12744,6 +12765,42 @@ export interface components {
         };
         CampaignProtectionSettingsResponse: {
             data: components['schemas']['CampaignProtectionSettings'];
+            meta: components['schemas']['Meta'];
+        };
+        /** @enum {string} */
+        QuietHoursWeekday:
+            'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+        QuietHoursSettings: {
+            enabled: boolean;
+            /** @description HH:MM in the workspace's time zone. */
+            start: string;
+            /** @description HH:MM; before start, the window crosses midnight. Equal to start, the window is empty. */
+            end: string;
+            /** @description The days a window starts on (a window crossing midnight belongs to the day it starts). */
+            weekdays: components['schemas']['QuietHoursWeekday'][];
+        };
+        QuietHours: {
+            enabled: boolean;
+            start: string;
+            end: string;
+            weekdays: components['schemas']['QuietHoursWeekday'][];
+            /** @description The workspace time zone the window is read in. */
+            timezone: string;
+            /** @description Whether the workspace is inside a quiet window now. */
+            active: boolean;
+            /**
+             * Format: date-time
+             * @description Start of the next window that has not begun yet (null when the quiet hours never apply).
+             */
+            next_window_start: string | null;
+            /**
+             * Format: date-time
+             * @description End of the current window while active, else of the next window (null when the quiet hours never apply).
+             */
+            next_window_end: string | null;
+        };
+        QuietHoursResponse: {
+            data: components['schemas']['QuietHours'];
             meta: components['schemas']['Meta'];
         };
         /** @enum {string} */
@@ -21676,6 +21733,52 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['CampaignProtectionSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getQuietHoursSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Quiet hours */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['QuietHoursResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updateQuietHoursSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['QuietHoursSettings'];
+            };
+        };
+        responses: {
+            /** @description Quiet hours */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['QuietHoursResponse'];
                 };
             };
             default: components['responses']['Error'];

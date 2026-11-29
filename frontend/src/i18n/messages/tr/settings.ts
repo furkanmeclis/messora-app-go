@@ -101,5 +101,31 @@ const settings: Messages['settings'] = {
         turnOff: 'E-postayı kapat',
         saved: 'E-posta ayarları kaydedildi',
     },
+    quietHours: {
+        title: 'Sessiz saatler',
+        description:
+            'Saatler çalışma alanının saat diliminde ({timezone}) okunur. Bitişi başlangıcından önce olan pencere gece yarısını geçer ve başladığı güne aittir.',
+        enabled: 'Sessiz saatlerde kampanyaları ve otomasyonları beklet',
+        start: 'Başlangıç',
+        end: 'Bitiş',
+        weekdays: 'Pencerenin başladığı günler',
+        days: {
+            mon: 'Pzt',
+            tue: 'Sal',
+            wed: 'Çar',
+            thu: 'Per',
+            fri: 'Cum',
+            sat: 'Cmt',
+            sun: 'Paz',
+        },
+        affects:
+            'Çalışan kampanyalar duraklar ve pencere bitince kendiliğinden devam eder; otomasyonların gönderim adımları bitişi bekler. Gelen kutusundaki temsilci yanıtları ve API ile gönderilen mesajlar bekletilmez.',
+        activeNow: 'Sessiz saatler şu an açık, {end} saatine kadar.',
+        nextStart: 'Sonraki pencere {start} başlar, {end} biter.',
+        nextAfter: 'Ondan sonraki pencere {start} başlar.',
+        never: 'Bu ayarlarla sessiz saatler hiç uygulanmaz.',
+        empty: 'Başlangıç ve bitiş aynı: pencere boş.',
+        saved: 'Sessiz saatler kaydedildi',
+    },
 };
 export default settings;

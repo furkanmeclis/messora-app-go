@@ -157,3 +157,22 @@ export async function saveCampaignProtectionAction(
     if (res.ok) revalidatePath('/settings/campaign-protection');
     return res;
 }
+
+/** Replaces the workspace quiet hours of campaigns and automations. */
+export async function saveQuietHoursAction(
+    input: Schemas['QuietHoursSettings'],
+): Promise<ActionResult<Schemas['QuietHours']>> {
+    const t = await getT();
+    const res = await runAction(
+        async () =>
+            (
+                await api<Schemas['QuietHours']>('/settings/quiet-hours', {
+                    method: 'PUT',
+                    body: input,
+                })
+            ).data,
+        t('settings.quietHours.saved'),
+    );
+    if (res.ok) revalidatePath('/settings/quiet-hours');
+    return res;
+}
