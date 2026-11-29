@@ -63,14 +63,16 @@ push to mobile/** on `mobile` (preview) or `main` (production)
         │
         ├─ Android: is there an EAS build on this channel with this fingerprint?
         │     ├─ finished     → eas update --platform android  (OTA)
-        │     ├─ running      → skip (no duplicate build)
+        │     ├─ running      → eas update too: the running build holds the previous
+        │     │                 commit's JS, and the update reaches it once installed
         │     └─ none         → eas build (preview: internal APK, production: AAB)
         │                          └─ production + PLAY_FIRST_RELEASE_DONE=true
         │                                → eas submit → Play internal track, draft
         │
         └─ iOS (only when IOS_RELEASES_ENABLED=true)
-              ├─ Xcode Cloud uploaded a binary with this fingerprint → eas update --platform ios
-              └─ none → Xcode Cloud's own workflow builds this commit
+              ├─ fingerprint in this channel's IOS_BINARY_FINGERPRINTS → eas update --platform ios
+              └─ not in it → Xcode Cloud's workflow for the branch builds this commit
+                             (and ci_post_clone.sh stops it when the fingerprint is listed)
 ```
 
 - **Runtime version = fingerprint** (`runtimeVersion: { policy: 'fingerprint' }`). An
@@ -79,6 +81,14 @@ push to mobile/** on `mobile` (preview) or `main` (production)
 - `mobile/fingerprint.config.js` keeps npm scripts, ignore files, the version string,
   `extra` and Xcode Cloud's scripts out of the fingerprint. Native dependencies,
   config plugins, icons, splash and `eas.json` stay in it.
+- Every lookup is per channel. Android builds are listed with `--channel`, and the
+  planner ignores builds for another channel. A preview binary never makes `main`
+  publish an OTA to `production`.
+- iOS binaries come from Xcode Cloud, and `eas upload` cannot give them a channel.
+  So after each archive on `main` or `mobile`, `ci_post_xcodebuild.sh` adds the
+  binary's fingerprint to the EAS variable `IOS_BINARY_FINGERPRINTS` in the
+  channel's environment (`preview` or `production`, plaintext, the last 30). The
+  workflow and `ci_post_clone.sh` both read that list.
 - The decision lives in `mobile/scripts/release-plan.mjs` (pure function, tested in
   `release-plan.test.mjs`). Every PR prints a dry run, and every release writes its
   plan to the job summary.
@@ -102,7 +112,9 @@ push to mobile/** on `mobile` (preview) or `main` (production)
 | `GOOGLE_SERVICE_ACCOUNT_KEY` | EAS file variable (`preview`, `production`) | Set. Play service account with release permissions. `eas.json` uses `serviceAccountKeyPath: "$GOOGLE_SERVICE_ACCOUNT_KEY"`, and CI pulls it with `eas env:pull`. Its visibility must be **Sensitive**, not Secret: Secret values cannot be read outside EAS servers. |
 | `PLAY_FIRST_RELEASE_DONE` | GitHub repository variable | Not set yet. Set it to `true` after the first AAB has been uploaded by hand. |
 | `IOS_RELEASES_ENABLED` | GitHub repository variable | Not set yet. Set it to `true` once Apple approves the account (see below). |
-| `EXPO_TOKEN` | Xcode Cloud environment secret | Optional. Lets `ci_post_xcodebuild.sh` register each binary with EAS. |
+| `EXPO_TOKEN` | Xcode Cloud environment secret | Required for iOS OTA updates. `ci_post_xcodebuild.sh` uses it to upload each binary and record its fingerprint, and `ci_post_clone.sh` uses it to stop builds that are not needed. Without it, every iOS release is a native build. |
+| `IOS_BINARY_FINGERPRINTS` | EAS variable (`preview`, `production`), plaintext | Written by Xcode Cloud; do not edit by hand. To force the next push to build natively, delete the fingerprint from the list. |
+| `FORCE_NATIVE_BUILD` | Xcode Cloud workflow environment | Optional. Set it to `1` to archive even when the fingerprint is already listed. |
 
 ### Android: first Play release (manual)
 
@@ -123,13 +135,41 @@ Until approval, `IOS_RELEASES_ENABLED` stays unset: the iOS steps skip with a re
 and never fail. The scripts are committed already:
 
 - `mobile/ios/ci_scripts/ci_post_clone.sh` installs Node 24 and CocoaPods, runs
-  `npm ci`, records the iOS fingerprint (before prebuild, as CI does), runs
-  `npx expo prebuild --platform ios`, writes the EAS Update channel into `Expo.plist`
-  (`main` → `production`, else `preview`) and runs `pod install`.
-- `mobile/ios/ci_scripts/ci_post_xcodebuild.sh` runs after an archive. It registers
-  the signed `.ipa` and its fingerprint with EAS (`eas upload`), so the GitHub workflow
-  can send OTA updates to it. It skips without failing when `EXPO_TOKEN` or the signed
-  app is missing.
+  `npm ci` and computes the iOS fingerprint (before prebuild, as CI does).
+  - On `main` or `mobile`, if the fingerprint is already in the channel's
+    `IOS_BINARY_FINGERPRINTS`, it stops with an error: the GitHub workflow ships
+    that commit as an OTA update.
+  - Otherwise it runs `npx expo prebuild --platform ios`, writes the EAS Update
+    channel into `Expo.plist` (`main` → `production`, else `preview`) and runs
+    `pod install`.
+- `mobile/ios/ci_scripts/ci_post_xcodebuild.sh` runs after an archive. It uploads
+  the signed `.ipa` with its fingerprint to EAS (`eas upload`). On `main` and
+  `mobile` it then records the fingerprint on the channel. It skips without failing
+  when `EXPO_TOKEN` or the signed app is missing.
+- `mobile/ios/ci_scripts/ios-binaries.sh` has the helpers both scripts use.
+
+#### When Xcode Cloud builds
+
+Xcode Cloud starts on its own start conditions, not on the fingerprint. Two layers
+keep JS-only pushes from making a new binary:
+
+1. **Start condition.** Start the workflow only when files that feed the native
+   fingerprint change:
+
+   | Path | Why |
+   |---|---|
+   | `mobile/package.json`, `mobile/package-lock.json` | native modules |
+   | `mobile/app.config.ts`, `mobile/eas.json`, `mobile/fingerprint.config.js` | config and plugins |
+   | `mobile/assets/images/` | icon and splash |
+   | `mobile/ios/ci_scripts/` | the build itself |
+
+   Most screen and logic changes never start a build.
+2. **Fingerprint check.** Some changes pass the start condition without touching
+   the fingerprint, such as a JS-only dependency bump. For those,
+   `ci_post_clone.sh` compares the real fingerprint with the channel's list and stops
+   within a minute or two. Xcode Cloud cannot cancel a build from a script, so the
+   run shows as **failed** with the message `… already exists; this commit ships as
+   an OTA update`. That failure is expected; the OTA comes from GitHub.
 
 Only `ios/ci_scripts/` is committed. The rest of `mobile/ios` is generated and ignored,
 so the fingerprint still treats the project as managed.
@@ -141,12 +181,14 @@ Once Apple approves the account:
    `ios/Messora.xcworkspace` in Xcode. Under **Product → Xcode Cloud → Create Workflow**,
    connect the GitHub repository.
 3. Create two workflows on the workspace `mobile/ios/Messora.xcworkspace`, scheme `Messora`:
-   - **Preview**: start on changes to branch `mobile`, with files under `mobile/` only.
-     Archive for iOS, then deploy to TestFlight (internal testing).
+   - **Preview**: start on changes to branch `mobile`, using the file conditions in
+     [When Xcode Cloud builds](#when-xcode-cloud-builds). Archive for iOS, then deploy
+     to TestFlight (internal testing).
    - **Production**: the same, on branch `main`, deploying to TestFlight. Submit to
      App Review by hand.
 4. In each workflow's environment, add the secret `EXPO_TOKEN` (the same robot token)
-   and select the latest stable Xcode and macOS.
+   and select the latest stable Xcode and macOS. The robot must be allowed to write
+   EAS environment variables. If `› recording failed` shows in the log, raise its role.
 5. Set the GitHub variable `IOS_RELEASES_ENABLED=true`.
 6. On the first TestFlight build, open **Settings → About** and check that the runtime
    matches the iOS fingerprint printed by the Xcode Cloud log (`› iOS fingerprint …`).

@@ -1,8 +1,10 @@
 #!/bin/sh
-# Xcode Cloud: runs after xcodebuild. Registers the signed iOS binary and its
-# fingerprint with EAS so the GitHub workflow can tell whether an OTA update
-# reaches a matching binary (docs/MOBILE.md "Release flow"). Never fails the
-# build: without EXPO_TOKEN, or for non-archive actions, it only says why.
+# Xcode Cloud: runs after xcodebuild. Uploads the signed iOS binary with its
+# fingerprint to EAS and, for main and mobile, records the fingerprint on its
+# channel (IOS_BINARY_FINGERPRINTS, see ios-binaries.sh) so the GitHub
+# workflow sends later commits with the same fingerprint as OTA updates
+# (docs/MOBILE.md "Release flow"). Never fails the build: without EXPO_TOKEN,
+# or for non-archive actions, it only says why.
 set -u
 
 if [ "${CI_XCODEBUILD_ACTION:-}" != "archive" ]; then
@@ -20,6 +22,8 @@ if [ -z "$IPA" ]; then
 fi
 
 APP="$CI_PRIMARY_REPOSITORY_PATH/mobile"
+# shellcheck source=ios-binaries.sh
+. "$APP/ios/ci_scripts/ios-binaries.sh"
 PATH="$(brew --prefix node@24)/bin:$PATH"
 export PATH
 cd "$APP" || exit 0
@@ -28,8 +32,17 @@ if [ -z "$FP" ]; then
   echo "› fingerprint missing (ci_post_clone.sh did not run?); skipping"
   exit 0
 fi
-echo "› registering $IPA with fingerprint $FP"
-npx --yes eas-cli@27.11.0 upload --platform ios --build-path "$IPA" \
+echo "› uploading $IPA to EAS with fingerprint $FP"
+npx --yes "$EAS_CLI" upload --platform ios --build-path "$IPA" \
   --fingerprint "$FP" --non-interactive \
-  || echo "› EAS registration failed; the next push will build again instead of an OTA"
+  || echo "› EAS upload failed (the binary is still recorded below)"
+
+CHANNEL="$(release_channel)"
+if [ -z "$CHANNEL" ]; then
+  echo "› ${CI_BRANCH:-this build} is not a release branch; fingerprint not recorded"
+  exit 0
+fi
+echo "› recording fingerprint $FP on channel $CHANNEL"
+record_ios_binary "$CHANNEL" "$FP" \
+  || echo "› recording failed; the next push builds iOS again instead of an OTA"
 exit 0

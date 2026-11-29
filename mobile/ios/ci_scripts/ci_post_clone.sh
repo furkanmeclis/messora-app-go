@@ -3,9 +3,16 @@
 # The iOS project is generated (Continuous Native Generation), so this
 # installs Node, generates mobile/ios with `expo prebuild`, points the build
 # at its EAS Update channel and installs the pods. docs/MOBILE.md "iOS".
+#
+# A release build (main or mobile) whose iOS fingerprint already shipped on
+# its channel stops here: the GitHub workflow sends that commit as an OTA
+# update instead. Set FORCE_NATIVE_BUILD=1 in the workflow's environment to
+# build anyway.
 set -eu
 
 REPO="${CI_PRIMARY_REPOSITORY_PATH:?not running in Xcode Cloud}"
+# shellcheck source=ios-binaries.sh
+. "$REPO/mobile/ios/ci_scripts/ios-binaries.sh"
 APP="$REPO/mobile"
 NODE_FORMULA="node@24"
 
@@ -24,16 +31,25 @@ npm ci --no-audit --no-fund
 mkdir -p .xcode-cloud
 npx expo-updates fingerprint:generate --platform ios > .xcode-cloud/fingerprint.json
 node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(".xcode-cloud/fingerprint.json","utf8")).hash)' > .xcode-cloud/fingerprint
-echo "› iOS fingerprint $(cat .xcode-cloud/fingerprint)"
+FP="$(cat .xcode-cloud/fingerprint)"
+echo "› iOS fingerprint $FP"
+
+RELEASE_CHANNEL="$(release_channel)"
+if [ -n "$RELEASE_CHANNEL" ] && [ -n "${EXPO_TOKEN:-}" ] && [ "${FORCE_NATIVE_BUILD:-}" != "1" ]; then
+  case " $(ios_binaries "$RELEASE_CHANNEL") " in
+    *" $FP "*)
+      echo "error: a $RELEASE_CHANNEL binary with iOS fingerprint $FP already exists; this commit ships as an OTA update from GitHub, so no native build is needed (FORCE_NATIVE_BUILD=1 builds anyway)." >&2
+      exit 1
+      ;;
+  esac
+fi
 
 echo "› expo prebuild"
 npx expo prebuild --platform ios --no-install
 
-# mobile → preview, main → production (as the GitHub workflow publishes).
-case "${CI_BRANCH:-}" in
-  main) CHANNEL=production ;;
-  *) CHANNEL=preview ;;
-esac
+# mobile → preview, main → production (as the GitHub workflow publishes);
+# pull request and other builds read preview.
+CHANNEL="${RELEASE_CHANNEL:-preview}"
 PLIST="$(find ios -name Expo.plist -not -path '*/Pods/*' | head -n 1)"
 /usr/libexec/PlistBuddy -c "Delete :EXUpdatesRequestHeaders" "$PLIST" 2>/dev/null || true
 /usr/libexec/PlistBuddy -c "Add :EXUpdatesRequestHeaders dict" "$PLIST"

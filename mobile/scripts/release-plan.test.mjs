@@ -7,18 +7,30 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { matchingBuilds, planRelease, toOutputs } from './release-plan.mjs';
+import {
+    matchingBuilds,
+    parseFingerprints,
+    planRelease,
+    toOutputs,
+} from './release-plan.mjs';
 
 const FP = 'a'.repeat(40);
 const OLD = 'b'.repeat(40);
 
+// The shape `eas build:list --json` prints (eas-cli 27.11, BuildFragment).
 const build = (over) => ({
     id: 'build-1',
     platform: 'ANDROID',
     status: 'FINISHED',
-    runtimeVersion: FP,
-    channel: 'preview',
+    fingerprint: { id: 'fp-1', hash: FP },
+    runtime: { id: 'rt-1', version: FP },
+    updateChannel: { id: 'ch-1', name: 'preview' },
+    buildProfile: 'preview',
     ...over,
+});
+const withFingerprint = (hash) => ({
+    fingerprint: { id: 'fp-2', hash },
+    runtime: { id: 'rt-2', version: hash },
 });
 
 const base = (over = {}) => ({
@@ -27,7 +39,7 @@ const base = (over = {}) => ({
     iosEnabled: false,
     playFirstReleaseDone: false,
     android: { fingerprint: FP, builds: [] },
-    ios: { fingerprint: FP, builds: [] },
+    ios: { fingerprint: FP, binaries: [] },
     ...over,
 });
 
@@ -56,7 +68,7 @@ test('changed fingerprint → native build', () => {
         base({
             android: {
                 fingerprint: FP,
-                builds: [build({ runtimeVersion: OLD })],
+                builds: [build(withFingerprint(OLD))],
             },
         }),
     );
@@ -76,28 +88,73 @@ test('failed or cancelled builds do not count as released', () => {
     }
 });
 
-test('a running build with the same fingerprint is not started twice', () => {
-    const plan = planRelease(
-        base({
-            android: {
-                fingerprint: FP,
-                builds: [build({ status: 'IN_PROGRESS' })],
-            },
-        }),
-    );
-    assert.equal(plan.android.action, 'skip');
-    assert.match(plan.android.reason, /already running/);
+test('a running build with the same fingerprint gets this commit as an OTA, not a second build', () => {
+    for (const status of ['NEW', 'IN_QUEUE', 'IN_PROGRESS']) {
+        const plan = planRelease(
+            base({
+                android: { fingerprint: FP, builds: [build({ status })] },
+            }),
+        );
+        // The running build holds the previous commit's JS; skipping would
+        // leave this commit unshipped until the next push.
+        assert.equal(plan.android.action, 'update', status);
+        assert.equal(plan.android.submit, false, status);
+        assert.match(plan.android.reason, /still running/, status);
+    }
 });
 
 test('fingerprint fields of every build shape are recognised', () => {
+    const none = {
+        fingerprint: undefined,
+        runtime: undefined,
+    };
     for (const shape of [
-        { runtimeVersion: FP },
-        { fingerprintHash: FP, runtimeVersion: undefined },
-        { fingerprint: { hash: FP }, runtimeVersion: undefined },
+        {},
+        { ...none, fingerprint: { hash: FP } },
+        { ...none, runtime: { version: FP } },
+        { ...none, fingerprintHash: FP },
+        { ...none, runtimeVersion: FP },
     ]) {
-        const { finished } = matchingBuilds([build(shape)], 'android', FP);
+        const { finished } = matchingBuilds(
+            [build(shape)],
+            'android',
+            FP,
+            'preview',
+        );
         assert.equal(finished.length, 1, JSON.stringify(shape));
     }
+});
+
+test('a build for another channel does not count as released', () => {
+    const preview = build();
+    const main = planRelease(
+        base({
+            ref: 'refs/heads/main',
+            android: { fingerprint: FP, builds: [preview] },
+        }),
+    );
+    assert.equal(main.android.action, 'build');
+
+    for (const other of [
+        build({ updateChannel: null }),
+        build({ status: 'IN_PROGRESS', updateChannel: { name: 'production' } }),
+    ]) {
+        const plan = planRelease(
+            base({ android: { fingerprint: FP, builds: [other] } }),
+        );
+        assert.equal(plan.android.action, 'build', JSON.stringify(other));
+    }
+
+    const production = planRelease(
+        base({
+            ref: 'refs/heads/main',
+            android: {
+                fingerprint: FP,
+                builds: [build({ updateChannel: { name: 'production' } })],
+            },
+        }),
+    );
+    assert.equal(production.android.action, 'update');
 });
 
 test('another platform’s build does not satisfy Android', () => {
@@ -140,16 +197,34 @@ test('iOS skips until Apple approval, then follows Xcode Cloud binaries', () => 
     const none = planRelease(base({ iosEnabled: true }));
     assert.equal(none.ios.action, 'xcode-cloud');
 
-    const uploaded = planRelease(
+    const shipped = planRelease(
         base({
             iosEnabled: true,
-            ios: {
-                fingerprint: FP,
-                builds: [build({ platform: 'IOS', channel: null })],
-            },
+            ios: { fingerprint: FP, binaries: [OLD, FP] },
         }),
     );
-    assert.equal(uploaded.ios.action, 'update');
+    assert.equal(shipped.ios.action, 'update');
+
+    // The list is per channel: only older production binaries → build.
+    const changed = planRelease(
+        base({
+            ref: 'refs/heads/main',
+            iosEnabled: true,
+            ios: { fingerprint: FP, binaries: [OLD] },
+        }),
+    );
+    assert.equal(changed.ios.action, 'xcode-cloud');
+    assert.match(changed.ios.reason, /"production"/);
+});
+
+test('iOS fingerprint lists are space or comma separated', () => {
+    assert.deepEqual(parseFingerprints(` ${FP}  ${OLD},${FP}\n`), [
+        FP,
+        OLD,
+        FP,
+    ]);
+    assert.deepEqual(parseFingerprints(''), []);
+    assert.deepEqual(parseFingerprints(undefined), []);
 });
 
 test('outputs are flat strings for $GITHUB_OUTPUT', () => {
@@ -184,7 +259,12 @@ test('CLI writes the plan to $GITHUB_OUTPUT (and not in a dry run)', () => {
         FP,
         '--android-builds',
         builds,
+        '--ios-fingerprint',
+        FP,
+        '--ios-binaries',
+        `${OLD} ${FP}`,
         '--expo-token',
+        '--ios-enabled',
     ];
     const env = {
         ...process.env,
@@ -199,4 +279,5 @@ test('CLI writes the plan to $GITHUB_OUTPUT (and not in a dry run)', () => {
     assert.match(stdout, /android: update/);
     assert.match(readFileSync(output, 'utf8'), /^android=update$/m);
     assert.match(readFileSync(output, 'utf8'), /^channel=preview$/m);
+    assert.match(readFileSync(output, 'utf8'), /^ios=update$/m);
 });

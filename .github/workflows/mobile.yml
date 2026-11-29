@@ -98,17 +98,23 @@ jobs:
           echo "android=$android" >> "$GITHUB_OUTPUT"
           echo "ios=$ios" >> "$GITHUB_OUTPUT"
           echo '[]' > "$RUNNER_TEMP/android-builds.json"
-          echo '[]' > "$RUNNER_TEMP/ios-builds.json"
+          echo "ios_binaries=" >> "$GITHUB_OUTPUT"
           if [ -z "$EXPO_TOKEN" ]; then
             echo "::notice::EXPO_TOKEN is not set; nothing will be released."
             exit 0
           fi
           channel=$([ "$GITHUB_REF" = refs/heads/main ] && echo production || echo preview)
+          # Android: EAS builds for this channel and runtime version (the
+          # planner checks the channel of each build again).
           npx --yes "$EAS_CLI" build:list --platform android --channel "$channel" \
             --runtime-version "$android" --limit 10 --json --non-interactive > "$RUNNER_TEMP/android-builds.json"
+          # iOS: `eas upload` cannot set a channel, so Xcode Cloud records the
+          # fingerprints it shipped per channel (ios/ci_scripts/ios-binaries.sh).
           if [ "$IOS_RELEASES_ENABLED" = "true" ]; then
-            npx --yes "$EAS_CLI" build:list --platform ios --fingerprint-hash "$ios" \
-              --status finished --limit 10 --json --non-interactive > "$RUNNER_TEMP/ios-builds.json"
+            binaries=$(npx --yes "$EAS_CLI" env:get --variable-environment "$channel" \
+              --variable-name IOS_BINARY_FINGERPRINTS --scope project --format short \
+              --non-interactive 2>/dev/null | sed -n 's/^.*IOS_BINARY_FINGERPRINTS=//p')
+            echo "ios_binaries=$binaries" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Release plan
@@ -116,6 +122,7 @@ jobs:
         env:
           ANDROID_FP: ${{ steps.facts.outputs.android }}
           IOS_FP: ${{ steps.facts.outputs.ios }}
+          IOS_BINARIES: ${{ steps.facts.outputs.ios_binaries }}
         run: |
           flags=()
           [ -n "$EXPO_TOKEN" ] && flags+=(--expo-token)
@@ -123,7 +130,7 @@ jobs:
           [ "$PLAY_FIRST_RELEASE_DONE" = "true" ] && flags+=(--play-first-release-done)
           npm run --silent release:plan -- --ref "$GITHUB_REF" \
             --android-fingerprint "$ANDROID_FP" --android-builds "$RUNNER_TEMP/android-builds.json" \
-            --ios-fingerprint "$IOS_FP" --ios-builds "$RUNNER_TEMP/ios-builds.json" \
+            --ios-fingerprint "$IOS_FP" --ios-binaries "$IOS_BINARIES" \
             "${flags[@]}"
 
       - name: Android · OTA update
@@ -180,4 +187,4 @@ jobs:
 
       - name: iOS · native build
         if: steps.plan.outputs.ios == 'xcode-cloud'
-        run: echo "::notice::iOS fingerprint changed; the Xcode Cloud workflow for this branch builds it (docs/MOBILE.md)."
+        run: echo "::notice::iOS fingerprint changed; the Xcode Cloud workflow for this branch builds it (docs/MOBILE.md). When it is unchanged, ci_post_clone.sh stops that build."
