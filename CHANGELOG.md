@@ -30,6 +30,19 @@ All notable changes to this project are documented here. The format follows
   `make mobile-api` writes `mobile/openapi.yaml`, CI fails when it is stale;
   the lint refuses billing, platform and panel- or API-key-only operations.
 
+### Added (Phase 18 follow-ups)
+
+- **MCP Client ID Metadata Documents:** a client may use an https URL as
+  its `client_id` instead of registering (docs/MCP.md). The document is
+  fetched through the SSRF-safe client (public https addresses only, no
+  redirects, 5 s, 16 KiB), cached as its cache headers say (30 s to 24 h),
+  and must name its own URL; redirect addresses match exactly. Advertised
+  in the authorization server metadata; the consent screen shows the
+  document's name, logo and host; it counts as a brand only when every
+  redirect address is the brand's own (never on multi-tenant hosting
+  domains such as n8n.cloud or vercel.app), otherwise a brand name gets the
+  impersonation warning. Migration 00060.
+
 ## [0.14.0] - 2026-11-30
 
 Phase 18: card payments with PayTR and auto-renewal, TCMB exchange rates and

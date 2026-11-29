@@ -4,7 +4,10 @@ import (
 	"context"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 )
 
@@ -22,9 +25,39 @@ func (s *Service) AllowNewContact(ctx context.Context, q *db.Queries, phone stri
 		return err
 	}
 	if !res.Take(phone) {
+		// The caller's transaction is still open (and rolls back): the
+		// notification gets its own transaction once this one returned,
+		// never a second connection held alongside it.
+		lctx := context.WithoutCancel(ctx)
+		go s.limitReached(lctx, res)
 		return res.Err()
 	}
 	return nil
+}
+
+// approaching queues plan.limit_approaching in the creating transaction
+// once the reservation reaches 80 % of the contact limit.
+func approaching(ctx context.Context, tx pgx.Tx, res *entitlements.ContactReservation) error {
+	if !res.Limited {
+		return nil
+	}
+	return notify.PlanLimit(ctx, tx, string(entitlements.Contacts), res.Used, res.Limit, res.Period.Start, false)
+}
+
+// limitReached queues plan.limit_reached for a refused contact creation in
+// its own transaction: the refused request's transaction rolls back. Call
+// it after that transaction ended (or detached from it, AllowNewContact),
+// never from inside it.
+func (s *Service) limitReached(ctx context.Context, res *entitlements.ContactReservation) {
+	if res == nil || !res.Limited {
+		return
+	}
+	err := s.txx(ctx, func(tx pgx.Tx, _ *db.Queries) error {
+		return notify.PlanLimit(ctx, tx, string(entitlements.Contacts), res.Used, res.Limit, res.Period.Start, true)
+	})
+	if err != nil {
+		s.log.WarnContext(ctx, "queue the plan limit notification", "err", err)
+	}
 }
 
 // CampaignQuotaGate refuses a campaign start while the period counts more

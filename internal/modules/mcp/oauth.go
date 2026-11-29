@@ -114,6 +114,7 @@ func (s *Service) AuthorizationServerMetadata(w http.ResponseWriter, r *http.Req
 		"token_endpoint_auth_methods_supported":          methods,
 		"revocation_endpoint_auth_methods_supported":     methods,
 		"authorization_response_iss_parameter_supported": true,
+		"client_id_metadata_document_supported":          true,
 	})
 }
 
@@ -202,16 +203,52 @@ func (s *Service) register(ctx context.Context, m registration) (db.OauthClient,
 	if method != "none" && method != "client_secret_post" && method != "client_secret_basic" {
 		return db.OauthClient{}, "", regErr("invalid_client_metadata", "token_endpoint_auth_method must be none, client_secret_post or client_secret_basic")
 	}
+	if msg := m.unsupportedGrant(); msg != "" {
+		return db.OauthClient{}, "", regErr("invalid_client_metadata", msg)
+	}
+	name, opt := m.clientName(), m.optionalFields()
+	clientID, err := crypto.NewToken(clientIDPrefix)
+	if err != nil {
+		return db.OauthClient{}, "", err
+	}
+	var secret string
+	var secretHash []byte
+	if method != "none" {
+		if secret, err = crypto.NewToken(clientSecretPrefix); err != nil {
+			return db.OauthClient{}, "", err
+		}
+		secretHash = crypto.HashToken(secret)
+	}
+	brand := strPtr(RecogniseClient(name, m.RedirectURIs).Brand)
+	var ip = principal.Meta(ctx).IP
+	ipp := &ip
+	if !ip.IsValid() {
+		ipp = nil
+	}
+	c, err := s.q.InsertOAuthClient(ctx, db.InsertOAuthClientParams{ClientID: clientID, SecretHash: secretHash, AuthMethod: method, Name: name,
+		ClientUri: opt.clientURI, LogoUri: opt.logoURI, RedirectUris: m.RedirectURIs,
+		SoftwareID: opt.softwareID, SoftwareVersion: opt.softwareVersion, Brand: brand, RegisteredIp: ipp})
+	return c, secret, err
+}
+
+// unsupportedGrant says which listed grant or response type Messora does
+// not serve, or "" (none listed means the defaults, which it serves).
+func (m registration) unsupportedGrant() string {
 	for _, g := range m.GrantTypes {
 		if g != "authorization_code" && g != "refresh_token" {
-			return db.OauthClient{}, "", regErr("invalid_client_metadata", "Only the authorization_code and refresh_token grants are supported")
+			return "Only the authorization_code and refresh_token grants are supported"
 		}
 	}
 	for _, rt := range m.ResponseTypes {
 		if rt != "code" {
-			return db.OauthClient{}, "", regErr("invalid_client_metadata", "Only the code response type is supported")
+			return "Only the code response type is supported"
 		}
 	}
+	return ""
+}
+
+// clientName is the name shown for the client.
+func (m registration) clientName() string {
 	name := strings.TrimSpace(m.ClientName)
 	if name == "" {
 		name = "MCP client"
@@ -219,6 +256,16 @@ func (s *Service) register(ctx context.Context, m registration) (db.OauthClient,
 	if len([]rune(name)) > 200 {
 		name = string([]rune(name)[:200])
 	}
+	return name
+}
+
+// clientFields are the optional metadata kept: too long or (for
+// addresses) non-https values are dropped rather than refused.
+type clientFields struct {
+	clientURI, logoURI, softwareID, softwareVersion *string
+}
+
+func (m registration) optionalFields() clientFields {
 	optional := func(v string, max int, isURL bool) *string {
 		v = strings.TrimSpace(v)
 		if v == "" || len(v) > max {
@@ -232,32 +279,8 @@ func (s *Service) register(ctx context.Context, m registration) (db.OauthClient,
 		}
 		return &v
 	}
-	clientID, err := crypto.NewToken(clientIDPrefix)
-	if err != nil {
-		return db.OauthClient{}, "", err
-	}
-	var secret string
-	var secretHash []byte
-	if method != "none" {
-		if secret, err = crypto.NewToken(clientSecretPrefix); err != nil {
-			return db.OauthClient{}, "", err
-		}
-		secretHash = crypto.HashToken(secret)
-	}
-	rec := RecogniseClient(name, m.RedirectURIs)
-	var brand *string
-	if rec.Brand != "" {
-		brand = &rec.Brand
-	}
-	var ip = principal.Meta(ctx).IP
-	ipp := &ip
-	if !ip.IsValid() {
-		ipp = nil
-	}
-	c, err := s.q.InsertOAuthClient(ctx, db.InsertOAuthClientParams{ClientID: clientID, SecretHash: secretHash, AuthMethod: method, Name: name,
-		ClientUri: optional(m.ClientURI, 500, true), LogoUri: optional(m.LogoURI, 500, true), RedirectUris: m.RedirectURIs,
-		SoftwareID: optional(m.SoftwareID, 200, false), SoftwareVersion: optional(m.SoftwareVersion, 100, false), Brand: brand, RegisteredIp: ipp})
-	return c, secret, err
+	return clientFields{clientURI: optional(m.ClientURI, 500, true), logoURI: optional(m.LogoURI, 500, true),
+		softwareID: optional(m.SoftwareID, 200, false), softwareVersion: optional(m.SoftwareVersion, 100, false)}
 }
 
 // authenticateClient finds the calling client of the token and revocation
@@ -274,9 +297,13 @@ func (s *Service) authenticateClient(ctx context.Context, r *http.Request) (db.O
 	} else {
 		id, secret = r.PostForm.Get("client_id"), r.PostForm.Get("client_secret")
 	}
-	if id == "" || len(id) > 100 {
+	if id == "" || len(id) > maxClientIDLength {
 		return db.OauthClient{}, errInvalidClient
 	}
+	// A metadata document client is the row its last fetch stored: the
+	// token and revocation endpoints never fetch (they are unauthenticated
+	// for public clients, and nothing in the document matters here; the
+	// code is bound to the redirect address checked at consent).
 	c, err := s.q.GetOAuthClient(ctx, id)
 	if isNoRows(err) {
 		return db.OauthClient{}, errInvalidClient

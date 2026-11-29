@@ -2,7 +2,8 @@
 // HTTP) and the OAuth 2.1 authorization server that connects AI clients
 // to it (docs/MCP.md).
 //
-// A client registers itself (RFC 7591), a member approves it on the
+// A client registers itself (RFC 7591) or names its Client ID Metadata
+// Document by an https client_id (metadata.go), a member approves it on the
 // panel's consent screen for the workspace (PKCE S256 only), and the
 // client then calls /mcp with short-lived access tokens and rotating
 // refresh tokens. Every tool is an API operation: the call runs through
@@ -27,6 +28,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/ratelimit"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/safehttp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
@@ -97,6 +99,11 @@ type Service struct {
 
 	mu      sync.Mutex
 	servers map[string]*cachedServer
+
+	// docs caches metadata document clients per replica (metadata.go).
+	docMu   sync.Mutex
+	docs    map[string]cachedClient
+	docHTTP *safehttp.Client
 }
 
 // New returns the service; SetAPI must follow before /mcp serves tools.
@@ -104,7 +111,8 @@ func New(o Options) *Service {
 	if o.Logger == nil {
 		o.Logger = slog.Default()
 	}
-	return &Service{o: o, q: db.New(o.Pool), now: time.Now, servers: map[string]*cachedServer{}}
+	return &Service{o: o, q: db.New(o.Pool), now: time.Now, servers: map[string]*cachedServer{}, docs: map[string]cachedClient{},
+		docHTTP: safehttp.New(safehttp.Options{Timeout: metadataTimeout, MaxResponseBytes: maxMetadataBytes, UserAgent: "Messora-MCP/1"})}
 }
 
 // SetAPI installs the guarded API handler (the /api/v1 routes behind the

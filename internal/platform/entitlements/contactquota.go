@@ -105,6 +105,8 @@ type ContactReservation struct {
 	Limit   int64
 	// Used is what the period counts so far; Take raises it.
 	Used int64
+	// Period is the quota period counted (set when Limited).
+	Period QuotaPeriod
 	// known phones count already (existing contacts, or created earlier in
 	// the period and deleted since): creating them again is free.
 	known map[string]bool
@@ -152,6 +154,7 @@ func ReserveContacts(ctx context.Context, q db.Querier, p Provider, phones []str
 	if err := openPeriod(ctx, q, per); err != nil {
 		return nil, err
 	}
+	r.Period = per
 	if r.Used, err = q.CountContactQuota(ctx, per.Start); err != nil {
 		return nil, err
 	}

@@ -175,6 +175,7 @@ func (s *Service) Create(ctx context.Context, phone string, f Fields, source str
 	}
 	attrs, _ := json.Marshal(nonNil(f.Attributes))
 	var c db.Contact
+	var refused *entitlements.ContactReservation
 	err := s.txx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		// The contact limit counts the period's unique contacts (deleted ones
 		// too): a number the period knows is free to create again.
@@ -183,7 +184,11 @@ func (s *Service) Create(ctx context.Context, phone string, f Fields, source str
 			return err
 		}
 		if !res.Take(e) {
+			refused = res
 			return res.Err()
+		}
+		if err := approaching(ctx, tx, res); err != nil {
+			return err
 		}
 
 		c, err = q.InsertContact(ctx, db.InsertContactParams{PhoneE164: e, Name: name, Email: nullIfEmpty(f.Email),
@@ -203,6 +208,7 @@ func (s *Service) Create(ctx context.Context, phone string, f Fields, source str
 		}
 		return audit.Record(ctx, q, audit.Entry{Action: "contact.create", EntityType: "contact", EntityID: &c.ID})
 	})
+	s.limitReached(ctx, refused)
 	return c, err
 }
 

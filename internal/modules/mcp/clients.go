@@ -23,7 +23,9 @@ type Brand struct {
 // Brands lists the recognised clients. A client is recognised by where
 // its codes go (a redirect address on the brand's own domain or app
 // scheme); a matching name alone counts only for apps on the member's own
-// computer (loopback redirects), never for a web address elsewhere.
+// computer (loopback redirects), never for a web address elsewhere. A
+// metadata document client is recognised only when all its redirects are
+// the brand's own (RecogniseMetadataClient).
 var Brands = []Brand{
 	{Key: "claude", Name: "Claude", Hosts: []string{"claude.ai", "claude.com"}, Names: []string{"claude"}},
 	{Key: "chatgpt", Name: "ChatGPT", Hosts: []string{"chatgpt.com", "chat.openai.com", "platform.openai.com"}, Names: []string{"chatgpt", "openai"}},
@@ -71,6 +73,69 @@ func RecogniseClient(name string, redirectURIs []string) Recognition {
 	return Recognition{}
 }
 
+// RecogniseMetadataClient decides how a client with a Client ID Metadata
+// Document is shown. The document lives on someone else's web address and
+// lists its own redirect addresses, so it is the brand only when every
+// redirect address is the brand's own (an https address on the brand's
+// domain or its app scheme): then the codes can only go to the brand,
+// wherever the document is published. Where the document is published
+// does not count on its own, and neither does a brand name (loopback
+// redirects included): those get the warning. Multi-tenant hosting
+// domains (MultiTenantSuffixes) never count as the brand's, since anyone
+// can get a sub-domain there.
+func RecogniseMetadataClient(name string, redirectURIs []string) Recognition {
+	if len(redirectURIs) > 0 {
+		for _, b := range Brands {
+			if !slices.ContainsFunc(redirectURIs, func(u string) bool { return !b.ownsMetadataRedirect(u) }) {
+				return Recognition{Brand: b.Key, Verified: true}
+			}
+		}
+	}
+	lower := strings.ToLower(name)
+	for _, b := range Brands {
+		if slices.ContainsFunc(b.Names, func(n string) bool { return containsWord(lower, n) }) {
+			return Recognition{Claims: b.Key}
+		}
+	}
+	return Recognition{}
+}
+
+// MultiTenantSuffixes are hosting domains that hand out sub-domains to
+// anyone; an address there says nothing about who runs it.
+var MultiTenantSuffixes = []string{
+	"n8n.cloud", "vercel.app", "netlify.app", "github.io", "pages.dev", "workers.dev", "herokuapp.com",
+	"onrender.com", "fly.dev", "glitch.me", "replit.app", "repl.co", "web.app", "firebaseapp.com",
+	"azurewebsites.net", "cloudfront.net", "amazonaws.com", "appspot.com", "run.app", "ngrok.io", "ngrok-free.app",
+	"trycloudflare.com", "railway.app", "deno.dev", "surge.sh",
+}
+
+// multiTenantHost reports a host on a multi-tenant hosting domain.
+func multiTenantHost(host string) bool {
+	host = strings.ToLower(strings.TrimSuffix(host, "."))
+	return slices.ContainsFunc(MultiTenantSuffixes, func(s string) bool { return host == s || strings.HasSuffix(host, "."+s) })
+}
+
+// ownsMetadataRedirect is ownsRedirect without multi-tenant hosts.
+func (b Brand) ownsMetadataRedirect(raw string) bool {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return false
+	}
+	if slices.Contains(b.Schemes, strings.ToLower(u.Scheme)) {
+		return true
+	}
+	return u.Scheme == "https" && u.User == nil && !multiTenantHost(u.Hostname()) && b.ownsHost(u.Hostname())
+}
+
+// recognise is RecogniseClient or, for a metadata document client,
+// RecogniseMetadataClient.
+func recognise(clientID, name string, redirectURIs []string) Recognition {
+	if isMetadataClientID(clientID) {
+		return RecogniseMetadataClient(name, redirectURIs)
+	}
+	return RecogniseClient(name, redirectURIs)
+}
+
 // BrandByKey returns the brand with key.
 func BrandByKey(key string) (Brand, bool) {
 	for _, b := range Brands {
@@ -90,10 +155,12 @@ func (b Brand) ownsRedirect(raw string) bool {
 	if slices.Contains(b.Schemes, scheme) {
 		return true
 	}
-	if scheme != "https" {
-		return false
-	}
-	host := strings.ToLower(u.Hostname())
+	return scheme == "https" && b.ownsHost(u.Hostname())
+}
+
+// ownsHost reports the brand's domain or a sub-domain of it.
+func (b Brand) ownsHost(host string) bool {
+	host = strings.ToLower(host)
 	return slices.ContainsFunc(b.Hosts, func(h string) bool { return host == h || strings.HasSuffix(host, "."+h) })
 }
 

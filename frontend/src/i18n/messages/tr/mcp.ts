@@ -49,6 +49,9 @@ const mcp: Messages['mcp'] = {
         unverifiedBody:
             'Messora bu uygulamayı tanımıyor. Yalnızca bağlantıyı kendiniz başlattıysanız ve uygulamaya güveniyorsanız devam edin.',
         claims: 'Bu uygulama kendini {brand} olarak tanıtıyor ama kodları {brand} yerine {host} adresine gidiyor. Emin değilseniz devam etmeyin.',
+        claimsMetadata:
+            'Bu uygulama kendini {brand} olarak tanıtıyor ama bilgileri {host} adresinden geliyor ve kodları {brand} yerine {redirect} adresine gidiyor. Emin değilseniz devam etmeyin.',
+        metadataHost: 'Uygulama bilgilerinin kaynağı',
         workspace: 'Çalışma alanı',
         signedInAs: '{name} · {email} olarak giriş yapıldı',
         switch: 'Başka bir çalışma alanı kullan',

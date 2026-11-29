@@ -143,3 +143,19 @@ UPDATE push_subscriptions SET last_used_at = now(), failures = 0 WHERE id = @id;
 
 -- name: MarkPushSubscriptionFailed :one
 UPDATE push_subscriptions SET failures = failures + 1 WHERE id = @id RETURNING failures;
+
+-- name: InsertPlanLimitNotice :execrows
+-- The once-per-period marker of a plan-limit notification: 0 rows when
+-- this limit, period and level were notified before.
+INSERT INTO plan_limit_notices (resource, period_start, level, used, max)
+VALUES (@resource, @period_start, @level, @used, @max)
+ON CONFLICT DO NOTHING;
+
+-- name: PlanLimitNoticeExists :one
+-- Reports the marker of a plan-limit notification already sent (read
+-- before InsertPlanLimitNotice so creations above the threshold do not
+-- write, and wait on, the marker every time).
+SELECT EXISTS (
+    SELECT 1 FROM plan_limit_notices
+    WHERE tenant_id = app_tenant_id() AND resource = @resource AND period_start = @period_start AND level = @level
+);
