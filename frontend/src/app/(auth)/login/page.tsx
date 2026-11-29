@@ -1,12 +1,19 @@
 import type { Metadata } from 'next';
-import { CheckCircle2, Clock } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Clock } from 'lucide-react';
 import { getT } from '@/i18n/server';
 import { safeNext } from '@/lib/server/actions';
 import { getAuthContext, getCapabilities } from '@/lib/server/auth-context';
 import { FormAlert } from '../_components/fields';
+import { StatusBanner } from '../_components/status-banner';
 import { AuthCard, AuthLink } from '../_components/shell';
 import { LoginForm } from '../forms';
 import { workspaceId } from '@/lib/workspace-link';
+import { isProvider, oauthErrorCode } from '@/lib/auth/providers';
+import {
+    OAuthButtons,
+    OrDivider,
+    PasskeySignIn,
+} from '../_components/alt-sign-in';
 
 export async function generateMetadata(): Promise<Metadata> {
     const [t, { tenant }] = await Promise.all([getT(), getAuthContext()]);
@@ -36,6 +43,10 @@ export default async function LoginPage({
           : sp.expired
             ? { icon: Clock, text: t('auth.login.expired') }
             : null;
+    const oauthError = oauthErrorCode(sp.oauth_error);
+    const providers = (caps.oauth_providers ?? []).filter(isProvider);
+    const next = safeNext(sp.next);
+    const workspace = workspaceId(sp.workspace);
 
     return (
         <AuthCard
@@ -64,6 +75,7 @@ export default async function LoginPage({
             }
         >
             <div className="flex flex-col gap-5">
+                <StatusBanner />
                 {notice && (
                     <FormAlert tone={sp.expired ? 'info' : 'success'}>
                         <notice.icon
@@ -73,11 +85,34 @@ export default async function LoginPage({
                         <span>{notice.text}</span>
                     </FormAlert>
                 )}
+                {oauthError && (
+                    <FormAlert>
+                        <AlertCircle
+                            className="mt-0.5 size-4 shrink-0"
+                            aria-hidden
+                        />
+                        <span>{t(`signin.oauth.errors.${oauthError}`)}</span>
+                    </FormAlert>
+                )}
                 <LoginForm
-                    next={safeNext(sp.next)}
+                    next={next}
                     canReset={caps.password_reset}
-                    workspace={workspaceId(sp.workspace)}
+                    workspace={workspace}
                 />
+                {(caps.passkeys || providers.length > 0) && (
+                    <>
+                        <OrDivider />
+                        {caps.passkeys && (
+                            <PasskeySignIn next={next} workspace={workspace} />
+                        )}
+                        <OAuthButtons
+                            providers={providers}
+                            intent="login"
+                            next={next}
+                            workspace={workspace}
+                        />
+                    </>
+                )}
             </div>
         </AuthCard>
     );

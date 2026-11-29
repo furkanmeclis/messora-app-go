@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -21,6 +22,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
@@ -34,10 +36,25 @@ type Handler struct {
 	log    *slog.Logger
 	// plans caps the storage an upload may take (Phase 17 WP8).
 	plans entitlements.Provider
+	// logoLimit is the platform's logo size limit.
+	logoLimit func(ctx context.Context) int64
 }
 
 // SetPlans installs the plan provider.
 func (h *Handler) SetPlans(p entitlements.Provider) { h.plans = p }
+
+// SetLogoLimit installs the platform's logo size limit (runtime settings);
+// it never exceeds maxLogoBytes.
+func (h *Handler) SetLogoLimit(fn func(ctx context.Context) int64) { h.logoLimit = fn }
+
+func (h *Handler) maxLogo(ctx context.Context) int64 {
+	if h.logoLimit != nil {
+		if n := h.logoLimit(ctx); n > 0 && n < maxLogoBytes {
+			return n
+		}
+	}
+	return maxLogoBytes
+}
 
 // NewHandler returns the settings handler. mail may be nil when e-mail is
 // injected by tests; the SMTP operations then report it as unavailable.
@@ -68,8 +85,17 @@ func toAPI(s Settings) api.Settings {
 	return api.Settings{OrganizationName: s.OrganizationName, DefaultTimezone: s.DefaultTimezone, MfaRequiredRoles: roles,
 		SessionIdleHours: s.SessionIdleHours, SessionLifetimeDays: s.SessionLifetimeDays,
 		DefaultLocale: api.Locale(s.DefaultLocale), DateFormat: api.DateFormat(s.DateFormat), TimeFormat: api.TimeFormat(s.TimeFormat),
-		Logo: logoToAPI(s.Logo), Setup: api.SetupProgress{Completed: s.Setup.Completed, Steps: steps},
-		Locked: locked}
+		Logo: logoToAPI(s.Logo), Setup: api.SetupProgress{Completed: s.Setup.Completed, Steps: steps,
+			Suggestions: api.SetupSuggestions{Templates: s.Setup.Suggestions.Templates, Automations: s.Setup.Suggestions.Automations}},
+		Locked: locked, Industry: industryToAPI(s.Industry)}
+}
+
+func industryToAPI(v string) *api.Industry {
+	if v == "" {
+		return nil
+	}
+	i := api.Industry(v)
+	return &i
 }
 
 // GetAppearance implements api.ServerInterface. Every page needs it, the
@@ -131,14 +157,47 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		}
 		p.SetupSteps = &steps
 	}
+	if req.SetupSuggestions != nil {
+		p.SetupSuggestions = &Suggestions{Templates: req.SetupSuggestions.Templates, Automations: req.SetupSuggestions.Automations}
+	}
+	var industry *string
+	if req.Industry != nil {
+		v := string(*req.Industry)
+		if !slices.Contains(Industries, v) {
+			httpx.WriteError(w, r, apperr.Validation("industry", "Unknown sector."), h.log)
+			return
+		}
+		industry = &v
+	}
 	var updated Settings
 	err := inTx(r.Context(), h.pool, func(q *db.Queries) error {
 		old, upd, err := h.store.Update(r.Context(), q, p, &actor.ID)
 		if err != nil {
 			return err
 		}
+		if industry != nil && *industry != old.Industry {
+			// The registry is a platform table: the column is written by a
+			// platform transaction naming this company only.
+			id, ok := tenant.FromCtx(r.Context())
+			if !ok {
+				return tenant.ErrNoTenant
+			}
+			if err := inTx(tenant.Platform(r.Context()), h.pool, func(pq *db.Queries) error {
+				_, err := pq.SetTenantIndustry(r.Context(), db.SetTenantIndustryParams{ID: id, Industry: industry})
+				return err
+			}); err != nil {
+				return err
+			}
+		}
+		if industry != nil {
+			upd.Industry = *industry
+		}
 		updated = upd
-		return audit.Record(r.Context(), q, audit.Entry{Action: "settings.update", EntityType: "settings", Changes: changes(old, upd)})
+		ch := changes(old, upd)
+		if old.Industry != upd.Industry {
+			ch["industry"] = []string{old.Industry, upd.Industry}
+		}
+		return audit.Record(r.Context(), q, audit.Entry{Action: "settings.update", EntityType: "settings", Changes: ch})
 	})
 	h.store.Invalidate()
 	if err != nil {
@@ -239,13 +298,18 @@ func sniffLogo(b []byte) string {
 
 // UploadLogo implements api.ServerInterface.
 func (h *Handler) UploadLogo(w http.ResponseWriter, r *http.Request) {
-	body, err := io.ReadAll(io.LimitReader(r.Body, maxLogoBytes+1))
+	limit := h.maxLogo(r.Context())
+	body, err := io.ReadAll(io.LimitReader(r.Body, limit+1))
 	if err != nil {
 		httpx.WriteError(w, r, err, h.log)
 		return
 	}
-	if len(body) > maxLogoBytes {
-		httpx.WriteError(w, r, apperr.Validation("", "The logo must be 2 MB or smaller."), h.log)
+	if int64(len(body)) > limit {
+		msg := fmt.Sprintf("The logo must be %d KB or smaller.", limit>>10)
+		if limit == maxLogoBytes {
+			msg = "The logo must be 2 MB or smaller."
+		}
+		httpx.WriteError(w, r, apperr.Validation("", msg), h.log)
 		return
 	}
 	ct := sniffLogo(body)

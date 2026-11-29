@@ -47,21 +47,6 @@ const TypeTick = "support:tick"
 // SettingKey is the platform setting that holds the support settings.
 const SettingKey = "support"
 
-// Event is a support event for the notification centre (Phase 18 P6):
-// Options.Notify receives it after the change is committed.
-type Event struct {
-	// Kind: support.ticket_created, support.replied, support.status_changed,
-	// support.customer_replied, support.feedback_created.
-	Kind     string
-	TenantID uuid.UUID
-	TicketID uuid.UUID
-	Number   string
-	Subject  string
-	Status   string
-	// Users are the workspace members it concerns (the ticket's creator).
-	Users []uuid.UUID
-}
-
 // StartSupportFunc opens a support access session (the platform module's
 // StartSupport, Phase 17 WP2).
 type StartSupportFunc func(ctx context.Context, admin *principal.Principal, tenantID uuid.UUID, req api.StartSupportSessionRequest) (api.SupportSessionStarted, error)
@@ -72,11 +57,8 @@ type Options struct {
 	// Store is the private object store of attachments.
 	Store        storage.Store
 	StartSupport StartSupportFunc
-	// Notify, when set, receives every support event (in-app and push
-	// notifications of P6). Best effort.
-	Notify     func(ctx context.Context, e Event)
-	AppVersion string
-	Logger     *slog.Logger
+	AppVersion   string
+	Logger       *slog.Logger
 }
 
 // Service implements the support module.
@@ -101,9 +83,6 @@ func New(pool *pgxpool.Pool, o Options) *Service {
 
 // SetClock replaces the clock (tests).
 func (s *Service) SetClock(now func() time.Time) { s.now = now }
-
-// SetNotify installs the notification centre's hook (P6).
-func (s *Service) SetNotify(fn func(ctx context.Context, e Event)) { s.o.Notify = fn }
 
 // Number is the human-friendly ticket number: MSR-T-000123.
 func Number(n int64) string { return fmt.Sprintf("MSR-T-%06d", n) }
@@ -350,13 +329,6 @@ func (s *Service) tenantTx(ctx context.Context, id uuid.UUID, fn func(ctx contex
 		}
 		return fn(c, q)
 	})
-}
-
-// emit hands e to the notification hook.
-func (s *Service) emit(ctx context.Context, e Event) {
-	if s.o.Notify != nil {
-		s.o.Notify(context.WithoutCancel(ctx), e)
-	}
 }
 
 func notFound() error { return apperr.NotFound("Ticket not found.") }

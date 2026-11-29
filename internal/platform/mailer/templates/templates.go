@@ -54,6 +54,9 @@ const (
 	// ChannelAttention tells owners and admins that a WhatsApp account
 	// needs attention (token or Meta problem).
 	ChannelAttention Kind = "channel_attention"
+	// CardPaymentFailed tells the workspace an automatic card renewal
+	// charge failed (Phase 18 P1).
+	CardPaymentFailed Kind = "card_payment_failed"
 	// SMTPTest is the test message of an SMTP server.
 	SMTPTest Kind = "smtp_test"
 	// SupportTicketReceived confirms a new support ticket to the person
@@ -65,6 +68,17 @@ const (
 	// SupportNewTicket tells the platform's support team about a new (or
 	// high-priority) ticket.
 	SupportNewTicket Kind = "support_new_ticket"
+	// Notification is one notification e-mailed at once (Phase 18 P6,
+	// internal/modules/notify): what happened and a button to it.
+	Notification Kind = "notification"
+	// NotificationDigest gathers a person's notifications of the last
+	// hour or day into one e-mail.
+	NotificationDigest Kind = "notification_digest"
+	// OpsAlert tells the alert recipients that something of the
+	// installation needs attention (Phase 18 P12); OpsRecovered that it
+	// recovered.
+	OpsAlert     Kind = "ops_alert"
+	OpsRecovered Kind = "ops_recovered"
 )
 
 // kinds lists every kind in a stable order (preview gallery, tests).
@@ -74,11 +88,13 @@ var kinds = []Kind{
 	PaymentReminder, PaymentReceived, SubscriptionSuspended, CreditLow,
 	WebhookDisabled, PlanChangeRequest, ChannelAttention, SMTPTest,
 	SupportTicketReceived, SupportReply, SupportNewTicket,
+	WebhookDisabled, PlanChangeRequest, ChannelAttention, SMTPTest, CardPaymentFailed,
+	OpsAlert, OpsRecovered, Notification, NotificationDigest,
 }
 
 // unsubscribable kinds are notifications the recipient may opt out of; only
 // these may carry an UnsubscribeURL (security and billing mail may not).
-var unsubscribable = map[Kind]bool{CreditLow: true}
+var unsubscribable = map[Kind]bool{CreditLow: true, Notification: true, NotificationDigest: true}
 
 // Kinds returns every kind in a stable order.
 func Kinds() []Kind { return append([]Kind(nil), kinds...) }
@@ -193,6 +209,38 @@ func (r *Renderer) AllowHTTP() *Renderer {
 	c := *r
 	c.allowHTTP = true
 	return &c
+}
+
+// Brand returns the renderer's brand.
+func (r *Renderer) Brand() Brand { return r.brand }
+
+// WithBrand returns a renderer with another brand (the platform admin's
+// branding settings) and the same parsed templates. Empty fields keep the
+// current brand's values; the URLs must be https.
+func (r *Renderer) WithBrand(b Brand) (*Renderer, error) {
+	cur := r.brand
+	set := func(dst *string, v string) {
+		if v = strings.TrimSpace(v); v != "" {
+			*dst = v
+		}
+	}
+	set(&cur.ProductName, b.ProductName)
+	set(&cur.CompanyName, b.CompanyName)
+	cur.CompanyAddress = strings.TrimSpace(b.CompanyAddress)
+	set(&cur.WebsiteURL, b.WebsiteURL)
+	set(&cur.SupportURL, b.SupportURL)
+	set(&cur.AssetBaseURL, b.AssetBaseURL)
+	var v validator
+	v.url("Brand.WebsiteURL", cur.WebsiteURL, true)
+	v.url("Brand.SupportURL", cur.SupportURL, true)
+	v.url("Brand.AssetBaseURL", cur.AssetBaseURL, true)
+	if err := v.err("brand"); err != nil {
+		return nil, err
+	}
+	cur.AssetBaseURL = strings.TrimRight(cur.AssetBaseURL, "/")
+	c := *r
+	c.brand = cur
+	return &c, nil
 }
 
 var (

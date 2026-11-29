@@ -262,7 +262,7 @@ test('the feedback widget sends feedback to the admin board', async ({
         .filter({ hasText: `The new inbox is great ${TAG}` });
     await expect(row).toBeVisible();
     await shoot(admin, 'admin-feedback');
-    await admin.goto(PLATFORM.adminUrl + '/tickets/settings');
+    await admin.goto(PLATFORM.adminUrl + '/settings/support');
     await expect(admin.getByTestId('support-settings')).toBeVisible();
     await shoot(admin, 'admin-settings');
     await adminCtx.close();

@@ -356,21 +356,23 @@ func (s *Service) AddNote(ctx context.Context, p *principal.Principal, id uuid.U
 	}
 	var n db.ConversationNote
 	err := s.withTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
-		if _, err := s.load(ctx, q, p, id); err != nil {
+		c, err := s.load(ctx, q, p, id)
+		if err != nil {
 			return err
 		}
 		authorType, author := "system", (*uuid.UUID)(nil)
 		if p.Kind == principal.KindUser {
 			authorType, author = "user", &p.ID
 		}
-		var err error
 		if n, err = q.InsertConversationNote(ctx, db.InsertConversationNoteParams{ConversationID: id, AuthorType: authorType, AuthorID: author,
 			Body: body, ForAi: forAI}); err != nil {
 			return err
 		}
-		_, err = activity.Record(ctx, tx, q, id, activity.NoteAdded, activity.Of(p), activity.Data{"note_id": n.ID, "for_ai": forAI,
-			"preview": activity.Preview(body, 140)})
-		return err
+		if _, err = activity.Record(ctx, tx, q, id, activity.NoteAdded, activity.Of(p), activity.Data{"note_id": n.ID, "for_ai": forAI,
+			"preview": activity.Preview(body, 140)}); err != nil {
+			return err
+		}
+		return notifyMentions(ctx, tx, q, p, c, n)
 	})
 	return n, err
 }

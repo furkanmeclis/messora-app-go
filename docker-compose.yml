@@ -27,6 +27,9 @@ x-messora-app: &messora-app
     POSTGRES_HOST: postgres
     REDIS_ADDR: redis:6379
     CENTRIFUGO_API_URL: http://centrifugo:8000/api
+    # The search engine (internal network only; MEILI_MASTER_KEY comes from
+    # the secrets file). Empty MEILI_URL: search answers from the database.
+    MEILI_URL: ${MEILI_URL-http://meilisearch:7700}
     # Same values as in .env; listed so scripts/e2e.sh can run the stack in
     # development mode with the fake AI provider (refused in production).
     APP_ENV: ${APP_ENV:-production}
@@ -184,6 +187,45 @@ services:
     restart: unless-stopped
     logging: *logging
 
+  # Global search (docs/PHASE-18.md §P5). Only the API and the worker talk
+  # to it, on the internal network; the browser searches through the API.
+  # Messora keeps working while it is down (contacts are then searched in
+  # PostgreSQL); `messora search reindex` rebuilds it from the database.
+  meilisearch:
+    deploy:
+      resources:
+        limits:
+          memory: "${MEM_MEILISEARCH:-1g}"
+          cpus: "1"
+    image: getmeili/meilisearch:v1.58.0@sha256:cee0d2e31191594ff8e1651eb144aabd95b389a0bc3532327ecfb9ed91dffe7e
+    # Master key, production mode, no telemetry and indexing memory are in
+    # the file messora-init generates.
+    command: ["/bin/meilisearch", "--config-file-path", "/etc/meilisearch/config.toml"]
+    volumes:
+      - meili-data:/meili_data
+      - type: volume
+        source: messora-secrets
+        target: /etc/meilisearch
+        read_only: true
+        volume:
+          subpath: meilisearch
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:7700/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    depends_on:
+      messora-init:
+        condition: service_completed_successfully
+    networks: [internal]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    logging: *logging
+
   messora-migrate:
     <<: *messora-app
     command: ["migrate"]
@@ -225,6 +267,20 @@ services:
     <<: *messora-app
     command: ["worker"]
     stop_grace_period: 45s # > SHUTDOWN_TIMEOUT so in-flight tasks can finish
+    volumes:
+      - type: volume
+        source: messora-secrets
+        target: /run/messora-secrets
+        read_only: true
+        volume:
+          subpath: app
+      - messora-media:/var/lib/messora/media
+      # The uptime monitor reads the backup sidecar's markers (last-success,
+      # started) to alert on a stale backup; empty without the backup profile.
+      - type: volume
+        source: backup-work
+        target: /var/lib/messora/backup
+        read_only: true
     healthcheck:
       test: ["CMD", "/usr/local/bin/messora", "healthcheck", "http://127.0.0.1:9100/readyz"]
       interval: 10s
@@ -303,6 +359,39 @@ services:
     restart: unless-stopped
     logging: *logging
 
+  # The public status page (status.<TENANT_BASE_DOMAIN>, docs/OPERATIONS.md
+  # "Durum sayfası"): the same image, `messora status-page`. It holds no
+  # secrets and reads only the API's public status documents, and keeps
+  # serving the last known state when the API is down (so nothing here
+  # waits for the API).
+  messora-status:
+    deploy:
+      resources:
+        limits:
+          memory: "${MEM_MESSORA_STATUS:-64m}"
+          cpus: "0.25"
+    image: ${MESSORA_IMAGE:-messora/messora}:${MESSORA_VERSION:-dev}
+    pull_policy: ${MESSORA_PULL:-never} # built by messora-init
+    command: ["status-page"]
+    environment:
+      STATUS_ADDR: ":8085"
+      STATUS_API_URL: http://messora-api:8080
+      STATUS_APP_URL: ${PUBLIC_APP_URL:-http://localhost}
+      STATUS_SITE_URL: ${STATUS_SITE_URL:-}
+      STATUS_PUBLIC_URL: ${STATUS_PUBLIC_URL:-}
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/messora", "healthcheck", "http://127.0.0.1:8085/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+    networks: [edge] # reaches messora-api and is reached by caddy there
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    logging: *logging
+
   caddy:
     deploy:
       resources:
@@ -345,6 +434,9 @@ services:
         condition: service_healthy
       messora-api:
         condition: service_healthy
+      # Started, not healthy: the status page never holds up the edge.
+      messora-status:
+        condition: service_started
     networks: [edge]
     # Caddy runs as UID 1000; it may bind ports 80 and 443 without root.
     sysctls:
@@ -424,6 +516,7 @@ volumes:
   redis-data:
   messora-secrets:
   messora-media:
+  meili-data:
   caddy-data:
   caddy-config:
   backup-work:

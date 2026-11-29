@@ -1,0 +1,33 @@
+import type { Metadata } from 'next';
+import { getT } from '@/i18n/server';
+import { api } from '@/lib/server/api';
+import type { Schemas } from '@/lib/types';
+import { PageHeading } from '../../panel-header';
+import { PreferencesForm } from './prefs-form';
+import { PushCard } from './push-card';
+
+export async function generateMetadata(): Promise<Metadata> {
+    const t = await getT();
+    return { title: t('notifications.prefs.title') };
+}
+
+/** Account → Notifications: which events reach the person, and how. */
+export default async function NotificationSettingsPage() {
+    const t = await getT();
+    const [prefs, devices] = await Promise.all([
+        api<Schemas['NotificationPreferences']>('/me/notification-preferences'),
+        api<Schemas['PushSubscriptionList']>('/me/push-subscriptions'),
+    ]);
+    return (
+        <>
+            <PageHeading
+                title={t('notifications.prefs.title')}
+                description={t('notifications.prefs.description')}
+            />
+            <div className="grid max-w-5xl gap-6">
+                <PreferencesForm prefs={prefs.data} />
+                <PushCard devices={devices.data} />
+            </div>
+        </>
+    );
+}

@@ -2,9 +2,8 @@
 
 import { useCallback, useEffect, useState, useTransition } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { CircleHelp, LifeBuoy, MessageSquareHeart, Plus } from 'lucide-react';
-import { toast } from 'sonner';
 import { notify } from '@/components/notify';
 import { useRealtimeEvents } from '@/components/realtime';
 import { Badge } from '@/components/ui/badge';
@@ -171,7 +170,6 @@ export function FeedbackDialog({
  */
 export function HelpMenu() {
     const t = useT();
-    const router = useRouter();
     const pathname = usePathname();
     const [unread, setUnread] = useState(0);
     const [feedback, setFeedback] = useState(false);
@@ -188,31 +186,12 @@ export function HelpMenu() {
         window.addEventListener('messora:feedback-open', open);
         return () => window.removeEventListener('messora:feedback-open', open);
     }, []);
+    // The notification centre (P6) shows the notice itself; the badge
+    // follows support replies.
     useRealtimeEvents((_c, e) => {
-        if (e.type !== 'notification.created' || e.synced) return;
-        if (e.kind !== 'support.replied' && e.kind !== 'support.status_changed')
-            return;
-        load();
-        const id = typeof e.ticket_id === 'string' ? e.ticket_id : '';
-        toast.info(
-            t(
-                e.kind === 'support.replied'
-                    ? 'support.notification.replied'
-                    : 'support.notification.statusChanged',
-                {
-                    number: String(e.number ?? ''),
-                },
-            ),
-            {
-                id: `support-${id}`,
-                action: id
-                    ? {
-                          label: t('support.notification.open'),
-                          onClick: () => router.push(`/support/${id}`),
-                      }
-                    : undefined,
-            },
-        );
+        if (e.type === 'notification.created' && e.kind === 'support.reply') {
+            load();
+        }
     });
 
     return (

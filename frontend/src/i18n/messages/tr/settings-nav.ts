@@ -1,0 +1,107 @@
+import type { Messages } from '../en';
+
+const settingsNav: Messages['settingsNav'] = {
+    label: 'Ayar bölümleri',
+    jump: 'Bir ayar sayfasına git',
+    groups: {
+        workspace: 'Çalışma alanı',
+        channels: 'Kanallar',
+        messaging: 'Mesajlaşma',
+        ai: 'Yapay zekâ',
+        developer: 'Geliştirici',
+        email: 'E-posta',
+        security: 'Güvenlik',
+        notifications: 'Bildirimler',
+    },
+    items: {
+        general: 'Genel',
+        regional: 'Dil ve saat',
+        team: 'Ekip ve roller',
+        plan: 'Plan ve kullanım',
+        billing: 'Faturalama',
+        meta: 'WhatsApp bağlantısı',
+        'phone-numbers': 'Numaralar',
+        'meta-rates': 'Meta ücretleri',
+        consent: 'İzin ve abonelikten çıkma',
+        'campaign-protection': 'Kampanya koruması',
+        'ai-settings': 'Yapay zekâ ayarları',
+        'ai-profiles': 'Yapay zekâ ajanları',
+        'ai-providers': 'Sağlayıcılar',
+        'ai-models': 'Modeller',
+        'ai-usage': 'Kullanım',
+        'api-keys': 'API anahtarları',
+        webhooks: "Webhook'lar",
+        'api-docs': 'API dokümanı',
+        email: 'E-posta sunucusu',
+        security: 'İki adımlı doğrulama ve oturumlar',
+        'audit-log': 'Denetim kaydı',
+        notifications: 'Bildirim varsayılanları',
+    },
+    pages: {
+        general: {
+            title: 'Genel',
+            description: 'Kuruluşunuzun adı ve logosu.',
+        },
+        regional: {
+            title: 'Dil ve saat',
+            description:
+                'Yeni üyeler için varsayılanlar: dil, saat dilimi, tarih ve saat biçimi.',
+        },
+        security: {
+            title: 'İki adımlı doğrulama ve oturumlar',
+            description:
+                'Hangi rollerin iki adımlı doğrulama kullanması gerektiği ve bir oturumun ne kadar süreceği.',
+        },
+        plan: {
+            title: 'Plan ve kullanım',
+            description:
+                'Planınızın neleri kapsadığı ve ne kadarının kullanıldığı.',
+        },
+        billing: {
+            title: 'Faturalama',
+            description: 'Abonelik, ödemeler, faturalar ve mesaj cüzdanı.',
+        },
+        meta: {
+            title: 'WhatsApp bağlantısı',
+            description:
+                'Messora’nın WhatsApp numaralarınız için Meta’ya nasıl bağlandığı.',
+        },
+        'meta-rates': {
+            title: 'Meta ücretleri',
+            description:
+                'Maliyet tahminlerinde kullanılan, Meta’nın mesaj başı ücret tarifesi.',
+        },
+        consent: {
+            title: 'İzin ve abonelikten çıkma',
+            description:
+                'Durdurma ve yeniden başlatma kelimeleri, onay mesajları ve izni bilinmeyen kişiler.',
+        },
+        'campaign-protection': {
+            title: 'Kampanya koruması',
+            description:
+                'Çalışan bir kampanyanın numaranızı korumak için kendini ne zaman durduracağı.',
+        },
+        ai: {
+            title: 'Yapay zekâ',
+            description:
+                'Çalışma alanınızda yapay zekâ: varsayılanlar, sağlayıcılar, modeller ve kullanım.',
+        },
+        email: {
+            title: 'E-posta',
+            description:
+                'Çalışma alanınızın e-postalarının göndereni ve kendi SMTP sunucunuz.',
+        },
+        notifications: {
+            title: 'Bildirim varsayılanları',
+            description:
+                'Bu çalışma alanının üyelerinin varsayılan bildirimleri; herkes kendi hesabından değiştirebilir.',
+            body: 'Bildirimler kişi bazındadır: her üye kendi hesabından seçer.',
+            open: 'Bildirim tercihlerimi aç',
+        },
+    },
+    unsavedTitle: 'Kaydetmeden çıkılsın mı?',
+    unsavedBody: 'Bu sayfadaki değişiklikler henüz kaydedilmedi.',
+    leave: 'Çık',
+    stay: 'Kal',
+};
+export default settingsNav;

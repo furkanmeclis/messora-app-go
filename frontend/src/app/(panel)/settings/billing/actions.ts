@@ -101,3 +101,77 @@ export async function cancelBillingProformaAction(
     refresh();
     return r;
 }
+
+/*
+ * Card payments (Phase 18 P1, PayTR): the payment page of a proforma,
+ * stored cards and automatic renewal.
+ */
+
+export async function cardCheckoutAction(
+    proformaId: string,
+    body: Schemas['CardCheckoutRequest'],
+): Promise<ActionResult<Schemas['CardCheckout']>> {
+    return runAction(
+        async () =>
+            (
+                await api<Schemas['CardCheckout']>(
+                    `/billing/proformas/${encodeURIComponent(proformaId)}/card-checkout`,
+                    { method: 'POST', body },
+                )
+            ).data,
+    );
+}
+
+export async function setDefaultCardAction(
+    id: string,
+): Promise<ActionResult<Schemas['SavedCard'][]>> {
+    const t = await getT();
+    const r = await runAction(
+        async () =>
+            (
+                await api<Schemas['SavedCard'][]>(
+                    `/billing/cards/${encodeURIComponent(id)}/default`,
+                    { method: 'PUT' },
+                )
+            ).data,
+        t('cards.saved.defaultSet'),
+    );
+    refresh();
+    return r;
+}
+
+export async function deleteCardAction(
+    id: string,
+): Promise<ActionResult<Schemas['SavedCard'][]>> {
+    const t = await getT();
+    const r = await runAction(
+        async () =>
+            (
+                await api<Schemas['SavedCard'][]>(
+                    `/billing/cards/${encodeURIComponent(id)}`,
+                    { method: 'DELETE' },
+                )
+            ).data,
+        t('cards.saved.deleted'),
+    );
+    refresh();
+    return r;
+}
+
+export async function setAutoRenewAction(
+    enabled: boolean,
+): Promise<ActionResult<Schemas['BillingSubscription']>> {
+    const t = await getT();
+    const r = await runAction(
+        async () =>
+            (
+                await api<Schemas['BillingSubscription']>(
+                    '/billing/auto-renew',
+                    { method: 'PUT', body: { enabled } },
+                )
+            ).data,
+        t(enabled ? 'cards.autoRenew.on' : 'cards.autoRenew.off'),
+    );
+    refresh();
+    return r;
+}

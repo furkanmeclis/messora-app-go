@@ -159,11 +159,6 @@ const support: Messages['support'] = {
         newTicket: 'Yeni destek talebi',
         unread: '{count} yeni',
     },
-    notification: {
-        replied: 'Destek ekibi {number} talebinizi yanıtladı',
-        statusChanged: '{number}: durum değişti',
-        open: 'Aç',
-    },
     admin: {
         nav: {
             tickets: 'Destek kutusu',

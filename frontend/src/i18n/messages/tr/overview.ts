@@ -11,33 +11,6 @@ const overview: Messages['overview'] = {
         body: 'Çalınan bir şifrenin giriş için yeterli olmaması için iki adımlı doğrulamayı açın.',
         action: 'Şimdi kur',
     },
-    status: {
-        title: 'Sistem durumu',
-        unavailable: 'Sistem durumu alınamadı',
-        allHealthy: 'Tüm sistemler sağlıklı',
-        attention: 'İlgilenmeniz gerekiyor',
-        healthy: 'Sağlıklı',
-        failing: 'Hatalı',
-        noResult: 'Sonuç yok',
-        failed: 'Kullanılamıyor',
-        connected: 'Bağlı',
-        version: 'Sürüm {version}',
-        worker: '{count} süreç',
-        running: '{count} görev çalışıyor',
-        connections: '{used}/{max} bağlantı',
-        failedJobs: '{count} başarısız iş',
-    },
-    components: {
-        postgres: 'Ana veri deposu',
-        schemaLabel: 'Veritabanı şeması',
-        schema: 'Geçişler uygulandı',
-        redis: 'Kuyruk, önbellek ve kilitler',
-        workerLabel: 'İşçi',
-        worker: 'Arka plan işleri',
-        schedulerLabel: 'Zamanlayıcı',
-        scheduler: 'Periyodik görevler',
-        centrifugo: 'Anlık iletim',
-    },
     live: {
         title: 'Canlı etkinlik',
         description:
@@ -86,11 +59,6 @@ const overview: Messages['overview'] = {
         },
     },
     ops: {
-        tabs: {
-            label: 'Genel bakış bölümleri',
-            ops: 'Operasyon',
-            system: 'Sistem',
-        },
         unavailable: 'Operasyon görünümü kullanılamıyor',
         nothingToShow:
             'Rolünüzün takip edeceği bir operasyon yok. Kampanyalara veya sohbetlere erişim için bir yöneticiye başvurun.',

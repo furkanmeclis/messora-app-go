@@ -410,6 +410,6 @@ func (s *Service) ImportCSV(ctx context.Context, admin *principal.Principal, bod
 }
 
 // Transfers lists the inbox.
-func (s *Service) Transfers(ctx context.Context, status *string) ([]db.ListBankTransfersRow, error) {
-	return s.q.ListBankTransfers(tenant.Platform(ctx), db.ListBankTransfersParams{Status: status, Lim: 500})
+func (s *Service) Transfers(ctx context.Context, status *string, f ListFilter) ([]db.ListBankTransfersRow, error) {
+	return s.q.ListBankTransfers(tenant.Platform(ctx), db.ListBankTransfersParams{Status: status, Q: f.Q, FromDate: f.From, ToDate: f.To, Lim: 500})
 }

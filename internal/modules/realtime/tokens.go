@@ -58,7 +58,8 @@ type Token struct {
 }
 
 // Connection issues a connection token for a panel user. The user's personal
-// channel and the tenant's notices are subscribed server-side, so the
+// channel, their notification channel and the tenant's notices are
+// subscribed server-side, so the
 // client needs no subscription token for them; both are channels of the
 // session's tenant. The namespace allows no client-side subscription
 // without a token, so the token's grants are the whole of the access.
@@ -72,6 +73,7 @@ func (i *Issuer) Connection(p *principal.Principal) (Token, error) {
 		User: ConnectionUser(p), ExpiresAt: exp, IssuedAt: now,
 		Subs: map[string]token.SubscribeOptions{
 			TenantChannel(p.TenantID, PersonalChannel(p.ID)): {},
+			TenantChannel(p.TenantID, UserChannel(p.ID)):     {},
 			TenantChannel(p.TenantID, NotificationsChannel):  {},
 		},
 	})

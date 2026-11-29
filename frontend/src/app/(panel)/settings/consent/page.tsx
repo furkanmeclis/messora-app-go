@@ -4,6 +4,7 @@ import { api } from '@/lib/server/api';
 import { can, requirePermission } from '@/lib/server/auth';
 import type { Schemas } from '@/lib/types';
 import { ConsentForm } from './consent-form';
+import { SettingsHeading } from '../heading';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -16,11 +17,14 @@ export default async function ConsentSettingsPage() {
         await api<Schemas['ConsentSettings']>('/settings/consent')
     ).data;
     return (
-        <div className="max-w-5xl">
-            <ConsentForm
-                settings={settings}
-                readOnly={!can(me, 'settings.update')}
-            />
-        </div>
+        <>
+            <SettingsHeading page="consent" />
+            <div className="max-w-5xl">
+                <ConsentForm
+                    settings={settings}
+                    readOnly={!can(me, 'settings.update')}
+                />
+            </div>
+        </>
     );
 }

@@ -1,11 +1,25 @@
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
-import { Separator } from '@/components/ui/separator';
-import { SidebarTrigger } from '@/components/ui/sidebar';
 import { ConfirmProvider } from '@/components/confirm';
 import { DisplayPreferences } from '@/components/display-preferences';
 import { getLocale } from '@/i18n/server';
-import { requirePlatformMe } from '@/lib/server/platform';
+import { papi, requirePlatformMe } from '@/lib/server/platform';
+import type { Schemas } from '@/lib/types';
+import { AdminHeader } from './admin-header';
+import { AdminShortcuts } from './admin-shortcuts';
+import type { NavContext } from './nav';
 import { PlatformSidebar } from './sidebar';
+
+/** Whether Tech Provider is switched on (its tracking page shows then). */
+async function navContext(): Promise<NavContext> {
+    try {
+        const r = await papi<Schemas['PlatformOnboardingStats']>(
+            '/platform/tech-provider/onboarding-stats',
+        );
+        return { techProvider: r.data.enabled };
+    } catch {
+        return { techProvider: false };
+    }
+}
 
 /** The signed-in part of the platform admin panel (two-factor required). */
 export default async function ConsoleLayout({
@@ -13,24 +27,23 @@ export default async function ConsoleLayout({
 }: {
     children: React.ReactNode;
 }) {
-    const [me, locale] = await Promise.all([requirePlatformMe(), getLocale()]);
+    const [me, locale, nav] = await Promise.all([
+        requirePlatformMe(),
+        getLocale(),
+        navContext(),
+    ]);
     return (
         <SidebarProvider>
-            <PlatformSidebar admin={me.admin} />
+            <PlatformSidebar admin={me.admin} nav={nav} />
             <SidebarInset>
-                <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
-                    <SidebarTrigger className="-ml-1" />
-                    <Separator orientation="vertical" className="mr-2 h-4" />
-                    <span className="text-sm text-muted-foreground">
-                        {me.admin.email}
-                    </span>
-                </header>
+                <AdminHeader email={me.admin.email} locale={locale} nav={nav} />
+                <AdminShortcuts nav={nav} />
                 <ConfirmProvider>
                     <DisplayPreferences
                         timeZone="Europe/Istanbul"
                         locale={locale}
                     >
-                        <main className="w-full flex-1 p-4 md:p-6 xl:px-8">
+                        <main className="w-full min-w-0 flex-1 px-4 py-5 md:px-6 md:py-6 xl:px-8">
                             {children}
                         </main>
                     </DisplayPreferences>

@@ -153,11 +153,6 @@ const support = {
         newTicket: 'New support ticket',
         unread: '{count} new',
     },
-    notification: {
-        replied: 'Support replied to {number}',
-        statusChanged: '{number}: the status changed',
-        open: 'Open',
-    },
     admin: {
         nav: {
             tickets: 'Support inbox',

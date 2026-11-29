@@ -28,9 +28,13 @@ export const SDK_CSP = {
     img: 'https://www.facebook.com',
 } as const;
 
-/** Whether pathname is the signup page (the relaxed CSP applies). */
+/** The setup wizard offers "Connect with Meta" too (Phase 18 P4). */
+export const WIZARD_PAGE = '/welcome';
+
+/** Whether pathname runs Embedded Signup (the relaxed CSP applies). */
 export function isSignupPage(pathname: string): boolean {
-    return pathname === SIGNUP_PAGE || pathname === SIGNUP_PAGE + '/';
+    const p = pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+    return p === SIGNUP_PAGE || p === WIZARD_PAGE;
 }
 
 /** Whether a message comes from Meta's popup (an https facebook.com origin). */

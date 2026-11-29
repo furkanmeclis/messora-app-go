@@ -78,14 +78,18 @@ func (s *Service) mailReminder(ctx context.Context, id uuid.UUID, f db.Proforma,
 	})
 }
 
-func (s *Service) mailPaid(ctx context.Context, id uuid.UUID, f db.Proforma) {
+func (s *Service) mailPaid(ctx context.Context, id uuid.UUID, f db.Proforma, method string) {
+	m := templates.MethodBankTransfer
+	if method == "card" {
+		m = templates.MethodCard
+	}
 	at := s.now()
 	if f.PaidAt != nil {
 		at = *f.PaidAt
 	}
 	s.notify(ctx, id, templates.PaymentReceived, func(c templates.Common, link func(string) string, loc *time.Location) templates.Data {
 		return templates.PaymentReceivedData{Common: c, InvoiceNo: f.Number, Amount: money(f.TotalKurus), PaidAt: at.In(loc),
-			Method: templates.MethodBankTransfer, InvoiceURL: link(BillingPath)}
+			Method: m, InvoiceURL: link(BillingPath)}
 	})
 }
 
@@ -117,5 +121,18 @@ func (s *Service) mailMessageLow(ctx context.Context) {
 	s.notify(ctx, id, templates.CreditLow, func(c templates.Common, link func(string) string, _ *time.Location) templates.Data {
 		return templates.CreditLowData{Common: c, CreditType: templates.CreditMessage, Balance: max(MicrosToKurus(b)/100, 0),
 			Threshold: max(pricing.LowThreshold/100, 1), TopUpURL: link(BillingPath)}
+	})
+}
+
+// mailCardFailed tells the workspace an automatic card charge failed:
+// when the next attempt is (zero: none left) and how to pay otherwise.
+func (s *Service) mailCardFailed(ctx context.Context, id uuid.UUID, f db.Proforma, card, reason string, next *time.Time) {
+	s.notify(ctx, id, templates.CardPaymentFailed, func(c templates.Common, link func(string) string, loc *time.Location) templates.Data {
+		d := templates.CardPaymentFailedData{Common: c, InvoiceNo: f.Number, Amount: money(f.TotalKurus - f.PaidKurus), Card: card, Reason: reason,
+			DueDate: f.DueAt.In(loc), Bank: bankOf(f), PayURL: link(BillingPath)}
+		if next != nil {
+			d.NextAttempt = next.In(loc)
+		}
+		return d
 	})
 }

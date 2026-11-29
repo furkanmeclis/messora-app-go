@@ -25,6 +25,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
 import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import {
     Table,
     TableBody,
     TableCell,
@@ -38,6 +45,7 @@ import { formatCredits } from '@/lib/plan';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Row, Section } from '../section';
+import { PayByCard, SavedCards, useTierRange } from './card-payments';
 import {
     cancelBillingChangeAction,
     cancelBillingProformaAction,
@@ -105,10 +113,18 @@ export function BillingPage({
                                 proforma={f}
                                 pdfHref={proformaPdf(f.id)}
                                 actions={
-                                    canManage &&
-                                    !f.renewal &&
-                                    Number(f.paid) === 0 && (
-                                        <CancelProforma proforma={f} />
+                                    canManage && (
+                                        <>
+                                            {o.card_payments.enabled && (
+                                                <PayByCard proforma={f} />
+                                            )}
+                                            {!f.renewal &&
+                                                Number(f.paid) === 0 && (
+                                                    <CancelProforma
+                                                        proforma={f}
+                                                    />
+                                                )}
+                                        </>
                                     )
                                 }
                             />
@@ -117,6 +133,9 @@ export function BillingPage({
                 )}
             </Section>
             <Balances overview={o} />
+            {(o.card_payments.enabled || o.cards.length > 0) && (
+                <SavedCards overview={o} canManage={canManage} />
+            )}
             {canManage && <PlanChooser overview={o} />}
             {canManage && <Purchases overview={o} />}
             <Documents proformas={proformas} invoices={invoices} />
@@ -148,6 +167,7 @@ function SubscriptionCard({
     };
     const planName =
         (locale === 'tr' ? s.plan_name_tr : s.plan_name_en) || name(s.plan_key);
+    const tierRange = useTierRange();
     return (
         <section className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border bg-linear-to-br from-primary/10 to-transparent p-5">
             <div className="flex items-start gap-4">
@@ -193,6 +213,17 @@ function SubscriptionCard({
                             </span>
                         )}
                     </div>
+                    {s.contact_tier && (
+                        <p
+                            className="text-sm"
+                            data-testid="billing-contact-tier"
+                            data-tier={s.contact_tier.key}
+                        >
+                            {t('cards.tier.current', {
+                                range: tierRange(s.contact_tier),
+                            })}
+                        </p>
+                    )}
                     <p className="text-sm text-muted-foreground">
                         {s.period_start && s.period_end
                             ? t('billing.plan.period', {
@@ -344,11 +375,25 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
     const vat = o.offer.vat_rate_percent;
     const locale = useLocale();
     const tr = locale === 'tr';
+    const tierRange = useTierRange();
+    const [tiers, setTiers] = useState<Record<string, string>>(() =>
+        Object.fromEntries(
+            o.offer.plans
+                .filter((p) => p.contact_tiers.length > 0)
+                .map((p) => [
+                    p.key,
+                    p.current && o.subscription.contact_tier
+                        ? o.subscription.contact_tier.key
+                        : (p.contact_tiers[0]?.key ?? ''),
+                ]),
+        ),
+    );
     const choose = (key: string) =>
         start(async () => {
             const r = await changeBillingPlanAction({
                 plan_key: key,
                 billing_cycle: cycle,
+                ...(tiers[key] ? { contact_tier: tiers[key] } : {}),
             });
             if (!notify(r)) return;
             const f = r.data.proforma;
@@ -391,7 +436,20 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
             )}
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {o.offer.plans.map((p) => {
-                    const price = cycle === 'yearly' ? p.yearly : p.monthly;
+                    const tier = p.contact_tiers.find(
+                        (x) => x.key === tiers[p.key],
+                    );
+                    const base = cycle === 'yearly' ? p.yearly : p.monthly;
+                    const tierPrice = tier
+                        ? cycle === 'yearly'
+                            ? tier.yearly_price
+                            : tier.monthly_price
+                        : '0.00';
+                    const price = base
+                        ? fromKurus(
+                              (toKurus(base) ?? 0) + (toKurus(tierPrice) ?? 0),
+                          )
+                        : null;
                     const gross = price ? withVAT(price, vat) : null;
                     // Without a paid period (trial, read-only) the
                     // current plan is bought like any other.
@@ -402,7 +460,9 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
                     const current =
                         paid &&
                         p.current &&
-                        cycle === o.subscription.billing_cycle;
+                        cycle === o.subscription.billing_cycle &&
+                        (!tier ||
+                            tier.key === o.subscription.contact_tier?.key);
                     return (
                         <div
                             key={p.key}
@@ -416,6 +476,56 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
                             <div className="font-semibold">
                                 {tr ? p.name_tr : p.name_en}
                             </div>
+                            {p.contact_tiers.length > 0 && (
+                                <div className="grid gap-1 text-xs text-muted-foreground">
+                                    {t('cards.tier.label')}
+                                    <Select
+                                        value={tiers[p.key]}
+                                        onValueChange={(v) =>
+                                            setTiers((cur) => ({
+                                                ...cur,
+                                                [p.key]: v,
+                                            }))
+                                        }
+                                    >
+                                        <SelectTrigger
+                                            className="h-8"
+                                            data-testid="contact-tier"
+                                            aria-label={t('cards.tier.label')}
+                                        >
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {p.contact_tiers.map((x) => (
+                                                <SelectItem
+                                                    key={x.key}
+                                                    value={x.key}
+                                                >
+                                                    {tierRange(x)}
+                                                    {Number(
+                                                        cycle === 'yearly'
+                                                            ? x.yearly_price
+                                                            : x.monthly_price,
+                                                    ) > 0
+                                                        ? ' · ' +
+                                                          t(
+                                                              'cards.tier.extra',
+                                                              {
+                                                                  price: money(
+                                                                      cycle ===
+                                                                          'yearly'
+                                                                          ? x.yearly_price
+                                                                          : x.monthly_price,
+                                                                  ),
+                                                              },
+                                                          )
+                                                        : ''}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                            )}
                             {p.custom_pricing || !price ? (
                                 <p className="text-sm text-muted-foreground">
                                     {t('billing.choose.custom')}

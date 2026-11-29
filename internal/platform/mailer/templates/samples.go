@@ -59,6 +59,10 @@ func Sample(kind Kind, locale string) Data {
 	case PaymentReceived:
 		return PaymentReceivedData{Common: tenant, InvoiceNo: "MSR-2026-0142", Amount: amount, PaidAt: at,
 			Method: MethodBankTransfer, InvoiceURL: app + "/billing/invoices/MSR-2026-0142"}
+	case CardPaymentFailed:
+		return CardPaymentFailedData{Common: tenant, InvoiceNo: "MSR-2026-0142", Amount: amount, Card: "Visa •••• 4358",
+			Reason: pick("Yetersiz bakiye", "Insufficient funds"), DueDate: at.AddDate(0, 0, 3), NextAttempt: at.AddDate(0, 0, 1), Bank: bank,
+			PayURL: app + "/settings/billing"}
 	case SubscriptionSuspended:
 		return SubscriptionSuspendedData{Common: tenant, SuspendedAt: at, InvoiceNo: "MSR-2026-0142",
 			Amount: amount, BillingURL: app + "/billing"}
@@ -95,11 +99,41 @@ func Sample(kind Kind, locale string) Data {
 			Category: pick("Hata", "Bug"), Priority: PriorityHigh, RequestedBy: "Ayşe Yılmaz <ayse@acmegida.com.tr>",
 			Excerpt:   pick("Kasım kampanyasının raporunu açınca sayfa boş kalıyor.", "The page stays empty when I open the November campaign's report."),
 			CreatedAt: at, TicketURL: "https://admin.messora.tech/tickets/0193a1b2-0000-7000-8000-000000000123"}
+	case OpsAlert:
+		return OpsAlertData{Title: pick("Redis yanıt vermiyor", "Redis is not responding"), Severity: SeverityCritical,
+			Event: pick("Bileşen çalışmıyor", "Component down"),
+			Fields: []Field{{K: pick("Kontrol", "Check"), V: "redis", Mono: true},
+				{K: pick("Ayrıntı", "Detail"), V: "dial tcp 10.0.3.7:6379: connect: connection refused", Mono: true},
+				{K: pick("Etkilenen", "Affected"), V: pick("Panel, API, Webhook'lar (Meta)", "Panel, API, Webhooks (Meta)")}},
+			OccurredAt: at, PanelURL: "https://admin.messora.tech/system"}
+	case OpsRecovered:
+		return OpsRecoveredData{Title: pick("Redis yeniden çalışıyor", "Redis is working again"), Since: at.Add(-17 * time.Minute),
+			RecoveredAt: at, Fields: []Field{{K: pick("Kontrol", "Check"), V: "redis", Mono: true}},
+			PanelURL: "https://admin.messora.tech/system"}
 	case CreditLow:
 		c := tenant
 		c.UnsubscribeURL = app + "/settings/notifications/unsubscribe?k=credit_low&t=9a7e"
 		return CreditLowData{Common: c, CreditType: CreditMessage, Balance: 1250, Threshold: 2000,
 			TopUpURL: app + "/billing/credits"}
+	case Notification:
+		c := tenant
+		c.UnsubscribeURL = app + "/account/notifications"
+		return NotificationData{Common: c, PreferencesURL: app + "/account/notifications", Item: NotificationItem{
+			Title: pick("Deniz Kaya size bir sohbet atadı", "Deniz Kaya assigned you a conversation"),
+			Body:  pick("Mehmet Yılmaz: Siparişim ne zaman gelir?", "Mehmet Yılmaz: When will my order arrive?"),
+			Count: 1, At: at, URL: app + "/inbox?c=0193a6c4-7f2e-7b3c-9d1e-4a5b6c7d8e9f"}}
+	case NotificationDigest:
+		c := tenant
+		c.UnsubscribeURL = app + "/account/notifications"
+		return NotificationDigestData{Common: c, Daily: true, More: 3, InboxURL: app + "/notifications",
+			PreferencesURL: app + "/account/notifications", Items: []NotificationItem{
+				{Title: pick("Mehmet Yılmaz'dan yeni mesajlar", "New messages from Mehmet Yılmaz"),
+					Body: pick("Siparişim ne zaman gelir?", "When will my order arrive?"), Count: 4, At: at,
+					URL: app + "/inbox?c=0193a6c4-7f2e-7b3c-9d1e-4a5b6c7d8e9f"},
+				{Title: pick("Kampanya tamamlandı: Kasım indirimi", "Campaign finished: November sale"),
+					Body: pick("12.480 alıcıya gönderildi.", "Sent to 12,480 recipients."), Count: 1, At: at.Add(-3 * time.Hour),
+					URL: app + "/campaigns/0193a6c4-7f2e-7b3c-9d1e-4a5b6c7d8e90"},
+			}}
 	}
 	return nil
 }

@@ -1,0 +1,151 @@
+package search
+
+import (
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/google/uuid"
+
+	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
+)
+
+func TestFold(t *testing.T) {
+	for in, want := range map[string]string{
+		"Oğuz Işık":           "oguz isik",
+		"ÇAĞRI ŞENÖZ Ümit":    "cagri senoz umit",
+		"İstanbul ıspanak":    "istanbul ispanak",
+		"Crème brûlée":        "creme brulee",
+		"+90 555 123 45 67":   "+90 555 123 45 67",
+		"already plain ascii": "already plain ascii",
+	} {
+		if got := Fold(in); got != want {
+			t.Errorf("Fold(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestHighlight(t *testing.T) {
+	cases := []struct {
+		text, q string
+		want    []Range
+	}{
+		{"Oğuz Kaya", "oguz", []Range{{0, 4}}},
+		{"Oğuz Kaya", "OĞUZ kay", []Range{{0, 4}, {5, 3}}},
+		{"Işık Ltd", "isik", []Range{{0, 4}}},
+		{"no match", "zzz", nil},
+		// UTF-16: the emoji takes two code units.
+		{"😀 Oğuz", "oğuz", []Range{{3, 4}}},
+		// Decomposed letters (o + combining diaeresis) count as one letter
+		// with its mark.
+		{"Gökay", "gok", []Range{{0, 4}}},
+	}
+	for _, c := range cases {
+		if got := Highlight(c.text, c.q); !reflect.DeepEqual(got, c.want) {
+			t.Errorf("Highlight(%q, %q) = %v, want %v", c.text, c.q, got, c.want)
+		}
+	}
+}
+
+func TestParseTagged(t *testing.T) {
+	text, rs := parseTagged("Merhaba " + preTag + "Oğuz" + postTag + " 😀 " + preTag + "bey" + postTag)
+	if text != "Merhaba Oğuz 😀 bey" || !reflect.DeepEqual(rs, []Range{{8, 4}, {16, 3}}) {
+		t.Fatalf("%q %v", text, rs)
+	}
+	if text, rs := parseTagged("plain"); text != "plain" || rs != nil {
+		t.Fatal(text, rs)
+	}
+}
+
+func TestPhoneForms(t *testing.T) {
+	if got := phoneForms("+905551234567"); !slices.Equal(got, []string{"905551234567", "5551234567", "05551234567"}) {
+		t.Fatal(got)
+	}
+	if got := phoneForms("+4915112345678"); !slices.Equal(got, []string{"4915112345678"}) {
+		t.Fatal(got)
+	}
+}
+
+func TestRedactURL(t *testing.T) {
+	if got := redactURL("https://user:pw@hooks.example.com/in/abc?token=secret#x"); got != "https://hooks.example.com/in/abc" {
+		t.Fatal(got)
+	}
+}
+
+func user(perms ...string) *principal.Principal {
+	slices.Sort(perms)
+	return &principal.Principal{Kind: principal.KindUser, ID: uuid.New(), Permissions: perms}
+}
+
+func TestAllowedAndVisibility(t *testing.T) {
+	plan := entitlements.Plan{Features: map[entitlements.Feature]bool{entitlements.Webhooks: true}}
+	agent := user("conversations.read", "contacts.read", "ai.read", "webhooks.manage")
+	if !allowed(agent, plan, KindContacts) || !allowed(agent, plan, KindMessages) || allowed(agent, plan, KindCampaigns) {
+		t.Fatal("permissions per kind")
+	}
+	if allowed(agent, plan, KindAIProfiles) || !allowed(agent, plan, KindWebhooks) {
+		t.Fatal("plan features per kind")
+	}
+	f := visibility(agent, KindMessages)
+	if len(f) != 1 || !strings.Contains(f[0], `"none"`) || !strings.Contains(f[0], agent.ID.String()) {
+		t.Fatal(f)
+	}
+	if visibility(agent, KindContacts) != nil || visibility(user("conversations.read_all"), KindConversations) != nil {
+		t.Fatal("only the inbox is limited, and not with read_all")
+	}
+}
+
+func TestQuickActions(t *testing.T) {
+	plan := entitlements.Plan{Features: map[entitlements.Feature]bool{}}
+	p := user("campaigns.create", "contacts.import", "webhooks.manage")
+	keys := func(as []QuickAction) []string {
+		var out []string
+		for _, a := range as {
+			out = append(out, a.Key)
+		}
+		return out
+	}
+	if got := keys(quickActions(p, plan, "")); !slices.Equal(got, []string{"campaign.create", "contact.import", "webhook.create"}) {
+		t.Fatal(got)
+	}
+	if got := keys(quickActions(p, plan, "yeni kampanya")); !slices.Equal(got, []string{"campaign.create"}) {
+		t.Fatal(got)
+	}
+	// Folded: "dosya yukle" finds the import.
+	if got := keys(quickActions(p, plan, "dosya yukle")); !slices.Equal(got, []string{"contact.import"}) {
+		t.Fatal(got)
+	}
+	got := quickActions(p, plan, "webhook")
+	if len(got) != 1 || !got[0].Locked || got[0].Feature != "webhooks" {
+		t.Fatalf("a feature outside the plan locks the action: %+v", got)
+	}
+	if len(quickActions(p, plan, "oğuz")) != 0 {
+		t.Fatal("a name matches no action")
+	}
+	ro := user("campaigns.create")
+	ro.Support = &principal.Support{ReadOnly: true}
+	if len(quickActions(ro, plan, "")) != 0 {
+		t.Fatal("a read-only support session gets no actions")
+	}
+}
+
+func TestEverySchemaKindHasRulesAndLoader(t *testing.T) {
+	for _, k := range AllKinds {
+		if _, ok := rules[k]; !ok {
+			t.Errorf("%s: no rule", k)
+		}
+		if _, ok := loaders[k]; !ok {
+			t.Errorf("%s: no loader", k)
+		}
+		if _, ok := indexSettings[k]; !ok {
+			t.Errorf("%s: no index settings", k)
+		}
+	}
+	for e, k := range entityKinds {
+		if !slices.Contains(AllKinds, k) {
+			t.Errorf("entity %s → unknown kind %s", e, k)
+		}
+	}
+}

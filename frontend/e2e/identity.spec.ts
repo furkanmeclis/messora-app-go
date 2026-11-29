@@ -119,6 +119,20 @@ test('the owner joins, runs the wizard and enrols two-factor authentication', as
         page.getByRole('button', { name: 'Continue', exact: true }).click();
     await page.getByLabel('Organisation name').fill(OWNER.org);
     await next(); // organisation
+    // Phase 18 P4: the sector, with a guide for it. Without WhatsApp the
+    // guide's "Create these" waits; the choice is saved with the step.
+    await expect(
+        page.getByRole('heading', { name: 'Your sector' }),
+    ).toBeVisible();
+    await page.getByTestId('sector-health').click();
+    const guide = page.getByTestId('sector-guide');
+    await expect(guide.getByText('appointment_reminder')).toBeVisible();
+    await expect(guide.getByText('Welcome new customers')).toBeVisible();
+    await expect(page.getByTestId('guide-create')).toBeDisabled();
+    await next(); // sector
+    // Languages show their flags.
+    await expect(page.locator('[data-flag="tr"]').first()).toBeVisible();
+    await expect(page.locator('[data-flag="en"]').first()).toBeVisible();
     await page.getByRole('radio', { name: /English/ }).click();
     await next(); // language
     await expect(page.getByText('Date format')).toBeVisible();
@@ -163,10 +177,10 @@ test('the owner joins, runs the wizard and enrols two-factor authentication', as
     await expect(
         page.getByRole('heading', { name: 'Welcome, Olivia' }),
     ).toBeVisible();
-    // The overview is the operations center; health is on the System tab.
+    // The overview is the operations center; the installation's health
+    // is the platform admin's (no System tab for workspaces).
     await expect(page.getByTestId('ops-center')).toBeVisible();
-    await page.goto('/?tab=system');
-    await expect(page.getByText('All systems healthy')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'System' })).toHaveCount(0);
     await expect(page.getByText(OWNER.org).first()).toBeVisible();
     noErrors();
 });

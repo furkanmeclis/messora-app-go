@@ -109,6 +109,9 @@ type LoginAlertData struct {
 	Location  string // optional, approximate ("İstanbul, Türkiye")
 	Device    string // optional ("Chrome, macOS")
 	SecureURL string
+	// Added names a new way to sign in (a passkey, a linked GitHub or
+	// Google account) instead of a sign-in; optional.
+	Added string
 }
 
 // TwoFactorCodeData is the payload for one-time sign-in code.
@@ -246,10 +249,106 @@ func (SMTPTestData) kind() Kind              { return SMTPTest }
 func (SupportTicketReceivedData) kind() Kind { return SupportTicketReceived }
 func (SupportReplyData) kind() Kind          { return SupportReply }
 func (SupportNewTicketData) kind() Kind      { return SupportNewTicket }
+func (OpsAlertData) kind() Kind              { return OpsAlert }
+func (OpsRecoveredData) kind() Kind          { return OpsRecovered }
+
+// Field is one label/value row of an operations alert (Mono for codes,
+// addresses and identifiers).
+type Field struct {
+	K, V string
+	Mono bool
+}
+
+// Alert severities of OpsAlertData.
+const (
+	SeverityCritical = "critical"
+	SeverityWarning  = "warning"
+	SeverityInfo     = "info"
+)
+
+// OpsAlertData is the payload of an operations alert (sent to the
+// platform's alert recipients): a monitor probe failing, a certificate
+// about to expire, a stale backup, a new error group…
+type OpsAlertData struct {
+	Common
+	// Title is the alert in the recipient's language, e.g. "Redis is
+	// failing".
+	Title string
+	// Severity is SeverityCritical, SeverityWarning or SeverityInfo.
+	Severity string
+	// Event names the rule that raised it (e.g. "Component down").
+	Event string
+	// Fields are the alert's details (optional).
+	Fields     []Field
+	OccurredAt time.Time
+	// PanelURL opens the platform admin panel's page about it.
+	PanelURL string
+	// Test marks the test alert of the alerts page.
+	Test bool
+}
+
+// OpsRecoveredData is the payload of a recovery after an alert.
+type OpsRecoveredData struct {
+	Common
+	Title string
+	// Since is when the problem began (optional).
+	Since       time.Time
+	RecoveredAt time.Time
+	Fields      []Field
+	PanelURL    string
+}
+
+func (d OpsAlertData) validate(v *validator) {
+	v.str("Title", d.Title)
+	v.str("Event", d.Event)
+	if d.Severity != SeverityCritical && d.Severity != SeverityWarning && d.Severity != SeverityInfo {
+		v.fail("Severity must be critical, warning or info")
+	}
+	v.time("OccurredAt", d.OccurredAt)
+	v.url("PanelURL", d.PanelURL, true)
+}
+
+func (d OpsRecoveredData) validate(v *validator) {
+	v.str("Title", d.Title)
+	v.time("RecoveredAt", d.RecoveredAt)
+	v.url("PanelURL", d.PanelURL, true)
+}
 
 // MethodBankTransfer is PaymentReceivedData.Method for a bank transfer
 // ("Havale / EFT", "Bank transfer").
 const MethodBankTransfer = "bank_transfer"
+
+// MethodCard is PaymentReceivedData.Method for a card payment ("Kredi /
+// banka kartı", "Card").
+const MethodCard = "card"
+
+// CardPaymentFailedData is the payload for a failed automatic card charge.
+type CardPaymentFailedData struct {
+	Common
+	InvoiceNo string
+	Amount    Money
+	// Card names the card ("Visa •••• 4242").
+	Card string
+	// Reason is the bank's or PayTR's answer (optional).
+	Reason  string
+	DueDate time.Time
+	// NextAttempt is when the card is charged again; zero when no attempt
+	// is left (pay by hand).
+	NextAttempt time.Time
+	Bank        *BankTransfer // optional
+	PayURL      string
+}
+
+func (CardPaymentFailedData) kind() Kind { return CardPaymentFailed }
+
+func (d CardPaymentFailedData) validate(v *validator) {
+	v.str("InvoiceNo", d.InvoiceNo)
+	v.money("Amount", d.Amount, true)
+	v.str("Card", d.Card)
+	v.time("DueDate", d.DueDate)
+	v.bank(d.Bank)
+	v.url("PayURL", d.PayURL, true)
+}
 
 // ChannelAttentionData is the payload for a WhatsApp account that needs
 // attention (sent to the workspace's owners and admins).

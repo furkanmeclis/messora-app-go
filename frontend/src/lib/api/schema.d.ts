@@ -849,23 +849,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    '/system/status': {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Health of every component of the installation */
-        get: operations['getSystemStatus'];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     '/system/failed-jobs': {
         parameters: {
             query?: never;
@@ -1263,6 +1246,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/template-drafts': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Templates not submitted to Meta yet, newest first
+         * @description Drafts saved by the panel (for example the sector guide's examples of the setup wizard). A draft opens in the template builder; submitting the template removes its draft.
+         */
+        get: operations['listTemplateDrafts'];
+        put?: never;
+        /**
+         * Save a template draft
+         * @description A workspace keeps at most 200 drafts. Components are checked when the template is submitted.
+         */
+        post: operations['createTemplateDraft'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/template-drafts/{draftId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One template draft */
+        get: operations['getTemplateDraft'];
+        put?: never;
+        post?: never;
+        /** Delete a template draft */
+        delete: operations['deleteTemplateDraft'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/templates/{templateId}': {
         parameters: {
             query?: never;
@@ -1401,6 +1426,26 @@ export interface paths {
          * @description One message and its delivery state (sent, delivered, read or failed with the WhatsApp error), plus pricing once Meta has reported it.
          */
         get: operations['getMessage'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/search': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search the workspace
+         * @description Searches every kind of record the caller may read at once and answers the best hits per type, best first, with the matched parts of the title and subtitle (`highlights`, offsets in UTF-16 code units, as JavaScript strings count). Typos are tolerated and Turkish letters match their plain forms (`oguz` finds "Oğuz", `isik` finds "Işık"). Each type needs its own read permission or scope (contacts.read, conversations.read, campaigns.read, templates.read, automations.read, ai.read, webhooks.manage, users.manage); types the caller may not read are left out silently. Conversations and their messages follow the inbox visibility rules: without conversations.read_all only conversations assigned to the caller or to nobody are found. When the search engine is unavailable the answer comes from the database (`engine: database`), covering contacts by name, phone or e-mail only. A session also gets `quick_actions`: panel actions matching the query that its permissions allow, marked `locked` when the plan does not include them.
+         */
+        get: operations['search'];
         put?: never;
         post?: never;
         delete?: never;
@@ -3340,6 +3385,186 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/auth/passkey/options': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Begin a passkey sign-in (usernameless)
+         * @description Returns WebAuthn request options for a discoverable credential and a one-time ceremony token (5 minutes). Passkeys work on the platform's own addresses (the shared app host and Kurumsal sub-domains); other hosts answer 404 PASSKEYS_UNAVAILABLE.
+         */
+        post: operations['startPasskeyLogin'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/auth/passkey/login': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete a passkey sign-in
+         * @description User verification is required, so a passkey counts as both factors: no TOTP code is asked. Errors: 401 PASSKEY_INVALID (unknown, replayed or failed assertion), 401 INVALID_CREDENTIALS (no membership here).
+         */
+        post: operations['passkeyLogin'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/me/passkeys': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in person's passkeys */
+        get: operations['listMyPasskeys'];
+        put?: never;
+        /** Save a new passkey from the authenticator's answer */
+        post: operations['registerPasskey'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/me/passkeys/options': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Begin adding a passkey
+         * @description Requires recent re-authentication. Returns WebAuthn creation options and a one-time ceremony token (5 minutes).
+         */
+        post: operations['startPasskeyRegistration'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/me/passkeys/{passkeyId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a passkey
+         * @description Requires recent re-authentication.
+         */
+        delete: operations['deleteMyPasskey'];
+        options?: never;
+        head?: never;
+        /** Rename a passkey */
+        patch: operations['renameMyPasskey'];
+        trace?: never;
+    };
+    '/auth/oauth/{provider}/start': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Begin signing in (or up) with GitHub or Google
+         * @description Returns the provider's authorization address (PKCE, state and, for Google, an OpenID Connect nonce; valid 10 minutes). The callback is always the shared app host; a sign-in started at a Kurumsal address returns there afterwards. 404 OAUTH_PROVIDER_DISABLED unless the platform admin turned the provider on.
+         */
+        post: operations['startOAuthLogin'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/auth/oauth/{provider}/callback': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish a GitHub or Google sign-in at the shared app host
+         * @description Exchanges the code (with the PKCE verifier) and reads the provider's verified e-mail address. A linked account signs in; an account with the same verified address is linked first (never when either side is unverified). Errors: 400 OAUTH_STATE_INVALID, 403 OAUTH_EMAIL_UNVERIFIED, 403 OAUTH_NO_ACCOUNT, 409 OAUTH_IDENTITY_TAKEN, 404 OAUTH_PROVIDER_DISABLED.
+         */
+        post: operations['completeOAuth'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/me/identities': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GitHub and Google accounts linked to the signed-in person */
+        get: operations['listMyIdentities'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/me/identities/{provider}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Begin linking a GitHub or Google account
+         * @description Requires recent re-authentication. Returns the provider's authorization address.
+         */
+        post: operations['linkMyIdentity'];
+        /**
+         * Unlink a GitHub or Google account
+         * @description Requires recent re-authentication.
+         */
+        delete: operations['unlinkMyIdentity'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/support-access': {
         parameters: {
             query?: never;
@@ -3421,6 +3646,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/status': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Service status
+         * @description The state of Messora's services as customers see them (the status page, status.messora.tech): one overall state, each user-facing component, and the incidents and maintenance windows that are open or scheduled. States are coarse on purpose (`operational`, `degraded`, `partial_outage`, `major_outage`, `maintenance`); no internal detail is ever part of it. No authentication is needed and any host answers, so any website can fetch it from the browser (`Access-Control-Allow-Origin: *`).
+         *
+         *     Responses may be cached for 30 seconds and served stale for 30 more while revalidating; send `If-None-Match` with the last `ETag` to get `304 Not Modified`.
+         */
+        get: operations['getPublicStatus'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/status/history': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Uptime of the last 90 days and past incidents
+         * @description For each component, the share of the last 90 days it was available and the worst state of each day (UTC), and the published incidents and maintenance windows of those days, newest first. Public like `GET /status`; cached for 60 seconds.
+         */
+        get: operations['getPublicStatusHistory'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/plan/change-requests': {
         parameters: {
             query?: never;
@@ -3477,6 +3744,160 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/notifications': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in user's notifications in this workspace
+         * @description Newest first. Repeated events about the same object (messages of one conversation, failures of one automation) are gathered into one unread notification (`count`). Live updates arrive on the user's realtime channel `user:<user_id>` (`notification.created`, `notification.read`).
+         */
+        get: operations['listNotifications'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/notifications/read-all': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark every notification read */
+        post: operations['markAllNotificationsRead'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/notifications/{notificationId}/read': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark one notification read */
+        post: operations['markNotificationRead'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/me/notification-preferences': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Which events reach the user on which channel */
+        get: operations['getNotificationPreferences'];
+        /**
+         * Change the user's notification preferences
+         * @description Replaces the user's choices. A channel equal to the workspace default is stored as "default", so later changes of the default reach the user. Locked channels (security notices in-app) cannot be turned off.
+         */
+        put: operations['updateNotificationPreferences'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/settings/notifications': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The workspace's default notification channels */
+        get: operations['getNotificationDefaults'];
+        /**
+         * Change the workspace's default notification channels
+         * @description Applies to every member who has not chosen otherwise for an event and channel.
+         */
+        put: operations['updateNotificationDefaults'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/me/push-subscriptions': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The user's browsers that receive web push in this workspace
+         * @description Also says whether web push is available (the platform's VAPID key) and the key to subscribe with.
+         */
+        get: operations['listPushSubscriptions'];
+        put?: never;
+        /**
+         * Register this browser for web push
+         * @description The result of PushManager.subscribe() with the platform's key. The same endpoint again updates the device.
+         */
+        post: operations['createPushSubscription'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/me/push-subscriptions/test': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a test push message to every device of the user */
+        post: operations['testPushSubscriptions'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/me/push-subscriptions/{subscriptionId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stop web push to one device */
+        delete: operations['deletePushSubscription'];
         options?: never;
         head?: never;
         patch?: never;
@@ -3618,6 +4039,133 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/auth/passkey/options': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Begin a passkey sign-in to the admin panel */
+        post: operations['startPlatformPasskeyLogin'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/auth/passkey/login': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete a passkey sign-in to the admin panel
+         * @description A passkey (user verification required) satisfies the admin panel's two-factor rule; the admin must still have TOTP set up (it is the recovery path), and passkeys can only be added after it.
+         */
+        post: operations['platformPasskeyLogin'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/me/passkeys': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in platform admin's passkeys */
+        get: operations['listPlatformPasskeys'];
+        put?: never;
+        /** Save a new passkey from the authenticator's answer */
+        post: operations['registerPlatformPasskey'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/me/passkeys/options': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Begin adding a passkey (confirmed with a current TOTP code) */
+        post: operations['startPlatformPasskeyRegistration'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/me/passkeys/{passkeyId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename a passkey */
+        patch: operations['renamePlatformPasskey'];
+        trace?: never;
+    };
+    '/platform/me/passkeys/{passkeyId}/delete': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove a passkey (confirmed with a current TOTP code) */
+        post: operations['deletePlatformPasskey'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/settings/sign-in': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GitHub and Google sign-in settings */
+        get: operations['getPlatformSignInSettings'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change GitHub and Google sign-in settings
+         * @description Turning a provider on needs its client ID and secret. Both are off by default.
+         */
+        patch: operations['updatePlatformSignInSettings'];
+        trace?: never;
+    };
     '/platform/overview': {
         parameters: {
             query?: never;
@@ -3642,7 +4190,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Companies, newest first */
+        /**
+         * Companies, newest first
+         * @description Paged with `cursor` (newest first), or with `page` for numbered pages sorted by `sort` (then `meta.total` is set).
+         */
         get: operations['listPlatformTenants'];
         put?: never;
         /** Create a company at <slug>.<base domain>, optionally inviting its owner */
@@ -3857,7 +4408,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Search accounts across every company */
+        /**
+         * Search accounts across every company
+         * @description Paged with `cursor` (newest first), or with `page` for numbered pages sorted by `sort` (then `meta.total` is set).
+         */
         get: operations['listPlatformUsers'];
         put?: never;
         post?: never;
@@ -4004,7 +4558,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What platform admins did, newest first */
+        /**
+         * What platform admins did, newest first
+         * @description Paged with `cursor`, or with `page` for numbered pages (then `meta.total` is set).
+         */
         get: operations['listPlatformAuditLogs'];
         put?: never;
         post?: never;
@@ -4216,6 +4773,147 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/runtime-settings': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The platform's runtime settings
+         * @description Sign-up trial, fairness, media limits, branding, legal links and feature flags, with the catalogue the admin panel lists (docs/PHASE-18.md §P2). Server secrets and infrastructure stay in the environment.
+         */
+        get: operations['getPlatformRuntimeSettings'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change runtime settings
+         * @description Each section given replaces that section; the others stay. Every change is in the platform audit log.
+         */
+        patch: operations['updatePlatformRuntimeSettings'];
+        trace?: never;
+    };
+    '/platform/entitlements/catalogue': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every plan feature and limit the platform knows
+         * @description The plan editor lists features and limits from here, so a new one appears without a panel change.
+         */
+        get: operations['getPlatformEntitlementCatalogue'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/tech-provider/onboardings': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Embedded Signup onboardings of every company, newest first */
+        get: operations['listPlatformOnboardings'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/tech-provider/onboarding-stats': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Onboardings by status, and whether Tech Provider is switched on */
+        get: operations['getPlatformOnboardingStats'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/tech-provider/onboardings/{onboardingId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                onboardingId: components['parameters']['OnboardingId'];
+            };
+            cookie?: never;
+        };
+        /** One onboarding with its step timeline */
+        get: operations['getPlatformOnboarding'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/tech-provider/onboardings/{onboardingId}/retry': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                onboardingId: components['parameters']['OnboardingId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run a failed onboarding again from its failed step
+         * @description Runs as the company, exactly like its own retry. A failure at the code exchange needs a new code from Meta's popup, so only the company can retry it (`409 ONBOARDING_CODE_REQUIRED`).
+         */
+        post: operations['retryPlatformOnboarding'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/tech-provider/onboardings/{onboardingId}/abandon': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                onboardingId: components['parameters']['OnboardingId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark an unfinished onboarding abandoned
+         * @description Cancels it as the company would (Messora's app leaves the WABA, the route and an account without history are removed).
+         */
+        post: operations['abandonPlatformOnboarding'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/plans': {
         parameters: {
             query?: never;
@@ -4414,6 +5112,30 @@ export interface paths {
         put?: never;
         /** Send a test e-mail with the sender in effect, or with an unsaved one */
         post: operations['testPlatformEmail'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/web-push': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Web push (VAPID) settings
+         * @description The private key is never shown.
+         */
+        get: operations['getPlatformWebPush'];
+        /**
+         * Change the web push settings
+         * @description `regenerate_keys` (or the first save) creates a new VAPID key pair, stored sealed. Browsers subscribed with the old key stop receiving push until they subscribe again.
+         */
+        put: operations['updatePlatformWebPush'];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4693,6 +5415,128 @@ export interface paths {
          */
         get: operations['getMessageBalance'];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/billing/proformas/{proformaId}/card-checkout': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proformaId: components['parameters']['ProformaId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay a proforma by card (PayTR)
+         * @description Opens PayTR's secure payment page for what the proforma still owes (3-D Secure runs inside it). Show `iframe_url` in an iframe; PayTR then sends the customer to the billing page's return addresses and confirms the payment to Messora directly, which marks the proforma paid exactly like a confirmed bank transfer. `store_card` asks PayTR to keep the card for automatic renewals (only PayTR's token is stored, never the card number). 409 CARD_PAYMENTS_DISABLED while card payments are off, 409 PROFORMA_NOT_OPEN for a paid or void proforma.
+         */
+        post: operations['createBillingCardCheckout'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/billing/card-payments/{merchantOid}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchantOid: string;
+            };
+            cookie?: never;
+        };
+        /** A card payment's state (the return page) */
+        get: operations['getBillingCardPayment'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/billing/cards': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cards stored at PayTR for automatic renewal
+         * @description Masked (last four digits), with the brand, bank and expiry; the default card pays renewals.
+         */
+        get: operations['listBillingCards'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/billing/cards/{cardId}/default': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cardId: components['parameters']['CardId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Make a stored card the one renewals charge */
+        put: operations['setDefaultBillingCard'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/billing/cards/{cardId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cardId: components['parameters']['CardId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a stored card (at PayTR too)
+         * @description Without a card left, automatic renewal is switched off.
+         */
+        delete: operations['deleteBillingCard'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/billing/auto-renew': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Switch automatic card renewal on or off
+         * @description With automatic renewal the default stored card pays the renewal proforma a few days before the period ends (platform setting), with retries; when every attempt fails the usual reminders, grace period and read-only mode follow. Needs a stored card (409 NO_SAVED_CARD).
+         */
+        put: operations['setBillingAutoRenew'];
         post?: never;
         delete?: never;
         options?: never;
@@ -4986,6 +5830,351 @@ export interface paths {
          * @description Every action needs a reason and is recorded in both audit logs.
          */
         post: operations['applyPlatformBillingAction'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/system/health': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Health of every component of the installation, queues, failed jobs, versions and the monitor */
+        get: operations['getPlatformSystemHealth'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/status/incidents': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Incidents and maintenance windows of the status page, newest first (drafts included) */
+        get: operations['listStatusIncidents'];
+        put?: never;
+        /** Open an incident or schedule a maintenance window */
+        post: operations['createStatusIncident'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/status/incidents/{incidentId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incidentId: components['parameters']['IncidentId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete an incident (and its updates) */
+        delete: operations['deleteStatusIncident'];
+        options?: never;
+        head?: never;
+        /** Edit, publish or hide an incident */
+        patch: operations['updateStatusIncident'];
+        trace?: never;
+    };
+    '/platform/status/incidents/{incidentId}/updates': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incidentId: components['parameters']['IncidentId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post an update; its status becomes the incident's */
+        post: operations['addStatusIncidentUpdate'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/alerts': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Alert recipients, rules, quiet hours, cooldown and monitor targets */
+        get: operations['getAlertSettings'];
+        /** Change the alert settings */
+        put: operations['updateAlertSettings'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/alerts/test': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a test alert to every recipient (or one address), ignoring quiet hours and cooldown */
+        post: operations['sendTestAlert'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/alerts/events': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Alerts raised, newest first, with what became of each */
+        get: operations['listAlertEvents'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/errors': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Server and panel errors grouped by fingerprint, most recently seen first */
+        get: operations['listErrorGroups'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/errors/{errorId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                errorId: components['parameters']['ErrorId'];
+            };
+            cookie?: never;
+        };
+        /** One error group with its latest sample (scrubbed stack) */
+        get: operations['getErrorGroup'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Resolve, ignore or reopen an error group */
+        patch: operations['updateErrorGroup'];
+        trace?: never;
+    };
+    '/platform/billing/paytr': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * PayTR (card payments) settings
+         * @description The merchant key and salt are write-only (sealed); `callback_url` is what to enter as PayTR's Bildirim URL.
+         */
+        get: operations['getPlatformPaytrSettings'];
+        /**
+         * Change the PayTR settings
+         * @description Left-out fields stay. Turning card payments on needs the merchant id, key and salt. Recorded in the platform audit log.
+         */
+        put: operations['updatePlatformPaytrSettings'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/paytr/callbacks': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * PayTR callbacks, newest first
+         * @description Every callback PayTR sent, with whether its hash and sender were right, what processing did and the payload (card tokens redacted).
+         */
+        get: operations['listPlatformPaytrCallbacks'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/paytr/callbacks/{callbackId}/reprocess': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                callbackId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Process a stored callback again
+         * @description For a callback whose processing failed (or whose order was unknown): it is applied exactly as when it arrived; a payment applied before is not applied twice. A callback with a wrong hash cannot be processed (409 CALLBACK_NOT_VERIFIED).
+         */
+        post: operations['reprocessPlatformPaytrCallback'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/card-payments': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Card payments of every company */
+        get: operations['listPlatformCardPayments'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/card-payments/{cardPaymentId}/refund': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cardPaymentId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refund a card payment (all or part) through PayTR
+         * @description The refund goes back to the card. It does not undo what the payment delivered (period, credits, balance): adjust those with the company's billing actions. Recorded in both audit logs.
+         */
+        post: operations['refundPlatformCardPayment'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/card-payments/{cardPaymentId}/status': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cardPaymentId: string;
+            };
+            cookie?: never;
+        };
+        /** Ask PayTR about a card payment (status inquiry) */
+        get: operations['getPlatformCardPaymentStatus'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/fx': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The exchange rate in effect, its settings and history */
+        get: operations['getPlatformFX'];
+        /** Switch the daily TCMB rate on or off and choose its field */
+        put: operations['updatePlatformFXSettings'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/fx/fetch': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fetch TCMB's bulletin now
+         * @description Stores the bulletin (once per bulletin day) and, with the daily rate on, applies its USD rate.
+         */
+        post: operations['fetchPlatformFX'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/fx/manual': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set the USD → TL rate by hand
+         * @description Applied at once and kept in the history. With the daily TCMB rate on, the next bulletin replaces it; switch the daily rate off to keep a manual rate.
+         */
+        post: operations['setPlatformFXManual'];
         delete?: never;
         options?: never;
         head?: never;
@@ -5630,6 +6819,19 @@ export interface components {
             password_reset: boolean;
             /** @description Self sign-up is open (platform setting). */
             signup_enabled: boolean;
+            /** @description Legal and help pages the sign-in screens link to (platform settings). */
+            links: {
+                privacy: string;
+                terms: string;
+                help: string;
+                support: string;
+            };
+            /** @description Passkeys work at this address (the platform's own hosts; not custom domains). */
+            passkeys?: boolean;
+            /** @description External sign-in providers the platform admin turned on. */
+            oauth_providers?: components['schemas']['OAuthProviderName'][];
+            /** @description Sign-up may start with an external provider. */
+            oauth_signup?: boolean;
         };
         UpdateMeRequest: {
             name?: components['schemas']['PersonName'];
@@ -5720,6 +6922,8 @@ export interface components {
         };
         Settings: {
             organization_name: string;
+            /** @description The company's sector (setup wizard); null until chosen. */
+            industry: components['schemas']['Industry'] | null;
             default_timezone: string;
             default_locale: components['schemas']['Locale'];
             date_format: components['schemas']['DateFormat'];
@@ -5743,6 +6947,26 @@ export interface components {
             time_format?: components['schemas']['TimeFormat'];
             setup_steps?: components['schemas']['SetupStep'][];
             setup_completed?: boolean;
+            industry?: components['schemas']['Industry'];
+            setup_suggestions?: components['schemas']['SetupSuggestions'];
+        };
+        /**
+         * @description Sectors of the setup wizard (the website's solution pages plus other).
+         * @enum {string}
+         */
+        Industry:
+            | 'ecommerce'
+            | 'retail'
+            | 'health'
+            | 'education'
+            | 'travel'
+            | 'realestate'
+            | 'services'
+            | 'other';
+        /** @description The sector guide's selection that waits for a WhatsApp connection (keys of the panel's suggestion catalogue: template examples and automation presets). */
+        SetupSuggestions: {
+            templates: string[];
+            automations: string[];
         };
         /** @enum {string} */
         Locale: 'en' | 'tr';
@@ -5758,6 +6982,7 @@ export interface components {
         /** @enum {string} */
         SetupStep:
             | 'organization'
+            | 'industry'
             | 'language'
             | 'region'
             | 'email'
@@ -5767,6 +6992,7 @@ export interface components {
         SetupProgress: {
             completed: boolean;
             steps: components['schemas']['SetupStep'][];
+            suggestions: components['schemas']['SetupSuggestions'];
         };
         LogoInfo: {
             content_type: string;
@@ -5957,20 +7183,6 @@ export interface components {
             detail?: unknown;
             error?: string;
         };
-        SystemStatus: {
-            version: string;
-            healthy: boolean;
-            components: {
-                [key: string]: components['schemas']['ComponentStatus'];
-            };
-            /** Format: date-time */
-            checked_at: string;
-            /**
-             * Format: int64
-             * @description Background jobs that ran out of retries (see /system/failed-jobs); 0 when Redis is unreachable.
-             */
-            failed_jobs: number;
-        };
         /** @enum {string} */
         QueueName: 'critical' | 'campaigns' | 'ai' | 'default' | 'bulk';
         FailedJob: {
@@ -6062,10 +7274,6 @@ export interface components {
         };
         ApiKeyCreatedResponse: {
             data: components['schemas']['ApiKeyCreated'];
-            meta: components['schemas']['Meta'];
-        };
-        SystemStatusResponse: {
-            data: components['schemas']['SystemStatus'];
             meta: components['schemas']['Meta'];
         };
         FailedJobListResponse: {
@@ -6828,6 +8036,156 @@ export interface components {
             data: components['schemas']['Offer'];
             meta: components['schemas']['Meta'];
         };
+        /** @enum {string} */
+        SearchType:
+            | 'contacts'
+            | 'conversations'
+            | 'messages'
+            | 'campaigns'
+            | 'templates'
+            | 'automations'
+            | 'offers'
+            | 'ai_profiles'
+            | 'webhooks'
+            | 'users';
+        SearchRange: {
+            /** @description Offset in UTF-16 code units. */
+            start: number;
+            length: number;
+        };
+        SearchHighlights: {
+            title: components['schemas']['SearchRange'][];
+            subtitle: components['schemas']['SearchRange'][];
+        };
+        SearchHit: {
+            /** Format: uuid */
+            id: string;
+            type: components['schemas']['SearchType'];
+            title: string;
+            /** @description Phone, e-mail, a message excerpt or the status, by type. */
+            subtitle?: string;
+            /** @description The record's page in the panel, relative to the workspace address. */
+            url: string;
+            highlights: components['schemas']['SearchHighlights'];
+            /**
+             * Format: uuid
+             * @description Conversations and messages: their contact.
+             */
+            contact_id?: string;
+            /**
+             * Format: uuid
+             * @description Messages: their conversation.
+             */
+            conversation_id?: string;
+            /** @description Conversations, campaigns, templates, offers, automations (active or inactive). */
+            status?: string;
+            /**
+             * Format: date-time
+             * @description Messages: when sent or received; conversations: the last message.
+             */
+            at?: string;
+        };
+        SearchGroup: {
+            type: components['schemas']['SearchType'];
+            /**
+             * Format: int64
+             * @description Estimated matches of this type.
+             */
+            total: number;
+            hits: components['schemas']['SearchHit'][];
+        };
+        SearchQuickAction: {
+            /** @description Stable action key (the panel translates it), e.g. campaign.create. */
+            key: string;
+            /** @description English title. */
+            title: string;
+            url: string;
+            /** @description The plan does not include the feature; the page explains the upgrade. */
+            locked: boolean;
+            /** @description The plan feature a locked action needs. */
+            feature?: string;
+        };
+        SearchResults: {
+            query: string;
+            /**
+             * @description database: the search engine is unavailable; contacts only.
+             * @enum {string}
+             */
+            engine: 'meilisearch' | 'database';
+            /** @description Types with at least one hit, in a fixed order. */
+            groups: components['schemas']['SearchGroup'][];
+            quick_actions: components['schemas']['SearchQuickAction'][];
+        };
+        /**
+         * @example {
+         *       "data": {
+         *         "query": "oguz",
+         *         "engine": "meilisearch",
+         *         "groups": [
+         *           {
+         *             "type": "contacts",
+         *             "total": 1,
+         *             "hits": [
+         *               {
+         *                 "id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000101",
+         *                 "type": "contacts",
+         *                 "title": "Oğuz Kaya",
+         *                 "subtitle": "+905551234567",
+         *                 "url": "/contacts/019a8c2e-4f1b-7a01-9c3d-5e7a10000101",
+         *                 "highlights": {
+         *                   "title": [
+         *                     {
+         *                       "start": 0,
+         *                       "length": 4
+         *                     }
+         *                   ],
+         *                   "subtitle": []
+         *                 }
+         *               }
+         *             ]
+         *           },
+         *           {
+         *             "type": "messages",
+         *             "total": 1,
+         *             "hits": [
+         *               {
+         *                 "id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000201",
+         *                 "type": "messages",
+         *                 "title": "Oğuz Kaya",
+         *                 "subtitle": "…Merhaba, ben Oğuz; siparişim ne zaman gelir?",
+         *                 "url": "/inbox?status=all&c=019a8c2e-4f1b-7a01-9c3d-5e7a10000301",
+         *                 "contact_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000101",
+         *                 "conversation_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000301",
+         *                 "at": "2026-11-28T09:12:00Z",
+         *                 "highlights": {
+         *                   "title": [
+         *                     {
+         *                       "start": 0,
+         *                       "length": 4
+         *                     }
+         *                   ],
+         *                   "subtitle": [
+         *                     {
+         *                       "start": 14,
+         *                       "length": 4
+         *                     }
+         *                   ]
+         *                 }
+         *               }
+         *             ]
+         *           }
+         *         ],
+         *         "quick_actions": []
+         *       },
+         *       "meta": {
+         *         "request_id": "01JDB3Q8Z6M2B7X9V4K1N5R8T2"
+         *       }
+         *     }
+         */
+        SearchResponse: {
+            data: components['schemas']['SearchResults'];
+            meta: components['schemas']['Meta'];
+        };
         OfferListResponse: {
             data: components['schemas']['Offer'][];
             meta: components['schemas']['Meta'];
@@ -7475,6 +8833,41 @@ export interface components {
         };
         TemplateResponse: {
             data: components['schemas']['Template'];
+            meta: components['schemas']['Meta'];
+        };
+        TemplateDraft: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            language: string;
+            /** @enum {string} */
+            category: 'MARKETING' | 'UTILITY' | 'AUTHENTICATION';
+            components: {
+                [key: string]: unknown;
+            }[];
+            /** @description "sector:<industry>" for the sector guide, empty by hand. */
+            source: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        CreateTemplateDraftRequest: {
+            name: string;
+            language: string;
+            /** @enum {string} */
+            category: 'MARKETING' | 'UTILITY' | 'AUTHENTICATION';
+            components: {
+                [key: string]: unknown;
+            }[];
+            source?: string;
+        };
+        TemplateDraftResponse: {
+            data: components['schemas']['TemplateDraft'];
+            meta: components['schemas']['Meta'];
+        };
+        TemplateDraftListResponse: {
+            data: components['schemas']['TemplateDraft'][];
             meta: components['schemas']['Meta'];
         };
         TemplateListResponse: {
@@ -10922,6 +12315,18 @@ export interface components {
             key: string;
             version: number;
         };
+        InstallAutomationPresetRequest: {
+            /** @description Replaces the preset's title as the automation's name. */
+            name?: string;
+            /** @description Starting values for the preset's own steps (for example a sector's welcome text): `text` of a reply step or `tag` of an add_tag step. Other fields are refused. */
+            values?: components['schemas']['AutomationPresetValue'][];
+        };
+        AutomationPresetValue: {
+            step_id: string;
+            /** @enum {string} */
+            field: 'text' | 'tag';
+            value: string;
+        };
         AutomationPresetSetup: {
             step_id: string;
             field: string;
@@ -11404,6 +12809,8 @@ export interface components {
             locale: components['schemas']['Locale'];
             /** @enum {boolean} */
             accept_terms: true;
+            /** @description From a GitHub or Google sign-in without an account (signup_required): the provider's verified address becomes the account's (email must match), and it is linked; no verification e-mail follows. */
+            oauth_ticket?: string;
             attribution?: components['schemas']['SignupAttribution'];
         };
         TenantRef: {
@@ -11509,9 +12916,154 @@ export interface components {
          */
         SubscriptionStatus:
             'trial' | 'active' | 'past_due' | 'read_only' | 'canceled';
+        PasskeyOptions: {
+            /** @description One-time token of this ceremony (5 minutes); send it back with the authenticator's answer. */
+            ceremony_token: string;
+            /** @description PublicKeyCredentialCreationOptionsJSON or PublicKeyCredentialRequestOptionsJSON (WebAuthn Level 3), for PublicKeyCredential.parseCreationOptionsFromJSON / parseRequestOptionsFromJSON. */
+            options: {
+                [key: string]: unknown;
+            };
+        };
+        PasskeyAssertionRequest: {
+            ceremony_token: string;
+            /** @description The PublicKeyCredential as JSON (PublicKeyCredential.toJSON()). */
+            credential: {
+                [key: string]: unknown;
+            };
+            /**
+             * Format: uuid
+             * @description At the shared app host, the workspace to open (when the person belongs to it).
+             */
+            workspace?: string;
+        };
+        PasskeyRegistrationRequest: {
+            ceremony_token: string;
+            name: string;
+            /** @description The PublicKeyCredential as JSON (PublicKeyCredential.toJSON()). */
+            credential: {
+                [key: string]: unknown;
+            };
+        };
+        PasskeyRenameRequest: {
+            name: string;
+        };
+        Passkey: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_used_at?: string;
+            /** @description The passkey is backed up (synced across the person's devices). */
+            synced: boolean;
+        };
+        /** @enum {string} */
+        OAuthProviderName: 'github' | 'google';
+        OAuthStartRequest: {
+            /** @enum {string} */
+            intent: 'login' | 'signup';
+            /**
+             * Format: uuid
+             * @description At the shared app host, the workspace a link named.
+             */
+            workspace?: string;
+            /** @description Panel path to open afterwards. */
+            next?: string;
+        };
+        OAuthStart: {
+            authorize_url: string;
+        };
+        OAuthCallbackRequest: {
+            code: string;
+            state: string;
+        };
+        OAuthResult: {
+            /**
+             * @description authenticated — a session at this host; mfa_required — a TOTP step follows (at redirect_url when it is set, else here); redirect — continue at redirect_url (a Kurumsal address's hand-over); linked — the account was linked, go back to redirect_url; signup_required — no account yet: sign up with signup_ticket (the provider's verified address is used).
+             * @enum {string}
+             */
+            status:
+                | 'authenticated'
+                | 'mfa_required'
+                | 'redirect'
+                | 'linked'
+                | 'signup_required';
+            session?: components['schemas']['SessionCreated'];
+            mfa_token?: string;
+            redirect_url?: string;
+            next?: string;
+            signup_ticket?: string;
+            email?: string;
+            name?: string;
+        };
+        LinkedIdentity: {
+            provider: components['schemas']['OAuthProviderName'];
+            email: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_used_at?: string;
+        };
+        PlatformSignInProvider: {
+            provider: components['schemas']['OAuthProviderName'];
+            enabled: boolean;
+            client_id?: string;
+            client_secret_set: boolean;
+            /** @description The redirect URI to register at the provider. */
+            callback_url: string;
+            /** Format: date-time */
+            updated_at?: string;
+        };
+        PlatformSignInSettings: {
+            /** @description A person without an account may start sign-up with a provider (default off). */
+            allow_signup: boolean;
+            providers: components['schemas']['PlatformSignInProvider'][];
+        };
+        PlatformSignInProviderPatch: {
+            enabled?: boolean;
+            client_id?: string;
+            client_secret?: string;
+            clear_secret?: boolean;
+        };
+        UpdatePlatformSignInSettingsRequest: {
+            allow_signup?: boolean;
+            github?: components['schemas']['PlatformSignInProviderPatch'];
+            google?: components['schemas']['PlatformSignInProviderPatch'];
+        };
+        PasskeyOptionsResponse: {
+            data: components['schemas']['PasskeyOptions'];
+            meta: components['schemas']['Meta'];
+        };
+        PasskeyResponse: {
+            data: components['schemas']['Passkey'];
+            meta: components['schemas']['Meta'];
+        };
+        PasskeyListResponse: {
+            data: components['schemas']['Passkey'][];
+            meta: components['schemas']['Meta'];
+        };
+        OAuthStartResponse: {
+            data: components['schemas']['OAuthStart'];
+            meta: components['schemas']['Meta'];
+        };
+        OAuthResultResponse: {
+            data: components['schemas']['OAuthResult'];
+            meta: components['schemas']['Meta'];
+        };
+        LinkedIdentityListResponse: {
+            data: components['schemas']['LinkedIdentity'][];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformSignInSettingsResponse: {
+            data: components['schemas']['PlatformSignInSettings'];
+            meta: components['schemas']['Meta'];
+        };
         PlatformAuthCapabilities: {
             /** @description No platform admin exists yet; use the link `messora migrate` printed or `messora admin create`. */
             bootstrap_required: boolean;
+            /** @description Passkeys work at the admin host. */
+            passkeys?: boolean;
         };
         PlatformBootstrapRequest: {
             token: string;
@@ -11932,6 +13484,7 @@ export interface components {
             /** Format: int64 */
             campaign_messages_per_second?: number;
         };
+        /** @description Every feature of the catalogue; features added later appear as further keys. */
         PlanFeatures: {
             custom_smtp: boolean;
             byo_ai_keys: boolean;
@@ -11939,7 +13492,10 @@ export interface components {
             public_api: boolean;
             webhooks: boolean;
             ai_agents: boolean;
+        } & {
+            [key: string]: boolean;
         };
+        /** @description Features to switch; keys outside the catalogue are refused. */
         PlanFeaturesInput: {
             custom_smtp?: boolean;
             byo_ai_keys?: boolean;
@@ -11947,6 +13503,8 @@ export interface components {
             public_api?: boolean;
             webhooks?: boolean;
             ai_agents?: boolean;
+        } & {
+            [key: string]: boolean;
         };
         /** @description A list price as a decimal string (VAT excluded); null = not shown. */
         Price: string | null;
@@ -11967,6 +13525,8 @@ export interface components {
             custom_pricing: boolean;
             /** @description The workspace is on this plan. */
             current: boolean;
+            /** @description Contact ranges; empty when the plan has none. */
+            contact_tiers: components['schemas']['ContactTier'][];
         };
         /**
          * @example {
@@ -12006,7 +13566,30 @@ export interface components {
          *             "public_api": false,
          *             "webhooks": true,
          *             "ai_agents": true
-         *           }
+         *           },
+         *           "contact_tiers": [
+         *             {
+         *               "key": "c1k",
+         *               "min_contacts": 0,
+         *               "max_contacts": 1000,
+         *               "monthly_try": 0,
+         *               "yearly_try": 0
+         *             },
+         *             {
+         *               "key": "c5k",
+         *               "min_contacts": 1001,
+         *               "max_contacts": 5000,
+         *               "monthly_try": 490,
+         *               "yearly_try": 4900
+         *             },
+         *             {
+         *               "key": "c20k",
+         *               "min_contacts": 5001,
+         *               "max_contacts": null,
+         *               "monthly_try": 1490,
+         *               "yearly_try": 14900
+         *             }
+         *           ]
          *         },
          *         {
          *           "key": "enterprise",
@@ -12043,7 +13626,8 @@ export interface components {
          *             "public_api": true,
          *             "webhooks": true,
          *             "ai_agents": true
-         *           }
+         *           },
+         *           "contact_tiers": []
          *         }
          *       ],
          *       "updated_at": "2026-11-28T09:00:00Z"
@@ -12060,6 +13644,8 @@ export interface components {
         PublicPlan: {
             /** @description Stable plan key, e.g. `starter`. */
             key: string;
+            /** @description Contact ranges the plan is sold in (empty: none). The tier's price is added to the plan's; the first tier is what the plan includes. */
+            contact_tiers: components['schemas']['PublicContactTier'][];
             name: components['schemas']['LocalizedText'];
             description: components['schemas']['LocalizedText'];
             prices: components['schemas']['PublicPlanPrices'];
@@ -12148,6 +13734,13 @@ export interface components {
             unlimited: boolean;
             /** @description More is in use than the plan allows (after a plan change): nothing stops, but no more can be created. */
             over: boolean;
+            /**
+             * Format: date-time
+             * @description contacts: the quota period. The limit counts the period's unique contacts, deleted ones too.
+             */
+            period_start?: string | null;
+            /** Format: date-time */
+            period_end?: string | null;
         };
         /** @description AI credits of the calls made with Messora's keys. Amounts are credits (up to three decimals). The plan's credits reset at resets_at (calendar month, UTC); granted lots keep their own expiry. */
         AICreditBalance: {
@@ -12218,6 +13811,8 @@ export interface components {
             trial_ends_at: string | null;
             /** @description The workspace has limits of its own (enterprise). */
             overridden: boolean;
+            /** @description The contact tier in effect (null when the plan has none). */
+            contact_tier?: string | null;
             limits: components['schemas']['PlanLimits'];
             features: components['schemas']['PlanFeatures'];
             usage: components['schemas']['PlanUsage'][];
@@ -12324,6 +13919,7 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+            contact_tiers: components['schemas']['ContactTier'][];
         };
         PlatformPlanResponse: {
             data: components['schemas']['PlatformPlan'];
@@ -12332,6 +13928,187 @@ export interface components {
         PlatformPlanListResponse: {
             data: components['schemas']['PlatformPlan'][];
             meta: components['schemas']['Meta'];
+        };
+        /** @enum {string} */
+        PlatformTenantSort:
+            | 'newest'
+            | 'oldest'
+            | 'name_asc'
+            | 'name_desc'
+            | 'members_desc'
+            | 'trial_ends';
+        /** @enum {string} */
+        PlatformUserSort:
+            'newest' | 'oldest' | 'email_asc' | 'email_desc' | 'last_login';
+        PlatformSignupSettings: {
+            /** @description Trial of new workspaces. */
+            trial_days: number;
+        };
+        PlatformFairnessSettings: {
+            /**
+             * Format: double
+             * @description Largest share of a worker's slots one company may hold.
+             */
+            tenant_share: number;
+            /**
+             * Format: double
+             * @description All campaigns of one company together, messages per second (0 = no cap).
+             */
+            tenant_campaign_mps: number;
+        };
+        PlatformMediaSettings: {
+            import_max_mb: number;
+            logo_max_kb: number;
+            inbound_max_mb: number;
+        };
+        PlatformBrandingSettings: {
+            product_name: string;
+            /** @description Legal name in e-mail footers. */
+            company_name: string;
+            company_address: string;
+            website_url: string;
+            support_url: string;
+            support_email: string;
+            help_url: string;
+            status_url: string;
+        };
+        PlatformLegalSettings: {
+            privacy_url: string;
+            terms_url: string;
+            cookies_url: string;
+            data_request_url: string;
+        };
+        PlatformRuntimeSettings: {
+            signup: components['schemas']['PlatformSignupSettings'];
+            fairness: components['schemas']['PlatformFairnessSettings'];
+            media: components['schemas']['PlatformMediaSettings'];
+            branding: components['schemas']['PlatformBrandingSettings'];
+            legal: components['schemas']['PlatformLegalSettings'];
+            /** @description Feature flag key → on. */
+            flags: {
+                [key: string]: boolean;
+            };
+            catalogue: {
+                flags: {
+                    key: string;
+                    /** @description The Phase 18 package that brings it. */
+                    phase: string;
+                }[];
+            };
+        };
+        PlatformRuntimeSettingsResponse: {
+            data: components['schemas']['PlatformRuntimeSettings'];
+            meta: components['schemas']['Meta'];
+        };
+        UpdatePlatformRuntimeSettingsRequest: {
+            signup?: components['schemas']['PlatformSignupSettings'];
+            fairness?: components['schemas']['PlatformFairnessSettings'];
+            media?: components['schemas']['PlatformMediaSettings'];
+            branding?: components['schemas']['PlatformBrandingSettings'];
+            legal?: components['schemas']['PlatformLegalSettings'];
+            flags?: {
+                [key: string]: boolean;
+            };
+        };
+        PlatformEntitlementCatalogue: {
+            features: {
+                key: string;
+                /** @enum {string} */
+                group:
+                    | 'messaging'
+                    | 'ai'
+                    | 'integrations'
+                    | 'workspace'
+                    | 'automation';
+                /**
+                 * @description planned: shown for later, not switchable yet.
+                 * @enum {string}
+                 */
+                status: 'available' | 'planned';
+                phase: string | null;
+            }[];
+            limits: {
+                /** @description A PlanLimits field. */
+                key: string;
+                /** @enum {string} */
+                group: 'workspace' | 'messaging' | 'ai' | 'api';
+                /** @enum {string} */
+                unit:
+                    | 'count'
+                    | 'per_second'
+                    | 'per_minute'
+                    | 'per_month'
+                    | 'bytes'
+                    | 'credits';
+            }[];
+        };
+        PlatformEntitlementCatalogueResponse: {
+            data: components['schemas']['PlatformEntitlementCatalogue'];
+            meta: components['schemas']['Meta'];
+        };
+        /** @enum {string} */
+        OnboardingStatus: 'running' | 'failed' | 'completed' | 'cancelled';
+        /** @enum {string} */
+        OnboardingStep:
+            'exchange' | 'claim' | 'subscribe' | 'register' | 'finish' | 'done';
+        PlatformOnboarding: {
+            /** Format: uuid */
+            id: string;
+            tenant: components['schemas']['TenantRef'];
+            waba_id: string;
+            phone_number_id: string;
+            business_id: string | null;
+            name: string;
+            status: components['schemas']['OnboardingStatus'];
+            step: components['schemas']['OnboardingStep'];
+            /** Format: int64 */
+            attempts: number;
+            error_code: string | null;
+            error_message: string | null;
+            /** Format: uuid */
+            account_id: string | null;
+            pin_generated: boolean;
+            /** @description Failed past the code exchange: the platform can run it again. */
+            can_retry: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: date-time */
+            completed_at: string | null;
+            /** @description The five steps in order (detail only). */
+            timeline?: {
+                step: components['schemas']['OnboardingStep'];
+                /** @enum {string} */
+                state: 'done' | 'running' | 'failed' | 'pending' | 'skipped';
+            }[];
+        };
+        PlatformOnboardingResponse: {
+            data: components['schemas']['PlatformOnboarding'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformOnboardingListResponse: {
+            data: components['schemas']['PlatformOnboarding'][];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformOnboardingStats: {
+            /** @description Tech Provider is switched on and configured. */
+            enabled: boolean;
+            /** Format: int64 */
+            running: number;
+            /** Format: int64 */
+            failed: number;
+            /** Format: int64 */
+            completed: number;
+            /** Format: int64 */
+            cancelled: number;
+        };
+        PlatformOnboardingStatsResponse: {
+            data: components['schemas']['PlatformOnboardingStats'];
+            meta: components['schemas']['Meta'];
+        };
+        AbandonOnboardingRequest: {
+            reason?: string;
         };
         PlatformPlanInput: {
             key: string;
@@ -12349,6 +14126,8 @@ export interface components {
             custom_pricing?: boolean;
             active?: boolean;
             public?: boolean;
+            /** @description Contact ranges, ascending; the tier's max_contacts is the plan's contact limit for a company on it. [] removes them. */
+            contact_tiers?: components['schemas']['ContactTierInput'][];
         };
         PlatformPlanPatch: {
             name_tr?: string;
@@ -12365,6 +14144,8 @@ export interface components {
             custom_pricing?: boolean;
             active?: boolean;
             public?: boolean;
+            /** @description Contact ranges, ascending; the tier's max_contacts is the plan's contact limit for a company on it. [] removes them. */
+            contact_tiers?: components['schemas']['ContactTierInput'][];
         };
         AICreditLot: {
             /** Format: uuid */
@@ -12617,8 +14398,13 @@ export interface components {
             pending_cycle: components['schemas']['BillingCycle'] | null;
             account_credit: components['schemas']['Amount'];
             custom_price: components['schemas']['Amount'] | null;
-            /** @description The price of one period of the plan and cycle (VAT excluded); null when the plan has no list price. */
+            /** @description The price of one period of the plan, its contact tier and cycle (VAT excluded); null when the plan has no list price. */
             price: components['schemas']['Amount'] | null;
+            contact_tier: components['schemas']['ContactTier'] | null;
+            /** @description A lower contact tier the next renewal switches to. */
+            pending_contact_tier: string | null;
+            /** @description The default stored card pays the renewal. */
+            auto_renew: boolean;
         };
         BillingSubscriptionResponse: {
             data: components['schemas']['BillingSubscription'];
@@ -12758,6 +14544,8 @@ export interface components {
             /** Format: int64 */
             ai_credits: number | null;
             message_amount: components['schemas']['Amount'] | null;
+            /** @description The contact tier a plan proforma pays for. */
+            contact_tier: string | null;
             buyer: {
                 [key: string]: unknown;
             };
@@ -12864,6 +14652,7 @@ export interface components {
             plans: components['schemas']['BillingOfferPlan'][];
         };
         BillingOfferPlan: {
+            contact_tiers: components['schemas']['ContactTier'][];
             key: string;
             name_tr: string;
             name_en: string;
@@ -12873,6 +14662,8 @@ export interface components {
             current: boolean;
         };
         BillingOverview: {
+            card_payments: components['schemas']['CardPaymentsInfo'];
+            cards: components['schemas']['SavedCard'][];
             subscription: components['schemas']['BillingSubscription'];
             profile: components['schemas']['BillingProfile'] | null;
             seller: components['schemas']['BillingSeller'];
@@ -12888,6 +14679,8 @@ export interface components {
         BillingPlanChangeRequest: {
             plan_key: string;
             billing_cycle: components['schemas']['BillingCycle'];
+            /** @description A contact tier of the plan (default the current tier on the same plan, else the smallest tier that fits the current one). */
+            contact_tier?: string;
         };
         BillingPlanChangeResult: {
             /** @enum {string} */
@@ -12994,7 +14787,7 @@ export interface components {
             /** Format: uuid */
             proforma_id: string;
             /** @enum {string} */
-            source: 'transfer' | 'account_credit';
+            source: 'transfer' | 'account_credit' | 'card';
             amount: components['schemas']['Amount'];
             /** Format: date */
             received_on: string;
@@ -13007,7 +14800,12 @@ export interface components {
             amount: components['schemas']['Amount'];
             balance_after: components['schemas']['Amount'];
             /** @enum {string} */
-            reason: 'overpayment' | 'unallocated' | 'applied' | 'adjustment';
+            reason:
+                | 'overpayment'
+                | 'unallocated'
+                | 'applied'
+                | 'adjustment'
+                | 'card';
             note: string;
             /** Format: date-time */
             created_at: string;
@@ -13101,6 +14899,919 @@ export interface components {
             price?: components['schemas']['Amount'] | null;
             amount?: components['schemas']['Amount'];
             reason: string;
+        };
+        NotificationChannels: {
+            in_app: boolean;
+            push: boolean;
+            email: boolean;
+        };
+        /** @enum {string} */
+        NotificationChannel: 'in_app' | 'push' | 'email';
+        /**
+         * @description immediate: one e-mail per notification; hourly or daily: a summary e-mail.
+         * @enum {string}
+         */
+        NotificationDigest: 'immediate' | 'hourly' | 'daily';
+        Notification: {
+            /** Format: uuid */
+            id: string;
+            /** @description The event, e.g. conversation.assigned (docs/NOTIFICATIONS.md). */
+            kind: string;
+            category: string;
+            title: string;
+            body: string;
+            /** @description A path in the panel, or empty. */
+            link: string;
+            /** @description How many events this notification gathers. */
+            count: number;
+            read: boolean;
+            /** Format: date-time */
+            read_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        NotificationList: {
+            items: components['schemas']['Notification'][];
+            /** Format: int64 */
+            unread_count: number;
+            has_more: boolean;
+        };
+        NotificationListResponse: {
+            data: components['schemas']['NotificationList'];
+            meta: components['schemas']['Meta'];
+        };
+        NotificationReadResponse: {
+            data: {
+                /** Format: int64 */
+                updated: number;
+                /** Format: int64 */
+                unread_count: number;
+            };
+            meta: components['schemas']['Meta'];
+        };
+        NotificationEventPreference: {
+            kind: string;
+            category: string;
+            in_app: boolean;
+            push: boolean;
+            email: boolean;
+            defaults: components['schemas']['NotificationChannels'];
+            locked: components['schemas']['NotificationChannel'][];
+        };
+        NotificationQuietHours: {
+            enabled: boolean;
+            /** @description HH:MM in the user's time zone. */
+            start: string;
+            end: string;
+        };
+        NotificationPreferences: {
+            events: components['schemas']['NotificationEventPreference'][];
+            email_digest: components['schemas']['NotificationDigest'];
+            email_digest_default: components['schemas']['NotificationDigest'];
+            quiet_hours: components['schemas']['NotificationQuietHours'];
+            /** @description The user's time zone (quiet hours and the daily digest follow it). */
+            timezone: string;
+        };
+        NotificationPreferencesResponse: {
+            data: components['schemas']['NotificationPreferences'];
+            meta: components['schemas']['Meta'];
+        };
+        NotificationEventInput: {
+            kind: string;
+            in_app?: boolean;
+            push?: boolean;
+            email?: boolean;
+        };
+        NotificationPreferencesInput: {
+            events: components['schemas']['NotificationEventInput'][];
+            /** @description null follows the workspace default. */
+            email_digest?: components['schemas']['NotificationDigest'] | null;
+            quiet_hours?: components['schemas']['NotificationQuietHours'];
+        };
+        NotificationDefaultEvent: {
+            kind: string;
+            category: string;
+            in_app: boolean;
+            push: boolean;
+            email: boolean;
+            catalog: components['schemas']['NotificationChannels'];
+            locked: components['schemas']['NotificationChannel'][];
+        };
+        NotificationDefaults: {
+            events: components['schemas']['NotificationDefaultEvent'][];
+            email_digest: components['schemas']['NotificationDigest'];
+        };
+        NotificationDefaultsResponse: {
+            data: components['schemas']['NotificationDefaults'];
+            meta: components['schemas']['Meta'];
+        };
+        NotificationDefaultsInput: {
+            events: components['schemas']['NotificationEventInput'][];
+            email_digest: components['schemas']['NotificationDigest'];
+        };
+        PushSubscription: {
+            /** Format: uuid */
+            id: string;
+            user_agent: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_used_at: string | null;
+        };
+        PushSubscriptionList: {
+            /** @description Web push is set up on the platform. */
+            enabled: boolean;
+            /** @description The VAPID public key (applicationServerKey), empty when disabled. */
+            public_key: string;
+            items: components['schemas']['PushSubscription'][];
+        };
+        PushSubscriptionListResponse: {
+            data: components['schemas']['PushSubscriptionList'];
+            meta: components['schemas']['Meta'];
+        };
+        PushSubscriptionInput: {
+            endpoint: string;
+            keys: {
+                p256dh: string;
+                auth: string;
+            };
+            user_agent?: string;
+        };
+        PushSubscriptionResponse: {
+            data: components['schemas']['PushSubscription'];
+            meta: components['schemas']['Meta'];
+        };
+        PushTestResponse: {
+            data: {
+                sent: number;
+                failed: number;
+            };
+            meta: components['schemas']['Meta'];
+        };
+        PlatformWebPush: {
+            enabled: boolean;
+            /** @description A key pair exists. */
+            configured: boolean;
+            public_key: string;
+            /** @description The contact push services may use (mailto: or https:). */
+            subject: string;
+        };
+        PlatformWebPushResponse: {
+            data: components['schemas']['PlatformWebPush'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformWebPushInput: {
+            enabled: boolean;
+            subject: string;
+            regenerate_keys?: boolean;
+        };
+        /**
+         * @description The coarse state of a service: `operational`, `degraded` (slower or partly failing), `partial_outage` (some of it is down), `major_outage` (down) or `maintenance` (planned work).
+         * @enum {string}
+         */
+        StatusLevel:
+            | 'operational'
+            | 'degraded'
+            | 'partial_outage'
+            | 'major_outage'
+            | 'maintenance';
+        /**
+         * @description `app` (the panel), `api` (the developer API), `webhooks` (messages and events from Meta), `realtime` (live updates in the panel), `email` (Messora's e-mails), `website` (messora.tech).
+         * @enum {string}
+         */
+        StatusComponentKey:
+            'app' | 'api' | 'webhooks' | 'realtime' | 'email' | 'website';
+        /** @enum {string} */
+        StatusIncidentKind: 'incident' | 'maintenance';
+        /**
+         * @description An incident is `investigating`, `identified`, `monitoring` or `resolved`; a maintenance window `scheduled`, `in_progress` or `completed`.
+         * @enum {string}
+         */
+        StatusIncidentStatus:
+            | 'investigating'
+            | 'identified'
+            | 'monitoring'
+            | 'resolved'
+            | 'scheduled'
+            | 'in_progress'
+            | 'completed';
+        /** @enum {string} */
+        StatusIncidentImpact:
+            'degraded' | 'partial_outage' | 'major_outage' | 'maintenance';
+        StatusText: {
+            tr: string;
+            en: string;
+        };
+        StatusTitle: {
+            tr: string;
+            en: string;
+        };
+        PublicStatusComponent: {
+            key: components['schemas']['StatusComponentKey'];
+            name: components['schemas']['LocalizedText'];
+            status: components['schemas']['StatusLevel'];
+        };
+        PublicStatusIncidentUpdate: {
+            status: components['schemas']['StatusIncidentStatus'];
+            body: components['schemas']['StatusText'];
+            /** Format: date-time */
+            created_at: string;
+        };
+        PublicStatusIncident: {
+            /** Format: uuid */
+            id: string;
+            kind: components['schemas']['StatusIncidentKind'];
+            status: components['schemas']['StatusIncidentStatus'];
+            impact: components['schemas']['StatusIncidentImpact'];
+            title: components['schemas']['StatusTitle'];
+            components: components['schemas']['StatusComponentKey'][];
+            /** Format: date-time */
+            starts_at: string;
+            /**
+             * Format: date-time
+             * @description The planned end of a maintenance window.
+             */
+            ends_at: string | null;
+            /** Format: date-time */
+            resolved_at: string | null;
+            /** Format: date-time */
+            updated_at: string;
+            /** @description Newest first. */
+            updates: components['schemas']['PublicStatusIncidentUpdate'][];
+        };
+        /**
+         * @example {
+         *       "status": "operational",
+         *       "updated_at": "2026-11-28T09:00:00Z",
+         *       "components": [
+         *         {
+         *           "key": "app",
+         *           "name": {
+         *             "tr": "Panel",
+         *             "en": "Panel"
+         *           },
+         *           "status": "operational"
+         *         },
+         *         {
+         *           "key": "api",
+         *           "name": {
+         *             "tr": "API",
+         *             "en": "API"
+         *           },
+         *           "status": "operational"
+         *         }
+         *       ],
+         *       "incidents": [],
+         *       "maintenances": []
+         *     }
+         */
+        PublicStatus: {
+            status: components['schemas']['StatusLevel'];
+            /**
+             * Format: date-time
+             * @description When the services were last checked.
+             */
+            updated_at: string;
+            components: components['schemas']['PublicStatusComponent'][];
+            /** @description Published incidents not yet resolved. */
+            incidents: components['schemas']['PublicStatusIncident'][];
+            /** @description Published maintenance windows in progress or scheduled. */
+            maintenances: components['schemas']['PublicStatusIncident'][];
+        };
+        PublicStatusDay: {
+            /** Format: date */
+            date: string;
+            /**
+             * @description The worst state of the day; `no_data` before monitoring began.
+             * @enum {string}
+             */
+            status:
+                | 'operational'
+                | 'degraded'
+                | 'partial_outage'
+                | 'major_outage'
+                | 'maintenance'
+                | 'no_data';
+            /**
+             * Format: double
+             * @description Percentage of the day the component was available (null without data).
+             */
+            uptime: number | null;
+        };
+        PublicStatusUptime: {
+            key: components['schemas']['StatusComponentKey'];
+            name: components['schemas']['LocalizedText'];
+            /**
+             * Format: double
+             * @description Percentage of the period the component was available (null without data).
+             */
+            uptime: number | null;
+            /** @description Oldest first, one per UTC day. */
+            days: components['schemas']['PublicStatusDay'][];
+        };
+        /**
+         * @example {
+         *       "days": 90,
+         *       "components": [
+         *         {
+         *           "key": "app",
+         *           "name": {
+         *             "tr": "Panel",
+         *             "en": "Panel"
+         *           },
+         *           "uptime": 99.982,
+         *           "days": [
+         *             {
+         *               "date": "2026-11-27",
+         *               "status": "operational",
+         *               "uptime": 100
+         *             },
+         *             {
+         *               "date": "2026-11-28",
+         *               "status": "degraded",
+         *               "uptime": 99.931
+         *             }
+         *           ]
+         *         }
+         *       ],
+         *       "incidents": [
+         *         {
+         *           "id": "019a8c2e-4f1b-7a20-9c3d-5e7a10000020",
+         *           "kind": "incident",
+         *           "status": "resolved",
+         *           "impact": "degraded",
+         *           "title": {
+         *             "tr": "Panel: yavaşlama",
+         *             "en": "Panel: degraded performance"
+         *           },
+         *           "components": [
+         *             "app"
+         *           ],
+         *           "starts_at": "2026-11-28T09:12:00Z",
+         *           "ends_at": null,
+         *           "resolved_at": "2026-11-28T09:31:00Z",
+         *           "updated_at": "2026-11-28T09:31:00Z",
+         *           "updates": [
+         *             {
+         *               "status": "resolved",
+         *               "body": {
+         *                 "tr": "Sorun giderildi.",
+         *                 "en": "The issue is resolved."
+         *               },
+         *               "created_at": "2026-11-28T09:31:00Z"
+         *             },
+         *             {
+         *               "status": "investigating",
+         *               "body": {
+         *                 "tr": "İnceliyoruz.",
+         *                 "en": "We are investigating."
+         *               },
+         *               "created_at": "2026-11-28T09:12:00Z"
+         *             }
+         *           ]
+         *         }
+         *       ]
+         *     }
+         */
+        PublicStatusHistory: {
+            days: number;
+            components: components['schemas']['PublicStatusUptime'][];
+            /** @description Published incidents and maintenance windows of the period, newest first. */
+            incidents: components['schemas']['PublicStatusIncident'][];
+        };
+        StatusIncident: components['schemas']['PublicStatusIncident'] & {
+            /** @description Shown on the status page. */
+            published: boolean;
+            /** @description Opened by the monitor. */
+            auto: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        CreateStatusIncidentRequest: {
+            kind: components['schemas']['StatusIncidentKind'];
+            title: components['schemas']['StatusTitle'];
+            impact: components['schemas']['StatusIncidentImpact'];
+            /** @description Defaults to `investigating` (incident) or `scheduled` (maintenance). */
+            status?: components['schemas']['StatusIncidentStatus'];
+            components: components['schemas']['StatusComponentKey'][];
+            /** Format: date-time */
+            starts_at?: string;
+            /** Format: date-time */
+            ends_at?: string;
+            message: components['schemas']['StatusText'];
+            /** @default false */
+            published: boolean;
+        };
+        UpdateStatusIncidentRequest: {
+            title?: components['schemas']['StatusTitle'];
+            impact?: components['schemas']['StatusIncidentImpact'];
+            components?: components['schemas']['StatusComponentKey'][];
+            /** Format: date-time */
+            starts_at?: string;
+            /** Format: date-time */
+            ends_at?: string;
+            published?: boolean;
+        };
+        StatusIncidentUpdateInput: {
+            status: components['schemas']['StatusIncidentStatus'];
+            message: components['schemas']['StatusText'];
+        };
+        MonitorProbe: {
+            /** @description e.g. postgres, http_app, cert:app.messora.tech */
+            key: string;
+            /**
+             * @description The level after hysteresis (what alerts and the status page use).
+             * @enum {string}
+             */
+            level: 'unknown' | 'ok' | 'warn' | 'fail' | 'skip';
+            /**
+             * @description The last check's own result.
+             * @enum {string}
+             */
+            raw_level: 'unknown' | 'ok' | 'warn' | 'fail' | 'skip';
+            /** @description Consecutive results that disagree with level. */
+            streak: number;
+            latency_ms?: number | null;
+            detail: string;
+            /** Format: date-time */
+            last_checked_at?: string | null;
+            /** Format: date-time */
+            changed_at: string;
+        };
+        QueueHealth: {
+            name: string;
+            pending: number;
+            active: number;
+            scheduled: number;
+            retry: number;
+            archived: number;
+            /**
+             * Format: double
+             * @description Age of the oldest pending task.
+             */
+            latency_seconds: number;
+            paused: boolean;
+        };
+        PlatformSystemHealth: {
+            version: string;
+            healthy: boolean;
+            /** Format: date-time */
+            checked_at: string;
+            components: {
+                [key: string]: components['schemas']['ComponentStatus'];
+            };
+            queues: components['schemas']['QueueHealth'][];
+            failed_jobs: {
+                /** Format: int64 */
+                total: number;
+                by_queue: {
+                    [key: string]: number;
+                };
+            };
+            versions: {
+                app: string;
+                /** Format: int64 */
+                schema_current?: number;
+                /** Format: int64 */
+                schema_target?: number;
+                postgres?: string;
+                redis?: string;
+                centrifugo?: string;
+            };
+            /** @description The uptime monitor's checks (every minute, from the worker). */
+            probes: components['schemas']['MonitorProbe'][];
+            status: components['schemas']['PublicStatus'];
+        };
+        /** @enum {string} */
+        AlertEventKind:
+            | 'component_down'
+            | 'component_degraded'
+            | 'component_recovered'
+            | 'certificate_expiring'
+            | 'backup_stale'
+            | 'disk_low'
+            | 'queue_backlog'
+            | 'failed_jobs_spike'
+            | 'payment_callback_failed'
+            | 'error_new';
+        /**
+         * @description Only `critical` alerts are sent during the quiet hours.
+         * @enum {string}
+         */
+        AlertSeverity: 'critical' | 'warning' | 'info';
+        AlertRule: {
+            event: components['schemas']['AlertEventKind'];
+            enabled: boolean;
+            severity: components['schemas']['AlertSeverity'];
+        };
+        /** @description Addresses the monitor checks from the outside. An empty value uses the installation's own address (see `defaults`). */
+        MonitorTargets: {
+            app_url?: string;
+            admin_url?: string;
+            api_url?: string;
+            hooks_url?: string;
+            website_url?: string;
+            cert_hosts?: string[];
+        };
+        MonitorSettings: components['schemas']['MonitorTargets'] & {
+            /** @description Consecutive failed checks before a probe counts as failing. */
+            failure_threshold?: number;
+            /** @description Consecutive good checks before it counts as recovered. */
+            recovery_threshold?: number;
+            /** @description Pending tasks in one queue that count as a backlog. */
+            queue_backlog?: number;
+            /** @description New failed jobs within 15 minutes that count as a spike. */
+            failed_jobs_spike?: number;
+            cert_warn_days?: number;
+            backup_stale_hours?: number;
+            disk_free_percent?: number;
+        };
+        AlertSettings: {
+            recipients: string[];
+            /** @description An alert with the same subject is sent at most once per cooldown. */
+            cooldown_minutes: number;
+            quiet_hours: {
+                enabled: boolean;
+                start: string;
+                end: string;
+                timezone: string;
+            };
+            rules: components['schemas']['AlertRule'][];
+            monitor: components['schemas']['MonitorSettings'];
+        };
+        AlertSettingsView: components['schemas']['AlertSettings'] & {
+            defaults: components['schemas']['MonitorTargets'];
+            /** @description Whether the platform's e-mail sender is set up. */
+            sender_configured: boolean;
+        };
+        TestAlertRequest: {
+            /** Format: email */
+            to?: string;
+        };
+        AlertEvent: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            severity: components['schemas']['AlertSeverity'];
+            title: string;
+            recovered: boolean;
+            /** @enum {string} */
+            outcome:
+                | 'sent'
+                | 'quiet_hours'
+                | 'cooldown'
+                | 'disabled'
+                | 'no_recipients'
+                | 'no_sender'
+                | 'failed';
+            recipients: number;
+            detail: {
+                [key: string]: string;
+            };
+            /** Format: date-time */
+            created_at: string;
+        };
+        /** @enum {string} */
+        ErrorSource: 'server' | 'worker' | 'web';
+        /** @enum {string} */
+        ErrorGroupStatus: 'open' | 'resolved' | 'ignored';
+        ErrorGroup: {
+            /** Format: uuid */
+            id: string;
+            fingerprint: string;
+            source: components['schemas']['ErrorSource'];
+            /** @enum {string} */
+            kind: 'panic' | 'error' | 'unhandled' | 'rejection';
+            message: string;
+            route: string;
+            /** Format: int64 */
+            count: number;
+            status: components['schemas']['ErrorGroupStatus'];
+            release: string;
+            /** Format: date-time */
+            first_seen: string;
+            /** Format: date-time */
+            last_seen: string;
+        };
+        ErrorGroupDetail: components['schemas']['ErrorGroup'] & {
+            /** @description The latest stack, scrubbed of secrets and personal data. */
+            sample_stack: string;
+            /** @description The latest request ID. */
+            sample_request: string;
+        };
+        UpdateErrorGroupRequest: {
+            status: components['schemas']['ErrorGroupStatus'];
+        };
+        PlatformSystemHealthResponse: {
+            data: components['schemas']['PlatformSystemHealth'];
+            meta: components['schemas']['Meta'];
+        };
+        StatusIncidentResponse: {
+            data: components['schemas']['StatusIncident'];
+            meta: components['schemas']['Meta'];
+        };
+        StatusIncidentListResponse: {
+            data: components['schemas']['StatusIncident'][];
+            meta: components['schemas']['Meta'];
+        };
+        AlertSettingsResponse: {
+            data: components['schemas']['AlertSettingsView'];
+            meta: components['schemas']['Meta'];
+        };
+        AlertEventResponse: {
+            data: components['schemas']['AlertEvent'];
+            meta: components['schemas']['Meta'];
+        };
+        AlertEventListResponse: {
+            data: components['schemas']['AlertEvent'][];
+            meta: components['schemas']['Meta'];
+        };
+        ErrorGroupListResponse: {
+            data: components['schemas']['ErrorGroup'][];
+            meta: components['schemas']['Meta'];
+        };
+        ErrorGroupResponse: {
+            data: components['schemas']['ErrorGroupDetail'];
+            meta: components['schemas']['Meta'];
+        };
+        /** @description A contact range of a plan; its price is added to the plan's (VAT excluded). */
+        ContactTier: {
+            key: string;
+            /** Format: int64 */
+            min_contacts: number;
+            /**
+             * Format: int64
+             * @description 0 = no limit (the last tier).
+             */
+            max_contacts: number;
+            monthly_price: components['schemas']['Amount'];
+            yearly_price: components['schemas']['Amount'];
+        };
+        ContactTierInput: {
+            key: string;
+            /**
+             * Format: int64
+             * @description 0 = no limit (only the last tier).
+             */
+            max_contacts: number;
+            monthly_price: components['schemas']['Amount'];
+            /** @description null = ten monthly prices. */
+            yearly_price?: components['schemas']['Amount'] | null;
+        };
+        PublicContactTier: {
+            key: string;
+            /** Format: int64 */
+            min_contacts: number;
+            /**
+             * Format: int64
+             * @description null = no limit.
+             */
+            max_contacts: number | null;
+            /**
+             * Format: double
+             * @description Added to the plan's monthly price, VAT excluded.
+             */
+            monthly_try: number;
+            /**
+             * Format: double
+             * @description Added to the plan's yearly price, VAT excluded.
+             */
+            yearly_try: number;
+        };
+        CardCheckoutRequest: {
+            /**
+             * @description Keep the card at PayTR for automatic renewals.
+             * @default false
+             */
+            store_card: boolean;
+            /** @enum {string} */
+            lang?: 'tr' | 'en';
+        };
+        CardCheckout: {
+            /** @description The order number at PayTR. */
+            merchant_oid: string;
+            /** @description PayTR's payment page (show it in an iframe). */
+            iframe_url: string;
+            amount: components['schemas']['Amount'];
+            test_mode: boolean;
+        };
+        CardCheckoutResponse: {
+            data: components['schemas']['CardCheckout'];
+            meta: components['schemas']['Meta'];
+        };
+        CardRefund: {
+            /** Format: uuid */
+            id: string;
+            amount: components['schemas']['Amount'];
+            reason: string;
+            /** @enum {string} */
+            status: 'succeeded' | 'failed';
+            reference_no: string;
+            error: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        CardPayment: {
+            /** Format: uuid */
+            id: string;
+            merchant_oid: string;
+            /** Format: uuid */
+            proforma_id: string;
+            proforma_number: string;
+            /**
+             * @description checkout: paid on PayTR's page; recurring: an automatic renewal charge.
+             * @enum {string}
+             */
+            kind: 'checkout' | 'recurring';
+            /** @enum {string} */
+            status: 'pending' | 'paid' | 'failed';
+            amount: components['schemas']['Amount'];
+            /** @description What PayTR collected (with installment interest). */
+            collected: components['schemas']['Amount'] | null;
+            refunded: components['schemas']['Amount'];
+            store_card: boolean;
+            attempt: number;
+            /** Format: date-time */
+            next_attempt_at: string | null;
+            failed_reason: string;
+            test_mode: boolean;
+            /** Format: date-time */
+            paid_at: string | null;
+            /** Format: date-time */
+            failed_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            refunds: components['schemas']['CardRefund'][];
+            tenant?: components['schemas']['TenantRef'];
+        };
+        CardPaymentResponse: {
+            data: components['schemas']['CardPayment'];
+            meta: components['schemas']['Meta'];
+        };
+        CardPaymentListResponse: {
+            data: components['schemas']['CardPayment'][];
+            meta: components['schemas']['Meta'];
+        };
+        CardPaymentInquiry: {
+            paid: boolean;
+            amount: components['schemas']['Amount'];
+            collected: components['schemas']['Amount'];
+            refunded: components['schemas']['Amount'];
+            reason: string;
+        };
+        CardPaymentInquiryResponse: {
+            data: components['schemas']['CardPaymentInquiry'];
+            meta: components['schemas']['Meta'];
+        };
+        CardRefundRequest: {
+            amount: components['schemas']['Amount'];
+            reason: string;
+        };
+        SavedCard: {
+            /** Format: uuid */
+            id: string;
+            last4: string;
+            brand: string;
+            bank: string;
+            card_type: string;
+            expiry_month: number | null;
+            expiry_year: number | null;
+            is_default: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        SavedCardListResponse: {
+            data: components['schemas']['SavedCard'][];
+            meta: components['schemas']['Meta'];
+        };
+        AutoRenewRequest: {
+            enabled: boolean;
+        };
+        /** @description Whether the workspace can pay by card now. */
+        CardPaymentsInfo: {
+            enabled: boolean;
+            test_mode: boolean;
+            auto_renew_days_before: number;
+        };
+        PaytrSettings: {
+            enabled: boolean;
+            merchant_id: string;
+            merchant_key_set: boolean;
+            merchant_salt_set: boolean;
+            test_mode: boolean;
+            /** @description PayTR panel → Ayarlar → Bildirim URL. */
+            callback_url: string;
+            /** @description Addresses or CIDR ranges callbacks may come from; empty = any (logged). */
+            allowed_ips: string[];
+            /** @description Days before the period ends when the stored card is charged. */
+            auto_renew_days_before: number;
+            /** @description Days after a failed charge for each retry, e.g. [1, 3, 5]. */
+            retry_days: number[];
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        PaytrSettingsResponse: {
+            data: components['schemas']['PaytrSettings'];
+            meta: components['schemas']['Meta'];
+        };
+        UpdatePaytrSettingsRequest: {
+            enabled?: boolean;
+            merchant_id?: string;
+            /** @description Write-only. */
+            merchant_key?: string;
+            /** @description Write-only. */
+            merchant_salt?: string;
+            test_mode?: boolean;
+            allowed_ips?: string[];
+            auto_renew_days_before?: number;
+            retry_days?: number[];
+        };
+        PaytrCallback: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            received_at: string;
+            merchant_oid: string;
+            tenant: components['schemas']['TenantRef'] | null;
+            /** @description PayTR's status: success or failed. */
+            status: string;
+            total: components['schemas']['Amount'] | null;
+            hash_ok: boolean;
+            remote_ip: string;
+            ip_allowed: boolean;
+            /**
+             * @description processed: applied; duplicate: applied before; rejected: wrong hash or sender; failed: processing failed (re-process); unknown_order: no such order.
+             * @enum {string}
+             */
+            outcome:
+                | 'processed'
+                | 'duplicate'
+                | 'rejected'
+                | 'failed'
+                | 'unknown_order';
+            error: string;
+            attempts: number;
+            /** Format: date-time */
+            processed_at: string | null;
+            /** @description The form PayTR sent (card tokens redacted). */
+            payload: {
+                [key: string]: unknown;
+            };
+        };
+        PaytrCallbackResponse: {
+            data: components['schemas']['PaytrCallback'];
+            meta: components['schemas']['Meta'];
+        };
+        PaytrCallbackListResponse: {
+            data: components['schemas']['PaytrCallback'][];
+            meta: components['schemas']['Meta'];
+        };
+        FXSettings: {
+            /** @description Apply TCMB's daily USD rate. */
+            auto: boolean;
+            /**
+             * @description forex_selling (döviz satış, the default): what buying dollars by transfer costs; banknote_selling: the cash rate.
+             * @enum {string}
+             */
+            rate_type: 'forex_selling' | 'banknote_selling';
+        };
+        FXRate: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            day: string;
+            currency: string;
+            /** @enum {string} */
+            source: 'tcmb' | 'manual';
+            forex_buying: string;
+            forex_selling: string;
+            banknote_buying: string;
+            banknote_selling: string;
+            rate: string;
+            bulletin: string;
+            applied: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        FXOverview: {
+            settings: components['schemas']['FXSettings'];
+            /** @description The rate in effect (message balance charges). */
+            usd_try: string;
+            /** Format: date-time */
+            updated_at: string | null;
+            /** Format: date */
+            last_bulletin_day: string | null;
+            last_fetch_error: string;
+            history: components['schemas']['FXRate'][];
+        };
+        FXOverviewResponse: {
+            data: components['schemas']['FXOverview'];
+            meta: components['schemas']['Meta'];
+        };
+        ManualFXRequest: {
+            usd_try: string;
         };
         /**
          * @description open: waiting for support; pending: waiting for the customer; resolved; closed.
@@ -13638,10 +16349,15 @@ export interface components {
         TransferId: string;
         TenantId: string;
         DomainId: string;
+        IncidentId: string;
+        ErrorId: string;
         GrantId: string;
+        CardId: string;
         PlanKey: string;
         RequestId: string;
         UserId: string;
+        PasskeyId: string;
+        OAuthProvider: components['schemas']['OAuthProviderName'];
         SessionId: string;
         InvitationId: string;
         ApiKeyId: string;
@@ -13666,11 +16382,20 @@ export interface components {
         CampaignId: string;
         AutomationId: string;
         RunId: string;
+        TemplateDraftId: string;
         EndpointId: string;
         DeliveryId: string;
         /** @description Opaque cursor from `meta.next_cursor`. */
         Cursor: string;
         Limit: number;
+        /** @description 1-based page number. With it the list is paged by offset (cursor is ignored) and meta.total is set. */
+        PlatformPage: number;
+        /** @description Free-text search (company name or address, numbers, references, e-mail addresses). */
+        PlatformSearch: string;
+        /** @description Created (or occurred) at or after this date (UTC). */
+        PlatformFrom: string;
+        /** @description Created (or occurred) on or before this date (UTC). */
+        PlatformTo: string;
         QueuePath: components['schemas']['QueueName'];
         JobId: string;
         /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
@@ -15052,27 +17777,6 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
-    getSystemStatus: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Component status */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    'application/json': components['schemas']['SystemStatusResponse'];
-                };
-            };
-            default: components['responses']['Error'];
-        };
-    };
     listFailedJobs: {
         parameters: {
             query?: {
@@ -15631,6 +18335,96 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    listTemplateDrafts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Drafts (at most 200) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TemplateDraftListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createTemplateDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CreateTemplateDraftRequest'];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TemplateDraftResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getTemplateDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draftId: components['parameters']['TemplateDraftId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The draft */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TemplateDraftResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    deleteTemplateDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draftId: components['parameters']['TemplateDraftId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components['responses']['Error'];
+        };
+    };
     deleteTemplate: {
         parameters: {
             query?: never;
@@ -15901,6 +18695,38 @@ export interface operations {
             401: components['responses']['Unauthorized'];
             403: components['responses']['Forbidden'];
             404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    search: {
+        parameters: {
+            query?: {
+                /** @description The search text. Empty returns no hits (and, for a session, every quick action). */
+                q?: string;
+                /** @description Only these types (comma-separated); default every type. */
+                types?: components['schemas']['SearchType'][];
+                /** @description Hits per type. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hits grouped by type */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SearchResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
             422: components['responses']['ValidationFailed'];
             429: components['responses']['RateLimited'];
             default: components['responses']['Error'];
@@ -18842,7 +21668,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                'application/json': components['schemas']['InstallAutomationPresetRequest'];
+            };
+        };
         responses: {
             /** @description Installed */
             201: {
@@ -19360,6 +22190,286 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    startPasskeyLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Options for navigator.credentials.get */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PasskeyOptionsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    passkeyLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PasskeyAssertionRequest'];
+            };
+        };
+        responses: {
+            /** @description Signed in */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SessionCreatedResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listMyPasskeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Passkeys */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PasskeyListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    registerPasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PasskeyRegistrationRequest'];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PasskeyResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    startPasskeyRegistration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Options for navigator.credentials.create */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PasskeyOptionsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    deleteMyPasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                passkeyId: components['parameters']['PasskeyId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    renameMyPasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                passkeyId: components['parameters']['PasskeyId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PasskeyRenameRequest'];
+            };
+        };
+        responses: {
+            /** @description Renamed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PasskeyResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    startOAuthLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: components['parameters']['OAuthProvider'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['OAuthStartRequest'];
+            };
+        };
+        responses: {
+            /** @description Where to send the browser */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['OAuthStartResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    completeOAuth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: components['parameters']['OAuthProvider'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['OAuthCallbackRequest'];
+            };
+        };
+        responses: {
+            /** @description What happens next */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['OAuthResultResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listMyIdentities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Linked accounts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['LinkedIdentityListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    linkMyIdentity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: components['parameters']['OAuthProvider'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Where to send the browser */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['OAuthStartResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    unlinkMyIdentity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: components['parameters']['OAuthProvider'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Unlinked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components['responses']['Error'];
+        };
+    };
     listSupportAccess: {
         parameters: {
             query?: never;
@@ -19481,6 +22591,94 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    getPublicStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current status */
+            200: {
+                headers: {
+                    /** @description Identifies this version of the status. */
+                    ETag?: string;
+                    /** @description `public, max-age=30, stale-while-revalidate=30` */
+                    'Cache-Control'?: string;
+                    /** @description `*`: any website may read it. */
+                    'Access-Control-Allow-Origin'?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PublicStatus'];
+                };
+            };
+            /** @description Not modified since the `ETag` sent. */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many requests from this client address (60 per minute). Wait `Retry-After` seconds. */
+            429: {
+                headers: {
+                    'Retry-After': components['headers']['Retry-After'];
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ErrorEnvelope'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPublicStatusHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description History */
+            200: {
+                headers: {
+                    /** @description Identifies this version of the history. */
+                    ETag?: string;
+                    /** @description `public, max-age=60, stale-while-revalidate=60` */
+                    'Cache-Control'?: string;
+                    /** @description `*`: any website may read it. */
+                    'Access-Control-Allow-Origin'?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PublicStatusHistory'];
+                };
+            };
+            /** @description Not modified since the `ETag` sent. */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many requests from this client address (60 per minute). Wait `Retry-After` seconds. */
+            429: {
+                headers: {
+                    'Retry-After': components['headers']['Retry-After'];
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ErrorEnvelope'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
     createPlanChangeRequest: {
         parameters: {
             query?: never;
@@ -19569,6 +22767,256 @@ export interface operations {
                 content: {
                     'application/json': components['schemas']['AIPlatformProviderListResponse'];
                 };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listNotifications: {
+        parameters: {
+            query?: {
+                /** @description Older than this notification. */
+                before?: string;
+                unread?: boolean;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Notifications */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['NotificationListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    markAllNotificationsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description How many were unread */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['NotificationReadResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    markNotificationRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notificationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description How many were unread (0 or 1) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['NotificationReadResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getNotificationPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Preferences */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['NotificationPreferencesResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updateNotificationPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['NotificationPreferencesInput'];
+            };
+        };
+        responses: {
+            /** @description Preferences */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['NotificationPreferencesResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getNotificationDefaults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Defaults */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['NotificationDefaultsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updateNotificationDefaults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['NotificationDefaultsInput'];
+            };
+        };
+        responses: {
+            /** @description Defaults */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['NotificationDefaultsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPushSubscriptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Devices */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PushSubscriptionListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createPushSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PushSubscriptionInput'];
+            };
+        };
+        responses: {
+            /** @description Device */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PushSubscriptionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    testPushSubscriptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Devices reached */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PushTestResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    deletePushSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subscriptionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components['responses']['Error'];
         };
@@ -19755,6 +23203,221 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    startPlatformPasskeyLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Options for navigator.credentials.get */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PasskeyOptionsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    platformPasskeyLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PasskeyAssertionRequest'];
+            };
+        };
+        responses: {
+            /** @description Signed in */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformSessionCreatedResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformPasskeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Passkeys */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PasskeyListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    registerPlatformPasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PasskeyRegistrationRequest'];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PasskeyResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    startPlatformPasskeyRegistration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['TotpConfirmRequest'];
+            };
+        };
+        responses: {
+            /** @description Options for navigator.credentials.create */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PasskeyOptionsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    renamePlatformPasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                passkeyId: components['parameters']['PasskeyId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PasskeyRenameRequest'];
+            };
+        };
+        responses: {
+            /** @description Renamed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PasskeyResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    deletePlatformPasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                passkeyId: components['parameters']['PasskeyId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['TotpConfirmRequest'];
+            };
+        };
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformSignInSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings (secrets are never returned) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformSignInSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformSignInSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdatePlatformSignInSettingsRequest'];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformSignInSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
     getPlatformOverview: {
         parameters: {
             query?: never;
@@ -19781,6 +23444,16 @@ export interface operations {
             query?: {
                 q?: string;
                 status?: components['schemas']['TenantStatus'];
+                /** @description Plan key; `none` = companies without a plan. */
+                plan?: string;
+                subscription_status?: components['schemas']['SubscriptionStatus'];
+                /** @description Created (or occurred) at or after this date (UTC). */
+                from?: components['parameters']['PlatformFrom'];
+                /** @description Created (or occurred) on or before this date (UTC). */
+                to?: components['parameters']['PlatformTo'];
+                sort?: components['schemas']['PlatformTenantSort'];
+                /** @description 1-based page number. With it the list is paged by offset (cursor is ignored) and meta.total is set. */
+                page?: components['parameters']['PlatformPage'];
                 /** @description Opaque cursor from `meta.next_cursor`. */
                 cursor?: components['parameters']['Cursor'];
                 limit?: components['parameters']['Limit'];
@@ -20107,6 +23780,13 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string;
+                status?: 'active' | 'disabled';
+                platform_admin?: boolean;
+                /** @description Two-factor authentication set up. */
+                mfa?: boolean;
+                sort?: components['schemas']['PlatformUserSort'];
+                /** @description 1-based page number. With it the list is paged by offset (cursor is ignored) and meta.total is set. */
+                page?: components['parameters']['PlatformPage'];
                 /** @description Opaque cursor from `meta.next_cursor`. */
                 cursor?: components['parameters']['Cursor'];
                 limit?: components['parameters']['Limit'];
@@ -20225,6 +23905,11 @@ export interface operations {
         parameters: {
             query?: {
                 tenant_id?: string;
+                status?: 'active' | 'ended';
+                /** @description Created (or occurred) at or after this date (UTC). */
+                from?: components['parameters']['PlatformFrom'];
+                /** @description Created (or occurred) on or before this date (UTC). */
+                to?: components['parameters']['PlatformTo'];
             };
             header?: never;
             path?: never;
@@ -20315,6 +24000,19 @@ export interface operations {
         parameters: {
             query?: {
                 tenant_id?: string;
+                /** @description Action, or a prefix ending with a dot (`tenant.`). */
+                action?: string;
+                entity_type?: string;
+                /** @description Entries about this plan (entity type plan). */
+                plan_key?: string;
+                /** @description The admin's e-mail address, the action or the changes contain. */
+                q?: string;
+                /** @description Created (or occurred) at or after this date (UTC). */
+                from?: components['parameters']['PlatformFrom'];
+                /** @description Created (or occurred) on or before this date (UTC). */
+                to?: components['parameters']['PlatformTo'];
+                /** @description 1-based page number. With it the list is paged by offset (cursor is ignored) and meta.total is set. */
+                page?: components['parameters']['PlatformPage'];
                 /** @description Opaque cursor from `meta.next_cursor`. */
                 cursor?: components['parameters']['Cursor'];
                 limit?: components['parameters']['Limit'];
@@ -20641,6 +24339,200 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformTechProviderTestResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformRuntimeSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformRuntimeSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformRuntimeSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdatePlatformRuntimeSettingsRequest'];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformRuntimeSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformEntitlementCatalogue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Catalogue */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformEntitlementCatalogueResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformOnboardings: {
+        parameters: {
+            query?: {
+                status?: components['schemas']['OnboardingStatus'];
+                tenant_id?: string;
+                /** @description Free-text search (company name or address, numbers, references, e-mail addresses). */
+                q?: components['parameters']['PlatformSearch'];
+                /** @description Created (or occurred) at or after this date (UTC). */
+                from?: components['parameters']['PlatformFrom'];
+                /** @description Created (or occurred) on or before this date (UTC). */
+                to?: components['parameters']['PlatformTo'];
+                /** @description 1-based page number. With it the list is paged by offset (cursor is ignored) and meta.total is set. */
+                page?: components['parameters']['PlatformPage'];
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Onboardings (meta.total is set) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformOnboardingListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformOnboardingStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformOnboardingStatsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformOnboarding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                onboardingId: components['parameters']['OnboardingId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Onboarding */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformOnboardingResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    retryPlatformOnboarding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                onboardingId: components['parameters']['OnboardingId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The onboarding after the run (failed again, or completed) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformOnboardingResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    abandonPlatformOnboarding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                onboardingId: components['parameters']['OnboardingId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                'application/json': components['schemas']['AbandonOnboardingRequest'];
+            };
+        };
+        responses: {
+            /** @description The cancelled onboarding */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformOnboardingResponse'];
                 };
             };
             default: components['responses']['Error'];
@@ -21028,10 +24920,62 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    getPlatformWebPush: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformWebPushResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformWebPush: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PlatformWebPushInput'];
+            };
+        };
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformWebPushResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
     listPlatformPlanRequests: {
         parameters: {
             query?: {
                 status?: 'open' | 'done' | 'declined';
+                /** @description Free-text search (company name or address, numbers, references, e-mail addresses). */
+                q?: components['parameters']['PlatformSearch'];
+                /** @description Created (or occurred) at or after this date (UTC). */
+                from?: components['parameters']['PlatformFrom'];
+                /** @description Created (or occurred) on or before this date (UTC). */
+                to?: components['parameters']['PlatformTo'];
             };
             header?: never;
             path?: never;
@@ -21400,6 +25344,148 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    createBillingCardCheckout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proformaId: components['parameters']['ProformaId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CardCheckoutRequest'];
+            };
+        };
+        responses: {
+            /** @description The payment page */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CardCheckoutResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getBillingCardPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchantOid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The payment */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CardPaymentResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listBillingCards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stored cards, the default first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SavedCardListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    setDefaultBillingCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cardId: components['parameters']['CardId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cards */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SavedCardListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    deleteBillingCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cardId: components['parameters']['CardId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The remaining cards */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SavedCardListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    setBillingAutoRenew: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AutoRenewRequest'];
+            };
+        };
+        responses: {
+            /** @description The subscription */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['BillingSubscriptionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
     getPlatformBillingOverview: {
         parameters: {
             query?: never;
@@ -21425,6 +25511,9 @@ export interface operations {
         parameters: {
             query?: {
                 status?: components['schemas']['SubscriptionStatus'];
+                plan?: string;
+                /** @description Free-text search (company name or address, numbers, references, e-mail addresses). */
+                q?: components['parameters']['PlatformSearch'];
             };
             header?: never;
             path?: never;
@@ -21495,6 +25584,12 @@ export interface operations {
             query?: {
                 status?: components['schemas']['ProformaStatus'];
                 tenant_id?: string;
+                /** @description Free-text search (company name or address, numbers, references, e-mail addresses). */
+                q?: components['parameters']['PlatformSearch'];
+                /** @description Created (or occurred) at or after this date (UTC). */
+                from?: components['parameters']['PlatformFrom'];
+                /** @description Created (or occurred) on or before this date (UTC). */
+                to?: components['parameters']['PlatformTo'];
             };
             header?: never;
             path?: never;
@@ -21568,6 +25663,12 @@ export interface operations {
         parameters: {
             query?: {
                 status?: 'unmatched' | 'matched' | 'ignored';
+                /** @description Free-text search (company name or address, numbers, references, e-mail addresses). */
+                q?: components['parameters']['PlatformSearch'];
+                /** @description Created (or occurred) at or after this date (UTC). */
+                from?: components['parameters']['PlatformFrom'];
+                /** @description Created (or occurred) on or before this date (UTC). */
+                to?: components['parameters']['PlatformTo'];
             };
             header?: never;
             path?: never;
@@ -21696,6 +25797,12 @@ export interface operations {
             query?: {
                 status?: 'pending' | 'issued';
                 tenant_id?: string;
+                /** @description Free-text search (company name or address, numbers, references, e-mail addresses). */
+                q?: components['parameters']['PlatformSearch'];
+                /** @description Created (or occurred) at or after this date (UTC). */
+                from?: components['parameters']['PlatformFrom'];
+                /** @description Created (or occurred) on or before this date (UTC). */
+                to?: components['parameters']['PlatformTo'];
             };
             header?: never;
             path?: never;
@@ -21837,6 +25944,587 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformTenantBillingResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformSystemHealth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description System health */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformSystemHealthResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listStatusIncidents: {
+        parameters: {
+            query?: {
+                /** @description Only those not resolved or completed. */
+                open?: boolean;
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Incidents */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['StatusIncidentListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createStatusIncident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CreateStatusIncidentRequest'];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['StatusIncidentResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    deleteStatusIncident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incidentId: components['parameters']['IncidentId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updateStatusIncident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incidentId: components['parameters']['IncidentId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdateStatusIncidentRequest'];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['StatusIncidentResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    addStatusIncidentUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incidentId: components['parameters']['IncidentId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['StatusIncidentUpdateInput'];
+            };
+        };
+        responses: {
+            /** @description The incident with the update */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['StatusIncidentResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getAlertSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AlertSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updateAlertSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AlertSettings'];
+            };
+        };
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AlertSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    sendTestAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['TestAlertRequest'];
+            };
+        };
+        responses: {
+            /** @description What became of the test alert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AlertEventResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listAlertEvents: {
+        parameters: {
+            query?: {
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Alerts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AlertEventListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listErrorGroups: {
+        parameters: {
+            query?: {
+                status?: components['schemas']['ErrorGroupStatus'];
+                source?: components['schemas']['ErrorSource'];
+                /** @description Text in the message or route. */
+                q?: string;
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Error groups */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ErrorGroupListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getErrorGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                errorId: components['parameters']['ErrorId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Error group */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ErrorGroupResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updateErrorGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                errorId: components['parameters']['ErrorId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdateErrorGroupRequest'];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ErrorGroupResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformPaytrSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PaytrSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformPaytrSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdatePaytrSettingsRequest'];
+            };
+        };
+        responses: {
+            /** @description The settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PaytrSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformPaytrCallbacks: {
+        parameters: {
+            query?: {
+                outcome?:
+                    | 'processed'
+                    | 'duplicate'
+                    | 'rejected'
+                    | 'failed'
+                    | 'unknown_order';
+                merchant_oid?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Callbacks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PaytrCallbackListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    reprocessPlatformPaytrCallback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                callbackId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The callback with its new outcome */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PaytrCallbackResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformCardPayments: {
+        parameters: {
+            query?: {
+                status?: 'pending' | 'paid' | 'failed';
+                tenant_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Card payments, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CardPaymentListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    refundPlatformCardPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cardPaymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CardRefundRequest'];
+            };
+        };
+        responses: {
+            /** @description The payment with its refunds */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CardPaymentResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformCardPaymentStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cardPaymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PayTR's view of the order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CardPaymentInquiryResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformFX: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Exchange rates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['FXOverviewResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformFXSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['FXSettings'];
+            };
+        };
+        responses: {
+            /** @description Exchange rates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['FXOverviewResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    fetchPlatformFX: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Exchange rates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['FXOverviewResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    setPlatformFXManual: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ManualFXRequest'];
+            };
+        };
+        responses: {
+            /** @description Exchange rates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['FXOverviewResponse'];
                 };
             };
             default: components['responses']['Error'];

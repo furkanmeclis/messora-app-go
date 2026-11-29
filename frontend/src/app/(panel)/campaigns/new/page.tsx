@@ -4,6 +4,7 @@ import { getT } from '@/i18n/server';
 import { PageHeading } from '../../panel-header';
 import { loadWizardData } from '../wizard-data';
 import { CampaignWizard } from '../wizard';
+import { UUID_RE } from '@/lib/server/stream';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -17,7 +18,17 @@ export default async function NewCampaignPage({
 }) {
     const me = await requirePermission('campaigns.create');
     // "Use in a campaign" from the templates page: name|language.
-    const template = ((await searchParams).template ?? '').slice(0, 600);
+    const sp = await searchParams;
+    const template = (sp.template ?? '').slice(0, 600);
+    // "Add to a campaign" from the command palette: contact IDs.
+    const contacts = [
+        ...new Set(
+            (sp.contacts ?? '')
+                .split(',')
+                .filter((id) => UUID_RE.test(id))
+                .slice(0, 100),
+        ),
+    ];
     const [data, t] = await Promise.all([loadWizardData(me), getT()]);
     return (
         <>
@@ -25,7 +36,11 @@ export default async function NewCampaignPage({
                 title={t('campaigns.newCampaign')}
                 description={t('campaigns.newDescription')}
             />
-            <CampaignWizard data={data} initialTemplate={template} />
+            <CampaignWizard
+                data={data}
+                initialTemplate={template}
+                initialContacts={contacts}
+            />
         </>
     );
 }

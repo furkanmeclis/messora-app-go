@@ -20,6 +20,7 @@ const nav: Messages['nav'] = {
     webhooks: "Webhook'lar",
     profile: 'Profil',
     security: 'Güvenlik',
+    notifications: 'Bildirimler',
     toggleSidebar: 'Kenar çubuğunu aç/kapat',
     finishSetup: '{organization} kurulumunu tamamlayın',
     finishSetupHint: '{total} adımdan {done} tanesi tamam.',

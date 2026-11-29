@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -18,6 +19,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/config"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/alerts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing"
@@ -27,14 +29,18 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/credits"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/errtrack"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/identity"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/offers"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ops"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/plans"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/platform"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/search"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/settings"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/status"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/support"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/system"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
@@ -47,6 +53,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/fairness"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/platformcfg"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/ratelimit"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
@@ -76,6 +83,11 @@ type (
 	plansHandler      = plans.Handler
 	billingHandler    = billing.Handler
 	supportHandler    = support.Handler
+	notifyHandler     = notify.Handler
+	statusHandler     = status.Handler
+	alertsHandler     = alerts.Handler
+	errorsHandler     = errtrack.Handler
+	searchHandler     = search.Handler
 )
 
 // apiServer composes every module handler into api.ServerInterface; the
@@ -101,6 +113,11 @@ type apiServer struct {
 	*plansHandler
 	*billingHandler
 	*supportHandler
+	*notifyHandler
+	*statusHandler
+	*alertsHandler
+	*errorsHandler
+	*searchHandler
 }
 
 var _ api.ServerInterface = apiServer{}
@@ -134,6 +151,8 @@ type services struct {
 	platform *platform.Service
 	// fairness holds the noisy-neighbour limits (platform setting).
 	fairness *fairness.Source
+	// runtime holds the admin panel's runtime settings (Phase 18 P2).
+	runtime *platformcfg.Source
 	// plans answers each tenant's plan (docs/ENTITLEMENTS.md). Read
 	// through planOf, so tests can replace it after the API is mounted.
 	plans entitlements.Provider
@@ -148,6 +167,18 @@ type services struct {
 	billing *billing.Service
 	// support is support tickets and feedback (docs/SUPPORT.md).
 	support *support.Service
+	// notify is the per-user notification layer (docs/NOTIFICATIONS.md).
+	notify *notify.Service
+	// status is the status page's data, alerts the operations alerts,
+	// errors the error tracking (Phase 18 P12).
+	status *status.Service
+	alerts *alerts.Service
+	errors *errtrack.Recorder
+	// search is GET /search, indexer writes the documents (worker, CLI);
+	// both work without an engine (MEILI_URL unset): search then answers
+	// from the database.
+	search  *search.Service
+	indexer *search.Indexer
 }
 
 // planOf is the services' plan provider as it is at call time.
@@ -220,7 +251,11 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	idsvc := identity.New(pool, rdb, sealer, st, mail, identity.Options{PublicAppURL: cfg.PublicAppURL, Hosts: hosts, Logger: log, Argon2: argon,
 		InvalidateHosts: resolver.Invalidate})
 	idsvc.SetPlans(planOf)
-	platOpts := platform.Options{Hosts: hosts, Invalidate: resolver.Invalidate, Logger: log, Plans: planOf,
+	// Runtime settings (trial, brand, links, media limits, flags): the
+	// platform admin panel edits them, every process re-reads them.
+	rt := platformcfg.NewSource(pool)
+	idsvc.SetRuntime(rt)
+	platOpts := platform.Options{Hosts: hosts, Invalidate: resolver.Invalidate, Logger: log, Plans: planOf, Runtime: rt,
 		Sender: platform.Sender{Configured: cfg.SMTP.Host != "", From: cfg.SMTP.From, Host: cfg.SMTP.Host}}
 	if mailSettings != nil {
 		// Test e-mails are the branded smtp_test template, in the asker's
@@ -243,6 +278,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	}
 	ch := channels.New(pool, sealer, wa, log)
 	ch.SetPlans(planOf)
+	plat.SetOnboardings(ch)
 	// A new workspace gets its Meta connection (webhook address and verify
 	// token) at once.
 	idsvc.SetTenantOpened(func(ctx context.Context) error { _, err := ch.Connection(ctx); return err })
@@ -253,7 +289,9 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	})
 	media := messaging.NewMediaStore(stores.Private)
 	msg := messaging.New(pool, ch, media, log)
+	msg.SetMediaLimit(func(ctx context.Context) int64 { return rt.Get(ctx).Media.InboundBytes() })
 	cts := contacts.New(pool, stores, log)
+	cts.SetImportLimit(func(ctx context.Context) int64 { return rt.Get(ctx).Media.ImportBytes() })
 	cts.SetPlans(planOf)
 	camp := campaigns.New(pool, cts, log)
 	msg.SetCampaignProgress(camp.PublishProgress)
@@ -271,6 +309,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// Each tenant's campaigns together send at most the fairness setting's
 	// rate, whatever numbers they use.
 	fair := fairness.NewSource(pool)
+	plat.SetFairness(fair)
 	// The plan's campaign_messages_per_second caps it further (the lower
 	// of the two wins).
 	throttle := messaging.NewThrottle(rdb, messaging.DefaultThroughput).WithCeilings(msg.ThroughputCeiling).
@@ -310,11 +349,32 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// AI replies and automations; a Tech Provider number's templates need
 	// message balance, debited when Meta prices each message.
 	bill := billing.New(pool, billing.Options{InvalidatePlan: planDB.Invalidate, Credits: credit, Notify: idsvc.NotifyBilling,
-		Store: stores.Private, Logger: log})
+		Store: stores.Private, Logger: log, Sealer: sealer, LinkOrigin: idsvc.LinkOrigin,
+		// Card payments (PayTR) and the TCMB rate; the merchant and every
+		// business setting are in the platform panel.
+		PaytrBaseURL: cfg.Payments.PaytrBaseURL, PaytrIFrameURL: cfg.Payments.PaytrIFrameURL,
+		PaytrCallbackURL: paytrCallbackURL(cfg.Meta.WebhookBaseURL), TCMBURL: cfg.Payments.TCMBURL})
 	wireBilling(bill, msg, camp, auto, inbox)
-	out = &services{cfg: cfg, ai: aiSvc, billing: bill, identity: idsvc, settings: st, mail: mailSettings, queries: q, channels: ch, messaging: msg, contacts: cts,
+	// Notifications: in-app, web push (platform VAPID key) and e-mail as
+	// the workspace (identity's branding and sender).
+	notes := notify.New(pool, notify.Options{Mail: idsvc, Sealer: sealer, PlatformTx: idsvc.PlatformTx,
+		AllowHTTPPush: cfg.Env == config.EnvDevelopment, Logger: log})
+	// The contact quota (contact tiers): sends that create a contact for a
+	// new number and campaign starts check it (docs/ENTITLEMENTS.md).
+	msg.SetContactGate(cts.AllowNewContact)
+	camp.SetQuotaGate(cts.CampaignQuotaGate)
+	// Operations (Phase 18 P12): alerts by e-mail through the platform
+	// sender, the status page's data, error tracking.
+	alertSvc, err := alerts.New(pool, alerts.Options{Mail: mail, AdminURL: hosts.AdminURL(), Logger: log})
+	if err != nil {
+		return nil, err
+	}
+	errRec := errtrack.New(pool, Version, alertSvc, log)
+	engine := search.NewEngine(search.EngineOptions{URL: cfg.Search.URL, MasterKey: cfg.Search.MasterKey.Reveal(),
+		IndexPrefix: cfg.Search.IndexPrefix, Logger: log})
+	out = &services{search: search.NewService(pool, engine, planOf, log), indexer: search.NewIndexer(pool, engine, log), status: status.New(pool, log), alerts: alertSvc, errors: errRec, notify: notes, cfg: cfg, ai: aiSvc, billing: bill, identity: idsvc, settings: st, mail: mailSettings, queries: q, channels: ch, messaging: msg, contacts: cts,
 		campaigns: camp, throttle: throttle, offers: offers.New(pool, camp, log), inbox: inbox, webhooks: hooks,
-		automation: auto, stores: stores, tenants: resolver, hosts: hosts, platform: plat, fairness: fair, plans: planDB,
+		automation: auto, stores: stores, tenants: resolver, hosts: hosts, platform: plat, fairness: fair, runtime: rt, plans: planDB,
 		planDB: planDB, credits: credit}
 	// Support tickets (Phase 18 P8): attachments in the private store,
 	// e-mails through identity, support access through the platform module.
@@ -366,18 +426,21 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	}
 	sh := settings.NewHandler(pool, svc.settings, svc.mail, svc.stores, log)
 	sh.SetPlans(svc.planOf())
+	sh.SetLogoLimit(func(ctx context.Context) int64 { return svc.runtime.Get(ctx).Media.LogoBytes() })
 	ch := channels.NewHandler(svc.channels, channels.HandlerOptions{PublicURL: svc.cfg.PublicAppURL, WebhookBaseURL: svc.cfg.Meta.WebhookBaseURL}, log)
 	aih := ai.NewHandler(svc.ai, log)
+	nh := notify.NewHandler(svc.notify, log)
 	srv := apiServer{
-		identityHandler:   identity.NewHandler(svc.identity, log),
-		settingsHandler:   sh,
-		auditHandler:      audit.NewHandler(svc.queries, log),
-		systemHandler:     sys,
-		channelsHandler:   ch,
-		messagesHandler:   messaging.NewHandler(svc.messaging, log),
-		contactsHandler:   contacts.NewHandler(svc.contacts, log),
-		campaignHandler:   campaigns.NewHandler(svc.campaigns, log),
-		realtimeHandler:   realtime.NewHandler(rtIssuer.WithConversationAccess(svc.inbox.CanRead), log).WithSync(svc.inbox.ChangedSince, svc.campaigns.ChangedSince),
+		identityHandler: identity.NewHandler(svc.identity, log),
+		settingsHandler: sh,
+		auditHandler:    audit.NewHandler(svc.queries, log),
+		systemHandler:   sys,
+		channelsHandler: ch,
+		messagesHandler: messaging.NewHandler(svc.messaging, log),
+		contactsHandler: contacts.NewHandler(svc.contacts, log),
+		campaignHandler: campaigns.NewHandler(svc.campaigns, log),
+		realtimeHandler: realtime.NewHandler(rtIssuer.WithConversationAccess(svc.inbox.CanRead), log).WithSync(svc.inbox.ChangedSince, svc.campaigns.ChangedSince).
+			WithNotificationSync(nh.Sync()),
 		inboxHandler:      conversations.NewHandler(svc.inbox, log),
 		webhooksHandler:   webhooks.NewHandler(svc.webhooks, log),
 		automationHandler: automation.NewHandler(svc.automation, log),
@@ -390,7 +453,16 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		plansHandler:   plans.NewHandler(svc.plansSvc, svc.mail, log),
 		billingHandler: billing.NewHandler(svc.billing, log),
 		supportHandler: support.NewHandler(svc.support, log),
+		notifyHandler:  nh,
+		statusHandler:  status.NewHandler(svc.status, log),
+		alertsHandler:  alerts.NewHandler(svc.alerts, func() alerts.Monitor { return svc.monitorDefaults() }, log),
+		errorsHandler:  errtrack.NewHandler(svc.errors, log),
+		searchHandler:  search.NewHandler(svc.search, ratelimit.New(rdb, "messora:rl"), log),
 	}
+	// The platform's system health page shows the object store, the
+	// monitor's probes and the public status next to the live checks.
+	sys.AddCheck("storage", svc.stores.Check)
+	sys.SetMonitor(svc.status.Snapshot)
 	// The public API description (only what an API key can call), anonymous.
 	raw, err := api.GetSpecJSON()
 	if err != nil {
@@ -444,6 +516,10 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	// the host paths serve the tenant of the address.
 	// The Tech Provider's one platform address (Messora's app; 404 while
 	// the method is off) is matched before the keyed ones.
+	// PayTR's callbacks (Bildirim URL): authenticated by their hash (and the
+	// platform's address allowlist), not by the API guard; any host.
+	paytrCallback := srv.CallbackHandler()
+	r.Handle(billing.PaytrCallbackPath, paytrCallback)
 	tp := svc.messaging.TechProviderWebhookHandler()
 	r.Handle(channels.TechProviderWebhookPath, tp)
 	r.Handle("/webhooks"+channels.TechProviderWebhookPath, tp)
@@ -472,7 +548,50 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	catalog := publicRoute("plans", srv.ListPublicPlans, ratelimit.New(rdb, "messora:rl"), log)
 	r.Method(http.MethodGet, PublicPlansPath, catalog)
 	r.Method(http.MethodHead, PublicPlansPath, catalog)
+	// The service status (status.<base>, the login page's banner): public
+	// like the catalogue, coarse states only (docs/OPERATIONS.md).
+	current := publicRoute("status", srv.GetPublicStatus, ratelimit.New(rdb, "messora:rl"), log)
+	r.Method(http.MethodGet, PublicStatusPath, current)
+	r.Method(http.MethodHead, PublicStatusPath, current)
+	history := publicRoute("status-history", srv.GetPublicStatusHistory, ratelimit.New(rdb, "messora:rl"), log)
+	r.Method(http.MethodGet, PublicStatusHistoryPath, history)
+	r.Method(http.MethodHead, PublicStatusHistoryPath, history)
+	// The panel's browser errors, forwarded by the BFF only (outside the
+	// spec), limited per client address.
+	r.With(httpx.RequireBFF, httpx.ClientMeta, perAddress("client-errors", clientErrorsPerMinute, ratelimit.New(rdb, "messora:rl"), log)).
+		Post(errtrack.ClientErrorsPath, srv.ClientErrors)
 	return nil
+}
+
+// Public status paths (operations getPublicStatus, getPublicStatusHistory).
+const (
+	PublicStatusPath        = "/api/v1/status"
+	PublicStatusHistoryPath = "/api/v1/status/history"
+)
+
+// clientErrorsPerMinute bounds one browser's error reports.
+const clientErrorsPerMinute = 30
+
+// perAddress limits each client address to n requests per minute.
+func perAddress(name string, n int, lim *ratelimit.Limiter, log *slog.Logger) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if ip := principal.Meta(r.Context()).IP; ip.IsValid() && lim != nil {
+				res, err := lim.Allow(r.Context(), tenant.GlobalRedisKey("rl:"+name+":"+ip.String()), ratelimit.PerMinute(n))
+				if err == nil && !res.Allowed {
+					httpx.WriteError(w, r, apperr.RateLimited("RATE_LIMITED", "Too many requests", res.RetryAfter), log)
+					return
+				}
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+// monitorDefaults are the monitor's own targets (the alerts page shows
+// them for empty fields).
+func (s *services) monitorDefaults() alerts.Monitor {
+	return status.NewMonitor(s.status, status.Deps{}, s.hosts, nil, nil).Defaults()
 }
 
 func newSystemHandler(pool *pgxpool.Pool, rdb goredis.UniversalClient, insp *asynq.Inspector, cf *centrifugo.Client, log *slog.Logger) *system.Handler {
@@ -566,10 +685,12 @@ func publicMetaRates(list http.HandlerFunc, lim *ratelimit.Limiter, log *slog.Lo
 // publicRoute serves platform data without a session or a tenant on any
 // host (outside the guarded API, whose operations all need credentials):
 // limited per client address, readable by any website. The handler sets
-// its own caching headers.
+// its own caching headers. The panel's own server-side reads (BFF secret,
+// e.g. the sign-in page's status banner) are not limited: they all come
+// from the BFF's address.
 func publicRoute(name string, next http.HandlerFunc, lim *ratelimit.Limiter, log *slog.Logger) http.Handler {
 	return httpx.ClientMeta(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if ip := principal.Meta(r.Context()).IP; ip.IsValid() && lim != nil {
+		if ip := principal.Meta(r.Context()).IP; ip.IsValid() && lim != nil && !httpx.FromBFF(r.Context()) {
 			res, err := lim.Allow(r.Context(), tenant.GlobalRedisKey("rl:"+name+":"+ip.String()), ratelimit.PerMinute(publicPerMinute))
 			if err == nil && !res.Allowed {
 				httpx.WriteError(w, r, apperr.RateLimited("RATE_LIMITED", "Too many requests", res.RetryAfter), log)
@@ -590,4 +711,14 @@ func (c cacheable) WriteHeader(status int) {
 		c.Header().Set("Cache-Control", "public, max-age=300")
 	}
 	c.ResponseWriter.WriteHeader(status)
+}
+
+// paytrCallbackURL is PayTR's Bildirim URL: /webhooks/paytr at the webhook
+// host (HOOKS_PUBLIC_URL, https://hooks.<base>), or below
+// <PUBLIC_APP_URL>/webhooks without a base domain.
+func paytrCallbackURL(hooksBase string) string {
+	if base, ok := strings.CutSuffix(hooksBase, "/webhooks"); ok {
+		return base + billing.PaytrCallbackPath
+	}
+	return hooksBase + billing.PaytrCallbackPath
 }

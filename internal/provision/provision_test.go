@@ -201,3 +201,23 @@ func TestCentrifugoConfigOrigins(t *testing.T) {
 		t.Fatalf("allowed_origins = %v", cf.Client.AllowedOrigins)
 	}
 }
+
+// The search engine's config carries the same master key the app gets.
+func TestMeilisearchConfig(t *testing.T) {
+	dir := tempDir(t)
+	run(t, dir, nil)
+	app := readEnv(t, filepath.Join(dir, "app", "secrets.env"))
+	key := app[KeyMeiliMasterKey]
+	if len(key) < 32 {
+		t.Fatalf("master key %q", key)
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, "meilisearch", "config.toml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`master_key = "` + key + `"`, `env = "production"`, `no_analytics = true`} {
+		if !strings.Contains(string(raw), want) {
+			t.Errorf("config.toml lacks %s:\n%s", want, raw)
+		}
+	}
+}

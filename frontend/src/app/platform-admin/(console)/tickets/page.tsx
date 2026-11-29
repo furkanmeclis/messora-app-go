@@ -72,7 +72,7 @@ export default async function TicketsPage({
                 description={t('support.admin.inbox.description')}
                 actions={
                     <Button asChild variant="outline">
-                        <Link href="/tickets/settings">
+                        <Link href="/settings/support">
                             <Settings />
                             {t('support.admin.nav.settings')}
                         </Link>

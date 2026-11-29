@@ -25,7 +25,8 @@ UPDATE subscriptions SET
     pending_plan_key = sqlc.narg(pending_plan_key), pending_cycle = sqlc.narg(pending_cycle),
     custom_price_kurus = sqlc.narg(custom_price_kurus), grace_ends_at = sqlc.narg(grace_ends_at),
     read_only_since = sqlc.narg(read_only_since), status_reason = @status_reason,
-    account_credit_kurus = @account_credit_kurus, updated_at = now()
+    account_credit_kurus = @account_credit_kurus, contact_tier = sqlc.narg(contact_tier),
+    pending_contact_tier = sqlc.narg(pending_contact_tier), auto_renew = @auto_renew, updated_at = now()
 WHERE tenant_id = app_tenant_id()
 RETURNING *;
 
@@ -68,6 +69,8 @@ FROM tenants t
 LEFT JOIN subscriptions s ON s.tenant_id = t.id
 LEFT JOIN plans p ON p.key = t.plan_key
 WHERE t.status <> 'deleted' AND (sqlc.narg(status)::text IS NULL OR t.subscription_status = sqlc.narg(status)::text)
+  AND (sqlc.narg(plan)::text IS NULL OR t.plan_key = sqlc.narg(plan)::text)
+  AND (sqlc.narg(q)::text IS NULL OR t.name ILIKE '%' || sqlc.narg(q)::text || '%' OR t.slug ILIKE '%' || sqlc.narg(q)::text || '%')
 ORDER BY t.created_at
 LIMIT @lim;
 
@@ -93,11 +96,11 @@ SELECT nextval('proforma_number_seq')::bigint;
 -- name: InsertProforma :one
 INSERT INTO proformas (number, reference, kind, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus,
                        plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus,
-                       buyer, seller, due_at, created_by)
+                       buyer, seller, due_at, created_by, contact_tier)
 VALUES (@number, @reference, @kind, @renewal, @lines, @net_kurus, @vat_rate_bp, @vat_kurus, @total_kurus,
         sqlc.narg(plan_key), sqlc.narg(billing_cycle), sqlc.narg(period_start), sqlc.narg(period_end),
         sqlc.narg(ai_credits), sqlc.narg(pack_key), sqlc.narg(message_amount_kurus),
-        @buyer, @seller, @due_at, sqlc.narg(created_by))
+        @buyer, @seller, @due_at, sqlc.narg(created_by), sqlc.narg(contact_tier))
 RETURNING *;
 
 -- name: GetProforma :one
@@ -123,6 +126,10 @@ SELECT f.*, t.slug AS tenant_slug, t.name AS tenant_name
 FROM proformas f JOIN tenants t ON t.id = f.tenant_id
 WHERE (sqlc.narg(status)::text IS NULL OR f.status = sqlc.narg(status)::text)
   AND (sqlc.narg(tenant_id)::uuid IS NULL OR f.tenant_id = sqlc.narg(tenant_id)::uuid)
+  AND (sqlc.narg(q)::text IS NULL OR f.number ILIKE '%' || sqlc.narg(q)::text || '%' OR f.reference ILIKE '%' || sqlc.narg(q)::text || '%'
+       OR t.name ILIKE '%' || sqlc.narg(q)::text || '%' OR t.slug ILIKE '%' || sqlc.narg(q)::text || '%')
+  AND (sqlc.narg(from_date)::date IS NULL OR f.created_at >= sqlc.narg(from_date)::date)
+  AND (sqlc.narg(to_date)::date IS NULL OR f.created_at < sqlc.narg(to_date)::date + 1)
 ORDER BY f.created_at DESC
 LIMIT @lim;
 
@@ -170,8 +177,8 @@ SELECT * FROM proformas WHERE tenant_id = app_tenant_id() AND kind = 'upgrade' A
 -- ── Payments and account credit ─────────────────────────────────────────────
 
 -- name: InsertBillingPayment :one
-INSERT INTO billing_payments (proforma_id, source, transfer_id, amount_kurus, received_on, created_by)
-VALUES (@proforma_id, @source, sqlc.narg(transfer_id), @amount_kurus, @received_on, sqlc.narg(created_by))
+INSERT INTO billing_payments (proforma_id, source, transfer_id, amount_kurus, received_on, created_by, card_payment_id)
+VALUES (@proforma_id, @source, sqlc.narg(transfer_id), @amount_kurus, @received_on, sqlc.narg(created_by), sqlc.narg(card_payment_id))
 RETURNING *;
 
 -- name: ListBillingPayments :many
@@ -217,6 +224,10 @@ JOIN proformas f ON f.tenant_id = i.tenant_id AND f.id = i.proforma_id
 JOIN tenants t ON t.id = i.tenant_id
 WHERE (sqlc.narg(status)::text IS NULL OR i.status = sqlc.narg(status)::text)
   AND (sqlc.narg(tenant_id)::uuid IS NULL OR i.tenant_id = sqlc.narg(tenant_id)::uuid)
+  AND (sqlc.narg(q)::text IS NULL OR coalesce(i.official_number, '') ILIKE '%' || sqlc.narg(q)::text || '%' OR f.number ILIKE '%' || sqlc.narg(q)::text || '%'
+       OR t.name ILIKE '%' || sqlc.narg(q)::text || '%' OR t.slug ILIKE '%' || sqlc.narg(q)::text || '%')
+  AND (sqlc.narg(from_date)::date IS NULL OR i.created_at >= sqlc.narg(from_date)::date)
+  AND (sqlc.narg(to_date)::date IS NULL OR i.created_at < sqlc.narg(to_date)::date + 1)
 ORDER BY i.created_at DESC
 LIMIT @lim;
 
@@ -258,6 +269,10 @@ SELECT * FROM bank_transfers WHERE id = @id FOR UPDATE;
 SELECT b.*, t.slug AS tenant_slug, t.name AS tenant_name
 FROM bank_transfers b LEFT JOIN tenants t ON t.id = b.tenant_id
 WHERE (sqlc.narg(status)::text IS NULL OR b.status = sqlc.narg(status)::text)
+  AND (sqlc.narg(q)::text IS NULL OR b.sender_name ILIKE '%' || sqlc.narg(q)::text || '%' OR b.description ILIKE '%' || sqlc.narg(q)::text || '%'
+       OR coalesce(b.reference, '') ILIKE '%' || sqlc.narg(q)::text || '%' OR coalesce(t.name, '') ILIKE '%' || sqlc.narg(q)::text || '%')
+  AND (sqlc.narg(from_date)::date IS NULL OR b.received_on >= sqlc.narg(from_date)::date)
+  AND (sqlc.narg(to_date)::date IS NULL OR b.received_on <= sqlc.narg(to_date)::date)
 ORDER BY b.received_on DESC, b.created_at DESC
 LIMIT @lim;
 

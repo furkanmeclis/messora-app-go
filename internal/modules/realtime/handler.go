@@ -27,6 +27,12 @@ func (h *Handler) WithSync(conv ConversationsSince, camp CampaignsSince) *Handle
 	return h
 }
 
+// WithNotificationSync sets the source of the user channel's re-sync.
+func (h *Handler) WithNotificationSync(n NotificationsSince) *Handler {
+	h.sync.Notifications = n
+	return h
+}
+
 // syncResult is api.RealtimeSync with the events as they are published.
 type syncResult struct {
 	Events  []Event `json:"events"`

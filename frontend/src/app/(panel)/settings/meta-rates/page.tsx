@@ -4,6 +4,7 @@ import { api } from '@/lib/server/api';
 import { requirePermission } from '@/lib/server/auth';
 import type { Schemas } from '@/lib/types';
 import { MetaRates } from './meta-rates-client';
+import { SettingsHeading } from '../heading';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -18,22 +19,25 @@ export default async function MetaRatesPage() {
     ]);
     const publicUrl = `${me.tenant?.url ?? ''}/api/v1/meta-rates`;
     return (
-        <div className="max-w-6xl space-y-4">
-            <p
-                className="text-sm text-muted-foreground"
-                data-testid="meta-rates-public"
-            >
-                {t('plans.metaRates.publicJson', { url: '' })}
-                <a
-                    href={publicUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="font-mono break-all text-primary underline-offset-4 hover:underline"
+        <>
+            <SettingsHeading page="meta-rates" />
+            <div className="max-w-6xl space-y-4">
+                <p
+                    className="text-sm text-muted-foreground"
+                    data-testid="meta-rates-public"
                 >
-                    {publicUrl}
-                </a>
-            </p>
-            <MetaRates rates={rates.data} readOnly />
-        </div>
+                    {t('plans.metaRates.publicJson', { url: '' })}
+                    <a
+                        href={publicUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-mono break-all text-primary underline-offset-4 hover:underline"
+                    >
+                        {publicUrl}
+                    </a>
+                </p>
+                <MetaRates rates={rates.data} readOnly />
+            </div>
+        </>
     );
 }

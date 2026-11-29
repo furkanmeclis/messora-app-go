@@ -128,6 +128,19 @@ type AiUsage struct {
 	Credits            *int64
 }
 
+type AlertEvent struct {
+	ID         pgtype.UUID
+	Kind       string
+	DedupKey   string
+	Severity   string
+	Title      string
+	Detail     []byte
+	Recovered  bool
+	Outcome    string
+	Recipients int64
+	CreatedAt  pgtype.Timestamptz
+}
+
 type ApiKey struct {
 	ID         pgtype.UUID
 	Name       string
@@ -268,15 +281,16 @@ type BillingEvent struct {
 }
 
 type BillingPayment struct {
-	ID          pgtype.UUID
-	TenantID    pgtype.UUID
-	ProformaID  pgtype.UUID
-	Source      string
-	TransferID  pgtype.UUID
-	AmountKurus int64
-	ReceivedOn  pgtype.Date
-	CreatedBy   pgtype.UUID
-	CreatedAt   pgtype.Timestamptz
+	ID            pgtype.UUID
+	TenantID      pgtype.UUID
+	ProformaID    pgtype.UUID
+	Source        string
+	TransferID    pgtype.UUID
+	AmountKurus   int64
+	ReceivedOn    pgtype.Date
+	CreatedBy     pgtype.UUID
+	CreatedAt     pgtype.Timestamptz
+	CardPaymentID pgtype.UUID
 }
 
 type BillingProfile struct {
@@ -480,6 +494,43 @@ type CampaignReplyClassification struct {
 	TenantID       pgtype.UUID
 }
 
+type CardPayment struct {
+	ID               pgtype.UUID
+	TenantID         pgtype.UUID
+	ProformaID       pgtype.UUID
+	MerchantOid      string
+	Kind             string
+	Status           string
+	AmountKurus      int64
+	CollectedKurus   *int64
+	RefundedKurus    int64
+	StoreCard        bool
+	CardID           pgtype.UUID
+	Attempt          int32
+	NextAttemptAt    pgtype.Timestamptz
+	FailedReasonCode string
+	FailedReason     string
+	TestMode         bool
+	CreatedBy        pgtype.UUID
+	PaidAt           pgtype.Timestamptz
+	FailedAt         pgtype.Timestamptz
+	CreatedAt        pgtype.Timestamptz
+	UpdatedAt        pgtype.Timestamptz
+}
+
+type CardRefund struct {
+	ID            pgtype.UUID
+	TenantID      pgtype.UUID
+	CardPaymentID pgtype.UUID
+	AmountKurus   int64
+	Reason        string
+	Status        string
+	ReferenceNo   string
+	Error         string
+	CreatedBy     pgtype.UUID
+	CreatedAt     pgtype.Timestamptz
+}
+
 type ConsentEvent struct {
 	ID        pgtype.UUID
 	ContactID pgtype.UUID
@@ -600,6 +651,20 @@ type ContactNote struct {
 	TenantID  pgtype.UUID
 }
 
+type ContactQuotaMember struct {
+	TenantID    pgtype.UUID
+	PeriodStart pgtype.Timestamptz
+	PhoneHash   []byte
+	CreatedAt   pgtype.Timestamptz
+}
+
+type ContactQuotaPeriod struct {
+	TenantID    pgtype.UUID
+	PeriodStart pgtype.Timestamptz
+	PeriodEnd   pgtype.Timestamptz
+	OpenedAt    pgtype.Timestamptz
+}
+
 type ContactTag struct {
 	ContactID pgtype.UUID
 	TagID     pgtype.UUID
@@ -716,6 +781,22 @@ type EmailVerificationToken struct {
 	UsedAt    pgtype.Timestamptz
 }
 
+type ErrorEvent struct {
+	ID            pgtype.UUID
+	Fingerprint   string
+	Source        string
+	Kind          string
+	Message       string
+	Route         string
+	SampleStack   string
+	SampleRequest string
+	Release       string
+	Count         int64
+	Status        string
+	FirstSeen     pgtype.Timestamptz
+	LastSeen      pgtype.Timestamptz
+}
+
 type FeedbackItem struct {
 	ID        pgtype.UUID
 	TenantID  pgtype.UUID
@@ -729,6 +810,22 @@ type FeedbackItem struct {
 	TicketID  pgtype.UUID
 	CreatedAt pgtype.Timestamptz
 	UpdatedAt pgtype.Timestamptz
+}
+
+type FxRate struct {
+	ID              pgtype.UUID
+	Day             pgtype.Date
+	Currency        string
+	Source          string
+	ForexBuying     pgtype.Numeric
+	ForexSelling    pgtype.Numeric
+	BanknoteBuying  pgtype.Numeric
+	BanknoteSelling pgtype.Numeric
+	Rate            pgtype.Numeric
+	Bulletin        string
+	Applied         bool
+	CreatedBy       pgtype.UUID
+	CreatedAt       pgtype.Timestamptz
 }
 
 type IdempotencyKey struct {
@@ -965,6 +1062,52 @@ type MetaWebhookKey struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type Notification struct {
+	ID           pgtype.UUID
+	TenantID     pgtype.UUID
+	UserID       pgtype.UUID
+	Kind         string
+	Category     string
+	GroupKey     string
+	Title        string
+	Body         string
+	Link         string
+	Data         []byte
+	Count        int32
+	ReadAt       pgtype.Timestamptz
+	InApp        bool
+	EmailPending bool
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+}
+
+type NotificationPreference struct {
+	TenantID     pgtype.UUID
+	UserID       pgtype.UUID
+	Events       []byte
+	EmailDigest  *string
+	QuietEnabled bool
+	QuietStart   int16
+	QuietEnd     int16
+	LastDigestAt pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+}
+
+type NotificationReceipt struct {
+	TenantID  pgtype.UUID
+	EventKey  string
+	UserID    pgtype.UUID
+	CreatedAt pgtype.Timestamptz
+}
+
+type NotificationWorkspaceDefault struct {
+	TenantID    pgtype.UUID
+	Events      []byte
+	EmailDigest string
+	UpdatedBy   pgtype.UUID
+	UpdatedAt   pgtype.Timestamptz
+}
+
 type Offer struct {
 	ID           pgtype.UUID
 	Title        string
@@ -1015,6 +1158,25 @@ type PasswordResetToken struct {
 	TenantID  pgtype.UUID
 }
 
+type PaytrCallback struct {
+	ID            pgtype.UUID
+	MerchantOid   string
+	TenantID      pgtype.UUID
+	CardPaymentID pgtype.UUID
+	Status        string
+	TotalKurus    *int64
+	HashOk        bool
+	RemoteIp      string
+	IpAllowed     bool
+	Payload       []byte
+	SecretsEnc    []byte
+	Outcome       string
+	Error         string
+	Attempts      int32
+	ProcessedAt   pgtype.Timestamptz
+	ReceivedAt    pgtype.Timestamptz
+}
+
 type Permission struct {
 	Key         string
 	Module      string
@@ -1057,6 +1219,7 @@ type Plan struct {
 	Public        bool
 	CreatedAt     pgtype.Timestamptz
 	UpdatedAt     pgtype.Timestamptz
+	ContactTiers  []byte
 }
 
 type PlanChangeRequest struct {
@@ -1174,6 +1337,20 @@ type Proforma struct {
 	CreatedBy          pgtype.UUID
 	CreatedAt          pgtype.Timestamptz
 	UpdatedAt          pgtype.Timestamptz
+	ContactTier        *string
+}
+
+type PushSubscription struct {
+	ID         pgtype.UUID
+	TenantID   pgtype.UUID
+	UserID     pgtype.UUID
+	Endpoint   string
+	P256dh     string
+	Auth       string
+	UserAgent  string
+	Failures   int32
+	LastUsedAt pgtype.Timestamptz
+	CreatedAt  pgtype.Timestamptz
 }
 
 type Role struct {
@@ -1188,6 +1365,39 @@ type Role struct {
 type RolePermission struct {
 	RoleID        pgtype.UUID
 	PermissionKey string
+}
+
+type SavedCard struct {
+	ID          pgtype.UUID
+	TenantID    pgtype.UUID
+	CtokenEnc   []byte
+	CtokenHash  string
+	Last4       string
+	Brand       string
+	Bank        string
+	CardType    string
+	ExpiryMonth *int32
+	ExpiryYear  *int32
+	RequireCvv  bool
+	IsDefault   bool
+	CreatedAt   pgtype.Timestamptz
+	UpdatedAt   pgtype.Timestamptz
+	DeletedAt   pgtype.Timestamptz
+}
+
+type SearchIndexState struct {
+	TenantID    pgtype.UUID
+	Version     int64
+	ReindexedAt pgtype.Timestamptz
+	Documents   int64
+	UpdatedAt   pgtype.Timestamptz
+}
+
+type SearchOutbox struct {
+	TenantID pgtype.UUID
+	Entity   string
+	EntityID pgtype.UUID
+	QueuedAt pgtype.Timestamptz
 }
 
 type Segment struct {
@@ -1209,6 +1419,69 @@ type Setting struct {
 	TenantID  pgtype.UUID
 }
 
+type StatusComponent struct {
+	Key       string
+	State     string
+	ChangedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
+type StatusDaily struct {
+	Component   string
+	Day         pgtype.Date
+	Samples     int64
+	Degraded    int64
+	Down        int64
+	Maintenance int64
+	Worst       string
+}
+
+type StatusIncident struct {
+	ID         pgtype.UUID
+	Kind       string
+	Status     string
+	Impact     string
+	TitleTr    string
+	TitleEn    string
+	Components []string
+	Published  bool
+	Auto       bool
+	StartsAt   pgtype.Timestamptz
+	EndsAt     pgtype.Timestamptz
+	ResolvedAt pgtype.Timestamptz
+	CreatedAt  pgtype.Timestamptz
+	UpdatedAt  pgtype.Timestamptz
+}
+
+type StatusIncidentUpdate struct {
+	ID         pgtype.UUID
+	IncidentID pgtype.UUID
+	Status     string
+	BodyTr     string
+	BodyEn     string
+	CreatedAt  pgtype.Timestamptz
+}
+
+type StatusProbe struct {
+	Key           string
+	Level         string
+	RawLevel      string
+	Streak        int64
+	LatencyMs     *int64
+	Value         *float64
+	Detail        string
+	LastCheckedAt pgtype.Timestamptz
+	ChangedAt     pgtype.Timestamptz
+}
+
+type StatusSample struct {
+	Probe     string
+	At        pgtype.Timestamptz
+	Level     string
+	LatencyMs *int64
+	Value     *float64
+}
+
 type Subscription struct {
 	TenantID           pgtype.UUID
 	Code               string
@@ -1225,6 +1498,10 @@ type Subscription struct {
 	ProformaSeq        int64
 	CreatedAt          pgtype.Timestamptz
 	UpdatedAt          pgtype.Timestamptz
+	ContactTier        *string
+	PendingContactTier *string
+	AutoRenew          bool
+	PaytrUtokenEnc     []byte
 }
 
 type SupportAccessGrant struct {
@@ -1314,6 +1591,19 @@ type Tag struct {
 	TenantID  pgtype.UUID
 }
 
+type TemplateDraft struct {
+	ID         pgtype.UUID
+	TenantID   pgtype.UUID
+	Name       string
+	Language   string
+	Category   string
+	Components []byte
+	Source     string
+	CreatedBy  pgtype.UUID
+	CreatedAt  pgtype.Timestamptz
+	UpdatedAt  pgtype.Timestamptz
+}
+
 type Tenant struct {
 	ID                 pgtype.UUID
 	Slug               string
@@ -1329,6 +1619,7 @@ type Tenant struct {
 	PlanKey            *string
 	PlanOverrides      []byte
 	PlanChangedAt      pgtype.Timestamptz
+	Industry           *string
 }
 
 type TenantAttribution struct {
@@ -1404,6 +1695,16 @@ type User struct {
 	PasswordResetRequired bool
 }
 
+type UserIdentity struct {
+	ID         pgtype.UUID
+	UserID     pgtype.UUID
+	Provider   string
+	Subject    string
+	Email      string
+	CreatedAt  pgtype.Timestamptz
+	LastUsedAt pgtype.Timestamptz
+}
+
 type UserInvitation struct {
 	ID         pgtype.UUID
 	Email      string
@@ -1438,6 +1739,17 @@ type UserSession struct {
 	TenantID       pgtype.UUID
 	SupportGrantID pgtype.UUID
 	ReadOnly       bool
+}
+
+type WebauthnCredential struct {
+	ID           pgtype.UUID
+	UserID       pgtype.UUID
+	CredentialID []byte
+	Name         string
+	Credential   []byte
+	CreatedAt    pgtype.Timestamptz
+	LastUsedAt   pgtype.Timestamptz
+	LastUsedIp   *netip.Addr
 }
 
 type WebhookDelivery struct {

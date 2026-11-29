@@ -9,28 +9,16 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
-	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer/templates"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
-
-// NotificationEvent is the in-app notice on the ticket creator's personal
-// channel (topbar toast, help menu badge).
-type NotificationEvent struct {
-	realtime.Envelope
-	Kind     string    `json:"kind"`
-	TicketID uuid.UUID `json:"ticket_id"`
-	Number   string    `json:"number"`
-	Status   string    `json:"status,omitempty"`
-}
 
 // afterCreate confirms a new ticket to its creator and tells the support
 // team (per the notification setting).
 func (s *Service) afterCreate(ctx context.Context, st api.SupportSettings, t db.SupportTicket, creator uuid.UUID) {
 	ctx = context.WithoutCancel(ctx)
 	number := Number(t.Number)
-	s.emit(ctx, Event{Kind: "support.ticket_created", TenantID: t.TenantID, TicketID: t.ID, Number: number, Subject: t.Subject,
-		Status: t.Status, Users: []uuid.UUID{creator}})
 	if s.o.Identity == nil {
 		return
 	}
@@ -88,16 +76,18 @@ func (s *Service) notifyCustomer(ctx context.Context, t db.SupportTicket, agent,
 	}
 	creator := *t.CreatedBy
 	number := Number(t.Number)
-	kind := "support.replied"
-	if excerptText == "" {
-		kind = "support.status_changed"
-	}
 	tctx := tenant.WithID(ctx, t.TenantID)
-	ev := NotificationEvent{Envelope: realtime.NewEnvelope(realtime.TypeNotificationCreated), Kind: kind, TicketID: t.ID, Number: number, Status: status}
-	if err := realtime.Publish(tctx, s.pool, realtime.PersonalChannel(creator), ev); err != nil {
-		s.o.Logger.WarnContext(ctx, "publish support notification", "err", err)
+	// In-app and push through the notification centre (P6); the branded
+	// e-mail below is the support module's own (the catalogue's e-mail
+	// channel for support.reply is off by default).
+	if excerptText != "" {
+		ev := notify.Event{Kind: notify.SupportReply, Users: []uuid.UUID{creator}, Link: "/support/" + t.ID.String(),
+			Params: map[string]string{"subject": number + " · " + t.Subject}, GroupKey: "support:" + t.ID.String(),
+			Data: map[string]string{"ticket_id": t.ID.String(), "number": number}}
+		if err := notify.Send(tenant.Enter(ctx, t.TenantID), s.pool, ev); err != nil {
+			s.o.Logger.WarnContext(ctx, "queue support notification", "err", err)
+		}
 	}
-	s.emit(ctx, Event{Kind: kind, TenantID: t.TenantID, TicketID: t.ID, Number: number, Subject: t.Subject, Status: status, Users: []uuid.UUID{creator}})
 	if s.o.Identity == nil {
 		return
 	}

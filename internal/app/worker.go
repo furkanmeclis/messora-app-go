@@ -17,6 +17,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/config"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/alerts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation/trigger"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing"
@@ -24,8 +25,11 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/offers"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/search"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/status"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/support"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/centrifugo"
@@ -94,7 +98,10 @@ func RunWorker(ctx context.Context) error {
 	// (queue.TenantLimiter, fairness setting).
 	limiter := queue.NewTenantLimiter(cfg.Worker.Concurrency, svc.fairness.TenantShare)
 	limiter.Register(reg)
-	mux.Use(taskMetrics.Middleware, tracing.TaskMiddleware, queue.TenantMiddleware, limiter.Middleware)
+	mux.Use(taskMetrics.Middleware, tracing.TaskMiddleware, svc.errors.TaskMiddleware, queue.TenantMiddleware, limiter.Middleware)
+	alerts.SetDefault(svc.alerts)
+	// The uptime monitor and the status page (Phase 18 P12).
+	mux.Handle(status.TypeMonitor, monitorHandler(newMonitor(svc, pool, rdb, insp, cf, log), log))
 	// Periodic jobs run once per active tenant: the scheduler enqueues one
 	// fan-out per slot, which lists the tenants on the system pool.
 	mux.Handle(queue.TypeTenantFanOut, scheduler.FanOutHandler(func(ctx context.Context) ([]uuid.UUID, error) {
@@ -185,9 +192,22 @@ func RunWorker(ctx context.Context) error {
 		}
 		return err
 	})
+	mux.HandleFunc(billing.TypeFXFetch, func(ctx context.Context, _ *asynq.Task) error {
+		applied, err := svc.billing.FetchFX(ctx)
+		if err != nil {
+			// The last rate stays in effect; the next run tries again.
+			log.WarnContext(ctx, "TCMB rates", "err", err)
+			return nil
+		}
+		if applied {
+			log.InfoContext(ctx, "TCMB rate applied")
+		}
+		return nil
+	})
 	mux.HandleFunc(billing.TypeNotify, func(ctx context.Context, t *asynq.Task) error {
 		return svc.billing.HandleNotify(ctx, t.Payload())
 	})
+	registerNotify(mux, svc.notify, log)
 	mux.HandleFunc(contacts.TypeImport, func(ctx context.Context, t *asynq.Task) error {
 		var p struct {
 			ImportID uuid.UUID `json:"import_id"`
@@ -197,6 +217,12 @@ func RunWorker(ctx context.Context) error {
 		}
 		return svc.contacts.Run(ctx, p.ImportID)
 	})
+
+	registerSearch(mux, svc.indexer, sysPool, log)
+	// Changed records reach the search engine through search_outbox
+	// (triggers) and this relay; tasks are tenant-tagged, so the fair share
+	// above applies to indexing too.
+	searchRelay := search.NewRelay(sysPool, client, svc.indexer.Engine(), search.RelayOptions{Logger: log.With("component", "search"), Registerer: reg})
 
 	srv := queue.NewServer(rdb, queue.ServerOptions{
 		Concurrency: cfg.Worker.Concurrency, Queues: cfg.Worker.Queues,
@@ -208,7 +234,8 @@ func RunWorker(ctx context.Context) error {
 		Add("postgres", health.Postgres(pool)).
 		Add("schema", health.Schema(pool)).
 		Add("redis", health.Redis(rdb)).
-		Add("storage", svc.stores.Check)
+		Add("storage", svc.stores.Check).
+		AddOptional("search", svc.indexer.Engine().Check)
 
 	g, gctx := errgroup.WithContext(ctx)
 	g.Go(func() error {
@@ -223,6 +250,7 @@ func RunWorker(ctx context.Context) error {
 		return nil
 	})
 	g.Go(func() error { return relay.Run(gctx) })
+	g.Go(func() error { return searchRelay.Run(gctx) })
 	g.Go(func() error {
 		return serve(gctx, internalServer(cfg.InternalAddr, reg, ready), cfg.ShutdownTimeout, log, "internal")
 	})
@@ -408,6 +436,46 @@ func registerWebhooks(mux *asynq.ServeMux, w *webhooks.Service, log *slog.Logger
 	})
 }
 
+// registerSearch wires the search indexing tasks (docs/PHASE-18.md §P5).
+// Without an engine they finish at once: there is nothing to index into.
+func registerSearch(mux *asynq.ServeMux, x *search.Indexer, sysPool *pgxpool.Pool, log *slog.Logger) {
+	enabled := x.Engine() != nil
+	mux.HandleFunc(search.TypeSync, func(ctx context.Context, t *asynq.Task) error {
+		if !enabled {
+			return nil
+		}
+		var p search.SyncPayload
+		if err := json.Unmarshal(t.Payload(), &p); err != nil {
+			return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
+		}
+		return x.Sync(ctx, p.Items, false)
+	})
+	mux.HandleFunc(search.TypeReindex, func(ctx context.Context, _ *asynq.Task) error {
+		if !enabled {
+			return nil
+		}
+		n, err := x.Reindex(ctx)
+		if err == nil {
+			log.InfoContext(ctx, "search reindex finished", "documents", n)
+		}
+		return err
+	})
+	mux.HandleFunc(search.TypeReconcile, func(ctx context.Context, _ *asynq.Task) error {
+		reindexed, err := x.Reconcile(ctx)
+		if reindexed {
+			log.InfoContext(ctx, "search documents rebuilt by the reconcile job")
+		}
+		return err
+	})
+	mux.HandleFunc(queue.TypeSearchMaintenance, func(ctx context.Context, _ *asynq.Task) error {
+		n, err := search.Maintain(ctx, x.Engine(), sysPool)
+		if n > 0 {
+			log.InfoContext(ctx, "search documents of deleted workspaces purged", "workspaces", n)
+		}
+		return err
+	})
+}
+
 // registerAutomations wires the automation engine's task handlers.
 func registerAutomations(mux *asynq.ServeMux, a *automation.Service, log *slog.Logger) {
 	runID := func(t *asynq.Task) (uuid.UUID, error) {
@@ -467,4 +535,38 @@ func opsFailedJobHint(pool *pgxpool.Pool, log *slog.Logger) func(context.Context
 			log.WarnContext(ctx, "could not announce a failed job", "task_type", taskType, "err", err)
 		}
 	}
+}
+
+// registerNotify handles the notification tasks (docs/NOTIFICATIONS.md).
+func registerNotify(mux *asynq.ServeMux, n *notify.Service, log *slog.Logger) {
+	skip := func(err error) error {
+		if errors.Is(err, notify.ErrBadPayload) {
+			return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
+		}
+		return err
+	}
+	mux.HandleFunc(notify.TypeDeliver, func(ctx context.Context, t *asynq.Task) error {
+		id, _ := asynq.GetTaskID(ctx)
+		return skip(n.Deliver(ctx, t.Payload(), id))
+	})
+	mux.HandleFunc(notify.TypePush, func(ctx context.Context, t *asynq.Task) error {
+		return skip(n.HandlePush(ctx, t.Payload()))
+	})
+	mux.HandleFunc(notify.TypeEmail, func(ctx context.Context, t *asynq.Task) error {
+		return skip(n.HandleEmail(ctx, t.Payload()))
+	})
+	mux.HandleFunc(notify.TypeDigest, func(ctx context.Context, _ *asynq.Task) error {
+		sent, err := n.Digest(ctx)
+		if sent > 0 {
+			log.InfoContext(ctx, "notification digests sent", "count", sent)
+		}
+		return err
+	})
+	mux.HandleFunc(notify.TypeRetention, func(ctx context.Context, _ *asynq.Task) error {
+		removed, err := n.Retention(ctx)
+		if removed > 0 {
+			log.InfoContext(ctx, "old notifications removed", "count", removed)
+		}
+		return err
+	})
 }

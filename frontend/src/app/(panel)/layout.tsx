@@ -19,6 +19,8 @@ import { CreditsBanner } from './credits-banner';
 import { BillingBanner } from './billing-banner';
 import { prefsFor } from '@/lib/format';
 import { myMemberships } from '@/lib/server/memberships';
+import { locksFor } from '@/lib/feature-gates';
+import { NAV } from '@/lib/navigation';
 
 export default async function PanelLayout({
     children,
@@ -79,8 +81,18 @@ export default async function PanelLayout({
     if (me.permissions.includes('campaigns.read')) {
         channels.push('campaign:all');
     }
+    // A workspace switch at the shared app host keeps this layout mounted
+    // (same URL, new session): keyed by workspace and user, the realtime
+    // connection and every live counter below start over for the new
+    // workspace instead of keeping the previous one's channels and state.
+    const identity = `${me.tenant?.id ?? ''}:${me.user.id}`;
     return (
-        <RealtimeProvider channels={channels} enabled={!me.mfa_required}>
+        <RealtimeProvider
+            key={identity}
+            identity={identity}
+            channels={channels}
+            enabled={!me.mfa_required}
+        >
             <ContextMenuProvider>
                 <SidebarProvider>
                     <AppSidebar
@@ -90,6 +102,10 @@ export default async function PanelLayout({
                         logoVersion={appearance.logo?.version}
                         restricted={me.mfa_required}
                         workspaces={workspaces}
+                        locks={locksFor(
+                            me,
+                            NAV.map((i) => i.id),
+                        )}
                     />
                     <SidebarInset>
                         <Shortcuts

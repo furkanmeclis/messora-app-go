@@ -1,0 +1,391 @@
+/** The platform admin panel's shell, lists and settings (Phase 18 P2). */
+const admin = {
+    shell: {
+        home: 'Platform admin home',
+        detail: 'Details',
+        shortcuts: 'Keyboard shortcuts',
+        language: 'Language',
+        light: 'Light',
+        dark: 'Dark',
+        system: 'System',
+    },
+    nav: {
+        system: 'System',
+        failedJobs: 'Failed jobs',
+        onboardings: 'Tech Provider onboardings',
+    },
+    table: {
+        all: 'All',
+        status: 'Status',
+        dates: 'Dates',
+        from: 'From',
+        to: 'To',
+        clearDates: 'Clear dates',
+        clearFilters: 'Clear filters',
+        csv: 'CSV',
+        open: 'Open',
+        details: 'Details',
+        copyId: 'Copy ID',
+        emptyHint: 'Try another search or clear the filters.',
+    },
+    tenants: {
+        allPlans: 'All plans',
+        allSubscriptions: 'All subscriptions',
+        noPlan: 'No plan (default)',
+        visit: 'Open the company’s panel',
+    },
+    users: {
+        anyMfa: 'Any 2FA',
+        mfaOn: '2FA on',
+        mfaOff: '2FA off',
+        anyRole: 'Any role',
+        notAdmin: 'Not a platform admin',
+        copyEmail: 'Copy e-mail address',
+    },
+    audit: {
+        search: 'Search admin, action or changes',
+        allAreas: 'All areas',
+        filterAction: 'Only this action',
+        entity: 'Record',
+        areas: {
+            tenant: 'Companies',
+            domain: 'Domains',
+            support: 'Support',
+            user: 'Accounts',
+            plan: 'Plans',
+            billing: 'Billing',
+            platform: 'Platform settings',
+            tech_provider: 'Tech Provider',
+        },
+    },
+    support: {
+        ended: 'Ended',
+        endSelected: 'End selected',
+        opened: 'Opened',
+        expires: 'Expires',
+    },
+    requests: { search: 'Search company or requester' },
+    payments: {
+        search: 'Search sender, description or reference',
+        amount: 'Amount',
+        received: 'Received',
+        sender: 'Sender',
+        description: 'Description',
+        match: 'Match',
+        candidates: '{count} candidate|{count} candidates',
+        matchManually: 'Match by hand',
+    },
+    proformas: {
+        search: 'Search number, reference or company',
+        due: 'Due',
+        copyReference: 'Copy payment reference',
+    },
+    invoices: {
+        search: 'Search number or company',
+        proforma: 'Proforma',
+    },
+    aiKeys: { models: 'Models', checked: 'Last check' },
+    domains: {
+        empty: 'No addresses yet.',
+        kind: 'Kind',
+        checked: 'Last check',
+        noAction: 'Nothing to do: the address is verified.',
+    },
+    jobs: { platform: 'Platform' },
+    onboardings: {
+        title: 'Tech Provider onboardings',
+        description:
+            'Every company’s Embedded Signup with Messora’s Meta app: where it stands, what failed and how often it was tried.',
+        detailHint:
+            'The five steps of the Embedded Signup and what happened at each.',
+        search: 'Search company, WABA, number or name',
+        empty: 'No onboardings yet.',
+        emptyHint:
+            'They appear here once a company connects WhatsApp through Messora.',
+        disabled: 'Tech Provider is switched off',
+        disabledHint:
+            'Companies connect their own Meta apps only. Switch Tech Provider on (after Meta’s approval) to track onboardings here.',
+        status: {
+            running: 'Running',
+            failed: 'Failed',
+            completed: 'Completed',
+            cancelled: 'Abandoned',
+        },
+        columns: {
+            company: 'Company',
+            phone: 'Phone number ID',
+            step: 'Step',
+            status: 'Status',
+            error: 'Error',
+            attempts: 'Attempts',
+            updated: 'Updated',
+        },
+        done: 'Done',
+        steps: {
+            exchange: {
+                name: 'Code exchange',
+                hint: 'Meta’s one-time code becomes the business token; the WABA and number are checked against it.',
+            },
+            claim: {
+                name: 'Claim',
+                hint: 'The WABA is routed to the company and its account stored (disabled until the end).',
+            },
+            subscribe: {
+                name: 'Webhook subscription',
+                hint: 'Messora’s app subscribes to the WABA’s webhooks.',
+            },
+            register: {
+                name: 'Number registration',
+                hint: 'The number is registered for the Cloud API with its two-step PIN.',
+            },
+            finish: {
+                name: 'Finish',
+                hint: 'Numbers and token health are read and the account goes live.',
+            },
+        },
+        timeline: 'Steps',
+        actions: 'Actions',
+        business: 'Business ID',
+        pin: 'PIN',
+        pinGenerated: 'Generated by Messora',
+        pinOwn: 'Chosen by the company',
+        started: 'Started',
+        completed: 'Completed',
+        openCompany: 'Open the company',
+        retry: 'Retry from the failed step',
+        retried: 'Onboarding run again.',
+        abandon: 'Mark abandoned',
+        abandoned: 'Onboarding marked abandoned.',
+        abandonTitle: 'Mark this onboarding abandoned?',
+        abandonBody:
+            'It is cancelled as the company would: Messora’s app leaves the WABA, the route is removed and an account without history is deleted.',
+        reason: 'Reason (audit log, optional)',
+        codeRequired:
+            'The code exchange failed: Meta’s code works once, so the company has to connect with Meta again from its panel.',
+    },
+    plans: {
+        month: 'month',
+        tenantCount: '{count} company|{count} companies',
+        compare: 'All plans side by side',
+        visibility: 'Visibility',
+        showTenants: 'Companies on this plan',
+        empty: 'No plans yet.',
+        editHint:
+            'Key {key} · {count} companies on it. Changes reach them within 30 seconds.',
+        saved: 'All changes saved',
+        fixErrors: 'Fix the marked fields first.',
+        publicHint:
+            'Listed on the pricing page and in the workspaces’ plan comparison.',
+        customPricingHint:
+            'Shown as “by offer”; prices below are kept as a reference.',
+        yearlyHint: 'Without a yearly price, a year costs ten months.',
+        yearlyWarning: 'The yearly price is more than twelve monthly payments.',
+        planned: 'Coming in {phase}',
+        previewHint: 'How the plan appears on the public pricing page.',
+        previewHidden: 'Not public: hidden on the pricing page',
+        previewStart: 'Start free trial',
+        previewContact: 'Contact sales',
+        tabs: {
+            general: 'General',
+            pricing: 'Pricing',
+            limits: 'Limits',
+            features: 'Features',
+            tiers: 'Contact tiers',
+            preview: 'Preview',
+            history: 'History',
+        },
+        sections: {
+            identity: 'Name and description',
+            identityHint:
+                'Shown to companies and on the pricing page in their language.',
+            visibility: 'Availability',
+            pricing: 'List prices',
+            pricingHint: 'VAT excluded. Empty: not shown.',
+        },
+        limitGroups: {
+            workspace: 'Workspace',
+            messaging: 'Messaging',
+            ai: 'AI',
+            api: 'API and webhooks',
+        },
+        featureGroups: {
+            messaging: 'Messaging',
+            ai: 'AI',
+            integrations: 'Integrations',
+            workspace: 'Workspace',
+            automation: 'Automation',
+        },
+        featureNames: {
+            mcp_server: 'MCP server',
+            ai_assistant: 'AI assistant',
+        },
+        featureHints: {
+            mcp_server:
+                'Claude, ChatGPT, Cursor and other AI clients work with the workspace through MCP (tool packs by plan).',
+            ai_assistant:
+                'The in-panel assistant that runs the same tools with Messora’s AI keys and credits.',
+        },
+        units: {
+            count: 'items',
+            per_second: '/ second',
+            per_minute: '/ minute',
+            per_month: '/ month',
+            bytes: 'GiB',
+            credits: 'credits / month',
+        },
+        errors: {
+            key: 'Lowercase letters, digits, - and _; 2–31 characters, starting with a letter.',
+            required: 'Required.',
+            tooLong: 'Too long.',
+            price: 'A price like 1990 or 1990.50.',
+            currency: 'A three-letter currency code, e.g. TRY.',
+            limit: 'A whole number, 0 or more.',
+        },
+        tiers: {
+            title: 'Contact tiers',
+            placeholder:
+                'Contact ranges with their price multipliers are managed here once card payments and contact tiers (Phase 18 P1) are in.',
+        },
+    },
+    settings: {
+        saved: 'Settings saved.',
+        unsaved: 'Unsaved changes',
+        reset: 'Discard',
+        leaveUnsaved: 'You have unsaved changes. Leave the page anyway?',
+        leave: 'Leave without saving',
+        groups: {
+            access: 'Access',
+            messaging: 'Messaging and AI',
+            billing: 'Billing',
+            platform: 'Platform',
+            alerts: 'Monitoring',
+        },
+        nav: {
+            general: 'Sign-up and addresses',
+            flags: 'Feature flags',
+            branding: 'Brand and support',
+            legal: 'Legal pages',
+            limits: 'Fair use',
+            media: 'Files and media',
+            alerts: 'Alerts',
+        },
+        signup: {
+            title: 'Trial',
+            description:
+                'How long new workspaces try Messora (sign-up and companies opened here).',
+            trialDays: 'Trial days',
+            trialDaysHint:
+                '1–90 days. Companies already in a trial keep their end date.',
+        },
+        branding: {
+            pageTitle: 'Brand and support',
+            pageDescription:
+                'The platform’s name, legal entity and support links in every e-mail and on the sign-in screens.',
+            title: 'Brand',
+            description:
+                'E-mail headers and footers use these; workspaces’ e-mails still show the company’s own name.',
+            product_name: 'Product name',
+            company_name: 'Legal name',
+            company_nameHint: 'In the footer of every e-mail.',
+            company_address: 'Postal address (optional)',
+            website_url: 'Website',
+            support_url: 'Support page',
+            support_urlHint: 'The “Need help?” link of every e-mail.',
+            help_url: 'Help center',
+            help_urlHint:
+                'Linked from the sign-in screens. Empty: the support page.',
+            status_url: 'Status page (optional)',
+            support_email: 'Support e-mail (optional)',
+        },
+        legal: {
+            pageTitle: 'Legal pages',
+            pageDescription:
+                'Where the sign-in and sign-up screens and e-mails link for privacy and terms. Public addresses are in English.',
+            title: 'Addresses',
+            description:
+                'https addresses only. The website’s link check covers them.',
+            privacy_url: 'Privacy policy',
+            terms_url: 'Terms of service',
+            cookies_url: 'Cookie policy (optional)',
+            data_request_url: 'Data request form (optional)',
+            data_request_urlHint:
+                'Also the data deletion address given to Meta.',
+        },
+        fairness: {
+            pageTitle: 'Fair use',
+            pageDescription:
+                'Limits that keep one company from slowing the others down. They apply within half a minute, without a restart.',
+            title: 'Per-company limits',
+            description:
+                'On top of each plan’s own limits; the lower one wins.',
+            share: 'Worker share',
+            shareHint:
+                'The largest part of a worker’s slots one company’s jobs may hold (default 50%).',
+            mps: 'Campaign messages / second',
+            mpsHint:
+                'All campaigns of one company together (default 200; 0 = no cap).',
+        },
+        media: {
+            pageTitle: 'Files and media',
+            pageDescription:
+                'Upload limits below the server’s own ceilings (Meta’s and the API’s limits stay the maximum).',
+            title: 'Upload limits',
+            description: 'They can only tighten the built-in limits.',
+            import_max_mb: 'Contact import file',
+            logo_max_kb: 'Workspace logo',
+            inbound_max_mb: 'Stored customer file',
+            range: '{min}–{max} {unit}',
+        },
+        flags: {
+            pageTitle: 'Feature flags',
+            pageDescription:
+                'Platform-wide switches of capabilities that are being rolled out. Plans decide who gets a feature; a flag decides whether it exists at all.',
+            title: 'Flags',
+            description:
+                'Every flag is off until its package ships and is ready.',
+            items: {
+                oauth_github: {
+                    name: 'Sign in with GitHub',
+                    hint: 'Needs the GitHub OAuth app (P7).',
+                },
+                oauth_google: {
+                    name: 'Sign in with Google',
+                    hint: 'Needs the Google OAuth client (P7).',
+                },
+                passkeys: {
+                    name: 'Passkeys',
+                    hint: 'Passwordless sign-in with WebAuthn (P7).',
+                },
+                global_search: {
+                    name: 'Global search',
+                    hint: 'The command palette over contacts, conversations and more (P5).',
+                },
+                web_push: {
+                    name: 'Web push notifications',
+                    hint: 'Browser notifications next to e-mail and in-app (P6).',
+                },
+                support_tickets: {
+                    name: 'Support tickets',
+                    hint: 'Feedback and support requests from the panel (P8).',
+                },
+                media_library: {
+                    name: 'Media library',
+                    hint: 'The company’s shared file library (P9).',
+                },
+                mcp_server: {
+                    name: 'MCP server',
+                    hint: 'One MCP endpoint with OAuth for AI clients (P10).',
+                },
+                ai_assistant: {
+                    name: 'AI assistant',
+                    hint: 'The in-panel assistant (P11).',
+                },
+                status_page: {
+                    name: 'Status page',
+                    hint: 'status.messora.tech with the public summary (P12).',
+                },
+            },
+        },
+    },
+};
+export default admin;

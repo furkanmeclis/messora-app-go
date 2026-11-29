@@ -1,0 +1,33 @@
+Subject: Automatic card payment failed: MSR-2026-0142
+Preheader: We couldn't charge ₺2,490.00 for your renewal to your card.
+
+Messora · Acme Gıda
+========================================
+
+Automatic payment failed
+
+Hi Ayşe,
+
+The automatic payment of invoice MSR-2026-0142 from your saved card (Visa •••• 4358) did not go through.
+We'll charge your card again on 28 November 2026.
+
+  Invoice no.: MSR-2026-0142
+  Amount: ₺2,490.00
+  Card: Visa •••• 4358
+  Reason: Insufficient funds
+  Due date: 30 November 2026
+
+Bank transfer details
+  Bank: Örnek Bankası
+  Account holder: Messora Yazılım A.Ş.
+  IBAN: TR33 0006 1005 1978 6457 8413 26
+  Reference: MSR-2026-0142
+Put this reference in the transfer description so we can match your payment quickly.
+
+Pay here:
+https://acme.messora.tech/settings/billing
+
+----------------------------------------
+You're receiving this because billing notices for your Messora subscription are sent to this address.
+Questions? Write to our support team: https://messora.tech/contact
+This e-mail was sent automatically. © Messora · https://messora.tech

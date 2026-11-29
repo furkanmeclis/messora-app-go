@@ -12,6 +12,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
@@ -129,7 +130,8 @@ func subParams(sub db.Subscription) db.UpdateSubscriptionParams {
 	return db.UpdateSubscriptionParams{BillingCycle: sub.BillingCycle, PeriodStart: sub.PeriodStart, PeriodEnd: sub.PeriodEnd,
 		PendingPlanKey: sub.PendingPlanKey, PendingCycle: sub.PendingCycle, CustomPriceKurus: sub.CustomPriceKurus,
 		GraceEndsAt: sub.GraceEndsAt, ReadOnlySince: sub.ReadOnlySince, StatusReason: sub.StatusReason,
-		AccountCreditKurus: sub.AccountCreditKurus}
+		AccountCreditKurus: sub.AccountCreditKurus, ContactTier: sub.ContactTier, PendingContactTier: sub.PendingContactTier,
+		AutoRenew: sub.AutoRenew}
 }
 
 func (s *Service) save(ctx context.Context, q *db.Queries, sub *db.Subscription) error {
@@ -207,7 +209,11 @@ type ChangeResult struct {
 //   - a lower plan or another cycle: scheduled for the next renewal;
 //   - inside the renewal window (an unpaid renewal is open) every change is
 //     scheduled and the renewal is re-issued with the new terms.
-func (s *Service) ChangePlan(ctx context.Context, actor *principal.Principal, planKey, cycle string) (ChangeResult, error) {
+func (s *Service) ChangePlan(ctx context.Context, actor *principal.Principal, planKey, cycle string, tier ...string) (ChangeResult, error) {
+	var wantTierKey *string
+	if len(tier) > 0 && tier[0] != "" {
+		wantTierKey = &tier[0]
+	}
 	id := tenant.ID(ctx)
 	if cycle != CycleMonthly && cycle != CycleYearly {
 		return ChangeResult{}, apperr.Validation("billing_cycle", "Choose monthly or yearly.")
@@ -232,8 +238,21 @@ func (s *Service) ChangePlan(ctx context.Context, actor *principal.Principal, pl
 		if want.CustomPricing {
 			return apperr.Conflict("PLAN_NOT_SELF_SERVE", "This plan is priced per offer; ask Messora for an offer.")
 		}
-		price, ok := PlanPrice(want, cycle, nil)
-		if !ok || price <= 0 {
+		cur, err := planOf(ctx, q, t.PlanKey)
+		if err != nil {
+			return err
+		}
+		curTier, err := tierOf(cur, sub.ContactTier)
+		if err != nil {
+			return err
+		}
+		wantTier, err := chooseTier(want, wantTierKey, cur, curTier)
+		if err != nil {
+			return err
+		}
+		planPrice, tierPrice, ok := TermsPrice(want, wantTier, cycle, nil)
+		price := planPrice + tierPrice
+		if !ok || planPrice <= 0 {
 			return apperr.Conflict("PLAN_NOT_SELF_SERVE", "This plan has no list price; ask Messora for an offer.")
 		}
 		now := s.now()
@@ -242,20 +261,17 @@ func (s *Service) ChangePlan(ctx context.Context, actor *principal.Principal, pl
 			if err := s.replaceOpenPlanProforma(ctx, q, "replaced by a new plan choice"); err != nil {
 				return err
 			}
-			f, err := s.issue(ctx, q, &sub, fx, draft{kind: KindSubscription, planKey: &want.Key, cycle: &cycle,
-				lines: []line{planLine(want, cycle, price, nil, nil)}, net: price, createdBy: actorID(actor)})
+			f, err := s.issue(ctx, q, &sub, fx, draft{kind: KindSubscription, planKey: &want.Key, cycle: &cycle, contactTier: tierKey(wantTier),
+				lines: termsLines(want, wantTier, cycle, planPrice, tierPrice, nil, nil), net: price, createdBy: actorID(actor)})
 			if err != nil {
 				return err
 			}
 			out = ChangeResult{Effect: EffectProforma, Proforma: &f}
-			return s.auditChange(ctx, q, id, "billing.plan_choice", map[string]any{"plan": want.Key, "billing_cycle": cycle, "proforma": f.Number})
+			return s.auditChange(ctx, q, id, "billing.plan_choice", map[string]any{"plan": want.Key, "billing_cycle": cycle, "proforma": f.Number,
+				"contact_tier": tierKey(wantTier)})
 		}
 		if t.SubscriptionStatus == StatusPastDue {
 			return apperr.Conflict("RENEWAL_DUE", "Pay the open renewal first; the plan can be changed afterwards.")
-		}
-		cur, err := planOf(ctx, q, t.PlanKey)
-		if err != nil {
-			return err
 		}
 		renewal, err := q.GetRenewalProforma(ctx, sub.PeriodEnd)
 		openRenewal := err == nil && (renewal.Status == "open" || renewal.Status == "partially_paid")
@@ -264,16 +280,19 @@ func (s *Service) ChangePlan(ctx context.Context, actor *principal.Principal, pl
 		}
 		curPrice := int64(0)
 		if cur != nil {
-			curPrice, _ = PlanPrice(*cur, sub.BillingCycle, sub.CustomPriceKurus)
+			cp, ct, _ := TermsPrice(*cur, curTier, sub.BillingCycle, sub.CustomPriceKurus)
+			curPrice = cp + ct
 		}
 		samePlan := cur != nil && cur.Key == want.Key
-		if samePlan && cycle == sub.BillingCycle {
-			if sub.PendingPlanKey == nil && sub.PendingCycle == nil {
-				return apperr.Validation("plan_key", "The workspace is on this plan and cycle already.")
+		sameTier := (curTier == nil && wantTier == nil) || (curTier != nil && wantTier != nil && curTier.Key == wantTier.Key)
+		if samePlan && sameTier && cycle == sub.BillingCycle {
+			if sub.PendingPlanKey == nil && sub.PendingCycle == nil && sub.PendingContactTier == nil {
+				return apperr.Validation("plan_key", "The workspace is on this plan, contact tier and cycle already.")
 			}
 		}
-		newSameCycle, _ := PlanPrice(want, sub.BillingCycle, nil)
-		if !openRenewal && !samePlan && cycle == sub.BillingCycle && newSameCycle > curPrice {
+		np, nt, _ := TermsPrice(want, wantTier, sub.BillingCycle, nil)
+		newSameCycle := np + nt
+		if !openRenewal && (!samePlan || !sameTier) && cycle == sub.BillingCycle && newSameCycle > curPrice {
 			if err := s.replaceOpenPlanProforma(ctx, q, "replaced by a new upgrade"); err != nil {
 				return err
 			}
@@ -290,20 +309,23 @@ func (s *Service) ChangePlan(ctx context.Context, actor *principal.Principal, pl
 				due = *sub.PeriodEnd
 			}
 			start, end := now, *sub.PeriodEnd
-			f, err := s.issue(ctx, q, &sub, fx, draft{kind: KindUpgrade, planKey: &want.Key, cycle: &sub.BillingCycle,
+			f, err := s.issue(ctx, q, &sub, fx, draft{kind: KindUpgrade, planKey: &want.Key, cycle: &sub.BillingCycle, contactTier: tierKey(wantTier),
 				periodStart: &start, periodEnd: &end, due: &due, net: net, createdBy: actorID(actor),
-				lines: []line{upgradeLine(cur, want, sub.BillingCycle, net, start, end)}})
+				lines: []line{upgradeLine(cur, want, curTier, wantTier, net, start, end)}})
 			if err != nil {
 				return err
 			}
 			out = ChangeResult{Effect: EffectProforma, Proforma: &f}
 			return s.auditChange(ctx, q, id, "billing.upgrade", map[string]any{"plan": []any{t.PlanKey, want.Key}, "proforma": f.Number,
-				"prorated": FormatKurus(net)})
+				"prorated": FormatKurus(net), "contact_tier": []any{tierKey(curTier), tierKey(wantTier)}})
 		}
 		// Scheduled for the next renewal.
-		sub.PendingPlanKey, sub.PendingCycle = nil, nil
+		sub.PendingPlanKey, sub.PendingCycle, sub.PendingContactTier = nil, nil, nil
 		if !samePlan {
 			sub.PendingPlanKey = &want.Key
+		}
+		if !sameTier || !samePlan {
+			sub.PendingContactTier = tierKey(wantTier)
 		}
 		if cycle != sub.BillingCycle {
 			sub.PendingCycle = &cycle
@@ -317,7 +339,8 @@ func (s *Service) ChangePlan(ctx context.Context, actor *principal.Principal, pl
 			}
 		}
 		out = ChangeResult{Effect: EffectScheduled}
-		return s.auditChange(ctx, q, id, "billing.change_scheduled", map[string]any{"pending_plan": sub.PendingPlanKey, "pending_cycle": sub.PendingCycle})
+		return s.auditChange(ctx, q, id, "billing.change_scheduled", map[string]any{"pending_plan": sub.PendingPlanKey, "pending_cycle": sub.PendingCycle,
+			"pending_contact_tier": sub.PendingContactTier})
 	})
 	return out, err
 }
@@ -334,10 +357,10 @@ func (s *Service) CancelChange(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		if sub.PendingPlanKey == nil && sub.PendingCycle == nil {
+		if sub.PendingPlanKey == nil && sub.PendingCycle == nil && sub.PendingContactTier == nil {
 			return nil
 		}
-		sub.PendingPlanKey, sub.PendingCycle = nil, nil
+		sub.PendingPlanKey, sub.PendingCycle, sub.PendingContactTier = nil, nil, nil
 		if err := s.save(ctx, q, &sub); err != nil {
 			return err
 		}
@@ -386,8 +409,20 @@ func (s *Service) reissueRenewal(ctx context.Context, q *db.Queries, sub *db.Sub
 	return err
 }
 
-// renewalTerms is the plan, cycle and price of the next period.
-func (s *Service) renewalTerms(ctx context.Context, q *db.Queries, sub db.Subscription, t db.Tenant) (db.Plan, string, int64, bool, error) {
+// terms are the plan, contact tier, cycle and prices of a period.
+type terms struct {
+	plan      db.Plan
+	tier      *entitlements.ContactTier
+	cycle     string
+	planPrice int64
+	tierPrice int64
+	priced    bool
+}
+
+func (t terms) price() int64 { return t.planPrice + t.tierPrice }
+
+// renewalTerms are the terms of the next period (with a scheduled change).
+func (s *Service) renewalTerms(ctx context.Context, q *db.Queries, sub db.Subscription, t db.Tenant) (terms, error) {
 	key := t.PlanKey
 	if sub.PendingPlanKey != nil {
 		key = sub.PendingPlanKey
@@ -398,26 +433,35 @@ func (s *Service) renewalTerms(ctx context.Context, q *db.Queries, sub db.Subscr
 	}
 	p, err := planOf(ctx, q, key)
 	if err != nil || p == nil {
-		return db.Plan{}, cycle, 0, false, err
+		return terms{cycle: cycle}, err
+	}
+	tk := sub.ContactTier
+	if sub.PendingContactTier != nil {
+		tk = sub.PendingContactTier
+	}
+	tier, err := tierOf(p, tk)
+	if err != nil {
+		return terms{cycle: cycle}, err
 	}
 	custom := sub.CustomPriceKurus
 	if sub.PendingPlanKey != nil && (t.PlanKey == nil || *sub.PendingPlanKey != *t.PlanKey) {
 		custom = nil // a company price belongs to its plan
 	}
-	price, ok := PlanPrice(*p, cycle, custom)
-	return *p, cycle, price, ok && price > 0, nil
+	pp, tp, ok := TermsPrice(*p, tier, cycle, custom)
+	return terms{plan: *p, tier: tier, cycle: cycle, planPrice: pp, tierPrice: tp, priced: ok && pp+tp > 0}, nil
 }
 
 // issueRenewal issues the proforma of the period after the current one,
 // due when the current period ends.
 func (s *Service) issueRenewal(ctx context.Context, q *db.Queries, sub *db.Subscription, t db.Tenant, fx *effects) (db.Proforma, error) {
-	p, cycle, price, ok, err := s.renewalTerms(ctx, q, *sub, t)
+	tm, err := s.renewalTerms(ctx, q, *sub, t)
 	if err != nil {
 		return db.Proforma{}, err
 	}
-	if !ok {
+	if !tm.priced {
 		return db.Proforma{}, errNoPrice
 	}
+	p, cycle := tm.plan, tm.cycle
 	start := *sub.PeriodEnd
 	end := AddCycle(start, cycle)
 	due := start
@@ -427,8 +471,8 @@ func (s *Service) issueRenewal(ctx context.Context, q *db.Queries, sub *db.Subsc
 			return db.Proforma{}, err
 		}
 	}
-	return s.issue(ctx, q, sub, fx, draft{kind: KindSubscription, renewal: true, planKey: &p.Key, cycle: &cycle,
-		periodStart: &start, periodEnd: &end, due: &due, net: price, lines: []line{planLine(p, cycle, price, &start, &end)}})
+	return s.issue(ctx, q, sub, fx, draft{kind: KindSubscription, renewal: true, planKey: &p.Key, cycle: &cycle, contactTier: tierKey(tm.tier),
+		periodStart: &start, periodEnd: &end, due: &due, net: tm.price(), lines: termsLines(p, tm.tier, cycle, tm.planPrice, tm.tierPrice, &start, &end)})
 }
 
 var errNoPrice = errors.New("billing: the plan has no price for this company")
@@ -467,6 +511,7 @@ func (s *Service) fulfil(ctx context.Context, q *db.Queries, sub *db.Subscriptio
 		}
 		sub.PeriodStart, sub.PeriodEnd, sub.BillingCycle = &start, &end, cycle
 		sub.PendingPlanKey, sub.PendingCycle, sub.GraceEndsAt, sub.ReadOnlySince, sub.StatusReason = nil, nil, nil, nil, ""
+		sub.ContactTier, sub.PendingContactTier = f.ContactTier, nil
 		if f.PlanKey != nil && (t.PlanKey == nil || *t.PlanKey != *f.PlanKey) {
 			if sub.CustomPriceKurus != nil {
 				sub.CustomPriceKurus = nil
@@ -488,6 +533,7 @@ func (s *Service) fulfil(ctx context.Context, q *db.Queries, sub *db.Subscriptio
 				return err
 			}
 			sub.CustomPriceKurus, sub.PendingPlanKey = nil, nil
+			sub.ContactTier, sub.PendingContactTier = f.ContactTier, nil
 			if err := s.save(ctx, q, sub); err != nil {
 				return err
 			}
@@ -528,7 +574,8 @@ func (s *Service) fulfil(ctx context.Context, q *db.Queries, sub *db.Subscriptio
 	if err := audit.Record(ctx, q, audit.Entry{Action: "tenant.billing_paid", EntityType: "proforma", EntityID: &f.ID, Tenant: &id, Changes: ch}); err != nil {
 		return err
 	}
-	fx.later(func(ctx context.Context) { s.mailPaid(ctx, id, f) })
+	method := fx.method
+	fx.later(func(ctx context.Context) { s.mailPaid(ctx, id, f, method) })
 	return nil
 }
 
@@ -553,6 +600,8 @@ type TickResult struct {
 	Transitions []string
 	Issued      []string
 	Reminders   []string
+	// Charges names the renewals charged to a stored card.
+	Charges []string
 }
 
 // Tick runs the context tenant's billing state machine once
@@ -629,10 +678,11 @@ func (s *Service) Tick(ctx context.Context) (TickResult, error) {
 			return err
 		}
 		if !hasRenewal && t.SubscriptionStatus == StatusActive && !now.Before(end.AddDate(0, 0, -pricing.API.RenewalLeadDays)) {
-			_, _, _, priced, err := s.renewalTerms(ctx, q, sub, t)
+			tm, err := s.renewalTerms(ctx, q, sub, t)
 			if err != nil {
 				return err
 			}
+			priced := tm.priced
 			_, profileErr := q.GetBillingProfile(ctx)
 			switch {
 			case !Configured(seller):
@@ -680,6 +730,16 @@ func (s *Service) Tick(ctx context.Context) (TickResult, error) {
 					fx.later(func(ctx context.Context) { s.mailReminder(ctx, id, r, false, time.Time{}) })
 					res.Reminders = append(res.Reminders, stage)
 				}
+			}
+		}
+		// Automatic renewal: the default stored card pays the open renewal
+		// a few days before it is due, with retries (docs/BILLING.md "Card
+		// payments"); the timeline below goes on while it is unpaid.
+		if open {
+			if charged, err := s.autoRenew(ctx, q, sub, renewal, fx, now); err != nil {
+				return err
+			} else if charged {
+				res.Charges = append(res.Charges, renewal.Number)
 			}
 		}
 		// The period ended unpaid: past due with grace, then read-only.

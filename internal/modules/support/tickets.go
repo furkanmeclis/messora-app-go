@@ -317,7 +317,6 @@ func (s *Service) Reply(ctx context.Context, id uuid.UUID, req api.SupportReplyR
 	if err != nil {
 		return api.SupportTicketDetail{}, err
 	}
-	s.emit(ctx, Event{Kind: "support.customer_replied", TenantID: tenant.ID(ctx), TicketID: id, Number: Number(t.Number), Subject: t.Subject, Status: "open"})
 	d, _, err := s.detail(ctx, p, id)
 	return d, err
 }
@@ -358,7 +357,6 @@ func (s *Service) SetStatus(ctx context.Context, id uuid.UUID, to string) (api.S
 		return api.SupportTicketDetail{}, err
 	}
 	var t db.SupportTicket
-	changed := false
 	err = s.tx(ctx, func(q *db.Queries) error {
 		var err error
 		if t, err = s.lockForWrite(ctx, q, p, id); err != nil {
@@ -370,7 +368,6 @@ func (s *Service) SetStatus(ctx context.Context, id uuid.UUID, to string) (api.S
 		if to == "closed" && t.Status == "closed" {
 			return nil
 		}
-		changed = true
 		if err := statusChange(ctx, q, t, to, "customer", &p.ID); err != nil {
 			return err
 		}
@@ -382,9 +379,6 @@ func (s *Service) SetStatus(ctx context.Context, id uuid.UUID, to string) (api.S
 	})
 	if err != nil {
 		return api.SupportTicketDetail{}, err
-	}
-	if changed {
-		s.emit(ctx, Event{Kind: "support.status_changed", TenantID: tenant.ID(ctx), TicketID: id, Number: Number(t.Number), Subject: t.Subject, Status: to})
 	}
 	d, _, err := s.detail(ctx, p, id)
 	return d, err
@@ -500,6 +494,5 @@ func (s *Service) CreateFeedback(ctx context.Context, req api.CreateFeedbackRequ
 	if err != nil {
 		return api.FeedbackItem{}, err
 	}
-	s.emit(ctx, Event{Kind: "support.feedback_created", TenantID: tenant.ID(ctx)})
 	return feedbackView(f), nil
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { useOpenFromQuery } from '@/hooks/use-open-from-query';
 import { useRouter } from 'next/navigation';
 import { useActionState, useEffect, useState } from 'react';
 import { ChevronDown, Download, Search, UserPlus } from 'lucide-react';
@@ -280,6 +281,7 @@ export function NewContactDialog() {
     const t = useT();
     const router = useRouter();
     const [open, setOpen] = useState(false);
+    useOpenFromQuery(setOpen);
     const [key, setKey] = useState(newIdempotencyKey);
     const [state, action, pending] = useActionState<
         ActionResult<Contact> | null,

@@ -1,75 +1,199 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
+    Bell,
+    BookOpen,
+    Bot,
+    ChartColumn,
+    Cpu,
     CreditCard,
+    ExternalLink,
     Gem,
+    KeyRound,
+    Languages,
+    Lock,
     Mail,
     MessageCircle,
     MessageSquareOff,
+    Phone,
+    PlugZap,
     ReceiptText,
+    ScrollText,
     ShieldAlert,
     ShieldCheck,
     SlidersHorizontal,
     Sparkles,
+    Users,
     Webhook,
+    type LucideIcon,
 } from 'lucide-react';
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectLabel,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import { useT } from '@/i18n/client';
+import type { MessageKey } from '@/i18n/translate';
+import {
+    activeSettingsItem,
+    type SettingsGroup,
+    type VisibleSettingsItem,
+} from '@/lib/settings-nav';
 import { cn } from '@/lib/utils';
 
-const ICONS = {
+const ICONS: Record<string, LucideIcon> = {
     general: SlidersHorizontal,
+    regional: Languages,
+    team: Users,
     plan: Gem,
     billing: CreditCard,
-    email: Mail,
-    consent: MessageSquareOff,
-    protection: ShieldAlert,
-    security: ShieldCheck,
-    webhooks: Webhook,
-    metaRates: ReceiptText,
     meta: MessageCircle,
-    ai: Sparkles,
-} as const;
+    'phone-numbers': Phone,
+    'meta-rates': ReceiptText,
+    consent: MessageSquareOff,
+    'campaign-protection': ShieldAlert,
+    'ai-settings': Sparkles,
+    'ai-profiles': Bot,
+    'ai-providers': PlugZap,
+    'ai-models': Cpu,
+    'ai-usage': ChartColumn,
+    'api-keys': KeyRound,
+    webhooks: Webhook,
+    'api-docs': BookOpen,
+    email: Mail,
+    security: ShieldCheck,
+    'audit-log': ScrollText,
+    notifications: Bell,
+};
 
-export function SettingsTabs({
-    tabs,
-}: {
-    tabs: { href: string; label: string; icon: string }[];
-}) {
+type Groups = { group: SettingsGroup; items: VisibleSettingsItem[] }[];
+
+const label = (id: string) => `settingsNav.items.${id}` as MessageKey;
+
+/**
+ * The settings area's own navigation: a grouped rail on wide screens, a
+ * select on narrow ones.
+ */
+export function SettingsNav({ groups }: { groups: Groups }) {
+    const t = useT();
     const pathname = usePathname();
-    const active = tabs
-        .filter((t) =>
-            t.href === '/settings'
-                ? pathname === '/settings'
-                : pathname.startsWith(t.href),
-        )
-        .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+    const router = useRouter();
+    const all = groups.flatMap((g) => g.items);
+    const active = activeSettingsItem(pathname, all)?.id;
     return (
-        <nav className="-mx-1 flex gap-1 overflow-x-auto border-b px-1">
-            {tabs.map((t) => {
-                const Icon = ICONS[t.icon as keyof typeof ICONS];
-                const on = t.href === active;
-                return (
-                    <Link
-                        key={t.href}
-                        href={t.href}
-                        aria-current={on ? 'page' : undefined}
-                        className={cn(
-                            'relative flex items-center gap-2 px-3 pt-2 pb-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground',
-                            on && 'text-foreground',
-                        )}
+        <>
+            <div className="lg:hidden">
+                <Select
+                    value={active ?? ''}
+                    onValueChange={(id) => {
+                        const item = all.find((i) => i.id === id);
+                        if (!item) return;
+                        if (item.external) window.open(item.href, '_blank');
+                        else router.push(item.href);
+                    }}
+                >
+                    <SelectTrigger
+                        className="w-full"
+                        aria-label={t('settingsNav.jump')}
+                        data-testid="settings-nav-select"
                     >
-                        {Icon && <Icon className="size-4" />}
-                        {t.label}
-                        <span
-                            className={cn(
-                                'absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-primary transition-opacity',
-                                on ? 'opacity-100' : 'opacity-0',
-                            )}
-                        />
-                    </Link>
-                );
-            })}
-        </nav>
+                        <SelectValue placeholder={t('settingsNav.jump')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {groups.map((g) => (
+                            <SelectGroup key={g.group}>
+                                <SelectLabel>
+                                    {t(`settingsNav.groups.${g.group}`)}
+                                </SelectLabel>
+                                {g.items.map((i) => {
+                                    const Icon =
+                                        ICONS[i.id] ?? SlidersHorizontal;
+                                    return (
+                                        <SelectItem key={i.id} value={i.id}>
+                                            <Icon className="size-4" />
+                                            {t(label(i.id))}
+                                            {i.locked && (
+                                                <Lock className="ml-auto size-3 opacity-60" />
+                                            )}
+                                        </SelectItem>
+                                    );
+                                })}
+                            </SelectGroup>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </div>
+            <nav
+                aria-label={t('settingsNav.label')}
+                className="hidden lg:block"
+                data-testid="settings-nav"
+            >
+                <div className="sticky top-20 max-h-[calc(100svh-6rem)] space-y-5 overflow-y-auto pr-1 pb-4">
+                    {groups.map((g) => (
+                        <div key={g.group} className="space-y-1">
+                            <p className="px-3 text-[11px] font-semibold tracking-wider text-muted-foreground/80 uppercase">
+                                {t(`settingsNav.groups.${g.group}`)}
+                            </p>
+                            <ul className="space-y-0.5">
+                                {g.items.map((i) => {
+                                    const Icon =
+                                        ICONS[i.id] ?? SlidersHorizontal;
+                                    const on = i.id === active;
+                                    return (
+                                        <li key={i.id}>
+                                            <Link
+                                                href={i.href}
+                                                prefetch={false}
+                                                target={
+                                                    i.external
+                                                        ? '_blank'
+                                                        : undefined
+                                                }
+                                                aria-current={
+                                                    on ? 'page' : undefined
+                                                }
+                                                data-locked={i.locked}
+                                                className={cn(
+                                                    'group flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground',
+                                                    on &&
+                                                        'bg-accent font-medium text-accent-foreground',
+                                                )}
+                                            >
+                                                <Icon
+                                                    className={cn(
+                                                        'size-4 shrink-0',
+                                                        on && 'text-primary',
+                                                    )}
+                                                />
+                                                <span className="min-w-0 flex-1 truncate">
+                                                    {t(label(i.id))}
+                                                </span>
+                                                {i.locked && (
+                                                    <Lock
+                                                        className="size-3 opacity-60"
+                                                        aria-label={t(
+                                                            'gates.locked',
+                                                        )}
+                                                    />
+                                                )}
+                                                {i.external && (
+                                                    <ExternalLink className="size-3 opacity-60" />
+                                                )}
+                                            </Link>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        </div>
+                    ))}
+                </div>
+            </nav>
+        </>
     );
 }

@@ -61,7 +61,7 @@ cannot pay must still reach support.
 | `/tickets` | Support inbox: DataTable of every company's tickets with filters (status with counts, category, priority, company, assignee: anyone / me / unassigned / an admin, search by subject, number or company) and both SLA timers |
 | `/tickets/<id>` | Thread with internal notes (dashed amber, a lock), the composer (reply or internal note, canned responses in the customer's language, files, the status after sending — default *waiting for the customer*), status / priority / category / assignee, SLA, rating, the context, *Open company* (`/tenants/<id>`), one-click **support access**, **merge** into another ticket of the same company |
 | `/feedback` | Feedback board: ratings (average), text, screenshots, company, tags, status (new / reviewed / ticket); *Turn into ticket* |
-| `/tickets/settings` | Categories (key, TR/EN labels, active), SLA targets per priority, automatic closing, attachment limits, notification recipients, canned responses |
+| `/settings/support` | Categories (key, TR/EN labels, active), SLA targets per priority, automatic closing, attachment limits, notification recipients, canned responses |
 
 **Statuses.** `open` (waiting for support), `pending` (waiting for the
 customer), `resolved`, `closed`. A support reply sets `pending` unless the
@@ -94,7 +94,7 @@ search accepts the number with or without the prefix and zeros.
 
 ## Settings (nothing static)
 
-Stored in `platform_settings.support` and edited at `/tickets/settings`
+Stored in `platform_settings.support` and edited at `/settings/support`
 (`GET/PUT /platform/support/settings`, `platform.support_settings_update` in
 the platform audit log, re-read within 15 seconds):
 

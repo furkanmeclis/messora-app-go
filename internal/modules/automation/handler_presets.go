@@ -2,6 +2,7 @@ package automation
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/jackc/pgx/v5"
 
@@ -57,7 +58,24 @@ func (h *Handler) InstallAutomationPreset(w http.ResponseWriter, r *http.Request
 	if params.Lang != nil {
 		lang = string(*params.Lang)
 	}
+	var body api.InstallAutomationPresetRequest
+	if r.ContentLength > 0 {
+		if err := httpx.Decode(r, &body); err != nil {
+			h.fail(w, r, err)
+			return
+		}
+	}
 	trig, steps := p.Clone()
+	if body.Values != nil {
+		if err := applyPresetValues(steps, *body.Values); err != nil {
+			h.fail(w, r, err)
+			return
+		}
+	}
+	name := p.Title.For(lang)
+	if body.Name != nil && *body.Name != "" {
+		name = *body.Name
+	}
 	def, err := definition(p.TriggerType, trig, steps, p.SetupItems(lang))
 	if err != nil {
 		h.fail(w, r, err)
@@ -67,7 +85,7 @@ func (h *Handler) InstallAutomationPreset(w http.ResponseWriter, r *http.Request
 	version := int32(p.Version) //nolint:gosec // small
 	var a db.Automation
 	err = h.svc.tx(r.Context(), func(_ pgx.Tx, q *db.Queries) error {
-		a, err = q.InsertAutomation(r.Context(), db.InsertAutomationParams{Name: p.Title.For(lang), Description: truncateRunes(p.Description.For(lang), 500),
+		a, err = q.InsertAutomation(r.Context(), db.InsertAutomationParams{Name: name, Description: truncateRunes(p.Description.For(lang), 500),
 			TriggerType: p.TriggerType, Trigger: def.trigger, Steps: def.steps, Program: def.program, Layout: []byte("{}"),
 			CreatedBy: &pr.ID, Setup: def.setup, PresetKey: &p.Key, PresetVersion: &version})
 		if err != nil {
@@ -81,4 +99,30 @@ func (h *Handler) InstallAutomationPreset(w http.ResponseWriter, r *http.Request
 		return
 	}
 	httpx.JSON(w, r, http.StatusCreated, toAPI(a, 0, nil))
+}
+
+// applyPresetValues sets the starting values a caller chose for a preset's
+// own steps (Phase 18 P4, the sector guide): the text of a reply step or
+// the tag of an add_tag step. Anything else is refused.
+func applyPresetValues(steps []Step, values []api.AutomationPresetValue) error {
+	for i, v := range values {
+		var target *Step
+		walkSteps(steps, "", func(s *Step, _ string) {
+			if s.ID == v.StepId {
+				target = s
+			}
+		})
+		field := "values." + strconv.Itoa(i)
+		switch {
+		case target == nil:
+			return apperr.Validation(field+".step_id", "The preset has no such step.")
+		case v.Field == api.AutomationPresetValueFieldText && target.Type == "reply":
+			target.Text = v.Value
+		case v.Field == api.AutomationPresetValueFieldTag && target.Type == "add_tag":
+			target.Tag = v.Value
+		default:
+			return apperr.Validation(field+".field", "This value cannot be set on this step.")
+		}
+	}
+	return nil
 }

@@ -32,8 +32,17 @@ import analytics from './analytics';
 import platform from './platform';
 import plans from './plans';
 import billing from './billing';
+import search from './search';
+import notifications from './notifications';
+import admin from './admin';
+import cards from './cards';
+import ops from './ops';
+import signin from './signin';
 import acquisition from './acquisition';
 import support from './support';
+import guide from './guide';
+import gates from './gates';
+import settingsNav from './settings-nav';
 
 /**
  * The English dictionary defines the shape every language must match.
@@ -68,8 +77,17 @@ export const en = {
     platform,
     plans,
     billing,
+    search,
+    notifications,
+    admin,
+    cards,
+    ops,
+    signin,
     acquisition,
     support,
+    guide,
+    gates,
+    settingsNav,
     auth,
     overview,
     inbox,

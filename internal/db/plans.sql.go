@@ -122,7 +122,7 @@ INSERT INTO plans (key, name_tr, name_en, description_tr, description_en, sort_o
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
         ($10::text)::numeric(12, 2), ($11::text)::numeric(12, 2),
         $12, $13, $14)
-RETURNING key, name_tr, name_en, description_tr, description_en, sort_order, limits, features, currency, price_monthly, price_yearly, custom_pricing, active, public, created_at, updated_at
+RETURNING key, name_tr, name_en, description_tr, description_en, sort_order, limits, features, currency, price_monthly, price_yearly, custom_pricing, active, public, created_at, updated_at, contact_tiers
 `
 
 type CreatePlanParams struct {
@@ -177,6 +177,7 @@ func (q *Queries) CreatePlan(ctx context.Context, arg CreatePlanParams) (Plan, e
 		&i.Public,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ContactTiers,
 	)
 	return i, err
 }
@@ -296,7 +297,7 @@ func (q *Queries) GetOpenPlanChangeRequest(ctx context.Context) (PlanChangeReque
 }
 
 const getPlan = `-- name: GetPlan :one
-SELECT key, name_tr, name_en, description_tr, description_en, sort_order, limits, features, currency, price_monthly, price_yearly, custom_pricing, active, public, created_at, updated_at FROM plans WHERE key = $1
+SELECT key, name_tr, name_en, description_tr, description_en, sort_order, limits, features, currency, price_monthly, price_yearly, custom_pricing, active, public, created_at, updated_at, contact_tiers FROM plans WHERE key = $1
 `
 
 func (q *Queries) GetPlan(ctx context.Context, key string) (Plan, error) {
@@ -319,6 +320,7 @@ func (q *Queries) GetPlan(ctx context.Context, key string) (Plan, error) {
 		&i.Public,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ContactTiers,
 	)
 	return i, err
 }
@@ -397,11 +399,24 @@ func (q *Queries) GetPlatformAIProviderByKind(ctx context.Context, kind string) 
 	return i, err
 }
 
+const getSubscriptionContactTier = `-- name: GetSubscriptionContactTier :one
+SELECT contact_tier FROM subscriptions WHERE tenant_id = app_tenant_id()
+`
+
+// The contact tier the company chose (run in the tenant's context).
+func (q *Queries) GetSubscriptionContactTier(ctx context.Context) (*string, error) {
+	row := q.db.QueryRow(ctx, getSubscriptionContactTier)
+	var contact_tier *string
+	err := row.Scan(&contact_tier)
+	return contact_tier, err
+}
+
 const getTenantPlan = `-- name: GetTenantPlan :one
 
 
 SELECT t.id, t.plan_key, t.plan_overrides, t.subscription_status, t.trial_ends_at,
-       p.limits AS plan_limits, p.features AS plan_features, p.name_tr AS plan_name_tr, p.name_en AS plan_name_en
+       p.limits AS plan_limits, p.features AS plan_features, p.name_tr AS plan_name_tr, p.name_en AS plan_name_en,
+       p.contact_tiers AS plan_contact_tiers
 FROM tenants t LEFT JOIN plans p ON p.key = t.plan_key
 WHERE t.id = $1
 `
@@ -416,6 +431,7 @@ type GetTenantPlanRow struct {
 	PlanFeatures       []byte
 	PlanNameTr         *string
 	PlanNameEn         *string
+	PlanContactTiers   []byte
 }
 
 // Plans, usage meters, AI credits and plan change requests (Phase 17 WP8,
@@ -439,6 +455,7 @@ func (q *Queries) GetTenantPlan(ctx context.Context, id uuid.UUID) (GetTenantPla
 		&i.PlanFeatures,
 		&i.PlanNameTr,
 		&i.PlanNameEn,
+		&i.PlanContactTiers,
 	)
 	return i, err
 }
@@ -619,13 +636,20 @@ FROM plan_change_requests r
 JOIN tenants t ON t.id = r.tenant_id
 LEFT JOIN users u ON u.id = r.requested_by
 WHERE ($1::text IS NULL OR r.status = $1::text)
+  AND ($2::text IS NULL OR t.name ILIKE '%' || $2::text || '%' OR t.slug ILIKE '%' || $2::text || '%'
+       OR coalesce(u.email::text, '') ILIKE '%' || $2::text || '%')
+  AND ($3::date IS NULL OR r.created_at >= $3::date)
+  AND ($4::date IS NULL OR r.created_at < $4::date + 1)
 ORDER BY r.created_at DESC, r.id DESC
-LIMIT $2
+LIMIT $5
 `
 
 type ListPlanChangeRequestsParams struct {
-	Status *string
-	Lim    int32
+	Status   *string
+	Q        *string
+	FromDate pgtype.Date
+	ToDate   pgtype.Date
+	Lim      int32
 }
 
 type ListPlanChangeRequestsRow struct {
@@ -649,7 +673,13 @@ type ListPlanChangeRequestsRow struct {
 
 // Every tenant's requests (platform role), newest first.
 func (q *Queries) ListPlanChangeRequests(ctx context.Context, arg ListPlanChangeRequestsParams) ([]ListPlanChangeRequestsRow, error) {
-	rows, err := q.db.Query(ctx, listPlanChangeRequests, arg.Status, arg.Lim)
+	rows, err := q.db.Query(ctx, listPlanChangeRequests,
+		arg.Status,
+		arg.Q,
+		arg.FromDate,
+		arg.ToDate,
+		arg.Lim,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -686,7 +716,7 @@ func (q *Queries) ListPlanChangeRequests(ctx context.Context, arg ListPlanChange
 }
 
 const listPlans = `-- name: ListPlans :many
-SELECT p.key, p.name_tr, p.name_en, p.description_tr, p.description_en, p.sort_order, p.limits, p.features, p.currency, p.price_monthly, p.price_yearly, p.custom_pricing, p.active, p.public, p.created_at, p.updated_at, (SELECT count(*) FROM tenants t WHERE t.plan_key = p.key AND t.status <> 'deleted') AS tenant_count
+SELECT p.key, p.name_tr, p.name_en, p.description_tr, p.description_en, p.sort_order, p.limits, p.features, p.currency, p.price_monthly, p.price_yearly, p.custom_pricing, p.active, p.public, p.created_at, p.updated_at, p.contact_tiers, (SELECT count(*) FROM tenants t WHERE t.plan_key = p.key AND t.status <> 'deleted') AS tenant_count
 FROM plans p
 ORDER BY p.sort_order, p.key
 `
@@ -708,6 +738,7 @@ type ListPlansRow struct {
 	Public        bool
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
+	ContactTiers  []byte
 	TenantCount   int64
 }
 
@@ -737,6 +768,7 @@ func (q *Queries) ListPlans(ctx context.Context) ([]ListPlansRow, error) {
 			&i.Public,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.ContactTiers,
 			&i.TenantCount,
 		); err != nil {
 			return nil, err
@@ -878,7 +910,7 @@ func (q *Queries) ListPlatformAdmins(ctx context.Context) ([]ListPlatformAdminsR
 }
 
 const listPublicPlans = `-- name: ListPublicPlans :many
-SELECT key, name_tr, name_en, description_tr, description_en, sort_order, limits, features, currency, price_monthly, price_yearly, custom_pricing, active, public, created_at, updated_at FROM plans WHERE public AND active ORDER BY sort_order, key
+SELECT key, name_tr, name_en, description_tr, description_en, sort_order, limits, features, currency, price_monthly, price_yearly, custom_pricing, active, public, created_at, updated_at, contact_tiers FROM plans WHERE public AND active ORDER BY sort_order, key
 `
 
 func (q *Queries) ListPublicPlans(ctx context.Context) ([]Plan, error) {
@@ -907,6 +939,7 @@ func (q *Queries) ListPublicPlans(ctx context.Context) ([]Plan, error) {
 			&i.Public,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.ContactTiers,
 		); err != nil {
 			return nil, err
 		}
@@ -1067,6 +1100,40 @@ func (q *Queries) ResolvePlanChangeRequest(ctx context.Context, arg ResolvePlanC
 	return i, err
 }
 
+const setPlanContactTiers = `-- name: SetPlanContactTiers :one
+UPDATE plans SET contact_tiers = $1, updated_at = now() WHERE key = $2 RETURNING key, name_tr, name_en, description_tr, description_en, sort_order, limits, features, currency, price_monthly, price_yearly, custom_pricing, active, public, created_at, updated_at, contact_tiers
+`
+
+type SetPlanContactTiersParams struct {
+	ContactTiers []byte
+	Key          string
+}
+
+func (q *Queries) SetPlanContactTiers(ctx context.Context, arg SetPlanContactTiersParams) (Plan, error) {
+	row := q.db.QueryRow(ctx, setPlanContactTiers, arg.ContactTiers, arg.Key)
+	var i Plan
+	err := row.Scan(
+		&i.Key,
+		&i.NameTr,
+		&i.NameEn,
+		&i.DescriptionTr,
+		&i.DescriptionEn,
+		&i.SortOrder,
+		&i.Limits,
+		&i.Features,
+		&i.Currency,
+		&i.PriceMonthly,
+		&i.PriceYearly,
+		&i.CustomPricing,
+		&i.Active,
+		&i.Public,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ContactTiers,
+	)
+	return i, err
+}
+
 const setPlanCreditLotGranted = `-- name: SetPlanCreditLotGranted :execrows
 UPDATE ai_credit_lots SET granted = $1, updated_at = now()
 WHERE source = 'plan' AND period_start = $2
@@ -1121,7 +1188,7 @@ func (q *Queries) SetPlatformAIProviderStatus(ctx context.Context, arg SetPlatfo
 const setTenantPlan = `-- name: SetTenantPlan :one
 UPDATE tenants SET plan_key = $1, plan_overrides = $2, plan_changed_at = now(), updated_at = now()
 WHERE id = $3
-RETURNING id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at
+RETURNING id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at, industry
 `
 
 type SetTenantPlanParams struct {
@@ -1148,6 +1215,7 @@ func (q *Queries) SetTenantPlan(ctx context.Context, arg SetTenantPlanParams) (T
 		&i.PlanKey,
 		&i.PlanOverrides,
 		&i.PlanChangedAt,
+		&i.Industry,
 	)
 	return i, err
 }
@@ -1175,7 +1243,7 @@ UPDATE plans SET
     price_monthly = ($9::text)::numeric(12, 2), price_yearly = ($10::text)::numeric(12, 2),
     custom_pricing = $11, active = $12, public = $13, updated_at = now()
 WHERE key = $14
-RETURNING key, name_tr, name_en, description_tr, description_en, sort_order, limits, features, currency, price_monthly, price_yearly, custom_pricing, active, public, created_at, updated_at
+RETURNING key, name_tr, name_en, description_tr, description_en, sort_order, limits, features, currency, price_monthly, price_yearly, custom_pricing, active, public, created_at, updated_at, contact_tiers
 `
 
 type UpdatePlanParams struct {
@@ -1230,6 +1298,7 @@ func (q *Queries) UpdatePlan(ctx context.Context, arg UpdatePlanParams) (Plan, e
 		&i.Public,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ContactTiers,
 	)
 	return i, err
 }

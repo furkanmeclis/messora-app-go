@@ -163,6 +163,7 @@ function initialState(
     templates: Template[],
     numbers: WizardData['numbers'],
     initialTemplate?: string,
+    initialContacts: string[] = [],
 ): State {
     if (!c) {
         // Preselected from the templates page: also pick a sender of the
@@ -180,7 +181,8 @@ function initialState(
             phoneNumberId: sender?.id ?? '',
             template: pre ? templateKey(pre) : '',
             params: emptyValues(),
-            audienceKind: 'segment',
+            // "Add to a campaign" from the command palette: these contacts.
+            audienceKind: initialContacts.length > 0 ? 'contacts' : 'segment',
             audienceId: '',
             windowSize: '',
             when: 'now',
@@ -189,7 +191,7 @@ function initialState(
             prevClasses: ['temporary', 'ecosystem_limit', 'never_sent'],
             priority: 'normal',
             maxMps: '',
-            contactIds: [],
+            contactIds: initialContacts,
             reactionMap: {},
         };
     }
@@ -252,10 +254,12 @@ export function CampaignWizard({
     data,
     campaign,
     initialTemplate,
+    initialContacts,
 }: {
     data: WizardData;
     campaign?: Campaign;
     initialTemplate?: string;
+    initialContacts?: string[];
 }) {
     const t = useT();
     const router = useRouter();
@@ -267,6 +271,7 @@ export function CampaignWizard({
             data.templates,
             data.numbers,
             initialTemplate,
+            initialContacts,
         ),
     );
     const [step, setStep] = useState(0);
@@ -675,7 +680,10 @@ export function CampaignWizard({
                                 </p>
                             ))}
                             {failure.code === 'NO_PHONE_NUMBER' && (
-                                <Link href="/channels" className="underline">
+                                <Link
+                                    href="/settings/phone-numbers"
+                                    className="underline"
+                                >
                                     {t('campaigns.wizard.openChannels')}
                                 </Link>
                             )}
@@ -738,7 +746,7 @@ export function CampaignWizard({
                                             {t('campaigns.wizard.connectFirst')}
                                         </p>
                                         <Link
-                                            href="/channels"
+                                            href="/settings/phone-numbers"
                                             className="underline"
                                         >
                                             {t('campaigns.wizard.openChannels')}
