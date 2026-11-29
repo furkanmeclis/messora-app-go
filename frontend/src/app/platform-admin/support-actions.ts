@@ -81,6 +81,25 @@ export async function saveSupportSettingsAction(
     );
 }
 
+/* Inbound e-mail and the signature (Phase 18 P15). */
+
+export async function saveInboundSecretsAction(
+    body: Schemas['SupportInboundSecrets'],
+): Promise<ActionResult<Schemas['SupportInboundStatus']>> {
+    return call(
+        '/platform/support/inbound',
+        'PUT',
+        body,
+        'support.admin.inbound.saved',
+    );
+}
+
+export async function previewSignatureAction(
+    body: Schemas['SupportSignaturePreviewRequest'],
+): Promise<ActionResult<Schemas['SupportSignaturePreviewResponse']['data']>> {
+    return call('/platform/support/signature-preview', 'POST', body);
+}
+
 export async function createCannedAction(
     body: Schemas['CannedResponseInput'],
 ): Promise<ActionResult<Schemas['CannedResponse']>> {

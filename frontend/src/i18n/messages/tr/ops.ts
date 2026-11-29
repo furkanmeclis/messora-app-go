@@ -200,6 +200,7 @@ const ops: Messages['ops'] = {
             failed_jobs_spike: 'Başarısız işlerde artış',
             payment_callback_failed: 'Ödeme bildirimi başarısız',
             error_new: 'Yeni hata grubu',
+            support_sla_due: 'Destek talebinin süresi doluyor',
             test: 'Test uyarısı',
         },
         severity: {

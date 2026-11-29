@@ -6718,6 +6718,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/support/inbound': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inbound e-mail (Resend receiving) status, webhook address and recent mail */
+        get: operations['getPlatformSupportInbound'];
+        /** Set or clear the Resend webhook signing secret and API key (stored sealed) */
+        put: operations['updatePlatformSupportInbound'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/support/signature-preview': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Render a support reply e-mail with a signature (preview) */
+        post: operations['previewPlatformSupportSignature'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/support/messages/{messageId}/html': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                messageId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * The sanitized original HTML of an inbound e-mail message
+         * @description Served as a sandboxed document (CSP sandbox, no scripts, no remote content).
+         */
+        get: operations['getPlatformSupportMessageHTML'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/support/canned-responses': {
         parameters: {
             query?: never;
@@ -16028,7 +16085,8 @@ export interface components {
             | 'queue_backlog'
             | 'failed_jobs_spike'
             | 'payment_callback_failed'
-            | 'error_new';
+            | 'error_new'
+            | 'support_sla_due';
         /**
          * @description Only `critical` alerts are sent during the quiet hours.
          * @enum {string}
@@ -16459,6 +16517,12 @@ export interface components {
             label_en: string;
             /** @description Offered on the form; inactive categories stay on old tickets. */
             active: boolean;
+            /** @description Overrides the priority's first response target for this category. */
+            first_response_hours?: number | null;
+            /** @description Overrides the priority's resolution target (KVKK requests: 720 = 30 days). */
+            resolution_hours?: number | null;
+            /** @description Alert the platform's alert recipients this many hours before the resolution target lapses (support_sla_due). */
+            alert_before_hours?: number | null;
         };
         SupportSLATarget: {
             first_response_hours: number;
@@ -16476,6 +16540,8 @@ export interface components {
         };
         SupportSettings: {
             categories: components['schemas']['SupportCategory'][];
+            inbound: components['schemas']['SupportInboundSettings'];
+            signature: components['schemas']['SupportSignature'];
             sla: {
                 low: components['schemas']['SupportSLATarget'];
                 normal: components['schemas']['SupportSLATarget'];
@@ -16493,6 +16559,92 @@ export interface components {
                 /** @description Addresses to e-mail; empty means every active platform admin. */
                 recipients: string[];
             };
+        };
+        SupportInboundAddress: {
+            /** @description The part before @ of an address on the base domain (kvkk → kvkk@messora.tech). */
+            local_part: string;
+            category: string;
+            priority: components['schemas']['SupportPriority'];
+        };
+        SupportInboundSettings: {
+            /** @description Accept Resend's email.received webhook. */
+            enabled: boolean;
+            addresses: components['schemas']['SupportInboundAddress'][];
+            /** @description Category of mail to any other address on the base domain. */
+            default_category: string;
+            /** @description Mail a sender may open or append per hour; more is dropped. */
+            rate_limit_per_hour: number;
+            /**
+             * Format: int64
+             * @description Larger mail (attachments together) is dropped.
+             */
+            max_total_bytes: number;
+            /** @description Drop mail whose SPF and DMARC both failed (spam). */
+            drop_failed_auth: boolean;
+            /** @description Confirm a new ticket to the sender by e-mail (support_email_received). */
+            acknowledge: boolean;
+        };
+        /** @description Markdown (name, title, links, a logo image by https URL) appended to every support reply e-mail in the recipient's language; Turkish when the English one is empty. */
+        SupportSignature: {
+            tr: string;
+            en: string;
+        };
+        SupportInboundEmail: {
+            email_id: string;
+            from: string;
+            to: string;
+            subject: string;
+            /** @enum {string} */
+            status: 'processing' | 'ticket' | 'reply' | 'dropped' | 'failed';
+            reason: string;
+            /** Format: uuid */
+            ticket_id: string | null;
+            /** Format: date-time */
+            received_at: string;
+        };
+        SupportInboundStatus: {
+            /** @description The endpoint to add in Resend → Webhooks. */
+            webhook_url: string;
+            /** @description The events to select (email.received). */
+            events: string[];
+            signing_secret_set: boolean;
+            api_key_set: boolean;
+            /**
+             * @description settings: the key set here; smtp: the platform sender's password (smtp.resend.com); none.
+             * @enum {string}
+             */
+            api_key_source: 'settings' | 'smtp' | 'none';
+            /** @description The base domain whose addresses are received. */
+            domain: string;
+            /** @description The configured addresses in full. */
+            addresses: string[];
+            recent: components['schemas']['SupportInboundEmail'][];
+        };
+        SupportInboundStatusResponse: {
+            data: components['schemas']['SupportInboundStatus'];
+            meta: components['schemas']['Meta'];
+        };
+        /** @description An omitted field keeps the stored value; an empty string removes it. */
+        SupportInboundSecrets: {
+            /** @description Resend's webhook signing secret (whsec_…). */
+            signing_secret?: string;
+            /** @description A Resend API key with access to received e-mails (re_…). */
+            api_key?: string;
+        };
+        SupportSignaturePreviewRequest: {
+            /** @enum {string} */
+            locale: 'tr' | 'en';
+            signature: string;
+            /** @description The reply (Markdown); a sample when empty. */
+            body?: string;
+        };
+        SupportSignaturePreviewResponse: {
+            data: {
+                subject: string;
+                html: string;
+                text: string;
+            };
+            meta: components['schemas']['Meta'];
         };
         SupportSettingsResponse: {
             data: components['schemas']['SupportSettings'];
@@ -16567,9 +16719,11 @@ export interface components {
             /** @enum {string} */
             author_kind: 'customer' | 'support' | 'system';
             author: components['schemas']['SupportPerson'] | null;
-            /** @description Markdown. */
+            /** @description Markdown (an e-mail: its text without the quoted history). */
             body: string;
             internal: boolean;
+            /** @description The e-mail this message came in or went out as (platform only). */
+            email?: components['schemas']['SupportMessageEmail'] | null;
             /** @description A system event: status, priority, category, assigned, merged, merged_from, support_access, auto_closed, rated. */
             event: string | null;
             event_data: {
@@ -16578,6 +16732,27 @@ export interface components {
             attachments: components['schemas']['SupportAttachment'][];
             /** Format: date-time */
             created_at: string;
+        };
+        SupportMessageEmail: {
+            /** @enum {string} */
+            direction: 'in' | 'out';
+            message_id: string;
+            from: string;
+            to: string[];
+            cc?: string[];
+            subject: string;
+            authentication?: {
+                spf?: string;
+                dkim?: string;
+                dmarc?: string;
+            };
+            /** @description The original HTML is kept (sanitized): GET /platform/support/messages/{id}/html. */
+            has_html: boolean;
+            /** @description Attachments that were not kept (too_large, too_many_files, type_not_allowed, storage_unavailable). */
+            skipped?: {
+                filename: string;
+                reason: string;
+            }[];
         };
         SupportTicket: {
             /** Format: uuid */
@@ -16594,7 +16769,7 @@ export interface components {
                 [key: string]: string;
             };
             /** @enum {string} */
-            source: 'panel' | 'feedback';
+            source: 'panel' | 'feedback' | 'email';
             created_by: components['schemas']['SupportPerson'] | null;
             merged_into: {
                 /** Format: uuid */
@@ -16693,9 +16868,27 @@ export interface components {
                 'none' | 'running' | 'due_soon' | 'breached' | 'met' | 'missed';
         };
         PlatformSupportTicket: components['schemas']['SupportTicket'] & {
-            tenant: components['schemas']['TenantRef'];
+            /** @description The company; null for an e-mail ticket. */
+            tenant: components['schemas']['TenantRef'] | null;
+            /** @description The external sender of an e-mail ticket. */
+            requester: components['schemas']['SupportRequester'] | null;
+            /** @description The address the e-mail came to; replies go out from it. */
+            inbound_address: string | null;
+            /** @description The requester's workspace (a Messora user's); the ticket stays the platform's. */
+            linked_tenant: components['schemas']['TenantRef'] | null;
             assignee: components['schemas']['SupportPerson'] | null;
             sla: components['schemas']['SupportSLA'];
+        };
+        SupportRequester: {
+            email: string;
+            name: string;
+            /** @enum {string} */
+            locale: 'tr' | 'en';
+            /**
+             * Format: uuid
+             * @description The Messora user with this address.
+             */
+            user_id: string | null;
         };
         PlatformSupportTicketList: {
             tickets: components['schemas']['PlatformSupportTicket'][];
@@ -27736,7 +27929,9 @@ export interface operations {
                 tenant_id?: string;
                 /** @description A platform admin's id, `me` or `none`. */
                 assignee?: string;
-                /** @description Subject, ticket number or company name. */
+                /** @description Where tickets came from: the panel, feedback or e-mail. */
+                source?: 'panel' | 'feedback' | 'email';
+                /** @description Subject, ticket number, company name or the requester's e-mail address. */
                 q?: string;
             };
             header?: never;
@@ -28002,6 +28197,100 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['SupportSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformSupportInbound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SupportInboundStatusResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformSupportInbound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['SupportInboundSecrets'];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SupportInboundStatusResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    previewPlatformSupportSignature: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['SupportSignaturePreviewRequest'];
+            };
+        };
+        responses: {
+            /** @description The rendered e-mail */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SupportSignaturePreviewResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformSupportMessageHTML: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                messageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The HTML */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'text/html': string;
                 };
             };
             default: components['responses']['Error'];

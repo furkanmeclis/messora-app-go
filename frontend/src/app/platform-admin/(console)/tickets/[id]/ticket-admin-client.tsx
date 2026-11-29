@@ -9,8 +9,10 @@ import {
     GitMerge,
     KeyRound,
     Lock,
+    Mail,
     Send,
 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { notify } from '@/components/notify';
 import {
@@ -78,6 +80,7 @@ export function AdminTicket({
                 router.refresh();
         });
     const none = '_';
+    const company = ticket.tenant ?? ticket.linked_tenant;
     const contextKeys = Object.keys(ticket.context).filter(
         (k) => k !== 'user_agent' && !k.endsWith('_id'),
     );
@@ -91,6 +94,12 @@ export function AdminTicket({
                     attachmentHref={(id) => `/bff/support/attachments/${id}`}
                     categoryLabel={label}
                     side="support"
+                    requesterName={
+                        ticket.requester
+                            ? ticket.requester.name || ticket.requester.email
+                            : undefined
+                    }
+                    emailHtmlHref={(id) => `/bff/support/messages/${id}/html`}
                 />
                 {!ticket.merged_into && (
                     <Composer
@@ -109,26 +118,61 @@ export function AdminTicket({
                         <ArrowLeft className="size-3.5" />
                         {t('support.admin.ticket.back')}
                     </Link>
-                    <div className="flex items-center justify-between gap-2">
-                        <div className="min-w-0">
-                            <div className="text-xs text-muted-foreground">
-                                {t('support.admin.ticket.company')}
+                    {company ? (
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                                <div className="text-xs text-muted-foreground">
+                                    {ticket.tenant
+                                        ? t('support.admin.ticket.company')
+                                        : t(
+                                              'support.admin.email.linkedCompany',
+                                          )}
+                                </div>
+                                <div className="truncate font-medium">
+                                    {company.name}
+                                </div>
                             </div>
-                            <div className="truncate font-medium">
-                                {ticket.tenant.name}
-                            </div>
+                            <Button asChild size="sm" variant="outline">
+                                <Link
+                                    href={`/tenants/${company.id}`}
+                                    data-testid="ticket-company"
+                                >
+                                    <Building2 />
+                                    {t('support.admin.ticket.openCompany')}
+                                </Link>
+                            </Button>
                         </div>
-                        <Button asChild size="sm" variant="outline">
-                            <Link
-                                href={`/tenants/${ticket.tenant.id}`}
-                                data-testid="ticket-company"
-                            >
-                                <Building2 />
-                                {t('support.admin.ticket.openCompany')}
-                            </Link>
-                        </Button>
-                    </div>
-                    <div>
+                    ) : (
+                        <p className="text-xs text-muted-foreground">
+                            {t('support.admin.email.noCompany')}
+                        </p>
+                    )}
+                    {ticket.requester && (
+                        <div data-testid="ticket-requester">
+                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                {t('support.admin.email.requester')}
+                                <Badge variant="secondary">
+                                    <Mail />
+                                    {t('support.admin.email.badge')}
+                                </Badge>
+                            </div>
+                            <div>{ticket.requester.name || '—'}</div>
+                            <div className="text-xs break-all text-muted-foreground">
+                                {ticket.requester.email}
+                                {ticket.requester.user_id &&
+                                    ` · ${t('support.admin.email.linked')}`}
+                            </div>
+                            {ticket.inbound_address && (
+                                <div className="text-xs text-muted-foreground">
+                                    {t('support.admin.email.address')}:{' '}
+                                    <span className="font-mono">
+                                        {ticket.inbound_address}
+                                    </span>
+                                </div>
+                            )}
+                        </div>
+                    )}
+                    <div hidden={!!ticket.requester}>
                         <div className="text-xs text-muted-foreground">
                             {t('support.admin.ticket.creator')}
                         </div>
@@ -284,7 +328,7 @@ export function AdminTicket({
                         ))}
                     </dl>
                 </section>
-                <Access ticket={ticket} />
+                {company && <Access ticket={ticket} />}
                 {!ticket.merged_into && siblings.length > 0 && (
                     <Merge ticket={ticket} siblings={siblings} />
                 )}
@@ -402,6 +446,19 @@ function Composer({
                 <p className="flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
                     <Lock className="size-3" />
                     {t('support.admin.ticket.noteHint')}
+                </p>
+            )}
+            {mode === 'reply' && ticket.requester && (
+                <p
+                    className="flex items-center gap-1 text-xs text-muted-foreground"
+                    data-testid="admin-email-reply-hint"
+                >
+                    <Mail className="size-3" />
+                    {t('support.admin.email.replyHint', {
+                        address: ticket.inbound_address ?? '',
+                        email: ticket.requester.email,
+                        locale: ticket.requester.locale.toUpperCase(),
+                    })}
                 </p>
             )}
             <RichTextEditor

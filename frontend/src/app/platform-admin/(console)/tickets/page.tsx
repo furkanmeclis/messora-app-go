@@ -22,6 +22,7 @@ type Search = {
     category?: string;
     priority?: string;
     tenant_id?: string;
+    source?: string;
     assignee?: string;
     q?: string;
 };
@@ -43,6 +44,8 @@ export default async function TicketsPage({
         q.set('category', sp.category);
     if (sp.tenant_id && UUID.test(sp.tenant_id))
         q.set('tenant_id', sp.tenant_id);
+    if (sp.source && ['panel', 'feedback', 'email'].includes(sp.source))
+        q.set('source', sp.source);
     if (
         sp.assignee &&
         (sp.assignee === 'me' ||
@@ -89,6 +92,7 @@ export default async function TicketsPage({
                     priority: q.get('priority') ?? '',
                     assignee: q.get('assignee') ?? '',
                     tenant: q.get('tenant_id') ?? '',
+                    source: q.get('source') ?? '',
                     q: q.get('q') ?? '',
                 }}
             />
