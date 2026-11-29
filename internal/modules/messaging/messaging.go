@@ -139,8 +139,10 @@ type Service struct {
 	sendGate    SendGate
 	contactGate ContactGate
 	limits      *notify.Limits
-	charge      MessageCharge
-	assets      Assets
+	// quiet reports the workspace's quiet hours (nil: none).
+	quiet  func(ctx context.Context) (time.Time, bool)
+	charge MessageCharge
+	assets Assets
 }
 
 // ContactGate checks the plan's contact quota before a send creates a
@@ -150,6 +152,12 @@ type ContactGate func(ctx context.Context, tx pgx.Tx, phone string) error
 
 // SetContactGate installs the contact quota check.
 func (s *Service) SetContactGate(g ContactGate) { s.contactGate = g }
+
+// SetQuietHours installs the workspace's quiet hours: a campaign message
+// whose send comes inside the window waits until it ends (the campaign
+// itself pauses at its next dispatcher tick). Other messages (inbox, API,
+// automations, which defer their own send steps) are not affected.
+func (s *Service) SetQuietHours(fn func(ctx context.Context) (time.Time, bool)) { s.quiet = fn }
 
 // SetLimits installs the plan-limit notification reporter: Queue reports
 // a contact quota refusal once its transaction rolled back.
@@ -476,6 +484,22 @@ func (s *Service) Send(ctx context.Context, id uuid.UUID) error {
 		return nil
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return err
+	}
+	if s.quiet != nil {
+		if until, quiet := s.quiet(ctx); quiet {
+			cur, err := s.q.GetMessage(ctx, id)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil
+			}
+			if err != nil {
+				return err
+			}
+			if cur.CampaignID != nil && cur.Status == "pending" {
+				// Not a failed attempt: the window's end sends it, or holds
+				// it if the campaign paused meanwhile.
+				return &ErrRetry{After: max(time.Until(until), time.Second), Reason: "quiet hours"}
+			}
+		}
 	}
 	if s.throttle != nil {
 		cur, err := s.q.GetMessage(ctx, id)

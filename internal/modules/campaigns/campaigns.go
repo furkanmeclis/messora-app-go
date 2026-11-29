@@ -81,12 +81,25 @@ type Service struct {
 	lib Library
 	// quotaGate refuses a start over the contact quota (nil: allowed).
 	quotaGate func(ctx context.Context, q *db.Queries) error
+	// quiet reports the workspace's quiet hours (nil: none).
+	quiet QuietHours
 }
+
+// QuietHours reports whether the context tenant is inside its quiet hours
+// now and when they end (quiethours.Service.Until).
+type QuietHours func(ctx context.Context) (until time.Time, quiet bool)
+
+// SetQuietHours installs the quiet hours: a running campaign pauses at the
+// window's start (reason quiet_hours) and resumes by itself at its end.
+func (s *Service) SetQuietHours(q QuietHours) { s.quiet = q }
 
 // Pause reasons set by billing (Phase 17 WP9).
 const (
 	PauseReasonReadOnly       = "subscription_read_only"
 	PauseReasonMessageBalance = "message_balance"
+	// PauseReasonQuietHours waits for the workspace's quiet hours to end
+	// (resume_at is the window's end).
+	PauseReasonQuietHours = "quiet_hours"
 )
 
 // SendGate decides whether campaign c may send now: "" and nil when it
@@ -753,6 +766,12 @@ func (s *Service) ResumeWith(ctx context.Context, id uuid.UUID, actor *uuid.UUID
 		if err != nil {
 			return err
 		}
+		// Inside quiet hours a resume waits for the window's end.
+		if s.quiet != nil {
+			if until, quiet := s.quiet(ctx); quiet && (o.At == nil || o.At.Before(until)) {
+				o.At = &until
+			}
+		}
 		if o.At != nil && o.At.After(time.Now().Add(5*time.Second)) {
 			c, err = q.SetCampaignResumeAt(ctx, db.SetCampaignResumeAtParams{ID: id, ResumeAt: o.At})
 			if err != nil {
@@ -984,6 +1003,17 @@ func (s *Service) Dispatch(ctx context.Context, id uuid.UUID, gen int32) error {
 			return err
 		} else if err != nil {
 			return err
+		}
+		// Quiet hours: wait for the window's end, then resume by itself
+		// (StartDue). Messages already queued are held by the send path
+		// (HoldIfCampaignStopped) and released on resume; a message whose
+		// send was already running waits for the end too (messaging.Send).
+		if s.quiet != nil {
+			if until, quiet := s.quiet(ctx); quiet {
+				_, err := s.transition(ctx, q, tx, id, "paused", []string{"running"}, "paused",
+					map[string]any{"reason": PauseReasonQuietHours, "resume_at": until.UTC()}, nil, nil)
+				return err
+			}
 		}
 		// The scheduler sizes this tick: the campaign's fair share of the
 		// number's campaign capacity bounds what it keeps in flight, and the

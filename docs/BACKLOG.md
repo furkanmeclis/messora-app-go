@@ -4,10 +4,13 @@ This file records work that is planned or only partly done and is not yet a phas
 
 ## Billing and plan-limit notifications, workspace quiet hours, MCP Client ID Metadata Documents
 
-Draft PR #3 holds the partial work. MCP CIMD is done; plan-limit notifications are half done.
+**Done** on branch `notify-quiet-hours` (from draft PR #3); decisions in
+[PHASE-18.md §18](PHASE-18.md) and [NOTIFICATIONS.md](NOTIFICATIONS.md).
+Migrations 00059 (plan-limit markers) and 00060 (CIMD) replace 00055/00056.
+The list below is kept for the record.
 
 **Fixes from review**
-- Use migration numbers 00055 and 00056.
+- Use migration numbers 00059 and 00060 (phase-18 reached 00058).
 - CIMD: recognise a brand only when every `redirect_uri` is also on the brand's own domains.
 - Exclude multi-tenant hosting suffixes from host-based recognition: n8n.cloud, vercel.app, netlify.app, github.io, pages.dev, herokuapp.com.
 - Drop the unused `GRANT INSERT ON outbox_events TO messora_platform`.

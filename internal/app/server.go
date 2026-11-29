@@ -41,6 +41,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ops"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/plans"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/platform"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/quiethours"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/search"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/settings"
@@ -95,6 +96,7 @@ type (
 	searchHandler     = search.Handler
 	mcpHandler        = mcp.Handler
 	assistantHandler  = assistant.Handler
+	quietHandler      = quiethours.Handler
 )
 
 // apiServer composes every module handler into api.ServerInterface; the
@@ -128,6 +130,7 @@ type apiServer struct {
 	*searchHandler
 	*mcpHandler
 	*assistantHandler
+	*quietHandler
 }
 
 var _ api.ServerInterface = apiServer{}
@@ -141,6 +144,7 @@ type services struct {
 	cfg        *config.Config
 	throttle   *messaging.Throttle
 	limits     *notify.Limits
+	quiet      *quiethours.Service
 	identity   *identity.Service
 	settings   *settings.Store
 	mail       *settings.Mail // nil when a test injects its own mailer
@@ -388,6 +392,19 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// The contact quota (contact tiers): sends that create a contact for a
 	// new number and campaign starts check it (docs/ENTITLEMENTS.md).
 	msg.SetContactGate(cts.AllowNewContact)
+	// Workspace quiet hours (docs/NOTIFICATIONS.md): campaign sends and
+	// automation messages wait for the window's end, in the workspace
+	// time zone.
+	quiet := quiethours.New(pool, func(ctx context.Context) string {
+		v, err := st.Get(ctx)
+		if err != nil {
+			return ""
+		}
+		return v.DefaultTimezone
+	}, log)
+	camp.SetQuietHours(quiet.Until)
+	msg.SetQuietHours(quiet.Until)
+	auto.SetQuietHours(quiet.Until)
 	// Plan-limit notifications (docs/NOTIFICATIONS.md): refusals whose
 	// transaction rolled back are reported after it, in their own.
 	limits := notify.NewLimits(pool, log)
@@ -407,7 +424,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	out = &services{search: search.NewService(pool, engine, planOf, log), indexer: search.NewIndexer(pool, engine, log), status: status.New(pool, log), alerts: alertSvc, errors: errRec, notify: notes, cfg: cfg, ai: aiSvc, billing: bill, identity: idsvc, settings: st, mail: mailSettings, queries: q, channels: ch, messaging: msg, contacts: cts,
 		campaigns: camp, throttle: throttle, offers: offs, inbox: inbox, webhooks: hooks,
 		automation: auto, stores: stores, tenants: resolver, hosts: hosts, platform: plat, fairness: fair, runtime: rt, plans: planDB,
-		planDB: planDB, credits: credit, library: lib, limits: limits}
+		planDB: planDB, credits: credit, library: lib, limits: limits, quiet: quiet}
 	// Support tickets (Phase 18 P8): attachments in the private store,
 	// e-mails through identity, support access through the platform module.
 	// Inbound e-mail (P15): Resend's webhook on the webhook host, the
@@ -512,6 +529,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		alertsHandler:  alerts.NewHandler(svc.alerts, func() alerts.Monitor { return svc.monitorDefaults() }, log),
 		errorsHandler:  errtrack.NewHandler(svc.errors, log),
 		searchHandler:  search.NewHandler(svc.search, ratelimit.New(rdb, "messora:rl"), log),
+		quietHandler:   quiethours.NewHandler(svc.quiet, log),
 	}
 	// The MCP server (Phase 18 P10, docs/MCP.md): its tools are API
 	// operations, called in-process through the guard as the member.

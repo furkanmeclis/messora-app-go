@@ -101,6 +101,8 @@ type Service struct {
 	// readOnly reports a read-only subscription (Phase 17 WP9): no
 	// automation starts or continues while it is.
 	readOnly func(ctx context.Context) bool
+	// quiet reports the workspace's quiet hours (nil: none).
+	quiet func(ctx context.Context) (time.Time, bool)
 }
 
 // SetPlans installs the plan provider.
@@ -108,6 +110,39 @@ func (s *Service) SetPlans(p entitlements.Provider) { s.plans = p }
 
 // SetReadOnly installs billing's read-only check.
 func (s *Service) SetReadOnly(fn func(ctx context.Context) bool) { s.readOnly = fn }
+
+// SetQuietHours installs the workspace's quiet hours: a step that sends the
+// customer a message inside the window waits until it ends (the run is
+// rescheduled to the window's end and runs the step then).
+func (s *Service) SetQuietHours(fn func(ctx context.Context) (time.Time, bool)) { s.quiet = fn }
+
+// sendsMessage reports whether an instruction sends the customer a
+// WhatsApp message (deferred by quiet hours).
+func sendsMessage(in Instr) bool {
+	if in.Op != "action" || in.Step == nil {
+		return false
+	}
+	switch in.Step.Type {
+	case "reply", "send_template", "ai_auto_reply":
+		return true
+	case "ai_generate_message":
+		return in.Step.Output == "send"
+	}
+	return false
+}
+
+// quietWait is the waiting result of a send step inside quiet hours.
+func (s *Service) quietWait(ctx context.Context, in Instr, rc runCtx) (stepResult, bool) {
+	if s.quiet == nil || !sendsMessage(in) {
+		return stepResult{}, false
+	}
+	until, quiet := s.quiet(ctx)
+	if !quiet {
+		return stepResult{}, false
+	}
+	return stepResult{outcome: "waiting", next: rc.pc, wait: max(time.Until(until), time.Second),
+		detail: map[string]any{"reason": "quiet_hours", "until": until.UTC()}}, true
+}
 
 // ErrorReadOnly is the error of a run stopped by a read-only subscription.
 const ErrorReadOnly = "subscription_read_only: the workspace is read-only until its subscription is paid"
@@ -335,6 +370,11 @@ func (s *Service) step(ctx context.Context, id uuid.UUID) (done bool, err error)
 			in := prog[run.Pc]
 			if in.StepID == "" && in.Op != "jump" {
 				in.StepID = legacyStepID(a.Steps, int(run.Pc))
+			}
+			// Quiet hours: the send waits for the window's end (the run
+			// resumes at this step then).
+			if res, wait := s.quietWait(ctx, in, rc); wait {
+				return s.record(ctx, tx, q, rc, in, res, &done, &exhausted)
 			}
 			if external(in) {
 				ext = &in

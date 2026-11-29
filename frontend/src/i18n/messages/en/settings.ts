@@ -100,5 +100,32 @@ const settings = {
         turnOff: 'Turn e-mail off',
         saved: 'E-mail settings saved',
     },
+    quietHours: {
+        title: 'Quiet hours',
+        description:
+            'Campaign and automation messages that fall inside the window wait until it ends.',
+        enabled: 'Hold campaign and automation messages during quiet hours',
+        start: 'Starts',
+        end: 'Ends',
+        overnight: 'Ends the next day.',
+        days: 'Days',
+        daysHint:
+            'The days a window starts on: 22:00–08:00 on Friday ends on Saturday morning.',
+        timeZone: 'Time zone',
+        timeZoneHint: 'Quiet hours follow the workspace time zone.',
+        changeTimeZone: 'Change in Language and time',
+        status: {
+            off: 'Off',
+            active: 'Quiet now until {end}',
+            next: 'Next window: {start} – {end}',
+            none: 'No window in the coming week',
+        },
+        whatWaits: 'What waits',
+        affected:
+            'A running campaign pauses and resumes by itself when the window ends. An automation’s send step is moved to the window’s end.',
+        notAffected:
+            'Not affected: inbox replies, the AI’s conversation replies, consent confirmations and messages sent through the API.',
+        saved: 'Quiet hours saved',
+    },
 };
 export default settings;

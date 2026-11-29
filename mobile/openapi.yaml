@@ -8080,14 +8080,19 @@ components:
           type:
             - string
             - "null"
+        metadata_host:
+          description: The host of the client's Client ID Metadata Document (its client_id
+            is that https URL); absent for a registered client.
+          type: string
         name:
           type: string
         redirect_host:
           description: Where the browser goes after the decision (host or app scheme).
           type: string
         verified:
-          description: The redirect addresses belong to the recognised client (or
-            to the member's own computer).
+          description: The redirect addresses (or the client's metadata document)
+            belong to the recognised client, or the redirects go to the member's own
+            computer.
           type: boolean
       required:
         - client_id
@@ -11153,6 +11158,108 @@ components:
         - default
         - bulk
       type: string
+    QuietHours:
+      properties:
+        active:
+          description: Whether a window is in effect now.
+          type: boolean
+        days:
+          items:
+            $ref: '#/components/schemas/QuietHoursDay'
+          type: array
+        enabled:
+          type: boolean
+        end:
+          type: string
+        next_window:
+          $ref: '#/components/schemas/QuietHoursWindow'
+          description: The window in effect now, else the next one (within a week);
+            absent when disabled.
+        start:
+          type: string
+        time_zone:
+          description: The workspace time zone the window is in (default_timezone
+            of /settings).
+          example: Europe/Istanbul
+          type: string
+      required:
+        - enabled
+        - start
+        - end
+        - days
+        - time_zone
+        - active
+      type: object
+    QuietHoursDay:
+      enum:
+        - mon
+        - tue
+        - wed
+        - thu
+        - fri
+        - sat
+        - sun
+      type: string
+      x-enum-varnames:
+        - QuietMon
+        - QuietTue
+        - QuietWed
+        - QuietThu
+        - QuietFri
+        - QuietSat
+        - QuietSun
+    QuietHoursResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/QuietHours'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    QuietHoursSettings:
+      additionalProperties: false
+      properties:
+        days:
+          description: The days a window starts on. Enabled quiet hours need at least
+            one.
+          items:
+            $ref: '#/components/schemas/QuietHoursDay'
+          maxItems: 7
+          type: array
+          uniqueItems: true
+        enabled:
+          type: boolean
+        end:
+          description: HH:MM; earlier than start ends on the next day. Not equal to
+            start.
+          example: "09:00"
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+          type: string
+        start:
+          description: HH:MM in the workspace time zone.
+          example: "21:00"
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+          type: string
+      required:
+        - enabled
+        - start
+        - end
+        - days
+      type: object
+    QuietHoursWindow:
+      properties:
+        end:
+          format: date-time
+          type: string
+        start:
+          format: date-time
+          type: string
+      required:
+        - start
+        - end
+      type: object
     Reachability:
       enum:
         - meta_marketing_stopped
@@ -21292,6 +21399,57 @@ paths:
         - session:
             - settings.update
       summary: Change the workspace's default notification channels
+      tags:
+        - settings
+      x-mobile: true
+  /settings/quiet-hours:
+    get:
+      description: 'A daily window in the workspace time zone (Settings → Language
+        and time) on the chosen days. Campaign sends and automation messages that
+        fall inside it wait until it ends: a running campaign pauses with reason quiet_hours
+        and resumes by itself at the window''s end, an automation''s send step is
+        rescheduled to the end. Inbox replies, the AI''s conversation replies, consent
+        confirmations and messages sent through the API (POST /messages) are not affected.
+        A day names the day a window starts on (22:00–08:00 on Friday ends on Saturday
+        morning).'
+      operationId: getQuietHours
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuietHoursResponse'
+          description: Quiet hours
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - settings.read
+      summary: Workspace quiet hours
+      tags:
+        - settings
+      x-mobile: true
+    put:
+      operationId: updateQuietHours
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuietHoursSettings'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuietHoursResponse'
+          description: Quiet hours
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - settings.update
+      summary: Change the workspace quiet hours
       tags:
         - settings
       x-mobile: true

@@ -28,7 +28,7 @@ const ApproachingPercent = 80
 const (
 	LimitContacts  = "contacts"
 	LimitStorage   = "storage_bytes"
-	LimitAICredits = "ai_credits_per_month"
+	LimitAICredits = "ai_credits_per_month" //nolint:gosec // a plan limit key, not a credential
 	LimitAPICalls  = "api_calls_per_month"
 )
 

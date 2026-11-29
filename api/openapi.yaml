@@ -1268,6 +1268,49 @@ paths:
               schema: { $ref: "#/components/schemas/ConsentSettingsResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /settings/quiet-hours:
+    get:
+      operationId: getQuietHours
+      x-mobile: true
+      tags: [settings]
+      summary: Workspace quiet hours
+      description: >-
+        A daily window in the workspace time zone (Settings → Language and
+        time) on the chosen days. Campaign sends and automation messages
+        that fall inside it wait until it ends: a running campaign pauses
+        with reason quiet_hours and resumes by itself at the window's end,
+        an automation's send step is rescheduled to the end. Inbox replies,
+        the AI's conversation replies, consent confirmations and messages
+        sent through the API (POST /messages) are not affected. A day
+        names the day a window starts on (22:00–08:00 on Friday ends on
+        Saturday morning).
+      security: [{ session: [settings.read] }]
+      responses:
+        "200":
+          description: Quiet hours
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuietHoursResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updateQuietHours
+      x-mobile: true
+      tags: [settings]
+      summary: Change the workspace quiet hours
+      security: [{ session: [settings.update] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuietHoursSettings" }
+      responses:
+        "200":
+          description: Quiet hours
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuietHoursResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /settings/template-defaults:
     get:
       operationId: getTemplateDefaults
@@ -13596,6 +13639,52 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/ConsentSettings" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    QuietHoursDay:
+      type: string
+      enum: [mon, tue, wed, thu, fri, sat, sun]
+      x-enum-varnames: [QuietMon, QuietTue, QuietWed, QuietThu, QuietFri, QuietSat, QuietSun]
+
+    QuietHoursSettings:
+      type: object
+      additionalProperties: false
+      required: [enabled, start, end, days]
+      properties:
+        enabled: { type: boolean }
+        start: { type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", description: "HH:MM in the workspace time zone.", example: "21:00" }
+        end: { type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", description: "HH:MM; earlier than start ends on the next day. Not equal to start.", example: "09:00" }
+        days:
+          type: array
+          maxItems: 7
+          uniqueItems: true
+          description: The days a window starts on. Enabled quiet hours need at least one.
+          items: { $ref: "#/components/schemas/QuietHoursDay" }
+
+    QuietHoursWindow:
+      type: object
+      required: [start, end]
+      properties:
+        start: { type: string, format: date-time }
+        end: { type: string, format: date-time }
+
+    QuietHours:
+      type: object
+      required: [enabled, start, end, days, time_zone, active]
+      properties:
+        enabled: { type: boolean }
+        start: { type: string }
+        end: { type: string }
+        days: { type: array, items: { $ref: "#/components/schemas/QuietHoursDay" } }
+        time_zone: { type: string, description: "The workspace time zone the window is in (default_timezone of /settings).", example: Europe/Istanbul }
+        active: { type: boolean, description: Whether a window is in effect now. }
+        next_window:
+          $ref: "#/components/schemas/QuietHoursWindow"
+          description: The window in effect now, else the next one (within a week); absent when disabled.
+
+    QuietHoursResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/QuietHours" }, meta: { $ref: "#/components/schemas/Meta" } }
 
     TemplateDefaults:
       type: object

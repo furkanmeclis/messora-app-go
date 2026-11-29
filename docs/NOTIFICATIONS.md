@@ -56,14 +56,90 @@ push or e-mail) but the notification center does not list it.
 | `campaign.failed` | campaigns | on / on / on | — | failed campaign |
 | `import.finished` | contacts | on / off / off | — | finished or failed contact import, to who started it |
 | `automation.failed` | automations | on / off / on | 1 h per automation | failed run, to `automations.manage` |
-| `plan.limit_approaching`, `plan.limit_reached` | billing | on / off·on / on | 24 h | P1 (contact ranges) |
-| `billing.payment_due`, `billing.payment_failed` | billing | on / off·on / off | 24 h | P1 (billing e-mails go out already) |
+| `plan.limit_approaching`, `plan.limit_reached` | billing | on / off·on / on | 24 h | plan limits, below (to `settings.update`) |
+| `billing.payment_due`, `billing.payment_failed` | billing | on / off·on / off | 24 h | billing job and card payments, below (billing e-mails go out already) |
 | `support.reply` | support | on / on / off | 10 min | P8 (the branded `support_reply` e-mail goes out from the support module, so the notification's own e-mail is off) |
 | `security.new_login` | security | **always** / off / off | — | identity, with the `login_alert` e-mail |
 
 Adding a kind: a `Def` in `catalog.go` (category, defaults, window, TR/EN
 words with `{param}` placeholders and `{count}`), its label in the panel's
 `notifications.kinds`, then `notify.Send` where it happens.
+
+## Plan limits
+
+`notify.PlanLimit` (in the caller's transaction) and `notify.Limits.Report`
+(its own transaction, for callers without one open) send
+`plan.limit_approaching` once the use reaches 80 % of the limit and
+`plan.limit_reached` on the first refusal, to the members with
+`settings.update` (owners, admins), linking `/settings/plan`. Each level is
+sent once per tenant, limit and period: the marker `plan_limit_notices`
+(migration 00059) is read first and written with the notification only when
+missing, so retries and concurrent requests send nothing twice; an
+approaching notice after the limit was reached is not sent.
+
+| Limit | Period | Approaching | Reached |
+| --- | --- | --- | --- |
+| `contacts` | the contact quota period (docs/ENTITLEMENTS.md) | the creating transaction (panel, API or automation send to a new number, an import batch) | the refusal: panel and API sends after their rolled-back transaction; an automation in its run's transaction (the send's savepoint rolled back); an import in the batch's transaction, which commits the rows that passed |
+| `storage_bytes` | calendar month (UTC): storage never resets, so at most monthly | the library upload's transaction; import files and the logo afterwards | after the refused upload |
+| `ai_credits_per_month` | calendar month (UTC) | 80 % of the plan's monthly allowance used, in the booking's transaction | no credits left (AI with Messora's keys pauses) |
+| `api_calls_per_month` | calendar month (UTC) | the call that reaches 80 % (the counter is atomic: one call sees it) | the first refused call |
+
+A refusal is an `entitlements.Refusal` (the 409 it answers plus the use,
+limit and period); whoever owns the refused transaction reports it once the
+transaction ended, never from a second pooled transaction inside it. There
+is no per-period message limit (WhatsApp messages are paid from the message
+balance or Meta directly), so none is notified.
+
+## Payments
+
+From the billing job and the PayTR card paths (docs/BILLING.md), to the
+members with `settings.update`, linking `/settings/billing`, with a TR/EN
+summary (invoice number, amount, date, the card as brand and last four
+digits — nothing more of it):
+
+- `billing.payment_due`: once per open renewal, three days before it is due
+  (the period's end, `billing_events` kind `payment_due_notice`); with
+  automatic renewal on it names the card that will be charged.
+- `billing.payment_failed`: every failed card attempt (automatic renewal or
+  checkout), with when the next automatic attempt is; once per attempt
+  (only a pending attempt fails, key `payment_failed:<card payment>`).
+
+The platform role, which writes billing, cannot write the outbox: the
+notification is queued after the platform transaction committed, in a
+tenant transaction of its own (best effort, like the billing e-mails).
+
+## Workspace quiet hours
+
+Settings → Messaging → Quiet hours (`GET/PUT /settings/quiet-hours`,
+`settings.read` / `settings.update`, audited `settings.quiet_hours_update`;
+`internal/modules/quiethours`). Not to be confused with a person's quiet
+hours below, which only hold their own push and e-mail.
+
+- **Window:** enabled, start and end (`HH:MM`), days of the week, in the
+  workspace time zone (Settings → Language and time, `default_timezone`).
+  A window belongs to the day it starts on (22:00–08:00 on Friday ends
+  Saturday 08:00); an end not after the start is on the next day; start and
+  end must differ. Wall-clock times: across a DST change the night is an
+  hour shorter or longer, a start in the skipped hour starts when the clock
+  reaches it. The API returns the window in effect, else the next one.
+- **Campaigns:** the dispatcher pauses a running campaign at its next tick
+  inside the window (`paused`, reason `quiet_hours`, `resume_at` = the
+  window's end, in the pause history); the scheduler job resumes it then
+  like any scheduled resume. A campaign started or scheduled inside the
+  window pauses before its first send. Messages already queued are held by
+  the send path and released on resume; a campaign message whose send runs
+  inside the window waits for the end (a queue retry, not a failed attempt).
+  A resume asked inside the window is scheduled for its end. Recipients are
+  sent once; the pause snapshot and counters stay right.
+- **Automations:** a step that sends the customer a message (`reply`,
+  `send_template`, `ai_auto_reply`, `ai_generate_message` with output
+  `send`) inside the window puts the run in `waiting` until the end and runs
+  that step then (logged with reason `quiet_hours`); other steps run at once.
+- **Not affected:** inbox replies, the AI's conversation replies, consent
+  confirmations, and messages sent through the API.
+- Per workspace: one workspace's quiet hours never slow another's sends.
+  Settings are cached for 15 s per process; a read error sends (quiet hours
+  defer, they never lose messages).
 
 ## Preferences
 

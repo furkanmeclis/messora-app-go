@@ -42,6 +42,26 @@ All notable changes to this project are documented here. The format follows
   redirect address is the brand's own (never on multi-tenant hosting
   domains such as n8n.cloud or vercel.app), otherwise a brand name gets the
   impersonation warning. Migration 00060.
+- **Plan-limit notifications** for contacts (panel, API and automation
+  sends to a new number, imports), storage (library, import files, logo),
+  AI credits and API calls: `plan.limit_approaching` at 80 % and
+  `plan.limit_reached` on the first refusal (AI credits: when none are
+  left), once per limit and period (`plan_limit_notices`, migration 00059),
+  to owners and admins. A refusal whose transaction rolls back is reported
+  after it, in its own transaction. There is no per-period message limit.
+- **Payment notifications:** `billing.payment_due` three days before an
+  open renewal is due (naming the card automatic renewal charges, last
+  four digits only) and `billing.payment_failed` for every failed card
+  attempt, with a TR/EN summary, to owners and admins.
+- **Workspace quiet hours** (Settings → Messaging → Quiet hours,
+  `GET/PUT /settings/quiet-hours`, also in the mobile subset): a daily
+  window on chosen days in the workspace time zone. A running campaign
+  pauses with reason `quiet_hours` and resumes by itself at the window's
+  end (a resume asked meanwhile is scheduled for the end); a campaign
+  message whose send comes inside the window waits for the end; an
+  automation's send step is rescheduled to the end. Inbox replies, the AI's
+  conversation replies, consent confirmations and API sends are not
+  affected.
 
 ## [0.14.0] - 2026-11-30
 
