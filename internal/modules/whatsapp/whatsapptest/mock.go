@@ -57,6 +57,7 @@ type Server struct {
 	numbers    map[string][]whatsapp.PhoneNumber // waba → numbers
 	templates  map[string][]whatsapp.TemplateInfo
 	media      map[string][]byte
+	uploads    int // media uploads received
 	mediaType  map[string]string
 	tokens     map[string]bool // accepted access tokens; empty = accept all
 	tokenInfo  map[string]TokenInfo
@@ -817,9 +818,17 @@ func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
 	data, _ := io.ReadAll(f)
 	id := newID("media")
 	s.mu.Lock()
+	s.uploads++
 	s.media[id], s.mediaType[id] = data, hdr.Header.Get("Content-Type")
 	s.mu.Unlock()
 	writeJSON(w, http.StatusOK, map[string]string{"id": id})
+}
+
+// Uploads is the number of media uploads received.
+func (s *Server) Uploads() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.uploads
 }
 
 // AddMedia makes a media ID resolvable (inbound media in tests).
