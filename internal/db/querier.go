@@ -111,6 +111,8 @@ type Querier interface {
 	ClearContactTags(ctx context.Context, contactID uuid.UUID) error
 	ClearContactUndeliverable(ctx context.Context, id uuid.UUID) (int64, error)
 	ClearDefaultPhoneNumber(ctx context.Context) error
+	// ── Uses ─────────────────────────────────────────────────────────────────────
+	ClearMediaAssetUses(ctx context.Context, arg ClearMediaAssetUsesParams) error
 	ClearWalletLowNotified(ctx context.Context) error
 	// The open pause of a campaign ends with its resume.
 	CloseCampaignPause(ctx context.Context, arg CloseCampaignPauseParams) error
@@ -223,6 +225,8 @@ type Querier interface {
 	DeleteContactNote(ctx context.Context, arg DeleteContactNoteParams) (int64, error)
 	DeleteExpiredPlatformSessions(ctx context.Context) (int64, error)
 	DeleteExpiredSessions(ctx context.Context) (int64, error)
+	DeleteMediaAsset(ctx context.Context, id uuid.UUID) (MediaAsset, error)
+	DeleteMediaAssetMeta(ctx context.Context, arg DeleteMediaAssetMetaParams) error
 	DeleteOffer(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteOldIdempotencyKeys(ctx context.Context) (int64, error)
 	// Retention; deliveries go with their event.
@@ -320,6 +324,14 @@ type Querier interface {
 	GetDefaultPhoneNumber(ctx context.Context) (PhoneNumber, error)
 	GetEmailVerification(ctx context.Context, tokenHash []byte) (GetEmailVerificationRow, error)
 	GetInvoice(ctx context.Context, id uuid.UUID) (Invoice, error)
+	GetMediaAsset(ctx context.Context, arg GetMediaAssetParams) (MediaAsset, error)
+	// An asset regardless of the viewer: sends from campaigns and automations
+	// (the asset was checked when it was chosen).
+	GetMediaAssetAny(ctx context.Context, id uuid.UUID) (MediaAsset, error)
+	// ── Meta media ids ───────────────────────────────────────────────────────────
+	// A Meta id of the asset for the number that is still valid for at least
+	// @margin_seconds.
+	GetMediaAssetMeta(ctx context.Context, arg GetMediaAssetMetaParams) (MediaAssetMetum, error)
 	GetMediaFile(ctx context.Context, id uuid.UUID) (MediaFile, error)
 	GetMembershipForUpdate(ctx context.Context, userID uuid.UUID) (GetMembershipForUpdateRow, error)
 	GetMembershipIn(ctx context.Context, arg GetMembershipInParams) (GetMembershipInRow, error)
@@ -454,6 +466,12 @@ type Querier interface {
 	InsertInboundMessage(ctx context.Context, arg InsertInboundMessageParams) (Message, error)
 	// ── Invoices ────────────────────────────────────────────────────────────────
 	InsertInvoice(ctx context.Context, arg InsertInvoiceParams) (Invoice, error)
+	// Media library (Phase 18 P9). Every read takes the viewer: a private
+	// asset is visible to its owner only, a team asset to the workspace.
+	InsertMediaAsset(ctx context.Context, arg InsertMediaAssetParams) (MediaAsset, error)
+	// Only existing assets of the tenant are recorded (a typo'd id is
+	// refused earlier; a deleted one is skipped).
+	InsertMediaAssetUse(ctx context.Context, arg InsertMediaAssetUseParams) (int64, error)
 	// ── Media ───────────────────────────────────────────────────────────────────
 	InsertMediaFile(ctx context.Context, arg InsertMediaFileParams) (MediaFile, error)
 	// A message's charge, once (a repeated pricing webhook inserts nothing).
@@ -586,6 +604,7 @@ type Querier interface {
 	ListCreditLots(ctx context.Context, lim int32) ([]AiCreditLot, error)
 	ListInvoices(ctx context.Context, lim int32) ([]ListInvoicesRow, error)
 	ListMarketCountries(ctx context.Context, market string) ([]string, error)
+	ListMediaAssets(ctx context.Context, arg ListMediaAssetsParams) ([]MediaAsset, error)
 	ListMediaForMessage(ctx context.Context, messageID *uuid.UUID) ([]MediaFile, error)
 	ListMediaForMessages(ctx context.Context, messageIds []uuid.UUID) ([]MediaFile, error)
 	// Every company the person belongs to, with the address of each.
@@ -658,6 +677,8 @@ type Querier interface {
 	// ── Conversations (inbox) ───────────────────────────────────────────────────
 	LockConversationByThread(ctx context.Context, arg LockConversationByThreadParams) (Conversation, error)
 	LockConversationsOfContact(ctx context.Context, contactID uuid.UUID) ([]Conversation, error)
+	// Serialises two uploads of the same content in one tenant.
+	LockMediaChecksum(ctx context.Context, checksum string) error
 	LockOffer(ctx context.Context, id uuid.UUID) (Offer, error)
 	// The company's open proformas in the order money is applied to them.
 	LockOpenProformas(ctx context.Context) ([]Proforma, error)
@@ -674,6 +695,7 @@ type Querier interface {
 	MarkConversationAIDisclosed(ctx context.Context, id uuid.UUID) error
 	MarkConversationRead(ctx context.Context, id uuid.UUID) (Conversation, error)
 	MarkEmailVerified(ctx context.Context, id uuid.UUID) (int64, error)
+	MarkMediaAssetUsed(ctx context.Context, id uuid.UUID) error
 	MarkMediaFailed(ctx context.Context, arg MarkMediaFailedParams) error
 	MarkMediaStored(ctx context.Context, arg MarkMediaStoredParams) error
 	MarkMessageAccepted(ctx context.Context, arg MarkMessageAcceptedParams) error
@@ -696,6 +718,19 @@ type Querier interface {
 	MarkWhatsAppAccountSynced(ctx context.Context, id uuid.UUID) error
 	MarkWhatsAppTokenNotified(ctx context.Context, id uuid.UUID) error
 	MatchBankTransfer(ctx context.Context, arg MatchBankTransferParams) (BankTransfer, error)
+	// Where an asset is used, with whether that use is live: a campaign that
+	// has not finished, an active automation, an offer that has not expired.
+	// A template keeps its own copy at Meta (never live).
+	MediaAssetUses(ctx context.Context, assetID uuid.UUID) ([]MediaAssetUsesRow, error)
+	// Every row of the tenant with this content (any owner): the caller
+	// returns a visible one or reuses the stored object for a new row.
+	MediaAssetsByChecksum(ctx context.Context, checksum string) ([]MediaAsset, error)
+	// The folders and tags the viewer's assets use (filters of the page).
+	MediaLibraryFacets(ctx context.Context, viewer uuid.UUID) (MediaLibraryFacetsRow, error)
+	// Bytes the library stores (each object once) and how many assets.
+	MediaLibraryUsage(ctx context.Context) (MediaLibraryUsageRow, error)
+	// Whether another row still stores its file under this key.
+	MediaObjectInUse(ctx context.Context, arg MediaObjectInUseParams) (bool, error)
 	MergeAutomationRunVars(ctx context.Context, arg MergeAutomationRunVarsParams) error
 	// The rates that can price a message to country in category: its own
 	// market's and the "Other" market's.
@@ -933,8 +968,9 @@ type Querier interface {
 	StaleRunningRuns(ctx context.Context) ([]uuid.UUID, error)
 	StartContactImport(ctx context.Context, id uuid.UUID) (ContactImport, error)
 	// Bytes of the files the tenant keeps: received media, contact import
-	// files (kept 30 days) and finished campaign exports. Logos and template
-	// samples are small and not counted.
+	// files (kept 30 days), finished campaign exports and the media library
+	// (each stored object once, with its preview). Logos and template samples
+	// are small and not counted.
 	StorageBytesUsed(ctx context.Context) (int64, error)
 	// Claimed more than the given age ago and never settled: the worker died.
 	StuckSendingMessages(ctx context.Context, olderThanSeconds float64) ([]uuid.UUID, error)
@@ -969,6 +1005,7 @@ type Querier interface {
 	UpdateCampaignSettings(ctx context.Context, arg UpdateCampaignSettingsParams) (Campaign, error)
 	UpdateContact(ctx context.Context, arg UpdateContactParams) (Contact, error)
 	UpdateContactGroup(ctx context.Context, arg UpdateContactGroupParams) (ContactGroup, error)
+	UpdateMediaAsset(ctx context.Context, arg UpdateMediaAssetParams) (MediaAsset, error)
 	// Replaces every editable field (the service merges the request first).
 	UpdateOffer(ctx context.Context, arg UpdateOfferParams) (Offer, error)
 	UpdatePasswordHash(ctx context.Context, arg UpdatePasswordHashParams) error
@@ -996,6 +1033,7 @@ type Querier interface {
 	// contact created here is an unknown number (created_by_inbound_at, profile
 	// status new). An existing contact keeps its marks.
 	UpsertInboundContact(ctx context.Context, arg UpsertInboundContactParams) (Contact, error)
+	UpsertMediaAssetMeta(ctx context.Context, arg UpsertMediaAssetMetaParams) error
 	// ── Daily cost (pricing_analytics) ──────────────────────────────────────────
 	UpsertMetaCostDaily(ctx context.Context, arg UpsertMetaCostDailyParams) error
 	UpsertMetaRate(ctx context.Context, arg UpsertMetaRateParams) error

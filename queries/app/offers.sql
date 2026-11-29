@@ -2,9 +2,9 @@
 
 -- name: InsertOffer :one
 INSERT INTO offers (title, description, discount_text, product, starts_at, ends_at, image_url, image_media_id,
-                    cta_url, coupon_code, template_id, status, created_by)
+                    image_asset_id, cta_url, coupon_code, template_id, status, created_by)
 VALUES (@title, @description, @discount_text, @product, @starts_at, @ends_at, sqlc.narg(image_url), sqlc.narg(image_media_id),
-        sqlc.narg(cta_url), sqlc.narg(coupon_code), sqlc.narg(template_id), @status, sqlc.narg(created_by))
+        sqlc.narg(image_asset_id), sqlc.narg(cta_url), sqlc.narg(coupon_code), sqlc.narg(template_id), @status, sqlc.narg(created_by))
 RETURNING *;
 
 -- name: GetOffer :one
@@ -30,6 +30,7 @@ UPDATE offers SET
     ends_at        = @ends_at,
     image_url      = sqlc.narg(image_url),
     image_media_id = sqlc.narg(image_media_id),
+    image_asset_id = sqlc.narg(image_asset_id),
     cta_url        = sqlc.narg(cta_url),
     coupon_code    = sqlc.narg(coupon_code),
     template_id    = sqlc.narg(template_id),
