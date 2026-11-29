@@ -29,7 +29,7 @@ All notable changes to this project are documented here. The format follows
 - E-mails `support_ticket_received`, `support_reply` and
   `support_new_ticket` (TR/EN, the unified design system), sent through the
   platform sender.
-- Migration 00040: tenant-scoped tickets, messages, attachments and
+- Migration 00047: tenant-scoped tickets, messages, attachments and
   feedback with platform access, internal notes hidden from the application
   role by a restrictive policy, the `support.manage` permission (owner,
   admin) and the hourly `support:tick` job (automatic closing, unsent

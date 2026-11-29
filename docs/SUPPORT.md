@@ -3,7 +3,7 @@
 Phase 18 P8: workspaces talk to Messora's support team from the panel
 (`app.<base>`), the team works every company's tickets in the platform admin
 panel (`admin.<base>`). Code: `internal/modules/support`, migration
-`00040_support.sql`, panel routes `/support*`, admin routes `/tickets*` and
+`00047_support.sql`, panel routes `/support*`, admin routes `/tickets*` and
 `/feedback`.
 
 ## Workspace (tenant panel)
@@ -115,18 +115,18 @@ Markdown text, language tr / en / any).
 | --- | --- | --- |
 | Ticket received | the creator | e-mail `support_ticket_received` (number, subject, category, priority, the first-response target) |
 | New ticket (per `notify.new_tickets`) | the recipients | e-mail `support_new_ticket` (company, number, subject, category, priority, who, the start of the description; link to `/tickets/<id>`) |
-| Support reply, status change by support, automatic closing | the creator | e-mail `support_reply` (agent's first name, the start of the reply or the new status), realtime `notification.created` with `kind` `support.replied` / `support.status_changed`, `ticket_id`, `number` on the creator's personal channel (toast + help menu badge) |
+| Support reply, status change by support, automatic closing | the creator | e-mail `support_reply` (agent's first name, the start of the reply or the new status), for replies also the notification centre's `support.reply` (in-app, push) |
 
 Support mail comes from Messora, not from the company: always through the
 platform sender (never a Kurumsal company's own SMTP) with the platform's
 reply-to; the header still shows the workspace (`identity.NotifySupportCustomer`,
 `identity.NotifySupportTeam`). Templates: docs/EMAIL.md.
 
-**Notification centre (P6).** `support.Service.SetNotify` (or
-`Options.Notify`) receives every event (`support.ticket_created`,
-`support.replied`, `support.status_changed`, `support.customer_replied`,
-`support.feedback_created`) after commit with the tenant, ticket, number,
-subject, status and the users it concerns; P6 wires it to `notify.Send`.
+**Notification centre (P6).** A support reply is also sent through
+`notify.Send` as `support.reply` (in-app and push by default, linked to
+`/support/<id>`, coalesced per ticket for 10 minutes); its e-mail channel is
+off by default because the branded `support_reply` e-mail above already goes
+out. The help menu's badge refreshes on that notification.
 
 ## Security and isolation
 
