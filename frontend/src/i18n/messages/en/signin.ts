@@ -94,6 +94,10 @@ const signin = {
         saved: 'Sign-in settings saved.',
         save: 'Save',
         clearSecret: 'Remove secret',
+        androidClientIds: 'Android client IDs',
+        iosClientIds: 'iOS client IDs',
+        mobileClientsHint:
+            'For sign-in in the Messora mobile app: the OAuth client IDs of the Android and iOS apps, one per line. Without one, the app offers no Google sign-in.',
         accountTitle: 'My security',
         accountDescription:
             'Passkeys for the admin panel. Two-factor authentication stays on as the recovery path.',

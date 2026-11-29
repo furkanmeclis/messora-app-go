@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { KeyRound, Laptop, ShieldAlert } from 'lucide-react';
+import { KeyRound, Laptop, ShieldAlert, Smartphone } from 'lucide-react';
 import { SecurityScore } from './security-score';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
@@ -16,6 +16,7 @@ import type { SessionInfo } from '@/lib/types';
 import { PageHeading } from '../../panel-header';
 import { PasswordForm } from './password-form';
 import { SessionList } from './session-list';
+import { DeviceList } from './device-list';
 import { TwoFactorCard } from './two-factor';
 import { LinkedAccountsCard, WorkspacePasskeys } from './sign-in-methods';
 import { baseDomain, getCapabilities } from '@/lib/server/auth-context';
@@ -43,14 +44,15 @@ export default async function SecurityPage({
         ? []
         : (await api<SessionInfo[]>('/me/sessions')).data;
     // Passkeys and linked GitHub/Google accounts (Phase 18 P7).
-    const [caps, passkeys, identities] = me.mfa_required
-        ? [null, [], []]
+    const [caps, passkeys, identities, devices] = me.mfa_required
+        ? [null, [], [], []]
         : await Promise.all([
               getCapabilities(),
               api<Schemas['Passkey'][]>('/me/passkeys').then((r) => r.data),
               api<Schemas['LinkedIdentity'][]>('/me/identities').then(
                   (r) => r.data,
               ),
+              api<Schemas['MobileDevice'][]>('/me/devices').then((r) => r.data),
           ]);
     const providers = (caps?.oauth_providers ?? []).filter(isProvider);
     const linked = sp.linked && isProvider(sp.linked) ? sp.linked : undefined;
@@ -162,6 +164,26 @@ export default async function SecurityPage({
                         </CardHeader>
                         <CardContent>
                             <SessionList sessions={sessions} />
+                        </CardContent>
+                    </Card>
+                )}
+                {!me.mfa_required && (
+                    <Card id="devices" className="scroll-mt-20 xl:col-span-2">
+                        <CardHeader className="flex flex-row items-start gap-4">
+                            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                                <Smartphone className="size-5" />
+                            </span>
+                            <div className="space-y-1.5">
+                                <CardTitle>
+                                    {t('account.devices.title')}
+                                </CardTitle>
+                                <CardDescription>
+                                    {t('account.devices.description')}
+                                </CardDescription>
+                            </div>
+                        </CardHeader>
+                        <CardContent>
+                            <DeviceList devices={devices} />
                         </CardContent>
                     </Card>
                 )}

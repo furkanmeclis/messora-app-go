@@ -46,6 +46,7 @@ function rowsOf(p: Prefs): MatrixRow[] {
         category: e.category,
         in_app: e.in_app,
         push: e.push,
+        mobile_push: e.mobile_push,
         email: e.email,
         defaults: e.defaults,
         locked: e.locked,
@@ -62,6 +63,7 @@ export function PreferencesForm({ prefs }: { prefs: Prefs }) {
             : prefs.email_digest,
     );
     const [quiet, setQuiet] = useState(prefs.quiet_hours);
+    const [previews, setPreviews] = useState(prefs.mobile_previews);
     const [pending, start] = useTransition();
 
     const change = (kind: string, c: Channel, on: boolean) =>
@@ -78,10 +80,12 @@ export function PreferencesForm({ prefs }: { prefs: Prefs }) {
                           kind: r.kind,
                           in_app: r.in_app,
                           push: r.push,
+                          mobile_push: r.mobile_push,
                           email: r.email,
                       })),
                 email_digest: digest === 'default' ? null : digest,
                 quiet_hours: quiet,
+                mobile_previews: previews,
             });
             if (!res.ok) return void toast.error(res.message);
             toast.success(res.message);
@@ -120,6 +124,27 @@ export function PreferencesForm({ prefs }: { prefs: Prefs }) {
                         onChange={change}
                         disabled={pending}
                     />
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader>
+                    <CardTitle>
+                        {t('notifications.prefs.previews.title')}
+                    </CardTitle>
+                    <CardDescription>
+                        {t('notifications.prefs.previews.hint')}
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <label className="flex items-center gap-3 text-sm">
+                        <Switch
+                            checked={previews}
+                            onCheckedChange={setPreviews}
+                            disabled={pending}
+                            data-testid="mobile-previews"
+                        />
+                        {t('notifications.prefs.previews.enable')}
+                    </label>
                 </CardContent>
             </Card>
             <div className="grid gap-6 lg:grid-cols-2">

@@ -81,6 +81,28 @@ const account: Messages['account'] = {
         browserOn: '{os} üzerinde {browser}',
         ended: 'Oturum kapatıldı.',
         othersEnded: 'Diğer tüm oturumlar kapatıldı.',
+        app: 'Messora uygulaması · {platform}',
+        appVersion: 'sürüm {version}',
+    },
+    devices: {
+        title: 'Mobil cihazlar',
+        description:
+            'Bu çalışma alanında Messora uygulamasında oturumu açık olan telefon ve tabletler. Bir cihazın oturumunu kapatmak oturumu hemen sonlandırır ve bildirimlerini durdurur.',
+        empty: 'Messora uygulamasında oturumu açık telefon ya da tablet yok.',
+        platforms: {
+            android: 'Android',
+            ios: 'iOS',
+        },
+        details: '{platform} {os} · uygulama {version}',
+        lastSeen: 'Son kullanım {time}',
+        added: 'Oturum açıldı {time}',
+        push: 'Bildirimler açık',
+        noPush: 'Bildirimler kapalı',
+        signOut: 'Oturumu kapat',
+        confirmTitle: '{name} cihazının oturumu kapatılsın mı?',
+        confirmBody:
+            'O cihazdaki uygulama yeniden giriş ister ve artık bildirim almaz.',
+        removed: 'Cihazın oturumu kapatıldı.',
     },
     twoFactor: {
         title: 'İki adımlı doğrulama',

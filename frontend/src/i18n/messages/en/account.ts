@@ -86,6 +86,28 @@ const account = {
         browserOn: '{browser} on {os}',
         ended: 'Session ended.',
         othersEnded: 'All other sessions were signed out.',
+        app: 'Messora app · {platform}',
+        appVersion: 'version {version}',
+    },
+    devices: {
+        title: 'Mobile devices',
+        description:
+            'Phones and tablets signed in to the Messora app in this workspace. Signing a device out ends its session at once and stops its notifications.',
+        empty: 'No phone or tablet is signed in to the Messora app.',
+        platforms: {
+            android: 'Android',
+            ios: 'iOS',
+        },
+        details: '{platform} {os} · app {version}',
+        lastSeen: 'Last used {time}',
+        added: 'Signed in {time}',
+        push: 'Notifications on',
+        noPush: 'Notifications off',
+        signOut: 'Sign out',
+        confirmTitle: 'Sign out {name}?',
+        confirmBody:
+            'The app on that device asks for sign-in again and receives no more notifications.',
+        removed: 'The device was signed out.',
     },
     twoFactor: {
         title: 'Two-factor authentication',

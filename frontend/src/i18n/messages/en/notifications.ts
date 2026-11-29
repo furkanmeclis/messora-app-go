@@ -53,7 +53,8 @@ const notifications = {
     },
     channels: {
         in_app: 'In the panel',
-        push: 'Push',
+        push: 'Browser',
+        mobile_push: 'Mobile app',
         email: 'E-mail',
     },
     locked: 'Always on',
@@ -63,7 +64,7 @@ const notifications = {
     prefs: {
         title: 'Notifications',
         description:
-            'Choose which events reach you, and how: in the panel, as a push notification on this device, or by e-mail.',
+            'Choose which events reach you, and how: in the panel, as a browser push notification, in the mobile app, or by e-mail.',
         matrix: 'Events',
         matrixHint:
             'Your choices apply in this workspace only. Anything you leave as it is follows the workspace default.',
@@ -78,9 +79,14 @@ const notifications = {
             daily: 'Daily summary (08:00)',
             default: 'Workspace default ({value})',
         },
+        previews: {
+            title: 'Mobile app',
+            hint: 'Notifications in the Messora app say only “You have a new notification” unless you allow previews. Previews show the sender and the message on your lock screen.',
+            enable: 'Show previews in mobile notifications',
+        },
         quiet: {
             title: 'Quiet hours',
-            hint: 'No push notifications or immediate e-mails between these times ({timezone}). They wait until the quiet hours end; the panel still shows everything.',
+            hint: 'No push notifications (browser or mobile app) or immediate e-mails between these times ({timezone}). They wait until the quiet hours end; the panel still shows everything.',
             enable: 'Use quiet hours',
             from: 'From',
             to: 'To',
@@ -129,6 +135,22 @@ const notifications = {
         regenerateHint:
             'Browsers subscribed with the old key stop receiving notifications until they turn them on again.',
         saved: 'Web push settings saved.',
+    },
+    mobileAdmin: {
+        title: 'Mobile push',
+        description:
+            'Notifications to the Messora mobile app go through Expo’s push service (FCM and APNs). The access token is stored sealed and never shown.',
+        enabled: 'Mobile push is on',
+        enabledHint:
+            'Off: nothing is sent to phones; people still see everything in the panel and the app.',
+        token: 'Expo access token',
+        tokenHint:
+            'An access token of the Expo account with “Enhanced security for push notifications” turned on. Leave it empty to keep the saved one.',
+        tokenSet: 'Saved — enter a new one to replace it',
+        tokenUnset:
+            'Not set: Expo accepts pushes without one only while enhanced security is off.',
+        clearToken: 'Remove token',
+        saved: 'Mobile push settings saved.',
     },
 };
 

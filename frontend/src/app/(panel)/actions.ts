@@ -140,6 +140,19 @@ export async function revokeSessionAction(id: string): Promise<ActionResult> {
     return res;
 }
 
+/** Signs a mobile device out (its session and push token end at once). */
+export async function revokeDeviceAction(id: string): Promise<ActionResult> {
+    const res = await runAction(
+        () =>
+            api(`/me/devices/${encodeURIComponent(id)}`, {
+                method: 'DELETE',
+            }).then(() => undefined),
+        (await getT())('account.devices.removed'),
+    );
+    revalidatePath('/account/security');
+    return res;
+}
+
 export async function revokeOtherSessionsAction(): Promise<ActionResult> {
     const res = await runAction(
         () => api('/me/sessions', { method: 'DELETE' }).then(() => undefined),

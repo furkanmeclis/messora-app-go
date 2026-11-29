@@ -3,6 +3,7 @@ import {
     Bot,
     BellRing,
     Bug,
+    Smartphone,
     Building2,
     DollarSign,
     Fingerprint,
@@ -285,6 +286,11 @@ export const SETTINGS_NAV: SettingsGroup[] = [
                 href: '/settings/web-push',
                 label: 'notifications.admin.title',
                 icon: BellRing,
+            },
+            {
+                href: '/settings/mobile-push',
+                label: 'notifications.mobileAdmin.title',
+                icon: Smartphone,
             },
             {
                 href: '/settings/tech-provider',

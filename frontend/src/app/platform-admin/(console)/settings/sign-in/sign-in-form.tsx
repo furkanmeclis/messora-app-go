@@ -14,6 +14,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/i18n/client';
 import { ProviderIcon } from '@/app/(auth)/_components/alt-sign-in';
 import { PROVIDER_LABELS, type Provider } from '@/lib/auth/providers';
@@ -37,6 +38,16 @@ function ProviderCard({
     const [enabled, setEnabled] = useState(p.enabled);
     const [clientId, setClientId] = useState(p.client_id ?? '');
     const [secret, setSecret] = useState('');
+    const [android, setAndroid] = useState(
+        (p.android_client_ids ?? []).join('\n'),
+    );
+    const [ios, setIos] = useState((p.ios_client_ids ?? []).join('\n'));
+    const mobile = provider === 'google';
+    const ids = (v: string) =>
+        v
+            .split(/[\s,]+/)
+            .map((s) => s.trim())
+            .filter(Boolean);
     return (
         <Card data-testid={`provider-${provider}`}>
             <CardHeader className="flex flex-row items-center gap-3">
@@ -83,6 +94,37 @@ function ProviderCard({
                         autoComplete="new-password"
                     />
                 </div>
+                {mobile && (
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="space-y-1.5">
+                            <Label htmlFor={`${provider}-android`}>
+                                {t('signin.admin.androidClientIds')}
+                            </Label>
+                            <Textarea
+                                id={`${provider}-android`}
+                                rows={2}
+                                value={android}
+                                onChange={(e) => setAndroid(e.target.value)}
+                                autoComplete="off"
+                            />
+                        </div>
+                        <div className="space-y-1.5">
+                            <Label htmlFor={`${provider}-ios`}>
+                                {t('signin.admin.iosClientIds')}
+                            </Label>
+                            <Textarea
+                                id={`${provider}-ios`}
+                                rows={2}
+                                value={ios}
+                                onChange={(e) => setIos(e.target.value)}
+                                autoComplete="off"
+                            />
+                        </div>
+                        <p className="text-xs text-muted-foreground sm:col-span-2">
+                            {t('signin.admin.mobileClientsHint')}
+                        </p>
+                    </div>
+                )}
                 <div className="space-y-1.5">
                     <Label>{t('signin.admin.callbackUrl')}</Label>
                     <CopyField value={p.callback_url} />
@@ -97,6 +139,12 @@ function ProviderCard({
                             onSave({
                                 enabled,
                                 client_id: clientId.trim(),
+                                ...(mobile
+                                    ? {
+                                          android_client_ids: ids(android),
+                                          ios_client_ids: ids(ios),
+                                      }
+                                    : {}),
                                 ...(secret.trim()
                                     ? { client_secret: secret.trim() }
                                     : {}),

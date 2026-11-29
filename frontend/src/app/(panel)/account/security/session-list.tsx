@@ -29,7 +29,9 @@ export function SessionList({ sessions }: { sessions: SessionInfo[] }) {
         <div className="space-y-4">
             <ul className="grid gap-2">
                 {sessions.map((s) => {
-                    const Device = deviceIcon(s.user_agent);
+                    const Device = s.device
+                        ? Smartphone
+                        : deviceIcon(s.user_agent);
                     return (
                         <li
                             key={s.id}
@@ -50,17 +52,28 @@ export function SessionList({ sessions }: { sessions: SessionInfo[] }) {
                             </span>
                             <div className="min-w-0 flex-1 text-sm">
                                 <div className="flex items-center gap-2 font-medium">
-                                    {describeUserAgent(s.user_agent, {
-                                        unknown: t(
-                                            'account.sessions.unknownDevice',
-                                        ),
-                                        browser: t('account.sessions.browser'),
-                                        on: (browser, os) =>
-                                            t('account.sessions.browserOn', {
-                                                browser,
-                                                os,
-                                            }),
-                                    })}
+                                    {s.device
+                                        ? `${s.device.name || t(`account.devices.platforms.${s.device.platform}`)} · ${t(
+                                              'account.sessions.app',
+                                              {
+                                                  platform: t(
+                                                      `account.devices.platforms.${s.device.platform}`,
+                                                  ),
+                                              },
+                                          )}`
+                                        : describeUserAgent(s.user_agent, {
+                                              unknown: t(
+                                                  'account.sessions.unknownDevice',
+                                              ),
+                                              browser: t(
+                                                  'account.sessions.browser',
+                                              ),
+                                              on: (browser, os) =>
+                                                  t(
+                                                      'account.sessions.browserOn',
+                                                      { browser, os },
+                                                  ),
+                                          })}
                                     {s.current && (
                                         <Badge variant="secondary">
                                             {t('account.sessions.thisDevice')}

@@ -92,6 +92,10 @@ const signin: Messages['signin'] = {
         saved: 'Giriş ayarları kaydedildi.',
         save: 'Kaydet',
         clearSecret: 'Secret’ı sil',
+        androidClientIds: 'Android client ID’leri',
+        iosClientIds: 'iOS client ID’leri',
+        mobileClientsHint:
+            'Messora mobil uygulamasında giriş için: Android ve iOS uygulamalarının OAuth client ID’leri, her satıra bir tane. Hiçbiri yoksa uygulama Google ile girişi sunmaz.',
         accountTitle: 'Güvenliğim',
         accountDescription:
             'Yönetim paneli için passkey’ler. İki adımlı doğrulama kurtarma yolu olarak açık kalır.',
