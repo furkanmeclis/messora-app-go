@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -135,16 +136,18 @@ func (s *Service) Upload(ctx context.Context, filename string, body io.Reader, a
 	}
 	src := f.Name()
 	defer func() { _ = os.Remove(src) }()
-	size, err := io.Copy(f, io.LimitReader(body, MaxImportBytes+1))
+	limit := s.maxImport(ctx)
+	tooLarge := fmt.Sprintf("The file is larger than %d MB; split it into smaller files.", limit>>20)
+	size, err := io.Copy(f, io.LimitReader(body, limit+1))
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}
-	if err == nil && size > MaxImportBytes {
-		err = apperr.Validation("file", "The file is larger than 50 MB; split it into smaller files.")
+	if err == nil && size > limit {
+		err = apperr.Validation("file", tooLarge)
 	}
 	var mbe interface{ MaxBytes() int64 }
 	if errors.As(err, &mbe) || (err != nil && strings.Contains(err.Error(), "request body too large")) {
-		err = apperr.Validation("file", "The file is larger than 50 MB; split it into smaller files.")
+		err = apperr.Validation("file", tooLarge)
 	}
 	if err == nil && size == 0 {
 		err = apperr.Validation("file", "The file is empty.")
@@ -343,7 +346,11 @@ type rowError struct {
 	rec    []string
 }
 
-type counters struct{ processed, created, updated, skipped, failed int64 }
+type counters struct {
+	processed, created, updated, skipped, failed int64
+	// limited counts the rows refused by the contact quota (this run).
+	limited int64
+}
 
 // Run executes an import. It is resumable: rows are processed in batches
 // with absolute progress counters, and a restarted run skips rows already
@@ -451,7 +458,12 @@ func (s *Service) Run(ctx context.Context, id uuid.UUID) error {
 	if cancel {
 		return s.finish(ctx, id, "cancelled", errs, "")
 	}
-	return s.finish(ctx, id, "completed", errs, "")
+	msg := ""
+	if c.limited > 0 {
+		msg = fmt.Sprintf("The plan's contact limit is reached: %d rows that would add new contacts were not imported (see the error report). "+
+			"Deleted contacts still count until the billing period ends; choose a larger contact tier to import more.", c.limited)
+	}
+	return s.finish(ctx, id, "completed", errs, msg)
 }
 
 type importRow struct {
@@ -687,22 +699,21 @@ func nonNilSlice(s []string) []string {
 }
 
 // withinContactLimit drops (as failed rows) the rows that would create a
-// contact past the plan's limit.
+// contact past the plan's contact quota: the period's unique contacts,
+// deleted ones included (docs/ENTITLEMENTS.md "Contact tiers and quota").
+// Rows updating an existing contact always pass.
 func (s *Service) withinContactLimit(ctx context.Context, q *db.Queries, rows []importRow, c *counters, errs *[]rowError) ([]importRow, error) {
 	plan, err := entitlements.For(ctx, s.plans)
 	if err != nil || !plan.Limited(entitlements.Contacts) {
 		return rows, err
 	}
-	if err := q.LockTenantPlanCounter(ctx, string(entitlements.Contacts)); err != nil {
-		return nil, err
-	}
-	n, err := q.CountContactsForPlan(ctx)
-	if err != nil {
-		return nil, err
-	}
 	phones := make([]string, len(rows))
 	for i, r := range rows {
 		phones[i] = r.phone
+	}
+	res, err := entitlements.ReserveContacts(ctx, q, s.plans, phones, time.Now())
+	if err != nil {
+		return nil, err
 	}
 	existing, err := q.ExistingContactPhones(ctx, phones)
 	if err != nil {
@@ -712,17 +723,16 @@ func (s *Service) withinContactLimit(ctx context.Context, q *db.Queries, rows []
 	for _, p := range existing {
 		known[p] = true
 	}
-	left := plan.Contacts - n
 	out := rows[:0]
 	for _, r := range rows {
 		if !known[r.phone] {
-			if left <= 0 {
-				*errs = append(*errs, rowError{line: r.line, reason: "the plan's contact limit is reached", rec: r.rec})
+			if !res.Take(r.phone) {
+				*errs = append(*errs, rowError{line: r.line, reason: fmt.Sprintf("the plan's contact limit is reached (%d of %d this period)", res.Used, res.Limit), rec: r.rec})
 				c.failed++
 				c.processed++
+				c.limited++
 				continue
 			}
-			left--
 			known[r.phone] = true
 		}
 		out = append(out, r)

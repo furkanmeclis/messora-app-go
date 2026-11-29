@@ -125,7 +125,7 @@ func (s *Service) NotifyPlanChangeRequest(ctx context.Context, n PlanChangeNotic
 		d := templates.PlanChangeRequestData{Common: templates.Common{Name: firstName(a.Name)}, Workspace: w.Name, WorkspaceURL: w.link("/"),
 			CurrentPlan: pick(n.CurrentPlan), RequestedPlan: pick(n.RequestedPlan), BillingCycle: n.BillingCycle,
 			RequestedBy: n.RequestedBy, Message: n.Message, RequestedAt: n.RequestedAt.In(userLocation("")), InboxURL: inbox}
-		msg, err := s.tpl.Message(a.Email, templates.PlanChangeRequest, a.Locale, d)
+		msg, err := s.renderer(ctx).Message(a.Email, templates.PlanChangeRequest, a.Locale, d)
 		if err != nil {
 			s.o.Logger.ErrorContext(ctx, "render e-mail", "kind", templates.PlanChangeRequest, "err", err)
 			continue
@@ -256,9 +256,9 @@ func (s *Service) SMTPTestMessage(ctx context.Context, to, server string) (maile
 	} else {
 		d.Name = firstName(name)
 		if admin := s.o.Hosts.AdminURL(); admin != "" {
-			d.SettingsURL = admin + "/email"
+			d.SettingsURL = admin + "/settings/email"
 		}
 	}
 	d.SentAt = time.Now().In(userLocation(zone))
-	return s.tpl.Message(to, templates.SMTPTest, cmp.Or(locale, "tr"), d)
+	return s.renderer(ctx).Message(to, templates.SMTPTest, cmp.Or(locale, "tr"), d)
 }

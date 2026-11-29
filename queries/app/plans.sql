@@ -10,9 +10,17 @@
 -- A tenant's plan as the entitlements provider reads it (readable without
 -- a tenant: tenants and plans are platform tables).
 SELECT t.id, t.plan_key, t.plan_overrides, t.subscription_status, t.trial_ends_at,
-       p.limits AS plan_limits, p.features AS plan_features, p.name_tr AS plan_name_tr, p.name_en AS plan_name_en
+       p.limits AS plan_limits, p.features AS plan_features, p.name_tr AS plan_name_tr, p.name_en AS plan_name_en,
+       p.contact_tiers AS plan_contact_tiers
 FROM tenants t LEFT JOIN plans p ON p.key = t.plan_key
 WHERE t.id = @id;
+
+-- name: GetSubscriptionContactTier :one
+-- The contact tier the company chose (run in the tenant's context).
+SELECT contact_tier FROM subscriptions WHERE tenant_id = app_tenant_id();
+
+-- name: SetPlanContactTiers :one
+UPDATE plans SET contact_tiers = @contact_tiers, updated_at = now() WHERE key = @key RETURNING *;
 
 -- name: ListPlans :many
 SELECT p.*, (SELECT count(*) FROM tenants t WHERE t.plan_key = p.key AND t.status <> 'deleted') AS tenant_count
@@ -157,6 +165,10 @@ FROM plan_change_requests r
 JOIN tenants t ON t.id = r.tenant_id
 LEFT JOIN users u ON u.id = r.requested_by
 WHERE (sqlc.narg(status)::text IS NULL OR r.status = sqlc.narg(status)::text)
+  AND (sqlc.narg(q)::text IS NULL OR t.name ILIKE '%' || sqlc.narg(q)::text || '%' OR t.slug ILIKE '%' || sqlc.narg(q)::text || '%'
+       OR coalesce(u.email::text, '') ILIKE '%' || sqlc.narg(q)::text || '%')
+  AND (sqlc.narg(from_date)::date IS NULL OR r.created_at >= sqlc.narg(from_date)::date)
+  AND (sqlc.narg(to_date)::date IS NULL OR r.created_at < sqlc.narg(to_date)::date + 1)
 ORDER BY r.created_at DESC, r.id DESC
 LIMIT @lim;
 

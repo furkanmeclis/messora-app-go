@@ -10,6 +10,7 @@ import (
 	"syscall"
 
 	"github.com/furkanmeclis/messora-app-go/internal/app"
+	statuspage "github.com/furkanmeclis/messora-app-go/status"
 )
 
 const usage = `Messora — self-hosted WhatsApp Business Cloud API platform
@@ -25,6 +26,7 @@ Commands:
   init                Generate missing secrets into MESSORA_SECRETS_DIR and exit
   admin create        Make an account a platform admin (--email, --name, --password-stdin)
   tech-provider       Show, change or test Messora's Meta Tech Provider set-up
+  status-page         Serve the public status page (status.<base domain>; STATUS_* variables)
   fake-meta           Serve a fake Meta Graph API (E2E stack only; not in production)
   healthcheck <url>   Exit 0 if GET <url> returns 200 (for container healthchecks)
   version             Print the version
@@ -58,6 +60,11 @@ func main() {
 		err = app.RunAdminCreate(ctx, os.Args[3:])
 	case "tech-provider":
 		err = app.RunTechProvider(ctx, os.Args[2:])
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+		}
+	case "status-page":
+		err = statuspage.Run(ctx, statuspage.ConfigFromEnv())
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
 		}

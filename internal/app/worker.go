@@ -17,6 +17,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/config"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/alerts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation/trigger"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing"
@@ -27,6 +28,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/offers"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/status"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/centrifugo"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/health"
@@ -94,7 +96,10 @@ func RunWorker(ctx context.Context) error {
 	// (queue.TenantLimiter, fairness setting).
 	limiter := queue.NewTenantLimiter(cfg.Worker.Concurrency, svc.fairness.TenantShare)
 	limiter.Register(reg)
-	mux.Use(taskMetrics.Middleware, tracing.TaskMiddleware, queue.TenantMiddleware, limiter.Middleware)
+	mux.Use(taskMetrics.Middleware, tracing.TaskMiddleware, svc.errors.TaskMiddleware, queue.TenantMiddleware, limiter.Middleware)
+	alerts.SetDefault(svc.alerts)
+	// The uptime monitor and the status page (Phase 18 P12).
+	mux.Handle(status.TypeMonitor, monitorHandler(newMonitor(svc, pool, rdb, insp, cf, log), log))
 	// Periodic jobs run once per active tenant: the scheduler enqueues one
 	// fan-out per slot, which lists the tenants on the system pool.
 	mux.Handle(queue.TypeTenantFanOut, scheduler.FanOutHandler(func(ctx context.Context) ([]uuid.UUID, error) {
@@ -177,6 +182,18 @@ func RunWorker(ctx context.Context) error {
 			log.InfoContext(ctx, "billing", "transitions", res.Transitions, "issued", res.Issued, "reminders", res.Reminders)
 		}
 		return err
+	})
+	mux.HandleFunc(billing.TypeFXFetch, func(ctx context.Context, _ *asynq.Task) error {
+		applied, err := svc.billing.FetchFX(ctx)
+		if err != nil {
+			// The last rate stays in effect; the next run tries again.
+			log.WarnContext(ctx, "TCMB rates", "err", err)
+			return nil
+		}
+		if applied {
+			log.InfoContext(ctx, "TCMB rate applied")
+		}
+		return nil
 	})
 	mux.HandleFunc(billing.TypeNotify, func(ctx context.Context, t *asynq.Task) error {
 		return svc.billing.HandleNotify(ctx, t.Payload())

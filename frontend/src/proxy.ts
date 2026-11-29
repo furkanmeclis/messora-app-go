@@ -7,8 +7,16 @@ import {
     workspaceImageSource,
 } from '@/lib/platform-host';
 import { isSignupPage, SDK_CSP } from '@/lib/embedded-signup';
+import {
+    isBillingPage,
+    isPaymentReturnPage,
+    paytrFrameOrigin,
+} from '@/lib/paytr';
 import { sharedOriginFor } from '@/lib/server/host-status';
 import { WORKSPACE_PARAM, workspaceId } from '@/lib/workspace-link';
+
+/** Where the browser reports unhandled errors (components/error-reporter). */
+const CLIENT_ERRORS = '/bff/client-errors';
 
 /** Routes of a workspace reachable without a session. */
 const PUBLIC = [
@@ -20,6 +28,8 @@ const PUBLIC = [
     '/verify-email',
     '/confirm-email',
     '/auth/handoff',
+    // Sign-in with GitHub / Google (start, callback, TOTP hand-over).
+    '/auth/oauth',
     '/logout',
     // The public API reference and the document it renders.
     '/docs/api',
@@ -27,6 +37,11 @@ const PUBLIC = [
     // The organisation logo appears on the sign-in page.
     '/bff/logo',
     '/bff/favicon',
+    // PayTR's return page inside its payment frame (it only takes the
+    // window to the signed-in result page).
+    '/payment/return',
+    // Unhandled browser errors, also from the sign-in pages.
+    CLIENT_ERRORS,
 ];
 const SESSION_COOKIES = ['__Host-messora_session', 'messora_session'];
 
@@ -65,11 +80,14 @@ export async function proxy(req: NextRequest) {
     }
 
     // Served as they are on every host (no platform version needed).
-    const shared = pathname === '/api/health' || pathname === '/bff/favicon';
+    const shared =
+        pathname === '/api/health' ||
+        pathname === '/bff/favicon' ||
+        pathname === CLIENT_ERRORS;
 
     // A workspace address whose plan has no own addresses (only Kurumsal
     // has them) sends the browser to the same page at the shared app host.
-    if (!admin && pathname !== '/api/health') {
+    if (!admin && pathname !== '/api/health' && pathname !== CLIENT_ERRORS) {
         const target = await sharedOriginFor(host, base);
         if (target) {
             const res = NextResponse.redirect(target + pathname + search, 308);
@@ -124,6 +142,12 @@ export async function proxy(req: NextRequest) {
     // Meta's JavaScript SDK (Embedded Signup) runs only on its settings
     // page: its script, frames and calls are allowed there and nowhere else.
     const meta = isSignupPage(pathname);
+    // PayTR's payment page is framed only on the billing pages; its return
+    // page (/payment/return) may be loaded inside that frame.
+    const paytr = isBillingPage(pathname)
+        ? paytrFrameOrigin(process.env.PAYTR_FRAME_ORIGIN)
+        : '';
+    const framedBySelf = isPaymentReturnPage(pathname);
     const csp = [
         `default-src 'self'`,
         `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${meta ? ' ' + SDK_CSP.script : ''}${dev ? " 'unsafe-eval'" : ''}`,
@@ -133,12 +157,13 @@ export async function proxy(req: NextRequest) {
         `connect-src 'self'${socket ? ' ' + socket : ''}${meta ? ' ' + SDK_CSP.connect : ''}${dev ? ' ws: wss:' : ''}`,
         // The push-only service worker (public/push-sw.js).
         `worker-src 'self'`,
-        `frame-src 'self'${meta ? ' ' + SDK_CSP.frame : ''}`,
+        `frame-src 'self'${meta ? ' ' + SDK_CSP.frame : ''}${paytr ? ' ' + paytr : ''}`,
         `object-src 'none'`,
         `base-uri 'self'`,
         `form-action 'self'`,
-        // Nothing frames the panel, not even its own pages.
-        `frame-ancestors 'none'`,
+        // Nothing frames the panel, not even its own pages; only the card
+        // payment's frame-exit page may be opened in the payment frame.
+        framedBySelf ? `frame-ancestors 'self'` : `frame-ancestors 'none'`,
     ].join('; ');
 
     const requestHeaders = new Headers(req.headers);

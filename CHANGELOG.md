@@ -39,8 +39,135 @@ All notable changes to this project are documented here. The format follows
   (`notification` and `notification_digest` templates; at once, hourly or
   daily), event × channel matrix with workspace defaults, quiet hours.
   Delivery through the outbox and queue, tenant-scoped and idempotent,
-  with coalescing and retention (migration 00040). See
+  with coalescing and retention (migration 00044). See
   docs/NOTIFICATIONS.md.
+### Changed (Phase 18 P2: the platform admin panel)
+
+- **A new admin shell** (docs/PHASE-18.md §P2): the Messora logo with
+  “Platform admin”, one navigation config for the sidebar, breadcrumbs,
+  `G` + key shortcuts (`?` lists them) and the Platform settings
+  sub-navigation; Turkish/English and light/dark/system switches in the
+  top bar.
+- **Every admin list is a data table**: companies, accounts, support
+  sessions, audit log, failed jobs (new page), plan requests, payments
+  inbox, subscriptions, proformas, invoices, AI keys and a company's
+  domains, with quick filters, search, date ranges, sorting, CSV export,
+  row menus and detail drawers. The platform list APIs gained filters,
+  sorting and numbered pages with a total (`page`, `sort`, `q`, `from`,
+  `to` and per-list filters; platform scope only).
+- **Plan editor**: plan cards with price, companies and key limits, and a
+  tabbed editor (general, pricing, limits grouped with units and
+  “unlimited”, features from the new entitlement catalogue — MCP and the
+  AI assistant shown as coming —, a contact tiers slot, a pricing-page
+  preview and the plan's history) with validation and an unsaved-changes
+  guard. Plan features accept every catalogue feature
+  (`GET /platform/entitlements/catalogue`); others are refused.
+- **Tech Provider onboarding tracking**: every company's Embedded Signup
+  with its step timeline, error and attempts; the platform can retry a
+  failed onboarding (past the code exchange) or mark it abandoned, as the
+  company (migration 00043: the platform role reads `meta_onboardings`).
+- **Runtime settings in the admin panel** (`/platform/runtime-settings`):
+  sign-up trial length, fair use (worker share, campaign rate), media
+  limits (import, logo, stored customer files; they only tighten the
+  built-in ceilings), brand and support links of every e-mail, legal page
+  addresses of the sign-in screens (English defaults) and feature flags.
+  Each change is audited. The old admin addresses (`/email`,
+  `/tech-provider`, `/ai-keys`, `/billing-settings`) redirect into
+  Platform settings.
+### Added (Phase 18 P1: card payments, exchange rate, contact tiers)
+
+- **Card payments through PayTR** (docs/BILLING.md "Card payments"): "Pay
+  by card" on every open proforma opens PayTR's secure page (3-D Secure)
+  in a dialog; PayTR's callback (`/webhooks/paytr`, hash and sender
+  checked, recorded, applied once per order) pays the proforma through the
+  same path as a confirmed bank transfer. Return pages at
+  `/settings/billing/payment-success` and `/payment-failed`.
+- **Saved cards and automatic renewal**: only PayTR's tokens are kept,
+  sealed (never a card number or CVV); the default card pays the renewal
+  three days before the period ends, retried after 1, 3 and 5 days with a
+  new `card_payment_failed` e-mail; then the usual grace and read-only
+  timeline.
+- **Platform panel**: PayTR settings (merchant id, sealed key and salt,
+  test mode, callback URL, address allowlist, renewal and retry days), the
+  callback log with payloads and re-processing, card payments with refunds
+  and PayTR's status inquiry, and the **exchange rate** page.
+- **TCMB daily rate**: an hourly platform job applies each new TCMB
+  bulletin's USD forex selling rate to the message balance (history kept,
+  last rate on failure, weekends and holidays change nothing); the admin
+  can set a rate by hand.
+- **Contact tiers**: a plan may be sold in contact ranges priced on top of
+  it (plans editor, `contact_tiers` in `GET /api/v1/plans`); upgrades are
+  prorated, a lower tier waits for the renewal.
+
+### Changed
+
+- **The contact limit counts the billing period's unique contacts**
+  (docs/ENTITLEMENTS.md "Contact tiers and quota"): deleting contacts no
+  longer frees room within the period. Creating, importing and sending to a
+  new number stop at the limit with `409 PLAN_LIMIT_REACHED`; inbound
+  customers are always stored; a campaign cannot start over the quota.
+### Added (Phase 18 P12: status page, monitoring, alerts, error tracking)
+
+- **status.<base domain>**: a small public status page (`status/`, the
+  `messora status-page` command, compose service `messora-status`) in Turkish
+  and English: overall state, the six user-facing components with 90-day
+  uptime bars, open incidents and maintenance, incident history and an Atom
+  feed. It reads only the public status API and keeps working (with the last
+  known state) when the API is down.
+- **Public status API**: `GET /api/v1/status` and `GET /api/v1/status/history`,
+  anonymous on any host with CORS, ETag and a per-address limit; coarse
+  states only, never a host name, version, address, queue or error. The
+  sign-in page shows a banner while a service is not operational.
+- **Uptime monitor** (worker, every minute): database, Redis, storage,
+  worker, scheduler, Centrifugo, the platform SMTP sender, queue backlog,
+  failed-job spikes, the public addresses from the outside, TLS certificates,
+  backup freshness and disk space; states with hysteresis, draft incidents
+  opened and resolved automatically, scheduled maintenance started and
+  completed on time.
+- **Alerts by e-mail**, managed in the admin panel (Alerts): recipients,
+  per-event rules and severity, quiet hours, cooldown per subject, a test
+  alert and the alert history; branded `ops_alert` / `ops_recovered`
+  templates; `alerts.Raise` for other modules (e.g. payment callbacks).
+- **Error tracking** without a third-party service: API panics and 500s,
+  task panics and the panel's browser errors grouped by fingerprint,
+  scrubbed of secrets and personal data, with an Errors page in the admin
+  panel and an alert for every new group.
+- **System health** page in the admin panel: component checks with detail,
+  queues, failed jobs of every company, versions and the monitor's probes.
+
+### Removed (Phase 18 P12)
+
+- The company panel's System tab and `GET /api/v1/system/status`: companies no
+  longer see the installation's internals (the platform admin's System
+  health page replaces it).
+### Added (Phase 18 P7: passkeys and GitHub/Google sign-in groundwork)
+
+- **Passkeys (WebAuthn)** for workspace users and platform admins:
+  Account → Security lists passkeys (name, synced, added, last used) and
+  adds, renames and removes them (fresh re-authentication; the admin panel
+  confirms with a TOTP code on its new "My security" page). The sign-in
+  pages offer them in the e-mail field's autofill
+  (`autocomplete="username webauthn"`) and with a "Sign in with a passkey"
+  button; usernameless, user verification required, so no TOTP step.
+  RP ID is the base domain: one passkey works at `app.`, `admin.` and
+  Kurumsal sub-domains; custom domains keep password + TOTP.
+  Challenges live in Redis for 5 minutes and are single use. Adding one
+  sends the `login_alert` notice ("a new sign-in method was added").
+  Migration 00040 (`webauthn_credentials`, `user_identities`).
+- **GitHub and Google sign-in groundwork**, off by default: the admin
+  panel's "Sign-in methods" page stores each client (secret sealed) and
+  whether sign-up may start with a provider. PKCE + state (+ nonce for
+  Google's OpenID Connect); the callback is the shared app host, and a
+  Kurumsal address gets the session back through the hand-over token.
+  Accounts link by the provider's subject; a first sign-in links by
+  e-mail only when both addresses are verified. Linking and unlinking
+  from Account → Security need re-authentication. Buttons appear only
+  for enabled providers.
+- API: `/auth/passkey/*`, `/me/passkeys*`, `/platform/auth/passkey/*`,
+  `/platform/me/passkeys*`, `/auth/oauth/{provider}/start|callback`,
+  `/me/identities*`, `/platform/settings/sign-in`; `AuthCapabilities`
+  gains `passkeys`, `oauth_providers`, `oauth_signup`; `SignupRequest`
+  gains `oauth_ticket`.
 
 ### Added (Phase 18 P0: sent templates in the inbox)
 

@@ -195,6 +195,7 @@ var TagGroups = []struct {
 	{"Automation & integrations", []string{"automations", "webhooks"}},
 	{"Account", []string{"api-keys"}},
 	{"Plans", []string{"catalog"}},
+	{"Service status", []string{"status"}},
 }
 
 // Public derives the public document from the full one. full is not

@@ -70,6 +70,19 @@ func (s *Service) SetInboundHook(h InboundHook) { s.inboundHook = h }
 // SetThrottle enables per-number pacing (nil disables it).
 func (s *Service) SetThrottle(t *Throttle) { s.throttle = t }
 
+// SetMediaLimit installs the platform's limit of stored customer files
+// (runtime settings); it never exceeds the built-in 100 MB.
+func (s *Service) SetMediaLimit(fn func(ctx context.Context) int64) { s.mediaLimit = fn }
+
+func (s *Service) inboundMax(ctx context.Context) int64 {
+	if s.mediaLimit != nil {
+		if n := s.mediaLimit(ctx); n > 0 && n < s.maxMedia {
+			return n
+		}
+	}
+	return s.maxMedia
+}
+
 // CampaignProgress is told, inside the webhook transaction, that a
 // campaign message changed state (the campaign engine publishes counts).
 type CampaignProgress func(ctx context.Context, tx pgx.Tx, q *db.Queries, campaignID uuid.UUID) error
@@ -120,9 +133,20 @@ type Service struct {
 	log              *slog.Logger
 	media            *MediaStore
 	maxMedia         int64
-	sendGate         SendGate
-	charge           MessageCharge
+	// mediaLimit is the platform's inbound media limit (≤ maxMedia).
+	mediaLimit  func(ctx context.Context) int64
+	sendGate    SendGate
+	contactGate ContactGate
+	charge      MessageCharge
 }
+
+// ContactGate checks the plan's contact quota before a send creates a
+// contact for a new number (Phase 18 P1): 409 PLAN_LIMIT_REACHED when the
+// period's unique contacts are used up. Existing contacts always pass.
+type ContactGate func(ctx context.Context, q *db.Queries, phone string) error
+
+// SetContactGate installs the contact quota check.
+func (s *Service) SetContactGate(g ContactGate) { s.contactGate = g }
 
 // SendGate is billing's check before a message is queued (Phase 17 WP9):
 // a read-only subscription refuses every send, a used-up message balance
@@ -332,6 +356,11 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 		}
 	}
 	err = func() error {
+		if s.contactGate != nil {
+			if err := s.contactGate(ctx, q, to); err != nil {
+				return err
+			}
+		}
 		c, err := q.UpsertContactByPhone(ctx, db.UpsertContactByPhoneParams{PhoneE164: to})
 		if err != nil {
 			return err

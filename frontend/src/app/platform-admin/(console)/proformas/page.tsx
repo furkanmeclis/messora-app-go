@@ -3,8 +3,8 @@ import { FileText } from 'lucide-react';
 import { getT } from '@/i18n/server';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
-import { FilterLinks } from '../billing-ui';
 import { Heading } from '../heading';
+import { apiQuery } from '../table-params';
 import { ProformasTable } from './proformas-client';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -18,17 +18,16 @@ const STATUSES = ['open', 'partially_paid', 'paid', 'void'] as const;
 export default async function ProformasPage({
     searchParams,
 }: {
-    searchParams: Promise<{ status?: string }>;
+    searchParams: Promise<Record<string, string | undefined>>;
 }) {
-    const { status: raw } = await searchParams;
-    const status = (STATUSES as readonly string[]).includes(raw ?? '')
-        ? raw
-        : undefined;
+    const sp = await searchParams;
+    const status = STATUSES.find((s) => s === sp.status);
+    const q = apiQuery(sp, ['q', 'tenant_id', 'from', 'to'], { status });
     const [t, rows] = await Promise.all([
         getT(),
-        papi<Schemas['Proforma'][]>(
-            `/platform/billing/proformas${status ? `?status=${status}` : ''}`,
-        ).then((r) => r.data),
+        papi<Schemas['Proforma'][]>(`/platform/billing/proformas?${q}`).then(
+            (r) => r.data,
+        ),
     ]);
     return (
         <>
@@ -37,23 +36,7 @@ export default async function ProformasPage({
                 title={t('billing.admin.proformas.title')}
                 description={t('billing.admin.proformas.description')}
             />
-            <div className="grid gap-4">
-                <FilterLinks
-                    base="/proformas"
-                    current={status ?? 'all'}
-                    options={[
-                        ...STATUSES.map((s) => ({
-                            value: s,
-                            label: t(`billing.proforma.state.${s}`),
-                        })),
-                        {
-                            value: 'all',
-                            label: t('billing.admin.proformas.all'),
-                        },
-                    ]}
-                />
-                <ProformasTable rows={rows} />
-            </div>
+            <ProformasTable key={q.toString()} rows={rows} />
         </>
     );
 }

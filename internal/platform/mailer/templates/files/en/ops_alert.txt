@@ -1,0 +1,9 @@
+{{define "subject"}}{{if .D.Test}}[TEST] {{else if eq .D.Severity "critical"}}[CRITICAL] {{else if eq .D.Severity "warning"}}[WARNING] {{end}}{{.D.Title}}{{end}}
+{{define "preheader"}}{{.D.Event}} · {{datetime .D.OccurredAt}}{{end}}
+{{define "title"}}{{if .D.Test}}Test alert{{else}}Operations alert{{end}}{{end}}
+{{define "reason"}}You're receiving this because you are a recipient of Messora's platform alerts.{{end}}
+{{define "content"}}{{if .D.Test}}This is a test alert: alert e-mails reach you.{{else}}{{.D.Title}} ({{datetime .D.OccurredAt}}).{{end}}
+{{template "rows" (rows "Event" .D.Event "Severity" (index (dict "critical" "Critical" "warning" "Warning" "info" "Info") .D.Severity))}}{{template "rows" .D.Fields}}
+Details are in the platform admin panel:
+{{.D.PanelURL}}
+{{end}}

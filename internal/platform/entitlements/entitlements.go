@@ -95,10 +95,13 @@ type Plan struct {
 
 	// Counts, enforced when the resource is created (WP8 for all but
 	// webhook endpoints).
-	Contacts     int64 `json:"contacts"`
-	Users        int   `json:"users"`
-	PhoneNumbers int   `json:"phone_numbers"`
-	AIAgents     int   `json:"ai_agents"`
+	Contacts int64 `json:"contacts"`
+	// ContactTier is the key of the plan's contact tier in effect (the
+	// tier sets Contacts); "" when the plan has no tiers.
+	ContactTier  string `json:"-"`
+	Users        int    `json:"users"`
+	PhoneNumbers int    `json:"phone_numbers"`
+	AIAgents     int    `json:"ai_agents"`
 	// AutomationFlows caps the automation flows that are active at once.
 	AutomationFlows int `json:"automation_flows"`
 	// AICreditsPerMonth is the AI credits included per calendar month

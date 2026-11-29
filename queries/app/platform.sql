@@ -227,6 +227,10 @@ WHERE g.id = @id;
 SELECT g.*, u.email AS admin_email, u.name AS admin_name, t.name AS tenant_name, t.slug
 FROM support_access_grants g JOIN users u ON u.id = g.admin_id JOIN tenants t ON t.id = g.tenant_id
 WHERE (sqlc.narg(tenant_id)::uuid IS NULL OR g.tenant_id = sqlc.narg(tenant_id)::uuid)
+  AND (sqlc.narg(active)::boolean IS NULL
+       OR (sqlc.narg(active)::boolean = (g.ended_at IS NULL AND g.expires_at > now())))
+  AND (sqlc.narg(from_date)::date IS NULL OR g.created_at >= sqlc.narg(from_date)::date)
+  AND (sqlc.narg(to_date)::date IS NULL OR g.created_at < sqlc.narg(to_date)::date + 1)
 ORDER BY g.created_at DESC
 LIMIT @lim;
 

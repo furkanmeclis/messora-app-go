@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="isokur.xsl"?>
+<Tarih_Date Tarih="09.12.2016" Date="12/09/2016"  Bulten_No="2016/234" >
+
+	<Currency CrossOrder="0" Kod="USD" CurrencyCode="USD">
+
+			<Unit>1</Unit>
+
+			<Isim>ABD DOLARI</Isim>
+
+			<CurrencyName>US DOLLAR</CurrencyName>
+
+			<ForexBuying>3.4524</ForexBuying>
+
+			<ForexSelling>3.4586</ForexSelling>
+
+			<BanknoteBuying>3.4500</BanknoteBuying>
+
+			<BanknoteSelling>3.4638</BanknoteSelling>
+
+				<CrossRateUSD/>
+
+				<CrossRateOther/>
+
+	</Currency>
+
+	<Currency CrossOrder="9" Kod="EUR" CurrencyCode="EUR">
+		<Unit>1</Unit><Isim>EURO</Isim><CurrencyName>EURO</CurrencyName>
+		<ForexBuying>3.6633</ForexBuying><ForexSelling>3.6699</ForexSelling>
+		<BanknoteBuying>3.6607</BanknoteBuying><BanknoteSelling>3.6754</BanknoteSelling>
+		<CrossRateUSD/><CrossRateOther>1.0611</CrossRateOther>
+	</Currency>
+</Tarih_Date>

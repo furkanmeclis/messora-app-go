@@ -33,7 +33,9 @@ type Service struct {
 	pool *pgxpool.Pool
 	q    *db.Queries
 	log  *slog.Logger
-	imp  *ImportStore
+	// importLimit is the platform's import size limit (≤ MaxImportBytes).
+	importLimit func(ctx context.Context) int64
+	imp         *ImportStore
 	// plans caps contacts (fair use: no plan caps them today, the hook
 	// stays) and the storage of import files (Phase 17 WP8).
 	plans entitlements.Provider
@@ -41,6 +43,19 @@ type Service struct {
 
 // SetPlans installs the plan provider.
 func (s *Service) SetPlans(p entitlements.Provider) { s.plans = p }
+
+// SetImportLimit installs the platform's import size limit (runtime
+// settings); it never exceeds MaxImportBytes.
+func (s *Service) SetImportLimit(fn func(ctx context.Context) int64) { s.importLimit = fn }
+
+func (s *Service) maxImport(ctx context.Context) int64 {
+	if s.importLimit != nil {
+		if n := s.importLimit(ctx); n > 0 && n < MaxImportBytes {
+			return n
+		}
+	}
+	return MaxImportBytes
+}
 
 // New returns the service; import files are kept in the private object
 // store, temporary files in its scratch directory.
@@ -161,10 +176,16 @@ func (s *Service) Create(ctx context.Context, phone string, f Fields, source str
 	attrs, _ := json.Marshal(nonNil(f.Attributes))
 	var c db.Contact
 	err := s.txx(ctx, func(tx pgx.Tx, q *db.Queries) error {
-		if err := entitlements.Check(ctx, q, s.plans, entitlements.Contacts, func() (int64, error) { return q.CountContactsForPlan(ctx) }); err != nil {
+		// The contact limit counts the period's unique contacts (deleted ones
+		// too): a number the period knows is free to create again.
+		res, err := entitlements.ReserveContacts(ctx, q, s.plans, []string{e}, time.Now())
+		if err != nil {
 			return err
 		}
-		var err error
+		if !res.Take(e) {
+			return res.Err()
+		}
+
 		c, err = q.InsertContact(ctx, db.InsertContactParams{PhoneE164: e, Name: name, Email: nullIfEmpty(f.Email),
 			Var1: nullIfEmpty(f.Vars[0]), Var2: nullIfEmpty(f.Vars[1]), Var3: nullIfEmpty(f.Vars[2]), Var4: nullIfEmpty(f.Vars[3]),
 			Var5: nullIfEmpty(f.Vars[4]), Attributes: attrs, Source: source})

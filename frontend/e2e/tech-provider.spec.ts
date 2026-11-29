@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
-import { PLATFORM, platformSecret } from './platform';
+import { PLATFORM, platformSecret, signInAdmin } from './platform';
 import { totp } from './totp';
 
 /**
@@ -200,7 +200,12 @@ test('the platform admin sets the Tech Provider up and turns it on', async ({
         await page.waitForTimeout(31_000 - (Date.now() % 30_000));
     }
 
-    await page.getByRole('link', { name: 'Meta Tech Provider' }).click();
+    // Platform settings → Meta Tech Provider (the settings' own navigation).
+    await page.getByRole('link', { name: 'Platform settings' }).click();
+    await page
+        .getByTestId('settings-nav')
+        .getByRole('link', { name: 'Meta Tech Provider' })
+        .click();
     await expect(
         page.getByRole('heading', { name: 'Meta Tech Provider' }),
     ).toBeVisible();
@@ -380,4 +385,34 @@ test('Embedded Signup with the switch on connects the channel', async ({
 
     expect(errors, 'browser errors').toEqual([]);
     expect(blocked, 'CSP violations').toEqual([]);
+});
+
+test('the admin panel tracks the onboarding', async ({ browser }) => {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    await signInAdmin(page);
+    // The page is in the sidebar while Tech Provider is on.
+    await page.getByRole('link', { name: 'Tech Provider onboardings' }).click();
+    await expect(
+        page.getByRole('heading', { name: 'Tech Provider onboardings' }),
+    ).toBeVisible();
+    await expect(page.getByTestId('onboarding-stat-completed')).toContainText(
+        /[1-9]/,
+    );
+    await page.getByTestId('chip-status-completed').click();
+    await page.getByRole('searchbox').fill(WABA);
+    const row = page.getByTestId('onboarding-row').filter({ hasText: WABA });
+    await expect(row).toHaveCount(1);
+    await expect(row.getByTestId('onboarding-status')).toHaveText('Completed');
+    await row.getByRole('link').first().click();
+    const steps = page.getByTestId('onboarding-timeline').locator('li');
+    await expect(steps).toHaveCount(5);
+    await expect(
+        page
+            .getByTestId('onboarding-timeline')
+            .locator('li[data-state="done"]'),
+    ).toHaveCount(5);
+    // Finished onboardings offer no retry or abandon.
+    await expect(page.getByTestId('onboarding-retry')).toHaveCount(0);
+    await ctx.close();
 });

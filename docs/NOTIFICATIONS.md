@@ -1,7 +1,7 @@
 # Notifications
 
 Per-user notifications of a workspace (Phase 18 P6): `internal/modules/notify`,
-migration 00040, the panel's bell (`components/notification-center.tsx`),
+migration 00044, the panel's bell (`components/notification-center.tsx`),
 Account → Notifications, Settings → Notifications and the admin panel's
 Web push page.
 

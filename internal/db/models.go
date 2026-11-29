@@ -130,6 +130,19 @@ type AiUsage struct {
 	Credits            *int64
 }
 
+type AlertEvent struct {
+	ID         uuid.UUID
+	Kind       string
+	DedupKey   string
+	Severity   string
+	Title      string
+	Detail     []byte
+	Recovered  bool
+	Outcome    string
+	Recipients int64
+	CreatedAt  time.Time
+}
+
 type ApiKey struct {
 	ID         uuid.UUID
 	Name       string
@@ -270,15 +283,16 @@ type BillingEvent struct {
 }
 
 type BillingPayment struct {
-	ID          uuid.UUID
-	TenantID    uuid.UUID
-	ProformaID  uuid.UUID
-	Source      string
-	TransferID  *uuid.UUID
-	AmountKurus int64
-	ReceivedOn  pgtype.Date
-	CreatedBy   *uuid.UUID
-	CreatedAt   time.Time
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	ProformaID    uuid.UUID
+	Source        string
+	TransferID    *uuid.UUID
+	AmountKurus   int64
+	ReceivedOn    pgtype.Date
+	CreatedBy     *uuid.UUID
+	CreatedAt     time.Time
+	CardPaymentID *uuid.UUID
 }
 
 type BillingProfile struct {
@@ -482,6 +496,43 @@ type CampaignReplyClassification struct {
 	TenantID       uuid.UUID
 }
 
+type CardPayment struct {
+	ID               uuid.UUID
+	TenantID         uuid.UUID
+	ProformaID       uuid.UUID
+	MerchantOid      string
+	Kind             string
+	Status           string
+	AmountKurus      int64
+	CollectedKurus   *int64
+	RefundedKurus    int64
+	StoreCard        bool
+	CardID           *uuid.UUID
+	Attempt          int32
+	NextAttemptAt    *time.Time
+	FailedReasonCode string
+	FailedReason     string
+	TestMode         bool
+	CreatedBy        *uuid.UUID
+	PaidAt           *time.Time
+	FailedAt         *time.Time
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+}
+
+type CardRefund struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	CardPaymentID uuid.UUID
+	AmountKurus   int64
+	Reason        string
+	Status        string
+	ReferenceNo   string
+	Error         string
+	CreatedBy     *uuid.UUID
+	CreatedAt     time.Time
+}
+
 type ConsentEvent struct {
 	ID        uuid.UUID
 	ContactID uuid.UUID
@@ -602,6 +653,20 @@ type ContactNote struct {
 	TenantID  uuid.UUID
 }
 
+type ContactQuotaMember struct {
+	TenantID    uuid.UUID
+	PeriodStart time.Time
+	PhoneHash   []byte
+	CreatedAt   time.Time
+}
+
+type ContactQuotaPeriod struct {
+	TenantID    uuid.UUID
+	PeriodStart time.Time
+	PeriodEnd   time.Time
+	OpenedAt    time.Time
+}
+
 type ContactTag struct {
 	ContactID uuid.UUID
 	TagID     uuid.UUID
@@ -716,6 +781,38 @@ type EmailVerificationToken struct {
 	CreatedAt time.Time
 	ExpiresAt time.Time
 	UsedAt    *time.Time
+}
+
+type ErrorEvent struct {
+	ID            uuid.UUID
+	Fingerprint   string
+	Source        string
+	Kind          string
+	Message       string
+	Route         string
+	SampleStack   string
+	SampleRequest string
+	Release       string
+	Count         int64
+	Status        string
+	FirstSeen     time.Time
+	LastSeen      time.Time
+}
+
+type FxRate struct {
+	ID              uuid.UUID
+	Day             pgtype.Date
+	Currency        string
+	Source          string
+	ForexBuying     pgtype.Numeric
+	ForexSelling    pgtype.Numeric
+	BanknoteBuying  pgtype.Numeric
+	BanknoteSelling pgtype.Numeric
+	Rate            pgtype.Numeric
+	Bulletin        string
+	Applied         bool
+	CreatedBy       *uuid.UUID
+	CreatedAt       time.Time
 }
 
 type IdempotencyKey struct {
@@ -1048,6 +1145,25 @@ type PasswordResetToken struct {
 	TenantID  uuid.UUID
 }
 
+type PaytrCallback struct {
+	ID            uuid.UUID
+	MerchantOid   string
+	TenantID      *uuid.UUID
+	CardPaymentID *uuid.UUID
+	Status        string
+	TotalKurus    *int64
+	HashOk        bool
+	RemoteIp      string
+	IpAllowed     bool
+	Payload       []byte
+	SecretsEnc    []byte
+	Outcome       string
+	Error         string
+	Attempts      int32
+	ProcessedAt   *time.Time
+	ReceivedAt    time.Time
+}
+
 type Permission struct {
 	Key         string
 	Module      string
@@ -1090,6 +1206,7 @@ type Plan struct {
 	Public        bool
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
+	ContactTiers  []byte
 }
 
 type PlanChangeRequest struct {
@@ -1207,6 +1324,7 @@ type Proforma struct {
 	CreatedBy          *uuid.UUID
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
+	ContactTier        *string
 }
 
 type PushSubscription struct {
@@ -1236,6 +1354,24 @@ type RolePermission struct {
 	PermissionKey string
 }
 
+type SavedCard struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	CtokenEnc   []byte
+	CtokenHash  string
+	Last4       string
+	Brand       string
+	Bank        string
+	CardType    string
+	ExpiryMonth *int32
+	ExpiryYear  *int32
+	RequireCvv  bool
+	IsDefault   bool
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	DeletedAt   *time.Time
+}
+
 type Segment struct {
 	ID          uuid.UUID
 	Name        string
@@ -1255,6 +1391,69 @@ type Setting struct {
 	TenantID  uuid.UUID
 }
 
+type StatusComponent struct {
+	Key       string
+	State     string
+	ChangedAt time.Time
+	UpdatedAt time.Time
+}
+
+type StatusDaily struct {
+	Component   string
+	Day         pgtype.Date
+	Samples     int64
+	Degraded    int64
+	Down        int64
+	Maintenance int64
+	Worst       string
+}
+
+type StatusIncident struct {
+	ID         uuid.UUID
+	Kind       string
+	Status     string
+	Impact     string
+	TitleTr    string
+	TitleEn    string
+	Components []string
+	Published  bool
+	Auto       bool
+	StartsAt   time.Time
+	EndsAt     *time.Time
+	ResolvedAt *time.Time
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
+type StatusIncidentUpdate struct {
+	ID         uuid.UUID
+	IncidentID uuid.UUID
+	Status     string
+	BodyTr     string
+	BodyEn     string
+	CreatedAt  time.Time
+}
+
+type StatusProbe struct {
+	Key           string
+	Level         string
+	RawLevel      string
+	Streak        int64
+	LatencyMs     *int64
+	Value         *float64
+	Detail        string
+	LastCheckedAt *time.Time
+	ChangedAt     time.Time
+}
+
+type StatusSample struct {
+	Probe     string
+	At        time.Time
+	Level     string
+	LatencyMs *int64
+	Value     *float64
+}
+
 type Subscription struct {
 	TenantID           uuid.UUID
 	Code               string
@@ -1271,6 +1470,10 @@ type Subscription struct {
 	ProformaSeq        int64
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
+	ContactTier        *string
+	PendingContactTier *string
+	AutoRenew          bool
+	PaytrUtokenEnc     []byte
 }
 
 type SupportAccessGrant struct {
@@ -1382,6 +1585,16 @@ type User struct {
 	PasswordResetRequired bool
 }
 
+type UserIdentity struct {
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	Provider   string
+	Subject    string
+	Email      string
+	CreatedAt  time.Time
+	LastUsedAt *time.Time
+}
+
 type UserInvitation struct {
 	ID         uuid.UUID
 	Email      string
@@ -1416,6 +1629,17 @@ type UserSession struct {
 	TenantID       uuid.UUID
 	SupportGrantID *uuid.UUID
 	ReadOnly       bool
+}
+
+type WebauthnCredential struct {
+	ID           uuid.UUID
+	UserID       uuid.UUID
+	CredentialID []byte
+	Name         string
+	Credential   []byte
+	CreatedAt    time.Time
+	LastUsedAt   *time.Time
+	LastUsedIp   *netip.Addr
 }
 
 type WebhookDelivery struct {

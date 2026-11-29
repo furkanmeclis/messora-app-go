@@ -2,36 +2,8 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useTheme } from 'next-themes';
-import {
-    BellRing,
-    Building2,
-    CreditCard,
-    FileText,
-    Landmark,
-    ReceiptText,
-    Repeat,
-    TrendingUp,
-    Gem,
-    Inbox,
-    KeyRound,
-    Mail,
-    Coins,
-    Cpu,
-    Gauge,
-    LifeBuoy,
-    LogOut,
-    Megaphone,
-    Monitor,
-    Moon,
-    ScrollText,
-    Settings,
-    Sparkles,
-    Sun,
-    Users,
-    type LucideIcon,
-} from 'lucide-react';
-import { BrandMark } from '@/components/brand';
+import { LogOut } from 'lucide-react';
+import { MessoraMark } from '@/components/messora-logo';
 import {
     Sidebar,
     SidebarContent,
@@ -43,134 +15,87 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { Kbd } from '@/components/ui/kbd';
 import { useT } from '@/i18n/client';
-import type { MessageKey } from '@/i18n/translate';
 import type { Schemas } from '@/lib/types';
+import { activeItem, NAV, visibleItems, type NavContext } from './nav';
 
-type Item = { href: string; label: MessageKey; icon: LucideIcon };
-
-const OPERATIONS: Item[] = [
-    { href: '/', label: 'platform.nav.overview', icon: Gauge },
-    { href: '/tenants', label: 'platform.nav.tenants', icon: Building2 },
-    {
-        href: '/plan-requests',
-        label: 'plans.admin.nav.planRequests',
-        icon: Inbox,
-    },
-    {
-        href: '/acquisition',
-        label: 'acquisition.nav',
-        icon: Megaphone,
-    },
-    { href: '/users', label: 'platform.nav.users', icon: Users },
-    { href: '/support', label: 'platform.nav.support', icon: LifeBuoy },
-    { href: '/audit', label: 'platform.nav.audit', icon: ScrollText },
-    { href: '/settings', label: 'platform.nav.settings', icon: Settings },
-    { href: '/email', label: 'plans.admin.nav.email', icon: Mail },
-    { href: '/web-push', label: 'notifications.admin.title', icon: BellRing },
-];
-const BILLING: Item[] = [
-    { href: '/billing', label: 'billing.admin.nav.overview', icon: TrendingUp },
-    { href: '/payments', label: 'billing.admin.nav.payments', icon: Landmark },
-    {
-        href: '/subscriptions',
-        label: 'billing.admin.nav.subscriptions',
-        icon: Repeat,
-    },
-    {
-        href: '/proformas',
-        label: 'billing.admin.nav.proformas',
-        icon: FileText,
-    },
-    {
-        href: '/invoices',
-        label: 'billing.admin.nav.invoices',
-        icon: ReceiptText,
-    },
-    {
-        href: '/billing-settings',
-        label: 'billing.admin.nav.settings',
-        icon: CreditCard,
-    },
-];
-const CATALOGUE: Item[] = [
-    { href: '/plans', label: 'plans.admin.nav.plans', icon: Gem },
-    { href: '/ai-keys', label: 'plans.admin.nav.aiKeys', icon: KeyRound },
-    { href: '/meta-rates', label: 'platform.nav.metaRates', icon: Coins },
-    { href: '/ai-prices', label: 'platform.nav.aiPrices', icon: Cpu },
-    {
-        href: '/tech-provider',
-        label: 'platform.nav.techProvider',
-        icon: Sparkles,
-    },
-];
-
+/** The admin panel's sidebar: the Messora logo and the navigation. */
 export function PlatformSidebar({
     admin,
+    nav,
 }: {
     admin: Schemas['PlatformAdmin'];
+    nav: NavContext;
 }) {
     const t = useT();
     const pathname = usePathname();
-    const { theme, setTheme } = useTheme();
-    const active = (href: string) =>
-        href === '/'
-            ? pathname === '/'
-            : pathname === href || pathname.startsWith(href + '/');
-    const group = (label: MessageKey, items: Item[]) => (
-        <SidebarGroup>
-            <SidebarGroupLabel>{t(label)}</SidebarGroupLabel>
-            <SidebarMenu>
-                {items.map((i) => (
-                    <SidebarMenuItem key={i.href}>
-                        <SidebarMenuButton
-                            asChild
-                            isActive={active(i.href)}
-                            tooltip={t(i.label)}
-                        >
-                            <Link href={i.href}>
-                                <i.icon />
-                                <span>{t(i.label)}</span>
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                ))}
-            </SidebarMenu>
-        </SidebarGroup>
-    );
-    const next =
-        theme === 'light' ? 'dark' : theme === 'dark' ? 'system' : 'light';
-    const ThemeIcon =
-        theme === 'light' ? Sun : theme === 'dark' ? Moon : Monitor;
+    const current = activeItem(pathname, nav)?.item.href;
     return (
         <Sidebar collapsible="icon">
             <SidebarHeader className="h-14 shrink-0 justify-center border-b border-sidebar-border">
-                <div className="flex items-center gap-2.5 px-1 py-0.5">
-                    <BrandMark className="size-8 shrink-0" />
-                    <div className="grid text-sm leading-tight group-data-[collapsible=icon]:hidden">
-                        <span className="truncate font-semibold">Messora</span>
-                        <span className="truncate text-xs text-muted-foreground">
+                <Link
+                    href="/"
+                    className="flex items-center gap-2.5 rounded-lg px-1 py-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    aria-label={t('admin.shell.home')}
+                    data-testid="admin-logo"
+                >
+                    <MessoraMark className="size-8" title="Messora" />
+                    <span className="grid leading-tight group-data-[collapsible=icon]:hidden">
+                        <span className="font-display text-[19px] leading-none font-extrabold tracking-[-0.03em] text-foreground">
+                            messora
+                        </span>
+                        <span className="mt-0.5 truncate text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
                             {t('platform.name')}
                         </span>
-                    </div>
-                </div>
+                    </span>
+                </Link>
             </SidebarHeader>
             <SidebarContent>
-                {group('platform.nav.operations', OPERATIONS)}
-                {group('billing.admin.nav.group', BILLING)}
-                {group('platform.nav.catalogue', CATALOGUE)}
+                {NAV.map((g) => {
+                    const items = visibleItems(g.items, nav);
+                    if (items.length === 0) return null;
+                    return (
+                        <SidebarGroup key={g.id}>
+                            <SidebarGroupLabel>{t(g.label)}</SidebarGroupLabel>
+                            <SidebarMenu>
+                                {items.map((i) => (
+                                    <SidebarMenuItem key={i.href}>
+                                        <SidebarMenuButton
+                                            asChild
+                                            isActive={current === i.href}
+                                            tooltip={t(i.label)}
+                                        >
+                                            <Link
+                                                href={i.href}
+                                                prefetch={false}
+                                            >
+                                                <i.icon />
+                                                <span className="flex-1 truncate">
+                                                    {t(i.label)}
+                                                </span>
+                                                {i.goKey && (
+                                                    <span
+                                                        aria-hidden
+                                                        className="hidden gap-0.5 opacity-0 transition-opacity group-hover/menu-item:opacity-60 group-data-[collapsible=icon]:hidden md:flex"
+                                                    >
+                                                        <Kbd>G</Kbd>
+                                                        <Kbd>
+                                                            {i.goKey.toUpperCase()}
+                                                        </Kbd>
+                                                    </span>
+                                                )}
+                                            </Link>
+                                        </SidebarMenuButton>
+                                    </SidebarMenuItem>
+                                ))}
+                            </SidebarMenu>
+                        </SidebarGroup>
+                    );
+                })}
             </SidebarContent>
             <SidebarFooter>
                 <SidebarMenu>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton
-                            onClick={() => setTheme(next)}
-                            tooltip={t('common.theme')}
-                        >
-                            <ThemeIcon />
-                            <span>{t('common.theme')}</span>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
                     <SidebarMenuItem>
                         <form action="/logout" method="post">
                             <SidebarMenuButton
