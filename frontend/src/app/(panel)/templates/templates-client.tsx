@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useCallback, useState, useTransition } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { useOpenRecordFromQuery } from '@/hooks/use-open-from-query';
 import {
     AlertCircle,
     Braces,
@@ -210,6 +211,17 @@ export function TemplateList({
     const [lang, setLang] = useState('all');
     const [head, setHead] = useState('all');
     const [open, setOpen] = useState<Template | null>(null);
+    // ?id= (search results) opens the template's details.
+    useOpenRecordFromQuery(
+        useCallback(
+            (id: string) => {
+                const found = templates.find((x) => x.id === id);
+                if (found) setOpen(found);
+                return !!found;
+            },
+            [templates],
+        ),
+    );
     const category = (c: string) =>
         c in CATEGORIES
             ? t(`templates.categories.${c as Category}`).toLocaleLowerCase(

@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed (Phase 18: panel follow-ups)
+
+- **Search results open the record**: template, offer, webhook and member
+  hits link to their list page with `?id=<uuid>`, which opens the record
+  (template details, the offer editor, the webhook's deliveries) or marks
+  and scrolls to its row; an unknown id shows the list and a "not found"
+  toast.
+
 ### Added (Phase 18 P10: MCP server)
 
 - **MCP server** at `/mcp` of every workspace address (streamable HTTP,

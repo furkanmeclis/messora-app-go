@@ -270,3 +270,29 @@ test('the "New campaign" quick action opens the wizard, which saves a draft', as
     );
     noErrors();
 });
+
+test('a template hit opens the template; an unknown id shows the list and a toast', async ({
+    page,
+}) => {
+    const noErrors = watchErrors(page);
+    // The template of the previous test; hits link to /templates?id=<id>.
+    const id = sql(
+        `SELECT id FROM message_templates WHERE meta_template_id = 'e2e-search-${TAG}'`,
+    );
+    expect(id).toMatch(/^[0-9a-f-]{36}$/);
+    await signIn(page);
+
+    await page.goto(`/templates?id=${id}`);
+    const details = page.getByRole('dialog');
+    await expect(
+        details.getByRole('heading', { name: 'e2e_search_hello' }),
+    ).toBeVisible();
+    // The parameter is dropped, so a reload does not open it again.
+    await expect(page).toHaveURL(/\/templates$/);
+    await page.keyboard.press('Escape');
+
+    await page.goto('/templates?id=00000000-0000-4000-8000-000000000000');
+    await expect(page.getByText('That record was not found.')).toBeVisible();
+    await expect(page.getByTestId('template').first()).toBeVisible();
+    noErrors();
+});

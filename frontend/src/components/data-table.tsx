@@ -79,6 +79,11 @@ function withoutPage(query: string) {
  * matches), sorting, column visibility, density and numbered pages. Page,
  * size and sort live in the URL so the server renders the right page.
  */
+/** Brings a highlighted row into view once it is rendered. */
+function scrollToRow(el: HTMLTableRowElement | null) {
+    el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
 export function DataTable<T>({
     rows,
     columns,
@@ -100,6 +105,7 @@ export function DataTable<T>({
     more = false,
     loading = false,
     selectionKey,
+    highlightId,
 }: {
     rows: T[];
     columns: Column<T>[];
@@ -138,6 +144,8 @@ export function DataTable<T>({
      * (onNavigate): a change starts a new selection.
      */
     selectionKey?: string;
+    /** A row to mark and scroll to (a search result's ?id= deep link). */
+    highlightId?: string;
 }) {
     const t = useT();
     // The language is fixed per request, so server and browser agree.
@@ -528,10 +536,13 @@ export function DataTable<T>({
                             {rows.map((row, i) => {
                                 const id = pageIds[i]!;
                                 const on = isSelected(id);
+                                const lit = id === highlightId;
                                 return (
                                     <tr
                                         key={id}
+                                        ref={lit ? scrollToRow : undefined}
                                         data-state={on ? 'selected' : undefined}
+                                        data-highlighted={lit || undefined}
                                         data-testid={rowTestId}
                                         data-row-index={i}
                                         onClick={
@@ -554,6 +565,8 @@ export function DataTable<T>({
                                             on &&
                                                 'bg-primary/5 hover:bg-primary/10',
                                             onRowClick && 'cursor-pointer',
+                                            lit &&
+                                                'bg-primary/10 ring-2 ring-primary/40 ring-inset hover:bg-primary/10',
                                         )}
                                     >
                                         {selectable && (

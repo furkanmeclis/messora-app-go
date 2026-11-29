@@ -92,7 +92,8 @@ Kritik işlemler (MCP ve AI asistanında kapalı): firma/hesap silme, sahiplik d
 - **Hızlı aksiyonlar** sunucuda izin ve plana göre süzülür (kilitli olanlar `locked` + `feature`), TR/EN anahtar kelimelerle eşleşir; yalnızca oturuma döner (API anahtarına değil). Panel tema, dil ve çıkışı kendisi ekler. "Dosya yükle" medya kütüphanesi (P9) gelince eklenecek; şimdilik "kişileri içe aktar" dosya yükleme kelimeleriyle bulunur.
 - **Oran sınırı:** oturum/anahtar başına dakikada 240 arama (API bütçesine ek); palet 120 ms bekler ve eski istekleri iptal eder.
 - **Kaynak:** 8 GB sunucu için `MEM_MEILISEARCH=1g`, indeksleme belleği 256 MiB, 2 iş parçacığı (OPERATIONS.md "Search").
-- **Açık kalanlar:** şablon/teklif/webhook/üye hit'leri liste sayfasını açar (kaydı seçmez); kişinin başka firmadaki ad değişikliği o firmada saatlik uzlaştırmada güncellenir.
+- **Kayda giden sonuçlar:** şablon/teklif/webhook/üye hit'leri liste sayfasını `?id=<uuid>` ile açar (`/templates`, `/templates/offers`, `/settings/webhooks`, `/settings/team`); sayfa kaydı açar (şablon ayrıntısı, düzenlenebilir teklif, webhook teslimatları) ve satırını işaretleyip ona kaydırır; bilinmeyen ya da görülemeyen kimlikte liste ve "kayıt bulunamadı" bildirimi.
+- **Açık kalanlar:** kişinin başka firmadaki ad değişikliği o firmada saatlik uzlaştırmada güncellenir.
 
 ## 6. P6 kararları (uygulama)
 

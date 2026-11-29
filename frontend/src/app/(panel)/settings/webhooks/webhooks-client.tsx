@@ -70,6 +70,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { useCursorRows } from '@/hooks/use-cursor-rows';
+import { useOpenRecordFromQuery } from '@/hooks/use-open-from-query';
 import { useT } from '@/i18n/client';
 import { NUMBER_LOCALE } from '@/lib/format';
 import type { ActionResult, Schemas } from '@/lib/types';
@@ -133,6 +134,22 @@ export function EndpointTable({
         setLogFor(e);
         setLogOpen(true);
     };
+    const [highlight, setHighlight] = useState<string>();
+    // ?id= (search results) marks the endpoint's row and opens its
+    // deliveries, as a click on the row does.
+    useOpenRecordFromQuery(
+        useCallback(
+            (id: string) => {
+                const found = endpoints.find((e) => e.id === id);
+                if (!found) return false;
+                setHighlight(found.id);
+                setLogFor(found);
+                setLogOpen(true);
+                return true;
+            },
+            [endpoints],
+        ),
+    );
 
     const actions = (e: Endpoint): MenuGroup[] => [
         [
@@ -188,6 +205,7 @@ export function EndpointTable({
                 rowId={(e) => e.id}
                 storageKey="webhook-endpoints"
                 initialSort="endpoint"
+                highlightId={highlight}
                 searchText={(e) =>
                     `${e.url} ${e.description ?? ''} ${e.event_types.join(' ')}`
                 }
