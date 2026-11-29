@@ -110,7 +110,7 @@ func (c *openaiClient) Generate(ctx context.Context, req Request) (Response, err
 func (c *openaiClient) Stream(ctx context.Context, req Request, onText func(string)) (Response, error) {
 	start := time.Now()
 	stream := c.sdk.Responses.NewStreaming(ctx, openAIParams(req))
-	defer stream.Close()
+	defer func() { _ = stream.Close() }()
 	var final string
 	for stream.Next() {
 		ev := stream.Current()

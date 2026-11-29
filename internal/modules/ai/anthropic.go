@@ -112,7 +112,7 @@ func (c *anthropicClient) Generate(ctx context.Context, req Request) (Response, 
 func (c *anthropicClient) Stream(ctx context.Context, req Request, onText func(string)) (Response, error) {
 	start := time.Now()
 	stream := c.sdk.Messages.NewStreaming(ctx, anthropicParams(req))
-	defer stream.Close()
+	defer func() { _ = stream.Close() }()
 	var acc anthropic.Message
 	for stream.Next() {
 		ev := stream.Current()

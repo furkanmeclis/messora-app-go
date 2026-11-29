@@ -198,7 +198,7 @@ test('a write tool runs only after approval, audited via the assistant', async (
     expect(
         Number(
             sql(`SELECT count(*) FROM audit_logs WHERE via = 'assistant' AND action IN ('contact.create', 'assistant.tool_call')
-                 AND created_at > now() - interval '10 minutes'`),
+                 AND occurred_at > now() - interval '10 minutes'`),
         ),
     ).toBeGreaterThanOrEqual(2);
     await shoot(page, 'assistant-page-approved');

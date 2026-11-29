@@ -348,7 +348,7 @@ func (h *Handler) ListPlatformAssistantUsage(w http.ResponseWriter, r *http.Requ
 	out := make([]api.PlatformAssistantUsage, 0, len(rows))
 	for _, u := range rows {
 		v := api.PlatformAssistantUsage{Members: u.Members, Threads: u.Threads, Turns: u.Turns, ToolCalls: u.ToolCalls,
-			InputTokens: u.InputTokens, OutputTokens: u.OutputTokens, Credits: float64(u.Credits) / 1000, Cost: api.Decimal(u.Cost),
+			InputTokens: u.InputTokens, OutputTokens: u.OutputTokens, Credits: float64(u.Credits) / 1000, Cost: u.Cost,
 			Errors: u.Errors, LastUsedAt: u.LastUsedAt}
 		v.Tenant.Id, v.Tenant.Name, v.Tenant.Slug = u.TenantID, u.TenantName, u.TenantSlug
 		out = append(out, v)

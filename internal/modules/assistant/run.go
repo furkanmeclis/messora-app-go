@@ -451,15 +451,13 @@ func (s *Service) loop(ctx context.Context, sess *session, m *Msg, emit Emit) er
 				part.ID = "call_" + strconv.Itoa(step) + "_" + strconv.Itoa(len(m.Parts))
 			}
 			tool := sess.byName[call.Name]
-			switch {
-			case tool == nil:
+			if tool == nil {
 				part.State, part.Result = StateError, errorJSON("UNKNOWN_TOOL", "There is no tool "+quote(call.Name)+" for this member")
-			default:
+			} else {
 				part.Title, part.Write = tool.Title, !tool.ReadOnly()
+				part.State = StateRunning
 				if part.Write {
 					part.State = StatePending
-				} else {
-					part.State = StateRunning
 				}
 			}
 			m.Parts = append(m.Parts, part)

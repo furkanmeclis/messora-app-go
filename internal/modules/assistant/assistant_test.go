@@ -145,7 +145,9 @@ func (h *harness) names() []string {
 
 func testLogger() *slog.Logger { return slog.New(slog.DiscardHandler) }
 
-func newMsg() *Msg { return &Msg{ID: uuid.New(), ThreadID: uuid.New(), Role: "assistant", Status: StatusComplete} }
+func newMsg() *Msg {
+	return &Msg{ID: uuid.New(), ThreadID: uuid.New(), Role: "assistant", Status: StatusComplete}
+}
 
 func TestLoopRunsReadToolsAndAnswers(t *testing.T) {
 	h, sess := newHarness(t, call("search_contacts", `{"q":"Ayşe"}`), answer("Ayşe kayıtlı."))

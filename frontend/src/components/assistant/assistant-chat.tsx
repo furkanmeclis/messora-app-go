@@ -376,7 +376,10 @@ function AssistantMessageView() {
                 <Sparkles className="size-3.5" />
             </span>
             <div className="min-w-0 flex-1">
+                {/* "Thinking" only before the first part arrives: a tool
+                    card waiting for approval ends a message too. */}
                 <MessagePrimitive.Parts
+                    unstable_showEmptyOnNonTextEnd={false}
                     components={{
                         Text: MarkdownText,
                         tools: { Fallback: ToolCard },
