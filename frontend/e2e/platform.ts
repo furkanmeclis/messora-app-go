@@ -1,12 +1,13 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { totp } from './totp';
 
 /**
- * Signs the platform admin in on the admin host (English): the current
- * TOTP code, else (spent by an earlier spec) the next one.
+ * Signs the platform admin in on the admin host (English) with a TOTP code
+ * no earlier sign-in of the run spent (platformCode); should another use
+ * have spent it anyway, the next fresh one.
  */
 export async function signInAdmin(page: Page): Promise<void> {
     await page.goto(PLATFORM.adminUrl + '/login');
@@ -15,9 +16,7 @@ export async function signInAdmin(page: Page): Promise<void> {
     await page.getByRole('button', { name: 'Sign in' }).click();
     await page.waitForURL(/\/login\/verify$/);
     for (let attempt = 0; ; attempt++) {
-        await page
-            .getByLabel('Digit 1 of 6')
-            .fill(totp(platformSecret().secret, Date.now()));
+        await page.getByLabel('Digit 1 of 6').fill(await platformCode(page));
         await page.getByRole('button', { name: 'Verify' }).click();
         const ok = await page
             .getByRole('heading', { name: 'Overview' })
@@ -25,8 +24,44 @@ export async function signInAdmin(page: Page): Promise<void> {
             .then(() => true)
             .catch(() => false);
         if (ok) return;
-        if (attempt > 0) throw new Error('platform admin sign-in failed');
-        await page.waitForTimeout(31_000 - (Date.now() % 30_000));
+        if (attempt > 1) throw new Error('platform admin sign-in failed');
+    }
+}
+
+const STEP = 30_000;
+
+function stepsFile(): string {
+    return join(
+        tmpdir(),
+        `${process.env.E2E_PROJECT ?? 'messora-e2e'}-platform-totp-steps.json`,
+    );
+}
+
+function usedSteps(): number[] {
+    try {
+        return JSON.parse(readFileSync(stepsFile(), 'utf8')) as number[];
+    } catch {
+        return [];
+    }
+}
+
+/**
+ * A TOTP code of the platform admin that the run has not used yet. The API
+ * takes the codes of the current step and the ones next to it, each once,
+ * so two sign-ins within a minute must not pick the same step: the steps
+ * handed out are kept in a file (the specs run one at a time), and when
+ * the current and the next step are both spent this waits for a new one.
+ */
+export async function platformCode(page: Page): Promise<string> {
+    for (;;) {
+        const step = Math.floor(Date.now() / STEP);
+        const used = usedSteps().filter((s) => s >= step - 10);
+        const free = [step, step + 1].find((s) => !used.includes(s));
+        if (free !== undefined) {
+            writeFileSync(stepsFile(), JSON.stringify([...used, free]));
+            return totp(platformSecret().secret, free * STEP);
+        }
+        await page.waitForTimeout(STEP - (Date.now() % STEP) + 500);
     }
 }
 

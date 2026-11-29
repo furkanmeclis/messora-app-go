@@ -199,6 +199,17 @@ export function CommandPalette({
     const { resolvedTheme, setTheme } = useTheme();
     const [s, dispatch] = useReducer(reducer, initialState);
     const [recent, setRecent] = useState<string[]>([]);
+    // Each opening starts empty, with the recent searches: the top bar's
+    // button and ⌘K open it through `open`, which the dialog's own
+    // onOpenChange does not report.
+    const [wasOpen, setWasOpen] = useState(false);
+    if (open !== wasOpen) {
+        setWasOpen(open);
+        if (open) {
+            dispatch({ type: 'reset' });
+            setRecent(userId ? readRecent(userId) : []);
+        }
+    }
     const list = useRef<HTMLDivElement>(null);
     const input = useRef<HTMLInputElement>(null);
     const seq = useRef(0);
@@ -532,16 +543,7 @@ export function CommandPalette({
         s.results?.query.trim() === q;
     const optionId = (i: number) => `palette-option-${i}`;
     return (
-        <Dialog
-            open={open}
-            onOpenChange={(o) => {
-                onOpenChange(o);
-                if (o) {
-                    dispatch({ type: 'reset' });
-                    setRecent(userId ? readRecent(userId) : []);
-                }
-            }}
-        >
+        <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
                 showCloseButton={false}
                 aria-describedby={undefined}

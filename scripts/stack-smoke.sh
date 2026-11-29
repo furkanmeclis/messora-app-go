@@ -15,7 +15,7 @@ case "$final" in
 esac
 
 echo "→ API rejects callers without credentials"
-[ "$(code "$BASE/api/v1/system/status")" = 401 ] || fail "system status reachable anonymously"
+[ "$(code "$BASE/api/v1/system/failed-jobs")" = 401 ] || fail "failed jobs reachable anonymously"
 [ "$(code -X POST -H 'Content-Type: application/json' -d '{"email":"a@b.co","password":"x"}' "$BASE/api/v1/auth/login")" = 403 ] \
   || fail "panel-only login endpoint reachable from outside"
 [ "$(code -X POST -H 'X-Messora-BFF: forged' -H 'Content-Type: application/json' -d '{"email":"a@b.co","password":"x"}' "$BASE/api/v1/auth/login")" = 403 ] \

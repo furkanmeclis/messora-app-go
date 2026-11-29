@@ -281,8 +281,13 @@ export function PlanEditor({
         () => catalogue.limits.map((l) => l.key),
         [catalogue],
     );
+    // Planned features are shown locked and never sent: the API takes only
+    // the switchable ones.
     const featureKeys = useMemo(
-        () => catalogue.features.map((f) => f.key),
+        () =>
+            catalogue.features
+                .filter((f) => f.status !== 'planned')
+                .map((f) => f.key),
         [catalogue],
     );
     const [base, setBase] = useState(() =>

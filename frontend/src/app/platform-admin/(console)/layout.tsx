@@ -43,9 +43,9 @@ export default async function ConsoleLayout({
                         timeZone="Europe/Istanbul"
                         locale={locale}
                     >
-                        <main className="w-full min-w-0 flex-1 px-4 py-5 md:px-6 md:py-6 xl:px-8">
+                        <div className="w-full min-w-0 flex-1 px-4 py-5 md:px-6 md:py-6 xl:px-8">
                             {children}
-                        </main>
+                        </div>
                     </DisplayPreferences>
                 </ConfirmProvider>
             </SidebarInset>
