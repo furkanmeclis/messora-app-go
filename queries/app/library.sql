@@ -68,9 +68,10 @@ SELECT EXISTS (SELECT 1 FROM media_assets WHERE storage_key = @storage_key AND i
 UPDATE media_assets SET use_count = use_count + 1, last_used_at = now() WHERE id = @id;
 
 -- name: MediaLibraryUsage :one
--- Bytes the library stores (each object once) and how many assets.
-SELECT coalesce(sum(size_bytes + thumb_bytes), 0)::bigint AS bytes, count(*)::bigint AS assets
-FROM (SELECT DISTINCT ON (storage_key) storage_key, size_bytes, thumb_bytes FROM media_assets ORDER BY storage_key) o;
+-- Bytes the library stores (each object once) and how many files it lists.
+SELECT coalesce((SELECT sum(o.size_bytes + o.thumb_bytes) FROM (SELECT DISTINCT ON (storage_key) size_bytes, thumb_bytes
+                   FROM media_assets ORDER BY storage_key) o), 0)::bigint AS bytes,
+       (SELECT count(*) FROM media_assets)::bigint AS assets;
 
 -- ── Uses ─────────────────────────────────────────────────────────────────────
 

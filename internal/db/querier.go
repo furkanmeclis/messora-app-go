@@ -728,7 +728,7 @@ type Querier interface {
 	MediaAssetsByChecksum(ctx context.Context, checksum string) ([]MediaAsset, error)
 	// The folders and tags the viewer's assets use (filters of the page).
 	MediaLibraryFacets(ctx context.Context, viewer uuid.UUID) (MediaLibraryFacetsRow, error)
-	// Bytes the library stores (each object once) and how many assets.
+	// Bytes the library stores (each object once) and how many files it lists.
 	MediaLibraryUsage(ctx context.Context) (MediaLibraryUsageRow, error)
 	// Whether another row still stores its file under this key.
 	MediaObjectInUse(ctx context.Context, arg MediaObjectInUseParams) (bool, error)

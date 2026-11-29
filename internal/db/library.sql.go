@@ -535,8 +535,9 @@ func (q *Queries) MediaLibraryFacets(ctx context.Context, viewer uuid.UUID) (Med
 }
 
 const mediaLibraryUsage = `-- name: MediaLibraryUsage :one
-SELECT coalesce(sum(size_bytes + thumb_bytes), 0)::bigint AS bytes, count(*)::bigint AS assets
-FROM (SELECT DISTINCT ON (storage_key) storage_key, size_bytes, thumb_bytes FROM media_assets ORDER BY storage_key) o
+SELECT coalesce((SELECT sum(o.size_bytes + o.thumb_bytes) FROM (SELECT DISTINCT ON (storage_key) size_bytes, thumb_bytes
+                   FROM media_assets ORDER BY storage_key) o), 0)::bigint AS bytes,
+       (SELECT count(*) FROM media_assets)::bigint AS assets
 `
 
 type MediaLibraryUsageRow struct {
@@ -544,7 +545,7 @@ type MediaLibraryUsageRow struct {
 	Assets int64
 }
 
-// Bytes the library stores (each object once) and how many assets.
+// Bytes the library stores (each object once) and how many files it lists.
 func (q *Queries) MediaLibraryUsage(ctx context.Context) (MediaLibraryUsageRow, error) {
 	row := q.db.QueryRow(ctx, mediaLibraryUsage)
 	var i MediaLibraryUsageRow

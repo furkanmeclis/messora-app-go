@@ -246,6 +246,7 @@ func TestMediaLibrary(t *testing.T) {
 		r = h.do(call{method: "POST", path: "/api/v1/conversations/" + conv + "/messages", token: owner, body: map[string]any{
 			"type": "document", "media": map[string]any{"asset_id": doc.data()["id"], "filename": "katalog.pdf"}}})
 		h.expect(r, 202, "")
+		h.drain()
 	})
 
 	t.Run("campaigns use library files and block deleting them", func(t *testing.T) {
