@@ -26,6 +26,9 @@ const TypeTenantFanOut = "platform:tenant_fanout"
 var platformTasks = map[string]bool{
 	TypeTenantFanOut:  true,
 	TypeOutboxCleanup: true,
+	// Search engine upkeep: index settings and the purge of deleted
+	// tenants' documents (search module; no database rows).
+	TypeSearchMaintenance: true,
 }
 
 // IsPlatformTask reports whether taskType may run without a tenant.

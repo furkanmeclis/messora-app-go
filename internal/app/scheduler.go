@@ -15,6 +15,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/offers"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/search"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/health"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/metrics"
@@ -41,6 +42,10 @@ func PeriodicJobs() []scheduler.Job {
 		{Name: "ai_model_sync", Every: 24 * time.Hour, TaskType: ai.TypeModelSync},
 		{Name: "ai_attribution_reconcile", Every: time.Hour, TaskType: ai.TypeAttributionReconcile},
 		{Name: "contact_import_retention", Every: 6 * time.Hour, TaskType: contacts.TypeImportRetention},
+		// Search: per tenant, rebuild old documents and expire old
+		// messages; once, index settings and deleted workspaces' purge.
+		{Name: "search_reconcile", Every: time.Hour, TaskType: search.TypeReconcile},
+		{Name: "search_maintenance", Every: time.Hour, TaskType: queue.TypeSearchMaintenance, Platform: true},
 		// Billing: trial end, renewals, reminders, grace and read-only.
 		{Name: "billing_tick", Every: 15 * time.Minute, TaskType: billing.TypeTick},
 	}

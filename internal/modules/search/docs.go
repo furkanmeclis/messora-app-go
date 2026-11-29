@@ -1,0 +1,348 @@
+package search
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+)
+
+// Querier is a tenant-scoped connection (the application pool or a
+// transaction on it): row-level security limits every loader to the
+// context's tenant.
+type Querier interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+// page selects either the given IDs (incremental sync) or the next page
+// after a cursor (reindex): $1 ids (NULL = all), $2 cursor, $3 limit.
+const page = ` AND ($1::uuid[] IS NULL OR %[1]s = ANY($1)) AND %[1]s > $2 ORDER BY %[1]s LIMIT $3`
+
+// loader reads documents of one kind. ids nil reads a page of every row
+// after cursor.
+type loader struct {
+	sql  string
+	scan func(rows pgx.Rows, o loadOptions) (id uuid.UUID, doc Doc, err error)
+}
+
+type loadOptions struct {
+	tenantID uuid.UUID
+	// messagesSince bounds the indexed messages (recent months only).
+	messagesSince time.Time
+}
+
+func joinNonEmpty(sep string, parts ...string) string {
+	out := parts[:0:0]
+	for _, p := range parts {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return strings.Join(out, sep)
+}
+
+func strOr(p *string) string {
+	if p == nil {
+		return ""
+	}
+	return *p
+}
+
+// attributeValues flattens custom field values into searchable strings.
+func attributeValues(raw []byte, vars ...*string) []string {
+	var out []string
+	var m map[string]any
+	if len(raw) > 0 && json.Unmarshal(raw, &m) == nil {
+		keys := make([]string, 0, len(m))
+		for k := range m {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		for _, k := range keys {
+			switch v := m[k].(type) {
+			case string:
+				if v != "" {
+					out = append(out, v)
+				}
+			case float64, bool:
+				out = append(out, fmt.Sprint(v))
+			}
+		}
+	}
+	for _, v := range vars {
+		if s := strOr(v); s != "" {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func assignee(id *uuid.UUID) string {
+	if id == nil {
+		return "none"
+	}
+	return id.String()
+}
+
+func base(o loadOptions, id uuid.UUID, folded ...string) Doc {
+	return Doc{"id": id.String(), "tenant_id": o.tenantID.String(), "folded": Fold(joinNonEmpty(" ", folded...))}
+}
+
+var loaders = map[Kind]loader{
+	KindContacts: {
+		sql: `SELECT c.id, c.name, c.profile_name, c.phone_e164, c.email, c.attributes, c.var1, c.var2, c.var3, c.var4, c.var5,
+			coalesce((SELECT array_agg(t.name ORDER BY t.name) FROM contact_tags ct JOIN tags t ON t.id = ct.tag_id WHERE ct.contact_id = c.id), '{}'),
+			c.updated_at
+			FROM contacts c WHERE true` + fmt.Sprintf(page, "c.id"),
+		scan: func(rows pgx.Rows, o loadOptions) (uuid.UUID, Doc, error) {
+			var id uuid.UUID
+			var name, profile, phone string
+			var email, v1, v2, v3, v4, v5 *string
+			var attrs []byte
+			var tags []string
+			var updated time.Time
+			if err := rows.Scan(&id, &name, &profile, &phone, &email, &attrs, &v1, &v2, &v3, &v4, &v5, &tags, &updated); err != nil {
+				return id, nil, err
+			}
+			fields := attributeValues(attrs, v1, v2, v3, v4, v5)
+			d := base(o, id, name, profile, strOr(email), strings.Join(tags, " "), strings.Join(fields, " "))
+			d["name"], d["profile_name"], d["phone"], d["phones"] = name, profile, phone, phoneForms(phone)
+			d["email"], d["tags"], d["fields"], d["updated_at"] = strOr(email), tags, fields, updated.Unix()
+			return id, d, nil
+		},
+	},
+	KindConversations: {
+		sql: `SELECT cv.id, cv.contact_id, cv.status, cv.assignee_id, cv.last_message_at, c.name, c.profile_name, c.phone_e164,
+			coalesce(nullif(m.body, ''), m.template_snapshot->'body'->>'text', '')
+			FROM conversations cv JOIN contacts c ON c.id = cv.contact_id
+			LEFT JOIN messages m ON m.id = cv.last_message_id WHERE true` + fmt.Sprintf(page, "cv.id"),
+		scan: func(rows pgx.Rows, o loadOptions) (uuid.UUID, Doc, error) {
+			var id, contact uuid.UUID
+			var status, name, profile, phone, snippet string
+			var asg *uuid.UUID
+			var at time.Time
+			if err := rows.Scan(&id, &contact, &status, &asg, &at, &name, &profile, &phone, &snippet); err != nil {
+				return id, nil, err
+			}
+			title := joinNonEmpty("", name)
+			if title == "" {
+				title = joinNonEmpty("", profile, phone)
+			}
+			d := base(o, id, name, profile, snippet)
+			d["contact_id"], d["contact_name"], d["phone"], d["phones"] = contact.String(), title, phone, phoneForms(phone)
+			d["status"], d["assignee"], d["snippet"], d["at"] = status, assignee(asg), truncate(snippet, 500), at.Unix()
+			return id, d, nil
+		},
+	},
+	KindMessages: {
+		sql: `SELECT m.id, m.contact_id, cv.id, cv.assignee_id, m.direction, m.occurred_at, c.name, c.profile_name, c.phone_e164,
+			coalesce(nullif(m.body, ''), concat_ws(' ', m.template_snapshot->'header'->'text'->>'text', m.template_snapshot->'body'->>'text', m.template_snapshot->>'footer'), '')
+			FROM messages m
+			JOIN conversations cv ON cv.contact_id = m.contact_id AND cv.phone_number_id = m.phone_number_id
+			JOIN contacts c ON c.id = m.contact_id
+			WHERE m.campaign_id IS NULL AND m.occurred_at >= $4 AND (m.body <> '' OR m.template_snapshot IS NOT NULL)` + fmt.Sprintf(page, "m.id"),
+		scan: func(rows pgx.Rows, o loadOptions) (uuid.UUID, Doc, error) {
+			var id, contact, conv uuid.UUID
+			var asg *uuid.UUID
+			var dir, name, profile, phone, body string
+			var at time.Time
+			if err := rows.Scan(&id, &contact, &conv, &asg, &dir, &at, &name, &profile, &phone, &body); err != nil {
+				return id, nil, err
+			}
+			if strings.TrimSpace(body) == "" {
+				return id, nil, nil
+			}
+			title := joinNonEmpty("", name)
+			if title == "" {
+				title = joinNonEmpty("", profile, phone)
+			}
+			body = truncate(body, 4000)
+			d := base(o, id, body)
+			d["contact_id"], d["conversation_id"], d["assignee"], d["direction"] = contact.String(), conv.String(), assignee(asg), dir
+			d["contact_name"], d["body"], d["at"] = title, body, at.Unix()
+			return id, d, nil
+		},
+	},
+	KindCampaigns: {
+		sql: `SELECT id, name, status, template_name, updated_at FROM campaigns WHERE true` + fmt.Sprintf(page, "id"),
+		scan: func(rows pgx.Rows, o loadOptions) (uuid.UUID, Doc, error) {
+			var id uuid.UUID
+			var name, status, tpl string
+			var at time.Time
+			if err := rows.Scan(&id, &name, &status, &tpl, &at); err != nil {
+				return id, nil, err
+			}
+			d := base(o, id, name, tpl)
+			d["name"], d["status"], d["template_name"], d["updated_at"] = name, status, tpl, at.Unix()
+			return id, d, nil
+		},
+	},
+	KindTemplates: {
+		sql: `SELECT t.id, t.name, t.language, t.status, t.category,
+			coalesce((SELECT string_agg(x->>'text', ' ') FROM jsonb_array_elements(CASE WHEN jsonb_typeof(t.components) = 'array' THEN t.components ELSE '[]'::jsonb END) x
+				WHERE upper(x->>'type') IN ('HEADER', 'BODY', 'FOOTER') AND x->>'text' IS NOT NULL), '')
+			FROM message_templates t WHERE true` + fmt.Sprintf(page, "t.id"),
+		scan: func(rows pgx.Rows, o loadOptions) (uuid.UUID, Doc, error) {
+			var id uuid.UUID
+			var name, lang, status, cat, body string
+			if err := rows.Scan(&id, &name, &lang, &status, &cat, &body); err != nil {
+				return id, nil, err
+			}
+			body = truncate(body, 2000)
+			d := base(o, id, name, body)
+			d["name"], d["language"], d["status"], d["category"], d["body"] = name, lang, strings.ToLower(status), cat, body
+			return id, d, nil
+		},
+	},
+	KindAutomations: {
+		sql: `SELECT id, name, description, active FROM automations WHERE true` + fmt.Sprintf(page, "id"),
+		scan: func(rows pgx.Rows, o loadOptions) (uuid.UUID, Doc, error) {
+			var id uuid.UUID
+			var name, desc string
+			var active bool
+			if err := rows.Scan(&id, &name, &desc, &active); err != nil {
+				return id, nil, err
+			}
+			status := "inactive"
+			if active {
+				status = "active"
+			}
+			d := base(o, id, name, desc)
+			d["name"], d["description"], d["status"] = name, truncate(desc, 1000), status
+			return id, d, nil
+		},
+	},
+	KindOffers: {
+		sql: `SELECT id, title, description, product, coupon_code, status FROM offers WHERE true` + fmt.Sprintf(page, "id"),
+		scan: func(rows pgx.Rows, o loadOptions) (uuid.UUID, Doc, error) {
+			var id uuid.UUID
+			var title, desc, product, status string
+			var coupon *string
+			if err := rows.Scan(&id, &title, &desc, &product, &coupon, &status); err != nil {
+				return id, nil, err
+			}
+			d := base(o, id, title, product, desc)
+			d["title"], d["description"], d["product"], d["coupon_code"], d["status"] = title, truncate(desc, 1000), product, strOr(coupon), status
+			return id, d, nil
+		},
+	},
+	KindAIProfiles: {
+		sql: `SELECT id, name, status FROM ai_profiles WHERE true` + fmt.Sprintf(page, "id"),
+		scan: func(rows pgx.Rows, o loadOptions) (uuid.UUID, Doc, error) {
+			var id uuid.UUID
+			var name, status string
+			if err := rows.Scan(&id, &name, &status); err != nil {
+				return id, nil, err
+			}
+			d := base(o, id, name)
+			d["name"], d["status"] = name, status
+			return id, d, nil
+		},
+	},
+	KindWebhooks: {
+		sql: `SELECT id, url, description, event_types, active FROM webhook_endpoints WHERE true` + fmt.Sprintf(page, "id"),
+		scan: func(rows pgx.Rows, o loadOptions) (uuid.UUID, Doc, error) {
+			var id uuid.UUID
+			var raw, desc string
+			var events []string
+			var active bool
+			if err := rows.Scan(&id, &raw, &desc, &events, &active); err != nil {
+				return id, nil, err
+			}
+			status := "inactive"
+			if active {
+				status = "active"
+			}
+			d := base(o, id)
+			// Only the address without credentials or query is indexed.
+			d["url"], d["description"], d["events"], d["status"] = redactURL(raw), desc, events, status
+			return id, d, nil
+		},
+	},
+	KindUsers: {
+		sql: `SELECT u.id, u.name, u.email, r.name, m.status FROM tenant_memberships m
+			JOIN users u ON u.id = m.user_id JOIN roles r ON r.id = m.role_id WHERE true` + fmt.Sprintf(page, "m.user_id"),
+		scan: func(rows pgx.Rows, o loadOptions) (uuid.UUID, Doc, error) {
+			var id uuid.UUID
+			var name, email, role, status string
+			if err := rows.Scan(&id, &name, &email, &role, &status); err != nil {
+				return id, nil, err
+			}
+			d := base(o, id, name, email)
+			// Users are global: one document per membership.
+			d["id"] = userDocID(o.tenantID, id)
+			d["user_id"], d["name"], d["email"], d["role"], d["status"] = id.String(), name, email, role, status
+			return id, d, nil
+		},
+	},
+}
+
+// userDocID is the document ID of a member (users belong to several
+// companies).
+func userDocID(tenantID, userID uuid.UUID) string { return tenantID.String() + "_" + userID.String() }
+
+// docID is the document ID of record id of kind k.
+func docID(k Kind, tenantID, id uuid.UUID) string {
+	if k == KindUsers {
+		return userDocID(tenantID, id)
+	}
+	return id.String()
+}
+
+func truncate(s string, n int) string {
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	return string(r[:n])
+}
+
+// redactURL keeps scheme, host and path of a webhook address.
+func redactURL(raw string) string {
+	if i := strings.IndexAny(raw, "?#"); i >= 0 {
+		raw = raw[:i]
+	}
+	if i := strings.Index(raw, "://"); i >= 0 {
+		rest := raw[i+3:]
+		if at := strings.LastIndex(strings.SplitN(rest, "/", 2)[0], "@"); at >= 0 {
+			raw = raw[:i+3] + rest[at+1:]
+		}
+	}
+	return raw
+}
+
+// load reads documents of kind k: the given ids, or (ids nil) up to limit
+// rows after cursor. found lists every ID read (also rows that produced no
+// document), so the caller can delete the documents of IDs not found.
+func load(ctx context.Context, q Querier, k Kind, o loadOptions, ids []uuid.UUID, cursor uuid.UUID, limit int) (docs []Doc, found []uuid.UUID, err error) {
+	l := loaders[k]
+	args := []any{ids, cursor, limit}
+	if ids == nil {
+		args[0] = nil
+	}
+	if k == KindMessages {
+		args = append(args, o.messagesSince)
+	}
+	rows, err := q.Query(ctx, l.sql, args...)
+	if err != nil {
+		return nil, nil, fmt.Errorf("search: load %s: %w", k, err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		id, d, err := l.scan(rows, o)
+		if err != nil {
+			return nil, nil, fmt.Errorf("search: scan %s: %w", k, err)
+		}
+		found = append(found, id)
+		if d != nil {
+			docs = append(docs, d)
+		}
+	}
+	return docs, found, rows.Err()
+}
