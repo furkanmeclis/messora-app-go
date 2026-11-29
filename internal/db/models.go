@@ -860,6 +860,48 @@ type Invoice struct {
 	UpdatedAt      time.Time
 }
 
+type MediaAsset struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	OwnerID    *uuid.UUID
+	Visibility string
+	Name       string
+	Kind       string
+	MimeType   string
+	SizeBytes  int64
+	Width      *int32
+	Height     *int32
+	DurationMs *int64
+	Checksum   string
+	StorageKey string
+	ThumbKey   *string
+	ThumbBytes int64
+	Folder     string
+	Tags       []string
+	UseCount   int64
+	LastUsedAt *time.Time
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
+type MediaAssetMetum struct {
+	TenantID      uuid.UUID
+	AssetID       uuid.UUID
+	PhoneNumberID uuid.UUID
+	MetaMediaID   string
+	UploadedAt    time.Time
+	ExpiresAt     time.Time
+}
+
+type MediaAssetUse struct {
+	TenantID uuid.UUID
+	AssetID  uuid.UUID
+	RefKind  string
+	RefID    uuid.UUID
+	Label    string
+	UsedAt   time.Time
+}
+
 type MediaFile struct {
 	ID          uuid.UUID
 	MessageID   *uuid.UUID
@@ -1128,6 +1170,7 @@ type Offer struct {
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
 	TenantID     uuid.UUID
+	ImageAssetID *uuid.UUID
 }
 
 type OutboxEvent struct {

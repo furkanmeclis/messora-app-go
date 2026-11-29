@@ -23,7 +23,7 @@ func NewHandler(svc *Service, log *slog.Logger) *Handler { return &Handler{svc: 
 
 func toAPI(o db.Offer) api.Offer {
 	return api.Offer{Id: o.ID, Title: o.Title, Description: o.Description, DiscountText: o.DiscountText, Product: o.Product,
-		StartsAt: o.StartsAt, EndsAt: o.EndsAt, ImageUrl: o.ImageUrl, ImageMediaId: o.ImageMediaID, CtaUrl: o.CtaUrl,
+		StartsAt: o.StartsAt, EndsAt: o.EndsAt, ImageUrl: o.ImageUrl, ImageMediaId: o.ImageMediaID, ImageAssetId: o.ImageAssetID, CtaUrl: o.CtaUrl,
 		CouponCode: o.CouponCode, TemplateId: o.TemplateID, Status: api.OfferStatus(o.Status), CreatedBy: o.CreatedBy,
 		CreatedAt: o.CreatedAt, UpdatedAt: o.UpdatedAt}
 }
@@ -71,7 +71,7 @@ func (h *Handler) CreateOffer(w http.ResponseWriter, r *http.Request, _ api.Crea
 	}
 	f := Fields{Title: req.Title, Description: deref(req.Description), DiscountText: deref(req.DiscountText), Product: deref(req.Product),
 		StartsAt: req.StartsAt, EndsAt: req.EndsAt, ImageURL: req.ImageUrl, ImageMediaID: req.ImageMediaId, CTAURL: req.CtaUrl,
-		CouponCode: req.CouponCode, TemplateID: req.TemplateId}
+		CouponCode: req.CouponCode, TemplateID: req.TemplateId, ImageAssetID: req.ImageAssetId}
 	var actor *uuid.UUID
 	if p := principal.From(r.Context()); p != nil && p.Kind == principal.KindUser {
 		actor = &p.ID
@@ -95,7 +95,8 @@ func (h *Handler) UpdateOffer(w http.ResponseWriter, r *http.Request, id api.Off
 	}
 	p := Patch{Title: req.Title, Description: req.Description, DiscountText: req.DiscountText, Product: req.Product,
 		StartsAt: req.StartsAt, EndsAt: req.EndsAt, ImageURL: req.ImageUrl, ImageMediaID: req.ImageMediaId, CTAURL: req.CtaUrl,
-		Coupon: req.CouponCode, TemplateID: req.TemplateId, ClearTemplate: req.ClearTemplate != nil && *req.ClearTemplate}
+		Coupon: req.CouponCode, TemplateID: req.TemplateId, ClearTemplate: req.ClearTemplate != nil && *req.ClearTemplate,
+		ImageAssetID: req.ImageAssetId}
 	if req.Status != nil {
 		s := string(*req.Status)
 		p.Status = &s

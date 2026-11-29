@@ -82,6 +82,9 @@ func (h *Handler) SendMessage(w http.ResponseWriter, r *http.Request, _ api.Send
 	}
 	if m := req.Media; m != nil {
 		in.Media = &whatsapp.Media{ID: deref(m.Id), Link: deref(m.Link), Caption: deref(m.Caption), Filename: deref(m.Filename)}
+		if m.AssetId != nil {
+			in.Media.AssetID = m.AssetId.String()
+		}
 	}
 	if l := req.Location; l != nil {
 		in.Location = &whatsapp.Location{Latitude: l.Latitude, Longitude: l.Longitude, Name: deref(l.Name), Address: deref(l.Address)}

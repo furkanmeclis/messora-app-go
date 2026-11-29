@@ -6,6 +6,32 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 18 P9: media library)
+
+- **Company media library** (`/library`, docs/LIBRARY.md): upload once
+  (drag and drop, several at once), reuse everywhere. Grid and list views,
+  search, filters by kind, tag, folder, owner and visibility; rename, tag,
+  move, share (private ↔ team), delete with an in-use warning, a detail
+  drawer with preview, metadata, where used and a signed link. Usage
+  against the plan's storage limit.
+- Files are stored once per workspace (SHA-256 dedupe), images get a
+  preview; private files are their uploader's only. Uploads count toward
+  `storage_bytes` (409 `PLAN_LIMIT_REACHED`). Migration 00048
+  (`media_assets`, `media_asset_meta`, `media_asset_uses`,
+  `offers.image_asset_id`, permissions `library.read`, `library.upload`,
+  `library.manage`).
+- **Shared picker** with "Upload" and "Library" tabs in campaign and inbox
+  template headers, automation template steps, the template builder's
+  header example, inbox attachments and offer images. A new upload offers
+  "Save to library" (on for images and videos) and "Share with team" (the
+  workspace setting); WhatsApp's limits are checked when a file is chosen.
+- API: `/library`, `/library/settings`, `/library/assets` (list, upload,
+  get with uses, update, delete, content, signed link),
+  `/templates/samples/library`; `asset_id` on `MediaRef` and
+  `TemplateHeaderMedia`, `image_asset_id` on offers.
+- **Meta media ids are reused:** a library file is uploaded to Meta once per
+  sending number and its id reused until a day before Meta's 30-day
+  expiry (a campaign uploads its header image once).
 ### Added (Phase 18 P8: support tickets and feedback)
 
 - **Support tickets in the panel** (`/support`, `/support/new`,

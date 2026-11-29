@@ -62,6 +62,9 @@ tags:
   - name: webhooks
     x-displayName: Webhooks
     description: Endpoints that receive signed event notifications, and their delivery log.
+  - name: library
+    x-displayName: Media library
+    description: "The workspace's shared files: upload once, reuse in campaigns, templates, the inbox and automations."
   - name: ai
   - name: search
     x-displayName: Search
@@ -1776,6 +1779,230 @@ paths:
         content:
           application/octet-stream:
             schema: { type: string, format: binary }
+      responses:
+        "201":
+          description: Uploaded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TemplateSampleResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /library:
+    get:
+      operationId: getMediaLibrary
+      tags: [library]
+      summary: Library summary, usage and settings
+      description: >-
+        What the library stores (each file once) and the workspace's whole
+        storage against the plan's storage_bytes limit (null = unlimited),
+        the folders and tags of the files the viewer sees, and the library
+        settings (whether new uploads are shared with the team by default).
+      security: [{ session: [library.read] }]
+      responses:
+        "200":
+          description: The summary
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MediaLibrarySummaryResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /library/settings:
+    put:
+      operationId: updateLibrarySettings
+      tags: [library]
+      summary: Change the library settings
+      security: [{ session: [library.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LibrarySettings" }
+      responses:
+        "200":
+          description: The settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LibrarySettingsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /library/assets:
+    get:
+      operationId: listMediaAssets
+      tags: [library]
+      summary: Files of the library
+      description: >-
+        The viewer's private files and the team's files, newest first.
+        `q` searches names and tags.
+      security: [{ session: [library.read] }]
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 120 } }
+        - { name: kind, in: query, schema: { $ref: "#/components/schemas/MediaAssetKind" } }
+        - { name: visibility, in: query, schema: { $ref: "#/components/schemas/MediaAssetVisibility" } }
+        - { name: folder, in: query, schema: { type: string, maxLength: 120 } }
+        - { name: tag, in: query, schema: { type: string, maxLength: 60 } }
+        - { name: owner_id, in: query, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Files, newest first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MediaAssetListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: uploadMediaAsset
+      tags: [library]
+      summary: Upload a file to the library
+      description: >-
+        Send the raw file as the body with its Content-Type (images, video,
+        audio and documents up to 100 MB). A file whose content the viewer
+        already sees in the library is not stored again: the existing file
+        comes back with `deduplicated: true`. Counts toward the plan's
+        storage (409 PLAN_LIMIT_REACHED, resource storage_bytes). Images get
+        a preview; WhatsApp's limits are checked when a file is used.
+      security: [{ session: [library.upload] }]
+      x-messora-raw-body: 104857600
+      parameters:
+        - { name: filename, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 240 } }
+        - { name: visibility, in: query, schema: { $ref: "#/components/schemas/MediaAssetVisibility" }, description: "Default: the library setting." }
+        - { name: folder, in: query, schema: { type: string, maxLength: 120 } }
+        - { name: tags, in: query, schema: { type: string, maxLength: 600 }, description: Comma-separated. }
+        - { name: width, in: query, schema: { type: integer, minimum: 1, maximum: 100000 }, description: Video width measured by the browser. }
+        - { name: height, in: query, schema: { type: integer, minimum: 1, maximum: 100000 } }
+        - { name: duration_ms, in: query, schema: { type: integer, format: int64, minimum: 0 } }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "201":
+          description: Stored (or found)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MediaAssetResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /library/assets/{assetId}:
+    get:
+      operationId: getMediaAsset
+      tags: [library]
+      summary: One file, with where it is used
+      security: [{ session: [library.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/AssetId" }
+      responses:
+        "200":
+          description: The file
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MediaAssetDetailResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateMediaAsset
+      tags: [library]
+      summary: Rename, tag, move or share a file
+      description: >-
+        The owner changes their files; library.manage changes every team
+        file. Only the owner makes a file private again.
+      security: [{ session: [library.upload] }]
+      parameters:
+        - { $ref: "#/components/parameters/AssetId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MediaAssetUpdate" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MediaAssetResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteMediaAsset
+      tags: [library]
+      summary: Delete a file
+      description: >-
+        While a campaign that has not finished, an active automation or a
+        live offer uses the file, the answer is 409 ASSET_IN_USE naming them
+        (details); `force=true` deletes anyway and those sends fail.
+      security: [{ session: [library.upload] }]
+      parameters:
+        - { $ref: "#/components/parameters/AssetId" }
+        - { name: force, in: query, schema: { type: boolean } }
+      responses:
+        "204": { description: Deleted }
+        default: { $ref: "#/components/responses/Error" }
+
+  /library/assets/{assetId}/content:
+    get:
+      operationId: downloadMediaAsset
+      tags: [library]
+      summary: The file, or its preview
+      security: [{ session: [library.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/AssetId" }
+        - { name: thumbnail, in: query, schema: { type: boolean }, description: The image preview (JPEG) instead of the file. }
+        - { name: download, in: query, schema: { type: boolean }, description: As an attachment. }
+      responses:
+        "200":
+          description: The bytes
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        default: { $ref: "#/components/responses/Error" }
+
+  /library/assets/{assetId}/link:
+    post:
+      operationId: createMediaAssetLink
+      tags: [library]
+      summary: A signed download link
+      description: >-
+        A short-lived link (1 hour by default, at most 7 days) that opens the
+        file without signing in, only at this workspace's address.
+      security: [{ session: [library.read] }]
+      x-messora-read-only: allow
+      parameters:
+        - { $ref: "#/components/parameters/AssetId" }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                expires_in_seconds: { type: integer, minimum: 60, maximum: 604800 }
+      responses:
+        "200":
+          description: The link
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MediaAssetLinkResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /templates/samples/library:
+    post:
+      operationId: uploadTemplateSampleFromLibrary
+      tags: [templates]
+      summary: Use a library file as a template's example
+      description: >-
+        Like uploading the example file, with a library image, video or
+        document instead of the raw body.
+      security: [{ session: [templates.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [account_id, asset_id]
+              properties:
+                account_id: { type: string, format: uuid }
+                asset_id: { type: string, format: uuid }
       responses:
         "201":
           description: Uploaded
@@ -9129,6 +9356,11 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    AssetId:
+      name: assetId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     Cursor:
       name: cursor
       in: query
@@ -10635,6 +10867,7 @@ components:
         ends_at: "2026-11-30T21:00:00Z"
         image_url: https://shop.example.com/img/winter.jpg
         image_media_id: null
+        image_asset_id: null
         cta_url: https://shop.example.com/winter
         coupon_code: WINTER25
         template_id: 019a8c2e-4f1b-7a14-9c3d-5e7a10000014
@@ -10654,6 +10887,7 @@ components:
         ends_at: { type: string, format: date-time, description: Limited-time offer templates count down to this (expiration_time_ms). }
         image_url: { type: [string, "null"], description: Public https image; fills an image header that has no media. }
         image_media_id: { type: [string, "null"], description: WhatsApp media ID of the image (preferred over image_url when set). }
+        image_asset_id: { type: [string, "null"], format: uuid, description: A media library image (preferred over image_media_id and image_url). }
         cta_url: { type: [string, "null"] }
         coupon_code: { type: [string, "null"], description: Fills the copy code button (15 characters at most for limited-time offers). }
         template_id: { type: [string, "null"], format: uuid, description: The template the offer is meant for (a limited-time offer or an image template). }
@@ -10675,6 +10909,7 @@ components:
         ends_at: { type: string, format: date-time }
         image_url: { type: string, maxLength: 2000 }
         image_media_id: { type: string, maxLength: 200 }
+        image_asset_id: { type: string, format: uuid }
         cta_url: { type: string, maxLength: 2000 }
         coupon_code: { type: string, maxLength: 20 }
         template_id: { type: string, format: uuid }
@@ -10693,6 +10928,7 @@ components:
         ends_at: { type: string, format: date-time }
         image_url: { type: string, maxLength: 2000, description: Empty string clears. }
         image_media_id: { type: string, maxLength: 200, description: Empty string clears. }
+        image_asset_id: { type: string, maxLength: 36, description: A library image's id; empty string clears. }
         cta_url: { type: string, maxLength: 2000, description: Empty string clears. }
         coupon_code: { type: string, maxLength: 20, description: Empty string clears. }
         template_id: { type: string, format: uuid }
@@ -10705,7 +10941,7 @@ components:
       properties: { data: { $ref: "#/components/schemas/Offer" }, meta: { $ref: "#/components/schemas/Meta" } }
     SearchType:
       type: string
-      enum: [contacts, conversations, messages, campaigns, templates, automations, offers, ai_profiles, webhooks, users]
+      enum: [contacts, conversations, messages, campaigns, templates, automations, offers, ai_profiles, webhooks, users, library]
 
     SearchRange:
       type: object
@@ -10805,11 +11041,146 @@ components:
         data: { type: array, items: { $ref: "#/components/schemas/Offer" } }
         meta: { $ref: "#/components/schemas/Meta" }
 
+    MediaAssetKind:
+      type: string
+      enum: [image, video, document, audio]
+    MediaAssetVisibility:
+      type: string
+      enum: [private, team]
+      description: private = only the uploader; team = the whole workspace.
+    MediaAsset:
+      example:
+        id: 019a8c2e-4f1b-7a31-9c3d-5e7a10000031
+        name: winter-sale.jpg
+        kind: image
+        mime_type: image/jpeg
+        size_bytes: 482113
+        width: 1200
+        height: 628
+        duration_ms: null
+        checksum: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+        folder: Campaigns
+        tags: [winter, sale]
+        visibility: team
+        owner_id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007
+        owner_name: Ayşe Yılmaz
+        has_thumbnail: true
+        use_count: 3
+        last_used_at: "2026-11-28T10:00:00Z"
+        deduplicated: false
+        created_at: "2026-11-20T10:00:00Z"
+        updated_at: "2026-11-20T10:00:00Z"
+      type: object
+      required: [id, name, kind, mime_type, size_bytes, checksum, folder, tags, visibility, has_thumbnail, use_count, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        kind: { $ref: "#/components/schemas/MediaAssetKind" }
+        mime_type: { type: string }
+        size_bytes: { type: integer, format: int64 }
+        width: { type: [integer, "null"] }
+        height: { type: [integer, "null"] }
+        duration_ms: { type: [integer, "null"], format: int64 }
+        checksum: { type: string, description: SHA-256 of the content (hex). }
+        folder: { type: string, description: Empty for the top level. }
+        tags: { type: array, items: { type: string } }
+        visibility: { $ref: "#/components/schemas/MediaAssetVisibility" }
+        owner_id: { type: [string, "null"], format: uuid }
+        owner_name: { type: [string, "null"] }
+        has_thumbnail: { type: boolean }
+        use_count: { type: integer, format: int64 }
+        last_used_at: { type: [string, "null"], format: date-time }
+        deduplicated: { type: boolean, description: "Upload only: the content was already in the library." }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    MediaAssetUse:
+      type: object
+      required: [kind, id, label, status, active, used_at]
+      properties:
+        kind: { type: string, enum: [campaign, automation, offer, template] }
+        id: { type: string, format: uuid }
+        label: { type: string }
+        status: { type: string }
+        active: { type: boolean, description: Sends of this use still need the file. }
+        used_at: { type: string, format: date-time }
+    MediaAssetDetail:
+      allOf:
+        - { $ref: "#/components/schemas/MediaAsset" }
+        - type: object
+          required: [uses]
+          properties:
+            uses: { type: array, items: { $ref: "#/components/schemas/MediaAssetUse" } }
+    MediaAssetUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 240 }
+        folder: { type: string, maxLength: 120 }
+        tags: { type: array, maxItems: 20, items: { type: string, minLength: 1, maxLength: 40 } }
+        visibility: { $ref: "#/components/schemas/MediaAssetVisibility" }
+    MediaAssetResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/MediaAsset" }, meta: { $ref: "#/components/schemas/Meta" } }
+    MediaAssetDetailResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/MediaAssetDetail" }, meta: { $ref: "#/components/schemas/Meta" } }
+    MediaAssetListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/MediaAsset" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    MediaAssetLink:
+      type: object
+      required: [url, expires_at]
+      properties:
+        url: { type: string }
+        expires_at: { type: string, format: date-time }
+    MediaAssetLinkResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/MediaAssetLink" }, meta: { $ref: "#/components/schemas/Meta" } }
+    LibrarySettings:
+      type: object
+      additionalProperties: false
+      required: [share_by_default]
+      properties:
+        share_by_default: { type: boolean, description: "New uploads are shared with the team unless the uploader says otherwise." }
+    LibrarySettingsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/LibrarySettings" }, meta: { $ref: "#/components/schemas/Meta" } }
+    MediaLibrarySummary:
+      type: object
+      required: [library_bytes, assets, storage_used, storage_limit, folders, tags, settings]
+      properties:
+        library_bytes: { type: integer, format: int64, description: "Bytes the library stores (each file once, with previews)." }
+        assets: { type: integer, format: int64 }
+        storage_used: { type: integer, format: int64, description: Everything the workspace stores (counted against the plan). }
+        storage_limit: { type: [integer, "null"], format: int64, description: The plan's storage_bytes; null = unlimited. }
+        folders: { type: array, items: { type: string } }
+        tags: { type: array, items: { type: string } }
+        settings: { $ref: "#/components/schemas/LibrarySettings" }
+    MediaLibrarySummaryResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/MediaLibrarySummary" }, meta: { $ref: "#/components/schemas/Meta" } }
+
     MediaRef:
       type: object
       additionalProperties: false
       properties:
         id: { type: string, maxLength: 200 }
+        asset_id:
+          type: string
+          format: uuid
+          description: >-
+            A media library file instead of id or link: uploaded to Meta from
+            the sending number when the message is sent, the Meta id reused
+            for 29 days.
         link: { type: string, format: uri, maxLength: 2000 }
         caption: { type: string, maxLength: 1024 }
         filename: { type: string, maxLength: 240 }
@@ -12856,11 +13227,12 @@ components:
     TemplateHeaderMedia:
       type: object
       additionalProperties: false
-      description: Media for an image, video or document header (exactly one of id or https link).
+      description: Media for an image, video or document header (exactly one of id, https link or library asset_id).
       required: [type]
       properties:
         type: { type: string, enum: [image, video, document] }
         id: { type: string, maxLength: 200 }
+        asset_id: { type: string, format: uuid, description: "A media library file (sent with a fresh Meta id from the sending number)." }
         link: { type: string, format: uri, maxLength: 2000 }
         filename: { type: string, maxLength: 240 }
 

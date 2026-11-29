@@ -32,10 +32,16 @@ export type Reply =
       }
     | {
           type: 'image' | 'video' | 'audio' | 'document';
-          id: string;
+          /** A Meta media id (uploaded now) … */
+          id?: string;
+          /** … or a media library file. */
+          asset_id?: string;
           filename?: string;
           caption?: string;
       };
+
+const UUID_RE =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Sends a message in a conversation (the API applies the 24h rules). */
 export async function replyAction(
@@ -59,7 +65,9 @@ export async function replyAction(
               : {
                     type: reply.type,
                     media: {
-                        id: reply.id,
+                        ...(reply.asset_id && UUID_RE.test(reply.asset_id)
+                            ? { asset_id: reply.asset_id }
+                            : { id: reply.id }),
                         ...(reply.type === 'document' && reply.filename
                             ? { filename: reply.filename }
                             : {}),

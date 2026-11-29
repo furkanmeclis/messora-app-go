@@ -31,6 +31,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/credits"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/errtrack"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/identity"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/library"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/offers"
@@ -82,6 +83,7 @@ type (
 	platformHandler   = platform.Handler
 	plansHandler      = plans.Handler
 	billingHandler    = billing.Handler
+	libraryHandler    = library.Handler
 	supportHandler    = support.Handler
 	notifyHandler     = notify.Handler
 	statusHandler     = status.Handler
@@ -112,6 +114,7 @@ type apiServer struct {
 	*platformHandler
 	*plansHandler
 	*billingHandler
+	*libraryHandler
 	*supportHandler
 	*notifyHandler
 	*statusHandler
@@ -165,6 +168,8 @@ type services struct {
 	// billing is subscriptions, proformas, transfers and the message
 	// balance (docs/BILLING.md).
 	billing *billing.Service
+	// library is the company media library (docs/LIBRARY.md).
+	library *library.Service
 	// support is support tickets and feedback (docs/SUPPORT.md).
 	support *support.Service
 	// notify is the per-user notification layer (docs/NOTIFICATIONS.md).
@@ -355,6 +360,12 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		PaytrBaseURL: cfg.Payments.PaytrBaseURL, PaytrIFrameURL: cfg.Payments.PaytrIFrameURL,
 		PaytrCallbackURL: paytrCallbackURL(cfg.Meta.WebhookBaseURL), TCMBURL: cfg.Payments.TCMBURL})
 	wireBilling(bill, msg, camp, auto, inbox)
+	// The media library: files reused by every send, uploaded to Meta per
+	// number and reused while the Meta id lives.
+	offs := offers.New(pool, camp, log)
+	lib := library.New(pool, stores, msg, planOf, log)
+	msg.SetAssets(lib.ForSending())
+	wireLibrary(lib, camp, auto, offs)
 	// Notifications: in-app, web push (platform VAPID key) and e-mail as
 	// the workspace (identity's branding and sender).
 	notes := notify.New(pool, notify.Options{Mail: idsvc, Sealer: sealer, PlatformTx: idsvc.PlatformTx,
@@ -373,9 +384,9 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	engine := search.NewEngine(search.EngineOptions{URL: cfg.Search.URL, MasterKey: cfg.Search.MasterKey.Reveal(),
 		IndexPrefix: cfg.Search.IndexPrefix, Logger: log})
 	out = &services{search: search.NewService(pool, engine, planOf, log), indexer: search.NewIndexer(pool, engine, log), status: status.New(pool, log), alerts: alertSvc, errors: errRec, notify: notes, cfg: cfg, ai: aiSvc, billing: bill, identity: idsvc, settings: st, mail: mailSettings, queries: q, channels: ch, messaging: msg, contacts: cts,
-		campaigns: camp, throttle: throttle, offers: offers.New(pool, camp, log), inbox: inbox, webhooks: hooks,
+		campaigns: camp, throttle: throttle, offers: offs, inbox: inbox, webhooks: hooks,
 		automation: auto, stores: stores, tenants: resolver, hosts: hosts, platform: plat, fairness: fair, runtime: rt, plans: planDB,
-		planDB: planDB, credits: credit}
+		planDB: planDB, credits: credit, library: lib}
 	// Support tickets (Phase 18 P8): attachments in the private store,
 	// e-mails through identity, support access through the platform module.
 	out.support = support.New(pool, support.Options{Identity: idsvc, Store: stores.Private, StartSupport: plat.StartSupport,
@@ -452,6 +463,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 			Budget: svc.ai.BudgetStatus}), log),
 		plansHandler:   plans.NewHandler(svc.plansSvc, svc.mail, log),
 		billingHandler: billing.NewHandler(svc.billing, log),
+		libraryHandler: library.NewHandler(svc.library, svc.channels, log),
 		supportHandler: support.NewHandler(svc.support, log),
 		notifyHandler:  nh,
 		statusHandler:  status.NewHandler(svc.status, log),
@@ -619,6 +631,14 @@ func wireCampaignAI(aiSvc *ai.Service, camp *campaigns.Service, inbox *conversat
 		_, err := camp.SetReaction(ctx, campaignID, recipientID, &sentiment, campaigns.ReactionSourceAI)
 		return err
 	})
+}
+
+// wireLibrary lets campaigns, automations and offers choose library files
+// (checked when saved, recorded as uses).
+func wireLibrary(lib *library.Service, camp *campaigns.Service, auto *automation.Service, offs *offers.Service) {
+	camp.SetLibrary(lib)
+	auto.SetLibrary(lib)
+	offs.SetLibrary(lib)
 }
 
 // wireBilling connects billing to the engines that send: every queued

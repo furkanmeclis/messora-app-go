@@ -15,7 +15,7 @@ import (
 const activateDueOffers = `-- name: ActivateDueOffers :many
 UPDATE offers SET status = 'active', updated_at = now()
 WHERE status = 'scheduled' AND starts_at <= now() AND ends_at > now()
-RETURNING id, title, description, discount_text, product, starts_at, ends_at, image_url, image_media_id, cta_url, coupon_code, template_id, status, created_by, created_at, updated_at, tenant_id
+RETURNING id, title, description, discount_text, product, starts_at, ends_at, image_url, image_media_id, cta_url, coupon_code, template_id, status, created_by, created_at, updated_at, tenant_id, image_asset_id
 `
 
 // scheduled → active once starts_at passed (and the offer has not ended).
@@ -46,6 +46,7 @@ func (q *Queries) ActivateDueOffers(ctx context.Context) ([]Offer, error) {
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.TenantID,
+			&i.ImageAssetID,
 		); err != nil {
 			return nil, err
 		}
@@ -101,7 +102,7 @@ func (q *Queries) DeleteOffer(ctx context.Context, id uuid.UUID) (int64, error) 
 const expireDueOffers = `-- name: ExpireDueOffers :many
 UPDATE offers SET status = 'expired', updated_at = now()
 WHERE status IN ('scheduled', 'active') AND ends_at <= now()
-RETURNING id, title, description, discount_text, product, starts_at, ends_at, image_url, image_media_id, cta_url, coupon_code, template_id, status, created_by, created_at, updated_at, tenant_id
+RETURNING id, title, description, discount_text, product, starts_at, ends_at, image_url, image_media_id, cta_url, coupon_code, template_id, status, created_by, created_at, updated_at, tenant_id, image_asset_id
 `
 
 // scheduled or active → expired once ends_at passed.
@@ -132,6 +133,7 @@ func (q *Queries) ExpireDueOffers(ctx context.Context) ([]Offer, error) {
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.TenantID,
+			&i.ImageAssetID,
 		); err != nil {
 			return nil, err
 		}
@@ -144,7 +146,7 @@ func (q *Queries) ExpireDueOffers(ctx context.Context) ([]Offer, error) {
 }
 
 const getOffer = `-- name: GetOffer :one
-SELECT id, title, description, discount_text, product, starts_at, ends_at, image_url, image_media_id, cta_url, coupon_code, template_id, status, created_by, created_at, updated_at, tenant_id FROM offers WHERE id = $1
+SELECT id, title, description, discount_text, product, starts_at, ends_at, image_url, image_media_id, cta_url, coupon_code, template_id, status, created_by, created_at, updated_at, tenant_id, image_asset_id FROM offers WHERE id = $1
 `
 
 func (q *Queries) GetOffer(ctx context.Context, id uuid.UUID) (Offer, error) {
@@ -168,6 +170,7 @@ func (q *Queries) GetOffer(ctx context.Context, id uuid.UUID) (Offer, error) {
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.TenantID,
+		&i.ImageAssetID,
 	)
 	return i, err
 }
@@ -175,10 +178,10 @@ func (q *Queries) GetOffer(ctx context.Context, id uuid.UUID) (Offer, error) {
 const insertOffer = `-- name: InsertOffer :one
 
 INSERT INTO offers (title, description, discount_text, product, starts_at, ends_at, image_url, image_media_id,
-                    cta_url, coupon_code, template_id, status, created_by)
+                    image_asset_id, cta_url, coupon_code, template_id, status, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
-        $9, $10, $11, $12, $13)
-RETURNING id, title, description, discount_text, product, starts_at, ends_at, image_url, image_media_id, cta_url, coupon_code, template_id, status, created_by, created_at, updated_at, tenant_id
+        $9, $10, $11, $12, $13, $14)
+RETURNING id, title, description, discount_text, product, starts_at, ends_at, image_url, image_media_id, cta_url, coupon_code, template_id, status, created_by, created_at, updated_at, tenant_id, image_asset_id
 `
 
 type InsertOfferParams struct {
@@ -190,6 +193,7 @@ type InsertOfferParams struct {
 	EndsAt       time.Time
 	ImageUrl     *string
 	ImageMediaID *string
+	ImageAssetID *uuid.UUID
 	CtaUrl       *string
 	CouponCode   *string
 	TemplateID   *uuid.UUID
@@ -208,6 +212,7 @@ func (q *Queries) InsertOffer(ctx context.Context, arg InsertOfferParams) (Offer
 		arg.EndsAt,
 		arg.ImageUrl,
 		arg.ImageMediaID,
+		arg.ImageAssetID,
 		arg.CtaUrl,
 		arg.CouponCode,
 		arg.TemplateID,
@@ -233,12 +238,13 @@ func (q *Queries) InsertOffer(ctx context.Context, arg InsertOfferParams) (Offer
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.TenantID,
+		&i.ImageAssetID,
 	)
 	return i, err
 }
 
 const listOffers = `-- name: ListOffers :many
-SELECT id, title, description, discount_text, product, starts_at, ends_at, image_url, image_media_id, cta_url, coupon_code, template_id, status, created_by, created_at, updated_at, tenant_id FROM offers
+SELECT id, title, description, discount_text, product, starts_at, ends_at, image_url, image_media_id, cta_url, coupon_code, template_id, status, created_by, created_at, updated_at, tenant_id, image_asset_id FROM offers
 WHERE ($1::text IS NULL OR status = $1::text)
 ORDER BY ends_at DESC, id DESC
 LIMIT 500
@@ -271,6 +277,7 @@ func (q *Queries) ListOffers(ctx context.Context, status *string) ([]Offer, erro
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.TenantID,
+			&i.ImageAssetID,
 		); err != nil {
 			return nil, err
 		}
@@ -283,7 +290,7 @@ func (q *Queries) ListOffers(ctx context.Context, status *string) ([]Offer, erro
 }
 
 const lockOffer = `-- name: LockOffer :one
-SELECT id, title, description, discount_text, product, starts_at, ends_at, image_url, image_media_id, cta_url, coupon_code, template_id, status, created_by, created_at, updated_at, tenant_id FROM offers WHERE id = $1 FOR UPDATE
+SELECT id, title, description, discount_text, product, starts_at, ends_at, image_url, image_media_id, cta_url, coupon_code, template_id, status, created_by, created_at, updated_at, tenant_id, image_asset_id FROM offers WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockOffer(ctx context.Context, id uuid.UUID) (Offer, error) {
@@ -307,6 +314,7 @@ func (q *Queries) LockOffer(ctx context.Context, id uuid.UUID) (Offer, error) {
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.TenantID,
+		&i.ImageAssetID,
 	)
 	return i, err
 }
@@ -336,13 +344,14 @@ UPDATE offers SET
     ends_at        = $6,
     image_url      = $7,
     image_media_id = $8,
-    cta_url        = $9,
-    coupon_code    = $10,
-    template_id    = $11,
-    status         = $12,
+    image_asset_id = $9,
+    cta_url        = $10,
+    coupon_code    = $11,
+    template_id    = $12,
+    status         = $13,
     updated_at     = now()
-WHERE id = $13
-RETURNING id, title, description, discount_text, product, starts_at, ends_at, image_url, image_media_id, cta_url, coupon_code, template_id, status, created_by, created_at, updated_at, tenant_id
+WHERE id = $14
+RETURNING id, title, description, discount_text, product, starts_at, ends_at, image_url, image_media_id, cta_url, coupon_code, template_id, status, created_by, created_at, updated_at, tenant_id, image_asset_id
 `
 
 type UpdateOfferParams struct {
@@ -354,6 +363,7 @@ type UpdateOfferParams struct {
 	EndsAt       time.Time
 	ImageUrl     *string
 	ImageMediaID *string
+	ImageAssetID *uuid.UUID
 	CtaUrl       *string
 	CouponCode   *string
 	TemplateID   *uuid.UUID
@@ -372,6 +382,7 @@ func (q *Queries) UpdateOffer(ctx context.Context, arg UpdateOfferParams) (Offer
 		arg.EndsAt,
 		arg.ImageUrl,
 		arg.ImageMediaID,
+		arg.ImageAssetID,
 		arg.CtaUrl,
 		arg.CouponCode,
 		arg.TemplateID,
@@ -397,6 +408,7 @@ func (q *Queries) UpdateOffer(ctx context.Context, arg UpdateOfferParams) (Offer
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.TenantID,
+		&i.ImageAssetID,
 	)
 	return i, err
 }

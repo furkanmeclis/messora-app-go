@@ -291,6 +291,9 @@ func replyInput(req api.ReplyRequest) (messaging.SendInput, *campaigns.Params, e
 	}
 	if m := req.Media; m != nil {
 		in.Media = &whatsapp.Media{ID: deref(m.Id), Link: deref(m.Link), Caption: deref(m.Caption), Filename: deref(m.Filename)}
+		if m.AssetId != nil {
+			in.Media.AssetID = m.AssetId.String()
+		}
 	}
 	return in, params, nil
 }

@@ -4,6 +4,7 @@ import {
     BookUser,
     Bot,
     FileText,
+    Images,
     Inbox,
     KeyRound,
     LifeBuoy,
@@ -79,6 +80,15 @@ export const NAV: NavItem[] = [
         label: 'nav.templates',
         icon: FileText,
         permission: 'templates.read',
+        group: 'workspace',
+    },
+    {
+        id: 'library',
+        goKey: 'b',
+        href: '/library',
+        label: 'nav.library',
+        icon: Images,
+        permission: 'library.read',
         group: 'workspace',
     },
     {

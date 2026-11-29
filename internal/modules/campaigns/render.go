@@ -118,7 +118,7 @@ func parameters(raw json.RawMessage, c db.Contact, fallback map[string]string) (
 
 // mediaParameter is the header parameter of an image, video or document.
 func mediaParameter(hm *HeaderMedia) whatsapp.TemplateParameter {
-	m := &whatsapp.Media{ID: hm.ID, Link: hm.Link}
+	m := &whatsapp.Media{ID: hm.ID, Link: hm.Link, AssetID: hm.AssetID}
 	param := whatsapp.TemplateParameter{Type: hm.Type}
 	switch hm.Type {
 	case "image":

@@ -83,6 +83,8 @@ type Doer interface {
 
 // Service is the automation engine.
 type Service struct {
+	// lib is the media library of template header media (nil: refused).
+	lib    campaigns.Library
 	pool   *pgxpool.Pool
 	q      *db.Queries
 	msg    *messaging.Service

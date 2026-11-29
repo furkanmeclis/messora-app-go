@@ -17,6 +17,7 @@ export const SEARCH_TYPES = [
     'ai_profiles',
     'webhooks',
     'users',
+    'library',
 ] as const;
 export type SearchType = (typeof SEARCH_TYPES)[number];
 

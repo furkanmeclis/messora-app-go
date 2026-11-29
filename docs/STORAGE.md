@@ -38,6 +38,7 @@ t/<tenant_id>/<kind>/<yyyy>/<mm>/<uuid>[.<ext>]
 | `imports` | uploaded contact files, stored as CSV (workbooks are converted first) |
 | `import-errors` | the error report of an import |
 | `exports` | background campaign exports (CSV, XLSX, PDF) |
+| `library` | media library files and their JPEG previews (docs/LIBRARY.md); one object per content and tenant, shared by rows with the same checksum |
 | `branding/logo-<version>` | the logo (public; a new key per upload so a CDN never serves a stale one) |
 
 `storage.Key(tenantID, kind, ext)` builds keys. `storage.ValidateKey` refuses
@@ -211,8 +212,6 @@ at least 2, or the containers cannot reach the role's credentials.
 
 - **Legacy keys:** drop the tenant #1 allowance for unprefixed keys once no
   installation has pre-tenancy files.
-- **WP8 (plans):** per-plan storage quotas (bytes per tenant, upload
-  sizes); `Put` callers already know the size or count it.
 - **Presigned links from jobs** (no request) point at `PUBLIC_APP_URL`,
   which is not the tenant's address, so they would be refused there;
   nothing presigns local links outside a request today. When something

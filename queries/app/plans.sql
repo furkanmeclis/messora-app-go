@@ -97,11 +97,14 @@ SELECT count(*) FROM automations WHERE active AND (sqlc.narg(except_id)::uuid IS
 
 -- name: StorageBytesUsed :one
 -- Bytes of the files the tenant keeps: received media, contact import
--- files (kept 30 days) and finished campaign exports. Logos and template
--- samples are small and not counted.
+-- files (kept 30 days), finished campaign exports and the media library
+-- (each stored object once, with its preview). Logos and template samples
+-- are small and not counted.
 SELECT (coalesce((SELECT sum(size_bytes) FROM media_files WHERE status = 'stored' AND storage_key IS NOT NULL), 0)
       + coalesce((SELECT sum(size_bytes) FROM contact_imports WHERE storage_key <> ''), 0)
-      + coalesce((SELECT sum(size_bytes) FROM campaign_exports WHERE status = 'done'), 0))::bigint;
+      + coalesce((SELECT sum(size_bytes) FROM campaign_exports WHERE status = 'done'), 0)
+      + coalesce((SELECT sum(o.size_bytes + o.thumb_bytes) FROM (SELECT DISTINCT ON (storage_key) size_bytes, thumb_bytes
+                    FROM media_assets ORDER BY storage_key) o), 0))::bigint;
 
 -- name: LockTenantPlanCounter :exec
 -- Serialises the creating transactions of one counted resource of the

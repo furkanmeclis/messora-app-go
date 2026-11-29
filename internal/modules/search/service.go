@@ -119,6 +119,8 @@ var rules = map[Kind]kindRule{
 		url: func(_ map[string]any, id string) string { return "/settings/webhooks?endpoint=" + id }},
 	KindUsers: {anyOf: []string{"users.manage"}, title: []string{"name"}, subtitle: []string{"email"},
 		url: func(_ map[string]any, id string) string { return "/settings/team?user=" + id }},
+	KindLibrary: {anyOf: []string{"library.read"}, title: []string{"name"}, subtitle: []string{"folder", "kind"},
+		url: func(_ map[string]any, id string) string { return "/library?asset=" + id }},
 }
 
 // allowed reports whether p may search kind k under plan.
@@ -138,6 +140,10 @@ func allowed(p *principal.Principal, plan entitlements.Plan, k Kind) bool {
 // visibility is the inbox rule as an engine filter (conversations.go):
 // without read_all, only conversations assigned to the caller or nobody.
 func visibility(p *principal.Principal, k Kind) []string {
+	if k == KindLibrary {
+		// A private library file is its uploader's only (docs/LIBRARY.md).
+		return []string{`visibility = "team" OR owner = "` + p.ID.String() + `"`}
+	}
 	if (k != KindConversations && k != KindMessages) || p.Has("conversations.read_all") {
 		return nil
 	}
@@ -236,6 +242,9 @@ func (s *Service) meili(ctx context.Context, tid uuid.UUID, p *principal.Princip
 		g := Group{Kind: k, Total: r.EstimatedTotalHits}
 		for _, raw := range r.Hits {
 			h, ok := toHit(k, tid, raw, q)
+			if ok && k == KindLibrary && !libraryVisible(p, raw) {
+				ok = false // defence in depth, like the tenant check
+			}
 			if ok {
 				g.Hits = append(g.Hits, h)
 			}
@@ -366,6 +375,14 @@ func (s *Service) fallbackContacts(ctx context.Context, q string, limit int) (Gr
 	return g, rows.Err()
 }
 
+// libraryVisible: a team file, or the caller's own private one.
+func libraryVisible(p *principal.Principal, raw meilisearch.Hit) bool {
+	var vis, owner string
+	_ = json.Unmarshal(raw["visibility"], &vis)
+	_ = json.Unmarshal(raw["owner"], &owner)
+	return vis == "team" || (owner != "" && owner == p.ID.String())
+}
+
 func likeEscape(s string) string {
 	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
 }
@@ -383,6 +400,8 @@ var actions = []action{
 		words: "yeni kampanya oluştur başlat gönder toplu new campaign create broadcast send"},
 	{key: "contact.create", title: "Add contact", url: "/contacts?new=1", perm: "contacts.create",
 		words: "kişi ekle yeni müşteri numara add contact new customer"},
+	{key: "library.upload", title: "Upload a file", url: "/library?upload=1", perm: "library.upload",
+		words: "dosya yükle görsel resim video belge kütüphane medya upload file image video document library media"},
 	{key: "contact.import", title: "Import contacts", url: "/contacts/import", perm: "contacts.import",
 		words: "kişileri içe aktar dosya yükle excel csv liste import contacts upload file"},
 	{key: "template.create", title: "Create template", url: "/templates/new", perm: "templates.manage",

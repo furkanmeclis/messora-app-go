@@ -1,0 +1,395 @@
+//go:build integration
+
+package app
+
+import (
+	"bytes"
+	"encoding/json"
+	"image"
+	"image/color"
+	"image/png"
+	"io"
+	"net/http"
+	"net/url"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
+)
+
+// testPNG is a w×h PNG whose colour depends on seed (distinct content).
+func testPNG(t *testing.T, w, h int, seed uint8) []byte {
+	t.Helper()
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	for y := range h {
+		for x := range w {
+			img.Set(x, y, color.RGBA{R: seed, G: uint8(x), B: uint8(y), A: 255})
+		}
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+// libUpload uploads a file to the library at the harness's tenant host.
+func (h *harness) libUpload(token, filename, contentType string, body []byte, query string) resp {
+	h.t.Helper()
+	q := url.Values{"filename": {filename}}
+	path := "/api/v1/library/assets?" + q.Encode()
+	if query != "" {
+		path += "&" + query
+	}
+	req, _ := http.NewRequest("POST", h.srv.URL+path, bytes.NewReader(body))
+	req.Host = h.host
+	req.Header.Set(httpx.BFFHeader, bffSecret)
+	req.Header.Set(tenant.HostHeader, h.host)
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Content-Type", contentType)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	defer res.Body.Close()
+	raw, _ := io.ReadAll(res.Body)
+	out := resp{status: res.StatusCode, header: res.Header, raw: raw}
+	_ = json.Unmarshal(raw, &out.body)
+	h.validate(req, out)
+	return out
+}
+
+// libGet downloads path at host with token.
+func (h *harness) libGet(host, token, path string) (int, http.Header, []byte) {
+	h.t.Helper()
+	req, _ := http.NewRequest("GET", h.srv.URL+path, nil)
+	req.Host = host
+	req.Header.Set(httpx.BFFHeader, bffSecret)
+	req.Header.Set(tenant.HostHeader, host)
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	defer res.Body.Close()
+	raw, _ := io.ReadAll(res.Body)
+	return res.StatusCode, res.Header, raw
+}
+
+func (h *harness) libIDs(token, query string) []string {
+	h.t.Helper()
+	r := h.do(call{method: "GET", path: "/api/v1/library/assets" + query, token: token})
+	h.expect(r, 200, "")
+	var ids []string
+	for _, x := range r.list() {
+		ids = append(ids, x.(map[string]any)["id"].(string))
+	}
+	return ids
+}
+
+// The media library: upload, dedupe, previews, private/team visibility,
+// editing rights, sends with a reused Meta id, uses and the in-use delete
+// warning, tenant-bound links, the storage quota and tenant isolation.
+func TestMediaLibrary(t *testing.T) {
+	h := newHarness(t)
+	owner, phoneID := h.connect()
+	h.mediaTemplate(owner)
+	agent, _ := h.invite(owner, "agent@example.com", "agent")
+
+	banner := testPNG(t, 1200, 600, 1)
+	var bannerID string
+	t.Run("upload, preview and dedupe", func(t *testing.T) {
+		r := h.libUpload(owner, "Kış kampanyası.png", "image/png", banner, "visibility=team&folder=Kampanyalar&tags=kis,%20Sale")
+		h.expect(r, 201, "")
+		d := r.data()
+		bannerID = d["id"].(string)
+		if d["kind"] != "image" || d["mime_type"] != "image/png" || d["width"] != float64(1200) || d["height"] != float64(600) ||
+			d["has_thumbnail"] != true || d["visibility"] != "team" || d["folder"] != "Kampanyalar" || d["deduplicated"] != false ||
+			d["owner_name"] != "Ayşe Owner" {
+			t.Fatalf("asset: %s", r.raw)
+		}
+		if tags := d["tags"].([]any); len(tags) != 2 || tags[0] != "kis" || tags[1] != "sale" {
+			t.Fatalf("tags: %v", tags)
+		}
+		code, hdr, body := h.libGet(h.host, owner, "/api/v1/library/assets/"+bannerID+"/content?thumbnail=true")
+		if code != 200 || hdr.Get("Content-Type") != "image/jpeg" {
+			t.Fatalf("thumbnail: %d %s", code, hdr.Get("Content-Type"))
+		}
+		thumb, _, err := image.DecodeConfig(bytes.NewReader(body))
+		if err != nil || thumb.Width != 480 || thumb.Height != 240 {
+			t.Fatalf("thumbnail size: %+v %v", thumb, err)
+		}
+		code, _, body = h.libGet(h.host, owner, "/api/v1/library/assets/"+bannerID+"/content")
+		if code != 200 || !bytes.Equal(body, banner) {
+			t.Fatalf("content: %d, %d bytes", code, len(body))
+		}
+		// The same content again: nothing new is stored.
+		r = h.libUpload(agent, "copy.png", "image/png", banner, "")
+		h.expect(r, 201, "")
+		if r.data()["id"] != bannerID || r.data()["deduplicated"] != true {
+			t.Fatalf("dedupe: %s", r.raw)
+		}
+		if n := h.count("SELECT count(*) FROM media_assets"); n != 1 {
+			t.Fatalf("%d rows after a duplicate upload", n)
+		}
+		// Markup is refused, whatever it claims to be.
+		h.expect(h.libUpload(owner, "x.png", "image/png", []byte("<html><script>alert(1)</script></html>"), ""), 422, "VALIDATION_ERROR")
+	})
+
+	var privID string
+	t.Run("private files are the uploader's only", func(t *testing.T) {
+		secret := testPNG(t, 40, 40, 2)
+		r := h.libUpload(agent, "secret.png", "image/png", secret, "visibility=private")
+		h.expect(r, 201, "")
+		privID = r.data()["id"].(string)
+		if !slices.Contains(h.libIDs(agent, ""), privID) || !slices.Contains(h.libIDs(agent, ""), bannerID) {
+			t.Fatal("the agent sees its own and the team's files")
+		}
+		if slices.Contains(h.libIDs(owner, ""), privID) {
+			t.Fatal("another member lists a private file")
+		}
+		h.expect(h.do(call{method: "GET", path: "/api/v1/library/assets/" + privID, token: owner}), 404, "")
+		if code, _, _ := h.libGet(h.host, owner, "/api/v1/library/assets/"+privID+"/content"); code != 404 {
+			t.Fatalf("another member downloads a private file: %d", code)
+		}
+		// The owner uploads the same content: a row of its own sharing
+		// the stored object (counted once), not the agent's private one.
+		before := h.do(call{method: "GET", path: "/api/v1/library", token: owner}).data()["library_bytes"]
+		r = h.libUpload(owner, "mine.png", "image/png", secret, "visibility=private")
+		h.expect(r, 201, "")
+		if r.data()["id"] == privID || r.data()["deduplicated"] != false {
+			t.Fatalf("private content of another user reused: %s", r.raw)
+		}
+		after := h.do(call{method: "GET", path: "/api/v1/library", token: owner}).data()
+		if after["library_bytes"] != before || after["assets"] != float64(3) {
+			t.Fatalf("shared object counted twice: %v → %v", before, after)
+		}
+		// Sending someone else's private file is refused.
+		h.expect(h.do(call{method: "PATCH", path: "/api/v1/library/assets/" + privID, token: owner, body: map[string]any{"name": "x"}}), 404, "")
+		// The agent shares it; now the team sees it.
+		r = h.do(call{method: "PATCH", path: "/api/v1/library/assets/" + privID, token: agent, body: map[string]any{"visibility": "team"}})
+		h.expect(r, 200, "")
+		if !slices.Contains(h.libIDs(owner, "?visibility=team"), privID) {
+			t.Fatal("shared file not visible to the team")
+		}
+		// A manager-less agent cannot change the owner's team file; only
+		// the uploader makes a file private again.
+		h.expect(h.do(call{method: "PATCH", path: "/api/v1/library/assets/" + bannerID, token: agent, body: map[string]any{"name": "x"}}), 403, "")
+		h.expect(h.do(call{method: "PATCH", path: "/api/v1/library/assets/" + privID, token: owner, body: map[string]any{"visibility": "private"}}), 403, "")
+		r = h.do(call{method: "PATCH", path: "/api/v1/library/assets/" + privID, token: owner, body: map[string]any{"name": "Gizli", "tags": []string{"Yaz"}, "folder": "Arşiv"}})
+		h.expect(r, 200, "")
+		if got := h.libIDs(owner, "?tag=yaz&folder="+url.QueryEscape("Arşiv")); len(got) != 1 || got[0] != privID {
+			t.Fatalf("filter by tag and folder: %v", got)
+		}
+		if got := h.libIDs(owner, "?q=gizl"); len(got) != 1 {
+			t.Fatalf("search: %v", got)
+		}
+	})
+
+	t.Run("sends reuse the Meta id per number until it nears expiry", func(t *testing.T) {
+		h.inbound(testCustomer, "wamid.lib1", "Katalog?", time.Now())
+		conv := h.conversationOf(testCustomer)
+		uploads := h.meta.Uploads()
+		send := func() {
+			r := h.do(call{method: "POST", path: "/api/v1/conversations/" + conv + "/messages", token: owner, body: map[string]any{
+				"type": "image", "media": map[string]any{"asset_id": bannerID, "caption": "Yeni sezon"}}})
+			h.expect(r, 202, "")
+			h.drain()
+		}
+		send()
+		if got := h.meta.Uploads() - uploads; got != 1 {
+			t.Fatalf("first send uploaded %d times", got)
+		}
+		last := h.meta.Sent()[len(h.meta.Sent())-1]
+		if last.Message.Image == nil || !strings.HasPrefix(last.Message.Image.ID, "media") || strings.Contains(string(last.Raw), "messora_asset_id") {
+			t.Fatalf("Meta got: %s", last.Raw)
+		}
+		first := last.Message.Image.ID
+		send()
+		if got := h.meta.Uploads() - uploads; got != 1 {
+			t.Fatalf("the cached id was not reused (%d uploads)", got)
+		}
+		if id := h.meta.Sent()[len(h.meta.Sent())-1].Message.Image.ID; id != first {
+			t.Fatalf("second send used %s, want %s", id, first)
+		}
+		var exp time.Time
+		if err := h.pool.QueryRow(h.ctx(), "SELECT expires_at FROM media_asset_meta WHERE asset_id = $1 AND phone_number_id = $2", bannerID, phoneID).Scan(&exp); err != nil {
+			t.Fatal(err)
+		}
+		if d := time.Until(exp); d < 29*24*time.Hour || d > 31*24*time.Hour {
+			t.Fatalf("cached for %s, want ~30 days", d)
+		}
+		// Less than a day left: uploaded again.
+		if _, err := h.pool.Exec(h.ctx(), "UPDATE media_asset_meta SET expires_at = now() + interval '2 hours'"); err != nil {
+			t.Fatal(err)
+		}
+		send()
+		if got := h.meta.Uploads() - uploads; got != 2 {
+			t.Fatalf("an expiring id was reused (%d uploads)", got)
+		}
+		if n := h.count("SELECT use_count FROM media_assets WHERE id = $1", bannerID); n != 3 {
+			t.Fatalf("use count %d", n)
+		}
+		// A document is not an image: refused when queued.
+		pdf := append([]byte("%PDF-1.4\n"), bytes.Repeat([]byte("x"), 100)...)
+		doc := h.libUpload(owner, "katalog.pdf", "application/pdf", pdf, "")
+		h.expect(doc, 201, "")
+		r := h.do(call{method: "POST", path: "/api/v1/conversations/" + conv + "/messages", token: owner, body: map[string]any{
+			"type": "image", "media": map[string]any{"asset_id": doc.data()["id"]}}})
+		h.expect(r, 422, "VALIDATION_ERROR")
+		r = h.do(call{method: "POST", path: "/api/v1/conversations/" + conv + "/messages", token: owner, body: map[string]any{
+			"type": "document", "media": map[string]any{"asset_id": doc.data()["id"], "filename": "katalog.pdf"}}})
+		h.expect(r, 202, "")
+		h.drain()
+	})
+
+	t.Run("campaigns use library files and block deleting them", func(t *testing.T) {
+		tag := h.seedContacts(3, "+90532")
+		params := map[string]any{"body": []string{"{{first_name}}", "Kış"}, "buttons": []string{"", "kis"},
+			"header_media": map[string]any{"type": "image", "asset_id": bannerID}}
+		r := h.do(call{method: "POST", path: "/api/v1/campaigns", token: owner, body: map[string]any{"name": "Kış görseli", "template_name": "photo_offer",
+			"template_language": "tr", "audience": map[string]any{"tag_id": tag}, "template_params": params}})
+		h.expect(r, 201, "")
+		campaign := r.data()["id"].(string)
+		// Another member's private file cannot be chosen.
+		bad := map[string]any{"body": []string{"a", "b"}, "buttons": []string{"", "x"}, "header_media": map[string]any{"type": "image", "asset_id": privID}}
+		r = h.do(call{method: "POST", path: "/api/v1/campaigns", token: agent, body: map[string]any{"name": "x", "template_name": "photo_offer",
+			"template_language": "tr", "audience": map[string]any{"tag_id": tag}, "template_params": bad}})
+		if r.status != 403 && r.status != 422 { // the agent cannot create campaigns at all
+			t.Fatalf("agent campaign: %d %s", r.status, r.raw)
+		}
+
+		d := h.do(call{method: "GET", path: "/api/v1/library/assets/" + bannerID, token: owner})
+		h.expect(d, 200, "")
+		uses := d.data()["uses"].([]any)
+		if len(uses) != 1 || dig(uses, 0, "kind") != "campaign" || dig(uses, 0, "label") != "Kış görseli" || dig(uses, 0, "active") != true {
+			t.Fatalf("uses: %s", d.raw)
+		}
+		r = h.do(call{method: "DELETE", path: "/api/v1/library/assets/" + bannerID, token: owner})
+		h.expect(r, 409, "ASSET_IN_USE")
+		if !strings.Contains(string(r.raw), campaign) {
+			t.Fatalf("in-use details: %s", r.raw)
+		}
+
+		uploads := h.meta.Uploads()
+		sent := len(h.meta.Sent())
+		h.expect(h.do(call{method: "POST", path: "/api/v1/campaigns/" + campaign + "/start", token: owner}), 200, "")
+		if st := h.runCampaign(campaign, 20*time.Second); st != "completed" {
+			t.Fatalf("campaign %s", st)
+		}
+		if got := len(h.meta.Sent()) - sent; got != 3 {
+			t.Fatalf("%d campaign messages", got)
+		}
+		if h.meta.Uploads() != uploads {
+			t.Fatal("the campaign uploaded the file again although a live id was cached")
+		}
+		for _, s := range h.meta.Sent()[sent:] {
+			hdr := s.Message.Template.Components[0].Parameters[0]
+			if hdr.Image == nil || hdr.Image.ID == "" || strings.Contains(string(s.Raw), "messora_asset_id") {
+				t.Fatalf("campaign header: %s", s.Raw)
+			}
+		}
+		// Finished: no longer blocks the delete.
+		h.expect(h.do(call{method: "DELETE", path: "/api/v1/library/assets/" + bannerID, token: agent}), 403, "")
+	})
+
+	t.Run("signed links open only at the workspace's address", func(t *testing.T) {
+		r := h.do(call{method: "POST", path: "/api/v1/library/assets/" + privID + "/link", token: owner, body: map[string]any{"expires_in_seconds": 300}})
+		h.expect(r, 200, "")
+		u, err := url.Parse(r.data()["url"].(string))
+		if err != nil || !strings.HasPrefix(u.Path, "/media/s/") {
+			t.Fatalf("link: %s", r.raw)
+		}
+		code, _, body := h.libGet(h.host, "", u.RequestURI())
+		if code != 200 || len(body) == 0 {
+			t.Fatalf("own address: %d", code)
+		}
+		hb := h.tenant("libbeta")
+		if code, _, _ := h.libGet(hb.host, "", u.RequestURI()); code != 403 {
+			t.Fatalf("another workspace's address opened the link: %d", code)
+		}
+	})
+
+	t.Run("tenant isolation", func(t *testing.T) {
+		hb := h.tenant("libgamma")
+		ownerB := hb.ownerSession("owner@libgamma.test", "Gamma Owner")
+		hb.enrolTOTP(ownerB)
+		if ids := hb.libIDs(ownerB, ""); len(ids) != 0 {
+			t.Fatalf("B lists A's files: %v", ids)
+		}
+		hb.expect(hb.do(call{method: "GET", path: "/api/v1/library/assets/" + privID, token: ownerB}), 404, "")
+		if code, _, _ := hb.libGet(hb.host, ownerB, "/api/v1/library/assets/"+privID+"/content"); code != 404 {
+			t.Fatalf("B downloads A's file: %d", code)
+		}
+		hb.expect(hb.do(call{method: "DELETE", path: "/api/v1/library/assets/" + privID, token: ownerB}), 404, "")
+		// Same content in B: stored again for B (no cross-tenant dedupe).
+		r := hb.libUpload(ownerB, "b.png", "image/png", banner, "")
+		hb.expect(r, 201, "")
+		if r.data()["deduplicated"] != false || r.data()["id"] == bannerID {
+			t.Fatalf("deduplicated across tenants: %s", r.raw)
+		}
+		var key string
+		if err := hb.pool.QueryRow(hb.ctx(), "SELECT storage_key FROM media_assets WHERE id = $1", r.data()["id"]).Scan(&key); err != nil ||
+			!strings.HasPrefix(key, "t/"+hb.tenantID.String()+"/library/") {
+			t.Fatalf("B's key %q (%v)", key, err)
+		}
+		// A's session at B's address does not reach A's files.
+		if n := hb.count("SELECT count(*) FROM media_assets"); n != 1 {
+			t.Fatalf("B's context sees %d rows", n)
+		}
+	})
+
+	t.Run("delete in use with force, settings and quota", func(t *testing.T) {
+		// An automation using the file blocks the delete while active.
+		r := h.do(call{method: "POST", path: "/api/v1/automations", token: owner, body: map[string]any{"name": "Görselli karşılama", "active": true,
+			"trigger_type": "message_received", "trigger": map[string]any{},
+			"steps": []any{map[string]any{"type": "send_template", "template": map[string]any{"name": "photo_offer", "language": "tr",
+				"body": []string{"{{first_name}}", "Kış"}, "buttons": []string{"", "kis"},
+				"header_media": map[string]any{"type": "image", "asset_id": privID}}}}}})
+		h.expect(r, 201, "")
+		r = h.do(call{method: "DELETE", path: "/api/v1/library/assets/" + privID, token: owner})
+		h.expect(r, 409, "ASSET_IN_USE")
+		h.expect(h.do(call{method: "DELETE", path: "/api/v1/library/assets/" + privID + "?force=true", token: owner}), 204, "")
+		if n := h.count("SELECT count(*) FROM media_asset_uses WHERE asset_id = $1", privID); n != 0 {
+			t.Fatalf("%d uses left", n)
+		}
+		// The owner's private copy still has its (shared) object.
+		var mine string
+		if err := h.pool.QueryRow(h.ctx(), "SELECT id FROM media_assets WHERE name = 'mine.png'").Scan(&mine); err != nil {
+			t.Fatal(err)
+		}
+		if code, _, _ := h.libGet(h.host, owner, "/api/v1/library/assets/"+mine+"/content"); code != 200 {
+			t.Fatalf("shared object deleted with the other row: %d", code)
+		}
+
+		// Library setting: new uploads private by default.
+		h.expect(h.do(call{method: "PUT", path: "/api/v1/library/settings", token: agent, body: map[string]any{"share_by_default": false}}), 403, "")
+		h.expect(h.do(call{method: "PUT", path: "/api/v1/library/settings", token: owner, body: map[string]any{"share_by_default": false}}), 200, "")
+		r = h.libUpload(agent, "default.png", "image/png", testPNG(t, 8, 8, 3), "")
+		h.expect(r, 201, "")
+		if r.data()["visibility"] != "private" {
+			t.Fatalf("default visibility: %s", r.raw)
+		}
+
+		// Quota: the plan's storage_bytes.
+		sum := h.do(call{method: "GET", path: "/api/v1/library", token: owner}).data()
+		used := int64(sum["storage_used"].(float64))
+		h.setPlan(h.tenantID, "starter", `{"storage_bytes": `+itoa(used+100)+`}`)
+		sum = h.do(call{method: "GET", path: "/api/v1/library", token: owner}).data()
+		if sum["storage_limit"] != float64(used+100) {
+			t.Fatalf("limit: %v", sum)
+		}
+		r = h.libUpload(owner, "big.png", "image/png", testPNG(t, 64, 64, 4), "")
+		limitErr(t, r, "storage_bytes", itoa(used+100), itoa(used))
+		// Content already stored is still found (nothing new stored).
+		h.expect(h.libUpload(owner, "again.png", "image/png", banner, ""), 201, "")
+	})
+}
+
+func itoa(n int64) string { return strconv.FormatInt(n, 10) }

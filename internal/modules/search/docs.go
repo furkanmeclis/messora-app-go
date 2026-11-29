@@ -242,6 +242,26 @@ var loaders = map[Kind]loader{
 			return id, d, nil
 		},
 	},
+	KindLibrary: {
+		sql: `SELECT id, name, kind, folder, tags, visibility, owner_id, updated_at FROM media_assets WHERE true` + fmt.Sprintf(page, "id"),
+		scan: func(rows pgx.Rows, o loadOptions) (uuid.UUID, Doc, error) {
+			var id uuid.UUID
+			var name, kind, folder, vis string
+			var tags []string
+			var owner *uuid.UUID
+			var at time.Time
+			if err := rows.Scan(&id, &name, &kind, &folder, &tags, &vis, &owner, &at); err != nil {
+				return id, nil, err
+			}
+			d := base(o, id, name, folder, strings.Join(tags, " "))
+			d["name"], d["kind"], d["folder"], d["tags"], d["visibility"], d["updated_at"] = name, kind, folder, tags, vis, at.Unix()
+			d["owner"] = ""
+			if owner != nil {
+				d["owner"] = owner.String()
+			}
+			return id, d, nil
+		},
+	},
 	KindAIProfiles: {
 		sql: `SELECT id, name, status FROM ai_profiles WHERE true` + fmt.Sprintf(page, "id"),
 		scan: func(rows pgx.Rows, o loadOptions) (uuid.UUID, Doc, error) {

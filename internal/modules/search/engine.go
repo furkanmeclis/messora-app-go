@@ -35,16 +35,18 @@ const (
 	KindAIProfiles    Kind = "ai_profiles"
 	KindWebhooks      Kind = "webhooks"
 	KindUsers         Kind = "users"
+	// KindLibrary is the media library (Phase 18 P9).
+	KindLibrary Kind = "library"
 )
 
 // AllKinds in the order results are grouped.
 var AllKinds = []Kind{KindContacts, KindConversations, KindMessages, KindCampaigns, KindTemplates,
-	KindAutomations, KindOffers, KindAIProfiles, KindWebhooks, KindUsers}
+	KindAutomations, KindOffers, KindAIProfiles, KindWebhooks, KindUsers, KindLibrary}
 
 // SchemaVersion is the version of the documents and index settings. A
 // tenant indexed under another version is reindexed by the next
 // reconcile run (search:reconcile).
-const SchemaVersion = 1
+const SchemaVersion = 2 // 2: the media library
 
 // indexSettings are each index's attributes. Every index filters on
 // tenant_id (the isolation filter) and rev (stale documents after a
@@ -66,6 +68,8 @@ var indexSettings = map[Kind]struct {
 	KindAIProfiles:  {searchable: []string{"name", "folded"}},
 	KindWebhooks:    {searchable: []string{"url", "description", "events"}},
 	KindUsers:       {searchable: []string{"name", "email", "role", "folded"}, noTypos: []string{"email"}},
+	KindLibrary: {searchable: []string{"name", "tags", "folder", "folded"}, filterable: []string{"visibility", "owner", "kind"},
+		sortable: []string{"updated_at"}},
 }
 
 // ErrDisabled is returned when no search engine is configured.

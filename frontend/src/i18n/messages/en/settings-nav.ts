@@ -22,6 +22,7 @@ const settingsNav = {
         'meta-rates': 'Meta prices',
         consent: 'Consent and opt-out',
         'campaign-protection': 'Campaign protection',
+        library: 'Media library',
         'ai-settings': 'AI settings',
         'ai-profiles': 'AI agents',
         'ai-providers': 'Providers',
@@ -78,6 +79,11 @@ const settingsNav = {
             title: 'Campaign protection',
             description:
                 'When a running campaign pauses itself to protect your number.',
+        },
+        library: {
+            title: 'Media library',
+            description:
+                'Whether new uploads are shared with the whole team by default.',
         },
         ai: {
             title: 'AI',

@@ -1172,7 +1172,9 @@ export function CampaignWizard({
                                                       s.params.media?.link ??
                                                           s.params.media
                                                               ?.filename ??
-                                                          (s.params.media?.id
+                                                          (s.params.media?.id ||
+                                                          s.params.media
+                                                              ?.asset_id
                                                               ? t(
                                                                     'params.media.uploaded',
                                                                 )

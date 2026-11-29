@@ -138,6 +138,7 @@ type Service struct {
 	sendGate    SendGate
 	contactGate ContactGate
 	charge      MessageCharge
+	assets      Assets
 }
 
 // ContactGate checks the plan's contact quota before a send creates a
@@ -226,8 +227,13 @@ func (in SendInput) build() (whatsapp.Message, string, error) {
 		m.Template, body = in.Template, "[template] "+in.Template.Name
 	case "image", "video", "audio", "document", "sticker":
 		md := in.Media
-		if md == nil || (md.ID == "") == (md.Link == "") {
-			return m, "", apperr.Validation("media", "Give exactly one of media.id or media.link.")
+		if md == nil || refs(md) != 1 {
+			return m, "", apperr.Validation("media", "Give exactly one of media.id, media.link or media.asset_id.")
+		}
+		if md.AssetID != "" {
+			if _, err := uuid.Parse(md.AssetID); err != nil {
+				return m, "", apperr.Validation("media.asset_id", "media.asset_id is a library file id.")
+			}
 		}
 		if md.Link != "" && !strings.HasPrefix(md.Link, "https://") {
 			return m, "", apperr.Validation("media.link", "Media links must use https.")
@@ -311,6 +317,10 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 		return db.Message{}, err
 	}
 	msg.To = strings.TrimPrefix(to, "+")
+	used, err := s.checkAssets(ctx, &msg)
+	if err != nil {
+		return db.Message{}, err
+	}
 
 	pn, err := s.resolveNumber(ctx, in.PhoneNumberID)
 	if err != nil {
@@ -398,6 +408,11 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 		_, err = recordNew(ctx, tx, q, out)
 		return err
 	}()
+	if err == nil && s.assets != nil {
+		for _, id := range used {
+			s.assets.MarkUsed(ctx, id)
+		}
+	}
 	return out, err
 }
 
@@ -529,6 +544,18 @@ func (s *Service) Send(ctx context.Context, id uuid.UUID) error {
 		return s.markFailed(ctx, db.MarkMessageFailedParams{ID: id, ErrorCode: &code, ErrorTitle: &title, FailureClass: ptr(whatsapp.FailurePermanent)})
 	}
 	wm.BizOpaqueCallbackData = m.ID.String()
+	// Library files become Meta media ids of this number (uploaded once,
+	// reused while they live).
+	assetIDs, err := s.resolveAssets(ctx, m.PhoneNumberID, &wm)
+	if err != nil {
+		// A refused file (validation, deleted, or Meta rejecting the upload)
+		// fails the message; anything else is retried.
+		if ae, ok := apperr.As(err); ok && (ae.Status < 500 || ae.Code == "META_API_ERROR") {
+			return s.markFailed(ctx, db.MarkMessageFailedParams{ID: id, ErrorCode: &ae.Code, ErrorTitle: &ae.Message, FailureClass: ptr(whatsapp.FailurePermanent)})
+		}
+		_ = s.q.ReleaseMessageForRetry(ctx, db.ReleaseMessageForRetryParams{ID: id})
+		return err
+	}
 	// A template outside the customer's service window counts against the
 	// portfolio's messaging limit once Meta accepts it.
 	countsTowardLimit := false
@@ -570,6 +597,13 @@ func (s *Service) Send(ctx context.Context, id uuid.UUID) error {
 		se = &whatsapp.SendError{Outcome: whatsapp.Ambiguous, Err: err}
 	}
 	bg := context.WithoutCancel(ctx)
+	if len(assetIDs) > 0 && se.API != nil && mediaRefused(se.API.Code) {
+		// Meta no longer knows the cached id (expired or deleted early):
+		// the next send uploads the file again.
+		for _, a := range assetIDs {
+			s.assets.ForgetMetaMedia(bg, a, m.PhoneNumberID)
+		}
+	}
 	code, title := se.Code(), truncate(se.Error(), 500)
 	switch se.Outcome {
 	case whatsapp.Retryable:
