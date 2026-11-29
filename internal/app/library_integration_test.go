@@ -318,7 +318,8 @@ func TestMediaLibrary(t *testing.T) {
 
 	t.Run("tenant isolation", func(t *testing.T) {
 		hb := h.tenant("libgamma")
-		ownerB, _ := hb.setupOwner()
+		ownerB := hb.ownerSession("owner@libgamma.test", "Gamma Owner")
+		hb.enrolTOTP(ownerB)
 		if ids := hb.libIDs(ownerB, ""); len(ids) != 0 {
 			t.Fatalf("B lists A's files: %v", ids)
 		}
