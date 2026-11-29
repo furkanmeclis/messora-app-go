@@ -6,6 +6,29 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 18 P11: AI assistant)
+
+- **AI assistant in the panel** (docs/ASSISTANT.md), built with
+  assistant-ui: a side panel from the top bar, ⌘J and the command palette
+  ("Ask the assistant", a typed query is asked right away), and the
+  `/assistant` page with the member's chats (new, rename, delete).
+  Streamed answers with sanitised markdown, tool cards with arguments and
+  results, suggested first questions, TR/EN, dark mode, phones.
+- **Same tools as the MCP server**, run in-process as the member with the
+  member's role and the plan's tool packs; read tools run at once, every
+  write tool waits for an **approve / decline card**. Changes are audited
+  "via the AI assistant" (`audit_logs.via = 'assistant'`,
+  `assistant.tool_call`, `assistant.tool_denied`).
+- Server-side tool-calling loop with step, token and time budgets and
+  cancellation; the provider layer now gives tool turns back to
+  Anthropic, OpenAI, Gemini and DeepSeek and streams text where it can.
+- Runs on **Messora's AI keys** (the platform admin chooses the assistant's
+  model) and is paid with **AI credits** (usage purpose `assistant`, in
+  the AI usage page and the monthly budget). Plan feature `ai_assistant`
+  (Growth, Pro, Enterprise); a locked module elsewhere. Platform admin:
+  **Assistant usage** per workspace. Migration 00051
+  (`assistant_threads`, `assistant_messages`).
+
 ### Added (Phase 18 P10: MCP server)
 
 - **MCP server** at `/mcp` of every workspace address (streamable HTTP,

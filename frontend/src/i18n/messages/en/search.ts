@@ -19,6 +19,7 @@ const search = {
         settings: 'Settings',
     },
     quick: {
+        askAssistant: 'Ask the assistant: “{q}”',
         campaign_create: 'New campaign',
         contact_create: 'Add a contact',
         contact_import: 'Import contacts',

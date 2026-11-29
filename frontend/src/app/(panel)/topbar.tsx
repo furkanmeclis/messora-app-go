@@ -13,6 +13,7 @@ import {
     Moon,
     Search,
     Send,
+    Sparkles,
     Sun,
 } from 'lucide-react';
 import {
@@ -39,6 +40,7 @@ import { cn } from '@/lib/utils';
 import { CommandPalette } from './command-palette';
 import { NotificationCenter } from '@/components/notification-center';
 import { campaignSummaryAction } from './topbar-actions';
+import { openAssistant } from '@/components/assistant/assistant-sheet';
 
 export type RunningCampaign = {
     id: string;
@@ -511,6 +513,25 @@ export function Topbar({
                             {unreadCount
                                 ? t('topbar.unread', { count: unreadCount })
                                 : t('topbar.noUnread')}
+                        </TooltipContent>
+                    </Tooltip>
+                )}
+
+                {!restricted && (
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <button
+                                type="button"
+                                aria-label={t('assistant.open')}
+                                onClick={() => openAssistant()}
+                                className={cn(iconButton, 'text-primary')}
+                                data-testid="topbar-assistant"
+                            >
+                                <Sparkles className="size-4" />
+                            </button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            {t('assistant.open')} · ⌘J
                         </TooltipContent>
                     </Tooltip>
                 )}

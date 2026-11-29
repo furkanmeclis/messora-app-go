@@ -52,12 +52,12 @@ func TestPublicCatalogMapping(t *testing.T) {
 		`{"contact_tiers":[{"key":"t1","max_contacts":1000,"min_contacts":0,"monthly_try":0,"yearly_try":0},` +
 		`{"key":"t2","max_contacts":5000,"min_contacts":1001,"monthly_try":490,"yearly_try":4500},` +
 		`{"key":"t3","max_contacts":null,"min_contacts":5001,"monthly_try":990.5,"yearly_try":9905}],` +
-		`"description":{"en":"en","tr":"tr"},"features":{"ai_agents":true,"byo_ai_keys":false,"custom_domain":false,"custom_smtp":false,` +
+		`"description":{"en":"en","tr":"tr"},"features":{"ai_agents":true,"ai_assistant":false,"byo_ai_keys":false,"custom_domain":false,"custom_smtp":false,` +
 		`"mcp_automations":false,"mcp_campaigns":false,"mcp_contacts":false,"mcp_inbox":false,"mcp_insights":false,"mcp_library":false,"mcp_messaging":false,"mcp_server":false,"mcp_templates":false,"mcp_webhooks":false,"public_api":false,"webhooks":true},` +
 		`"key":"starter","limits":{"ai_agents":1,"ai_credits_per_month":300,"api_calls_per_month":0,"automation_flows":3,"campaign_messages_per_second":20,` +
 		`"phone_numbers":1,"storage_bytes":5368709120,"users":2,"webhook_endpoints":3},"name":{"en":"Starter","tr":"Başlangıç"},` +
 		`"prices":{"currency":"TRY","custom_pricing":false,"monthly_try":1290,"vat_rate":0.2,"yearly_try":12900.5}},` +
-		`{"contact_tiers":[],"description":{"en":"","tr":""},"features":{"ai_agents":true,"byo_ai_keys":true,"custom_domain":true,"custom_smtp":true,` +
+		`{"contact_tiers":[],"description":{"en":"","tr":""},"features":{"ai_agents":true,"ai_assistant":false,"byo_ai_keys":true,"custom_domain":true,"custom_smtp":true,` +
 		`"mcp_automations":false,"mcp_campaigns":false,"mcp_contacts":false,"mcp_inbox":false,"mcp_insights":false,"mcp_library":false,"mcp_messaging":false,"mcp_server":false,"mcp_templates":false,"mcp_webhooks":false,"public_api":true,"webhooks":true},` +
 		`"key":"enterprise","limits":{"ai_agents":null,"ai_credits_per_month":20000,"api_calls_per_month":null,"automation_flows":null,"campaign_messages_per_second":null,` +
 		`"phone_numbers":null,"storage_bytes":null,"users":null,"webhook_endpoints":50},"name":{"en":"Enterprise","tr":"Kurumsal"},` +

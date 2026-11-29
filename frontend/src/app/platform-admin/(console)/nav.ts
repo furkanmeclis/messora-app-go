@@ -1,5 +1,6 @@
 import {
     BadgeCheck,
+    Bot,
     BellRing,
     Bug,
     Building2,
@@ -121,6 +122,11 @@ export const NAV: NavGroup[] = [
                 href: '/mcp-connections',
                 label: 'mcp.admin.title',
                 icon: Plug,
+            },
+            {
+                href: '/assistant-usage',
+                label: 'assistant.admin.title',
+                icon: Bot,
             },
         ],
     },

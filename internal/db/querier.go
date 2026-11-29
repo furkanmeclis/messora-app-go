@@ -48,6 +48,8 @@ type Querier interface {
 	AppendAutomationRunVisited(ctx context.Context, arg AppendAutomationRunVisitedParams) error
 	// Monotonic status transition from a webhook; see the messages table comment.
 	ApplyMessageStatus(ctx context.Context, arg ApplyMessageStatusParams) (Message, error)
+	// The member's assistant turns since @since (rate and the usage card).
+	AssistantUsageSince(ctx context.Context, arg AssistantUsageSinceParams) (AssistantUsageSinceRow, error)
 	// Tickets waiting for the customer (or resolved) without activity since
 	// @before are closed.
 	AutoCloseSupportTickets(ctx context.Context, before time.Time) ([]SupportTicket, error)
@@ -153,6 +155,7 @@ type Querier interface {
 	CountActiveAutomationsForPlan(ctx context.Context, exceptID *uuid.UUID) (int64, error)
 	CountActiveMembersForPlan(ctx context.Context) (int64, error)
 	CountActiveOwners(ctx context.Context) (int64, error)
+	CountAssistantThreads(ctx context.Context, userID uuid.UUID) (int64, error)
 	// Billable messages of the same account, category and market sent earlier
 	// in the calendar month: the volume that selects a rate tier.
 	CountBillableInMonth(ctx context.Context, arg CountBillableInMonthParams) (int64, error)
@@ -235,6 +238,7 @@ type Querier interface {
 	DeleteAIPrice(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteAIProfile(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteAIProvider(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteAssistantThread(ctx context.Context, arg DeleteAssistantThreadParams) (int64, error)
 	DeleteAutomation(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteCampaign(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteContact(ctx context.Context, id uuid.UUID) (int64, error)
@@ -258,6 +262,8 @@ type Querier interface {
 	// Retention; deliveries go with their event.
 	DeleteOldOutgoingWebhookEvents(ctx context.Context, arg DeleteOldOutgoingWebhookEventsParams) (int64, error)
 	DeleteOldWebhookEvents(ctx context.Context, before time.Time) (int64, error)
+	// Keeps a member's newest @keep threads.
+	DeleteOldestAssistantThreads(ctx context.Context, arg DeleteOldestAssistantThreadsParams) error
 	DeletePasskey(ctx context.Context, arg DeletePasskeyParams) (int64, error)
 	DeletePlatformAIProvider(ctx context.Context, id uuid.UUID) (int64, error)
 	DeletePlatformSetting(ctx context.Context, key string) error
@@ -339,6 +345,8 @@ type Querier interface {
 	GetActiveSessionByTokenHash(ctx context.Context, tokenHash []byte) (GetActiveSessionByTokenHashRow, error)
 	// Conversations can only be assigned to active users who can read them.
 	GetAssignableUser(ctx context.Context, id uuid.UUID) (GetAssignableUserRow, error)
+	GetAssistantMessage(ctx context.Context, arg GetAssistantMessageParams) (AssistantMessage, error)
+	GetAssistantThread(ctx context.Context, arg GetAssistantThreadParams) (AssistantThread, error)
 	GetAutomation(ctx context.Context, id uuid.UUID) (Automation, error)
 	GetAutomationRun(ctx context.Context, id uuid.UUID) (AutomationRun, error)
 	GetAutomationRunSummary(ctx context.Context, id uuid.UUID) (GetAutomationRunSummaryRow, error)
@@ -501,6 +509,11 @@ type Querier interface {
 	InsertAIProvider(ctx context.Context, arg InsertAIProviderParams) (AiProvider, error)
 	InsertAIUsage(ctx context.Context, arg InsertAIUsageParams) (uuid.UUID, error)
 	InsertAccountEntry(ctx context.Context, arg InsertAccountEntryParams) (BillingAccountEntry, error)
+	InsertAssistantMessage(ctx context.Context, arg InsertAssistantMessageParams) (InsertAssistantMessageRow, error)
+	// The in-panel AI assistant (Phase 18 P11, docs/ASSISTANT.md). Threads
+	// belong to one member of a tenant (row-level security); every query names
+	// the member, so nobody reads another member's threads.
+	InsertAssistantThread(ctx context.Context, arg InsertAssistantThreadParams) (AssistantThread, error)
 	InsertAuditLog(ctx context.Context, arg InsertAuditLogParams) error
 	InsertAutomation(ctx context.Context, arg InsertAutomationParams) (Automation, error)
 	// No row when this automation already ran for this event.
@@ -633,6 +646,7 @@ type Querier interface {
 	// Which of phones count in the period already (existing, or created
 	// before and deleted since).
 	KnownQuotaPhones(ctx context.Context, arg KnownQuotaPhonesParams) ([]string, error)
+	LastAssistantMessage(ctx context.Context, threadID uuid.UUID) (AssistantMessage, error)
 	// The newest automatic charge of a proforma (renewal retries).
 	LastRecurringPayment(ctx context.Context, proformaID uuid.UUID) (CardPayment, error)
 	// When an operator last resumed the campaign from a spam protection pause.
@@ -677,6 +691,10 @@ type Querier interface {
 	// The app secrets the tenant's own webhook address accepts: those of its
 	// own-app accounts (Tech Provider accounts are signed by Messora's app).
 	ListAppSecrets(ctx context.Context) ([]ListAppSecretsRow, error)
+	// A thread's turns in order (the newest @page_size).
+	ListAssistantMessages(ctx context.Context, arg ListAssistantMessagesParams) ([]AssistantMessage, error)
+	// The member's threads, most recently used first (keyset on updated_at, id).
+	ListAssistantThreads(ctx context.Context, arg ListAssistantThreadsParams) ([]AssistantThread, error)
 	ListAuditLogs(ctx context.Context, arg ListAuditLogsParams) ([]ListAuditLogsRow, error)
 	ListAutomationRunSteps(ctx context.Context, runID uuid.UUID) ([]AutomationRunStep, error)
 	ListAutomationRuns(ctx context.Context, arg ListAutomationRunsParams) ([]ListAutomationRunsRow, error)
@@ -828,6 +846,7 @@ type Querier interface {
 	// The lots usable now, in consumption order (the plan's month first, then
 	// what expires first), locked against concurrent consumption.
 	LockActiveCreditLots(ctx context.Context, now time.Time) ([]AiCreditLot, error)
+	LockAssistantMessage(ctx context.Context, arg LockAssistantMessageParams) (AssistantMessage, error)
 	LockAutomationRun(ctx context.Context, id uuid.UUID) (AutomationRun, error)
 	LockCampaign(ctx context.Context, id uuid.UUID) (Campaign, error)
 	LockContact(ctx context.Context, id uuid.UUID) (Contact, error)
@@ -965,6 +984,8 @@ type Querier interface {
 	// The last change of any plan (the public catalogue's Last-Modified; a
 	// plan hidden or switched off changes it too).
 	PlansUpdatedAt(ctx context.Context) (time.Time, error)
+	// Every workspace's assistant use since @since (platform admin panel).
+	PlatformAssistantUsage(ctx context.Context, since time.Time) ([]PlatformAssistantUsageRow, error)
 	PlatformCountOAuthGrants(ctx context.Context, arg PlatformCountOAuthGrantsParams) (PlatformCountOAuthGrantsRow, error)
 	PlatformCounts(ctx context.Context) (PlatformCountsRow, error)
 	PlatformGetSupportTicket(ctx context.Context, id uuid.UUID) (PlatformGetSupportTicketRow, error)
@@ -1037,6 +1058,7 @@ type Querier interface {
 	RemapQuickReplyReactions(ctx context.Context, arg RemapQuickReplyReactionsParams) (int64, error)
 	RemoveContactTagByName(ctx context.Context, arg RemoveContactTagByNameParams) (int64, error)
 	RemoveGroupMembers(ctx context.Context, arg RemoveGroupMembersParams) (int64, error)
+	RenameAssistantThread(ctx context.Context, arg RenameAssistantThreadParams) (AssistantThread, error)
 	RenamePasskey(ctx context.Context, arg RenamePasskeyParams) (WebauthnCredential, error)
 	RenameTenantDomain(ctx context.Context, arg RenameTenantDomainParams) (TenantDomain, error)
 	ReplaceRole(ctx context.Context, arg ReplaceRoleParams) error
@@ -1192,8 +1214,11 @@ type Querier interface {
 	TakePendingEmails(ctx context.Context, arg TakePendingEmailsParams) ([]Notification, error)
 	TenantOwners(ctx context.Context, tenantID uuid.UUID) ([]TenantOwnersRow, error)
 	TenantSubdomain(ctx context.Context, tenantID uuid.UUID) (TenantDomain, error)
+	// The first message names an untitled thread.
+	TitleAssistantThread(ctx context.Context, arg TitleAssistantThreadParams) error
 	// Updates at most once a minute to avoid write amplification under load.
 	TouchApiKey(ctx context.Context, id uuid.UUID) error
+	TouchAssistantThread(ctx context.Context, id uuid.UUID) error
 	TouchCampaign(ctx context.Context, id uuid.UUID) error
 	TouchContactInbound(ctx context.Context, arg TouchContactInboundParams) error
 	// Records a new message in its thread. A customer message (inbound) counts
@@ -1217,6 +1242,7 @@ type Querier interface {
 	UpdateAIPrice(ctx context.Context, arg UpdateAIPriceParams) (UpdateAIPriceRow, error)
 	UpdateAIProfile(ctx context.Context, arg UpdateAIProfileParams) (AiProfile, error)
 	UpdateAIProvider(ctx context.Context, arg UpdateAIProviderParams) (AiProvider, error)
+	UpdateAssistantMessage(ctx context.Context, arg UpdateAssistantMessageParams) error
 	UpdateAutomation(ctx context.Context, arg UpdateAutomationParams) (Automation, error)
 	UpdateCampaignDraft(ctx context.Context, arg UpdateCampaignDraftParams) (Campaign, error)
 	// What may change while a campaign is in progress (and when resuming).

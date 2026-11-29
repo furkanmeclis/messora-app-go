@@ -36,6 +36,12 @@ func (t *Tool) ReadOnly() bool { return t.Method == http.MethodGet }
 // Schema is the tool's JSON Schema (draft 2020-12) input schema.
 func (t *Tool) Schema() json.RawMessage { return t.schema }
 
+// Description is what the model reads about the tool.
+func (t *Tool) Description() string { return t.description }
+
+// PathParams are the arguments that name the operation's target (ids).
+func (t *Tool) PathParams() []string { return t.pathParams }
+
 // Catalogue is every tool, built from the embedded OpenAPI spec.
 type Catalogue struct {
 	tools []*Tool
@@ -366,12 +372,19 @@ func describe(s any, desc string) any {
 // member's role satisfies one of the operation's session requirements
 // (the permissions the panel would need).
 func (t *Tool) Allowed(p *principal.Principal, plan *entitlements.Plan, scopes []string) bool {
-	if plan != nil {
-		if !plan.Has(entitlements.MCPServer) || !plan.Has(t.category.Feature) || (t.feature != "" && !plan.Has(t.feature)) {
-			return false
-		}
+	if plan != nil && !plan.Has(entitlements.MCPServer) {
+		return false
 	}
-	if !slices.Contains(scopes, t.Category) {
+	return slices.Contains(scopes, t.Category) && t.Usable(p, plan)
+}
+
+// Usable reports whether p may use t on plan without a connected app's
+// scopes (the in-panel assistant, which checks entitlements.AIAssistant
+// itself): the plan includes the tool's pack and the operation's own
+// feature, and the member's role satisfies one of the operation's session
+// requirements.
+func (t *Tool) Usable(p *principal.Principal, plan *entitlements.Plan) bool {
+	if plan != nil && (!plan.Has(t.category.Feature) || (t.feature != "" && !plan.Has(t.feature))) {
 		return false
 	}
 	for _, req := range t.security {

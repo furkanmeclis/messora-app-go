@@ -92,6 +92,10 @@ const plans = {
             name: 'MCP server',
             hint: 'Claude, ChatGPT, Cursor and other AI apps work in the workspace through MCP.',
         },
+        ai_assistant: {
+            name: 'AI assistant',
+            hint: 'An assistant in the panel that works with your data; changes need your approval.',
+        },
         mcp_contacts: {
             name: 'MCP: contacts',
             hint: 'AI apps search and edit contacts, tags and groups.',

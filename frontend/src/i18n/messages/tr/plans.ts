@@ -93,6 +93,10 @@ const plans: Messages['plans'] = {
             name: 'MCP sunucusu',
             hint: 'Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamaları MCP ile çalışma alanında çalışır.',
         },
+        ai_assistant: {
+            name: 'AI asistanı',
+            hint: 'Panelde verilerinizle çalışan asistan; değişiklikler onayınızla yapılır.',
+        },
         mcp_contacts: {
             name: 'MCP: kişiler',
             hint: 'Yapay zekâ uygulamaları kişileri, etiketleri ve grupları arar ve düzenler.',

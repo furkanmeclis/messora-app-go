@@ -35,6 +35,7 @@ import {
     Pencil,
     Search,
     Settings,
+    Sparkles,
     SunMoon,
     Upload,
     UserPlus,
@@ -74,6 +75,7 @@ import {
 } from '@/lib/search-palette';
 import { cn } from '@/lib/utils';
 import { SETTINGS_ITEMS } from '@/lib/settings-nav';
+import { openAssistant } from '@/components/assistant/assistant-sheet';
 
 type Payload =
     | { kind: 'hit'; hit: SearchHit }
@@ -371,7 +373,25 @@ export function CommandPalette({
                 },
             },
         ];
+        // The AI assistant (Phase 18 P11): with a query, it is asked right
+        // away in the side panel.
+        const assistant: { id: string; payload: Payload }[] = restricted
+            ? []
+            : [
+                  {
+                      id: 'qa:assistant',
+                      payload: {
+                          kind: 'run',
+                          label: q
+                              ? t('search.quick.askAssistant', { q })
+                              : t('assistant.open'),
+                          icon: Sparkles,
+                          run: () => openAssistant(q || undefined),
+                      },
+                  },
+              ];
         add('actions', [
+            ...assistant,
             ...server,
             ...client
                 .filter(

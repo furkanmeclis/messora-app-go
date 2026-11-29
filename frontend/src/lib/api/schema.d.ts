@@ -6945,6 +6945,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/assistant/info': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether the assistant can answer, with which model and tools
+         * @description available is false with a reason when the plan lacks ai_assistant, AI is switched off, the monthly budget or the AI credits are used up, no model is chosen, or the session is a support session. The tools are the MCP catalogue's that the member's role and the plan allow; write tools ask for approval before they run.
+         */
+        get: operations['getAssistantInfo'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/assistant/threads': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The member's assistant threads, most recently used first */
+        get: operations['listAssistantThreads'];
+        put?: never;
+        /**
+         * Start a thread
+         * @description A member keeps at most 200 threads; older ones are removed.
+         */
+        post: operations['createAssistantThread'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/assistant/threads/{threadId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A thread with its messages (the newest 200) */
+        get: operations['getAssistantThread'];
+        put?: never;
+        post?: never;
+        /** Delete a thread and its messages */
+        delete: operations['deleteAssistantThread'];
+        options?: never;
+        head?: never;
+        /** Rename a thread */
+        patch: operations['renameAssistantThread'];
+        trace?: never;
+    };
+    '/assistant/threads/{threadId}/messages': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the assistant (server-sent events)
+         * @description Stores the member's message and runs the assistant: the answer arrives as server-sent events (text/event-stream) — `message` (the stored user message), `start` (the assistant message's id), `text` ({"delta"}), `tool` (a tool call part as it runs or waits for approval), `done` ({"message"}: the stored assistant message) and `error` ({"code","message"}). A write tool stops the run with the call pending (status pending_approval) until the member decides. Closing the connection cancels the run; what was produced is kept. Errors before the stream starts are the usual JSON errors.
+         */
+        post: operations['sendAssistantMessage'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/assistant/threads/{threadId}/tool-calls/{toolCallId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve or deny a pending write tool (server-sent events)
+         * @description Approving runs the tool as the member (audited via assistant); denying tells the model the member declined. Once no call of the message is pending the assistant continues, with the same events as sendAssistantMessage.
+         */
+        post: operations['decideAssistantToolCall'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/assistant/usage': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The assistant's use per workspace
+         * @description Turns, tool calls, tokens and credits of each workspace since `days` ago (no message text).
+         */
+        get: operations['listPlatformAssistantUsage'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -7547,6 +7667,170 @@ export interface components {
             revoked_at?: string | null;
             revoked_by?: string | null;
         };
+        AssistantInfo: {
+            available: boolean;
+            /**
+             * @description Why the assistant cannot answer now (null when available).
+             * @enum {string|null}
+             */
+            reason:
+                | 'not_in_plan'
+                | 'ai_disabled'
+                | 'budget_exceeded'
+                | 'credits_exhausted'
+                | 'not_configured'
+                | 'support_session'
+                | null;
+            /** @description The plan includes ai_assistant. */
+            in_plan: boolean;
+            /** @description The model the assistant answers with. */
+            model: string | null;
+            tools: components['schemas']['AssistantTool'][];
+            limits: {
+                /** @description Model calls of one run at most. */
+                max_steps: number;
+                max_message_length: number;
+            };
+        };
+        AssistantTool: {
+            name: string;
+            title: string;
+            /** @description The MCP tool pack. */
+            category: string;
+            /** @description Changes something; runs only after the member approves. */
+            write: boolean;
+        };
+        AssistantInfoResponse: {
+            data: components['schemas']['AssistantInfo'];
+            meta: components['schemas']['Meta'];
+        };
+        AssistantThread: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: date-time */
+            last_message_at: string | null;
+        };
+        AssistantThreadInput: {
+            title?: string;
+        };
+        AssistantThreadResponse: {
+            data: components['schemas']['AssistantThread'];
+            meta: components['schemas']['Meta'];
+        };
+        AssistantThreadListResponse: {
+            data: components['schemas']['AssistantThread'][];
+            meta: components['schemas']['Meta'];
+        };
+        /** @description A piece of a message: text (markdown, rendered sanitised), or a tool call with its arguments, state and result. result is the tool's answer (the API operation's data) or {"error":{…}}. */
+        AssistantPart: {
+            /** @enum {string} */
+            type: 'text' | 'tool';
+            text?: string;
+            /** @description The tool call's id (tool parts). */
+            id?: string;
+            name?: string;
+            title?: string;
+            write?: boolean;
+            args?: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            state?:
+                | 'running'
+                | 'done'
+                | 'error'
+                | 'pending'
+                | 'denied'
+                | 'cancelled';
+            result?: unknown;
+        };
+        AssistantMessage: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            role: 'user' | 'assistant';
+            /** @enum {string} */
+            status: 'complete' | 'pending_approval' | 'cancelled' | 'error';
+            parts: components['schemas']['AssistantPart'][];
+            error_code: string | null;
+            /** Format: date-time */
+            created_at: string;
+            usage: {
+                /** Format: int64 */
+                input_tokens: number;
+                /** Format: int64 */
+                output_tokens: number;
+                /**
+                 * Format: double
+                 * @description AI credits charged.
+                 */
+                credits: number;
+                steps: number;
+                tool_calls: number;
+            };
+        };
+        AssistantThreadDetail: {
+            thread: components['schemas']['AssistantThread'];
+            messages: components['schemas']['AssistantMessage'][];
+        };
+        AssistantThreadDetailResponse: {
+            data: components['schemas']['AssistantThreadDetail'];
+            meta: components['schemas']['Meta'];
+        };
+        AssistantMessageInput: {
+            text: string;
+            /**
+             * @description The panel's language (the answer's language when the message does not decide).
+             * @enum {string}
+             */
+            locale?: 'tr' | 'en';
+            /** @description The panel page the member is on (e.g. /contacts), as context. */
+            page?: string;
+        };
+        AssistantToolDecision: {
+            approve: boolean;
+            /** @enum {string} */
+            locale?: 'tr' | 'en';
+        };
+        PlatformAssistantUsage: {
+            tenant: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                slug: string;
+            };
+            /** Format: int64 */
+            members: number;
+            /** Format: int64 */
+            threads: number;
+            /**
+             * Format: int64
+             * @description Answers of the assistant.
+             */
+            turns: number;
+            /** Format: int64 */
+            tool_calls: number;
+            /** Format: int64 */
+            input_tokens: number;
+            /** Format: int64 */
+            output_tokens: number;
+            /** Format: double */
+            credits: number;
+            cost: components['schemas']['Decimal'];
+            /** Format: int64 */
+            errors: number;
+            /** Format: date-time */
+            last_used_at: string;
+        };
+        PlatformAssistantUsageListResponse: {
+            data: components['schemas']['PlatformAssistantUsage'][];
+            meta: components['schemas']['Meta'];
+        };
         PlatformMCPConnectionListResponse: {
             data: components['schemas']['PlatformMCPConnection'][];
             meta: components['schemas']['Meta'];
@@ -7572,10 +7856,10 @@ export interface components {
             id?: string | null;
             name?: string | null;
             /**
-             * @description mcp: the member acted through a connected AI client.
+             * @description mcp: the member acted through a connected AI client; assistant: through the in-panel AI assistant, after approving the change.
              * @enum {string|null}
              */
-            via?: 'mcp' | null;
+            via?: 'mcp' | 'assistant' | null;
             /** @description The connected app's name. */
             via_client?: string | null;
         };
@@ -14029,7 +14313,7 @@ export interface components {
             meta: components['schemas']['Meta'];
         };
         /**
-         * @description custom_smtp: the company's own SMTP server; byo_ai_keys: the company's own AI keys; custom_domain: its own domain; public_api: API keys; webhooks: outgoing webhooks; ai_agents: AI replies and AI steps; mcp_server: AI clients through the MCP endpoint; mcp_*: the MCP tool packs (docs/MCP.md).
+         * @description custom_smtp: the company's own SMTP server; byo_ai_keys: the company's own AI keys; custom_domain: its own domain; public_api: API keys; webhooks: outgoing webhooks; ai_agents: AI replies and AI steps; mcp_server: AI clients through the MCP endpoint; mcp_*: the MCP tool packs (docs/MCP.md); ai_assistant: the in-panel AI assistant (docs/ASSISTANT.md).
          * @enum {string}
          */
         PlanFeature:
@@ -14048,7 +14332,8 @@ export interface components {
             | 'mcp_automations'
             | 'mcp_webhooks'
             | 'mcp_library'
-            | 'mcp_insights';
+            | 'mcp_insights'
+            | 'ai_assistant';
         /** @enum {string} */
         PlanResource:
             | 'users'
@@ -14858,7 +15143,10 @@ export interface components {
              */
             default_provider_id: string | null;
             default_model: string;
+            assistant: components['schemas']['PlatformAssistantModel'];
             models: components['schemas']['AIModel'][];
+            /** @description The fake provider can be added (AI_FAKE_PROVIDER; development and test stacks only). */
+            fake_provider_available: boolean;
         };
         PlatformAISettingsResponse: {
             data: components['schemas']['PlatformAISettings'];
@@ -14871,6 +15159,13 @@ export interface components {
             /** Format: uuid */
             default_provider_id?: string | null;
             default_model?: string;
+            assistant?: components['schemas']['PlatformAssistantModel'];
+        };
+        /** @description The in-panel assistant's key and model (both null/empty = the default above). */
+        PlatformAssistantModel: {
+            /** Format: uuid */
+            provider_id: string | null;
+            model: string;
         };
         PlatformEmail: {
             /**
@@ -16994,6 +17289,8 @@ export interface components {
         SessionId: string;
         InvitationId: string;
         ConnectionId: string;
+        ThreadId: string;
+        ToolCallId: string;
         ApiKeyId: string;
         AccountId: string;
         OnboardingId: string;
@@ -28350,6 +28647,240 @@ export interface operations {
                 content?: never;
             };
             404: components['responses']['NotFound'];
+            default: components['responses']['Error'];
+        };
+    };
+    getAssistantInfo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The assistant's state for the member */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantInfoResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listAssistantThreads: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Threads */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantThreadListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createAssistantThread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AssistantThreadInput'];
+            };
+        };
+        responses: {
+            /** @description The new thread */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantThreadResponse'];
+                };
+            };
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
+    getAssistantThread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threadId: components['parameters']['ThreadId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The thread */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantThreadDetailResponse'];
+                };
+            };
+            404: components['responses']['NotFound'];
+            default: components['responses']['Error'];
+        };
+    };
+    deleteAssistantThread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threadId: components['parameters']['ThreadId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components['responses']['NotFound'];
+            default: components['responses']['Error'];
+        };
+    };
+    renameAssistantThread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threadId: components['parameters']['ThreadId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AssistantThreadInput'];
+            };
+        };
+        responses: {
+            /** @description The thread */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantThreadResponse'];
+                };
+            };
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
+    sendAssistantMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threadId: components['parameters']['ThreadId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AssistantMessageInput'];
+            };
+        };
+        responses: {
+            /** @description The run's events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'text/event-stream': string;
+                };
+            };
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    decideAssistantToolCall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threadId: components['parameters']['ThreadId'];
+                toolCallId: components['parameters']['ToolCallId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AssistantToolDecision'];
+            };
+        };
+        responses: {
+            /** @description The run's events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'text/event-stream': string;
+                };
+            };
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformAssistantUsage: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Usage per workspace, most credits first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformAssistantUsageListResponse'];
+                };
+            };
             default: components['responses']['Error'];
         };
     };

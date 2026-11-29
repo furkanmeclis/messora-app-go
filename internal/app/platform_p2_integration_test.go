@@ -184,17 +184,20 @@ func TestPlatformEntitlementCatalogue(t *testing.T) {
 	h := newHarness(t)
 	r := h.adminDo(call{method: "GET", path: "/entitlements/catalogue"})
 	h.expect(r, 200, "")
+	// Every Phase 18 package shipped: nothing is "planned" any more (the
+	// status stays for later packages).
 	planned := 0
 	for _, f := range r.data()["features"].([]any) {
 		if f.(map[string]any)["status"] == "planned" {
 			planned++
 		}
 	}
-	if planned == 0 || len(r.data()["limits"].([]any)) != 13 {
+	if planned != 0 || len(r.data()["limits"].([]any)) != 13 {
 		t.Fatalf("catalogue: %s", r.raw)
 	}
-	// A feature outside the catalogue (or a planned one) cannot be switched on.
-	h.expect(h.adminDo(call{method: "PATCH", path: "/plans/pro", body: map[string]any{"features": map[string]any{"ai_assistant": true}}}), 422, "")
+	// A feature outside the catalogue cannot be switched on.
+	h.expect(h.adminDo(call{method: "PATCH", path: "/plans/pro", body: map[string]any{"features": map[string]any{"time_travel": true}}}), 422, "")
+	h.expect(h.adminDo(call{method: "PATCH", path: "/plans/pro", body: map[string]any{"features": map[string]any{"ai_assistant": true}}}), 200, "")
 	h.expect(h.adminDo(call{method: "PATCH", path: "/plans/pro", body: map[string]any{"features": map[string]any{"mcp_server": true, "mcp_inbox": false}}}), 200, "")
 	h.expect(h.adminDo(call{method: "PATCH", path: "/plans/pro", body: map[string]any{"features": map[string]any{"webhooks": true}}}), 200, "")
 }
