@@ -2,8 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { PLATFORM, platformSecret, waitForMail } from './platform';
-import { totp } from './totp';
+import { PLATFORM, signInAdmin, waitForMail } from './platform';
 
 /**
  * Phase 18 P8: support tickets and feedback. A member opens a ticket with
@@ -66,29 +65,6 @@ async function signIn(page: Page) {
     await expect(
         page.getByRole('heading', { name: /Welcome.*Sue/ }),
     ).toBeVisible();
-}
-
-/** Signs the platform admin in (the current TOTP code, else the next one). */
-async function adminSignIn(page: Page) {
-    await page.goto(PLATFORM.adminUrl + '/login');
-    await page.getByLabel('E-mail').fill(PLATFORM.email);
-    await page.getByLabel('Password', { exact: true }).fill(PLATFORM.password);
-    await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL(/\/login\/verify$/);
-    for (let attempt = 0; ; attempt++) {
-        await page
-            .getByLabel('Digit 1 of 6')
-            .fill(totp(platformSecret().secret, Date.now()));
-        await page.getByRole('button', { name: 'Verify' }).click();
-        const ok = await page
-            .getByRole('heading', { name: 'Overview' })
-            .waitFor({ timeout: 5_000 })
-            .then(() => true)
-            .catch(() => false);
-        if (ok) break;
-        if (attempt > 0) throw new Error('platform admin sign-in failed');
-        await page.waitForTimeout(31_000 - (Date.now() % 30_000));
-    }
 }
 
 test.beforeAll(() => {
@@ -170,7 +146,7 @@ test('a member opens a ticket, support answers, the member sees the reply', asyn
     // The platform admin answers in the support inbox.
     const adminCtx = await browser.newContext();
     const admin = await adminCtx.newPage();
-    await adminSignIn(admin);
+    await signInAdmin(admin);
     await admin.goto(PLATFORM.adminUrl + '/tickets');
     await expect(
         admin.getByRole('heading', { name: 'Support inbox' }),
@@ -255,7 +231,7 @@ test('the feedback widget sends feedback to the admin board', async ({
 
     const adminCtx = await browser.newContext();
     const admin = await adminCtx.newPage();
-    await adminSignIn(admin);
+    await signInAdmin(admin);
     await admin.goto(PLATFORM.adminUrl + '/feedback');
     const row = admin
         .getByTestId('feedback-row')

@@ -1,7 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { PLATFORM, platformSecret, workspaceUrl } from './platform';
-import { totp } from './totp';
+import { PLATFORM, signInAdmin, workspaceUrl } from './platform';
 
 /**
  * Phase 17 WP8: plans and entitlements. The workspace's Plan & usage page
@@ -43,29 +42,6 @@ async function signIn(page: Page) {
     await expect(
         page.getByRole('heading', { name: 'Welcome, Pia' }),
     ).toBeVisible();
-}
-
-/** Signs the platform admin in (the current TOTP code, else the next one). */
-async function adminSignIn(page: Page) {
-    await page.goto(PLATFORM.adminUrl + '/login');
-    await page.getByLabel('E-mail').fill(PLATFORM.email);
-    await page.getByLabel('Password', { exact: true }).fill(PLATFORM.password);
-    await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL(/\/login\/verify$/);
-    for (let attempt = 0; ; attempt++) {
-        await page
-            .getByLabel('Digit 1 of 6')
-            .fill(totp(platformSecret().secret, Date.now()));
-        await page.getByRole('button', { name: 'Verify' }).click();
-        const ok = await page
-            .getByRole('heading', { name: 'Overview' })
-            .waitFor({ timeout: 5_000 })
-            .then(() => true)
-            .catch(() => false);
-        if (ok) break;
-        if (attempt > 0) throw new Error('platform admin sign-in failed');
-        await page.waitForTimeout(31_000 - (Date.now() % 30_000));
-    }
 }
 
 /** Opens beta's tenant page in the admin panel. */
@@ -185,7 +161,7 @@ test("own SMTP and AI keys appear only on beta's Enterprise plan", async ({
     test.skip(!process.env.E2E_ADMIN_URL, 'needs the admin host');
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
-    await adminSignIn(page);
+    await signInAdmin(page);
 
     // Growth: Messora's sender and keys only.
     await openBeta(page);
@@ -228,7 +204,7 @@ test('the platform admin edits a plan', async ({ browser }) => {
     test.skip(!process.env.E2E_ADMIN_URL, 'needs the admin host');
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
-    await adminSignIn(page);
+    await signInAdmin(page);
     await page.goto(PLATFORM.adminUrl + '/plans');
     const card = page.locator('[data-testid="plan-card"][data-plan="starter"]');
     await expect(card.getByTestId('plan-users')).toHaveText('2');
@@ -238,7 +214,13 @@ test('the platform admin edits a plan', async ({ browser }) => {
         await card.getByTestId('plan-edit').click();
         await expect(page.getByTestId('plan-editor')).toBeVisible();
         await page.getByTestId('plan-tab-limits').click();
-        await page.getByLabel('Users', { exact: true }).fill(users);
+        // The number field takes the typed value when it loses focus.
+        const field = page.getByLabel('Users', { exact: true });
+        await field.fill(users);
+        await field.press('Tab');
+        await expect(page.getByTestId('plan-dirty')).toHaveText(
+            'Unsaved changes',
+        );
         await page.getByTestId('plan-save').click();
         await expect(page.getByText('Plan saved.')).toBeVisible();
         await page.goto(PLATFORM.adminUrl + '/plans');

@@ -1,6 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { PLATFORM, platformSecret, workspaceUrl } from './platform';
-import { totp } from './totp';
+import { expect, test } from '@playwright/test';
+import { PLATFORM, signInAdmin, workspaceUrl } from './platform';
 
 /**
  * The platform admin panel on its own host (admin.<base>): a company is
@@ -15,20 +14,6 @@ const COMPANY = { name: `Support Check ${RUN}`, slug: `sup-${RUN}` };
 
 test.describe.configure({ mode: 'serial' });
 
-async function signIn(page: Page) {
-    await page.goto(PLATFORM.adminUrl + '/login');
-    await page.getByLabel('E-mail').fill(PLATFORM.email);
-    await page.getByLabel('Password', { exact: true }).fill(PLATFORM.password);
-    await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL(/\/login\/verify$/);
-    // A code from the next step: the enrolment used the current one.
-    await page
-        .getByLabel('Digit 1 of 6')
-        .fill(totp(platformSecret().secret, Date.now() + 30_000));
-    await page.getByRole('button', { name: 'Verify' }).click();
-    await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
-}
-
 test('the admin panel is only on the admin host', async ({ page }) => {
     // The internal route segment is never reachable directly.
     const res = await page.goto('/platform-admin/tenants');
@@ -42,7 +27,7 @@ test('a company is opened, visited through support access, suspended and restore
     page,
     context,
 }) => {
-    await signIn(page);
+    await signInAdmin(page);
 
     await page.goto(PLATFORM.adminUrl + '/tenants');
     await expect(page.getByTestId('tenant-row').first()).toBeVisible();

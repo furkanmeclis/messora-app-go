@@ -1,7 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
-import { PLATFORM, platformSecret } from './platform';
-import { totp } from './totp';
+import { PLATFORM, signInAdmin } from './platform';
 
 /**
  * Phase 18 P1: card payments through PayTR in test mode, against the fake
@@ -51,28 +50,6 @@ async function signIn(page: Page) {
     await expect(page).not.toHaveURL(/\/login/);
 }
 
-async function adminSignIn(page: Page) {
-    await page.goto(PLATFORM.adminUrl + '/login');
-    await page.getByLabel('E-mail').fill(PLATFORM.email);
-    await page.getByLabel('Password', { exact: true }).fill(PLATFORM.password);
-    await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL(/\/login\/verify$/);
-    for (let attempt = 0; ; attempt++) {
-        await page
-            .getByLabel('Digit 1 of 6')
-            .fill(totp(platformSecret().secret, Date.now()));
-        await page.getByRole('button', { name: 'Verify' }).click();
-        const ok = await page
-            .getByRole('heading', { name: 'Overview' })
-            .waitFor({ timeout: 5_000 })
-            .then(() => true)
-            .catch(() => false);
-        if (ok) break;
-        if (attempt > 0) throw new Error('platform admin sign-in failed');
-        await page.waitForTimeout(31_000 - (Date.now() % 30_000));
-    }
-}
-
 test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(() => {
@@ -112,7 +89,7 @@ test.beforeAll(() => {
 });
 
 test('the admin sets PayTR up in test mode', async ({ page }) => {
-    await adminSignIn(page);
+    await signInAdmin(page);
     await page.goto(PLATFORM.adminUrl + '/paytr');
     const form = page.getByTestId('paytr-form');
     await form.getByTestId('paytr-merchant-id').fill(MERCHANT.id);
@@ -186,7 +163,7 @@ test('a company pays its proforma by card and keeps the card', async ({
 });
 
 test('the admin sees the callback and the card payment', async ({ page }) => {
-    await adminSignIn(page);
+    await signInAdmin(page);
     await page.goto(PLATFORM.adminUrl + '/paytr/callbacks');
     await expect(
         page
