@@ -45,8 +45,8 @@ caches Meta media ids per file and sending number.
   per object, with the preview). An upload that would pass it answers 409
   `PLAN_LIMIT_REACHED` (resource `storage_bytes`), checked under the
   tenant's storage lock. The page shows the workspace's usage and limit.
-- **Settings** (`GET /library`, `PUT /library/settings`, settings key
-  `library`): `share_by_default` (default on) — new uploads are team files
+- **Settings** (`/settings/library` and the library page; `GET /library`,
+  `PUT /library/settings`, settings key `library`): `share_by_default` (default on) — new uploads are team files
   unless the uploader keeps them private. The pickers' "Share with team"
   option starts from it.
 - **Delete.** While a campaign that has not finished, an active automation
@@ -108,8 +108,15 @@ library image, video or document as a media-header template's example
 
 ## Search
 
-`library.Service.SetObserver` receives `library.asset.created`, `.updated`
-and `.deleted` after each commit, for the search index (P5).
+Library files are a search kind (`library`, P5): triggers on
+`media_assets` queue them in `search_outbox` (name, folder, tags,
+visibility, owner); documents carry `visibility` and `owner`, and every
+search adds `visibility = "team" OR owner = "<caller>"` to the tenant
+filter (the hit is checked again after the engine). Results open
+`/library?asset=<id>`; the command palette's "Upload a file" quick action
+(`library.upload`) opens `/library?upload=1` with the upload area focused.
+`library.Service.SetObserver` also receives `library.asset.created`,
+`.updated` and `.deleted` after each commit.
 
 ## API
 
