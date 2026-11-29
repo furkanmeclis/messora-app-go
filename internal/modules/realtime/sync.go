@@ -36,12 +36,21 @@ type ConversationsSince func(ctx context.Context, p *principal.Principal, scope 
 // campaigns module provides it.
 type CampaignsSince func(ctx context.Context, id *uuid.UUID, since time.Time, limit int) ([]CampaignEvent, error)
 
+// NotificationsSince returns up to limit notification events of p created
+// or updated at or after since, oldest first. The notify module provides
+// it.
+type NotificationsSince func(ctx context.Context, p *principal.Principal, since time.Time, limit int) ([]Event, error)
+
+// SyncNotificationLimit bounds a re-sync of a user's notification channel.
+const SyncNotificationLimit = 100
+
 // Syncer answers GET /realtime/sync: the current state of what a channel
 // would have announced since a moment, as that channel's events.
 type Syncer struct {
 	Access        ConversationAccess
 	Conversations ConversationsSince
 	Campaigns     CampaignsSince
+	Notifications NotificationsSince
 }
 
 // Sync checks that p may read channel (a wire name of p's tenant) and
@@ -62,6 +71,15 @@ func (s Syncer) Sync(ctx context.Context, p *principal.Principal, channel string
 	case "conversation":
 		id := uuid.MustParse(rest) // checked by AuthorizeContext
 		scope.ID = &id
+	case "user":
+		if s.Notifications == nil {
+			return []Event{}, false, nil
+		}
+		evs, err := s.Notifications(ctx, p, since, SyncNotificationLimit+1)
+		if err != nil {
+			return nil, false, err
+		}
+		return evs[:min(len(evs), SyncNotificationLimit)], len(evs) > SyncNotificationLimit, nil
 	case "campaign":
 		if s.Campaigns == nil {
 			return []Event{}, false, nil

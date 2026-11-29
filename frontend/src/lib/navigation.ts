@@ -1,5 +1,6 @@
 import {
     Activity,
+    Bell,
     BookUser,
     Bot,
     FileText,
@@ -173,6 +174,14 @@ export const NAV: NavItem[] = [
         href: '/account/security',
         label: 'nav.security',
         icon: ShieldCheck,
+        group: 'account',
+    },
+    {
+        id: 'notifications',
+        goKey: 'b',
+        href: '/account/notifications',
+        label: 'nav.notifications',
+        icon: Bell,
         group: 'account',
     },
 ];

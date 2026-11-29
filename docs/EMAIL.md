@@ -128,6 +128,8 @@ WP9 needed no new kind; Phase 18 P1 added `card_payment_failed`.
 | `credit_low` | Message or AI credit balance below the alert threshold | yes |
 | `plan_change_request` | Platform admins: a workspace's plan change request (current and requested plan, billing, who, message) | no |
 | `channel_attention` | Owners and admins (`identity.NotifyChannelAttention`): a WhatsApp account Meta refuses, the reason, button to `/settings/meta`; at most once a day per account | no |
+| `notification` | One notification at once (Phase 18 P6, `internal/modules/notify`): title, text, time, button to the object, link to the notification settings; in the recipient's language | yes |
+| `notification_digest` | The hourly or daily summary of a person's notifications (20 listed, "and N more"), and immediate e-mails held back by quiet hours | yes |
 | `smtp_test` | The test e-mail of a workspace's own SMTP server (button to `/settings/email`) or of the platform sender (button to the admin panel's `/email`), in the asker's language (`identity.SMTPTestMessage`) | no |
 
 Every kind has a typed data struct (`VerifyEmailData`, …) that embeds

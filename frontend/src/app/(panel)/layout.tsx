@@ -79,8 +79,18 @@ export default async function PanelLayout({
     if (me.permissions.includes('campaigns.read')) {
         channels.push('campaign:all');
     }
+    // A workspace switch at the shared app host keeps this layout mounted
+    // (same URL, new session): keyed by workspace and user, the realtime
+    // connection and every live counter below start over for the new
+    // workspace instead of keeping the previous one's channels and state.
+    const identity = `${me.tenant?.id ?? ''}:${me.user.id}`;
     return (
-        <RealtimeProvider channels={channels} enabled={!me.mfa_required}>
+        <RealtimeProvider
+            key={identity}
+            identity={identity}
+            channels={channels}
+            enabled={!me.mfa_required}
+        >
             <ContextMenuProvider>
                 <SidebarProvider>
                     <AppSidebar

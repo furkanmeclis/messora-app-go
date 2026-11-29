@@ -106,6 +106,7 @@ func (s *Service) alertNewSignIn(ctx context.Context, a *newSignIn) {
 		return templates.LoginAlertData{Common: w.common(a.user.Name), At: a.at, IP: a.ip, Device: deviceOf(a.ua),
 			SecureURL: w.link("/forgot-password")}
 	})
+	s.notifySignIn(ctx, a)
 }
 
 // memberSession creates a session in a transaction and sends the new

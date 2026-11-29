@@ -1,0 +1,13 @@
+{{define "subject"}}{{.D.Item.Title}}{{end}}
+{{define "preheader"}}{{if .D.Item.Body}}{{.D.Item.Body}}{{else}}{{with .C.TenantName}}{{.}} çalışma alanında y{{else}}Y{{end}}eni bir bildiriminiz var.{{end}}{{end}}
+{{define "title"}}{{.D.Item.Title}}{{end}}
+{{define "reason"}}Bu e-postayı, {{with .C.TenantName}}{{.}} çalışma alanında {{end}}bu tür olaylar için e-posta bildirimleri açık olduğu için aldınız. Bildirim ayarlarınızdan değiştirebilirsiniz.{{end}}
+{{define "content"}}{{with .D.Item.Body}}{{.}}
+{{end}}{{if gt .D.Item.Count 1}}Bu bildirim {{.D.Item.Count}} olayı bir arada gösteriyor.
+{{end}}{{datetime .D.Item.At}}
+
+Messora'da açın:
+{{.D.Item.URL}}
+
+Bildirim ayarları: {{.D.PreferencesURL}}
+{{end}}

@@ -257,6 +257,11 @@ export const SETTINGS_NAV: SettingsGroup[] = [
                 icon: Mail,
             },
             {
+                href: '/settings/web-push',
+                label: 'notifications.admin.title',
+                icon: BellRing,
+            },
+            {
                 href: '/settings/tech-provider',
                 label: 'platform.nav.techProvider',
                 icon: Sparkles,

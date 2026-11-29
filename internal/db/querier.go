@@ -181,6 +181,7 @@ type Querier interface {
 	CountTenantMembers(ctx context.Context, tenantID uuid.UUID) (int64, error)
 	CountTenants(ctx context.Context, arg CountTenantsParams) (int64, error)
 	CountUnmatchedTransfers(ctx context.Context) (int64, error)
+	CountUnreadNotifications(ctx context.Context, userID uuid.UUID) (int64, error)
 	CountWebhookEndpoints(ctx context.Context) (int64, error)
 	// ── API keys ────────────────────────────────────────────────────────────────
 	CreateApiKey(ctx context.Context, arg CreateApiKeyParams) (ApiKey, error)
@@ -235,12 +236,17 @@ type Querier interface {
 	DeleteIdentity(ctx context.Context, arg DeleteIdentityParams) (int64, error)
 	DeleteOffer(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteOldIdempotencyKeys(ctx context.Context) (int64, error)
+	DeleteOldNotificationReceipts(ctx context.Context, days int32) (int64, error)
+	// Retention: read notifications after read_days, all after all_days.
+	DeleteOldNotifications(ctx context.Context, arg DeleteOldNotificationsParams) (int64, error)
 	// Retention; deliveries go with their event.
 	DeleteOldOutgoingWebhookEvents(ctx context.Context, arg DeleteOldOutgoingWebhookEventsParams) (int64, error)
 	DeleteOldWebhookEvents(ctx context.Context, before time.Time) (int64, error)
 	DeletePasskey(ctx context.Context, arg DeletePasskeyParams) (int64, error)
 	DeletePlatformAIProvider(ctx context.Context, id uuid.UUID) (int64, error)
 	DeletePlatformSetting(ctx context.Context, key string) error
+	DeletePushSubscription(ctx context.Context, arg DeletePushSubscriptionParams) (int64, error)
+	DeletePushSubscriptionByID(ctx context.Context, id uuid.UUID) error
 	// ── Recovery codes ──────────────────────────────────────────────────────────
 	DeleteRecoveryCodes(ctx context.Context, userID uuid.UUID) error
 	DeleteSavedCard(ctx context.Context, id uuid.UUID) (SavedCard, error)
@@ -289,6 +295,10 @@ type Querier interface {
 	// same event inserts nothing.
 	FanOutWebhookEvent(ctx context.Context, arg FanOutWebhookEventParams) ([]uuid.UUID, error)
 	FindApprovedTemplate(ctx context.Context, arg FindApprovedTemplateParams) (MessageTemplate, error)
+	// ── Notifications ──────────────────────────────────────────────────────────
+	// The recipient's unread notification of the same kind and object updated
+	// within the window, locked: a repeated event folds into it.
+	FindCoalescibleNotification(ctx context.Context, arg FindCoalescibleNotificationParams) (Notification, error)
 	FindPhoneNumberByDisplay(ctx context.Context, arg FindPhoneNumberByDisplayParams) (PhoneNumber, error)
 	FinishAutomationRun(ctx context.Context, arg FinishAutomationRunParams) error
 	FinishCampaignExport(ctx context.Context, arg FinishCampaignExportParams) error
@@ -350,6 +360,10 @@ type Querier interface {
 	GetMetaConnection(ctx context.Context) (MetaConnection, error)
 	GetMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaOnboarding, error)
 	GetMetaRateMarket(ctx context.Context, country string) (string, error)
+	GetNotification(ctx context.Context, id uuid.UUID) (Notification, error)
+	GetNotificationDefaults(ctx context.Context) (NotificationWorkspaceDefault, error)
+	// ── Preferences ────────────────────────────────────────────────────────────
+	GetNotificationPreferences(ctx context.Context, userID uuid.UUID) (NotificationPreference, error)
 	GetOffer(ctx context.Context, id uuid.UUID) (Offer, error)
 	GetOpenInvitationByTokenHash(ctx context.Context, tokenHash []byte) (GetOpenInvitationByTokenHashRow, error)
 	GetOpenMetaOnboardingByWABA(ctx context.Context, wabaID string) (MetaOnboarding, error)
@@ -501,6 +515,8 @@ type Querier interface {
 	InsertMetaOnboarding(ctx context.Context, arg InsertMetaOnboardingParams) (MetaOnboarding, error)
 	// ── User preferences ────────────────────────────────────────────────────────
 	InsertMetaUserPreference(ctx context.Context, arg InsertMetaUserPreferenceParams) (MetaUserPreference, error)
+	InsertNotification(ctx context.Context, arg InsertNotificationParams) (Notification, error)
+	InsertNotificationReceipt(ctx context.Context, arg InsertNotificationReceiptParams) (int64, error)
 	// ── Offers (Phase 16C P4) ───────────────────────────────────────────────────
 	InsertOffer(ctx context.Context, arg InsertOfferParams) (Offer, error)
 	// ── Messages ────────────────────────────────────────────────────────────────
@@ -641,16 +657,30 @@ type Querier interface {
 	ListMediaForMessages(ctx context.Context, messageIds []uuid.UUID) ([]MediaFile, error)
 	// Every company the person belongs to, with the address of each.
 	ListMembershipsOfUser(ctx context.Context, userID uuid.UUID) ([]ListMembershipsOfUserRow, error)
+	// Active members who can read conversations, for @mentions in notes.
+	ListMentionCandidates(ctx context.Context) ([]ListMentionCandidatesRow, error)
 	ListMessageWalletEntries(ctx context.Context, lim int32) ([]MessageWalletEntry, error)
 	ListMessagesByContact(ctx context.Context, arg ListMessagesByContactParams) ([]Message, error)
 	// The unfinished onboardings and the most recent finished ones.
 	ListMetaOnboardings(ctx context.Context) ([]MetaOnboarding, error)
 	ListMetaRates(ctx context.Context) ([]ListMetaRatesRow, error)
+	// A person's notifications, newest first (cursor: older than before).
+	ListNotifications(ctx context.Context, arg ListNotificationsParams) ([]Notification, error)
+	// Notifications created or updated since a moment (realtime re-sync).
+	ListNotificationsSince(ctx context.Context, arg ListNotificationsSinceParams) ([]Notification, error)
+	// Phase 18 P6: notifications (internal/modules/notify, migration 00038).
+	// ── Recipients ─────────────────────────────────────────────────────────────
+	// Active members of the workspace among ids (all active members with an
+	// empty list), with what preferences and rendering need. perm, when not
+	// empty, keeps only members whose role grants it.
+	ListNotifyRecipients(ctx context.Context, arg ListNotifyRecipientsParams) ([]ListNotifyRecipientsRow, error)
 	ListOffers(ctx context.Context, status *string) ([]Offer, error)
 	ListOpenInvitations(ctx context.Context) ([]ListOpenInvitationsRow, error)
 	// Passkeys and linked sign-in accounts (Phase 18 P7). Global, like users.
 	ListPasskeysOfUser(ctx context.Context, userID uuid.UUID) ([]WebauthnCredential, error)
 	ListPaytrCallbacks(ctx context.Context, arg ListPaytrCallbacksParams) ([]ListPaytrCallbacksRow, error)
+	// Recipients with e-mail waiting for their digest.
+	ListPendingEmailUsers(ctx context.Context) ([]uuid.UUID, error)
 	ListPermissions(ctx context.Context) ([]Permission, error)
 	ListPhoneNumbers(ctx context.Context) ([]ListPhoneNumbersRow, error)
 	// Every tenant's requests (platform role), newest first.
@@ -667,6 +697,7 @@ type Querier interface {
 	ListPlatformProformas(ctx context.Context, arg ListPlatformProformasParams) ([]ListPlatformProformasRow, error)
 	ListProformas(ctx context.Context, lim int32) ([]Proforma, error)
 	ListPublicPlans(ctx context.Context) ([]Plan, error)
+	ListPushSubscriptions(ctx context.Context, userID uuid.UUID) ([]PushSubscription, error)
 	ListRecipients(ctx context.Context, arg ListRecipientsParams) ([]ListRecipientsRow, error)
 	ListRolePermissions(ctx context.Context) ([]ListRolePermissionsRow, error)
 	// ── Roles ───────────────────────────────────────────────────────────────────
@@ -728,6 +759,7 @@ type Querier interface {
 	// tenant (count-then-insert under the same lock).
 	LockTenantPlanCounter(ctx context.Context, resource string) error
 	MarkAIModelsSynced(ctx context.Context, id uuid.UUID) error
+	MarkAllNotificationsRead(ctx context.Context, userID uuid.UUID) (int64, error)
 	MarkCardPaymentFailed(ctx context.Context, arg MarkCardPaymentFailedParams) (CardPayment, error)
 	MarkCardPaymentPaid(ctx context.Context, arg MarkCardPaymentPaidParams) (CardPayment, error)
 	MarkConversationAIDisclosed(ctx context.Context, id uuid.UUID) error
@@ -740,9 +772,12 @@ type Querier interface {
 	// Consent blocked the message right before it was sent.
 	MarkMessageSkipped(ctx context.Context, arg MarkMessageSkippedParams) error
 	MarkMessageUnknown(ctx context.Context, arg MarkMessageUnknownParams) error
+	MarkNotificationRead(ctx context.Context, arg MarkNotificationReadParams) (int64, error)
 	MarkPlatformAIModelsSynced(ctx context.Context, id uuid.UUID) error
 	MarkPlatformSessionReauthenticated(ctx context.Context, id uuid.UUID) (*time.Time, error)
 	MarkProformaFulfilled(ctx context.Context, id uuid.UUID) error
+	MarkPushSubscriptionFailed(ctx context.Context, id uuid.UUID) (int32, error)
+	MarkPushSubscriptionUsed(ctx context.Context, id uuid.UUID) error
 	MarkRateApplied(ctx context.Context, arg MarkRateAppliedParams) error
 	// The recipient now mirrors the new message (pending).
 	MarkRecipientQueued(ctx context.Context, arg MarkRecipientQueuedParams) error
@@ -952,6 +987,7 @@ type Querier interface {
 	SetMetaOnboardingInput(ctx context.Context, arg SetMetaOnboardingInputParams) (MetaOnboarding, error)
 	SetMetaVerifyToken(ctx context.Context, verifyTokenEnc []byte) (MetaConnection, error)
 	SetMetaWebhookKey(ctx context.Context, arg SetMetaWebhookKeyParams) (MetaConnection, error)
+	SetNotificationEmailPending(ctx context.Context, id uuid.UUID) error
 	SetPaytrCallbackOutcome(ctx context.Context, arg SetPaytrCallbackOutcomeParams) (PaytrCallback, error)
 	// Values from a webhook; NULL keeps what is stored.
 	SetPhoneNumberSignals(ctx context.Context, arg SetPhoneNumberSignalsParams) error
@@ -1015,6 +1051,8 @@ type Querier interface {
 	SuspendTenant(ctx context.Context, arg SuspendTenantParams) (Tenant, error)
 	TagsForContacts(ctx context.Context, contactIds []uuid.UUID) ([]TagsForContactsRow, error)
 	TakeDirtyCampaigns(ctx context.Context) ([]Campaign, error)
+	// Takes (clears) a person's waiting e-mails, oldest first.
+	TakePendingEmails(ctx context.Context, arg TakePendingEmailsParams) ([]Notification, error)
 	TenantOwners(ctx context.Context, tenantID uuid.UUID) ([]TenantOwnersRow, error)
 	TenantSubdomain(ctx context.Context, tenantID uuid.UUID) (TenantDomain, error)
 	// Updates at most once a minute to avoid write amplification under load.
@@ -1030,6 +1068,7 @@ type Querier interface {
 	TouchMessage(ctx context.Context, id uuid.UUID) error
 	// At most one write a minute however many webhooks arrive.
 	TouchMetaWebhook(ctx context.Context) error
+	TouchNotificationDigest(ctx context.Context, arg TouchNotificationDigestParams) error
 	// After a sign-in: the new sign counter and flags, when and from where.
 	TouchPasskey(ctx context.Context, arg TouchPasskeyParams) error
 	TouchPlatformSession(ctx context.Context, id uuid.UUID) error
@@ -1042,6 +1081,7 @@ type Querier interface {
 	UpdateCampaignDraft(ctx context.Context, arg UpdateCampaignDraftParams) (Campaign, error)
 	// What may change while a campaign is in progress (and when resuming).
 	UpdateCampaignSettings(ctx context.Context, arg UpdateCampaignSettingsParams) (Campaign, error)
+	UpdateCoalescedNotification(ctx context.Context, arg UpdateCoalescedNotificationParams) (Notification, error)
 	UpdateContact(ctx context.Context, arg UpdateContactParams) (Contact, error)
 	UpdateContactGroup(ctx context.Context, arg UpdateContactGroupParams) (ContactGroup, error)
 	// Replaces every editable field (the service merges the request first).
@@ -1076,12 +1116,18 @@ type Querier interface {
 	UpsertMetaRate(ctx context.Context, arg UpsertMetaRateParams) error
 	// ── Rate card ───────────────────────────────────────────────────────────────
 	UpsertMetaRateMarket(ctx context.Context, arg UpsertMetaRateMarketParams) error
+	UpsertNotificationDefaults(ctx context.Context, arg UpsertNotificationDefaultsParams) (NotificationWorkspaceDefault, error)
+	UpsertNotificationPreferences(ctx context.Context, arg UpsertNotificationPreferencesParams) (NotificationPreference, error)
 	// ── Phone numbers ───────────────────────────────────────────────────────────
 	// Called with Meta's current values (connect, sync and the hourly signal
 	// sync); a throughput Meta did not report keeps the stored one.
 	UpsertPhoneNumber(ctx context.Context, arg UpsertPhoneNumberParams) (PhoneNumber, error)
 	UpsertPlatformAIModel(ctx context.Context, arg UpsertPlatformAIModelParams) error
 	UpsertPlatformSetting(ctx context.Context, arg UpsertPlatformSettingParams) error
+	// ── Web push devices ───────────────────────────────────────────────────────
+	// A browser subscribes again with the same endpoint (new keys, or another
+	// person signed in on that browser): the row follows.
+	UpsertPushSubscription(ctx context.Context, arg UpsertPushSubscriptionParams) (PushSubscription, error)
 	// A card PayTR stored (the same token updates its details). The first
 	// card becomes the default.
 	UpsertSavedCard(ctx context.Context, arg UpsertSavedCardParams) (SavedCard, error)

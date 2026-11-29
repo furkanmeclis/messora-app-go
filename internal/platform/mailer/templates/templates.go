@@ -59,6 +59,12 @@ const (
 	CardPaymentFailed Kind = "card_payment_failed"
 	// SMTPTest is the test message of an SMTP server.
 	SMTPTest Kind = "smtp_test"
+	// Notification is one notification e-mailed at once (Phase 18 P6,
+	// internal/modules/notify): what happened and a button to it.
+	Notification Kind = "notification"
+	// NotificationDigest gathers a person's notifications of the last
+	// hour or day into one e-mail.
+	NotificationDigest Kind = "notification_digest"
 	// OpsAlert tells the alert recipients that something of the
 	// installation needs attention (Phase 18 P12); OpsRecovered that it
 	// recovered.
@@ -72,12 +78,12 @@ var kinds = []Kind{
 	LoginAlert, TwoFactorCode, EmailChangeConfirm, InvoiceIssued,
 	PaymentReminder, PaymentReceived, SubscriptionSuspended, CreditLow,
 	WebhookDisabled, PlanChangeRequest, ChannelAttention, SMTPTest, CardPaymentFailed,
-	WebhookDisabled, PlanChangeRequest, ChannelAttention, SMTPTest, OpsAlert, OpsRecovered,
+	OpsAlert, OpsRecovered, Notification, NotificationDigest,
 }
 
 // unsubscribable kinds are notifications the recipient may opt out of; only
 // these may carry an UnsubscribeURL (security and billing mail may not).
-var unsubscribable = map[Kind]bool{CreditLow: true}
+var unsubscribable = map[Kind]bool{CreditLow: true, Notification: true, NotificationDigest: true}
 
 // Kinds returns every kind in a stable order.
 func Kinds() []Kind { return append([]Kind(nil), kinds...) }

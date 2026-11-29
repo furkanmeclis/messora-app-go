@@ -6,7 +6,10 @@ import {
     MAX_SYNC_GAP_MS,
     SYNC_MARGIN_MS,
     isInboxChannel,
+    isSyncable,
+    planCatchUp,
     planResync,
+    sameWorkspace,
 } from './realtime-sync.ts';
 
 test('deduper drops copies of an event and forgets the oldest IDs', () => {
@@ -63,4 +66,33 @@ test('inbox channels', () => {
     assert.ok(isInboxChannel('personal:#0193a6c4-7f2e-7b3c-9d1e-4a5b6c7d8e9f'));
     assert.ok(!isInboxChannel('campaign:all'));
     assert.ok(!isInboxChannel('system:notifications'));
+});
+
+test('catch-up after the first subscription covers the render gap', () => {
+    const now = Date.UTC(2026, 10, 29, 12, 0, 0);
+    const rendered = now - 5_000;
+    assert.deepEqual(planCatchUp(rendered, now), {
+        kind: 'sync',
+        since: new Date(rendered - SYNC_MARGIN_MS).toISOString(),
+    });
+    assert.deepEqual(planCatchUp(now - MAX_SYNC_GAP_MS - 1, now), {
+        kind: 'reload',
+    });
+    assert.deepEqual(planCatchUp(Number.NaN, now), { kind: 'reload' });
+});
+
+test('a token of another workspace is not the same workspace', () => {
+    assert.equal(sameWorkspace('', 'tenant:a:'), true, 'first token');
+    assert.equal(sameWorkspace('tenant:a:', 'tenant:a:'), true);
+    assert.equal(sameWorkspace('tenant:a:', 'tenant:b:'), false);
+});
+
+test('system channels are not re-synced; forgotten channels start over', () => {
+    assert.equal(isSyncable('system:ops'), false);
+    assert.equal(isSyncable('user:1'), true);
+    assert.equal(isSyncable('inbox:all'), true);
+    const p = new ChannelPositions();
+    p.mark('conversation:1', 10, { offset: 3 });
+    p.forget('conversation:1');
+    assert.equal(p.get('conversation:1'), undefined);
 });

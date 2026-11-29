@@ -20,6 +20,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
@@ -649,7 +650,32 @@ func (s *Service) finish(ctx context.Context, id uuid.UUID, status string, errs 
 		last = &msg
 	}
 	bg := context.WithoutCancel(ctx)
-	return s.q.FinishContactImport(bg, db.FinishContactImportParams{ID: id, Status: status, ErrorReportKey: key, LastError: last})
+	tx, err := s.pool.Begin(bg)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(bg) }()
+	q := s.q.WithTx(tx)
+	if err := q.FinishContactImport(bg, db.FinishContactImportParams{ID: id, Status: status, ErrorReportKey: key, LastError: last}); err != nil {
+		return err
+	}
+	// Whoever started the import hears that it ended (not a cancel: they
+	// did that themself).
+	if status != "cancelled" {
+		imp, err := q.GetContactImport(bg, id)
+		if err != nil {
+			return err
+		}
+		if imp.CreatedBy != nil {
+			if err := notify.Send(bg, tx, notify.Event{Kind: notify.ImportFinished, Users: notify.Users(imp.CreatedBy),
+				Link: "/contacts/import/" + id.String(), Key: "import:" + id.String(), Data: map[string]string{"import_id": id.String()},
+				Params: map[string]string{"file": imp.Filename, "created": fmt.Sprint(imp.CreatedCount),
+					"updated": fmt.Sprint(imp.UpdatedCount), "failed": fmt.Sprint(imp.FailedCount)}}); err != nil {
+				return err
+			}
+		}
+	}
+	return tx.Commit(bg)
 }
 
 func (s *Service) writeErrors(ctx context.Context, key string, errs []rowError) error {

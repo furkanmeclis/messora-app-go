@@ -3687,6 +3687,160 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/notifications': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in user's notifications in this workspace
+         * @description Newest first. Repeated events about the same object (messages of one conversation, failures of one automation) are gathered into one unread notification (`count`). Live updates arrive on the user's realtime channel `user:<user_id>` (`notification.created`, `notification.read`).
+         */
+        get: operations['listNotifications'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/notifications/read-all': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark every notification read */
+        post: operations['markAllNotificationsRead'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/notifications/{notificationId}/read': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark one notification read */
+        post: operations['markNotificationRead'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/me/notification-preferences': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Which events reach the user on which channel */
+        get: operations['getNotificationPreferences'];
+        /**
+         * Change the user's notification preferences
+         * @description Replaces the user's choices. A channel equal to the workspace default is stored as "default", so later changes of the default reach the user. Locked channels (security notices in-app) cannot be turned off.
+         */
+        put: operations['updateNotificationPreferences'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/settings/notifications': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The workspace's default notification channels */
+        get: operations['getNotificationDefaults'];
+        /**
+         * Change the workspace's default notification channels
+         * @description Applies to every member who has not chosen otherwise for an event and channel.
+         */
+        put: operations['updateNotificationDefaults'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/me/push-subscriptions': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The user's browsers that receive web push in this workspace
+         * @description Also says whether web push is available (the platform's VAPID key) and the key to subscribe with.
+         */
+        get: operations['listPushSubscriptions'];
+        put?: never;
+        /**
+         * Register this browser for web push
+         * @description The result of PushManager.subscribe() with the platform's key. The same endpoint again updates the device.
+         */
+        post: operations['createPushSubscription'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/me/push-subscriptions/test': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a test push message to every device of the user */
+        post: operations['testPushSubscriptions'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/me/push-subscriptions/{subscriptionId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stop web push to one device */
+        delete: operations['deletePushSubscription'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/auth/capabilities': {
         parameters: {
             query?: never;
@@ -4896,6 +5050,30 @@ export interface paths {
         put?: never;
         /** Send a test e-mail with the sender in effect, or with an unsaved one */
         post: operations['testPlatformEmail'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/web-push': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Web push (VAPID) settings
+         * @description The private key is never shown.
+         */
+        get: operations['getPlatformWebPush'];
+        /**
+         * Change the web push settings
+         * @description `regenerate_keys` (or the first save) creates a new VAPID key pair, stored sealed. Browsers subscribed with the old key stop receiving push until they subscribe again.
+         */
+        put: operations['updatePlatformWebPush'];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -13949,6 +14127,173 @@ export interface components {
             amount?: components['schemas']['Amount'];
             reason: string;
         };
+        NotificationChannels: {
+            in_app: boolean;
+            push: boolean;
+            email: boolean;
+        };
+        /** @enum {string} */
+        NotificationChannel: 'in_app' | 'push' | 'email';
+        /**
+         * @description immediate: one e-mail per notification; hourly or daily: a summary e-mail.
+         * @enum {string}
+         */
+        NotificationDigest: 'immediate' | 'hourly' | 'daily';
+        Notification: {
+            /** Format: uuid */
+            id: string;
+            /** @description The event, e.g. conversation.assigned (docs/NOTIFICATIONS.md). */
+            kind: string;
+            category: string;
+            title: string;
+            body: string;
+            /** @description A path in the panel, or empty. */
+            link: string;
+            /** @description How many events this notification gathers. */
+            count: number;
+            read: boolean;
+            /** Format: date-time */
+            read_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        NotificationList: {
+            items: components['schemas']['Notification'][];
+            /** Format: int64 */
+            unread_count: number;
+            has_more: boolean;
+        };
+        NotificationListResponse: {
+            data: components['schemas']['NotificationList'];
+            meta: components['schemas']['Meta'];
+        };
+        NotificationReadResponse: {
+            data: {
+                /** Format: int64 */
+                updated: number;
+                /** Format: int64 */
+                unread_count: number;
+            };
+            meta: components['schemas']['Meta'];
+        };
+        NotificationEventPreference: {
+            kind: string;
+            category: string;
+            in_app: boolean;
+            push: boolean;
+            email: boolean;
+            defaults: components['schemas']['NotificationChannels'];
+            locked: components['schemas']['NotificationChannel'][];
+        };
+        NotificationQuietHours: {
+            enabled: boolean;
+            /** @description HH:MM in the user's time zone. */
+            start: string;
+            end: string;
+        };
+        NotificationPreferences: {
+            events: components['schemas']['NotificationEventPreference'][];
+            email_digest: components['schemas']['NotificationDigest'];
+            email_digest_default: components['schemas']['NotificationDigest'];
+            quiet_hours: components['schemas']['NotificationQuietHours'];
+            /** @description The user's time zone (quiet hours and the daily digest follow it). */
+            timezone: string;
+        };
+        NotificationPreferencesResponse: {
+            data: components['schemas']['NotificationPreferences'];
+            meta: components['schemas']['Meta'];
+        };
+        NotificationEventInput: {
+            kind: string;
+            in_app?: boolean;
+            push?: boolean;
+            email?: boolean;
+        };
+        NotificationPreferencesInput: {
+            events: components['schemas']['NotificationEventInput'][];
+            /** @description null follows the workspace default. */
+            email_digest?: components['schemas']['NotificationDigest'] | null;
+            quiet_hours?: components['schemas']['NotificationQuietHours'];
+        };
+        NotificationDefaultEvent: {
+            kind: string;
+            category: string;
+            in_app: boolean;
+            push: boolean;
+            email: boolean;
+            catalog: components['schemas']['NotificationChannels'];
+            locked: components['schemas']['NotificationChannel'][];
+        };
+        NotificationDefaults: {
+            events: components['schemas']['NotificationDefaultEvent'][];
+            email_digest: components['schemas']['NotificationDigest'];
+        };
+        NotificationDefaultsResponse: {
+            data: components['schemas']['NotificationDefaults'];
+            meta: components['schemas']['Meta'];
+        };
+        NotificationDefaultsInput: {
+            events: components['schemas']['NotificationEventInput'][];
+            email_digest: components['schemas']['NotificationDigest'];
+        };
+        PushSubscription: {
+            /** Format: uuid */
+            id: string;
+            user_agent: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_used_at: string | null;
+        };
+        PushSubscriptionList: {
+            /** @description Web push is set up on the platform. */
+            enabled: boolean;
+            /** @description The VAPID public key (applicationServerKey), empty when disabled. */
+            public_key: string;
+            items: components['schemas']['PushSubscription'][];
+        };
+        PushSubscriptionListResponse: {
+            data: components['schemas']['PushSubscriptionList'];
+            meta: components['schemas']['Meta'];
+        };
+        PushSubscriptionInput: {
+            endpoint: string;
+            keys: {
+                p256dh: string;
+                auth: string;
+            };
+            user_agent?: string;
+        };
+        PushSubscriptionResponse: {
+            data: components['schemas']['PushSubscription'];
+            meta: components['schemas']['Meta'];
+        };
+        PushTestResponse: {
+            data: {
+                sent: number;
+                failed: number;
+            };
+            meta: components['schemas']['Meta'];
+        };
+        PlatformWebPush: {
+            enabled: boolean;
+            /** @description A key pair exists. */
+            configured: boolean;
+            public_key: string;
+            /** @description The contact push services may use (mailto: or https:). */
+            subject: string;
+        };
+        PlatformWebPushResponse: {
+            data: components['schemas']['PlatformWebPush'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformWebPushInput: {
+            enabled: boolean;
+            subject: string;
+            regenerate_keys?: boolean;
+        };
         /**
          * @description The coarse state of a service: `operational`, `degraded` (slower or partly failing), `partial_outage` (some of it is down), `major_outage` (down) or `maintenance` (planned work).
          * @enum {string}
@@ -21145,6 +21490,256 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    listNotifications: {
+        parameters: {
+            query?: {
+                /** @description Older than this notification. */
+                before?: string;
+                unread?: boolean;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Notifications */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['NotificationListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    markAllNotificationsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description How many were unread */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['NotificationReadResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    markNotificationRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notificationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description How many were unread (0 or 1) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['NotificationReadResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getNotificationPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Preferences */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['NotificationPreferencesResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updateNotificationPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['NotificationPreferencesInput'];
+            };
+        };
+        responses: {
+            /** @description Preferences */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['NotificationPreferencesResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getNotificationDefaults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Defaults */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['NotificationDefaultsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updateNotificationDefaults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['NotificationDefaultsInput'];
+            };
+        };
+        responses: {
+            /** @description Defaults */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['NotificationDefaultsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPushSubscriptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Devices */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PushSubscriptionListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createPushSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PushSubscriptionInput'];
+            };
+        };
+        responses: {
+            /** @description Device */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PushSubscriptionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    testPushSubscriptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Devices reached */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PushTestResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    deletePushSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subscriptionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components['responses']['Error'];
+        };
+    };
     getPlatformAuthCapabilities: {
         parameters: {
             query?: never;
@@ -23040,6 +23635,52 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformWebPush: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformWebPushResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformWebPush: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PlatformWebPushInput'];
+            };
+        };
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformWebPushResponse'];
+                };
             };
             default: components['responses']['Error'];
         };

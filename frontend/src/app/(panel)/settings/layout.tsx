@@ -32,6 +32,11 @@ export default async function SettingsLayout({
             icon: 'email',
         },
         has('settings.read') && {
+            href: '/settings/notifications',
+            label: t('notifications.workspace.tab'),
+            icon: 'notifications',
+        },
+        has('settings.read') && {
             href: '/settings/consent',
             label: t('consent.settings.tab'),
             icon: 'consent',
