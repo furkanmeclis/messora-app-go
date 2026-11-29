@@ -359,7 +359,7 @@ function Kpi({
 }) {
     return (
         <div
-            className="flex min-w-36 items-center gap-3 rounded-lg border bg-card px-3 py-2"
+            className="flex min-w-0 items-center gap-3 rounded-lg border bg-card px-3 py-2 sm:min-w-36"
             data-testid={testId}
         >
             <Icon
@@ -386,7 +386,10 @@ function Kpis({ data }: { data: OpsOverview }) {
     const c = data.campaigns?.counts;
     const v = data.conversations;
     return (
-        <div className="flex flex-wrap gap-2" aria-label={t('overview.title')}>
+        <div
+            className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
+            aria-label={t('overview.title')}
+        >
             {c && (
                 <>
                     <Kpi
@@ -1052,7 +1055,7 @@ function ConversationsSection({
     ];
     return (
         <section aria-labelledby="ops-conversations" className="space-y-6">
-            <div className="grid gap-6 xl:grid-cols-2">
+            <div className="grid gap-6 xl:grid-cols-2 [&>*]:min-w-0">
                 <div data-testid="ops-awaiting-human">
                     <SectionTitle
                         id="ops-conversations"
@@ -1168,7 +1171,7 @@ function ConversationsSection({
                     }
                 />
             </div>
-            <div className="grid gap-6 xl:grid-cols-2">
+            <div className="grid gap-6 xl:grid-cols-2 [&>*]:min-w-0">
                 <Recent
                     title={t('overview.ops.conversations.recentInbound')}
                     rows={s.recent_inbound}
@@ -1227,8 +1230,19 @@ function Recent({
                                 </span>
                                 <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                                     {m.error_code ? (
-                                        <span className="text-destructive">
-                                            {m.error_code}
+                                        <span
+                                            className="text-destructive"
+                                            title={maybe(
+                                                t,
+                                                `errors.${m.error_code}`,
+                                                m.error_code,
+                                            )}
+                                        >
+                                            {maybe(
+                                                t,
+                                                'overview.live.messageStatus.failed',
+                                                'failed',
+                                            )}
                                         </span>
                                     ) : (
                                         maybe(
@@ -1346,7 +1360,7 @@ function AutomationsSection({
     return (
         <section
             aria-labelledby="ops-automations"
-            className="grid gap-6 xl:grid-cols-2"
+            className="grid gap-6 xl:grid-cols-2 [&>*]:min-w-0"
         >
             <div data-testid="ops-failed-runs">
                 <SectionTitle
