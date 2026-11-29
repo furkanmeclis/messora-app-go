@@ -40,7 +40,7 @@ func ParseContactTiers(raw []byte) ([]ContactTier, error) {
 	}
 	var out []ContactTier
 	if err := json.Unmarshal(raw, &out); err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrTiers, err)
+		return nil, fmt.Errorf("%w: %w", ErrTiers, err)
 	}
 	return out, nil
 }

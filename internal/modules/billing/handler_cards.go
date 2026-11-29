@@ -6,7 +6,6 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/google/uuid"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
@@ -179,7 +178,7 @@ func (h *Handler) RefundPlatformCardPayment(w http.ResponseWriter, r *http.Reque
 		httpx.WriteError(w, r, apperr.Validation("amount", err.Error()), h.log)
 		return
 	}
-	cp, err := h.svc.Refund(r.Context(), principal.From(r.Context()), uuid.UUID(id), k, req.Reason)
+	cp, err := h.svc.Refund(r.Context(), principal.From(r.Context()), id, k, req.Reason)
 	if err != nil {
 		httpx.WriteError(w, r, err, h.log)
 		return

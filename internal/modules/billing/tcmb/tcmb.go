@@ -89,7 +89,7 @@ func Parse(r io.Reader) (Bulletin, error) {
 	// any declared charset is read as is.
 	dec.CharsetReader = func(_ string, in io.Reader) (io.Reader, error) { return in, nil }
 	if err := dec.Decode(&x); err != nil {
-		return Bulletin{}, fmt.Errorf("%w: %v", ErrBulletin, err)
+		return Bulletin{}, fmt.Errorf("%w: %w", ErrBulletin, err)
 	}
 	day, err := time.Parse("02.01.2006", strings.TrimSpace(x.Tarih))
 	if err != nil {

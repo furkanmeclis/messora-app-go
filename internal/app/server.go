@@ -445,7 +445,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	// the method is off) is matched before the keyed ones.
 	// PayTR's callbacks (Bildirim URL): authenticated by their hash (and the
 	// platform's address allowlist), not by the API guard; any host.
-	paytrCallback := srv.billingHandler.CallbackHandler()
+	paytrCallback := srv.CallbackHandler()
 	r.Handle(billing.PaytrCallbackPath, paytrCallback)
 	tp := svc.messaging.TechProviderWebhookHandler()
 	r.Handle(channels.TechProviderWebhookPath, tp)

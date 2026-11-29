@@ -48,8 +48,8 @@ const PaytrSettingKey = "paytr"
 const (
 	adPaytrKey       = "platform.paytr.merchant_key"
 	adPaytrSalt      = "platform.paytr.merchant_salt"
-	adPaytrUToken    = "billing.paytr.utoken"
-	adPaytrCToken    = "billing.paytr.ctoken"
+	adPaytrUToken    = "billing.paytr.utoken" //nolint:gosec // associated data labels, not credentials
+	adPaytrCToken    = "billing.paytr.ctoken" //nolint:gosec // associated data labels, not credentials
 	adPaytrCallback  = "billing.paytr.callback_tokens"
 	defaultRenewDays = 3
 )
