@@ -37,7 +37,7 @@ export function PageHeading({
                     </span>
                 )}
                 <div className="min-w-0">
-                    <h1 className="truncate text-2xl font-semibold tracking-tight">
+                    <h1 className="line-clamp-2 text-2xl font-semibold tracking-tight break-words">
                         {title}
                     </h1>
                     {description && (
