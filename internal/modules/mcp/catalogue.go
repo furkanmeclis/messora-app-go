@@ -1,0 +1,396 @@
+package mcp
+
+import (
+	"encoding/json"
+	"fmt"
+	"maps"
+	"net/http"
+	"slices"
+	"strings"
+
+	"github.com/getkin/kin-openapi/openapi3"
+
+	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
+)
+
+// Tool is a catalogue tool bound to its API operation.
+type Tool struct {
+	toolDef
+	Method, Path string
+	security     openapi3.SecurityRequirements
+	// feature is the operation's own plan feature (x-messora-feature).
+	feature     entitlements.Feature
+	category    Category
+	pathParams  []string
+	queryParams []string
+	bodyProps   []string
+	idempotent  bool // the operation takes an Idempotency-Key
+	description string
+	schema      json.RawMessage
+}
+
+// ReadOnly reports a tool that changes nothing (GET).
+func (t *Tool) ReadOnly() bool { return t.Method == http.MethodGet }
+
+// Schema is the tool's JSON Schema (draft 2020-12) input schema.
+func (t *Tool) Schema() json.RawMessage { return t.schema }
+
+// Catalogue is every tool, built from the embedded OpenAPI spec.
+type Catalogue struct {
+	tools []*Tool
+}
+
+// Tools returns the catalogue's tools in order.
+func (c *Catalogue) Tools() []*Tool { return c.tools }
+
+// Tool returns the tool named name.
+func (c *Catalogue) Tool(name string) (*Tool, bool) {
+	for _, t := range c.tools {
+		if t.Name == name {
+			return t, true
+		}
+	}
+	return nil, false
+}
+
+// idempotencyArg is the tool argument sent as the Idempotency-Key header.
+const idempotencyArg = "idempotency_key"
+
+// NewCatalogue binds the tool definitions to spec's operations. It fails
+// on an unknown operation, parameter or property, so a spec change that
+// breaks a tool fails at start-up (and in the tests).
+func NewCatalogue(spec *openapi3.T) (*Catalogue, error) {
+	ops := map[string]struct {
+		method, path string
+		op           *openapi3.Operation
+		item         *openapi3.PathItem
+	}{}
+	for path, item := range spec.Paths.Map() {
+		for method, op := range item.Operations() {
+			ops[strings.ToLower(op.OperationID)] = struct {
+				method, path string
+				op           *openapi3.Operation
+				item         *openapi3.PathItem
+			}{method, path, op, item}
+		}
+	}
+	comps := map[string]any{}
+	if spec.Components != nil {
+		for name, ref := range spec.Components.Schemas {
+			b, err := json.Marshal(ref)
+			if err != nil {
+				return nil, fmt.Errorf("mcp: schema %s: %w", name, err)
+			}
+			var v any
+			if err := json.Unmarshal(b, &v); err != nil {
+				return nil, err
+			}
+			comps[name] = v
+		}
+	}
+	c := &Catalogue{}
+	seen := map[string]bool{}
+	for _, d := range toolDefs {
+		if seen[d.Name] {
+			return nil, fmt.Errorf("mcp: tool %s declared twice", d.Name)
+		}
+		seen[d.Name] = true
+		found, ok := ops[strings.ToLower(d.Op)]
+		if !ok {
+			return nil, fmt.Errorf("mcp: tool %s: no operation %s", d.Name, d.Op)
+		}
+		cat, ok := categoryOf(d.Category)
+		if !ok {
+			return nil, fmt.Errorf("mcp: tool %s: unknown category %s", d.Name, d.Category)
+		}
+		t, err := bind(d, cat, found.method, found.path, found.op, found.item, comps)
+		if err != nil {
+			return nil, fmt.Errorf("mcp: tool %s: %w", d.Name, err)
+		}
+		c.tools = append(c.tools, t)
+	}
+	return c, nil
+}
+
+func bind(d toolDef, cat Category, method, path string, op *openapi3.Operation, item *openapi3.PathItem, comps map[string]any) (*Tool, error) {
+	t := &Tool{toolDef: d, Method: method, Path: path, category: cat}
+	if op.Security != nil {
+		t.security = *op.Security
+	}
+	if f, ok := op.Extensions["x-messora-feature"].(string); ok {
+		t.feature = entitlements.Feature(f)
+	}
+	props := map[string]any{}
+	var required []string
+	add := func(name string, schema any, req bool) error {
+		if _, dup := props[name]; dup {
+			return fmt.Errorf("argument %s is both a parameter and a body property", name)
+		}
+		props[name] = schema
+		if req {
+			required = append(required, name)
+		}
+		return nil
+	}
+	params := append(openapi3.Parameters{}, item.Parameters...)
+	params = append(params, op.Parameters...)
+	queryOK := map[string]bool{}
+	for _, pr := range params {
+		p := pr.Value
+		if p == nil {
+			continue
+		}
+		var s any = map[string]any{"type": "string"}
+		if p.Schema != nil {
+			s = inline(schemaJSON(p.Schema), comps, 0, nil)
+		}
+		s = describe(s, p.Description)
+		switch p.In {
+		case openapi3.ParameterInPath:
+			t.pathParams = append(t.pathParams, p.Name)
+			if err := add(p.Name, s, true); err != nil {
+				return nil, err
+			}
+		case openapi3.ParameterInQuery:
+			if d.Query != nil && !slices.Contains(d.Query, p.Name) {
+				continue
+			}
+			queryOK[p.Name] = true
+			t.queryParams = append(t.queryParams, p.Name)
+			if err := add(p.Name, s, p.Required); err != nil {
+				return nil, err
+			}
+		case openapi3.ParameterInHeader:
+			if p.Name == "Idempotency-Key" {
+				t.idempotent = true
+			}
+		}
+	}
+	for _, q := range d.Query {
+		if !queryOK[q] {
+			return nil, fmt.Errorf("unknown query parameter %s", q)
+		}
+	}
+	if rb := op.RequestBody; rb != nil && rb.Value != nil {
+		mt := rb.Value.Content.Get("application/json")
+		if mt == nil || mt.Schema == nil {
+			return nil, fmt.Errorf("no JSON request body")
+		}
+		body := flattenObject(inline(schemaJSON(mt.Schema), comps, 0, nil))
+		bprops, _ := body["properties"].(map[string]any)
+		if bprops == nil {
+			return nil, fmt.Errorf("the request body is not an object with properties")
+		}
+		breq := map[string]bool{}
+		if rq, ok := body["required"].([]any); ok {
+			for _, x := range rq {
+				if s, ok := x.(string); ok {
+					breq[s] = true
+				}
+			}
+		}
+		for _, r := range d.Required {
+			breq[r] = true
+		}
+		names := slices.Sorted(maps.Keys(bprops))
+		if d.Body != nil {
+			for _, b := range d.Body {
+				if _, ok := bprops[b]; !ok {
+					return nil, fmt.Errorf("unknown body property %s", b)
+				}
+			}
+			names = slices.Clone(d.Body)
+		}
+		for _, n := range names {
+			s := bprops[n]
+			if allowed, ok := d.Enum[n]; ok {
+				m, _ := s.(map[string]any)
+				m = maps.Clone(m)
+				m["enum"] = allowed
+				s = m
+			}
+			t.bodyProps = append(t.bodyProps, n)
+			if err := add(n, s, breq[n]); err != nil {
+				return nil, err
+			}
+		}
+	}
+	if t.idempotent {
+		if err := add(idempotencyArg, map[string]any{"type": "string", "minLength": 8, "maxLength": 200,
+			"description": "Optional. The same key retried within 24 hours returns the first result instead of doing it twice."}, false); err != nil {
+			return nil, err
+		}
+	}
+	t.description = d.Description
+	if t.description == "" {
+		t.description = strings.TrimSpace(op.Summary)
+		if desc := strings.TrimSpace(op.Description); desc != "" {
+			t.description = strings.TrimSuffix(t.description, ".") + ". " + desc
+		}
+	}
+	schema := map[string]any{"type": "object", "properties": props, "additionalProperties": false}
+	if len(required) > 0 {
+		schema["required"] = required
+	}
+	b, err := json.Marshal(schema)
+	if err != nil {
+		return nil, err
+	}
+	t.schema = b
+	return t, nil
+}
+
+// schemaJSON is a spec schema as a JSON value ($ref kept).
+func schemaJSON(ref *openapi3.SchemaRef) any {
+	b, err := json.Marshal(ref)
+	if err != nil {
+		return map[string]any{}
+	}
+	var v any
+	_ = json.Unmarshal(b, &v)
+	return v
+}
+
+// maxDepth bounds inlined schemas; deeper parts accept any value (the API
+// still validates the whole request).
+const maxDepth = 10
+
+// inline resolves component references into a self-contained JSON Schema
+// and drops what only documents (examples, x- extensions). A reference
+// inside itself (recursion) becomes an open schema.
+func inline(v any, comps map[string]any, depth int, stack []string) any {
+	switch x := v.(type) {
+	case map[string]any:
+		if ref, ok := x["$ref"].(string); ok {
+			name := strings.TrimPrefix(ref, "#/components/schemas/")
+			target, ok := comps[name]
+			if !ok || slices.Contains(stack, name) || depth > maxDepth {
+				return map[string]any{}
+			}
+			out := inline(target, comps, depth+1, append(stack, name))
+			if m, ok := out.(map[string]any); ok {
+				if d, ok := x["description"].(string); ok && d != "" {
+					m = maps.Clone(m)
+					m["description"] = d
+					return m
+				}
+			}
+			return out
+		}
+		if depth > maxDepth {
+			return map[string]any{}
+		}
+		out := make(map[string]any, len(x))
+		for k, val := range x {
+			switch {
+			case k == "example" || k == "examples" || k == "readOnly" || k == "writeOnly" || k == "deprecated" || k == "xml" || k == "discriminator",
+				strings.HasPrefix(k, "x-"):
+				continue
+			case k == "nullable":
+				continue // handled below
+			case k == "properties" || k == "patternProperties" || k == "$defs":
+				m, _ := val.(map[string]any)
+				pm := make(map[string]any, len(m))
+				for pk, pv := range m {
+					pm[pk] = inline(pv, comps, depth+1, stack)
+				}
+				out[k] = pm
+			default:
+				out[k] = inline(val, comps, depth+1, stack)
+			}
+		}
+		if n, _ := x["nullable"].(bool); n {
+			if t, ok := out["type"].(string); ok {
+				out["type"] = []any{t, "null"}
+			}
+		}
+		return out
+	case []any:
+		out := make([]any, len(x))
+		for i, e := range x {
+			out[i] = inline(e, comps, depth, stack)
+		}
+		return out
+	}
+	return v
+}
+
+// flattenObject merges the parts of an allOf object schema into one
+// object (properties and required lists).
+func flattenObject(v any) map[string]any {
+	m, _ := v.(map[string]any)
+	parts, ok := m["allOf"].([]any)
+	if !ok {
+		return m
+	}
+	props := map[string]any{}
+	var req []any
+	own := maps.Clone(m)
+	delete(own, "allOf")
+	for _, p := range append(slices.Clone(parts), own) {
+		pm := flattenObject(p)
+		if pm == nil {
+			continue
+		}
+		if pp, ok := pm["properties"].(map[string]any); ok {
+			maps.Copy(props, pp)
+		}
+		if r, ok := pm["required"].([]any); ok {
+			req = append(req, r...)
+		}
+	}
+	out := map[string]any{"type": "object", "properties": props}
+	if len(req) > 0 {
+		out["required"] = req
+	}
+	return out
+}
+
+func describe(s any, desc string) any {
+	m, ok := s.(map[string]any)
+	if !ok || desc == "" {
+		return s
+	}
+	if _, has := m["description"]; has {
+		return s
+	}
+	m = maps.Clone(m)
+	m["description"] = desc
+	return m
+}
+
+// Allowed reports whether p may use t on plan with the connection's
+// scopes: the plan includes the MCP server, the tool's pack and the
+// operation's own feature, the connection was granted the pack, and the
+// member's role satisfies one of the operation's session requirements
+// (the permissions the panel would need).
+func (t *Tool) Allowed(p *principal.Principal, plan *entitlements.Plan, scopes []string) bool {
+	if plan != nil {
+		if !plan.Has(entitlements.MCPServer) || !plan.Has(t.category.Feature) || (t.feature != "" && !plan.Has(t.feature)) {
+			return false
+		}
+	}
+	if !slices.Contains(scopes, t.Category) {
+		return false
+	}
+	for _, req := range t.security {
+		perms, ok := req["session"]
+		if ok && len(req) == 1 && p.Has(perms...) {
+			return true
+		}
+	}
+	return false
+}
+
+// Permissions lists the permission alternatives of t (for the docs and
+// the consent screen).
+func (t *Tool) Permissions() [][]string {
+	var out [][]string
+	for _, req := range t.security {
+		if perms, ok := req["session"]; ok && len(req) == 1 {
+			out = append(out, slices.Clone(perms))
+		}
+	}
+	return out
+}

@@ -50,6 +50,8 @@ export type ApiResult<T> = {
     nextCursor?: string;
     /** Matching items, for paged lists. */
     total?: number;
+    /** Totals some lists send next to data (e.g. MCP connections). */
+    summary?: unknown;
 };
 
 type Options = {
@@ -182,5 +184,6 @@ export async function api<T>(
         requestId: body.meta.request_id,
         nextCursor: body.meta.next_cursor,
         total: body.meta.total,
+        summary: (body as { summary?: unknown }).summary,
     };
 }

@@ -40,6 +40,7 @@ import ops from './ops';
 import signin from './signin';
 import acquisition from './acquisition';
 import library from './library';
+import mcp from './mcp';
 import support from './support';
 import guide from './guide';
 import gates from './gates';
@@ -86,6 +87,7 @@ export const en = {
     signin,
     acquisition,
     library,
+    mcp,
     support,
     guide,
     gates,

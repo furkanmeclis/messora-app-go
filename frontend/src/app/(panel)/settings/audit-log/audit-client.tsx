@@ -60,7 +60,7 @@ export function AuditTable({
             initialSort="-when"
             pageSize={50}
             searchText={(e) =>
-                `${who(e)} ${e.ip ?? ''} ${e.action} ${summarize(e.changes)}`
+                `${who(e)} ${e.actor.via_client ?? ''} ${e.ip ?? ''} ${e.action} ${summarize(e.changes)}`
             }
             searchPlaceholder={t('table.search')}
             toolbar={
@@ -109,6 +109,18 @@ export function AuditTable({
                     cell: (e) => (
                         <div className="text-sm">
                             {who(e)}
+                            {e.actor.via === 'mcp' && (
+                                <div data-testid="audit-via-mcp">
+                                    <Badge
+                                        variant="outline"
+                                        className="mt-0.5 text-[11px]"
+                                    >
+                                        {t('mcp.via', {
+                                            client: e.actor.via_client ?? 'MCP',
+                                        })}
+                                    </Badge>
+                                </div>
+                            )}
                             {e.ip && (
                                 <div className="text-xs text-muted-foreground">
                                     {e.ip}

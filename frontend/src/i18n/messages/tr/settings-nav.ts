@@ -32,6 +32,7 @@ const settingsNav: Messages['settingsNav'] = {
         'ai-usage': 'Kullanım',
         'api-keys': 'API anahtarları',
         webhooks: "Webhook'lar",
+        mcp: 'Bağlı uygulamalar (MCP)',
         'api-docs': 'API dokümanı',
         email: 'E-posta sunucusu',
         security: 'İki adımlı doğrulama ve oturumlar',
@@ -39,6 +40,11 @@ const settingsNav: Messages['settingsNav'] = {
         notifications: 'Bildirim varsayılanları',
     },
     pages: {
+        mcp: {
+            title: 'Bağlı uygulamalar',
+            description:
+                'Bu çalışma alanında sizin adınıza çalışan Claude, ChatGPT ve Cursor gibi yapay zekâ istemcileri.',
+        },
         general: {
             title: 'Genel',
             description: 'Kuruluşunuzun adı ve logosu.',

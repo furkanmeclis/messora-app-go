@@ -316,7 +316,15 @@ func (g *Guard) Middleware(next http.Handler) http.Handler {
 			return
 		}
 
-		p, ctx, err := g.authorize(r, *op.Security)
+		var (
+			p   *principal.Principal
+			ctx context.Context
+		)
+		if d := delegated(r.Context()); d != nil {
+			p, ctx, err = d, r.Context(), authorizeDelegate(d, *op.Security)
+		} else {
+			p, ctx, err = g.authorize(r, *op.Security)
+		}
 		if err != nil {
 			httpx.WriteError(w, r, err, g.o.Logger)
 			return
@@ -382,6 +390,51 @@ func (g *Guard) Middleware(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+type delegateKey struct{}
+
+// WithDelegate marks ctx as an in-process call of the MCP server
+// (internal/modules/mcp) for p, a member already authenticated by an
+// OAuth access token of a connected app. The guard then serves the
+// operation as for p's panel session (the session scheme and its
+// permissions; nothing that only the panel or only API keys may call),
+// with the budget and monthly quota of an API key. A context value set by
+// Go code only: no request can carry it.
+func WithDelegate(ctx context.Context, p *principal.Principal) context.Context {
+	return context.WithValue(ctx, delegateKey{}, p)
+}
+
+func delegated(ctx context.Context) *principal.Principal {
+	p, _ := ctx.Value(delegateKey{}).(*principal.Principal)
+	return p
+}
+
+// authorizeDelegate checks a delegated member against the operation's
+// session alternatives.
+func authorizeDelegate(p *principal.Principal, reqs openapi3.SecurityRequirements) error {
+	var missing []string
+	session := false
+	for _, req := range reqs {
+		scopes, ok := req[SchemeSession]
+		if !ok || len(req) != 1 {
+			continue
+		}
+		session = true
+		if p.Has(scopes...) {
+			return nil
+		}
+		for _, s := range scopes {
+			if !p.Has(s) {
+				missing = append(missing, s)
+			}
+		}
+	}
+	if !session {
+		return apperr.Forbidden("FORBIDDEN", "This operation is not available to connected apps")
+	}
+	slices.Sort(missing)
+	return apperr.Forbidden("FORBIDDEN", "Missing permission: "+strings.Join(slices.Compact(missing), ", "))
 }
 
 // readOnlyOps change nothing despite their method: a read-only support
@@ -652,14 +705,22 @@ func (g *Guard) entitled(w http.ResponseWriter, r *http.Request, p *principal.Pr
 			return err
 		}
 	}
+	// A connected app (MCP) needs the MCP server in the plan.
+	metered := p.Kind == principal.KindAPIKey || p.MCP != nil
+	if p.MCP != nil {
+		if err := plan.Require(entitlements.MCPServer); err != nil {
+			return err
+		}
+	}
 	if feature != "" {
 		if err := plan.Require(feature); err != nil {
 			return err
 		}
 	}
 	// Every API key call is counted (the plan page shows the month's
-	// calls); only a plan with a quota refuses calls past it.
-	if p.Kind != principal.KindAPIKey || g.o.Limiter == nil {
+	// calls), and so is every call of a connected app; only a plan with a
+	// quota refuses calls past it.
+	if !metered || g.o.Limiter == nil {
 		return nil
 	}
 	now := time.Now().UTC()
@@ -709,7 +770,8 @@ func (g *Guard) rateLimit(w http.ResponseWriter, r *http.Request, p *principal.P
 			return nil
 		}
 		key = tenant.GlobalRedisKey("rl:api:anon:" + ip.String())
-	case p.Kind == principal.KindAPIKey:
+	case p.Kind == principal.KindAPIKey, p.MCP != nil:
+		// A connected app (MCP) has an API key's budget of its own.
 		key, lim = tenant.RedisKey(r.Context(), "rl:api:"+p.Key()), g.o.APIKeyLimit
 		if plan != nil {
 			lim = ratelimit.PerMinute(plan.APIKeyRequestsPerMinute)

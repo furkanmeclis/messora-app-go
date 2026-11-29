@@ -52,7 +52,7 @@ const gates: Messages['gates'] = {
         b2: 'Sertifika otomatik kurulur',
         b3: 'API ve dokümanı aynı adreste',
     },
-    mcp: {
+    mcp_server: {
         title: 'MCP sunucusu',
         body: 'Claude, ChatGPT ya da Cursor gibi yapay zekâ araçları Messora çalışma alanınızla çalışsın.',
         b1: 'Her yapay zekâ aracı için tek güvenli adres',

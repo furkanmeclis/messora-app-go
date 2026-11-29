@@ -105,3 +105,19 @@ export async function loadPlatformPageAction<T>(
         return { rows: r.data, next: r.nextCursor };
     });
 }
+
+/** Disconnects a workspace's AI client (MCP, Phase 18 P10). */
+export async function revokeMcpConnectionAction(
+    id: string,
+): Promise<ActionResult> {
+    const t = await getT();
+    const r = await runAction(
+        () =>
+            papi(`/platform/mcp/connections/${encodeURIComponent(id)}`, {
+                method: 'DELETE',
+            }).then(() => undefined),
+        t('mcp.admin.revoked'),
+    );
+    refresh();
+    return r;
+}

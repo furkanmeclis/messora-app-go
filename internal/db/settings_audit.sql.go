@@ -34,9 +34,9 @@ func (q *Queries) GetSetting(ctx context.Context, key string) ([]byte, error) {
 }
 
 const insertAuditLog = `-- name: InsertAuditLog :exec
-INSERT INTO audit_logs (actor_type, actor_id, action, entity_type, entity_id, request_id, ip, user_agent, changes)
+INSERT INTO audit_logs (actor_type, actor_id, action, entity_type, entity_id, request_id, ip, user_agent, changes, via, via_client)
 VALUES ($1, $2, $3, $4, $5,
-        $6, $7, $8, $9)
+        $6, $7, $8, $9, $10, $11)
 `
 
 type InsertAuditLogParams struct {
@@ -49,6 +49,8 @@ type InsertAuditLogParams struct {
 	Ip         *netip.Addr
 	UserAgent  *string
 	Changes    []byte
+	Via        *string
+	ViaClient  *string
 }
 
 func (q *Queries) InsertAuditLog(ctx context.Context, arg InsertAuditLogParams) error {
@@ -62,6 +64,8 @@ func (q *Queries) InsertAuditLog(ctx context.Context, arg InsertAuditLogParams) 
 		arg.Ip,
 		arg.UserAgent,
 		arg.Changes,
+		arg.Via,
+		arg.ViaClient,
 	)
 	return err
 }
@@ -84,7 +88,7 @@ func (q *Queries) InsertSettingIfAbsent(ctx context.Context, arg InsertSettingIf
 }
 
 const listAuditLogs = `-- name: ListAuditLogs :many
-SELECT a.id, a.occurred_at, a.actor_type, a.actor_id, a.action, a.entity_type, a.entity_id, a.request_id, a.ip, a.user_agent, a.changes, a.tenant_id,
+SELECT a.id, a.occurred_at, a.actor_type, a.actor_id, a.action, a.entity_type, a.entity_id, a.request_id, a.ip, a.user_agent, a.changes, a.tenant_id, a.via, a.via_client,
        coalesce(u.name, k.name, '')::text AS actor_name
 FROM audit_logs a
 LEFT JOIN users u ON a.actor_type = 'user' AND u.id = a.actor_id
@@ -120,6 +124,8 @@ type ListAuditLogsRow struct {
 	UserAgent  *string
 	Changes    []byte
 	TenantID   uuid.UUID
+	Via        *string
+	ViaClient  *string
 	ActorName  string
 }
 
@@ -152,6 +158,8 @@ func (q *Queries) ListAuditLogs(ctx context.Context, arg ListAuditLogsParams) ([
 			&i.UserAgent,
 			&i.Changes,
 			&i.TenantID,
+			&i.Via,
+			&i.ViaClient,
 			&i.ActorName,
 		); err != nil {
 			return nil, err

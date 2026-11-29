@@ -168,6 +168,8 @@ type AuditLog struct {
 	UserAgent  *string
 	Changes    []byte
 	TenantID   pgtype.UUID
+	Via        *string
+	ViaClient  *string
 }
 
 type Automation struct {
@@ -1148,6 +1150,65 @@ type NotificationWorkspaceDefault struct {
 	EmailDigest string
 	UpdatedBy   pgtype.UUID
 	UpdatedAt   pgtype.Timestamptz
+}
+
+type OauthClient struct {
+	ID              pgtype.UUID
+	ClientID        string
+	SecretHash      []byte
+	AuthMethod      string
+	Name            string
+	ClientUri       *string
+	LogoUri         *string
+	RedirectUris    []string
+	SoftwareID      *string
+	SoftwareVersion *string
+	Brand           *string
+	RegisteredIp    *netip.Addr
+	CreatedAt       pgtype.Timestamptz
+	LastUsedAt      pgtype.Timestamptz
+}
+
+type OauthCode struct {
+	CodeHash      []byte
+	TenantID      pgtype.UUID
+	GrantID       pgtype.UUID
+	RedirectUri   string
+	CodeChallenge string
+	Scopes        []string
+	Resource      string
+	CreatedAt     pgtype.Timestamptz
+	ExpiresAt     pgtype.Timestamptz
+	UsedAt        pgtype.Timestamptz
+}
+
+type OauthGrant struct {
+	ID         pgtype.UUID
+	TenantID   pgtype.UUID
+	UserID     pgtype.UUID
+	ClientID   pgtype.UUID
+	Scopes     []string
+	Resource   string
+	CreatedAt  pgtype.Timestamptz
+	UpdatedAt  pgtype.Timestamptz
+	LastUsedAt pgtype.Timestamptz
+	LastUsedIp *netip.Addr
+	ToolCalls  int64
+	RevokedAt  pgtype.Timestamptz
+	RevokedBy  *string
+}
+
+type OauthToken struct {
+	ID        pgtype.UUID
+	TenantID  pgtype.UUID
+	GrantID   pgtype.UUID
+	Kind      string
+	TokenHash []byte
+	Scopes    []string
+	CreatedAt pgtype.Timestamptz
+	ExpiresAt pgtype.Timestamptz
+	UsedAt    pgtype.Timestamptz
+	RevokedAt pgtype.Timestamptz
 }
 
 type Offer struct {

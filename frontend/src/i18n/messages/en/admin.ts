@@ -213,6 +213,7 @@ const admin = {
             ai: 'AI',
             integrations: 'Integrations',
             workspace: 'Workspace',
+            mcp: 'MCP tool packs',
             automation: 'Automation',
         },
         featureNames: {

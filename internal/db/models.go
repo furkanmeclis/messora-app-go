@@ -170,6 +170,8 @@ type AuditLog struct {
 	UserAgent  *string
 	Changes    []byte
 	TenantID   uuid.UUID
+	Via        *string
+	ViaClient  *string
 }
 
 type Automation struct {
@@ -1150,6 +1152,65 @@ type NotificationWorkspaceDefault struct {
 	EmailDigest string
 	UpdatedBy   *uuid.UUID
 	UpdatedAt   time.Time
+}
+
+type OauthClient struct {
+	ID              uuid.UUID
+	ClientID        string
+	SecretHash      []byte
+	AuthMethod      string
+	Name            string
+	ClientUri       *string
+	LogoUri         *string
+	RedirectUris    []string
+	SoftwareID      *string
+	SoftwareVersion *string
+	Brand           *string
+	RegisteredIp    *netip.Addr
+	CreatedAt       time.Time
+	LastUsedAt      *time.Time
+}
+
+type OauthCode struct {
+	CodeHash      []byte
+	TenantID      uuid.UUID
+	GrantID       uuid.UUID
+	RedirectUri   string
+	CodeChallenge string
+	Scopes        []string
+	Resource      string
+	CreatedAt     time.Time
+	ExpiresAt     time.Time
+	UsedAt        *time.Time
+}
+
+type OauthGrant struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	UserID     uuid.UUID
+	ClientID   uuid.UUID
+	Scopes     []string
+	Resource   string
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+	LastUsedAt *time.Time
+	LastUsedIp *netip.Addr
+	ToolCalls  int64
+	RevokedAt  *time.Time
+	RevokedBy  *string
+}
+
+type OauthToken struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	GrantID   uuid.UUID
+	Kind      string
+	TokenHash []byte
+	Scopes    []string
+	CreatedAt time.Time
+	ExpiresAt time.Time
+	UsedAt    *time.Time
+	RevokedAt *time.Time
 }
 
 type Offer struct {

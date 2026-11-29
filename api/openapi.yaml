@@ -81,6 +81,9 @@ tags:
   - name: support
     x-displayName: Support
     description: Support tickets and feedback of the workspace (the panel).
+  - name: mcp
+    x-displayName: MCP server
+    description: "Connected AI clients (Claude, ChatGPT, Cursor …): the consent screen and the workspace's connected apps (the panel)."
   - name: platform
     x-displayName: Platform admin
     description: The platform admin panel (admin host only; never part of the public API).
@@ -9109,6 +9112,151 @@ paths:
               schema: { $ref: "#/components/schemas/PlatformSupportTicketDetailResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  # ── MCP server and connected apps (Phase 18 P10, docs/MCP.md) ─────────
+  /oauth/consent/preview:
+    post:
+      operationId: previewOAuthConsent
+      tags: [mcp]
+      summary: Check an AI client's authorization request for the consent screen
+      description: >-
+        The panel's consent page (/oauth/authorize) sends the authorization
+        request's parameters; the answer describes the client (recognised
+        brand or unverified), the workspace and the tool categories. An
+        invalid client or redirect address answers 422 without a way back;
+        other errors carry the client's redirect address in the details
+        (field redirect_url).
+      security: [{ session: [] }]
+      x-messora-read-only: allow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OAuthAuthorizationRequest" }
+      responses:
+        "200":
+          description: The consent screen
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OAuthConsentResponse" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /oauth/consent:
+    post:
+      operationId: decideOAuthConsent
+      tags: [mcp]
+      summary: Approve or deny an AI client's access to the workspace
+      description: >-
+        Approving opens (or updates) the member's connection of the client
+        and answers the redirect address with a single-use code; denying
+        answers it with error=access_denied. Support sessions cannot
+        connect apps.
+      security: [{ session: [] }]
+      x-messora-read-only: allow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OAuthConsentDecision" }
+      responses:
+        "200":
+          description: Where to send the browser
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OAuthConsentResultResponse" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /mcp/info:
+    get:
+      operationId: getMCPInfo
+      tags: [mcp]
+      summary: The workspace's MCP address and tool packs
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Address, plan and categories
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MCPInfoResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /mcp/connections:
+    get:
+      operationId: listMCPConnections
+      tags: [mcp]
+      summary: Connected apps (AI clients)
+      description: >-
+        The member's own connections; with scope=workspace every member's
+        (needs api_keys.manage). Revoked connections stay listed for 30 days.
+      security: [{ session: [] }]
+      parameters:
+        - name: scope
+          in: query
+          schema: { type: string, enum: [mine, workspace], default: mine }
+      responses:
+        "200":
+          description: Connections, live first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MCPConnectionListResponse" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /mcp/connections/{connectionId}:
+    delete:
+      operationId: revokeMCPConnection
+      tags: [mcp]
+      summary: Disconnect an app
+      description: >-
+        Ends the connection and every token at once. Members revoke their
+        own; api_keys.manage revokes anyone's. Audited.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ConnectionId" }
+      responses:
+        "204": { description: Revoked }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/mcp/connections:
+    get:
+      operationId: listPlatformMCPConnections
+      tags: [platform]
+      summary: Connected apps of every workspace, newest first
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: tenant_id, in: query, schema: { type: string, format: uuid } }
+        - { name: status, in: query, schema: { type: string, enum: [active, revoked] } }
+        - { $ref: "#/components/parameters/PlatformSearch" }
+        - { $ref: "#/components/parameters/PlatformPage" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Connections (meta.total is set) and totals
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformMCPConnectionListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/mcp/connections/{connectionId}:
+    delete:
+      operationId: revokePlatformMCPConnection
+      tags: [platform]
+      summary: Disconnect a workspace's app
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { $ref: "#/components/parameters/ConnectionId" }
+      responses:
+        "204": { description: Revoked }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Error" }
+
 components:
   securitySchemes:
     panel:
@@ -9228,6 +9376,11 @@ components:
       schema: { type: string, format: uuid }
     InvitationId:
       name: invitationId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ConnectionId:
+      name: connectionId
       in: path
       required: true
       schema: { type: string, format: uuid }
@@ -10071,6 +10224,188 @@ components:
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/ContactBulkResult" }, meta: { $ref: "#/components/schemas/Meta" } }
 
+    # ── MCP server and connected apps (Phase 18 P10) ─────────────────────
+    MCPCategory:
+      type: string
+      enum: [contacts, inbox, messaging, templates, campaigns, automations, webhooks, library, insights]
+      description: A pack of MCP tools; also the OAuth scope that grants it.
+    OAuthAuthorizationRequest:
+      type: object
+      additionalProperties: false
+      required: [client_id]
+      description: The query parameters of the authorization request (RFC 6749 §4.1.1, PKCE, RFC 8707).
+      properties:
+        response_type: { type: string, maxLength: 40 }
+        client_id: { type: string, minLength: 1, maxLength: 100 }
+        redirect_uri: { type: string, maxLength: 500 }
+        scope: { type: string, maxLength: 500 }
+        state: { type: string, maxLength: 1000 }
+        code_challenge: { type: string, maxLength: 200 }
+        code_challenge_method: { type: string, maxLength: 20 }
+        resource: { type: string, maxLength: 500 }
+    OAuthConsentDecision:
+      type: object
+      additionalProperties: false
+      required: [client_id, approve]
+      description: The authorization request (as OAuthAuthorizationRequest) with the member's decision.
+      properties:
+        response_type: { type: string, maxLength: 40 }
+        client_id: { type: string, minLength: 1, maxLength: 100 }
+        redirect_uri: { type: string, maxLength: 500 }
+        scope: { type: string, maxLength: 500 }
+        state: { type: string, maxLength: 1000 }
+        code_challenge: { type: string, maxLength: 200 }
+        code_challenge_method: { type: string, maxLength: 20 }
+        resource: { type: string, maxLength: 500 }
+        approve: { type: boolean }
+        categories:
+          type: array
+          maxItems: 20
+          items: { $ref: "#/components/schemas/MCPCategory" }
+          description: The categories the member allows (a subset of the requested ones; default all requested).
+    MCPClientInfo:
+      type: object
+      required: [client_id, name, brand, verified, claims, redirect_host]
+      properties:
+        client_id: { type: string }
+        name: { type: string }
+        brand:
+          type: [string, "null"]
+          description: A client Messora recognises (claude, chatgpt, cursor, vscode, windsurf, gemini, lechat, perplexity, zed, n8n).
+        verified: { type: boolean, description: "The redirect addresses belong to the recognised client (or to the member's own computer)." }
+        claims: { type: [string, "null"], description: "The brand an unrecognised client's name claims while its codes go elsewhere." }
+        client_uri: { type: [string, "null"] }
+        redirect_host: { type: string, description: Where the browser goes after the decision (host or app scheme). }
+    MCPCategoryInfo:
+      type: object
+      required: [key, in_plan, tools, read_only]
+      properties:
+        key: { $ref: "#/components/schemas/MCPCategory" }
+        in_plan: { type: boolean }
+        tools: { type: integer, description: Tools of the category the member's role may use. }
+        read_only: { type: boolean, description: "Every such tool only reads (the role cannot change anything here)." }
+    OAuthConsent:
+      type: object
+      required: [client, workspace, user, categories, resource, mcp_in_plan]
+      properties:
+        client: { $ref: "#/components/schemas/MCPClientInfo" }
+        workspace:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+        user:
+          type: object
+          required: [name, email, role]
+          properties:
+            name: { type: string }
+            email: { type: string }
+            role: { type: string }
+        categories:
+          type: array
+          description: The requested categories in order.
+          items: { $ref: "#/components/schemas/MCPCategoryInfo" }
+        resource: { type: string, description: The MCP address the tokens will be for. }
+        mcp_in_plan: { type: boolean }
+        existing: { type: boolean, description: The member already connected this client (approving updates it). }
+    OAuthConsentResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/OAuthConsent" }, meta: { $ref: "#/components/schemas/Meta" } }
+    OAuthConsentResultResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: object
+          required: [redirect_url]
+          properties:
+            redirect_url: { type: string }
+        meta: { $ref: "#/components/schemas/Meta" }
+    MCPInfo:
+      type: object
+      required: [endpoint, in_plan, categories, tools]
+      properties:
+        endpoint: { type: string, description: The MCP address to give AI clients. }
+        in_plan: { type: boolean }
+        categories: { type: array, items: { $ref: "#/components/schemas/MCPCategoryInfo" } }
+        tools: { type: integer, description: Tools the member may use with every category granted. }
+    MCPInfoResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/MCPInfo" }, meta: { $ref: "#/components/schemas/Meta" } }
+    MCPConnection:
+      type: object
+      required: [id, client, user, scopes, created_at, tool_calls, mine]
+      properties:
+        id: { type: string, format: uuid }
+        client: { $ref: "#/components/schemas/MCPClientInfo" }
+        user:
+          type: object
+          required: [id, name, email]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            email: { type: string }
+        scopes: { type: array, items: { type: string } }
+        created_at: { type: string, format: date-time }
+        last_used_at: { type: [string, "null"], format: date-time }
+        tool_calls: { type: integer, format: int64 }
+        revoked_at: { type: [string, "null"], format: date-time }
+        revoked_by: { type: [string, "null"], enum: [user, admin, platform, member_removed, null] }
+        mine: { type: boolean }
+    MCPConnectionListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/MCPConnection" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    PlatformMCPConnection:
+      type: object
+      required: [id, tenant, client, user, scopes, created_at, tool_calls]
+      properties:
+        id: { type: string, format: uuid }
+        tenant:
+          type: object
+          required: [id, name, slug]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            slug: { type: string }
+        client:
+          type: object
+          required: [client_id, name, brand]
+          properties:
+            client_id: { type: string }
+            name: { type: string }
+            brand: { type: [string, "null"] }
+        user:
+          type: object
+          required: [name, email]
+          properties:
+            name: { type: string }
+            email: { type: string }
+        scopes: { type: array, items: { type: string } }
+        created_at: { type: string, format: date-time }
+        last_used_at: { type: [string, "null"], format: date-time }
+        tool_calls: { type: integer, format: int64 }
+        revoked_at: { type: [string, "null"], format: date-time }
+        revoked_by: { type: [string, "null"] }
+    PlatformMCPConnectionListResponse:
+      type: object
+      required: [data, meta, summary]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PlatformMCPConnection" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+        summary:
+          type: object
+          required: [active, tenants, tool_calls]
+          properties:
+            active: { type: integer, format: int64, description: Live connections matching the filters. }
+            tenants: { type: integer, format: int64, description: Workspaces with a live connection. }
+            tool_calls: { type: integer, format: int64 }
+
     AuditActor:
       type: object
       required: [type]
@@ -10078,6 +10413,8 @@ components:
         type: { type: string, enum: [user, api_key, system] }
         id: { type: [string, "null"], format: uuid }
         name: { type: [string, "null"] }
+        via: { type: [string, "null"], enum: [mcp, null], description: "mcp: the member acted through a connected AI client." }
+        via_client: { type: [string, "null"], description: The connected app's name. }
 
     AuditLog:
       type: object
@@ -15763,11 +16100,14 @@ components:
     # ── Plans and entitlements (Phase 17 WP8) ──────────────────────────────
     PlanFeature:
       type: string
-      enum: [custom_smtp, byo_ai_keys, custom_domain, public_api, webhooks, ai_agents]
+      enum: [custom_smtp, byo_ai_keys, custom_domain, public_api, webhooks, ai_agents, mcp_server, mcp_contacts, mcp_inbox,
+             mcp_messaging, mcp_templates, mcp_campaigns, mcp_automations, mcp_webhooks, mcp_library, mcp_insights]
       description: >-
         custom_smtp: the company's own SMTP server; byo_ai_keys: the
         company's own AI keys; custom_domain: its own domain; public_api: API
-        keys; webhooks: outgoing webhooks; ai_agents: AI replies and AI steps.
+        keys; webhooks: outgoing webhooks; ai_agents: AI replies and AI steps;
+        mcp_server: AI clients through the MCP endpoint; mcp_*: the MCP tool
+        packs (docs/MCP.md).
     PlanResource:
       type: string
       enum: [users, phone_numbers, ai_agents, automation_flows, contacts, webhook_endpoints, storage_bytes]
@@ -16225,7 +16565,7 @@ components:
             required: [key, group, status, phase]
             properties:
               key: { type: string }
-              group: { type: string, enum: [messaging, ai, integrations, workspace, automation] }
+              group: { type: string, enum: [messaging, ai, integrations, workspace, automation, mcp] }
               status: { type: string, enum: [available, planned], description: "planned: shown for later, not switchable yet." }
               phase: { type: [string, "null"] }
         limits:

@@ -50,7 +50,7 @@ test('feature→module mapping locks what the plan lacks', () => {
     assert.deepEqual(
         locksFor(growth, ['api-keys', 'webhooks', 'ai-profiles', 'mcp']),
         {
-            mcp: 'mcp',
+            mcp: 'mcp_server',
         },
     );
     // Without plan information nothing is locked (the API decides).
@@ -92,7 +92,7 @@ test('plans that include a feature, in catalogue order and language', () => {
         plansWith(plans, 'custom_smtp', 'en').map((p) => p.key),
         ['enterprise'],
     );
-    assert.deepEqual(plansWith(plans, 'mcp', 'en'), []);
+    assert.deepEqual(plansWith(plans, 'mcp_server', 'en'), []);
     assert.match(
         learnMoreUrl('webhooks', 'en'),
         /^https:\/\/messora\.tech\/en\/features\/[a-z-]+$/,
@@ -121,6 +121,7 @@ test('settings rail: permissions, locks and hidden packs', () => {
             'public_api',
             'webhooks',
             'ai_agents',
+            'mcp_server',
         ]),
     );
     const entIds = ent.flatMap((g) => g.items.map((i) => i.id));

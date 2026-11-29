@@ -44,10 +44,31 @@ const (
 	Webhooks Feature = "webhooks"
 	// AIAgents lets a company run AI agents (AI replies and steps).
 	AIAgents Feature = "ai_agents"
+	// MCPServer lets the workspace's members connect AI clients (Claude,
+	// ChatGPT, Cursor …) to the MCP endpoint (docs/MCP.md).
+	MCPServer Feature = "mcp_server"
 )
 
+// MCP tool packs: each category of MCP tools needs its feature next to
+// MCPServer (docs/MCP.md "Tool packs").
+const (
+	MCPContacts    Feature = "mcp_contacts"
+	MCPInbox       Feature = "mcp_inbox"
+	MCPMessaging   Feature = "mcp_messaging"
+	MCPTemplates   Feature = "mcp_templates"
+	MCPCampaigns   Feature = "mcp_campaigns"
+	MCPAutomations Feature = "mcp_automations"
+	MCPWebhooks    Feature = "mcp_webhooks" //nolint:gosec // a feature key, not a credential
+	MCPLibrary     Feature = "mcp_library"
+	MCPInsights    Feature = "mcp_insights"
+)
+
+// MCPPacks lists the MCP tool pack features in the catalogue's order.
+var MCPPacks = []Feature{MCPContacts, MCPInbox, MCPMessaging, MCPTemplates, MCPCampaigns, MCPAutomations, MCPWebhooks,
+	MCPLibrary, MCPInsights}
+
 // AllFeatures lists every feature in a stable order.
-var AllFeatures = []Feature{CustomSMTP, BYOAIKeys, CustomDomain, PublicAPI, Webhooks, AIAgents}
+var AllFeatures = append([]Feature{CustomSMTP, BYOAIKeys, CustomDomain, PublicAPI, Webhooks, AIAgents, MCPServer}, MCPPacks...)
 
 // Resource is something a plan counts.
 type Resource string
@@ -163,11 +184,17 @@ func Default() Plan {
 		AICreditsPerMonth:          Unlimited,
 		StorageBytes:               Unlimited,
 		CampaignMessagesPerSecond:  Unlimited,
-		Features: map[Feature]bool{
-			CustomSMTP: true, BYOAIKeys: true, CustomDomain: true,
-			PublicAPI: true, Webhooks: true, AIAgents: true,
-		},
+		Features:                   defaultFeatures(),
 	}
+}
+
+// defaultFeatures switches every feature on (the built-in plan).
+func defaultFeatures() map[Feature]bool {
+	m := make(map[Feature]bool, len(AllFeatures))
+	for _, f := range AllFeatures {
+		m[f] = true
+	}
+	return m
 }
 
 // Provider returns a tenant's plan. Implementations must be cheap (they are

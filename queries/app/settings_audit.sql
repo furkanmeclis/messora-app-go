@@ -13,9 +13,9 @@ INSERT INTO settings (key, value) VALUES (@key, @value) ON CONFLICT (tenant_id, 
 DELETE FROM settings WHERE key = @key;
 
 -- name: InsertAuditLog :exec
-INSERT INTO audit_logs (actor_type, actor_id, action, entity_type, entity_id, request_id, ip, user_agent, changes)
+INSERT INTO audit_logs (actor_type, actor_id, action, entity_type, entity_id, request_id, ip, user_agent, changes, via, via_client)
 VALUES (@actor_type, sqlc.narg(actor_id), @action, sqlc.narg(entity_type), sqlc.narg(entity_id),
-        sqlc.narg(request_id), sqlc.narg(ip), sqlc.narg(user_agent), @changes);
+        sqlc.narg(request_id), sqlc.narg(ip), sqlc.narg(user_agent), @changes, sqlc.narg(via), sqlc.narg(via_client));
 
 -- name: ListAuditLogs :many
 SELECT a.*,

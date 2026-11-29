@@ -53,7 +53,10 @@
 	# to the Go API. /meta/* is the companies' keyed webhook address
 	# (https://hooks.<TENANT_BASE_DOMAIN>/meta/<key>); the same address also
 	# answers under /webhooks/meta/<key>.
-	@api path /api/v1/* /webhooks/* /media/* /meta/*
+	# The MCP endpoint and its OAuth 2.1 authorization server (metadata,
+	# client registration, tokens, revocation) are the API's too; the
+	# consent page /oauth/authorize is the panel's (docs/MCP.md).
+	@api path /api/v1/* /webhooks/* /media/* /meta/* /mcp /mcp/* /.well-known/oauth-authorization-server* /.well-known/oauth-protected-resource* /oauth/register /oauth/token /oauth/revoke
 	handle @api {
 		reverse_proxy messora-api:8080 {
 			# One verified address, never a client-supplied chain.

@@ -46,6 +46,16 @@ type Principal struct {
 	// Support is set for a platform admin who opened this tenant's panel
 	// through support access.
 	Support *Support
+	// MCP is set when a member acts through an AI client connected to the
+	// MCP endpoint (OAuth); the member's role still decides every call.
+	MCP *MCP
+}
+
+// MCP describes the connected app a member acts through.
+type MCP struct {
+	GrantID    uuid.UUID // the connection (oauth_grants)
+	ClientID   string    // the OAuth client_id
+	ClientName string
 }
 
 // Support describes a support-access session.
@@ -76,8 +86,14 @@ func (p *Principal) ReauthValid(window time.Duration, now time.Time) bool {
 	return p.ReauthAt != nil && now.Sub(*p.ReauthAt) < window
 }
 
-// Key is a stable identifier for rate limits and idempotency.
-func (p *Principal) Key() string { return string(p.Kind) + ":" + p.ID.String() }
+// Key is a stable identifier for rate limits and idempotency. A member
+// acting through an MCP client has a key of that connection's own.
+func (p *Principal) Key() string {
+	if p.MCP != nil {
+		return "mcp:" + p.MCP.GrantID.String()
+	}
+	return string(p.Kind) + ":" + p.ID.String()
+}
 
 type ctxKey int
 

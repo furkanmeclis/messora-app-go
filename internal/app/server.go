@@ -32,6 +32,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/errtrack"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/identity"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/library"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/mcp"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/offers"
@@ -90,6 +91,7 @@ type (
 	alertsHandler     = alerts.Handler
 	errorsHandler     = errtrack.Handler
 	searchHandler     = search.Handler
+	mcpHandler        = mcp.Handler
 )
 
 // apiServer composes every module handler into api.ServerInterface; the
@@ -121,6 +123,7 @@ type apiServer struct {
 	*alertsHandler
 	*errorsHandler
 	*searchHandler
+	*mcpHandler
 }
 
 var _ api.ServerInterface = apiServer{}
@@ -471,6 +474,15 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		errorsHandler:  errtrack.NewHandler(svc.errors, log),
 		searchHandler:  search.NewHandler(svc.search, ratelimit.New(rdb, "messora:rl"), log),
 	}
+	// The MCP server (Phase 18 P10, docs/MCP.md): its tools are API
+	// operations, called in-process through the guard as the member.
+	catalogue, err := mcp.NewCatalogue(spec)
+	if err != nil {
+		return err
+	}
+	mcpSvc := mcp.New(mcp.Options{Pool: pool, Members: svc.identity, Tenants: svc.tenants, Hosts: svc.hosts, Plans: svc.planOf(),
+		Limiter: ratelimit.New(rdb, "messora:rl"), Catalogue: catalogue, Version: Version, Logger: log})
+	srv.mcpHandler = mcp.NewHandler(mcpSvc, log)
 	// The platform's system health page shows the object store, the
 	// monitor's probes and the public status next to the live checks.
 	sys.AddCheck("storage", svc.stores.Check)
@@ -550,6 +562,29 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 				httpx.WriteError(w, r, apperr.Validation("", err.Error()), log)
 			},
 		})
+	})
+	// The guarded API once more, without the host middleware: the MCP
+	// server's tools call it in-process as the member (the request's
+	// tenant and host are already resolved).
+	inner := chi.NewRouter()
+	inner.Use(guard.Middleware)
+	api.HandlerWithOptions(srv, api.ChiServerOptions{BaseURL: "/api/v1", BaseRouter: inner,
+		ErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
+			httpx.WriteError(w, r, apperr.Validation("", err.Error()), log)
+		}})
+	mcpSvc.SetAPI(inner)
+	// /mcp and its OAuth 2.1 authorization server, at workspace addresses
+	// (the shared app host: the token names its workspace). The consent
+	// page itself (/oauth/authorize) is the panel's.
+	r.Group(func(g chi.Router) {
+		g.Use(byHost, httpx.ClientMeta, mcp.WorkspaceHostsOnly, mcp.CORS)
+		g.Handle(mcp.EndpointPath, mcpSvc.Handler())
+		g.HandleFunc(mcp.ResourceMetadataPath, mcpSvc.ResourceMetadata)
+		g.HandleFunc(mcp.ResourceMetadataPath+mcp.EndpointPath, mcpSvc.ResourceMetadata)
+		g.HandleFunc(mcp.AuthServerMetadata, mcpSvc.AuthorizationServerMetadata)
+		g.HandleFunc(mcp.RegisterPath, mcpSvc.Register)
+		g.HandleFunc(mcp.TokenPath, mcpSvc.Token)
+		g.HandleFunc(mcp.RevokePath, mcpSvc.Revoke)
 	})
 	// The plan catalogue for the marketing website (docs/ENTITLEMENTS.md
 	// "Public catalogue"): anonymous on any host, like the rate card. It is

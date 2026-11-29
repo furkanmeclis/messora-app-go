@@ -50,7 +50,7 @@ const gates = {
         b2: 'A certificate set up automatically',
         b3: 'API and API reference at the same address',
     },
-    mcp: {
+    mcp_server: {
         title: 'MCP server',
         body: 'Let AI tools such as Claude, ChatGPT or Cursor work with your Messora workspace.',
         b1: 'One secure address for every AI tool',

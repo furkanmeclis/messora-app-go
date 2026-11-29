@@ -328,3 +328,45 @@ func (s *Service) requireReauth(p *principal.Principal) error {
 	}
 	return nil
 }
+
+// MemberPrincipal is the principal of a member acting through a connected
+// app (the MCP server's OAuth tokens): the user and the membership must be
+// active in the context's tenant, and the permissions are the role's as
+// they are now, so a role change applies at the next call. A member who
+// must still set up two-factor authentication gets nothing.
+func (s *Service) MemberPrincipal(ctx context.Context, userID uuid.UUID) (*principal.Principal, error) {
+	u, err := s.q.GetUserByID(ctx, userID)
+	if isNoRows(err) {
+		return nil, errInvalidSession
+	}
+	if err != nil {
+		return nil, err
+	}
+	if u.Status != "active" {
+		return nil, errInvalidSession
+	}
+	role, err := s.q.GetUserRole(ctx, userID)
+	if isNoRows(err) {
+		return nil, errInvalidSession
+	}
+	if err != nil {
+		return nil, err
+	}
+	if role.MembershipStatus != "active" {
+		return nil, errInvalidSession
+	}
+	st, err := s.settings.Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if st.MFARequired(role.RoleKey) && u.TotpConfirmedAt == nil {
+		return nil, apperr.Forbidden("MFA_SETUP_REQUIRED", "Set up two-factor authentication to continue")
+	}
+	perms, err := s.q.UserPermissions(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	slices.Sort(perms)
+	return &principal.Principal{Kind: principal.KindUser, TenantID: tenant.ID(ctx), ID: u.ID, Name: u.Name, Email: u.Email,
+		RoleKey: role.RoleKey, RoleRank: int(role.RoleRank), Permissions: perms}, nil
+}
