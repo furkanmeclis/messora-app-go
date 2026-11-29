@@ -67,7 +67,7 @@ type Options struct {
 	// reaches it (tests: a fake push service).
 	ExpoURL    string
 	ExpoClient *http.Client
-	Logger        *slog.Logger
+	Logger     *slog.Logger
 }
 
 // Service delivers notifications and serves the notification API.
