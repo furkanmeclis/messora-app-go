@@ -1,0 +1,39 @@
+const channels = {
+    title: 'Phone numbers',
+    readOnly:
+        'Numbers and WhatsApp accounts are connected and changed in the web panel.',
+    empty: 'No WhatsApp number is connected yet.',
+    other: 'Other numbers',
+    default: 'Default',
+    quality: {
+        label: 'Quality',
+        GREEN: 'High',
+        YELLOW: 'Medium',
+        RED: 'Low',
+        UNKNOWN: 'Unknown',
+    },
+    limit: 'Messaging limit',
+    limitValue: '{tier} customers / 24 h',
+    unlimited: 'Unlimited',
+    unknown: 'Unknown',
+    throughput: 'Throughput',
+    throughputValue: '{mps} msg/s',
+    checked: 'Checked {when}',
+    account: {
+        status: {
+            active: 'Active',
+            error: 'Error',
+            disabled: 'Disabled',
+        },
+        method: {
+            own_app: 'Own Meta app',
+            tech_provider: 'Through Messora',
+        },
+        synced: 'Synced {when}',
+        never: 'Not synced yet',
+        tokenExpires: 'Access token expires {when}',
+        tokenNever: 'Access token does not expire',
+        waba: 'WhatsApp Business account {id}',
+    },
+};
+export default channels;

@@ -1,0 +1,80 @@
+# Opens an automation, turns it on (or off) from its screen, checks the
+# confirmation and the flow canvas, then switches it back so the workspace
+# is left as it was. The account needs automations.manage, and the
+# automation must have no open setup items. With MESSORA_AUTOMATION_NAME
+# that automation is used, otherwise the first one in the list.
+#
+#   maestro test .maestro/enable-automation.yaml \
+#     -e MESSORA_HOST=app.messora.tech \
+#     -e MESSORA_EMAIL=you@example.com -e MESSORA_PASSWORD=secret \
+#     -e MESSORA_AUTOMATION_NAME="Order status reply"
+appId: tech.messora.app
+name: Enable an automation
+tags:
+  - automations
+---
+- runFlow: sign-in.yaml
+# Phones reach the module through More; tablets list it in the sidebar.
+- runFlow:
+    when:
+      visible:
+        id: tab-more
+    commands:
+      - tapOn:
+          id: tab-more
+      - tapOn:
+          id: more-automations
+- runFlow:
+    when:
+      visible:
+        id: nav-automations
+    commands:
+      - tapOn:
+          id: nav-automations
+- extendedWaitUntil:
+    visible:
+      id: automation-row-.*
+    timeout: 20000
+- runFlow:
+    when:
+      true: ${MESSORA_AUTOMATION_NAME != null && MESSORA_AUTOMATION_NAME != ''}
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: ${MESSORA_AUTOMATION_NAME}
+          direction: DOWN
+          timeout: 20000
+      - tapOn:
+          text: ${MESSORA_AUTOMATION_NAME}
+- runFlow:
+    when:
+      true: ${MESSORA_AUTOMATION_NAME == null || MESSORA_AUTOMATION_NAME == ''}
+    commands:
+      - tapOn:
+          id: automation-row-.*
+          index: 0
+- extendedWaitUntil:
+    visible:
+      id: automation-detail
+    timeout: 15000
+- assertVisible:
+    id: automation-canvas
+- assertVisible:
+    id: automations-readonly-note
+# The automation's switch (on tablets the list's row and the detail
+# both have one for it; either does the same).
+- tapOn:
+    id: automation-switch-.*
+    index: 0
+- extendedWaitUntil:
+    visible:
+      text: .* is (on|off)\.
+    timeout: 10000
+# Put it back.
+- tapOn:
+    id: automation-switch-.*
+    index: 0
+- extendedWaitUntil:
+    visible:
+      text: .* is (on|off)\.
+    timeout: 10000

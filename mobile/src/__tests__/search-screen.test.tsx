@@ -1,0 +1,212 @@
+import {
+    QueryClient,
+    QueryClientProvider,
+    onlineManager,
+} from '@tanstack/react-query';
+import {
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { writeSession } from '@/auth/token-store';
+import { ThemeProvider } from '@/design/theme';
+import { SearchScreen } from '@/features/search/search-screen';
+import { I18nProvider } from '@/i18n/i18n';
+import {
+    PreferencesProvider,
+    defaultPreferences,
+} from '@/preferences/preferences';
+import { WorkspaceProvider } from '@/workspace/workspaces';
+
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({
+    useRouter: () => ({ push: mockPush }),
+}));
+const mockOpen = jest.fn(async () => ({ type: 'opened' }));
+jest.mock('expo-web-browser', () => ({
+    openBrowserAsync: (...a: unknown[]) => mockOpen(...(a as [])),
+}));
+
+const C = '0193a1b2-0000-7000-8000-000000000001';
+const WS = 'app.messora.tech~t1';
+
+const results = {
+    data: {
+        query: 'ayşe',
+        engine: 'database',
+        quick_actions: [
+            {
+                key: 'new_campaign',
+                title: 'New campaign',
+                url: '/campaigns/new',
+                locked: true,
+            },
+        ],
+        groups: [
+            {
+                type: 'contacts',
+                total: 3,
+                hits: [
+                    {
+                        id: C,
+                        type: 'contacts',
+                        title: 'Ayşe Yılmaz',
+                        subtitle: '+90 532 123 45 67',
+                        url: `/contacts/${C}`,
+                        highlights: {
+                            title: [{ start: 0, length: 4 }],
+                            subtitle: [],
+                        },
+                    },
+                ],
+            },
+            {
+                type: 'templates',
+                total: 1,
+                hits: [
+                    {
+                        id: 't1',
+                        type: 'templates',
+                        title: 'ayse_welcome',
+                        url: '/templates?id=t1',
+                        highlights: { title: [], subtitle: [] },
+                    },
+                ],
+            },
+        ],
+    },
+    meta: { request_id: 'r' },
+};
+
+function wrap(children: ReactNode) {
+    const client = new QueryClient({
+        defaultOptions: {
+            queries: { retry: false, gcTime: Infinity },
+            // No garbage-collection timers left behind after the test.
+            mutations: { gcTime: Infinity },
+        },
+    });
+    return (
+        <SafeAreaProvider
+            initialMetrics={{
+                frame: { x: 0, y: 0, width: 390, height: 844 },
+                insets: { top: 0, left: 0, right: 0, bottom: 0 },
+            }}
+        >
+            <PreferencesProvider
+                initial={{ ...defaultPreferences, locale: 'en' }}
+            >
+                <QueryClientProvider client={client}>
+                    <WorkspaceProvider
+                        initial={{
+                            workspaces: [
+                                {
+                                    id: WS,
+                                    host: 'app.messora.tech',
+                                    origin: 'https://app.messora.tech',
+                                    name: 'Acme',
+                                    tenantId: 't1',
+                                    signedIn: true,
+                                    addedAt: '2026-11-29T00:00:00Z',
+                                },
+                            ],
+                            activeId: WS,
+                        }}
+                    >
+                        <ThemeProvider>
+                            <I18nProvider>{children}</I18nProvider>
+                        </ThemeProvider>
+                    </WorkspaceProvider>
+                </QueryClientProvider>
+            </PreferencesProvider>
+        </SafeAreaProvider>
+    );
+}
+
+let fetchMock: jest.SpyInstance;
+beforeEach(async () => {
+    onlineManager.setOnline(true);
+    mockPush.mockClear();
+    mockOpen.mockClear();
+    await writeSession(WS, {
+        origin: 'https://app.messora.tech',
+        accessToken: 'msa_test',
+        expiresAt: new Date(Date.now() + 3600_000).toISOString(),
+    });
+    fetchMock = jest.spyOn(globalThis, 'fetch').mockImplementation(
+        async () =>
+            new Response(JSON.stringify(results), {
+                status: 200,
+                headers: { 'Content-Type': 'application/json' },
+            }),
+    );
+});
+afterEach(() => jest.restoreAllMocks());
+
+test('shows the hint, then grouped and highlighted results', async () => {
+    await render(wrap(<SearchScreen />));
+    expect(screen.getByText('Find anything')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('search-input'), 'a');
+    expect(screen.getByText('Type at least 2 characters.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('search-input'), 'ayşe');
+    await waitFor(() =>
+        expect(screen.getByTestId('search-results')).toBeTruthy(),
+    );
+    const req = fetchMock.mock.calls[0]![0] as Request;
+    expect(req.url).toContain('/api/v1/search?');
+    expect(new URL(req.url).searchParams.get('q')).toBe('ayşe');
+    expect(req.headers.get('Authorization')).toBe('Bearer msa_test');
+    expect(screen.getByText('Contacts · 1 of 3')).toBeTruthy();
+    expect(screen.getByText('Templates')).toBeTruthy();
+    expect(screen.getByText('Ayşe')).toBeTruthy(); // the highlighted part
+    // A locked quick action is shown without a way to buy anything.
+    expect(
+        screen.getByText('New campaign · Not part of your workspace’s plan'),
+    ).toBeTruthy();
+    expect(screen.queryByText(/upgrade|billing|plan’s price/i)).toBeNull();
+});
+
+test('opens contacts and modules natively', async () => {
+    await render(wrap(<SearchScreen />));
+    await fireEvent.changeText(screen.getByTestId('search-input'), 'ayşe');
+    await waitFor(() =>
+        expect(screen.getByTestId('search-results')).toBeTruthy(),
+    );
+    await fireEvent.press(screen.getByTestId('search-hit-contacts'));
+    expect(mockPush).toHaveBeenCalledWith(`/contacts/${C}`);
+    await fireEvent.press(screen.getByTestId('search-action-message'));
+    expect(mockPush).toHaveBeenCalledWith(`/inbox/new?contact=${C}`);
+    await fireEvent.press(screen.getByTestId('search-hit-templates'));
+    expect(mockPush).toHaveBeenCalledWith('/templates');
+    // The search is remembered once it led somewhere.
+    await fireEvent.press(screen.getByTestId('search-clear'));
+    await waitFor(() =>
+        expect(screen.getAllByTestId('recent-search')).toHaveLength(1),
+    );
+    expect(screen.getByText('ayşe')).toBeTruthy();
+});
+
+test('says so when nothing matches', async () => {
+    fetchMock.mockImplementation(
+        async () =>
+            new Response(
+                JSON.stringify({
+                    data: { ...results.data, groups: [], quick_actions: [] },
+                    meta: { request_id: 'r' },
+                }),
+                {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' },
+                },
+            ),
+    );
+    await render(wrap(<SearchScreen />));
+    await fireEvent.changeText(screen.getByTestId('search-input'), 'zzz');
+    await waitFor(() =>
+        expect(screen.getByText('Nothing found for “zzz”')).toBeTruthy(),
+    );
+});

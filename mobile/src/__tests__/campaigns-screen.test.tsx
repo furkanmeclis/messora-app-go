@@ -1,0 +1,460 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+import { Alert } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { writeSession } from '@/auth/token-store';
+import { ThemeProvider } from '@/design/theme';
+import { CampaignDetail } from '@/features/campaigns/campaign-detail';
+import { CampaignsScreen } from '@/features/campaigns/campaigns-screen';
+import { CampaignWizard } from '@/features/campaigns/wizard';
+import { AnalyticsScreen } from '@/features/analytics/analytics-screen';
+import { I18nProvider } from '@/i18n/i18n';
+import {
+    PreferencesProvider,
+    defaultPreferences,
+} from '@/preferences/preferences';
+import { ToastProvider } from '@/ui';
+import { WorkspaceProvider } from '@/workspace/workspaces';
+
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({
+    useRouter: () => ({
+        push: mockPush,
+        back: jest.fn(),
+        replace: jest.fn(),
+        canGoBack: () => true,
+    }),
+}));
+jest.mock('expo-image-picker', () => ({}));
+jest.mock('expo-document-picker', () => ({}));
+jest.mock('expo-sharing', () => ({}));
+jest.mock('expo-audio', () => ({
+    useAudioPlayer: () => ({ play: jest.fn(), pause: jest.fn() }),
+    useAudioPlayerStatus: () => ({ playing: false }),
+}));
+jest.mock('expo-video', () => ({
+    useVideoPlayer: () => ({}),
+    VideoView: () => null,
+}));
+
+let mockWidth = 390;
+jest.mock('@/design/layout', () => {
+    const actual = jest.requireActual('@/design/layout');
+    return {
+        ...actual,
+        useLayout: () => actual.layoutFor(mockWidth, 844),
+    };
+});
+
+const WS = 'app.messora.tech~t1';
+
+const campaign = (id: string, name: string, status: string, extra = {}) => ({
+    id,
+    name,
+    status,
+    phone_number_id: 'pn1',
+    template_name: 'winter_sale',
+    template_language: 'tr',
+    template_params: {},
+    audience: { all: true },
+    window_size: 0,
+    total_recipients: 100,
+    counts: { a_sent: 40, a_delivered: 30, a_read: 10, a_failed: 2 },
+    priority: 'normal',
+    created_at: '2026-11-20T10:00:00Z',
+    updated_at: '2026-11-20T10:00:00Z',
+    ...extra,
+});
+
+const analytics = {
+    counts: {},
+    metrics: [
+        { key: 'audience', source: 'system', value: 100 },
+        { key: 'sent', source: 'meta', value: 90 },
+        { key: 'delivered', source: 'meta', value: 80 },
+        { key: 'read', source: 'meta', value: 40 },
+        { key: 'replied', source: 'system', value: 12 },
+        { key: 'positive', source: 'system', value: 6 },
+    ],
+    rates: {
+        sent: 0.9,
+        delivery: 0.888,
+        read: 0.5,
+        reply: 0.15,
+        positive: 0.075,
+        negative: 0,
+        opt_out: 0,
+    },
+    currency: 'USD',
+    cost_estimate: '0',
+    priced: 0,
+    unpriced: 0,
+    cost_breakdown: [],
+    reconciled: [],
+    number_quality: 'GREEN',
+    template_status: 'APPROVED',
+    template_quality: 'GREEN',
+    timeline: [],
+    classes: { reached: 90, temporary: 10 },
+    hourly: [],
+    quick_replies: [],
+    ai_cost: [],
+};
+
+const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+        status,
+        headers: { 'Content-Type': 'application/json' },
+    });
+
+type Call = { method: string; url: URL; body: unknown };
+let calls: Call[] = [];
+let permissions: string[] = [];
+
+function mockApi() {
+    calls = [];
+    jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+        const req = input as Request;
+        const url = new URL(req.url);
+        const text = req.method === 'GET' ? '' : await req.clone().text();
+        calls.push({
+            method: req.method,
+            url,
+            body: text ? JSON.parse(text) : undefined,
+        });
+        const meta = { request_id: 'r' };
+        const p = url.pathname.replace('/api/v1', '');
+        const action = /^\/campaigns\/(c\d)\/(start|pause|resume|cancel)$/.exec(
+            p,
+        );
+        if (action) {
+            const status = {
+                start: 'running',
+                pause: 'paused',
+                resume: 'running',
+                cancel: 'cancelled',
+            }[action[2]!];
+            return json({
+                data: campaign(action[1]!, 'Winter sale', status!),
+                meta,
+            });
+        }
+        if (/^\/campaigns\/c\d\/recipients\/search$/.test(p))
+            return json({
+                data: [
+                    {
+                        id: 'r1',
+                        name: 'Ayşe',
+                        phone: '+905321234567',
+                        state: 'queued',
+                        unreached_class: 'undeliverable',
+                        error_code: '131026',
+                        error_title: 'Message undeliverable',
+                    },
+                ],
+                meta: { ...meta, total: 1 },
+            });
+        if (/^\/campaigns\/c\d\/analytics$/.test(p))
+            return json({ data: analytics, meta });
+        if (/^\/campaigns\/c\d\/forecast$/.test(p))
+            return json({ error: { code: 'NOT_FOUND' }, meta }, 404);
+        if (/^\/campaigns\/c\d\/breakdown$/.test(p))
+            return json({ data: [], meta });
+        const one = /^\/campaigns\/(c\d)$/.exec(p);
+        if (one)
+            return json({
+                data:
+                    one[1] === 'c2'
+                        ? campaign('c2', 'Draft one', 'draft')
+                        : campaign(one[1]!, 'Winter sale', 'running'),
+                meta,
+            });
+        switch (p) {
+            case '/me':
+                return json({ data: { permissions, user: {} }, meta });
+            case '/campaigns':
+                if (req.method === 'POST')
+                    return json(
+                        { data: campaign('c9', 'New', 'draft'), meta },
+                        201,
+                    );
+                return json({
+                    data: [
+                        campaign('c1', 'Winter sale', 'running'),
+                        campaign('c2', 'Draft one', 'draft'),
+                    ],
+                    meta,
+                });
+            case '/channels/phone-numbers':
+                return json({
+                    data: [
+                        {
+                            id: 'pn1',
+                            account_id: 'acc1',
+                            account_name: 'Acme',
+                            display_phone_number: '+90 212 555 01 23',
+                            verified_name: 'Acme',
+                            is_default: true,
+                            phone_number_id: '1',
+                        },
+                    ],
+                    meta,
+                });
+            case '/tags':
+                return json({
+                    data: [
+                        {
+                            id: 'vip',
+                            name: 'VIP',
+                            color: '#f00',
+                            contact_count: 3,
+                        },
+                    ],
+                    meta,
+                });
+            case '/templates':
+                return json({
+                    data: [
+                        {
+                            id: 'tpl1',
+                            account_id: 'acc1',
+                            name: 'winter_sale',
+                            language: 'tr',
+                            category: 'MARKETING',
+                            status: 'APPROVED',
+                            parameter_format: 'POSITIONAL',
+                            rejected_reason: '',
+                            components: [{ type: 'BODY', text: 'Hi {{1}}' }],
+                        },
+                    ],
+                    meta,
+                });
+            case '/campaigns/preflight':
+                return json({
+                    data: {
+                        category: 'marketing',
+                        unknown_marketing: 'allow',
+                        total: 3,
+                        eligible: 3,
+                        warned: 0,
+                        blocked: 0,
+                        hard_blocked: 0,
+                        blocked_reasons: [],
+                        warned_reasons: [],
+                    },
+                    meta,
+                });
+            default:
+                return json({ data: [], meta });
+        }
+    });
+}
+
+const clients: QueryClient[] = [];
+
+function wrap(children: ReactNode) {
+    const client = new QueryClient({
+        defaultOptions: {
+            queries: { retry: false, gcTime: Infinity },
+            mutations: { gcTime: Infinity },
+        },
+    });
+    clients.push(client);
+    return (
+        <SafeAreaProvider
+            initialMetrics={{
+                frame: { x: 0, y: 0, width: 0, height: 0 },
+                insets: { top: 0, left: 0, right: 0, bottom: 0 },
+            }}
+        >
+            <PreferencesProvider
+                initial={{ ...defaultPreferences, locale: 'en' }}
+            >
+                <QueryClientProvider client={client}>
+                    <WorkspaceProvider
+                        initial={{
+                            workspaces: [
+                                {
+                                    id: WS,
+                                    host: 'app.messora.tech',
+                                    origin: 'https://app.messora.tech',
+                                    name: 'Acme',
+                                    tenantId: 't1',
+                                    signedIn: true,
+                                    addedAt: '2026-11-29T00:00:00Z',
+                                },
+                            ],
+                            activeId: WS,
+                        }}
+                    >
+                        <ThemeProvider>
+                            <I18nProvider>
+                                <ToastProvider>{children}</ToastProvider>
+                            </I18nProvider>
+                        </ThemeProvider>
+                    </WorkspaceProvider>
+                </QueryClientProvider>
+            </PreferencesProvider>
+        </SafeAreaProvider>
+    );
+}
+
+beforeEach(async () => {
+    mockPush.mockClear();
+    permissions = [
+        'campaigns.read',
+        'campaigns.create',
+        'campaigns.start',
+        'campaigns.pause',
+        'campaigns.delete',
+    ];
+    await writeSession(WS, {
+        origin: 'https://app.messora.tech',
+        accessToken: 'tok',
+        expiresAt: new Date(Date.now() + 3600_000).toISOString(),
+    });
+    mockApi();
+});
+afterEach(() => {
+    for (const c of clients.splice(0)) c.clear();
+    jest.restoreAllMocks();
+});
+
+test('lists campaigns with their status and opens one on phones', async () => {
+    mockWidth = 390;
+    await render(wrap(<CampaignsScreen />));
+    expect(await screen.findByText('Winter sale')).toBeTruthy();
+    expect(screen.getByText('Draft one')).toBeTruthy();
+    expect(screen.getAllByText('Sending').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('42 of 100 handled').length).toBe(2);
+    expect(await screen.findByTestId('campaigns-add')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('campaigns-status-draft'));
+    await waitFor(() =>
+        expect(
+            calls.some((c) => c.url.searchParams.get('status') === 'draft'),
+        ).toBe(true),
+    );
+    await fireEvent.press(await screen.findByTestId('campaign-row-c1'));
+    expect(mockPush).toHaveBeenCalledWith('/campaigns/c1');
+});
+
+test('tablets show the selected campaign beside the list', async () => {
+    mockWidth = 1194;
+    await render(wrap(<CampaignsScreen />));
+    expect(
+        await screen.findByText('Select a campaign to see its progress.'),
+    ).toBeTruthy();
+    await fireEvent.press(await screen.findByTestId('campaign-row-c1'));
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(await screen.findByTestId('campaign-detail')).toBeTruthy();
+});
+
+test('a running campaign shows live stats, failed recipients and pauses', async () => {
+    mockWidth = 390;
+    await render(wrap(<CampaignDetail id="c1" />));
+    expect(await screen.findByTestId('campaign-progress')).toBeTruthy();
+    expect(screen.getByTestId('kpi-sent')).toBeTruthy();
+    expect(await screen.findByTestId('failed-r1')).toBeTruthy();
+    expect(screen.getByText(/131026/)).toBeTruthy();
+    const search = calls.find((c) => c.url.pathname.endsWith('/search'));
+    expect(search?.body).toMatchObject({
+        filter: { status: ['failed', 'rejected', 'blocked'] },
+    });
+
+    await fireEvent.press(await screen.findByTestId('campaign-pause'));
+    await waitFor(() =>
+        expect(
+            calls.some(
+                (c) =>
+                    c.method === 'POST' &&
+                    c.url.pathname === '/api/v1/campaigns/c1/pause',
+            ),
+        ).toBe(true),
+    );
+    expect(await screen.findByTestId('campaign-resume')).toBeTruthy();
+});
+
+test('a draft starts after confirmation', async () => {
+    mockWidth = 390;
+    const alert = jest
+        .spyOn(Alert, 'alert')
+        .mockImplementation((_t, _m, buttons) => buttons?.[1]?.onPress?.());
+    await render(wrap(<CampaignDetail id="c2" />));
+    await fireEvent.press(await screen.findByTestId('campaign-start'));
+    expect(alert).toHaveBeenCalled();
+    await waitFor(() =>
+        expect(
+            calls.some(
+                (c) =>
+                    c.method === 'POST' &&
+                    c.url.pathname === '/api/v1/campaigns/c2/start',
+            ),
+        ).toBe(true),
+    );
+});
+
+test('viewers see no controls', async () => {
+    permissions = ['campaigns.read'];
+    await render(wrap(<CampaignDetail id="c1" />));
+    expect(await screen.findByTestId('campaign-progress')).toBeTruthy();
+    expect(screen.queryByTestId('campaign-pause')).toBeNull();
+});
+
+test('the wizard creates and starts a campaign', async () => {
+    mockWidth = 390;
+    const onDone = jest.fn();
+    await render(wrap(<CampaignWizard onDone={onDone} />));
+    await fireEvent.changeText(
+        await screen.findByTestId('wizard-name'),
+        'Winter sale',
+    );
+    expect(await screen.findByTestId('wizard-number-pn1')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('wizard-next'));
+    await fireEvent.press(await screen.findByTestId('wizard-audience-vip'));
+    await fireEvent.press(screen.getByTestId('wizard-next'));
+    await fireEvent.press(
+        await screen.findByTestId('wizard-template-winter_sale'),
+    );
+    await fireEvent.changeText(
+        await screen.findByTestId('wizard-body-1'),
+        '{{first_name}}',
+    );
+    await fireEvent.press(screen.getByTestId('wizard-next'));
+    expect(await screen.findByTestId('preflight-eligible')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('wizard-submit'));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    const create = calls.find(
+        (c) => c.method === 'POST' && c.url.pathname === '/api/v1/campaigns',
+    );
+    expect(create?.body).toEqual({
+        name: 'Winter sale',
+        phone_number_id: 'pn1',
+        audience: { tag_id: 'vip' },
+        template_name: 'winter_sale',
+        template_language: 'tr',
+        template_params: { body: ['{{first_name}}'] },
+    });
+    expect(
+        calls.some((c) => c.url.pathname === '/api/v1/campaigns/c9/start'),
+    ).toBe(true);
+});
+
+test('analytics shows the first sent campaign', async () => {
+    mockWidth = 390;
+    await render(wrap(<AnalyticsScreen />));
+    expect(await screen.findByTestId('analytics-kpi-delivered')).toBeTruthy();
+    expect(screen.getByTestId('analytics-funnel')).toBeTruthy();
+    expect(screen.getByTestId('analytics-reach')).toBeTruthy();
+    expect(await screen.findByTestId('analytics-no-forecast')).toBeTruthy();
+    expect(
+        calls.some((c) => c.url.pathname === '/api/v1/campaigns/c1/analytics'),
+    ).toBe(true);
+});

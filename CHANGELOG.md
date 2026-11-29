@@ -6,6 +6,30 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (mobile app backend)
+
+- **Native sign-in for the mobile app** (`/mobile/auth/…`, docs/MOBILE.md):
+  e-mail/password and TOTP with the panel's limits, lockout and
+  new-device `login_alert`; Google ID tokens (signature, issuer, Android/iOS
+  audiences, server nonce; P7 linking); one-hour access tokens (`msa_`) and
+  rotating refresh tokens (`msf_`) bound to a device, with reuse detection
+  that ends the session and a 10-second grace window that hands the same
+  pair back to the installation that just refreshed (lost responses, racing
+  refreshes); workspace switching; devices listed and revocable from the web
+  (`/me/devices`, sessions show their device). Migration 00057.
+- **Panel**: Account → Security → "Devices and sessions" (the app's devices,
+  sign out a device); Account → Notifications and Settings → Notifications
+  gain the "Mobile app" column and "Show message previews"; admin panel →
+  Platform settings → Mobile push (sealed Expo access token); Android and
+  iOS client IDs on the Google card of Sign-in methods.
+- **`mobile_push` notification channel** through Expo (receipts, dead tokens
+  pruned, quiet hours, coalescing, IDs only unless previews are on), the
+  device's push token (`PUT /mobile/device`), the Expo access token sealed
+  in platform settings (`/platform/mobile-push`).
+- **Mobile OpenAPI subset**: `x-mobile: true` on the member operations,
+  `make mobile-api` writes `mobile/openapi.yaml`, CI fails when it is stale;
+  the lint refuses billing, platform and panel- or API-key-only operations.
+
 ## [0.14.0] - 2026-11-30
 
 Phase 18: card payments with PayTR and auto-renewal, TCMB exchange rates and

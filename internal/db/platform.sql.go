@@ -175,7 +175,7 @@ func (q *Queries) CreateSupportGrant(ctx context.Context, arg CreateSupportGrant
 const createSupportSession = `-- name: CreateSupportSession :one
 INSERT INTO user_sessions (user_id, token_hash, ip, user_agent, reauth_at, expires_at, support_grant_id, read_only)
 VALUES ($1, $2, $3, $4, NULL, $5, $6, $7)
-RETURNING id, user_id, token_hash, ip, user_agent, reauth_at, created_at, last_seen_at, expires_at, revoked_at, tenant_id, support_grant_id, read_only
+RETURNING id, user_id, token_hash, ip, user_agent, reauth_at, created_at, last_seen_at, expires_at, revoked_at, tenant_id, support_grant_id, read_only, device_id, access_expires_at
 `
 
 type CreateSupportSessionParams struct {
@@ -214,6 +214,8 @@ func (q *Queries) CreateSupportSession(ctx context.Context, arg CreateSupportSes
 		&i.TenantID,
 		&i.SupportGrantID,
 		&i.ReadOnly,
+		&i.DeviceID,
+		&i.AccessExpiresAt,
 	)
 	return i, err
 }

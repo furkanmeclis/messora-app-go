@@ -1,0 +1,383 @@
+import { Plus, Webhook } from 'lucide-react-native';
+import { useMemo, useState } from 'react';
+import { View } from 'react-native';
+
+import { errorMessage } from '@/api/error-message';
+import { useMe } from '@/api/use-api';
+import { useTheme } from '@/design/theme';
+import { planHas } from '@/features/gates/gates';
+import { LockedFeature } from '@/features/gates/locked';
+import { useT } from '@/i18n/i18n';
+import type { MessageKey } from '@/i18n/translate';
+import {
+    Badge,
+    Banner,
+    Button,
+    Chip,
+    EmptyState,
+    ErrorState,
+    ListRow,
+    LoadingState,
+    Section,
+    Sheet,
+    SwitchRow,
+    Text,
+    TextField,
+    useToast,
+} from '@/ui';
+
+import {
+    checkWebhookUrl,
+    endpointPatch,
+    eventGroupOf,
+    eventGroups,
+    useCreateEndpoint,
+    useEndpoints,
+    useEventTypes,
+    useUpdateEndpoint,
+    type EndpointDraft,
+    type WebhookEndpoint,
+} from './api';
+import { ExistingLockedBanner, SecretSheet } from './parts';
+
+export type EndpointState = 'active' | 'inactive' | 'disabled';
+
+export function endpointState(e: WebhookEndpoint): EndpointState {
+    if (e.disabled_at) return 'disabled';
+    return e.active ? 'active' : 'inactive';
+}
+
+export function EndpointStatusBadge({ e }: { e: WebhookEndpoint }) {
+    const t = useT();
+    const s = endpointState(e);
+    return (
+        <Badge
+            tone={
+                s === 'active'
+                    ? 'success'
+                    : s === 'disabled'
+                      ? 'danger'
+                      : 'neutral'
+            }
+            label={
+                s === 'active'
+                    ? t('developer.webhooks.statusActive')
+                    : s === 'disabled'
+                      ? t('developer.webhooks.statusDisabled')
+                      : t('developer.webhooks.statusInactive')
+            }
+        />
+    );
+}
+
+/**
+ * The webhook endpoints with their state; picking one opens its detail
+ * (pushed on phones, beside the list on tablets). Without the webhooks
+ * feature, existing endpoints stay visible and can be removed.
+ */
+export function WebhooksSection({
+    selectedId,
+    onSelect,
+}: {
+    selectedId?: string;
+    onSelect: (e: WebhookEndpoint) => void;
+}) {
+    const t = useT();
+    const me = useMe();
+    const { spacing } = useTheme();
+    const list = useEndpoints();
+    const [adding, setAdding] = useState(false);
+    const [secret, setSecret] = useState<string | null>(null);
+    const locked = !planHas(me.data, 'webhooks');
+    if (list.isPending) return <LoadingState />;
+    if (list.isError)
+        return (
+            <ErrorState
+                body={errorMessage(t, list.error)}
+                onRetry={() => void list.refetch()}
+            />
+        );
+    if (locked && list.data.length === 0)
+        return <LockedFeature feature="webhooks" compact />;
+    return (
+        <View testID="webhooks" style={{ paddingBottom: spacing.lg }}>
+            <View style={{ padding: spacing.lg, gap: spacing.md }}>
+                <Text color="textMuted">
+                    {t('developer.webhooks.description')}
+                </Text>
+                {locked ? (
+                    <ExistingLockedBanner />
+                ) : (
+                    <Button
+                        icon={Plus}
+                        label={t('developer.webhooks.add')}
+                        onPress={() => setAdding(true)}
+                        testID="webhook-add"
+                    />
+                )}
+            </View>
+            {list.data.length === 0 ? (
+                <EmptyState
+                    icon={Webhook}
+                    title={t('developer.webhooks.empty')}
+                    body={t('developer.webhooks.emptyHint')}
+                />
+            ) : (
+                <Section>
+                    {list.data.map((e) => (
+                        <ListRow
+                            key={e.id}
+                            testID={`webhook-${e.id}`}
+                            title={e.description || e.url}
+                            subtitle={`${e.description ? `${e.url} · ` : ''}${t(
+                                'developer.webhooks.eventsCount',
+                                { count: e.event_types.length },
+                            )}`}
+                            trailing={<EndpointStatusBadge e={e} />}
+                            selected={e.id === selectedId}
+                            chevron
+                            onPress={() => onSelect(e)}
+                        />
+                    ))}
+                </Section>
+            )}
+            <EndpointEditor
+                visible={adding}
+                onClose={() => setAdding(false)}
+                onCreated={(s) => {
+                    setAdding(false);
+                    setSecret(s);
+                }}
+            />
+            <SecretSheet
+                secret={secret}
+                title={t('developer.webhooks.createdTitle')}
+                body={t('developer.webhooks.secretBody')}
+                onClose={() => setSecret(null)}
+            />
+        </View>
+    );
+}
+
+const empty: EndpointDraft = {
+    url: '',
+    description: '',
+    events: [],
+    active: true,
+};
+
+/**
+ * Adds an endpoint or edits one: the URL (checked as on the web), a
+ * description, the events by group and whether it is active.
+ */
+export function EndpointEditor({
+    visible,
+    onClose,
+    endpoint,
+    onCreated,
+}: {
+    visible: boolean;
+    onClose: () => void;
+    /** Editing this endpoint; otherwise adding one. */
+    endpoint?: WebhookEndpoint;
+    onCreated?: (secret: string) => void;
+}) {
+    const t = useT();
+    const toast = useToast();
+    const { spacing } = useTheme();
+    const types = useEventTypes(visible);
+    const initial: EndpointDraft = endpoint
+        ? {
+              url: endpoint.url,
+              description: endpoint.description,
+              events: [...endpoint.event_types],
+              active: endpoint.active,
+          }
+        : empty;
+    const [draft, setDraft] = useState<EndpointDraft>(initial);
+    const [shownFor, setShownFor] = useState<string | undefined>(endpoint?.id);
+    const [tried, setTried] = useState(false);
+    // A different endpoint (or a fresh add) starts from its own values.
+    if (shownFor !== endpoint?.id) {
+        setShownFor(endpoint?.id);
+        setDraft(initial);
+    }
+    const create = useCreateEndpoint();
+    const update = useUpdateEndpoint(endpoint?.id ?? '-');
+    const urlProblem = checkWebhookUrl(draft.url);
+    const insecure = /^http:\/\//i.test(draft.url.trim());
+    const grouped = useMemo(() => {
+        const all = types.data ?? [];
+        return eventGroups
+            .map((g) => ({
+                group: g,
+                items: all.filter((e) => eventGroupOf(e.type) === g),
+            }))
+            .filter((g) => g.items.length > 0);
+    }, [types.data]);
+    const allTypes = (types.data ?? []).map((e) => e.type as string);
+    const toggle = (type: string) =>
+        setDraft((d) => ({
+            ...d,
+            events: d.events.includes(type)
+                ? d.events.filter((x) => x !== type)
+                : [...d.events, type],
+        }));
+    const close = () => {
+        setTried(false);
+        if (!endpoint) setDraft(empty);
+        onClose();
+    };
+    const submit = () => {
+        setTried(true);
+        if (urlProblem || draft.events.length === 0) return;
+        const onError = (e: unknown) => toast.show(errorMessage(t, e), 'error');
+        if (endpoint) {
+            const patch = endpointPatch(endpoint, draft);
+            if (!patch) {
+                close();
+                return;
+            }
+            update.mutate(patch, {
+                onSuccess: () => {
+                    toast.show(t('developer.webhooks.saved'), 'success');
+                    close();
+                },
+                onError,
+            });
+        } else {
+            create.mutate(draft, {
+                onSuccess: (data) => {
+                    setTried(false);
+                    setDraft(empty);
+                    onCreated?.(data.secret);
+                },
+                onError,
+            });
+        }
+    };
+    return (
+        <Sheet
+            visible={visible}
+            onClose={close}
+            title={
+                endpoint
+                    ? t('developer.webhooks.editTitle')
+                    : t('developer.webhooks.addTitle')
+            }
+        >
+            <View testID="webhook-form" style={{ gap: spacing.md }}>
+                <TextField
+                    label={t('developer.webhooks.url')}
+                    placeholder={t('developer.webhooks.urlPlaceholder')}
+                    hint={t('developer.webhooks.urlHint')}
+                    error={
+                        tried && urlProblem
+                            ? t(
+                                  `developer.webhooks.urlErrors.${urlProblem}` as MessageKey,
+                              )
+                            : undefined
+                    }
+                    value={draft.url}
+                    onChangeText={(url) => setDraft((d) => ({ ...d, url }))}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    keyboardType="url"
+                    testID="webhook-url"
+                />
+                {insecure ? (
+                    <Banner
+                        tone="warning"
+                        title={t('developer.webhooks.insecure')}
+                    />
+                ) : null}
+                <TextField
+                    label={t('developer.webhooks.descriptionLabel')}
+                    placeholder={t('developer.webhooks.descriptionPlaceholder')}
+                    value={draft.description}
+                    onChangeText={(description) =>
+                        setDraft((d) => ({ ...d, description }))
+                    }
+                    maxLength={500}
+                    testID="webhook-description"
+                />
+                <View
+                    style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                    }}
+                >
+                    <Text variant="label">
+                        {t('developer.webhooks.events')} ·{' '}
+                        {t('developer.webhooks.eventsCount', {
+                            count: draft.events.length,
+                        })}
+                    </Text>
+                    <Button
+                        variant="ghost"
+                        label={t('developer.webhooks.selectAll')}
+                        onPress={() =>
+                            setDraft((d) => ({
+                                ...d,
+                                events:
+                                    d.events.length === allTypes.length
+                                        ? []
+                                        : allTypes,
+                            }))
+                        }
+                    />
+                </View>
+                {types.isPending ? <LoadingState /> : null}
+                {grouped.map((g) => (
+                    <View key={g.group} style={{ gap: spacing.xs }}>
+                        <Text variant="overline" color="textMuted">
+                            {t(`developer.webhooks.groups.${g.group}`)}
+                        </Text>
+                        <View
+                            style={{
+                                flexDirection: 'row',
+                                flexWrap: 'wrap',
+                                gap: spacing.xs,
+                            }}
+                        >
+                            {g.items.map((e) => (
+                                <Chip
+                                    key={e.type}
+                                    testID={`event-${e.type}`}
+                                    label={e.type}
+                                    selected={draft.events.includes(e.type)}
+                                    onPress={() => toggle(e.type)}
+                                />
+                            ))}
+                        </View>
+                    </View>
+                ))}
+                {tried && draft.events.length === 0 ? (
+                    <Text color="danger" role="alert">
+                        {t('developer.webhooks.noneSelected')}
+                    </Text>
+                ) : null}
+                <SwitchRow
+                    title={t('developer.webhooks.active')}
+                    subtitle={t('developer.webhooks.activeHint')}
+                    value={draft.active}
+                    onValueChange={(active) =>
+                        setDraft((d) => ({ ...d, active }))
+                    }
+                    testID="webhook-active"
+                />
+                <Button
+                    label={
+                        endpoint
+                            ? t('developer.webhooks.save')
+                            : t('developer.webhooks.create')
+                    }
+                    loading={create.isPending || update.isPending}
+                    onPress={submit}
+                    testID="webhook-submit"
+                />
+            </View>
+        </Sheet>
+    );
+}

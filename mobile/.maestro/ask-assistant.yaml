@@ -1,0 +1,64 @@
+# Asks the AI assistant a question in a new chat and waits for the
+# streamed answer. The workspace's plan must include the AI assistant and
+# the assistant must be available (AI on, credits left).
+#
+#   maestro test .maestro/ask-assistant.yaml \
+#     -e MESSORA_HOST=app.messora.tech \
+#     -e MESSORA_EMAIL=you@example.com -e MESSORA_PASSWORD=secret
+appId: tech.messora.app
+name: Ask the assistant
+tags:
+  - assistant
+---
+- runFlow: sign-in.yaml
+# Phones: More → AI assistant; tablets: the sidebar.
+- runFlow:
+    when:
+      visible:
+        id: tab-more
+    commands:
+      - tapOn:
+          id: tab-more
+      - scrollUntilVisible:
+          element:
+            id: more-assistant
+          direction: DOWN
+          timeout: 10000
+      - tapOn:
+          id: more-assistant
+- runFlow:
+    when:
+      visible:
+        id: nav-assistant
+    commands:
+      - tapOn:
+          id: nav-assistant
+- extendedWaitUntil:
+    visible:
+      id: assistant-screen
+    timeout: 15000
+- tapOn:
+    id: assistant-new
+- extendedWaitUntil:
+    visible:
+      id: assistant-chat
+    timeout: 10000
+- tapOn:
+    id: assistant-input
+- inputText: Which message templates are approved and ready to send?
+- tapOn:
+    id: assistant-send
+# The question shows at once, the answer streams in after it.
+- assertVisible:
+    id: assistant-user-message
+- extendedWaitUntil:
+    visible:
+      id: assistant-answer
+    timeout: 30000
+# The run is over when the send button is back (stop while streaming).
+- extendedWaitUntil:
+    visible:
+      id: assistant-send
+    timeout: 60000
+- assertNotVisible:
+    id: assistant-error

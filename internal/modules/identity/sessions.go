@@ -132,7 +132,8 @@ func (s *Service) memberSession(ctx context.Context, u db.User) (api.SessionCrea
 // accounts and memberships are rejected. Support sessions of platform
 // admins carry their grant.
 func (s *Service) AuthenticateSession(ctx context.Context, token string) (*principal.Principal, error) {
-	if !strings.HasPrefix(token, SessionTokenPrefix) {
+	mobile := strings.HasPrefix(token, MobileAccessPrefix)
+	if !strings.HasPrefix(token, SessionTokenPrefix) && !mobile {
 		return nil, errInvalidSession
 	}
 	row, err := s.q.GetActiveSessionByTokenHash(ctx, crypto.HashToken(token))
@@ -154,7 +155,16 @@ func (s *Service) AuthenticateSession(ctx context.Context, token string) (*princ
 		return nil, err
 	}
 	now := s.now()
-	if now.Sub(row.LastSeenAt) > time.Duration(st.SessionIdleHours)*time.Hour {
+	// A mobile session's access token lasts an hour (refresh renews it);
+	// the idle timeout is the panel's.
+	if mobile != (row.DeviceID != nil) {
+		return nil, errInvalidSession
+	}
+	if mobile {
+		if row.AccessExpiresAt == nil || !now.Before(*row.AccessExpiresAt) {
+			return nil, apperr.Unauthorized("ACCESS_TOKEN_EXPIRED", "The access token expired. Refresh it.")
+		}
+	} else if now.Sub(row.LastSeenAt) > time.Duration(st.SessionIdleHours)*time.Hour {
 		_, _ = s.q.RevokeSession(ctx, db.RevokeSessionParams{ID: row.ID, UserID: row.UserID})
 		return nil, errInvalidSession
 	}
@@ -170,6 +180,9 @@ func (s *Service) AuthenticateSession(ctx context.Context, token string) (*princ
 	p := &principal.Principal{
 		Kind: principal.KindUser, TenantID: row.TenantID, ID: u.ID, Name: u.Name, Email: u.Email, SessionID: row.ID,
 		ReauthAt: row.ReauthAt, ExpiresAt: row.ExpiresAt,
+	}
+	if row.DeviceID != nil {
+		p.DeviceID = *row.DeviceID
 	}
 	if support {
 		return s.supportPrincipal(ctx, p, *row.SupportGrantID, row.ReadOnly)
@@ -243,9 +256,17 @@ func (s *Service) AuthenticateAPIKey(ctx context.Context, key string) (*principa
 	return p, nil
 }
 
-// Logout ends the current session.
+// Logout ends the current session. The mobile app's signs its device out
+// (the device record, its push token and refresh tokens go).
 func (s *Service) Logout(ctx context.Context, p *principal.Principal) error {
 	return s.tx(ctx, func(q *db.Queries) error {
+		if p.Mobile() {
+			if _, err := q.DeleteMobileDevice(ctx, db.DeleteMobileDeviceParams{ID: p.DeviceID, UserID: p.ID}); err != nil {
+				return err
+			}
+			return audit.Record(ctx, q, audit.Entry{Action: "user.logout", EntityType: "user", EntityID: uuidPtr(p.ID),
+				Changes: map[string]any{"device_id": p.DeviceID, "client": "mobile"}})
+		}
 		if _, err := q.RevokeSession(ctx, db.RevokeSessionParams{ID: p.SessionID, UserID: p.ID}); err != nil {
 			return err
 		}
@@ -271,7 +292,7 @@ func (s *Service) ListSessions(ctx context.Context, p *principal.Principal) ([]a
 		}
 		out = append(out, api.SessionInfo{
 			Id: r.ID, Ip: ip, UserAgent: r.UserAgent, CreatedAt: r.CreatedAt,
-			LastSeenAt: r.LastSeenAt, ExpiresAt: r.ExpiresAt, Current: r.ID == p.SessionID,
+			LastSeenAt: r.LastSeenAt, ExpiresAt: r.ExpiresAt, Current: r.ID == p.SessionID, Device: s.sessionDevice(ctx, r.DeviceID),
 		})
 	}
 	return out, nil

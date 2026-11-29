@@ -6,14 +6,15 @@ import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
 import { cn } from '@/lib/utils';
 
-export type Channel = 'in_app' | 'push' | 'email';
-export const CHANNELS: Channel[] = ['in_app', 'push', 'email'];
+export type Channel = 'in_app' | 'push' | 'mobile_push' | 'email';
+export const CHANNELS: Channel[] = ['in_app', 'push', 'mobile_push', 'email'];
 
 export type MatrixRow = {
     kind: string;
     category: string;
     in_app: boolean;
     push: boolean;
+    mobile_push: boolean;
     email: boolean;
     /** The value of the next level (workspace or Messora default). */
     defaults: Record<Channel, boolean>;
@@ -38,7 +39,7 @@ export function NotificationMatrix({
     const categories = [...new Set(rows.map((r) => r.category))];
     return (
         <div className="overflow-x-auto rounded-xl border">
-            <table className="w-full min-w-[32rem] text-sm">
+            <table className="w-full min-w-[38rem] text-sm">
                 <thead>
                     <tr className="border-b bg-muted/40 text-xs text-muted-foreground">
                         <th className="px-4 py-2.5 text-left font-medium">
@@ -58,7 +59,7 @@ export function NotificationMatrix({
                     <tbody key={cat} className="border-b last:border-b-0">
                         <tr>
                             <th
-                                colSpan={4}
+                                colSpan={CHANNELS.length + 1}
                                 className="bg-muted/20 px-4 pt-3 pb-1.5 text-left text-[11px] font-semibold tracking-wide text-muted-foreground uppercase"
                             >
                                 {t(

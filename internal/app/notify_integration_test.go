@@ -3,6 +3,7 @@
 package app
 
 import (
+	"cmp"
 	"crypto/ecdh"
 	"crypto/rand"
 	"encoding/base64"
@@ -10,6 +11,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -26,7 +28,7 @@ import (
 )
 
 // notifyPump plays the worker for the notification tasks of the harness's
-// tenant: deliver, push and e-mail (with the outbox id as the task id, as
+// tenant: deliver, web and mobile push, receipts and e-mail (with the outbox id as the task id, as
 // the relay does). It returns how many ran.
 func (h *harness) notifyPump() int {
 	h.t.Helper()
@@ -56,6 +58,8 @@ func (h *harness) notifyPump() int {
 		if len(evs) == 0 {
 			return n
 		}
+		// RETURNING has no order: run them as the relay would, by id.
+		slices.SortFunc(evs, func(a, b ev) int { return cmp.Compare(a.id, b.id) })
 		for _, e := range evs {
 			var err error
 			switch strings.TrimPrefix(e.topic, "task:") {
@@ -65,6 +69,11 @@ func (h *harness) notifyPump() int {
 				err = h.svc.notify.HandlePush(ctx, e.payload)
 			case notify.TypeEmail:
 				err = h.svc.notify.HandleEmail(ctx, e.payload)
+			case notify.TypeMobilePush:
+				err = h.svc.notify.HandleMobilePush(ctx, e.payload)
+			case notify.TypeMobileReceipts:
+				// Expo's receipts at once (the queue waits 15 minutes).
+				err = h.svc.notify.HandleMobileReceipts(ctx, e.payload)
 			}
 			if err != nil {
 				h.t.Fatalf("%s: %v", e.topic, err)

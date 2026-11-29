@@ -1,0 +1,31 @@
+# Receives a customer message live: with the conversation open, a signed
+# Meta webhook is posted to the workspace (scripts/simulate-inbound.js) and
+# the text must appear without any pull-to-refresh, through Centrifugo.
+#
+#   maestro test .maestro/receive-realtime.yaml \
+#     -e MESSORA_HOST=staging.messora.tech \
+#     -e MESSORA_EMAIL=you@example.com -e MESSORA_PASSWORD=secret \
+#     -e MESSORA_CUSTOMER_NAME="Ayşe Yılmaz" -e MESSORA_CUSTOMER_WA_ID=905321234567 \
+#     -e MESSORA_APP_SECRET=… -e MESSORA_WABA_ID=… \
+#     -e MESSORA_PHONE_NUMBER_ID=… -e MESSORA_DISPLAY_PHONE=902125550123
+#
+# The secret, WABA and number IDs are the workspace's own Meta app
+# (Settings → Meta connection); use a staging or local workspace, never a
+# customer's. MESSORA_SCHEME=http targets a local stack.
+appId: tech.messora.app
+name: Receive a message in realtime
+tags:
+  - inbox
+  - realtime
+---
+- runFlow: open-conversation.yaml
+# Let the conversation's channel subscribe before the message arrives.
+- waitForAnimationToEnd:
+    timeout: 3000
+- runScript: scripts/simulate-inbound.js
+- extendedWaitUntil:
+    visible: ${output.inbound.text}
+    timeout: 20000
+- assertVisible:
+    id: message-bubble
+    text: ${output.inbound.text}

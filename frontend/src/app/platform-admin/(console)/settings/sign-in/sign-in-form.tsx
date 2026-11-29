@@ -23,6 +23,13 @@ import { updateSignInSettingsAction } from '../../../sign-in-actions';
 
 type Patch = Schemas['PlatformSignInProviderPatch'];
 
+/** "a, b\nc" → ["a", "b", "c"] */
+const idList = (v: string) =>
+    v
+        .split(/[\s,]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+
 function ProviderCard({
     p,
     onSave,
@@ -37,6 +44,12 @@ function ProviderCard({
     const [enabled, setEnabled] = useState(p.enabled);
     const [clientId, setClientId] = useState(p.client_id ?? '');
     const [secret, setSecret] = useState('');
+    // Google only: the mobile app's client IDs (docs/MOBILE.md).
+    const mobile = provider === 'google';
+    const [android, setAndroid] = useState(
+        (p.android_client_ids ?? []).join(', '),
+    );
+    const [ios, setIos] = useState((p.ios_client_ids ?? []).join(', '));
     return (
         <Card data-testid={`provider-${provider}`}>
             <CardHeader className="flex flex-row items-center gap-3">
@@ -90,6 +103,40 @@ function ProviderCard({
                         {t('signin.admin.callbackHint')}
                     </p>
                 </div>
+                {mobile && (
+                    <fieldset className="space-y-3 rounded-xl border p-3">
+                        <legend className="px-1 text-sm font-medium">
+                            {t('signin.admin.mobileTitle')}
+                        </legend>
+                        <p className="text-xs text-muted-foreground">
+                            {t('signin.admin.mobileHint')}
+                        </p>
+                        <div className="space-y-1.5">
+                            <Label htmlFor={`${provider}-android`}>
+                                {t('signin.admin.androidClientIds')}
+                            </Label>
+                            <Input
+                                id={`${provider}-android`}
+                                value={android}
+                                onChange={(e) => setAndroid(e.target.value)}
+                                placeholder="1234-abc.apps.googleusercontent.com"
+                                autoComplete="off"
+                            />
+                        </div>
+                        <div className="space-y-1.5">
+                            <Label htmlFor={`${provider}-ios`}>
+                                {t('signin.admin.iosClientIds')}
+                            </Label>
+                            <Input
+                                id={`${provider}-ios`}
+                                value={ios}
+                                onChange={(e) => setIos(e.target.value)}
+                                placeholder="1234-def.apps.googleusercontent.com"
+                                autoComplete="off"
+                            />
+                        </div>
+                    </fieldset>
+                )}
                 <div className="flex flex-wrap gap-2">
                     <Button
                         disabled={pending}
@@ -97,6 +144,12 @@ function ProviderCard({
                             onSave({
                                 enabled,
                                 client_id: clientId.trim(),
+                                ...(mobile
+                                    ? {
+                                          android_client_ids: idList(android),
+                                          ios_client_ids: idList(ios),
+                                      }
+                                    : {}),
                                 ...(secret.trim()
                                     ? { client_secret: secret.trim() }
                                     : {}),

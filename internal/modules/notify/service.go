@@ -63,7 +63,11 @@ type Options struct {
 	PushSafe *safehttp.Options
 	// AllowHTTPPush accepts http:// push endpoints (development only).
 	AllowHTTPPush bool
-	Logger        *slog.Logger
+	// ExpoURL and ExpoClient replace Expo's push API and the client that
+	// reaches it (tests: a fake push service).
+	ExpoURL    string
+	ExpoClient *http.Client
+	Logger     *slog.Logger
 }
 
 // Service delivers notifications and serves the notification API.
@@ -108,6 +112,10 @@ func (s *Service) SetMailer(m Mailer) { s.o.Mail = m }
 func (s *Service) SetPushTransport(c *http.Client, o safehttp.Options) {
 	s.push, s.safe = c, safehttp.New(o)
 }
+
+// SetExpo replaces Expo's push API and the client that reaches it (tests:
+// a fake push service).
+func (s *Service) SetExpo(url string, c *http.Client) { s.o.ExpoURL, s.o.ExpoClient = url, c }
 
 // SetClock replaces the service's clock (tests of quiet hours and digests).
 func (s *Service) SetClock(now func() time.Time) { s.now = now }
@@ -231,7 +239,7 @@ func (s *Service) deliverOne(ctx context.Context, e Event, key string, r db.List
 			return err
 		}
 		ch := prefs.Channels(e.Kind)
-		if !ch.InApp && !ch.Push && !ch.Email {
+		if !ch.InApp && !ch.Push && !ch.MobilePush && !ch.Email {
 			return nil
 		}
 		data, _ := json.Marshal(nonNil(e.Data))
@@ -277,6 +285,11 @@ func (s *Service) deliverOne(ctx context.Context, e Event, key string, r db.List
 		quiet := prefs.Quiet.Contains(now, prefs.Location)
 		if ch.Push && !quiet {
 			if _, err := outbox.Write(ctx, tx, outbox.TaskTopic(TypePush), idPayload{note.ID}, 0); err != nil {
+				return err
+			}
+		}
+		if ch.MobilePush && !quiet {
+			if _, err := outbox.Write(ctx, tx, outbox.TaskTopic(TypeMobilePush), idPayload{note.ID}, 0); err != nil {
 				return err
 			}
 		}

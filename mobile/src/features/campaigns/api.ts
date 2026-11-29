@@ -1,0 +1,351 @@
+import {
+    keepPreviousData,
+    useInfiniteQuery,
+    useMutation,
+    useQuery,
+    useQueryClient,
+    type InfiniteData,
+    type QueryClient,
+} from '@tanstack/react-query';
+import { randomUUID } from 'expo-crypto';
+
+import { unwrap, unwrapEmpty, type Schemas } from '@/api/client';
+import { wsKey } from '@/api/query';
+import { useApi } from '@/api/use-api';
+import {
+    RESYNCED,
+    useRealtimeChannel,
+    useRealtimeEvents,
+} from '@/realtime/realtime';
+
+import {
+    applyCampaignEvent,
+    isActive,
+    type Campaign,
+    type CampaignAction,
+    type CampaignStatus,
+} from './model';
+
+export const campaignKeys = {
+    all: (ws: string) => wsKey(ws, 'campaigns'),
+    list: (ws: string, status?: CampaignStatus) =>
+        wsKey(ws, 'campaigns', 'list', status ?? 'any'),
+    one: (ws: string, id: string) => wsKey(ws, 'campaigns', 'one', id),
+    failed: (ws: string, id: string) => wsKey(ws, 'campaigns', 'failed', id),
+    analytics: (ws: string, id: string) =>
+        wsKey(ws, 'campaigns', 'analytics', id),
+    breakdown: (ws: string, id: string, dim: string) =>
+        wsKey(ws, 'campaigns', 'breakdown', id, dim),
+    forecast: (ws: string, id: string) =>
+        wsKey(ws, 'campaigns', 'forecast', id),
+    preflight: (ws: string, body: unknown) =>
+        wsKey(ws, 'campaigns', 'preflight', JSON.stringify(body)),
+    phoneNumbers: (ws: string) => wsKey(ws, 'phone-numbers'),
+    groups: (ws: string) => wsKey(ws, 'groups'),
+    segments: (ws: string) => wsKey(ws, 'segments'),
+};
+
+export const CAMPAIGN_PAGE = 30;
+
+type Page = Schemas['CampaignListResponse'];
+
+export function useCampaignList(status?: CampaignStatus) {
+    const { api, ws } = useApi();
+    return useInfiniteQuery({
+        queryKey: campaignKeys.list(ws.id, status),
+        initialPageParam: undefined as string | undefined,
+        queryFn: async ({ pageParam }) =>
+            unwrap(
+                api.GET('/campaigns', {
+                    params: {
+                        query: {
+                            status,
+                            cursor: pageParam,
+                            limit: CAMPAIGN_PAGE,
+                        },
+                    },
+                }),
+            ),
+        getNextPageParam: (last) => last.meta.next_cursor || undefined,
+        placeholderData: keepPreviousData,
+    });
+}
+
+function findInLists(qc: QueryClient, wsId: string, id: string) {
+    for (const [, data] of qc.getQueriesData<InfiniteData<Page>>({
+        queryKey: wsKey(wsId, 'campaigns', 'list'),
+    }))
+        for (const p of data?.pages ?? [])
+            for (const c of p.data) if (c.id === id) return c;
+    return undefined;
+}
+
+export function useCampaign(id: string | undefined) {
+    const { api, ws } = useApi();
+    const qc = useQueryClient();
+    const q = useQuery({
+        queryKey: campaignKeys.one(ws.id, id ?? '-'),
+        enabled: Boolean(id),
+        placeholderData: () => (id ? findInLists(qc, ws.id, id) : undefined),
+        queryFn: async () =>
+            (
+                await unwrap(
+                    api.GET('/campaigns/{campaignId}', {
+                        params: { path: { campaignId: id! } },
+                    }),
+                )
+            ).data,
+        // Fallback while sending, in case realtime is down.
+        refetchInterval: (query) =>
+            query.state.data && isActive(query.state.data.status)
+                ? 5_000
+                : false,
+    });
+    return q;
+}
+
+/**
+ * Live campaign counters: `campaign.updated` / `campaign.progress` on
+ * `campaign:all` (and the campaign's own channel) patch the cached rows,
+ * as the panel's list and dashboard do. A re-sync refetches.
+ */
+export function useCampaignsLive(campaignId?: string) {
+    const { ws } = useApi();
+    const qc = useQueryClient();
+    useRealtimeChannel('campaign:all');
+    useRealtimeChannel(campaignId ? `campaign:${campaignId}` : undefined);
+    useRealtimeEvents((channel, e) => {
+        if (!channel.startsWith('campaign:')) return;
+        if (e.type === RESYNCED) {
+            void qc.invalidateQueries({ queryKey: campaignKeys.all(ws.id) });
+            return;
+        }
+        if (e.type !== 'campaign.updated' && e.type !== 'campaign.progress')
+            return;
+        const id = typeof e.campaign_id === 'string' ? e.campaign_id : '';
+        if (!id) return;
+        qc.setQueriesData<InfiniteData<Page>>(
+            { queryKey: wsKey(ws.id, 'campaigns', 'list') },
+            (data) =>
+                data && {
+                    ...data,
+                    pages: data.pages.map((p) => ({
+                        ...p,
+                        data: p.data.map((c) => applyCampaignEvent(c, e)),
+                    })),
+                },
+        );
+        qc.setQueryData<Campaign>(campaignKeys.one(ws.id, id), (c) =>
+            c ? applyCampaignEvent(c, e) : c,
+        );
+        if (e.type === 'campaign.updated')
+            void qc.invalidateQueries({
+                queryKey: campaignKeys.analytics(ws.id, id),
+            });
+    });
+}
+
+export function useCampaignAction(id: string) {
+    const { api, ws } = useApi();
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: async (
+            args:
+                | { action: Exclude<CampaignAction, 'delete' | 'start'> }
+                | { action: 'start'; scheduledAt?: string }
+                | { action: 'delete' },
+        ): Promise<Campaign | null> => {
+            const path = { campaignId: id };
+            switch (args.action) {
+                case 'start':
+                    return (
+                        await unwrap(
+                            api.POST('/campaigns/{campaignId}/start', {
+                                params: {
+                                    path,
+                                    header: { 'Idempotency-Key': randomUUID() },
+                                },
+                                body: args.scheduledAt
+                                    ? { scheduled_at: args.scheduledAt }
+                                    : {},
+                            }),
+                        )
+                    ).data;
+                case 'pause':
+                    return (
+                        await unwrap(
+                            api.POST('/campaigns/{campaignId}/pause', {
+                                params: { path },
+                            }),
+                        )
+                    ).data;
+                case 'resume':
+                    return (
+                        await unwrap(
+                            api.POST('/campaigns/{campaignId}/resume', {
+                                params: { path },
+                                body: {},
+                            }),
+                        )
+                    ).data;
+                case 'cancel':
+                    return (
+                        await unwrap(
+                            api.POST('/campaigns/{campaignId}/cancel', {
+                                params: { path },
+                            }),
+                        )
+                    ).data;
+                case 'delete':
+                    await unwrapEmpty(
+                        api.DELETE('/campaigns/{campaignId}', {
+                            params: { path },
+                        }),
+                    );
+                    return null;
+            }
+        },
+        onSuccess: (c) => {
+            if (c) qc.setQueryData(campaignKeys.one(ws.id, id), c);
+            else qc.removeQueries({ queryKey: campaignKeys.one(ws.id, id) });
+            void qc.invalidateQueries({
+                queryKey: wsKey(ws.id, 'campaigns', 'list'),
+            });
+        },
+    });
+}
+
+export const FAILED_STATUSES = ['failed', 'rejected', 'blocked'];
+
+/** Recipients that were not reached, with Meta's error (offset pages). */
+export function useFailedRecipients(id: string, enabled = true) {
+    const { api, ws } = useApi();
+    return useInfiniteQuery({
+        queryKey: campaignKeys.failed(ws.id, id),
+        enabled,
+        initialPageParam: 0,
+        queryFn: async ({ pageParam }) =>
+            unwrap(
+                api.POST('/campaigns/{campaignId}/recipients/search', {
+                    params: { path: { campaignId: id } },
+                    body: {
+                        filter: { status: FAILED_STATUSES },
+                        offset: pageParam,
+                        limit: 50,
+                        sort: '-created',
+                    },
+                }),
+            ),
+        getNextPageParam: (last, pages) => {
+            const loaded = pages.reduce((a, p) => a + p.data.length, 0);
+            const total = last.meta.total ?? 0;
+            return last.data.length > 0 && loaded < total ? loaded : undefined;
+        },
+    });
+}
+
+export function usePhoneNumbers() {
+    const { api, ws } = useApi();
+    return useQuery({
+        queryKey: campaignKeys.phoneNumbers(ws.id),
+        staleTime: 5 * 60_000,
+        queryFn: async () =>
+            (await unwrap(api.GET('/channels/phone-numbers'))).data,
+    });
+}
+
+export function useGroups(enabled = true) {
+    const { api, ws } = useApi();
+    return useQuery({
+        queryKey: campaignKeys.groups(ws.id),
+        enabled,
+        staleTime: 5 * 60_000,
+        queryFn: async () => (await unwrap(api.GET('/groups'))).data,
+    });
+}
+
+export function useSegments(enabled = true) {
+    const { api, ws } = useApi();
+    return useQuery({
+        queryKey: campaignKeys.segments(ws.id),
+        enabled,
+        staleTime: 5 * 60_000,
+        queryFn: async () => (await unwrap(api.GET('/segments'))).data,
+    });
+}
+
+/** Who would receive it (consent, opt-outs); debounced by the caller. */
+export function usePreflight(body: Schemas['CampaignPreflightRequest'] | null) {
+    const { api, ws } = useApi();
+    return useQuery({
+        queryKey: campaignKeys.preflight(ws.id, body),
+        enabled: Boolean(body),
+        staleTime: 30_000,
+        meta: { persist: false },
+        queryFn: async () =>
+            (await unwrap(api.POST('/campaigns/preflight', { body: body! })))
+                .data,
+    });
+}
+
+export function useForecast(body: Schemas['CampaignForecastRequest'] | null) {
+    const { api, ws } = useApi();
+    return useQuery({
+        queryKey: wsKey(
+            ws.id,
+            'campaigns',
+            'forecast-new',
+            JSON.stringify(body),
+        ),
+        enabled: Boolean(body),
+        staleTime: 30_000,
+        meta: { persist: false },
+        retry: false,
+        queryFn: async () =>
+            (await unwrap(api.POST('/campaigns/forecast', { body: body! })))
+                .data,
+    });
+}
+
+/** Creates the campaign (a draft), then starts or schedules it. */
+export function useCreateCampaign() {
+    const { api, ws } = useApi();
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: async (args: {
+            body: Schemas['CreateCampaignRequest'];
+            start: boolean;
+            scheduledAt?: string;
+            key: string;
+        }) => {
+            const created = (
+                await unwrap(
+                    api.POST('/campaigns', {
+                        params: { header: { 'Idempotency-Key': args.key } },
+                        body: args.body,
+                    }),
+                )
+            ).data;
+            if (!args.start) return created;
+            return (
+                await unwrap(
+                    api.POST('/campaigns/{campaignId}/start', {
+                        params: {
+                            path: { campaignId: created.id },
+                            header: { 'Idempotency-Key': `${args.key}-start` },
+                        },
+                        body: args.scheduledAt
+                            ? { scheduled_at: args.scheduledAt }
+                            : {},
+                    }),
+                )
+            ).data;
+        },
+        onSuccess: (c) => {
+            qc.setQueryData(campaignKeys.one(ws.id, c.id), c);
+            void qc.invalidateQueries({
+                queryKey: wsKey(ws.id, 'campaigns', 'list'),
+            });
+        },
+    });
+}

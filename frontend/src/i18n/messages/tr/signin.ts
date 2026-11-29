@@ -89,6 +89,11 @@ const signin: Messages['signin'] = {
         secretUnset: 'Girilmedi',
         callbackUrl: 'Callback URL',
         callbackHint: 'Bu yönlendirme adresini sağlayıcıya kaydedin.',
+        mobileTitle: 'Mobil uygulama',
+        mobileHint:
+            'Messora uygulamasının OAuth istemci kimlikleri (Google Cloud → Credentials, Android ya da iOS türü). Birden fazlasını virgülle ayırın. Kimlik girilmezse uygulama Google ile girişi göstermez.',
+        androidClientIds: 'Android istemci kimlikleri',
+        iosClientIds: 'iOS istemci kimlikleri',
         saved: 'Giriş ayarları kaydedildi.',
         save: 'Kaydet',
         clearSecret: 'Secret’ı sil',

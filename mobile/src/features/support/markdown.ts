@@ -1,0 +1,287 @@
+/**
+ * A small Markdown toolkit for support messages: the editor toolbar's
+ * transforms (pure: text + selection in, text + selection out) and a parser
+ * for the subset the app renders (headings, paragraphs, lists, quotes,
+ * fenced code, bold, italic, inline code and links).
+ */
+
+export type Selection = { start: number; end: number };
+export type Edit = { text: string; selection: Selection };
+
+export type Format =
+    'bold' | 'italic' | 'code' | 'link' | 'bullet' | 'numbered' | 'quote';
+
+function clampSel(text: string, sel: Selection): Selection {
+    const start = Math.max(0, Math.min(sel.start, text.length));
+    const end = Math.max(start, Math.min(sel.end, text.length));
+    return { start, end };
+}
+
+function wrap(
+    text: string,
+    sel: Selection,
+    before: string,
+    after = before,
+): Edit {
+    const { start, end } = sel;
+    const inner = text.slice(start, end);
+    // Already wrapped: unwrap.
+    if (
+        text.slice(start - before.length, start) === before &&
+        text.slice(end, end + after.length) === after &&
+        inner.length > 0
+    ) {
+        return {
+            text:
+                text.slice(0, start - before.length) +
+                inner +
+                text.slice(end + after.length),
+            selection: {
+                start: start - before.length,
+                end: end - before.length,
+            },
+        };
+    }
+    return {
+        text: text.slice(0, start) + before + inner + after + text.slice(end),
+        selection: {
+            start: start + before.length,
+            end: end + before.length,
+        },
+    };
+}
+
+/** The [start, end) of the whole lines the selection touches. */
+function lineRange(text: string, sel: Selection): Selection {
+    const start = text.lastIndexOf('\n', sel.start - 1) + 1;
+    let end = text.indexOf('\n', sel.end > sel.start ? sel.end - 1 : sel.end);
+    if (end === -1) end = text.length;
+    return { start, end };
+}
+
+const BULLET = /^- /;
+const NUMBERED = /^\d+\. /;
+const QUOTE = /^> /;
+
+function prefixLines(
+    text: string,
+    sel: Selection,
+    kind: 'bullet' | 'numbered' | 'quote',
+): Edit {
+    const range = lineRange(text, sel);
+    const lines = text.slice(range.start, range.end).split('\n');
+    const re =
+        kind === 'bullet' ? BULLET : kind === 'numbered' ? NUMBERED : QUOTE;
+    const all = lines.every((l) => re.test(l));
+    const next = lines.map((l, i) => {
+        if (all) return l.replace(re, '');
+        const bare = l
+            .replace(BULLET, '')
+            .replace(NUMBERED, '')
+            .replace(QUOTE, '');
+        const prefix =
+            kind === 'bullet'
+                ? '- '
+                : kind === 'numbered'
+                  ? `${i + 1}. `
+                  : '> ';
+        return prefix + bare;
+    });
+    const block = next.join('\n');
+    const out = text.slice(0, range.start) + block + text.slice(range.end);
+    const end = range.start + block.length;
+    return {
+        text: out,
+        selection:
+            sel.start === sel.end
+                ? { start: end, end }
+                : { start: range.start, end },
+    };
+}
+
+/** Applies a toolbar button to the text at the selection. */
+export function applyFormat(
+    text: string,
+    selection: Selection,
+    format: Format,
+): Edit {
+    const sel = clampSel(text, selection);
+    switch (format) {
+        case 'bold':
+            return wrap(text, sel, '**');
+        case 'italic':
+            return wrap(text, sel, '_');
+        case 'code': {
+            const inner = text.slice(sel.start, sel.end);
+            if (inner.includes('\n')) return wrap(text, sel, '```\n', '\n```');
+            return wrap(text, sel, '`');
+        }
+        case 'link': {
+            const label = text.slice(sel.start, sel.end);
+            const url = 'https://';
+            const inserted = `[${label}](${url})`;
+            const urlStart = sel.start + label.length + 3;
+            return {
+                text: text.slice(0, sel.start) + inserted + text.slice(sel.end),
+                // Label given: select the URL to type over. Else the label.
+                selection: label
+                    ? { start: urlStart, end: urlStart + url.length }
+                    : { start: sel.start + 1, end: sel.start + 1 },
+            };
+        }
+        case 'bullet':
+        case 'numbered':
+        case 'quote':
+            return prefixLines(text, sel, format);
+    }
+}
+
+// ── Parser ──────────────────────────────────────────────────────────────
+
+export type Inline =
+    | { type: 'text'; text: string }
+    | { type: 'bold'; children: Inline[] }
+    | { type: 'italic'; children: Inline[] }
+    | { type: 'code'; text: string }
+    | { type: 'link'; href: string; children: Inline[] };
+
+export type Block =
+    | { type: 'heading'; level: 1 | 2 | 3; inlines: Inline[] }
+    | { type: 'paragraph'; inlines: Inline[] }
+    | { type: 'list'; ordered: boolean; items: Inline[][] }
+    | { type: 'quote'; inlines: Inline[] }
+    | { type: 'code'; text: string };
+
+/** Only web and mail links are opened. */
+export function safeHref(href: string): string | null {
+    const h = href.trim();
+    return /^(https?:\/\/|mailto:)/i.test(h) ? h : null;
+}
+
+const INLINE =
+    /(`[^`\n]+`)|(\*\*[^*\n]+?\*\*|__[^_\n]+?__)|(\*[^*\n]+?\*|_[^_\n]+?_)|(\[[^\]\n]*\]\([^)\s]+\))/;
+
+export function parseInline(src: string): Inline[] {
+    const out: Inline[] = [];
+    let rest = src;
+    while (rest) {
+        const m = INLINE.exec(rest);
+        if (!m) {
+            out.push({ type: 'text', text: rest });
+            break;
+        }
+        if (m.index > 0)
+            out.push({ type: 'text', text: rest.slice(0, m.index) });
+        const tok = m[0];
+        if (m[1]) out.push({ type: 'code', text: tok.slice(1, -1) });
+        else if (m[2])
+            out.push({ type: 'bold', children: parseInline(tok.slice(2, -2)) });
+        else if (m[3])
+            out.push({
+                type: 'italic',
+                children: parseInline(tok.slice(1, -1)),
+            });
+        else {
+            const close = tok.indexOf('](');
+            const label = tok.slice(1, close);
+            const href = tok.slice(close + 2, -1);
+            const safe = safeHref(href);
+            const children = parseInline(label || href);
+            out.push(
+                safe
+                    ? { type: 'link', href: safe, children }
+                    : { type: 'text', text: label || href },
+            );
+        }
+        rest = rest.slice(m.index + tok.length);
+    }
+    // Merge neighbouring text runs.
+    return out.reduce<Inline[]>((acc, n) => {
+        const last = acc[acc.length - 1];
+        if (n.type === 'text' && last?.type === 'text') last.text += n.text;
+        else acc.push(n);
+        return acc;
+    }, []);
+}
+
+export function parseMarkdown(src: string): Block[] {
+    const lines = src.replace(/\r\n?/g, '\n').split('\n');
+    const blocks: Block[] = [];
+    let para: string[] = [];
+    const flush = () => {
+        if (para.length)
+            blocks.push({
+                type: 'paragraph',
+                inlines: parseInline(para.join('\n')),
+            });
+        para = [];
+    };
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i]!;
+        if (/^```/.test(line)) {
+            flush();
+            const body: string[] = [];
+            i++;
+            while (i < lines.length && !/^```/.test(lines[i]!))
+                body.push(lines[i++]!);
+            blocks.push({ type: 'code', text: body.join('\n') });
+            continue;
+        }
+        const h = /^(#{1,3})\s+(.*)$/.exec(line);
+        if (h) {
+            flush();
+            blocks.push({
+                type: 'heading',
+                level: h[1]!.length as 1 | 2 | 3,
+                inlines: parseInline(h[2]!.trim()),
+            });
+            continue;
+        }
+        const bullet = /^\s*[-*+]\s+(.*)$/.exec(line);
+        const num = /^\s*\d+[.)]\s+(.*)$/.exec(line);
+        if (bullet || num) {
+            flush();
+            const ordered = Boolean(num);
+            const item = parseInline((bullet ?? num)![1]!);
+            const last = blocks[blocks.length - 1];
+            if (last?.type === 'list' && last.ordered === ordered)
+                last.items.push(item);
+            else blocks.push({ type: 'list', ordered, items: [item] });
+            continue;
+        }
+        const q = /^>\s?(.*)$/.exec(line);
+        if (q) {
+            flush();
+            const last = blocks[blocks.length - 1];
+            const inl = parseInline(q[1]!);
+            if (last?.type === 'quote')
+                last.inlines.push({ type: 'text', text: '\n' }, ...inl);
+            else blocks.push({ type: 'quote', inlines: inl });
+            continue;
+        }
+        if (!line.trim()) {
+            flush();
+            continue;
+        }
+        para.push(line);
+    }
+    flush();
+    return blocks;
+}
+
+/** Plain text of Markdown (list previews, accessibility). */
+export function plainText(src: string): string {
+    const text = (ins: Inline[]): string =>
+        ins.map((n) => ('children' in n ? text(n.children) : n.text)).join('');
+    return parseMarkdown(src)
+        .map((b) =>
+            b.type === 'code'
+                ? b.text
+                : b.type === 'list'
+                  ? b.items.map(text).join(', ')
+                  : text(b.inlines),
+        )
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}

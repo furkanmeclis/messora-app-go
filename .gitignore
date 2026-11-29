@@ -34,3 +34,6 @@ coverage.out
 
 # Repository secrets, pushed with `gh secret set -f secrets.env`
 secrets.env
+
+# Mobile (mobile/.gitignore has the rest)
+/mobile/node_modules/

@@ -147,6 +147,14 @@ api-docs: ## Regenerate docs/API.md (public endpoint inventory) and bin/openapi.
 api-docs-check: ## Fail if a public operation is undocumented or docs/API.md is stale
 	go run ./cmd/apidocs -md docs/API.md -check
 
+.PHONY: mobile-api
+mobile-api: ## Regenerate mobile/openapi.yaml (the x-mobile operations of api/openapi.yaml)
+	go run ./cmd/mobileapi -out mobile/openapi.yaml
+
+.PHONY: mobile-api-check
+mobile-api-check: ## Fail if mobile/openapi.yaml is stale or an x-mobile operation breaks the subset's rules
+	go run ./cmd/mobileapi -out mobile/openapi.yaml -check
+
 .PHONY: mail-preview
 mail-preview: ## Render every e-mail template (TR/EN) into tmp/mail-preview with an index.html gallery
 	go run ./cmd/mailpreview -out tmp/mail-preview
@@ -184,7 +192,7 @@ secrets-scan: ## Scan the working tree for committed secrets
 	docker run --rm -v "$(CURDIR)":/repo -w /repo $(GITLEAKS_IMAGE) dir . --no-banner --redact -c /repo/.gitleaks.toml
 
 .PHONY: check
-check: tidy-check api-check api-docs-check lint test web-lint vuln licenses migrations-lint docker-lint actions-lint secrets-scan sqlc-check ## Fast local gate (no containers started)
+check: tidy-check api-check api-docs-check mobile-api-check lint test web-lint vuln licenses migrations-lint docker-lint actions-lint secrets-scan sqlc-check ## Fast local gate (no containers started)
 
 ## ── Stack ────────────────────────────────────────────────────────────────────
 .PHONY: up down logs ps

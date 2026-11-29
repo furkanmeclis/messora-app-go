@@ -32,11 +32,15 @@ import (
 
 // Task types (outbox → queue, tenant-scoped).
 const (
-	TypeDeliver   = "notify:deliver"
-	TypePush      = "notify:push"
-	TypeEmail     = "notify:email"
-	TypeDigest    = "notify:digest"
-	TypeRetention = "notify:retention"
+	TypeDeliver = "notify:deliver"
+	TypePush    = "notify:push"
+	// TypeMobilePush sends a notification to the mobile app (Expo);
+	// TypeMobileReceipts reads Expo's receipts of what it sent.
+	TypeMobilePush     = "notify:mobile_push"
+	TypeMobileReceipts = "notify:mobile_receipts"
+	TypeEmail          = "notify:email"
+	TypeDigest         = "notify:digest"
+	TypeRetention      = "notify:retention"
 )
 
 // Event is something that happened that people should hear about.

@@ -8,6 +8,8 @@ paths = [
   '''^reference/''',
   '''^frontend/node_modules/''',
   '''^frontend/\.next/''',
+  '''^mobile/node_modules/''',
+  '''^mobile/\.expo/''',
   # Local git worktrees of parallel work (never committed).
   '''^\.claude/''',
   # Repository secrets on the maintainer's machine (git-ignored).

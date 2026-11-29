@@ -1,0 +1,48 @@
+# Opens a conversation from the inbox. With MESSORA_CUSTOMER_NAME the
+# conversation of that contact is opened, otherwise the first row.
+#
+#   maestro test .maestro/open-conversation.yaml \
+#     -e MESSORA_HOST=app.messora.tech \
+#     -e MESSORA_EMAIL=you@example.com -e MESSORA_PASSWORD=secret \
+#     -e MESSORA_CUSTOMER_NAME="Ayşe Yılmaz"
+appId: tech.messora.app
+name: Open a conversation
+tags:
+  - inbox
+---
+- runFlow: sign-in.yaml
+- runFlow:
+    when:
+      visible:
+        id: tab-inbox
+    commands:
+      - tapOn:
+          id: tab-inbox
+- extendedWaitUntil:
+    visible:
+      id: conversation-row
+    timeout: 20000
+- runFlow:
+    when:
+      true: ${MESSORA_CUSTOMER_NAME != null && MESSORA_CUSTOMER_NAME != ''}
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: ${MESSORA_CUSTOMER_NAME}
+          direction: DOWN
+          timeout: 20000
+      - tapOn:
+          text: ${MESSORA_CUSTOMER_NAME}
+- runFlow:
+    when:
+      true: ${MESSORA_CUSTOMER_NAME == null || MESSORA_CUSTOMER_NAME == ''}
+    commands:
+      - tapOn:
+          id: conversation-row
+          index: 0
+- extendedWaitUntil:
+    visible:
+      id: thread
+    timeout: 15000
+- assertVisible:
+    id: message-bubble

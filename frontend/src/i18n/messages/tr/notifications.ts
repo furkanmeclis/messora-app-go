@@ -55,7 +55,8 @@ const notifications: Messages['notifications'] = {
     },
     channels: {
         in_app: 'Panelde',
-        push: 'Anlık',
+        push: 'Tarayıcı',
+        mobile_push: 'Mobil uygulama',
         email: 'E-posta',
     },
     locked: 'Her zaman açık',
@@ -65,7 +66,7 @@ const notifications: Messages['notifications'] = {
     prefs: {
         title: 'Bildirimler',
         description:
-            'Hangi olayların size nasıl ulaşacağını seçin: panelde, bu cihazda anlık bildirim olarak ya da e-postayla.',
+            'Hangi olayların size nasıl ulaşacağını seçin: panelde, tarayıcınızda ya da Messora mobil uygulamasında anlık bildirim olarak veya e-postayla.',
         matrix: 'Olaylar',
         matrixHint:
             'Seçimleriniz yalnızca bu çalışma alanında geçerlidir. Değiştirmediğiniz her şey çalışma alanının varsayılanını izler.',
@@ -82,11 +83,24 @@ const notifications: Messages['notifications'] = {
         },
         quiet: {
             title: 'Sessiz saatler',
-            hint: 'Bu saatler arasında ({timezone}) anlık bildirim ya da anında e-posta gönderilmez; sessiz saatler bitince gelir. Panel her şeyi göstermeye devam eder.',
+            hint: 'Bu saatler arasında ({timezone}) tarayıcı ve mobil bildirimleri ya da anında e-posta gönderilmez; sessiz saatler bitince gelir. Panel her şeyi göstermeye devam eder.',
             enable: 'Sessiz saatleri kullan',
             from: 'Başlangıç',
             to: 'Bitiş',
         },
+    },
+    mobile: {
+        title: 'Mobil uygulama',
+        description:
+            'Messora uygulamasında oturum açtığınız telefon ve tabletlere gelen bildirimler.',
+        previews: 'Mesaj önizlemelerini göster',
+        previewsHint:
+            'Kapalıyken kilit ekranında yalnızca "Yeni bir bildiriminiz var" görünür. Açıkken başlık ve metin (örneğin müşterinin mesajı) görünür.',
+        devices:
+            'Anlık bildirim alan {count} cihaz var.|Anlık bildirim alan {count} cihaz var.',
+        noDevices:
+            'Anlık bildirim alan, oturumu açık bir cihaz yok. Messora uygulamasında oturum açıp bildirimlere izin verin.',
+        manage: 'Cihazları yönet',
     },
     push: {
         title: 'Anlık bildirimler',
@@ -131,6 +145,19 @@ const notifications: Messages['notifications'] = {
         regenerateHint:
             'Eski anahtarla abone olan tarayıcılar, bildirimleri yeniden açana kadar bildirim alamaz.',
         saved: 'Web bildirimi ayarları kaydedildi.',
+    },
+    mobileAdmin: {
+        title: 'Mobil bildirimler',
+        description:
+            'Messora mobil uygulamasına giden bildirimler Expo’nun bildirim servisi (FCM ve APNs) üzerinden gönderilir. Erişim anahtarı şifreli saklanır ve hiçbir zaman gösterilmez.',
+        enabled: 'Mobil bildirimler açık',
+        accessToken: 'Expo erişim anahtarı',
+        accessTokenHint:
+            'Expo projesinde gelişmiş bildirim güvenliği açıksa gerekir (Expo → Project settings → Access tokens).',
+        tokenSet: 'Kayıtlı bir erişim anahtarı var.',
+        tokenUnset: 'Kayıtlı erişim anahtarı yok.',
+        clearToken: 'Erişim anahtarını kaldır',
+        saved: 'Mobil bildirim ayarları kaydedildi.',
     },
 };
 

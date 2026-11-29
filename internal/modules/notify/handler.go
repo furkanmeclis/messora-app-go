@@ -199,3 +199,28 @@ func (h *Handler) UpdatePlatformWebPush(w http.ResponseWriter, r *http.Request) 
 	}
 	httpx.JSON(w, r, http.StatusOK, out)
 }
+
+// GetPlatformMobilePush implements api.ServerInterface.
+func (h *Handler) GetPlatformMobilePush(w http.ResponseWriter, r *http.Request) {
+	out, err := h.svc.PlatformMobilePush(r.Context())
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// UpdatePlatformMobilePush implements api.ServerInterface.
+func (h *Handler) UpdatePlatformMobilePush(w http.ResponseWriter, r *http.Request) {
+	var in api.PlatformMobilePushInput
+	if err := httpx.Decode(r, &in); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	out, err := h.svc.UpdatePlatformMobilePush(r.Context(), in)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
