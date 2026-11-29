@@ -17,7 +17,9 @@ CREATE TABLE media_assets (
     size_bytes   bigint NOT NULL CHECK (size_bytes >= 0),
     -- Pixels of images and videos, milliseconds of audio and video (when
     -- known).
+    -- squawk-ignore prefer-bigint-over-int
     width        integer CHECK (width > 0),
+    -- squawk-ignore prefer-bigint-over-int
     height       integer CHECK (height > 0),
     duration_ms  bigint CHECK (duration_ms >= 0),
     -- SHA-256 of the bytes (hex): one stored object per content and tenant.
@@ -85,7 +87,10 @@ CREATE POLICY tenant_isolation ON media_asset_uses USING (tenant_id = app_tenant
 
 -- An offer's image may be a library asset (sent with a fresh Meta id
 -- each time instead of a 30-day id typed in by hand).
-ALTER TABLE offers ADD COLUMN image_asset_id uuid REFERENCES media_assets (id) ON DELETE SET NULL;
+-- The column is new (every row NULL): the constraint is not validated.
+ALTER TABLE offers ADD COLUMN image_asset_id uuid;
+-- squawk-ignore adding-foreign-key-constraint
+ALTER TABLE offers ADD CONSTRAINT offers_image_asset_id_fkey FOREIGN KEY (image_asset_id) REFERENCES media_assets (id) ON DELETE SET NULL NOT VALID;
 
 INSERT INTO permissions (key, module, description) VALUES
     ('library.read', 'library', 'View and use the media library'),
