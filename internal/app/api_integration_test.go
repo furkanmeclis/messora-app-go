@@ -89,6 +89,22 @@ const (
 	testAppID     = whatsapptest.DefaultAppID
 )
 
+// contractRouter finds the documented operation of a test request. It is
+// read-only once built, so every harness of the binary shares it (as the
+// API's guard shares its spec between concurrent requests).
+var contractRouter = sync.OnceValues(func() (routers.Router, error) {
+	spec, err := api.GetSpec()
+	if err != nil {
+		return nil, err
+	}
+	spec.Servers = nil // match paths relative to the test server
+	for p, item := range spec.Paths.Map() {
+		spec.Paths.Delete(p)
+		spec.Paths.Set("/api/v1"+p, item)
+	}
+	return gorillamux.NewRouter(spec)
+})
+
 func newHarness(t *testing.T) *harness {
 	t.Helper()
 	tdb := testutil.TenantDB(t)
@@ -132,13 +148,7 @@ func newHarness(t *testing.T) *harness {
 	srv := httptest.NewServer(r)
 	t.Cleanup(srv.Close)
 
-	spec, _ := api.GetSpec()
-	spec.Servers = nil // match paths relative to the test server
-	for p, item := range spec.Paths.Map() {
-		spec.Paths.Delete(p)
-		spec.Paths.Set("/api/v1"+p, item)
-	}
-	router, err := gorillamux.NewRouter(spec)
+	router, err := contractRouter()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -311,6 +321,7 @@ func (h *harness) setupOwner() (token, totpSecret string) {
 }
 
 func TestOwnerInvitationFlow(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.setupOwner()
 	r := h.do(call{method: "GET", path: "/api/v1/me", token: token})
@@ -329,6 +340,7 @@ func TestOwnerInvitationFlow(t *testing.T) {
 }
 
 func TestBoundaryAndValidation(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.setupOwner()
 
@@ -354,6 +366,7 @@ func TestBoundaryAndValidation(t *testing.T) {
 }
 
 func TestLoginLockoutAndMFA(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	_, secret := h.setupOwner()
 
@@ -408,6 +421,7 @@ func TestLoginLockoutAndMFA(t *testing.T) {
 }
 
 func TestMandatoryMFABlocksEverythingElse(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	// The policy comes from the environment here, which also locks it.
 	if err := h.svc.settings.SetOverrides(map[string]string{"mfa_required_roles": "owner,admin"}); err != nil {
@@ -425,6 +439,7 @@ func TestMandatoryMFABlocksEverythingElse(t *testing.T) {
 }
 
 func TestInvitationsRolesAndLastOwner(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.setupOwner()
 
@@ -488,6 +503,7 @@ func TestInvitationsRolesAndLastOwner(t *testing.T) {
 func (r resp) raw2() string { return string(r.raw) }
 
 func TestAPIKeysAndIdempotency(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	owner, secret := h.setupOwner()
 
@@ -533,6 +549,7 @@ func TestAPIKeysAndIdempotency(t *testing.T) {
 }
 
 func TestPasswordChangeResetAndSessions(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	owner, secret := h.setupOwner()
 
@@ -571,6 +588,7 @@ func TestPasswordChangeResetAndSessions(t *testing.T) {
 }
 
 func TestAuditTrailAndPagination(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.setupOwner()
 	for i := range 3 {

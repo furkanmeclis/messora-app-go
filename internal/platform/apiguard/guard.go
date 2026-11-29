@@ -160,6 +160,11 @@ type Options struct {
 	// extension "x-messora-raw-body: <bytes>" accepts a larger streamed
 	// body that is not schema-validated (file uploads); its handler parses it.
 	MaxBody int64
+	// SpecValidated skips the OpenAPI validation of spec (seconds on a spec
+	// this size) when the caller already validated the identical spec, as
+	// the tests do when they mount the embedded API once per test. The
+	// guard's own checks of every operation still run.
+	SpecValidated bool
 }
 
 // ReadOnlyExtension marks a changing operation a read-only subscription
@@ -226,8 +231,10 @@ func New(spec *openapi3.T, o Options) (*Guard, error) {
 	if o.MaxBody <= 0 {
 		o.MaxBody = 1 << 20
 	}
-	if err := spec.Validate(context.Background()); err != nil {
-		return nil, fmt.Errorf("apiguard: invalid spec: %w", err)
+	if !o.SpecValidated {
+		if err := spec.Validate(context.Background()); err != nil {
+			return nil, fmt.Errorf("apiguard: invalid spec: %w", err)
+		}
 	}
 	for path, item := range spec.Paths.Map() {
 		for method, op := range item.Operations() {
