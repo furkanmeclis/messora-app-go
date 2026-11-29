@@ -1,0 +1,13 @@
+{{define "subject"}}{{.D.Item.Title}}{{end}}
+{{define "preheader"}}{{if .D.Item.Body}}{{.D.Item.Body}}{{else}}A new notification{{with .C.TenantName}} in {{.}}{{end}}.{{end}}{{end}}
+{{define "title"}}{{.D.Item.Title}}{{end}}
+{{define "reason"}}You're receiving this because e-mail notifications are turned on for this kind of event{{with .C.TenantName}} in {{.}}{{end}}. You can change them in your notification settings.{{end}}
+{{define "content"}}{{with .D.Item.Body}}{{.}}
+{{end}}{{if gt .D.Item.Count 1}}This notification gathers {{.D.Item.Count}} events.
+{{end}}{{datetime .D.Item.At}}
+
+Open it in Messora:
+{{.D.Item.URL}}
+
+Notification settings: {{.D.PreferencesURL}}
+{{end}}

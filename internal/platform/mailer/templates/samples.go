@@ -83,6 +83,25 @@ func Sample(kind Kind, locale string) Data {
 		c.UnsubscribeURL = app + "/settings/notifications/unsubscribe?k=credit_low&t=9a7e"
 		return CreditLowData{Common: c, CreditType: CreditMessage, Balance: 1250, Threshold: 2000,
 			TopUpURL: app + "/billing/credits"}
+	case Notification:
+		c := tenant
+		c.UnsubscribeURL = app + "/account/notifications"
+		return NotificationData{Common: c, PreferencesURL: app + "/account/notifications", Item: NotificationItem{
+			Title: pick("Deniz Kaya size bir sohbet atadı", "Deniz Kaya assigned you a conversation"),
+			Body:  pick("Mehmet Yılmaz: Siparişim ne zaman gelir?", "Mehmet Yılmaz: When will my order arrive?"),
+			Count: 1, At: at, URL: app + "/inbox?c=0193a6c4-7f2e-7b3c-9d1e-4a5b6c7d8e9f"}}
+	case NotificationDigest:
+		c := tenant
+		c.UnsubscribeURL = app + "/account/notifications"
+		return NotificationDigestData{Common: c, Daily: true, More: 3, InboxURL: app + "/notifications",
+			PreferencesURL: app + "/account/notifications", Items: []NotificationItem{
+				{Title: pick("Mehmet Yılmaz'dan yeni mesajlar", "New messages from Mehmet Yılmaz"),
+					Body: pick("Siparişim ne zaman gelir?", "When will my order arrive?"), Count: 4, At: at,
+					URL: app + "/inbox?c=0193a6c4-7f2e-7b3c-9d1e-4a5b6c7d8e9f"},
+				{Title: pick("Kampanya tamamlandı: Kasım indirimi", "Campaign finished: November sale"),
+					Body: pick("12.480 alıcıya gönderildi.", "Sent to 12,480 recipients."), Count: 1, At: at.Add(-3 * time.Hour),
+					URL: app + "/campaigns/0193a6c4-7f2e-7b3c-9d1e-4a5b6c7d8e90"},
+			}}
 	}
 	return nil
 }
