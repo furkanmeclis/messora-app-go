@@ -141,11 +141,11 @@ func (h *Handler) UploadMediaAsset(w http.ResponseWriter, r *http.Request, p api
 		in.Tags = strings.Split(*p.Tags, ",")
 	}
 	if p.Width != nil {
-		v := int32(*p.Width)
+		v := pixels(*p.Width)
 		in.Width = &v
 	}
 	if p.Height != nil {
-		v := int32(*p.Height)
+		v := pixels(*p.Height)
 		in.Height = &v
 	}
 	in.DurationMS = p.DurationMs
@@ -289,6 +289,9 @@ func (h *Handler) UploadTemplateSampleFromLibrary(w http.ResponseWriter, r *http
 	h.svc.MarkUsed(r.Context(), a.ID, "", nil, "")
 	httpx.JSON(w, r, http.StatusCreated, api.TemplateSample{Handle: handle, MimeType: mime, Size: size})
 }
+
+// pixels bounds a measured edge (the spec allows 1…100000).
+func pixels(v int) int32 { return int32(min(max(v, 1), 100_000)) } //nolint:gosec // G115: clamped to 1…100000
 
 func nonNil(s []string) []string {
 	if s == nil {

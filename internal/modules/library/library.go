@@ -135,11 +135,12 @@ func (s *Service) List(ctx context.Context, f Filter) ([]db.MediaAsset, string, 
 	if f.Limit <= 0 || f.Limit > 200 {
 		f.Limit = 50
 	}
+	lim := int32(f.Limit + 1) //nolint:gosec // G115: 1…201
 	if f.Q != nil && strings.TrimSpace(*f.Q) == "" {
 		f.Q = nil
 	}
 	rows, err := s.q.ListMediaAssets(ctx, db.ListMediaAssetsParams{Viewer: viewer(ctx), Kind: f.Kind, Visibility: f.Visibility,
-		Folder: f.Folder, Owner: f.Owner, Tag: f.Tag, Q: f.Q, Cursor: f.Cursor, Lim: int32(f.Limit + 1)})
+		Folder: f.Folder, Owner: f.Owner, Tag: f.Tag, Q: f.Q, Cursor: f.Cursor, Lim: lim})
 	if err != nil {
 		return nil, "", err
 	}

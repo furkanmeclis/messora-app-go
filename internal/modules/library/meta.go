@@ -20,9 +20,9 @@ import (
 // reference).
 const MetaMediaTTL = 30 * 24 * time.Hour
 
-// MetaReuseMargin: a cached id is used only while it stays valid this
-// much longer, so a message queued now is still sent with a live id (and
-// a long campaign renews it before it lapses).
+// MetaReuseMargin is how much longer a cached id must stay valid to be
+// used, so a message queued now is still sent with a live id (and a long
+// campaign renews it before it lapses).
 const MetaReuseMargin = 24 * time.Hour
 
 // CodeAssetGone fails a send whose library file was deleted.

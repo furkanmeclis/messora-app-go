@@ -519,7 +519,9 @@ func (s *Service) Send(ctx context.Context, id uuid.UUID) error {
 	// reused while they live).
 	assetIDs, err := s.resolveAssets(ctx, m.PhoneNumberID, &wm)
 	if err != nil {
-		if ae, ok := apperr.As(err); ok && ae.Status < 500 {
+		// A refused file (validation, deleted, or Meta rejecting the upload)
+		// fails the message; anything else is retried.
+		if ae, ok := apperr.As(err); ok && (ae.Status < 500 || ae.Code == "META_API_ERROR") {
 			return s.markFailed(ctx, db.MarkMessageFailedParams{ID: id, ErrorCode: &ae.Code, ErrorTitle: &ae.Message, FailureClass: ptr(whatsapp.FailurePermanent)})
 		}
 		_ = s.q.ReleaseMessageForRetry(ctx, db.ReleaseMessageForRetryParams{ID: id})
