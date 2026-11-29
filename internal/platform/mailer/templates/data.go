@@ -109,6 +109,9 @@ type LoginAlertData struct {
 	Location  string // optional, approximate ("İstanbul, Türkiye")
 	Device    string // optional ("Chrome, macOS")
 	SecureURL string
+	// Added names a new way to sign in (a passkey, a linked GitHub or
+	// Google account) instead of a sign-in; optional.
+	Added string
 }
 
 // TwoFactorCodeData is the payload for one-time sign-in code.
