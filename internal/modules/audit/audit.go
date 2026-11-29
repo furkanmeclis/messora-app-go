@@ -32,6 +32,10 @@ type Entry struct {
 	Tenant *uuid.UUID
 }
 
+// ViaMCP marks entries of changes made through an MCP client
+// (audit_logs.via).
+const ViaMCP = "mcp"
+
 // Record writes e using q (pass the caller's transaction). Platform work
 // (tenant.Platform contexts: sign-up, the platform admin panel) is recorded
 // in platform_audit_logs; use RecordInTenant for the company's own log.
@@ -69,6 +73,12 @@ func RecordInTenant(ctx context.Context, q db.Querier, e Entry) error {
 	if e.EntityType != "" {
 		entityType = &e.EntityType
 	}
+	// A member acting through an MCP client: the entry says so.
+	var via, viaClient *string
+	if p != nil && p.MCP != nil {
+		v := ViaMCP
+		via, viaClient = &v, nonEmpty(p.MCP.ClientName)
+	}
 	return q.InsertAuditLog(ctx, db.InsertAuditLogParams{
 		ActorType:  actorType,
 		ActorID:    actorID,
@@ -79,6 +89,8 @@ func RecordInTenant(ctx context.Context, q db.Querier, e Entry) error {
 		Ip:         ip,
 		UserAgent:  nonEmpty(m.UserAgent),
 		Changes:    changes,
+		Via:        via,
+		ViaClient:  viaClient,
 	})
 }
 

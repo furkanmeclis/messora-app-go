@@ -8,7 +8,7 @@ package entitlements
 // FeatureInfo describes a feature of the catalogue.
 type FeatureInfo struct {
 	Key   Feature
-	Group string // messaging, ai, integrations, workspace, automation
+	Group string // messaging, ai, integrations, workspace, automation, mcp
 	// Planned features are shown in the editor for a later package and
 	// cannot be switched on yet (they are not in AllFeatures).
 	Planned bool
@@ -30,7 +30,16 @@ var FeatureCatalogue = []FeatureInfo{
 	{Key: BYOAIKeys, Group: "ai"},
 	{Key: CustomSMTP, Group: "workspace"},
 	{Key: CustomDomain, Group: "workspace"},
-	{Key: "mcp_server", Group: "integrations", Planned: true, Phase: "P10"},
+	{Key: MCPServer, Group: "integrations"},
+	{Key: MCPContacts, Group: "mcp"},
+	{Key: MCPInbox, Group: "mcp"},
+	{Key: MCPMessaging, Group: "mcp"},
+	{Key: MCPTemplates, Group: "mcp"},
+	{Key: MCPCampaigns, Group: "mcp"},
+	{Key: MCPAutomations, Group: "mcp"},
+	{Key: MCPWebhooks, Group: "mcp"},
+	{Key: MCPLibrary, Group: "mcp"},
+	{Key: MCPInsights, Group: "mcp"},
 	{Key: "ai_assistant", Group: "ai", Planned: true, Phase: "P11"},
 }
 

@@ -170,6 +170,7 @@ type Querier interface {
 	CountInFlight(ctx context.Context, campaignID *uuid.UUID) (int64, error)
 	CountLiveTechProviderAccounts(ctx context.Context) (int64, error)
 	CountMessagesForAccount(ctx context.Context, accountID uuid.UUID) (int64, error)
+	CountOAuthGrantToolCall(ctx context.Context, id uuid.UUID) error
 	CountOpenSupportTickets(ctx context.Context) (int64, error)
 	CountPasskeysOfUser(ctx context.Context, userID uuid.UUID) (int64, error)
 	CountPendingInvoices(ctx context.Context) (int64, error)
@@ -241,6 +242,9 @@ type Querier interface {
 	DeleteContactGroup(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteContactImport(ctx context.Context, id uuid.UUID) error
 	DeleteContactNote(ctx context.Context, arg DeleteContactNoteParams) (int64, error)
+	DeleteExpiredOAuthCodes(ctx context.Context, grantID uuid.UUID) error
+	// Housekeeping when a connection gets new tokens.
+	DeleteExpiredOAuthTokens(ctx context.Context, grantID uuid.UUID) error
 	DeleteExpiredPlatformSessions(ctx context.Context) (int64, error)
 	DeleteExpiredSessions(ctx context.Context) (int64, error)
 	DeleteIdentity(ctx context.Context, arg DeleteIdentityParams) (int64, error)
@@ -366,6 +370,7 @@ type Querier interface {
 	GetFeedbackItem(ctx context.Context, id uuid.UUID) (FeedbackItem, error)
 	GetIdentity(ctx context.Context, arg GetIdentityParams) (UserIdentity, error)
 	GetInvoice(ctx context.Context, id uuid.UUID) (Invoice, error)
+	GetLiveOAuthGrant(ctx context.Context, arg GetLiveOAuthGrantParams) (OauthGrant, error)
 	GetMediaAsset(ctx context.Context, arg GetMediaAssetParams) (MediaAsset, error)
 	// An asset regardless of the viewer: sends from campaigns and automations
 	// (the asset was checked when it was chosen).
@@ -389,6 +394,12 @@ type Querier interface {
 	GetNotificationDefaults(ctx context.Context) (NotificationWorkspaceDefault, error)
 	// ── Preferences ────────────────────────────────────────────────────────────
 	GetNotificationPreferences(ctx context.Context, userID uuid.UUID) (NotificationPreference, error)
+	// A live access token with its connection, client and member.
+	GetOAuthAccessToken(ctx context.Context, tokenHash []byte) (GetOAuthAccessTokenRow, error)
+	GetOAuthClient(ctx context.Context, clientID string) (OauthClient, error)
+	GetOAuthCodeForUpdate(ctx context.Context, codeHash []byte) (OauthCode, error)
+	GetOAuthGrant(ctx context.Context, id uuid.UUID) (GetOAuthGrantRow, error)
+	GetOAuthTokenForUpdate(ctx context.Context, tokenHash []byte) (GetOAuthTokenForUpdateRow, error)
 	GetOffer(ctx context.Context, id uuid.UUID) (Offer, error)
 	GetOpenInvitationByTokenHash(ctx context.Context, tokenHash []byte) (GetOpenInvitationByTokenHashRow, error)
 	GetOpenMetaOnboardingByWABA(ctx context.Context, wabaID string) (MetaOnboarding, error)
@@ -560,6 +571,12 @@ type Querier interface {
 	InsertMetaUserPreference(ctx context.Context, arg InsertMetaUserPreferenceParams) (MetaUserPreference, error)
 	InsertNotification(ctx context.Context, arg InsertNotificationParams) (Notification, error)
 	InsertNotificationReceipt(ctx context.Context, arg InsertNotificationReceiptParams) (int64, error)
+	// The MCP server's OAuth 2.1 authorization server (Phase 18 P10,
+	// docs/MCP.md). Clients are global; grants, codes and tokens belong to a
+	// tenant (row-level security).
+	InsertOAuthClient(ctx context.Context, arg InsertOAuthClientParams) (OauthClient, error)
+	InsertOAuthCode(ctx context.Context, arg InsertOAuthCodeParams) error
+	InsertOAuthToken(ctx context.Context, arg InsertOAuthTokenParams) (uuid.UUID, error)
 	// ── Offers (Phase 16C P4) ───────────────────────────────────────────────────
 	InsertOffer(ctx context.Context, arg InsertOfferParams) (Offer, error)
 	// ── Messages ────────────────────────────────────────────────────────────────
@@ -734,6 +751,9 @@ type Querier interface {
 	// empty list), with what preferences and rendering need. perm, when not
 	// empty, keeps only members whose role grants it.
 	ListNotifyRecipients(ctx context.Context, arg ListNotifyRecipientsParams) ([]ListNotifyRecipientsRow, error)
+	// The workspace's connected apps (one member's with user_id); live ones
+	// first, newest first.
+	ListOAuthGrants(ctx context.Context, userID *uuid.UUID) ([]ListOAuthGrantsRow, error)
 	ListOffers(ctx context.Context, status *string) ([]Offer, error)
 	ListOpenInvitations(ctx context.Context) ([]ListOpenInvitationsRow, error)
 	// Passkeys and linked sign-in accounts (Phase 18 P7). Global, like users.
@@ -945,12 +965,17 @@ type Querier interface {
 	// The last change of any plan (the public catalogue's Last-Modified; a
 	// plan hidden or switched off changes it too).
 	PlansUpdatedAt(ctx context.Context) (time.Time, error)
+	PlatformCountOAuthGrants(ctx context.Context, arg PlatformCountOAuthGrantsParams) (PlatformCountOAuthGrantsRow, error)
 	PlatformCounts(ctx context.Context) (PlatformCountsRow, error)
 	PlatformGetSupportTicket(ctx context.Context, id uuid.UUID) (PlatformGetSupportTicketRow, error)
 	PlatformListFeedback(ctx context.Context, arg PlatformListFeedbackParams) ([]PlatformListFeedbackRow, error)
+	// Every workspace's connected apps for the platform admin panel (platform
+	// role, platform_access policy).
+	PlatformListOAuthGrants(ctx context.Context, arg PlatformListOAuthGrantsParams) ([]PlatformListOAuthGrantsRow, error)
 	// ── Platform ───────────────────────────────────────────────────────────────
 	// Every company's tickets for the support inbox (platform role).
 	PlatformListSupportTickets(ctx context.Context, arg PlatformListSupportTicketsParams) ([]PlatformListSupportTicketsRow, error)
+	PlatformRevokeOAuthGrant(ctx context.Context, id uuid.UUID) (PlatformRevokeOAuthGrantRow, error)
 	PlatformSupportStatusCounts(ctx context.Context) ([]PlatformSupportStatusCountsRow, error)
 	// Campaign messages of the account that are queued or being sent: they
 	// count once accepted.
@@ -1024,6 +1049,9 @@ type Querier interface {
 	RetryAutomationRun(ctx context.Context, arg RetryAutomationRunParams) error
 	RevokeApiKey(ctx context.Context, id uuid.UUID) (string, error)
 	RevokeInvitation(ctx context.Context, id uuid.UUID) (int64, error)
+	RevokeOAuthGrant(ctx context.Context, arg RevokeOAuthGrantParams) (OauthGrant, error)
+	RevokeOAuthGrantTokens(ctx context.Context, grantID uuid.UUID) (int64, error)
+	RevokeOAuthToken(ctx context.Context, id uuid.UUID) error
 	RevokePlatformSession(ctx context.Context, id uuid.UUID) (int64, error)
 	RevokePlatformSessionsOf(ctx context.Context, arg RevokePlatformSessionsOfParams) (int64, error)
 	RevokeSession(ctx context.Context, arg RevokeSessionParams) (int64, error)
@@ -1178,6 +1206,8 @@ type Querier interface {
 	// At most one write a minute however many webhooks arrive.
 	TouchMetaWebhook(ctx context.Context) error
 	TouchNotificationDigest(ctx context.Context, arg TouchNotificationDigestParams) error
+	TouchOAuthClient(ctx context.Context, id uuid.UUID) error
+	TouchOAuthGrant(ctx context.Context, arg TouchOAuthGrantParams) error
 	// After a sign-in: the new sign counter and flags, when and from where.
 	TouchPasskey(ctx context.Context, arg TouchPasskeyParams) error
 	TouchPlatformSession(ctx context.Context, id uuid.UUID) error
@@ -1233,6 +1263,9 @@ type Querier interface {
 	UpsertMetaRateMarket(ctx context.Context, arg UpsertMetaRateMarketParams) error
 	UpsertNotificationDefaults(ctx context.Context, arg UpsertNotificationDefaultsParams) (NotificationWorkspaceDefault, error)
 	UpsertNotificationPreferences(ctx context.Context, arg UpsertNotificationPreferencesParams) (NotificationPreference, error)
+	// A member's consent: the live connection of the member and client is
+	// updated (new categories, resource), else a new one is opened.
+	UpsertOAuthGrant(ctx context.Context, arg UpsertOAuthGrantParams) (OauthGrant, error)
 	// ── Phone numbers ───────────────────────────────────────────────────────────
 	// Called with Meta's current values (connect, sync and the hourly signal
 	// sync); a throughput Meta did not report keeps the stored one.
@@ -1252,6 +1285,8 @@ type Querier interface {
 	// ── Templates ───────────────────────────────────────────────────────────────
 	UpsertTemplate(ctx context.Context, arg UpsertTemplateParams) (MessageTemplate, error)
 	UseEmailVerification(ctx context.Context, userID uuid.UUID) error
+	UseOAuthCode(ctx context.Context, codeHash []byte) error
+	UseOAuthRefreshToken(ctx context.Context, id uuid.UUID) error
 	UseRecoveryCode(ctx context.Context, arg UseRecoveryCodeParams) (int64, error)
 	UserPermissions(ctx context.Context, userID uuid.UUID) ([]string, error)
 	UsesTechProvider(ctx context.Context) (bool, error)

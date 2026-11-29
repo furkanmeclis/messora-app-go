@@ -194,7 +194,8 @@ func TestPlatformEntitlementCatalogue(t *testing.T) {
 		t.Fatalf("catalogue: %s", r.raw)
 	}
 	// A feature outside the catalogue (or a planned one) cannot be switched on.
-	h.expect(h.adminDo(call{method: "PATCH", path: "/plans/pro", body: map[string]any{"features": map[string]any{"mcp_server": true}}}), 422, "")
+	h.expect(h.adminDo(call{method: "PATCH", path: "/plans/pro", body: map[string]any{"features": map[string]any{"ai_assistant": true}}}), 422, "")
+	h.expect(h.adminDo(call{method: "PATCH", path: "/plans/pro", body: map[string]any{"features": map[string]any{"mcp_server": true, "mcp_inbox": false}}}), 200, "")
 	h.expect(h.adminDo(call{method: "PATCH", path: "/plans/pro", body: map[string]any{"features": map[string]any{"webhooks": true}}}), 200, "")
 }
 

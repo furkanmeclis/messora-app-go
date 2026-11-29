@@ -68,10 +68,14 @@ func (h *Handler) ListAuditLogs(w http.ResponseWriter, r *http.Request, params a
 			v := a.Ip.String()
 			ip = &v
 		}
+		actor := api.AuditActor{Type: api.AuditActorType(a.ActorType), Id: a.ActorID, Name: actorName, ViaClient: a.ViaClient}
+		if a.Via != nil {
+			v := api.AuditActorVia(*a.Via)
+			actor.Via = &v
+		}
 		out = append(out, api.AuditLog{
 			Id: a.ID, OccurredAt: a.OccurredAt, Action: a.Action, EntityType: a.EntityType, EntityId: a.EntityID,
-			Ip: ip, RequestId: a.RequestID, Changes: changes,
-			Actor: api.AuditActor{Type: api.AuditActorType(a.ActorType), Id: a.ActorID, Name: actorName},
+			Ip: ip, RequestId: a.RequestID, Changes: changes, Actor: actor,
 		})
 	}
 	httpx.JSONPage(w, r, http.StatusOK, out, next)
