@@ -59,11 +59,11 @@ test('a plan is created, validated and previewed in the editor', async ({
     await page.getByLabel('Users', { exact: true }).fill('3');
     await expect(page.getByTestId('limit-storage_bytes')).toContainText('GiB');
 
-    // Features come from the catalogue; planned ones cannot be switched.
+    // Features come from the catalogue (no planned features are left: the
+    // MCP server and the AI assistant shipped in Phase 18).
     await page.getByTestId('plan-tab-features').click();
     await page.getByTestId('plan-feature-webhooks').click();
-    await expect(page.getByTestId('plan-feature-ai_assistant')).toBeDisabled();
-    await expect(page.getByTestId('plan-feature-ai_assistant')).toBeDisabled();
+    await expect(page.getByTestId('plan-feature-ai_assistant')).toBeEnabled();
 
     // Contact tiers (P1) are edited in their own tab.
     await page.getByTestId('plan-tab-tiers').click();

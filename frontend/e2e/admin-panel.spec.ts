@@ -105,26 +105,27 @@ test('platform settings: sub-navigation, redirects and a legal link', async ({
     await page.getByTestId('runtime-flags-save').click();
     await expect(page.getByTestId('flag-passkeys')).not.toBeChecked();
 
-    // Legal pages: a new privacy address reaches the sign-in screen. Each
-    // save's notice is awaited on its own, once the previous one is gone.
+    // Legal pages: a new privacy address reaches the sign-in screen. Earlier
+    // "Settings saved." notices may still be on screen, so the save is
+    // proven by the sign-in page itself (reloaded until it shows the link).
     const saved = page.getByText('Settings saved.');
-    await expect(saved).toHaveCount(0);
     await nav.getByRole('link', { name: 'Legal pages' }).click();
     const privacy = page.getByLabel('Privacy policy');
     const before = await privacy.inputValue();
     await privacy.fill('https://messora.tech/legal/privacy-policy?e2e=1');
     await page.getByTestId('runtime-legal-save').click();
-    await expect(page.getByText('Settings saved.')).toBeVisible();
+    await expect(saved.last()).toBeVisible();
     const visitor = await browser.newPage();
-    await visitor.goto(PLATFORM.platformUrl + '/login');
-    await expect(
-        visitor.getByRole('link', { name: /^(Privacy|Gizlilik)/ }).last(),
-    ).toHaveAttribute('href', /e2e=1/);
+    await expect(async () => {
+        await visitor.goto(PLATFORM.platformUrl + '/login');
+        await expect(
+            visitor.getByRole('link', { name: /^(Privacy|Gizlilik)/ }).last(),
+        ).toHaveAttribute('href', /e2e=1/, { timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
     await visitor.close();
-    await expect(saved).toHaveCount(0);
     await privacy.fill(before);
     await page.getByTestId('runtime-legal-save').click();
-    await expect(page.getByText('Settings saved.')).toBeVisible();
+    await expect(saved.last()).toBeVisible();
 
     // Every change is in the platform audit log.
     await page.goto(PLATFORM.adminUrl + '/audit?action=platform.');
