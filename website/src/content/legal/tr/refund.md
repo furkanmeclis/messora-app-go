@@ -1,7 +1,7 @@
 ---
 title: "İptal, İade ve Cayma Koşulları"
 description: "Messora deneme süresi, aylık ve yıllık plan iptali, cayma hakkı, ek krediler ve Meta ücretleri için iade koşulları ile iade talebinin nasıl yapılacağı."
-updated: 2026-11-28
+updated: 2026-11-29
 version: "1.0"
 ---
 
@@ -13,7 +13,7 @@ Bu sayfa, {{unvan}} ("**{{marka}}**") tarafından sunulan {{marka}} yazılım hi
 
 ## 2. Aylık planlar
 
-- Aylık planınızı dilediğiniz zaman panelden veya {{eposta}} adresine bildirerek iptal edebilirsiniz.
+- Aylık planınızı dilediğiniz zaman panelden destek talebi açarak veya {{eposta}} adresine bildirerek iptal edebilirsiniz. Kartla otomatik yenilemeyi açtıysanız panelde **Ayarlar → Faturalandırma** bölümünden kendiniz kapatabilirsiniz; kapattığınızda yeni bir çekim yapılmaz.
 - İptal, ödenmiş aylık dönemin **sonunda** geçerli olur; dönem sonuna kadar Hizmet'i kullanmaya devam edersiniz.
 - İçinde bulunulan ay için kısmi (kıst) iade yapılmaz.
 
@@ -59,7 +59,7 @@ WhatsApp mesajları için Meta'nın uyguladığı ücretler Meta tarafından do�
 
 ## 9. İptal ve iade talebi nasıl yapılır
 
-- **Panelden:** Aboneliğinizi panelin faturalandırma bölümünden iptal edebilirsiniz.
+- **Panelden:** Panelin **Destek** bölümünden talep açarak. Otomatik yenilemeyi **Ayarlar → Faturalandırma** bölümünden kendiniz kapatabilirsiniz; aboneliğin sona ermesi için iptal talebiniz destek ekibimizce işlenir.
 - **E-posta ile:** {{eposta}} adresine, paneldeki firma adınızı (Kurumsal pakette `firma.messora.tech` gibi kendi adresinizi), unvanınızı veya adınızı, sipariş referansınızı ve talebinizi yazarak.
 - **İletişim formu ile:** [İletişim](/contact) sayfasındaki form üzerinden.
 - **KEP ile:** {{kep}} adresine.
