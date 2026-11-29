@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { KeyRound, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { ClientDataTable } from '@/components/client-data-table';
 import { useConfirm } from '@/components/confirm';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { notify } from '@/components/notify';
@@ -42,7 +43,8 @@ import {
     testPlatformAIProviderAction,
     updatePlatformAIProviderAction,
     updatePlatformAISettingsAction,
-} from '../../plan-actions';
+} from '../../../plan-actions';
+import { EmptyState } from '../../admin-table';
 
 type Provider = Schemas['PlatformAIProvider'];
 type Kind = Schemas['AIProviderKind'];
@@ -115,21 +117,42 @@ export function AIKeysClient({ providers }: { providers: Provider[] }) {
                 </Button>
             </CardHeader>
             <CardContent>
-                {providers.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                        {t('plans.admin.aiKeys.empty')}
-                    </p>
-                ) : (
-                    <ul className="divide-y" data-testid="ai-keys">
-                        {providers.map((p) => (
-                            <li
-                                key={p.id}
-                                className="flex flex-wrap items-center gap-4 py-3"
-                                data-kind={p.kind}
-                            >
-                                <div className="min-w-0 flex-1">
-                                    <div className="flex flex-wrap items-center gap-2 font-medium">
-                                        {t(`ai.kinds.${p.kind}`)} · {p.name}
+                <div data-testid="ai-keys">
+                    <ClientDataTable
+                        rows={providers}
+                        rowId={(p) => p.id}
+                        storageKey="admin:ai-keys"
+                        initialSort="kind"
+                        rowTestId="ai-key-row"
+                        empty={
+                            <EmptyState
+                                icon={<KeyRound />}
+                                title={t('plans.admin.aiKeys.empty')}
+                            />
+                        }
+                        columns={[
+                            {
+                                id: 'kind',
+                                header: t('plans.admin.aiKeys.kind'),
+                                hideable: false,
+                                sortValue: (p) => p.kind,
+                                cell: (p) => (
+                                    <div className="min-w-0" data-kind={p.kind}>
+                                        <div className="font-medium">
+                                            {t(`ai.kinds.${p.kind}`)} · {p.name}
+                                        </div>
+                                        <div className="font-mono text-xs text-muted-foreground">
+                                            •••• {p.key_last4}
+                                        </div>
+                                    </div>
+                                ),
+                            },
+                            {
+                                id: 'status',
+                                header: t('admin.table.status'),
+                                sortValue: (p) => p.status,
+                                cell: (p) => (
+                                    <div className="max-w-64">
                                         <Badge
                                             variant="outline"
                                             className={TONE[p.status]}
@@ -138,73 +161,103 @@ export function AIKeysClient({ providers }: { providers: Provider[] }) {
                                                 `ai.providers.status.${p.status}`,
                                             )}
                                         </Badge>
-                                    </div>
-                                    <div className="text-xs text-muted-foreground">
-                                        <span className="font-mono">
-                                            •••• {p.key_last4}
-                                        </span>{' '}
-                                        ·{' '}
-                                        {t('plans.admin.aiKeys.models', {
-                                            count: p.model_count,
-                                        })}
-                                        {p.checked_at && (
-                                            <>
-                                                {' '}
-                                                ·{' '}
-                                                {t(
-                                                    'plans.admin.aiKeys.lastCheck',
-                                                    {
-                                                        date: fmt(p.checked_at),
-                                                    },
-                                                )}
-                                            </>
+                                        {p.status_detail && (
+                                            <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                                                {p.status_detail}
+                                            </p>
                                         )}
                                     </div>
-                                    {p.status_detail && (
-                                        <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
-                                            {p.status_detail}
-                                        </p>
-                                    )}
-                                </div>
-                                <Switch
-                                    checked={p.enabled}
-                                    disabled={pending}
-                                    aria-label={t('plans.admin.aiKeys.enabled')}
-                                    onCheckedChange={(v) => toggle(p, v)}
-                                />
-                                <div className="flex gap-1">
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
+                                ),
+                            },
+                            {
+                                id: 'models',
+                                header: t('admin.aiKeys.models'),
+                                className: 'text-right',
+                                sortValue: (p) => p.model_count,
+                                cell: (p) => (
+                                    <span className="tabular-nums">
+                                        {p.model_count}
+                                    </span>
+                                ),
+                            },
+                            {
+                                id: 'checked',
+                                header: t('admin.aiKeys.checked'),
+                                sortValue: (p) => p.checked_at ?? '',
+                                cell: (p) => (
+                                    <span className="text-sm whitespace-nowrap text-muted-foreground">
+                                        {p.checked_at ? fmt(p.checked_at) : '—'}
+                                    </span>
+                                ),
+                            },
+                            {
+                                id: 'enabled',
+                                header: t('plans.admin.aiKeys.enabled'),
+                                cell: (p) => (
+                                    <Switch
+                                        checked={p.enabled}
                                         disabled={pending}
-                                        onClick={() => test(p)}
-                                    >
-                                        <ShieldCheck />
-                                        {t('plans.admin.aiKeys.test')}
-                                    </Button>
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        onClick={() => setEditing(p)}
-                                        aria-label={t('plans.admin.plans.edit')}
-                                    >
-                                        <Pencil />
-                                    </Button>
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        onClick={() => void remove(p)}
                                         aria-label={t(
-                                            'plans.admin.aiKeys.remove',
+                                            'plans.admin.aiKeys.enabled',
                                         )}
-                                    >
-                                        <Trash2 />
-                                    </Button>
-                                </div>
-                            </li>
-                        ))}
-                    </ul>
-                )}
+                                        onCheckedChange={(v) => toggle(p, v)}
+                                    />
+                                ),
+                            },
+                        ]}
+                        rowActions={(p) => (
+                            <div className="flex justify-end gap-1">
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={pending}
+                                    onClick={() => test(p)}
+                                >
+                                    <ShieldCheck />
+                                    {t('plans.admin.aiKeys.test')}
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => setEditing(p)}
+                                    aria-label={t('plans.admin.plans.edit')}
+                                >
+                                    <Pencil />
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => void remove(p)}
+                                    aria-label={t('plans.admin.aiKeys.remove')}
+                                >
+                                    <Trash2 />
+                                </Button>
+                            </div>
+                        )}
+                        rowMenu={(p) => [
+                            [
+                                {
+                                    id: 'test',
+                                    label: t('plans.admin.aiKeys.test'),
+                                    icon: ShieldCheck,
+                                    run: () => test(p),
+                                },
+                                {
+                                    id: 'edit',
+                                    label: t('plans.admin.plans.edit'),
+                                    icon: Pencil,
+                                    run: () => setEditing(p),
+                                },
+                                {
+                                    id: 'remove',
+                                    label: t('plans.admin.aiKeys.remove'),
+                                    icon: Trash2,
+                                    run: () => void remove(p),
+                                },
+                            ],
+                        ]}
+                    />
+                </div>
             </CardContent>
             {editing && (
                 <KeyDialog

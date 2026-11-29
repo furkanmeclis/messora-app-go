@@ -11,8 +11,8 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
-import { savePaytrAction } from '../../card-actions';
-import { CopyField } from '../copy-field';
+import { savePaytrAction } from '../../../card-actions';
+import { CopyField } from '../../copy-field';
 
 /** PayTR settings: credentials (write-only), test mode, callbacks. */
 export function PaytrForm({

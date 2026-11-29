@@ -66,7 +66,6 @@ const (
 	sessionTouchPeriod   = time.Minute
 	platformSessionTTL   = 12 * time.Hour
 	platformSessionIdle  = 2 * time.Hour
-	trialDays            = 14
 	resendVerifyInterval = time.Minute
 )
 
@@ -108,6 +107,8 @@ type Service struct {
 	mePlan func(ctx context.Context, tenantID uuid.UUID) *api.MePlan
 	// credTenants caches the tenant of credentials seen at the shared host.
 	credTenants credentialTenants
+	// rt holds the platform's runtime settings (trial, brand, links).
+	rt runtimeState
 	// oauth reaches GitHub and Google (sign-in with a provider, Phase 18
 	// P7).
 	oauth oauthClient

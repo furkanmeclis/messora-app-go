@@ -50,6 +50,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/fairness"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/platformcfg"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/ratelimit"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
@@ -141,6 +142,8 @@ type services struct {
 	platform *platform.Service
 	// fairness holds the noisy-neighbour limits (platform setting).
 	fairness *fairness.Source
+	// runtime holds the admin panel's runtime settings (Phase 18 P2).
+	runtime *platformcfg.Source
 	// plans answers each tenant's plan (docs/ENTITLEMENTS.md). Read
 	// through planOf, so tests can replace it after the API is mounted.
 	plans entitlements.Provider
@@ -230,7 +233,11 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	idsvc := identity.New(pool, rdb, sealer, st, mail, identity.Options{PublicAppURL: cfg.PublicAppURL, Hosts: hosts, Logger: log, Argon2: argon,
 		InvalidateHosts: resolver.Invalidate})
 	idsvc.SetPlans(planOf)
-	platOpts := platform.Options{Hosts: hosts, Invalidate: resolver.Invalidate, Logger: log, Plans: planOf,
+	// Runtime settings (trial, brand, links, media limits, flags): the
+	// platform admin panel edits them, every process re-reads them.
+	rt := platformcfg.NewSource(pool)
+	idsvc.SetRuntime(rt)
+	platOpts := platform.Options{Hosts: hosts, Invalidate: resolver.Invalidate, Logger: log, Plans: planOf, Runtime: rt,
 		Sender: platform.Sender{Configured: cfg.SMTP.Host != "", From: cfg.SMTP.From, Host: cfg.SMTP.Host}}
 	if mailSettings != nil {
 		// Test e-mails are the branded smtp_test template, in the asker's
@@ -253,6 +260,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	}
 	ch := channels.New(pool, sealer, wa, log)
 	ch.SetPlans(planOf)
+	plat.SetOnboardings(ch)
 	// A new workspace gets its Meta connection (webhook address and verify
 	// token) at once.
 	idsvc.SetTenantOpened(func(ctx context.Context) error { _, err := ch.Connection(ctx); return err })
@@ -263,7 +271,9 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	})
 	media := messaging.NewMediaStore(stores.Private)
 	msg := messaging.New(pool, ch, media, log)
+	msg.SetMediaLimit(func(ctx context.Context) int64 { return rt.Get(ctx).Media.InboundBytes() })
 	cts := contacts.New(pool, stores, log)
+	cts.SetImportLimit(func(ctx context.Context) int64 { return rt.Get(ctx).Media.ImportBytes() })
 	cts.SetPlans(planOf)
 	camp := campaigns.New(pool, cts, log)
 	msg.SetCampaignProgress(camp.PublishProgress)
@@ -281,6 +291,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// Each tenant's campaigns together send at most the fairness setting's
 	// rate, whatever numbers they use.
 	fair := fairness.NewSource(pool)
+	plat.SetFairness(fair)
 	// The plan's campaign_messages_per_second caps it further (the lower
 	// of the two wins).
 	throttle := messaging.NewThrottle(rdb, messaging.DefaultThroughput).WithCeilings(msg.ThroughputCeiling).
@@ -339,7 +350,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	errRec := errtrack.New(pool, Version, alertSvc, log)
 	out = &services{status: status.New(pool, log), alerts: alertSvc, errors: errRec, cfg: cfg, ai: aiSvc, billing: bill, identity: idsvc, settings: st, mail: mailSettings, queries: q, channels: ch, messaging: msg, contacts: cts,
 		campaigns: camp, throttle: throttle, offers: offers.New(pool, camp, log), inbox: inbox, webhooks: hooks,
-		automation: auto, stores: stores, tenants: resolver, hosts: hosts, platform: plat, fairness: fair, plans: planDB,
+		automation: auto, stores: stores, tenants: resolver, hosts: hosts, platform: plat, fairness: fair, runtime: rt, plans: planDB,
 		planDB: planDB, credits: credit}
 	out.plansSvc = plans.New(pool, plans.Options{Plans: func() entitlements.Provider { return out.plans },
 		Invalidate: planDB.Invalidate, InvalidateAll: planDB.InvalidateAll, Credits: credit, AI: aiSvc, Identity: idsvc, Redis: rdb, Logger: log})
@@ -387,6 +398,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	}
 	sh := settings.NewHandler(pool, svc.settings, svc.mail, svc.stores, log)
 	sh.SetPlans(svc.planOf())
+	sh.SetLogoLimit(func(ctx context.Context) int64 { return svc.runtime.Get(ctx).Media.LogoBytes() })
 	ch := channels.NewHandler(svc.channels, channels.HandlerOptions{PublicURL: svc.cfg.PublicAppURL, WebhookBaseURL: svc.cfg.Meta.WebhookBaseURL}, log)
 	aih := ai.NewHandler(svc.ai, log)
 	srv := apiServer{

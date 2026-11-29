@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"slices"
 	"strings"
 	"time"
 
@@ -112,10 +113,24 @@ func limitsToAPI(p entitlements.Plan) api.PlanLimits {
 		CampaignMessagesPerSecond: int64(p.CampaignMessagesPerSecond)}
 }
 
+// fixedFeatures are the features the API schema names; later ones travel
+// as additional properties (the plan editor lists them from the catalogue).
+var fixedFeatures = []entitlements.Feature{entitlements.CustomSMTP, entitlements.BYOAIKeys, entitlements.CustomDomain,
+	entitlements.PublicAPI, entitlements.Webhooks, entitlements.AIAgents}
+
 func featuresToAPI(p entitlements.Plan) api.PlanFeatures {
-	return api.PlanFeatures{CustomSmtp: p.Has(entitlements.CustomSMTP), ByoAiKeys: p.Has(entitlements.BYOAIKeys),
+	out := api.PlanFeatures{CustomSmtp: p.Has(entitlements.CustomSMTP), ByoAiKeys: p.Has(entitlements.BYOAIKeys),
 		CustomDomain: p.Has(entitlements.CustomDomain), PublicApi: p.Has(entitlements.PublicAPI), Webhooks: p.Has(entitlements.Webhooks),
 		AiAgents: p.Has(entitlements.AIAgents)}
+	for _, f := range entitlements.AllFeatures {
+		if !slices.Contains(fixedFeatures, f) {
+			if out.AdditionalProperties == nil {
+				out.AdditionalProperties = map[string]bool{}
+			}
+			out.AdditionalProperties[string(f)] = p.Has(f)
+		}
+	}
+	return out
 }
 
 // catalogue builds the plan a catalogue row stands for (over the default).
@@ -478,6 +493,11 @@ func mergeFeatures(raw []byte, in *api.PlanFeaturesInput) ([]byte, error) {
 		b, _ := json.Marshal(in)
 		var add map[string]bool
 		_ = json.Unmarshal(b, &add)
+		for k := range add {
+			if !entitlements.Known(entitlements.Feature(k)) {
+				return nil, apperr.Validation("features", "Unknown feature: "+k)
+			}
+		}
 		maps.Copy(m, add)
 	}
 	for _, f := range entitlements.AllFeatures {
@@ -819,10 +839,20 @@ func platformRequestToAPI(r db.ListPlanChangeRequestsRow) api.PlatformPlanReques
 	return out
 }
 
+// RequestFilter narrows the platform's request list.
+type RequestFilter struct {
+	Q        *string
+	From, To pgtype.Date
+}
+
 // Requests lists every company's plan change requests (optionally one
-// status), newest first.
-func (s *Service) Requests(ctx context.Context, status *string) ([]api.PlatformPlanRequest, error) {
-	rows, err := s.q.ListPlanChangeRequests(pctx(ctx), db.ListPlanChangeRequestsParams{Status: status, Lim: 200})
+// status, a search and a date range), newest first.
+func (s *Service) Requests(ctx context.Context, status *string, f ...RequestFilter) ([]api.PlatformPlanRequest, error) {
+	p := db.ListPlanChangeRequestsParams{Status: status, Lim: 200}
+	if len(f) > 0 {
+		p.Q, p.FromDate, p.ToDate = f[0].Q, f[0].From, f[0].To
+	}
+	rows, err := s.q.ListPlanChangeRequests(pctx(ctx), p)
 	if err != nil {
 		return nil, err
 	}

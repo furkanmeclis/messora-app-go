@@ -135,16 +135,18 @@ func (s *Service) Upload(ctx context.Context, filename string, body io.Reader, a
 	}
 	src := f.Name()
 	defer func() { _ = os.Remove(src) }()
-	size, err := io.Copy(f, io.LimitReader(body, MaxImportBytes+1))
+	limit := s.maxImport(ctx)
+	tooLarge := fmt.Sprintf("The file is larger than %d MB; split it into smaller files.", limit>>20)
+	size, err := io.Copy(f, io.LimitReader(body, limit+1))
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}
-	if err == nil && size > MaxImportBytes {
-		err = apperr.Validation("file", "The file is larger than 50 MB; split it into smaller files.")
+	if err == nil && size > limit {
+		err = apperr.Validation("file", tooLarge)
 	}
 	var mbe interface{ MaxBytes() int64 }
 	if errors.As(err, &mbe) || (err != nil && strings.Contains(err.Error(), "request body too large")) {
-		err = apperr.Validation("file", "The file is larger than 50 MB; split it into smaller files.")
+		err = apperr.Validation("file", tooLarge)
 	}
 	if err == nil && size == 0 {
 		err = apperr.Validation("file", "The file is empty.")

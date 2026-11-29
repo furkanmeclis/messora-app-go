@@ -181,6 +181,20 @@ what:
   the panel hides what the plan lacks; the backend checks stay
   authoritative.
 
+## The entitlement catalogue (Phase 18 P2)
+
+`entitlements.FeatureCatalogue` and `LimitCatalogue` list every feature
+(with its group, and whether it is planned for a later package) and every
+plan limit (with its group and unit). The platform admin's plan editor
+reads them from `GET /platform/entitlements/catalogue`, so a new feature
+or limit appears there without a panel change. `PlanFeatures` and
+`PlanFeaturesInput` allow further boolean keys: a feature added to
+`AllFeatures` and the catalogue is stored and returned without a schema
+change; a key outside the catalogue (or a planned feature) is refused with
+`422`. Adding a feature: a `Feature` constant, `AllFeatures`, a
+`FeatureCatalogue` entry, its enforcement, and its name and hint under
+`plans.features.<key>` in the panel's dictionaries
+(`TestCatalogueCoversThePlan` keeps the lists in step).
 ## Contact tiers and quota
 
 Phase 18 P1 (owner's decision, docs/PHASE-18.md §1). A plan may be sold in

@@ -194,6 +194,38 @@ func (r *Renderer) AllowHTTP() *Renderer {
 	return &c
 }
 
+// Brand returns the renderer's brand.
+func (r *Renderer) Brand() Brand { return r.brand }
+
+// WithBrand returns a renderer with another brand (the platform admin's
+// branding settings) and the same parsed templates. Empty fields keep the
+// current brand's values; the URLs must be https.
+func (r *Renderer) WithBrand(b Brand) (*Renderer, error) {
+	cur := r.brand
+	set := func(dst *string, v string) {
+		if v = strings.TrimSpace(v); v != "" {
+			*dst = v
+		}
+	}
+	set(&cur.ProductName, b.ProductName)
+	set(&cur.CompanyName, b.CompanyName)
+	cur.CompanyAddress = strings.TrimSpace(b.CompanyAddress)
+	set(&cur.WebsiteURL, b.WebsiteURL)
+	set(&cur.SupportURL, b.SupportURL)
+	set(&cur.AssetBaseURL, b.AssetBaseURL)
+	var v validator
+	v.url("Brand.WebsiteURL", cur.WebsiteURL, true)
+	v.url("Brand.SupportURL", cur.SupportURL, true)
+	v.url("Brand.AssetBaseURL", cur.AssetBaseURL, true)
+	if err := v.err("brand"); err != nil {
+		return nil, err
+	}
+	cur.AssetBaseURL = strings.TrimRight(cur.AssetBaseURL, "/")
+	c := *r
+	c.brand = cur
+	return &c, nil
+}
+
 var (
 	defaultOnce     sync.Once
 	defaultRenderer *Renderer

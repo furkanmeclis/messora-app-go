@@ -230,8 +230,8 @@ func subscriptionRowToAPI(r db.ListBillingSubscriptionsRow) api.PlatformSubscrip
 }
 
 // Subscriptions lists every company's subscription.
-func (s *Service) Subscriptions(ctx context.Context, status *string) ([]api.PlatformSubscription, error) {
-	rows, err := s.q.ListBillingSubscriptions(tenant.Platform(ctx), db.ListBillingSubscriptionsParams{Status: status, Lim: 1000})
+func (s *Service) Subscriptions(ctx context.Context, status *string, f ListFilter) ([]api.PlatformSubscription, error) {
+	rows, err := s.q.ListBillingSubscriptions(tenant.Platform(ctx), db.ListBillingSubscriptionsParams{Status: status, Plan: f.Plan, Q: f.Q, Lim: 1000})
 	if err != nil {
 		return nil, err
 	}
@@ -299,8 +299,9 @@ func (s *Service) PlatformOverview(ctx context.Context) (api.PlatformBillingOver
 }
 
 // PlatformProformas lists proformas of every company.
-func (s *Service) PlatformProformas(ctx context.Context, status *string, tenantID *uuid.UUID) ([]api.Proforma, error) {
-	rows, err := s.q.ListPlatformProformas(tenant.Platform(ctx), db.ListPlatformProformasParams{Status: status, TenantID: tenantID, Lim: 500})
+func (s *Service) PlatformProformas(ctx context.Context, status *string, tenantID *uuid.UUID, f ListFilter) ([]api.Proforma, error) {
+	rows, err := s.q.ListPlatformProformas(tenant.Platform(ctx), db.ListPlatformProformasParams{Status: status, TenantID: tenantID,
+		Q: f.Q, FromDate: f.From, ToDate: f.To, Lim: 500})
 	if err != nil {
 		return nil, err
 	}
@@ -340,8 +341,9 @@ func (s *Service) ProformaWithTenant(ctx context.Context, f db.Proforma) api.Pro
 }
 
 // PlatformInvoices lists invoice records of every company.
-func (s *Service) PlatformInvoices(ctx context.Context, status *string, tenantID *uuid.UUID) ([]api.Invoice, error) {
-	rows, err := s.q.ListPlatformInvoices(tenant.Platform(ctx), db.ListPlatformInvoicesParams{Status: status, TenantID: tenantID, Lim: 500})
+func (s *Service) PlatformInvoices(ctx context.Context, status *string, tenantID *uuid.UUID, f ListFilter) ([]api.Invoice, error) {
+	rows, err := s.q.ListPlatformInvoices(tenant.Platform(ctx), db.ListPlatformInvoicesParams{Status: status, TenantID: tenantID,
+		Q: f.Q, FromDate: f.From, ToDate: f.To, Lim: 500})
 	if err != nil {
 		return nil, err
 	}

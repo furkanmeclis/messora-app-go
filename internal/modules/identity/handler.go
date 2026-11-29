@@ -45,8 +45,10 @@ func (h *Handler) GetAuthCapabilities(w http.ResponseWriter, r *http.Request) {
 	providers, oauthSignup := h.svc.EnabledOAuthProviders(r.Context())
 	passkeys := h.svc.PasskeyHost(r.Context())
 	oauthSignup = oauthSignup && signup
-	httpx.JSON(w, r, http.StatusOK, api.AuthCapabilities{PasswordReset: h.svc.PasswordResetEnabled(r.Context()),
-		SignupEnabled: signup, Passkeys: &passkeys, OauthProviders: &providers, OauthSignup: &oauthSignup})
+	out := api.AuthCapabilities{PasswordReset: h.svc.PasswordResetEnabled(r.Context()),
+		SignupEnabled: signup, Passkeys: &passkeys, OauthProviders: &providers, OauthSignup: &oauthSignup}
+	h.svc.PublicLinks(r.Context(), &out)
+	httpx.JSON(w, r, http.StatusOK, out)
 }
 
 // Login implements api.ServerInterface.

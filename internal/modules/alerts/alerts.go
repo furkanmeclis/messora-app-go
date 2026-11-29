@@ -271,7 +271,7 @@ func (s *Service) Test(ctx context.Context, to string) (Event, error) {
 		recipients = []string{to}
 	}
 	now := s.o.Now()
-	a := Alert{Kind: Test, Key: "test", Title: "Test alert", TitleTR: "Test uyarısı", PanelPath: "/alerts"}
+	a := Alert{Kind: Test, Key: "test", Title: "Test alert", TitleTR: "Test uyarısı", PanelPath: "/settings/alerts"}
 	ev := Event{Kind: Test, Key: a.Key, Severity: Info, Title: a.Title, Detail: map[string]string{}, Outcome: Sent}
 	switch {
 	case len(recipients) == 0:

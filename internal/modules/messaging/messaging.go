@@ -70,6 +70,19 @@ func (s *Service) SetInboundHook(h InboundHook) { s.inboundHook = h }
 // SetThrottle enables per-number pacing (nil disables it).
 func (s *Service) SetThrottle(t *Throttle) { s.throttle = t }
 
+// SetMediaLimit installs the platform's limit of stored customer files
+// (runtime settings); it never exceeds the built-in 100 MB.
+func (s *Service) SetMediaLimit(fn func(ctx context.Context) int64) { s.mediaLimit = fn }
+
+func (s *Service) inboundMax(ctx context.Context) int64 {
+	if s.mediaLimit != nil {
+		if n := s.mediaLimit(ctx); n > 0 && n < s.maxMedia {
+			return n
+		}
+	}
+	return s.maxMedia
+}
+
 // CampaignProgress is told, inside the webhook transaction, that a
 // campaign message changed state (the campaign engine publishes counts).
 type CampaignProgress func(ctx context.Context, tx pgx.Tx, q *db.Queries, campaignID uuid.UUID) error
@@ -120,9 +133,11 @@ type Service struct {
 	log              *slog.Logger
 	media            *MediaStore
 	maxMedia         int64
-	sendGate         SendGate
-	contactGate      ContactGate
-	charge           MessageCharge
+	// mediaLimit is the platform's inbound media limit (≤ maxMedia).
+	mediaLimit  func(ctx context.Context) int64
+	sendGate    SendGate
+	contactGate ContactGate
+	charge      MessageCharge
 }
 
 // ContactGate checks the plan's contact quota before a send creates a

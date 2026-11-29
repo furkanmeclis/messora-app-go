@@ -124,7 +124,12 @@ test('alert settings are saved and a test alert reports its outcome', async ({
     page,
 }) => {
     await signIn(page);
-    await page.getByRole('link', { name: 'Alerts' }).click();
+    // Platform settings → Alerts (the settings' own navigation).
+    await page.getByRole('link', { name: 'Platform settings' }).click();
+    await page
+        .getByTestId('settings-nav')
+        .getByRole('link', { name: 'Alerts' })
+        .click();
     await expect(page.getByTestId('alerts')).toBeVisible();
     const recipient = `ops-${RUN}@example.com`;
     await page.getByLabel('E-mail addresses').fill(recipient);

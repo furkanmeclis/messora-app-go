@@ -21,7 +21,11 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { useLocale, useT } from '@/i18n/client';
-import { AUTH_ERROR_CODES, legalLinks } from '@/lib/auth/contracts';
+import {
+    AUTH_ERROR_CODES,
+    legalLinks,
+    localizedSiteLink,
+} from '@/lib/auth/contracts';
 import type { SignupAttribution } from '@/lib/attribution';
 import { PASSWORD_MIN } from '@/lib/auth/password-strength';
 import {
@@ -494,6 +498,7 @@ function ResetExpired() {
 export function SignupForm({
     contactUrl,
     closed = false,
+    legal: adminLegal,
     attribution,
     oauth,
 }: {
@@ -502,11 +507,19 @@ export function SignupForm({
     oauth?: { email: string; name: string };
     /** The platform setting signup_enabled is off. */
     closed?: boolean;
+    /** The legal pages the platform admin set (capabilities). */
+    legal?: { privacy: string; terms: string };
     /** How the person reached the sign-up (lib/attribution.ts), sent with it. */
     attribution?: SignupAttribution;
 }) {
     const t = useT();
-    const legal = legalLinks(useLocale());
+    const locale = useLocale();
+    const legal = adminLegal
+        ? {
+              privacy: localizedSiteLink(adminLegal.privacy, locale),
+              terms: localizedSiteLink(adminLegal.terms, locale),
+          }
+        : legalLinks(locale);
     const r = useCommonRules();
     const f = useAuthForm(signupAction, {
         name: r.required,

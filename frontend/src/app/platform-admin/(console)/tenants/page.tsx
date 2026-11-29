@@ -5,14 +5,23 @@ import { configuredBaseDomain } from '@/lib/platform-host';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
 import { Heading } from '../heading';
-import { CreateTenant, TenantList } from './tenants-client';
+import { apiQuery, pageParams } from '../table-params';
+import { TenantList } from './tenant-list';
+import { CreateTenant } from './tenants-client';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
     return { title: t('platform.tenants.title') };
 }
 
-const STATUSES = ['active', 'suspended', 'deleted'] as const;
+const SORTS = [
+    'newest',
+    'oldest',
+    'name_asc',
+    'name_desc',
+    'members_desc',
+    'trial_ends',
+] as const;
 
 export default async function TenantsPage({
     searchParams,
@@ -20,13 +29,16 @@ export default async function TenantsPage({
     searchParams: Promise<Record<string, string | undefined>>;
 }) {
     const sp = await searchParams;
-    const q = new URLSearchParams({ limit: '50' });
-    if (sp.q) q.set('q', sp.q);
-    const status = STATUSES.find((s) => s === sp.status);
-    if (status) q.set('status', status);
-    const [t, first] = await Promise.all([
+    const { page, limit, sort } = pageParams(sp, SORTS);
+    const q = apiQuery(
+        sp,
+        ['q', 'status', 'plan', 'subscription_status', 'from', 'to'],
+        { page, limit, sort: sort ?? 'newest' },
+    );
+    const [t, list, plans] = await Promise.all([
         getT(),
         papi<Schemas['PlatformTenant'][]>(`/platform/tenants?${q}`),
+        papi<Schemas['PlatformPlan'][]>('/platform/plans').then((r) => r.data),
     ]);
     return (
         <>
@@ -37,11 +49,12 @@ export default async function TenantsPage({
                 actions={<CreateTenant baseDomain={configuredBaseDomain()} />}
             />
             <TenantList
-                key={q.toString()}
-                initial={first.data}
-                initialCursor={first.nextCursor}
-                query={sp.q ?? ''}
-                status={status ?? ''}
+                rows={list.data}
+                total={list.total ?? list.data.length}
+                page={page}
+                pageSize={limit}
+                sort={sort}
+                plans={plans}
             />
         </>
     );

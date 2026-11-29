@@ -101,7 +101,7 @@ export async function updateAlertSettingsAction(
             ).data,
         t('ops.alerts.saved'),
     );
-    refresh('/alerts');
+    refresh('/settings/alerts');
     return r;
 }
 
@@ -117,7 +117,7 @@ export async function sendTestAlertAction(
                 })
             ).data,
     );
-    refresh('/alerts');
+    refresh('/settings/alerts');
     return r;
 }
 

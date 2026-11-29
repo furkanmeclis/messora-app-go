@@ -18,8 +18,8 @@ import { useT } from '@/i18n/client';
 import { ProviderIcon } from '@/app/(auth)/_components/alt-sign-in';
 import { PROVIDER_LABELS, type Provider } from '@/lib/auth/providers';
 import type { Schemas } from '@/lib/types';
-import { CopyField } from '../copy-field';
-import { updateSignInSettingsAction } from '../../sign-in-actions';
+import { CopyField } from '../../copy-field';
+import { updateSignInSettingsAction } from '../../../sign-in-actions';
 
 type Patch = Schemas['PlatformSignInProviderPatch'];
 

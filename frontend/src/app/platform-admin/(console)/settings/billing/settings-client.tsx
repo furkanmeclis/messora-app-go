@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { useT } from '@/i18n/client';
 import { fromKurus, toKurus } from '@/lib/billing';
 import type { Schemas } from '@/lib/types';
-import { saveBillingSettingsAction } from '../../billing-actions';
+import { saveBillingSettingsAction } from '../../../billing-actions';
 
 type Seller = Schemas['BillingSeller'];
 type Pricing = Schemas['BillingPricing'];

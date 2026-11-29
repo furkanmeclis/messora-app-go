@@ -43,8 +43,8 @@ import type { Schemas } from '@/lib/types';
 import {
     sendTestAlertAction,
     updateAlertSettingsAction,
-} from '../../ops-actions';
-import { ToneBadge } from '../ops-ui';
+} from '../../../ops-actions';
+import { ToneBadge } from '../../ops-ui';
 
 type View = Schemas['AlertSettingsView'];
 type Rule = Schemas['AlertRule'];

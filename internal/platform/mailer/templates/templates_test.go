@@ -504,3 +504,28 @@ func TestSharedChrome(t *testing.T) {
 		}
 	}
 }
+
+// The platform admin's branding (Phase 18 P2) reaches every e-mail without
+// parsing the templates again; empty fields keep the built-in values.
+func TestWithBrand(t *testing.T) {
+	r := renderer(t)
+	b, err := r.WithBrand(Brand{ProductName: "Acme Mesaj", CompanyName: "Acme Ltd", SupportURL: "https://acme.example.com/help"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e, err := b.Email(PasswordReset, "en", PasswordResetData{ResetURL: "https://a.example.com/r", ExpiresIn: time.Hour})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"Acme Ltd", "https://acme.example.com/help", r.Brand().WebsiteURL} {
+		if !strings.Contains(e.Text, want) {
+			t.Errorf("text lacks %q", want)
+		}
+	}
+	if r.Brand().CompanyName == "Acme Ltd" {
+		t.Error("the original renderer changed")
+	}
+	if _, err := r.WithBrand(Brand{SupportURL: "http://insecure.example.com"}); err == nil {
+		t.Error("an http support link was accepted")
+	}
+}

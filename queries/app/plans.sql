@@ -165,6 +165,10 @@ FROM plan_change_requests r
 JOIN tenants t ON t.id = r.tenant_id
 LEFT JOIN users u ON u.id = r.requested_by
 WHERE (sqlc.narg(status)::text IS NULL OR r.status = sqlc.narg(status)::text)
+  AND (sqlc.narg(q)::text IS NULL OR t.name ILIKE '%' || sqlc.narg(q)::text || '%' OR t.slug ILIKE '%' || sqlc.narg(q)::text || '%'
+       OR coalesce(u.email::text, '') ILIKE '%' || sqlc.narg(q)::text || '%')
+  AND (sqlc.narg(from_date)::date IS NULL OR r.created_at >= sqlc.narg(from_date)::date)
+  AND (sqlc.narg(to_date)::date IS NULL OR r.created_at < sqlc.narg(to_date)::date + 1)
 ORDER BY r.created_at DESC, r.id DESC
 LIMIT @lim;
 
