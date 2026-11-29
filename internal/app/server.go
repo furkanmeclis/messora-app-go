@@ -34,6 +34,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/plans"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/platform"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/search"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/settings"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/system"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
@@ -74,6 +75,7 @@ type (
 	platformHandler   = platform.Handler
 	plansHandler      = plans.Handler
 	billingHandler    = billing.Handler
+	searchHandler     = search.Handler
 )
 
 // apiServer composes every module handler into api.ServerInterface; the
@@ -98,6 +100,7 @@ type apiServer struct {
 	*platformHandler
 	*plansHandler
 	*billingHandler
+	*searchHandler
 }
 
 var _ api.ServerInterface = apiServer{}
@@ -143,6 +146,11 @@ type services struct {
 	// billing is subscriptions, proformas, transfers and the message
 	// balance (docs/BILLING.md).
 	billing *billing.Service
+	// search is GET /search, indexer writes the documents (worker, CLI);
+	// both work without an engine (MEILI_URL unset): search then answers
+	// from the database.
+	search  *search.Service
+	indexer *search.Indexer
 }
 
 // planOf is the services' plan provider as it is at call time.
@@ -307,7 +315,9 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	bill := billing.New(pool, billing.Options{InvalidatePlan: planDB.Invalidate, Credits: credit, Notify: idsvc.NotifyBilling,
 		Store: stores.Private, Logger: log})
 	wireBilling(bill, msg, camp, auto, inbox)
-	out = &services{cfg: cfg, ai: aiSvc, billing: bill, identity: idsvc, settings: st, mail: mailSettings, queries: q, channels: ch, messaging: msg, contacts: cts,
+	engine := search.NewEngine(search.EngineOptions{URL: cfg.Search.URL, MasterKey: cfg.Search.MasterKey.Reveal(),
+		IndexPrefix: cfg.Search.IndexPrefix, Logger: log})
+	out = &services{cfg: cfg, ai: aiSvc, search: search.NewService(pool, engine, planOf, log), indexer: search.NewIndexer(pool, engine, log), billing: bill, identity: idsvc, settings: st, mail: mailSettings, queries: q, channels: ch, messaging: msg, contacts: cts,
 		campaigns: camp, throttle: throttle, offers: offers.New(pool, camp, log), inbox: inbox, webhooks: hooks,
 		automation: auto, stores: stores, tenants: resolver, hosts: hosts, platform: plat, fairness: fair, plans: planDB,
 		planDB: planDB, credits: credit}
@@ -380,6 +390,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 			Budget: svc.ai.BudgetStatus}), log),
 		plansHandler:   plans.NewHandler(svc.plansSvc, svc.mail, log),
 		billingHandler: billing.NewHandler(svc.billing, log),
+		searchHandler:  search.NewHandler(svc.search, ratelimit.New(rdb, "messora:rl"), log),
 	}
 	// The public API description (only what an API key can call), anonymous.
 	raw, err := api.GetSpecJSON()

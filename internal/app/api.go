@@ -54,7 +54,9 @@ func RunAPI(ctx context.Context) error {
 		Add("postgres", health.Postgres(pool)).
 		Add("schema", health.Schema(pool)).
 		Add("redis", health.Redis(rdb)).
-		Add("storage", svc.stores.Check)
+		Add("storage", svc.stores.Check).
+		// Search answers from the database while the engine is down.
+		AddOptional("search", svc.indexer.Engine().Check)
 	sys := newSystemHandler(pool, rdb, insp, cf, log)
 
 	r := chi.NewRouter()
