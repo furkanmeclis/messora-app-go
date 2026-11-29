@@ -14651,7 +14651,8 @@ export interface components {
                     | 'ai'
                     | 'integrations'
                     | 'workspace'
-                    | 'automation';
+                    | 'automation'
+                    | 'mcp';
                 /**
                  * @description planned: shown for later, not switchable yet.
                  * @enum {string}

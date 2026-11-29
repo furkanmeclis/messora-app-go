@@ -16565,7 +16565,7 @@ components:
             required: [key, group, status, phase]
             properties:
               key: { type: string }
-              group: { type: string, enum: [messaging, ai, integrations, workspace, automation] }
+              group: { type: string, enum: [messaging, ai, integrations, workspace, automation, mcp] }
               status: { type: string, enum: [available, planned], description: "planned: shown for later, not switchable yet." }
               phase: { type: [string, "null"] }
         limits:
