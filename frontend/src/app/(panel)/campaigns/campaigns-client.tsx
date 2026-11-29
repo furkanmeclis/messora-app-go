@@ -31,6 +31,7 @@ import {
     statusLabel,
     summarize,
 } from './campaign-ui';
+import { HelpLink } from '@/components/help-link';
 
 export function StatusFilter({ status }: { status: string }) {
     const t = useT();
@@ -128,6 +129,7 @@ export function CampaignList({
                             : t('campaigns.list.emptyHint')}
                     </EmptyDescription>
                 </EmptyHeader>
+                <HelpLink article="campaigns" />
                 {canCreate && !status && (
                     <EmptyContent>
                         <Button asChild>

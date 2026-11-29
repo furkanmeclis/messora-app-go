@@ -16,6 +16,7 @@ import {
 import { useT } from '@/i18n/client';
 import type { Segment } from '@/lib/types';
 import { countRules, fromDefinition } from './segment-tree';
+import { HelpLink } from '@/components/help-link';
 
 export function SegmentTable({
     segments,
@@ -39,6 +40,7 @@ export function SegmentTable({
                         {t('contacts.segments.emptyHint')}
                     </EmptyDescription>
                 </EmptyHeader>
+                <HelpLink article="contacts-and-import" />
             </Empty>
         );
     }

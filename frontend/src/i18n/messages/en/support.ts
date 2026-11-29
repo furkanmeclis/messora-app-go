@@ -150,6 +150,8 @@ const support = {
         tickets: 'Support tickets',
         newTicket: 'New support ticket',
         unread: '{count} new',
+        center: 'Help center',
+        learnMore: 'Learn more in the help center',
     },
     admin: {
         nav: {

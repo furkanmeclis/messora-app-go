@@ -94,6 +94,7 @@ import {
     saveLibrarySettingsAction,
     updateAssetAction,
 } from './actions';
+import { HelpLink } from '@/components/help-link';
 
 const ALL = '__all';
 const KINDS: AssetKind[] = ['image', 'video', 'document', 'audio'];
@@ -305,6 +306,7 @@ export function LibraryClient({
                             {t('library.empty.description')}
                         </EmptyDescription>
                     </EmptyHeader>
+                    <HelpLink article="media-library" />
                 </Empty>
             ) : shown.length === 0 ? (
                 <p className="rounded-xl border p-8 text-center text-sm text-muted-foreground">

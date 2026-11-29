@@ -133,6 +133,19 @@ for (const locale of ['tr', 'en']) {
     for (const url of Object.values(contracts.legalLinks(locale)))
         siteLinks.set(url, `legalLinks('${locale}')`);
 }
+// The help center and the articles the panel links to (src/lib/help.ts).
+const help = await import(join(root, 'src/lib/help.ts'));
+for (const locale of ['tr', 'en']) {
+    siteLinks.set(
+        help.helpLink(help.HELP_CENTER_URL, locale),
+        `helpLink('${locale}')`,
+    );
+    for (const a of help.HELP_ARTICLES)
+        siteLinks.set(
+            help.helpLink(help.HELP_CENTER_URL, locale, a),
+            `HELP_ARTICLES '${a}' (${locale})`,
+        );
+}
 
 // ── Links to the marketing site ────────────────────────────────────────────
 let checkedSite = 0;

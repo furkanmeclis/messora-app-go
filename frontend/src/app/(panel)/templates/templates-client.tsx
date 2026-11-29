@@ -73,6 +73,7 @@ import { STATUS_TONE, TEMPLATE_STATUS_ICON } from '@/lib/status-icons';
 import type { Template } from '@/lib/types';
 import { deleteTemplateAction } from './actions';
 import { WhatsAppPreview } from '@/components/whatsapp-preview';
+import { HelpLink } from '@/components/help-link';
 
 type Option = { id: string; name: string };
 
@@ -258,6 +259,7 @@ export function TemplateList({
                                       : t('templates.list.emptyNoAccounts')}
                             </EmptyDescription>
                         </EmptyHeader>
+                        <HelpLink article="message-templates" />
                     </Empty>
                 </CardContent>
             </Card>
