@@ -58,7 +58,7 @@ push or e-mail) but the notification center does not list it.
 | `automation.failed` | automations | on / off / on | 1 h per automation | failed run, to `automations.manage` |
 | `plan.limit_approaching`, `plan.limit_reached` | billing | on / off·on / on | 24 h | P1 (contact ranges) |
 | `billing.payment_due`, `billing.payment_failed` | billing | on / off·on / off | 24 h | P1 (billing e-mails go out already) |
-| `support.reply` | support | on / on / on | 10 min | P8 |
+| `support.reply` | support | on / on / off | 10 min | P8 (the branded `support_reply` e-mail goes out from the support module, so the notification's own e-mail is off) |
 | `security.new_login` | security | **always** / off / off | — | identity, with the `login_alert` e-mail |
 
 Adding a kind: a `Def` in `catalog.go` (category, defaults, window, TR/EN
