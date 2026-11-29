@@ -757,6 +757,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/settings/template-defaults': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Defaults for new templates
+         * @description What the template builder starts a new template with: language, category and an optional footer. Existing templates never change with them.
+         */
+        get: operations['getTemplateDefaults'];
+        /** Change the defaults for new templates */
+        put: operations['updateTemplateDefaults'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/settings/smtp/test': {
         parameters: {
             query?: never;
@@ -9864,6 +9885,21 @@ export interface components {
             data: components['schemas']['ConsentSettings'];
             meta: components['schemas']['Meta'];
         };
+        TemplateDefaults: {
+            /** @description Meta template language code, e.g. tr or en_US. */
+            language: string;
+            /**
+             * @description Authentication templates have their own type in the builder.
+             * @enum {string}
+             */
+            category: 'MARKETING' | 'UTILITY';
+            /** @description Footer text (one line, no variables); empty for none. */
+            footer: string;
+        };
+        TemplateDefaultsResponse: {
+            data: components['schemas']['TemplateDefaults'];
+            meta: components['schemas']['Meta'];
+        };
         /**
          * @description Why a message ended failed, skipped or cancelled.
          * @enum {string|null}
@@ -18261,6 +18297,52 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['ConsentSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getTemplateDefaults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Template defaults */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TemplateDefaultsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updateTemplateDefaults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['TemplateDefaults'];
+            };
+        };
+        responses: {
+            /** @description Template defaults */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TemplateDefaultsResponse'];
                 };
             };
             default: components['responses']['Error'];

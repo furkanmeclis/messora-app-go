@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 18: panel follow-ups)
+
+- **Template defaults** (Settings → Messaging): a default language,
+  category and optional footer that the template builder fills in for every
+  new template; existing templates do not change. Stored in the workspace
+  settings, `GET/PUT /settings/template-defaults` (changes need
+  `settings.update`).
+
 ### Changed (Phase 18: panel follow-ups)
 
 - **Search results open the record**: template, offer, webhook and member

@@ -976,6 +976,41 @@ paths:
               schema: { $ref: "#/components/schemas/ConsentSettingsResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /settings/template-defaults:
+    get:
+      operationId: getTemplateDefaults
+      tags: [settings]
+      summary: Defaults for new templates
+      description: >-
+        What the template builder starts a new template with: language,
+        category and an optional footer. Existing templates never change
+        with them.
+      security: [{ session: [settings.read] }, { session: [templates.read] }]
+      responses:
+        "200":
+          description: Template defaults
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TemplateDefaultsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updateTemplateDefaults
+      tags: [settings]
+      summary: Change the defaults for new templates
+      security: [{ session: [settings.update] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TemplateDefaults" }
+      responses:
+        "200":
+          description: Template defaults
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TemplateDefaultsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /settings/smtp/test:
     post:
       operationId: testSmtpSettings
@@ -12543,6 +12578,28 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/ConsentSettings" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    TemplateDefaults:
+      type: object
+      additionalProperties: false
+      required: [language, category, footer]
+      properties:
+        language:
+          type: string
+          pattern: "^[a-z]{2,3}(_[A-Z]{2})?$"
+          description: Meta template language code, e.g. tr or en_US.
+        category:
+          type: string
+          enum: [MARKETING, UTILITY]
+          description: Authentication templates have their own type in the builder.
+        footer:
+          type: string
+          maxLength: 60
+          description: Footer text (one line, no variables); empty for none.
+    TemplateDefaultsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/TemplateDefaults" }, meta: { $ref: "#/components/schemas/Meta" } }
 
     FailureClass:
       type: [string, "null"]

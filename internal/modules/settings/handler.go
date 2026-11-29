@@ -207,6 +207,46 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, r, http.StatusOK, toAPI(updated))
 }
 
+func templateDefaultsToAPI(d TemplateDefaults) api.TemplateDefaults {
+	return api.TemplateDefaults{Language: d.Language, Category: api.TemplateDefaultsCategory(d.Category), Footer: d.Footer}
+}
+
+// GetTemplateDefaults implements api.ServerInterface.
+func (h *Handler) GetTemplateDefaults(w http.ResponseWriter, r *http.Request) {
+	s, err := h.store.Get(r.Context())
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, templateDefaultsToAPI(s.TemplateDefaults))
+}
+
+// UpdateTemplateDefaults implements api.ServerInterface.
+func (h *Handler) UpdateTemplateDefaults(w http.ResponseWriter, r *http.Request) {
+	var req api.TemplateDefaults
+	if err := httpx.Decode(r, &req); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	actor := principal.From(r.Context())
+	p := Patch{TemplateDefaults: &TemplateDefaults{Language: req.Language, Category: string(req.Category), Footer: req.Footer}}
+	var updated Settings
+	err := inTx(r.Context(), h.pool, func(q *db.Queries) error {
+		old, upd, err := h.store.Update(r.Context(), q, p, &actor.ID)
+		if err != nil {
+			return err
+		}
+		updated = upd
+		return audit.Record(r.Context(), q, audit.Entry{Action: "settings.update", EntityType: "settings", Changes: changes(old, upd)})
+	})
+	h.store.Invalidate()
+	if err != nil {
+		httpx.WriteError(w, r, settingsError(err), h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, templateDefaultsToAPI(updated.TemplateDefaults))
+}
+
 func settingsError(err error) error {
 	switch {
 	case errors.Is(err, ErrLocked):
@@ -242,6 +282,9 @@ func changes(a, b Settings) map[string]any {
 	if a.SessionLifetimeDays != b.SessionLifetimeDays {
 		out["session_lifetime_days"] = []int{a.SessionLifetimeDays, b.SessionLifetimeDays}
 	}
+	str("template_defaults.language", a.TemplateDefaults.Language, b.TemplateDefaults.Language)
+	str("template_defaults.category", a.TemplateDefaults.Category, b.TemplateDefaults.Category)
+	str("template_defaults.footer", a.TemplateDefaults.Footer, b.TemplateDefaults.Footer)
 	if a.Setup.Completed != b.Setup.Completed {
 		out["setup_completed"] = []bool{a.Setup.Completed, b.Setup.Completed}
 	}

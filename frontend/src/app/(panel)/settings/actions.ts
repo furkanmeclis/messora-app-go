@@ -139,6 +139,25 @@ export async function saveConsentSettingsAction(
     return res;
 }
 
+/** Replaces the defaults for new templates (language, category, footer). */
+export async function saveTemplateDefaultsAction(
+    input: Schemas['TemplateDefaults'],
+): Promise<ActionResult<Schemas['TemplateDefaults']>> {
+    const t = await getT();
+    const res = await runAction(
+        async () =>
+            (
+                await api<Schemas['TemplateDefaults']>(
+                    '/settings/template-defaults',
+                    { method: 'PUT', body: input },
+                )
+            ).data,
+        t('templates.defaults.saved'),
+    );
+    if (res.ok) revalidatePath('/settings/template-defaults');
+    return res;
+}
+
 /** Replaces the campaign protection settings (spam thresholds, attribution). */
 export async function saveCampaignProtectionAction(
     input: Schemas['CampaignProtectionSettings'],
