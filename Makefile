@@ -79,7 +79,9 @@ tidy-check: ## Fail if go.mod/go.sum are not tidy
 
 .PHONY: licenses
 licenses: ## Fail on dependencies with forbidden or restricted licenses
-	go run $(GO_LICENSES) check ./cmd/... ./internal/... --disallowed_types=forbidden,restricted --ignore github.com/furkanmeclis/messora-app-go
+	# github.com/segmentio/asm (via the MCP Go SDK) is MIT-0 upstream, but its
+	# v1.2.1 module ships without a LICENSE file, so go-licenses cannot see it.
+	go run $(GO_LICENSES) check ./cmd/... ./internal/... --disallowed_types=forbidden,restricted --ignore github.com/furkanmeclis/messora-app-go --ignore github.com/segmentio/asm
 	cd frontend && npx -y $(NPM_LICENSES) --production --excludePrivatePackages \
 	  --excludePackagesStartingWith "@img/sharp-libvips" --onlyAllow "$(NPM_ALLOWED_LICENSES)" >/dev/null
 
