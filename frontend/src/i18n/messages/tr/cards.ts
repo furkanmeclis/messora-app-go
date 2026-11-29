@@ -46,7 +46,7 @@ const cards: Messages['cards'] = {
     },
     autoRenew: {
         label: 'Otomatik yenileme',
-        hint: 'Varsayılan kart, dönem bitmeden {days} gün önce yenilemeyi öder; başarısız çekimler yeniden denenir.',
+        hint: 'Varsayılan kart, dönem bitmeden {days} gün önce yenilemeyi öder; başarısız çekimler yeniden denenir. Dilediğiniz zaman kapatabilirsiniz; kapalıyken kart çekilmez.',
         on: 'Otomatik yenileme açıldı.',
         off: 'Otomatik yenileme kapatıldı.',
         needsCard: 'Önce bir kart kaydedin.',

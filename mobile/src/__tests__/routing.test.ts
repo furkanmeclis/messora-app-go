@@ -1,0 +1,169 @@
+import { normalizeFilters, qk } from '@/api/keys';
+import { errorMessage } from '@/api/error-message';
+import { ApiError } from '@/api/errors';
+import { biometricName, shouldRelock, RELOCK_AFTER_MS } from '@/auth/biometric';
+import { inboxEffects } from '@/features/inbox/live';
+import { dictionaries } from '@/i18n/messages';
+import { createTranslator } from '@/i18n/translate';
+import { parsePushData, routeForPath } from '@/navigation/deep-links';
+import { channelsFor, websocketUrl } from '@/realtime/realtime';
+
+const ID = '019a8c2e-4f1b-7a0e-9c3d-5e7a1000000e';
+
+describe('deep links', () => {
+    it.each([
+        [`/inbox?status=all&c=${ID}`, `/inbox/${ID}`, true],
+        [`/inbox/${ID.toUpperCase()}`, `/inbox/${ID}`, true],
+        ['/inbox', '/inbox', true],
+        ['/inbox?c=nope', '/inbox', true],
+        [`/contacts/${ID}`, `/contacts/${ID}`, true],
+        ['/contacts', '/contacts', true],
+        ['/notifications', '/notifications', true],
+        ['/account/notifications', '/notifications/preferences', true],
+        ['/campaigns/123', '/campaigns', true],
+        [`/campaigns/${ID}`, `/campaigns/${ID}`, true],
+        [`/automations/${ID}`, `/automations/${ID}`, true],
+        [`/templates/offers/${ID}`, `/offers/${ID}`, true],
+        [`/templates/${ID}`, `/templates/${ID}`, true],
+        [`/support/${ID}`, `/support/${ID}`, true],
+        [`/assistant?thread=${ID}`, `/assistant/${ID}`, true],
+        [`/ai-profiles/${ID}`, `/agents/${ID}`, true],
+        ['/settings/team', '/team', true],
+        ['/settings/phone-numbers', '/channels', true],
+        ['/settings/audit-log', '/audit', true],
+        ['/settings/api-keys', '/developer/api-keys', true],
+        [`/settings/webhooks/${ID}`, `/developer/webhooks/${ID}`, true],
+        ['/settings/connected-apps', '/developer/mcp', true],
+        ['/settings/billing', '/notifications', false],
+        ['/settings/plan', '/notifications', false],
+        ['/billing/invoices', '/notifications', false],
+        ['/', '/overview', true],
+        ['//evil.example.com/inbox', '/notifications', false],
+        ['https://evil.example.com', '/notifications', false],
+        ['', '/notifications', false],
+    ])('%s → %s', (path, href, native) => {
+        expect(routeForPath(path)).toEqual({ href, native });
+    });
+
+    it('reads push data', () => {
+        expect(
+            parsePushData({
+                notification_id: 'n1',
+                tenant_id: 't1',
+                path: '/inbox',
+                kind: 1,
+            }),
+        ).toEqual({
+            notification_id: 'n1',
+            tenant_id: 't1',
+            path: '/inbox',
+            kind: undefined,
+            category: undefined,
+            url: undefined,
+        });
+        expect(parsePushData(null)).toBeNull();
+        expect(parsePushData({ other: 'x' })).toBeNull();
+    });
+});
+
+describe('query keys', () => {
+    it('are scoped by workspace and normalise filters', () => {
+        expect(qk.conversations('w1')).toEqual(['ws', 'w1', 'conversations']);
+        expect(
+            qk.conversations('w1', {
+                status: 'open',
+                q: '  ayşe ',
+                unread: false,
+                assignee: undefined,
+            }),
+        ).toEqual(['ws', 'w1', 'conversations', { q: 'ayşe', status: 'open' }]);
+        // Same filter in another order, same key.
+        expect(
+            qk.conversations('w1', { unread: true, status: 'open' }),
+        ).toEqual(qk.conversations('w1', { status: 'open', unread: true }));
+        expect(qk.messages('w1', 'c1')).toEqual([
+            'ws',
+            'w1',
+            'conversation',
+            'c1',
+            'messages',
+        ]);
+        expect(qk.messages('w1', 'c1').slice(0, 4)).toEqual(
+            qk.conversation('w1', 'c1'),
+        );
+        expect(normalizeFilters({ q: '   ' })).toEqual({});
+    });
+});
+
+describe('realtime', () => {
+    it('subscribes by role', () => {
+        expect(channelsFor((p) => p === 'conversations.read_all')).toEqual([
+            'inbox:all',
+        ]);
+        expect(channelsFor((p) => p === 'conversations.read')).toEqual([
+            'inbox:unassigned',
+        ]);
+        expect(channelsFor(() => false)).toEqual([]);
+    });
+
+    it('connects to the workspace origin', () => {
+        expect(websocketUrl('https://acme.messora.tech')).toBe(
+            'wss://acme.messora.tech/connection/websocket',
+        );
+        expect(websocketUrl('http://10.0.2.2:8080')).toBe(
+            'ws://10.0.2.2:8080/connection/websocket',
+        );
+    });
+
+    it('maps inbox events onto the cache', () => {
+        expect(inboxEffects('message.created', 'c')).toEqual([
+            'lists',
+            'thread',
+            'conversation',
+        ]);
+        expect(inboxEffects('message.status', 'c')).toEqual(['thread']);
+        expect(inboxEffects('message.status', undefined)).toEqual([]);
+        expect(inboxEffects('realtime.resynced', undefined)).toEqual(['lists']);
+        expect(inboxEffects('campaign.progress', 'c')).toEqual([]);
+    });
+});
+
+describe('errors', () => {
+    const t = createTranslator(dictionaries.en, 'en');
+    const tr = createTranslator(dictionaries.tr, 'tr');
+
+    it('explains the contact limit without billing', () => {
+        const err = new ApiError(409, 'PLAN_LIMIT_REACHED', 'x', undefined, [
+            { field: 'limit', code: 'contacts', message: '500' },
+            { field: 'current', code: 'contacts', message: '500' },
+        ]);
+        for (const msg of [errorMessage(t, err), errorMessage(tr, err)]) {
+            expect(msg).toContain('500');
+            expect(msg).not.toMatch(/bill|plan|upgrade|fatura|yükselt|ödeme/i);
+        }
+    });
+
+    it('maps known codes and network failures', () => {
+        expect(
+            errorMessage(t, new ApiError(401, 'INVALID_CREDENTIALS', 'x')),
+        ).toBe(dictionaries.en.errors.INVALID_CREDENTIALS);
+        expect(errorMessage(t, new TypeError('Network request failed'))).toBe(
+            dictionaries.en.errors.network,
+        );
+        expect(errorMessage(t, new ApiError(500, 'BOOM', 'x'))).toBe(
+            dictionaries.en.errors.generic,
+        );
+    });
+});
+
+describe('biometric lock', () => {
+    it('relocks after a minute away', () => {
+        expect(shouldRelock(RELOCK_AFTER_MS - 1)).toBe(false);
+        expect(shouldRelock(RELOCK_AFTER_MS)).toBe(true);
+    });
+
+    it('names the method', () => {
+        const t = createTranslator(dictionaries.en, 'en');
+        expect(biometricName(t, 'fingerprint')).toBeTruthy();
+    });
+});

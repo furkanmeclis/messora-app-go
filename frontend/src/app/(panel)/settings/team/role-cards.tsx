@@ -63,9 +63,13 @@ export async function RoleCards({ data }: { data: RolesAndPermissions }) {
                                 style={{ width: `${pct}%` }}
                             />
                         </div>
-                        <p className="text-sm text-muted-foreground">
-                            {t(`users.roleSummary.${r.key}` as MessageKey)}
-                        </p>
+                        {/* Built-in roles only; a custom role has no summary. */}
+                        {t(`users.roleSummary.${r.key}` as MessageKey) !==
+                            `users.roleSummary.${r.key}` && (
+                            <p className="text-sm text-muted-foreground">
+                                {t(`users.roleSummary.${r.key}` as MessageKey)}
+                            </p>
+                        )}
                         <ul className="mt-auto flex flex-wrap gap-1.5">
                             {allAreas.map((a) => {
                                 const on = areas.has(a);

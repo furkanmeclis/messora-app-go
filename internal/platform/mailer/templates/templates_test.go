@@ -529,4 +529,34 @@ func TestWithBrand(t *testing.T) {
 	if _, err := r.WithBrand(Brand{SupportURL: "http://insecure.example.com"}); err == nil {
 		t.Error("an http support link was accepted")
 	}
+	if _, err := r.WithBrand(Brand{HelpURL: "http://insecure.example.com"}); err == nil {
+		t.Error("an http help link was accepted")
+	}
+}
+
+// The footer links the help center (Phase 18 P14) in the e-mail's language;
+// without one it links the support page.
+func TestFooterHelpLink(t *testing.T) {
+	r := renderer(t)
+	data := PasswordResetData{ResetURL: "https://a.example.com/r", ExpiresIn: time.Hour}
+	for loc, want := range map[string]string{"tr": "https://messora.tech/help", "en": "https://messora.tech/en/help"} {
+		e, err := r.Email(PasswordReset, loc, data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(e.Text, want) || !strings.Contains(e.HTML, `href="`+want+`"`) {
+			t.Errorf("%s: footer lacks %s", loc, want)
+		}
+	}
+	b, err := r.WithBrand(Brand{ProductName: "Acme", SupportURL: "https://acme.example.com/contact"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e, err := b.Email(PasswordReset, "en", data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(e.Text, "messora.tech/en/help") || !strings.Contains(e.Text, "https://acme.example.com/contact") {
+		t.Errorf("a brand without a help center: %s", e.Text)
+	}
 }

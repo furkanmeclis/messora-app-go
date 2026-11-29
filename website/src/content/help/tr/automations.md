@@ -1,0 +1,106 @@
+---
+title: "Otomasyonlar: akış tuvaliyle otomatik yanıt ve takip"
+seoTitle: "WhatsApp otomasyonları nasıl kurulur | Messora"
+description: "Messora otomasyonlarını akış tuvalinde kurun: tetikleyiciler, adımlar, koşullar, bekleme, şablon gönderme, AI adımları, hazır otomasyonlar ve çalışma geçmişi."
+category: "messaging"
+order: 3
+updated: 2026-11-29
+howto:
+  name: "Messora'da bir otomasyon nasıl kurulur"
+  steps:
+    - "Kenar çubuğunda Otomasyonlar'ı açın ve Yeni otomasyon'a ya da Hazır otomasyonlar'a tıklayın."
+    - "Tuvaldeki tetikleyici düğümünü seçip otomasyonun ne zaman başlayacağını belirleyin."
+    - "Soldaki Düğümler panelinden adımları tuvale sürükleyin ve düğümleri birbirine bağlayın."
+    - "Her düğümü seçip sağdaki Özellikler panelinde alanlarını doldurun."
+    - "Otomasyona bir ad verip Otomasyonu oluştur ya da Değişiklikleri kaydet ile kaydedin."
+    - "Hazır olduğunuzda Etkin anahtarını açın ve sonuçları Çalışma geçmişi'nden izleyin."
+faq:
+  - q: "Yeni oluşturduğum otomasyon neden çalışmıyor?"
+    a: "Otomasyonlar kapalı olarak oluşturulur. Özellikler panelinde ya da listede Etkin anahtarını açmanız gerekir. Hazır bir otomasyonda Kurulum gerekli işaretli adımlar doldurulmadan otomasyon açılamaz."
+  - q: "Otomasyon 24 saatlik pencere kapandıktan sonra mesaj gönderebilir mi?"
+    a: "Yanıtla adımı serbest metin gönderir ve yalnızca 24 saatlik müşteri hizmeti penceresi açıkken çalışır; pencere kapalıysa adım atlanır. Pencere dışında onaylı bir şablon göndermek için Şablon gönder adımını kullanın."
+  - q: "İki otomasyon birbirini tetikleyip döngüye girebilir mi?"
+    a: "Hayır. Bir otomasyonun yaptığı hiçbir şey (gönderdiği mesajlar, eklediği etiketler, kapattığı görüşmeler) başka bir otomasyonu başlatmaz. Ayrıca aynı olay için bir otomasyon yalnızca bir kez çalışır."
+---
+
+Otomasyonlar, bir şey olduğunda sizin yerinize harekete geçer: gelen bir mesaja yanıt verir, kişiyi etiketler, bir süre bekleyip takip eder ya da görüşmeyi ekibinize devreder. Her otomasyon tek bir **tetikleyici** ve ardından gelen **adımlardan** oluşur ve n8n benzeri bir akış tuvalinde düzenlenir.
+
+## Otomasyonlar sayfası
+
+Kenar çubuğundan **Otomasyonlar** sayfasını açın. Listede her otomasyonun adı, tetikleyicisi, **Etkin** anahtarı, çalışma sayısı ve son çalışma zamanı görünür. Sayfanın üstünde iki başlangıç noktası vardır:
+
+- **Yeni otomasyon**: boş bir tuvalle başlar.
+- **Hazır otomasyonlar**: denenmiş bir akışı tek tıkla ekler (aşağıda).
+
+> **Not:** Otomasyonları görmek ve düzenlemek rolünüzün izinlerine bağlıdır. Yalnızca görüntüleme izniniz varsa editörde "Bu otomasyonu görüntüleyebilirsiniz ancak değiştiremezsiniz." uyarısını görürsünüz. Ayrıntılar için [Roller ve izinler](/help/roles-and-permissions).
+
+## Akış tuvali
+
+{{shot:automation-canvas|Bir otomasyonun akış tuvali: üstte tetikleyici düğümü, altında birbirine bağlı adımlar, solda düğüm paleti ve sağda özellikler paneli.}}
+
+Tuval üç bölümden oluşur:
+
+- **Düğümler** (sol): eklenebilecek bütün adımlar; **Mesaj**, **Kişi ve gelen kutusu**, **Akış**, **AI** ve **Entegrasyon** kategorilerine ayrılmıştır. Bir düğümü tuvale sürükleyin ya da seçili düğümün ardına eklemek için tıklayın.
+- **Tuval** (orta): tetikleyici en üsttedir. İki düğümü bağlamak için bir düğümün alttaki noktasından diğerinin üstteki noktasına sürükleyin. Her düğüme yalnızca bir bağlantı gelir.
+- **Özellikler** (sağ): seçili düğümün, tetikleyicinin ya da otomasyonun kendisinin (ad, açıklama, **Etkin**) ayarları.
+
+Tuval denetimlerinde **Yakınlaştır**, **Uzaklaştır**, **Ekrana sığdır**, **Genel bakış haritası**, **Yerleşimi düzenle** (otomatik hizalama) ve **Tam ekran** bulunur. ⌘/Ctrl+Z geri alır, ⇧⌘/Ctrl+Shift+Z yineler, Backspace ya da Delete seçimi kaldırır. İki düğüm arasındaki bir adımı silerseniz önceki ve sonraki düğüm birbirine bağlanır. Eksik bir değer, bağlanmamış bir düğüm ya da çok derin bir iç içe koşul, düğümün üzerinde kırmızı çerçeve ve açıklamayla gösterilir.
+
+## Tetikleyiciler
+
+| Tetikleyici | Ne zaman çalışır |
+|---|---|
+| **Mesaj alındı** | Bir müşteri mesajı gelir; herhangi bir mesajda ya da anahtar kelime içerdiğinde, tam eşleştiğinde veya onunla başladığında |
+| **Yeni kişi** | Bir kişiden ilk kez mesaj gelir |
+| **Etiket eklendi** | Bir kişi ya da entegrasyon bir kişiye etiket ekler (CSV içe aktarmaları çalıştırmaz) |
+| **Mesaj durumu** | Giden bir mesaj teslim edilir, okunur ya da başarısız olur |
+| **Görüşme kapatıldı** | Bir görüşme kapatılır |
+| **Abonelik talebi** | Müşteri bir durdurma, çıkış talebi ya da yeniden abonelik kelimesi yazar |
+| **Pencere kapanıyor** | 24 saatlik pencere birazdan kapanacak ve müşterinin mesajı hâlâ cevapsız |
+| **Cevap yok** | Belirli bir süre boyunca müşteri ya da ekip cevap vermedi |
+| **Kampanya cevabı** | Bir müşteri bir kampanya mesajına cevap verir |
+| **Tepki** | Müşteri olumlu ya da olumsuz bir tepki verir (emoji ya da kampanya tepkisi) |
+| **AI devri** | AI bir görüşmeyi bir kişiye devreder |
+
+Her tetikleyicide **Kişi başına bekleme süresi** ayarlanabilir: bu süre içinde aynı kişi için en fazla bir çalışma olur.
+
+> **Önemli:** WhatsApp'ta 24 saatlik pencereyi yalnızca müşterinin mesajı yeniden açar. **Pencere kapanıyor** tetikleyicisini müşteriye gerçekten faydalı bir cevap vermek ya da ekibinizi uyarmak için kullanın; pencereyi "açık tutmak" için anlamsız mesaj göndermeyin.
+
+## Adımlar
+
+Sık kullanılan adımlar:
+
+- **Yanıtla**: serbest metin mesajı; yalnızca 24 saatlik pencere içinde gönderilir.
+- **Şablon gönder**: onaylı bir şablon mesajı ve değişkenleri. Görsel başlıklı şablonlarda görseli [medya kütüphanesinden](/help/media-library) seçebilirsiniz. Şablonlar için bkz. [Mesaj şablonları](/help/message-templates).
+- **Etiket ekle**, **Etiketi kaldır**, **Gruba ekle**, **Alanı ayarla**: kişi bilgilerini günceller.
+- **Görüşmeyi ata**, **Görüşmeyi kapat**, **Bir kişiye devret**, **İç not**: gelen kutusunda iş akışı. İç not müşteriye asla gönderilmez.
+- **Bekle**: çalışmayı 1 saniye ile 30 gün arasında duraklatır. Beklemeler sunucu yeniden başlasa da kaldığı yerden devam eder.
+- **Koşul**: akışı ikiye ayırır. **Evet** ve **Hayır** yollarından biri çalışır; **Sonra** çıkışına bağlı adımlar her iki durumda da ardından çalışır. Koşul; mesaj metni, kişi alanları, etiketler, pencerenin açık olup olmadığı gibi alanlara bakabilir.
+- **Otomasyonları sustur**: kişi için belirli bir süre hiçbir otomasyon başlamaz.
+- **HTTP isteği** ve **E-posta gönder**: dış sistemlere bildirim (e-posta için SMTP yapılandırılmış olmalıdır).
+
+Metin alanlarında `{{name}}`, `{{first_name}}`, `{{phone}}`, `{{email}}`, `{{var1}}`–`{{var5}}` ve tetikleyen mesaj için `{{message}}` gibi yer tutucular kullanılabilir.
+
+Uygulanamayan bir adım (pencere kapalı, kişi abonelikten çıkmış, şablon değişkeni boş) **Atlandı** olarak kaydedilir ve çalışma devam eder. Hata veren bir adım çalışmayı **Başarısız** olarak durdurur.
+
+### AI adımları
+
+**AI** kategorisindeki adımlar yapay zekâyı akışa katar: **AI: mesaj yaz**, **AI: mesajı analiz et**, **AI: niyet tespit et** (ardından bir **Koşul** ile dallanabilirsiniz), **AI: bilgi topla**, **AI: segment belirle**, **AI: otomatik cevap**, **AI: temsilciye yönlendir** ve **AI: müşteri profili oluştur**. Ayrıca **AI’a devret** görüşmeyi numaranın AI profiline verir.
+
+AI adımları için çalışma alanında yapay zekânın açık olması gerekir; kapalıyken tuval bu düğümleri uyarıyla işaretler. AI adımları AI kredisi harcar. Ayrıntılar için [AI ajanları](/help/ai-agents).
+
+## Hazır otomasyonlar ve sektör önerileri
+
+**Hazır otomasyonlar** sayfasında karşılama, abonelikten çıkma talebi, temsilciye devir, 24 saatlik pencere hatırlatması, cevapsız müşteriyi takip, kampanya sonrası takip, olumlu ve olumsuz müşteri dönüşü gibi akışlar bulunur. **Ekle** ile eklenen otomasyon kapalı başlar ve tamamen düzenlenebilir. Bazı akışlarda sizin seçmeniz gereken değerler (örneğin hangi şablon) vardır; bu düğümler **Kurulum gerekli** olarak işaretlenir ve doldurulana kadar otomasyon açılamaz. **AI gerekli** etiketli olanlar yapay zekâ ister.
+
+Kurulum sihirbazında ya da genel bakış sayfasındaki **Sektörünüz için öneriler** kartında sektörünüzü seçtiyseniz, **Önerilen otomasyonlar** bölümünden sektörünüze göre metni hazırlanmış otomasyonları da toplu olarak oluşturabilirsiniz. Bunlar da kapalı kurulur.
+
+## Açma, kapatma ve kaydetme
+
+Yeni bir otomasyon **Otomasyonu oluştur** ile, var olan bir otomasyon **Değişiklikleri kaydet** ile kaydedilir. Otomasyonu çalıştırmak için **Etkin** anahtarını açın; kapalı otomasyonlar hiç başlamaz. Aynı anda etkin olabilecek otomasyon sayısı planınıza bağlıdır ([Fiyatlandırma](/pricing)).
+
+> **İpucu:** Tetikleyiciyi ya da adımları değiştirip kaydetmek, o otomasyonun süren çalışmalarını iptal eder. Yalnızca düğümlerin yerini değiştirmek çalışmaları etkilemez.
+
+## Çalışma geçmişi
+
+Editördeki **Çalışma geçmişi** bağlantısı otomasyonun bütün çalışmalarını listeler: durum (**Sırada**, **Çalışıyor**, **Bekliyor**, **Tamamlandı**, **Başarısız**, **İptal edildi**), kişi, başlangıç ve bitiş zamanı, hata. **Ayrıntılar** her adımın sonucunu gösterir. **Tuvalde göster** ise çalışmanın izlediği yolu tuval üzerinde numaralandırır; ulaşılmayan adımlar soluk görünür, başarısız olunan ya da beklenen adım işaretlenir. Başarısız çalışmalar, açık bildirimleriniz varsa [bildirim merkezine](/help/notifications) de düşer.

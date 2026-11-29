@@ -155,6 +155,8 @@ const support: Messages['support'] = {
         tickets: 'Destek talepleri',
         newTicket: 'Yeni destek talebi',
         unread: '{count} yeni',
+        center: 'Yardım merkezi',
+        learnMore: 'Yardım merkezinde ayrıntılar',
     },
     admin: {
         nav: {

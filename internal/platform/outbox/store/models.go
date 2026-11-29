@@ -1135,6 +1135,33 @@ type MetaWebhookKey struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type MobileDevice struct {
+	ID                 pgtype.UUID
+	TenantID           pgtype.UUID
+	UserID             pgtype.UUID
+	InstallationID     string
+	Platform           string
+	Name               string
+	OsVersion          string
+	AppVersion         string
+	Locale             string
+	PushToken          *string
+	PushTokenUpdatedAt pgtype.Timestamptz
+	PushFailures       int64
+	CreatedAt          pgtype.Timestamptz
+	LastSeenAt         pgtype.Timestamptz
+}
+
+type MobileRefreshToken struct {
+	ID        pgtype.UUID
+	TenantID  pgtype.UUID
+	SessionID pgtype.UUID
+	TokenHash []byte
+	CreatedAt pgtype.Timestamptz
+	ExpiresAt pgtype.Timestamptz
+	UsedAt    pgtype.Timestamptz
+}
+
 type Notification struct {
 	ID           pgtype.UUID
 	TenantID     pgtype.UUID
@@ -1155,15 +1182,16 @@ type Notification struct {
 }
 
 type NotificationPreference struct {
-	TenantID     pgtype.UUID
-	UserID       pgtype.UUID
-	Events       []byte
-	EmailDigest  *string
-	QuietEnabled bool
-	QuietStart   int16
-	QuietEnd     int16
-	LastDigestAt pgtype.Timestamptz
-	UpdatedAt    pgtype.Timestamptz
+	TenantID       pgtype.UUID
+	UserID         pgtype.UUID
+	Events         []byte
+	EmailDigest    *string
+	QuietEnabled   bool
+	QuietStart     int16
+	QuietEnd       int16
+	LastDigestAt   pgtype.Timestamptz
+	UpdatedAt      pgtype.Timestamptz
+	MobilePreviews bool
 }
 
 type NotificationReceipt struct {
@@ -1881,19 +1909,21 @@ type UserRecoveryCode struct {
 }
 
 type UserSession struct {
-	ID             pgtype.UUID
-	UserID         pgtype.UUID
-	TokenHash      []byte
-	Ip             *netip.Addr
-	UserAgent      *string
-	ReauthAt       pgtype.Timestamptz
-	CreatedAt      pgtype.Timestamptz
-	LastSeenAt     pgtype.Timestamptz
-	ExpiresAt      pgtype.Timestamptz
-	RevokedAt      pgtype.Timestamptz
-	TenantID       pgtype.UUID
-	SupportGrantID pgtype.UUID
-	ReadOnly       bool
+	ID              pgtype.UUID
+	UserID          pgtype.UUID
+	TokenHash       []byte
+	Ip              *netip.Addr
+	UserAgent       *string
+	ReauthAt        pgtype.Timestamptz
+	CreatedAt       pgtype.Timestamptz
+	LastSeenAt      pgtype.Timestamptz
+	ExpiresAt       pgtype.Timestamptz
+	RevokedAt       pgtype.Timestamptz
+	TenantID        pgtype.UUID
+	SupportGrantID  pgtype.UUID
+	ReadOnly        bool
+	DeviceID        pgtype.UUID
+	AccessExpiresAt pgtype.Timestamptz
 }
 
 type WebauthnCredential struct {

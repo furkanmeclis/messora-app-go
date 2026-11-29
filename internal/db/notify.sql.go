@@ -177,7 +177,7 @@ func (q *Queries) GetNotificationDefaults(ctx context.Context) (NotificationWork
 
 const getNotificationPreferences = `-- name: GetNotificationPreferences :one
 
-SELECT tenant_id, user_id, events, email_digest, quiet_enabled, quiet_start, quiet_end, last_digest_at, updated_at FROM notification_preferences WHERE user_id = $1
+SELECT tenant_id, user_id, events, email_digest, quiet_enabled, quiet_start, quiet_end, last_digest_at, updated_at, mobile_previews FROM notification_preferences WHERE user_id = $1
 `
 
 // ── Preferences ────────────────────────────────────────────────────────────
@@ -194,6 +194,7 @@ func (q *Queries) GetNotificationPreferences(ctx context.Context, userID uuid.UU
 		&i.QuietEnd,
 		&i.LastDigestAt,
 		&i.UpdatedAt,
+		&i.MobilePreviews,
 	)
 	return i, err
 }
@@ -729,7 +730,7 @@ INSERT INTO notification_preferences (user_id, events, email_digest, quiet_enabl
 VALUES ($1, $2, $3, $4, $5, $6)
 ON CONFLICT (tenant_id, user_id) DO UPDATE SET events = excluded.events, email_digest = excluded.email_digest,
     quiet_enabled = excluded.quiet_enabled, quiet_start = excluded.quiet_start, quiet_end = excluded.quiet_end, updated_at = now()
-RETURNING tenant_id, user_id, events, email_digest, quiet_enabled, quiet_start, quiet_end, last_digest_at, updated_at
+RETURNING tenant_id, user_id, events, email_digest, quiet_enabled, quiet_start, quiet_end, last_digest_at, updated_at, mobile_previews
 `
 
 type UpsertNotificationPreferencesParams struct {
@@ -761,6 +762,7 @@ func (q *Queries) UpsertNotificationPreferences(ctx context.Context, arg UpsertN
 		&i.QuietEnd,
 		&i.LastDigestAt,
 		&i.UpdatedAt,
+		&i.MobilePreviews,
 	)
 	return i, err
 }

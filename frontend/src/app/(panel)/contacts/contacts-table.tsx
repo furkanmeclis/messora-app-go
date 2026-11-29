@@ -55,6 +55,7 @@ import { CONSENT_CATEGORIES, isConsentStatus } from '@/lib/consent';
 import { ConsentBadge, ReachabilityBadges } from './consent-badges';
 import { contactName } from './shared';
 import { TagChip } from './tag-chip';
+import { HelpLink } from '@/components/help-link';
 
 type Option = { id: string; name: string };
 type Filters = Record<
@@ -331,6 +332,7 @@ export function ContactsTable({
                                 : t('contacts.table.emptyHint')}
                         </EmptyDescription>
                     </EmptyHeader>
+                    <HelpLink article="contacts-and-import" />
                 </Empty>
             }
             bulkActions={(sel, clear) => (

@@ -1,0 +1,26 @@
+const audit = {
+    title: 'Audit log',
+    description:
+        'Every security-relevant action, newest first. Entries cannot be changed or deleted.',
+    actionFilter: 'Action',
+    actionPlaceholder: 'e.g. user.login or campaign.',
+    everyone: 'Everyone',
+    filteredBy: 'Only {action}',
+    clearFilter: 'Clear filter',
+    filterBy: 'Show only this action',
+    filterActor: 'Show only this person',
+    empty: 'No entries.',
+    system: 'System',
+    unknown: 'Unknown',
+    apiKey: 'API key',
+    assistant: 'AI assistant',
+    when: 'When',
+    who: 'Who',
+    action: 'Action',
+    entity: 'Item',
+    ip: 'IP address',
+    request: 'Request',
+    changes: 'Changes',
+    noChanges: 'No details recorded.',
+};
+export default audit;

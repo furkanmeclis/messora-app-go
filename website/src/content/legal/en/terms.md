@@ -1,7 +1,7 @@
 ---
 title: "Terms of Service"
 description: "Terms of use for the Messora WhatsApp Business API software service: account, free trial, fees, Meta policies, data, limitation of liability and termination."
-updated: 2026-11-28
+updated: 2026-11-29
 version: "1.0"
 ---
 
@@ -113,7 +113,7 @@ The Service may not be used for the following purposes:
 
 8.4. Invoices are issued as e-Fatura (e-invoice) or e-Arşiv (e-archive) invoices and sent to the e-mail address declared by the Customer. The Customer is responsible for the accuracy of invoice details.
 
-8.5. The subscription is renewed by the Customer at the end of the period. If automatic renewal is offered after card payment is introduced, this option is enabled with the Customer's explicit approval and a notification is sent before each renewal.
+8.5. The subscription is renewed by the Customer at the end of the period. Automatic renewal with a stored card is enabled only with the Customer's explicit approval, a notification is sent before each renewal and the Customer can turn this option off at any time in the billing settings of the panel.
 
 8.6. {{marka}} may change Plan fees. A change is notified at least 30 days in advance and applies to periods starting after the end of the Customer's current paid period.
 
@@ -169,7 +169,7 @@ The Agreement is concluded for the monthly or yearly period selected by the Cust
 
 ## 15. Termination and return of data
 
-15.1. The Customer may end its subscription at any time through the panel or by notifying {{eposta}}. Termination takes effect at the end of the paid period; the Customer continues to use the Service until the end of the period. Refund conditions are set out in the [Cancellation, Refund and Withdrawal Terms](/en/legal/cancellation-refund).
+15.1. The Customer may end its subscription at any time by opening a support request in the panel or by notifying {{eposta}}; it can turn off automatic card renewal itself in the billing settings of the panel. Termination takes effect at the end of the paid period; the Customer continues to use the Service until the end of the period. Refund conditions are set out in the [Cancellation, Refund and Withdrawal Terms](/en/legal/cancellation-refund).
 
 15.2. If one of the parties materially breaches the Agreement and does not remedy the breach within 15 days of written notice, the other party may terminate the Agreement with immediate effect. In the case of serious or repeated policy breaches, in particular unsolicited bulk sending or use for fraudulent purposes, {{marka}} may terminate without granting a period.
 

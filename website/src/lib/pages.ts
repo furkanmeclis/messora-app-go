@@ -6,6 +6,8 @@ import { staticRoutes, legalRoutes, blogBase, type StaticKey, type LegalKey } fr
 import { meta } from '../data/meta';
 import { features, solutions, fPath, sPath } from './site';
 import { landings } from '../data/landings';
+import { helpArticles, helpPath } from './help';
+import { helpCategory } from '../data/help';
 
 export interface PageInfo { path: string; title: string; eyebrow: string; lang: Lang }
 
@@ -24,6 +26,7 @@ export async function allPages(): Promise<PageInfo[]> {
       if (p) out.push({ path: p, title: d.data.title, eyebrow: lang === 'tr' ? 'Yasal' : 'Legal', lang });
     }
     const blog = await getCollection('blog', (e) => e.data.lang === lang);
+    for (const a of await helpArticles(lang)) out.push({ path: helpPath(lang, a.data.slug), title: a.data.title, eyebrow: helpCategory(a.data.category).name[lang], lang });
     for (const b of blog) out.push({ path: `${blogBase[lang]}/${b.data.slug}`, title: b.data.title, eyebrow: b.data.tags[0] ?? (lang === 'tr' ? 'Rehber' : 'Guide'), lang });
   }
   for (const d of Object.values(landings)) out.push({ path: d.path, title: d.h1, eyebrow: d.eyebrow, lang: 'tr' });

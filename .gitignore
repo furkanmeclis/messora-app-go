@@ -27,6 +27,7 @@ shard-app-*.manifest
 /frontend/test-results/
 /frontend/blob-report/
 /frontend/all-blob-reports/
+/frontend/e2e-content/out/
 
 # Editors / OS
 .DS_Store
@@ -36,3 +37,6 @@ shard-app-*.manifest
 
 # Repository secrets, pushed with `gh secret set -f secrets.env`
 secrets.env
+
+# Mobile (mobile/.gitignore has the rest)
+/mobile/node_modules/

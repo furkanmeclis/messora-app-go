@@ -278,6 +278,10 @@ export function DataTable<T>({
               });
 
     const pages = Math.max(1, Math.ceil(total / pageSize));
+    // A page size of the caller's own (e.g. 10 on the overview) is a choice too.
+    const pageSizes = PAGE_SIZES.includes(pageSize)
+        ? PAGE_SIZES
+        : [...PAGE_SIZES, pageSize].sort((a, b) => a - b);
     const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
     const to = Math.min(total, page * pageSize);
     const numbers = pageNumbers(page, pages, more);
@@ -309,10 +313,10 @@ export function DataTable<T>({
     const cellPad = prefs.density === 'compact' ? 'px-3 py-1.5' : 'px-3 py-3';
 
     return (
-        <div className="space-y-3">
+        <div className="min-w-0 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 {toolbar && (
-                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                    <div className="flex min-w-0 flex-1 basis-full flex-wrap items-center gap-2 sm:basis-auto">
                         {toolbar}
                     </div>
                 )}
@@ -339,21 +343,13 @@ export function DataTable<T>({
                         options={[
                             {
                                 value: 'comfortable',
-                                label: (
-                                    <Rows3
-                                        className="size-4"
-                                        aria-label={t('table.comfortable')}
-                                    />
-                                ),
+                                title: t('table.comfortable'),
+                                label: <Rows3 className="size-4" />,
                             },
                             {
                                 value: 'compact',
-                                label: (
-                                    <Rows4
-                                        className="size-4"
-                                        aria-label={t('table.compact')}
-                                    />
-                                ),
+                                title: t('table.compact'),
+                                label: <Rows4 className="size-4" />,
                             },
                         ]}
                     />
@@ -427,8 +423,10 @@ export function DataTable<T>({
                 </div>
             )}
 
-            <div className="overflow-hidden rounded-2xl border bg-card shadow-xs">
-                <div className="max-h-[calc(100svh-18rem)] overflow-auto">
+            {/* inline-size containment: a wide table scrolls here and never
+                widens the grid or flex parents around the table. */}
+            <div className="overflow-hidden rounded-2xl border bg-card shadow-xs [contain:inline-size]">
+                <div className="relative max-h-[calc(100svh-18rem)] overflow-auto">
                     <table
                         className={cn(
                             'w-full caption-bottom text-sm',
@@ -618,11 +616,15 @@ export function DataTable<T>({
                             value={String(pageSize)}
                             onValueChange={(v) => go({ limit: v, page: null })}
                         >
-                            <SelectTrigger size="sm" className="w-20">
+                            <SelectTrigger
+                                size="sm"
+                                className="w-20"
+                                aria-label={t('table.rowsPerPage')}
+                            >
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                {PAGE_SIZES.map((s) => (
+                                {pageSizes.map((s) => (
                                     <SelectItem key={s} value={String(s)}>
                                         {s}
                                     </SelectItem>

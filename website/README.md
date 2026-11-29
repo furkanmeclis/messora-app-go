@@ -21,6 +21,8 @@ src/
     blog/{tr,en}/*.md    articles (file name = URL slug)
     legal/{tr,en}/*.md   legal documents
     pages/{tr,en}/*.md   long-form pages (WhatsApp Business API guide)
+    help/{tr,en}/*.md    help center articles (see "Help center")
+  assets/help/{tr,en}/   help center screenshots (make help-screenshots)
   views/                 page templates shared by both languages
   pages/                 thin route files (TR and /en)
   pages/og/[slug].png.ts OpenGraph images (satori + resvg, at build)
@@ -95,6 +97,28 @@ both on the new workspace (admin panel → Edinim). KVKK reasoning: docs/PHASE-1
    paths in `src/data/routes.ts`. The OG image, sitemap entry and article
    JSON-LD are generated automatically.
 4. Optional English version: `src/content/blog/en/<slug>.md` with the same `translationKey`.
+
+## Help center
+
+`/help` (TR) and `/en/help` (EN): categories in `src/data/help.ts`, articles in
+`src/content/help/{tr,en}/<slug>.md` (the file name is the English slug of both
+languages, so `/help/<slug>` ↔ `/en/help/<slug>` pair for hreflang). Front matter:
+`title`, `seoTitle?`, `description`, `category` (a key of `helpCategories`), `order`,
+`updated`, optional `howto: { name, steps[] }` (HowTo JSON-LD) and `faq` (FAQPage).
+Panel labels are written in **bold** as the panel shows them.
+
+- **Screenshots:** a paragraph `{{shot:<name>|<caption>}}` becomes a responsive
+  AVIF/WebP picture of `src/assets/help/<lang>/<name>.webp` (click to enlarge); a
+  missing file fails the build (`HELP_MISSING_SHOTS=1` shows a placeholder while
+  writing). The images are real panel screenshots taken against the E2E stack with
+  invented demo data: `make help-screenshots` regenerates all of them
+  (`frontend/e2e-content/help-screenshots.spec.ts`, not part of the E2E suite).
+- **Search:** `/help/search-index.json` and `/en/help/search-index.json` are built
+  from the articles; `src/scripts/help-search.ts` matches in the browser
+  (`help-match.ts`, every word as a word prefix, Turkish letters folded). `/` focuses it.
+- **The panel** links the help center from its help menu and empty states
+  (`frontend/src/lib/help.ts`; the link check fails if an article it names is gone).
+  E-mails link `/help` in their footer.
 
 ## Plans and prices
 

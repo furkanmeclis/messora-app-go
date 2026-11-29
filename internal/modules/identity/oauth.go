@@ -156,6 +156,9 @@ type oauthProviderStored struct {
 	ClientID        string     `json:"client_id,omitempty"`
 	ClientSecretEnc []byte     `json:"client_secret_enc,omitempty"`
 	UpdatedAt       *time.Time `json:"updated_at,omitempty"`
+	// The mobile app's client IDs (Google: ID token audiences).
+	AndroidClientIDs []string `json:"android_client_ids,omitempty"`
+	IOSClientIDs     []string `json:"ios_client_ids,omitempty"`
 }
 
 func oauthSecretAD(provider string) string { return "platform.oauth." + provider + ".client_secret" }
@@ -166,6 +169,8 @@ type oauthProviderConfig struct {
 	ClientID     string
 	ClientSecret string
 	UpdatedAt    *time.Time
+	// AndroidClientIDs and IOSClientIDs are the mobile app's (Google).
+	AndroidClientIDs, IOSClientIDs []string
 }
 
 func (c oauthProviderConfig) ready() bool { return c.ClientID != "" && c.ClientSecret != "" }
@@ -200,7 +205,8 @@ func (s *Service) openOAuth(st oauthStored) (oauthSettings, error) {
 	out := oauthSettings{AllowSignup: st.AllowSignup, Providers: map[string]oauthProviderConfig{}}
 	for _, p := range OAuthProviders {
 		ps := st.Providers[p]
-		c := oauthProviderConfig{Enabled: ps.Enabled, ClientID: ps.ClientID, UpdatedAt: ps.UpdatedAt}
+		c := oauthProviderConfig{Enabled: ps.Enabled, ClientID: ps.ClientID, UpdatedAt: ps.UpdatedAt,
+			AndroidClientIDs: ps.AndroidClientIDs, IOSClientIDs: ps.IOSClientIDs}
 		if len(ps.ClientSecretEnc) > 0 {
 			b, err := s.sealer.Open(ps.ClientSecretEnc, oauthSecretAD(p))
 			if err != nil {
@@ -263,6 +269,10 @@ func (s *Service) signInSettingsView(o oauthSettings) api.PlatformSignInSettings
 		if c.ClientID != "" {
 			id := c.ClientID
 			v.ClientId = &id
+		}
+		if p == ProviderGoogle {
+			android, ios := append([]string{}, c.AndroidClientIDs...), append([]string{}, c.IOSClientIDs...)
+			v.AndroidClientIds, v.IosClientIds = &android, &ios
 		}
 		out.Providers = append(out.Providers, v)
 	}
@@ -331,6 +341,30 @@ func (s *Service) UpdateSignInSettings(ctx context.Context, req api.UpdatePlatfo
 			if patch.Enabled != nil {
 				ps.Enabled = *patch.Enabled
 				changed = append(changed, p+".enabled")
+			}
+			for _, ids := range []struct {
+				in    *[]string
+				out   *[]string
+				field string
+			}{{patch.AndroidClientIds, &ps.AndroidClientIDs, "android_client_ids"}, {patch.IosClientIds, &ps.IOSClientIDs, "ios_client_ids"}} {
+				if ids.in == nil {
+					continue
+				}
+				if p != ProviderGoogle {
+					return apperr.Validation(p+"."+ids.field, "Mobile client IDs are for Google only.")
+				}
+				clean := []string{}
+				for _, id := range *ids.in {
+					id = strings.TrimSpace(id)
+					if id == "" || strings.ContainsAny(id, " \t\r\n") {
+						return apperr.Validation(p+"."+ids.field, "A client ID has no spaces.")
+					}
+					if !slices.Contains(clean, id) {
+						clean = append(clean, id)
+					}
+				}
+				*ids.out = clean
+				changed = append(changed, p+"."+ids.field)
 			}
 			ps.UpdatedAt = &now
 			st.Providers[p] = ps

@@ -41,7 +41,7 @@ const plans: Messages['plans'] = {
         automation_flows: 'Aktif otomasyon akışı',
         ai_credits_per_month: 'AI kredisi / ay',
         api_calls_per_month: 'API çağrısı / ay',
-        storage_bytes: 'Depolama (bayt)',
+        storage_bytes: 'Depolama',
         webhook_endpoints: 'Webhook uç noktası',
         webhook_deliveries_per_minute: 'Webhook teslimi / dakika',
         campaign_messages_per_second: 'Kampanya mesajı / saniye',

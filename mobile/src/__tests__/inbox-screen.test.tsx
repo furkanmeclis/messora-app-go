@@ -1,0 +1,323 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { writeSession } from '@/auth/token-store';
+import { ThemeProvider } from '@/design/theme';
+import { ConversationView } from '@/features/inbox/conversation-view';
+import { InboxScreen } from '@/features/inbox/inbox-screen';
+import { I18nProvider } from '@/i18n/i18n';
+import { outbox } from '@/outbox/outbox';
+import {
+    PreferencesProvider,
+    defaultPreferences,
+} from '@/preferences/preferences';
+import { ToastProvider } from '@/ui';
+import { WorkspaceProvider } from '@/workspace/workspaces';
+
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({
+    useRouter: () => ({
+        push: mockPush,
+        back: jest.fn(),
+        replace: jest.fn(),
+        canGoBack: () => true,
+    }),
+}));
+jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
+    const { forwardRef } = jest.requireActual('react');
+    const { View } = jest.requireActual('react-native');
+    return {
+        __esModule: true,
+        default: forwardRef(
+            ({ children }: { children: ReactNode }, _ref: unknown) => (
+                <View>{children}</View>
+            ),
+        ),
+    };
+});
+jest.mock('expo-image-picker', () => ({}));
+jest.mock('expo-document-picker', () => ({}));
+jest.mock('expo-sharing', () => ({}));
+jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }));
+jest.mock('expo-audio', () => ({
+    useAudioPlayer: () => ({ play: jest.fn(), pause: jest.fn() }),
+    useAudioPlayerStatus: () => ({
+        playing: false,
+        duration: 3,
+        currentTime: 0,
+    }),
+}));
+jest.mock('expo-video', () => ({
+    useVideoPlayer: () => ({}),
+    VideoView: () => null,
+}));
+
+let mockWidth = 390;
+jest.mock('@/design/layout', () => {
+    const actual = jest.requireActual('@/design/layout');
+    return {
+        ...actual,
+        useLayout: () => actual.layoutFor(mockWidth, 844),
+    };
+});
+
+const WS = 'app.messora.tech~t1';
+const CID = '019a8c2e-4f1b-7a0e-9c3d-5e7a1000000e';
+const meta = { request_id: 'r' };
+
+const conversation = (windowOpen: boolean) => ({
+    id: CID,
+    contact: {
+        id: 'k1',
+        name: 'Ayşe Yılmaz',
+        phone: '+905321234567',
+        profile_name: 'Ayşe',
+        opted_out: false,
+        ai_disabled: false,
+    },
+    phone_number: {
+        id: 'p1',
+        account_id: 'acc1',
+        display_phone_number: '+90 212 555 01 23',
+        verified_name: 'Messora Demo',
+    },
+    status: 'open',
+    assignee: null,
+    unread_count: 2,
+    last_message_at: new Date().toISOString(),
+    last_inbound_at: new Date().toISOString(),
+    window_open: windowOpen,
+    window_expires_at: windowOpen
+        ? new Date(Date.now() + 5 * 3600_000).toISOString()
+        : null,
+    last_message: {
+        body: 'Siparişim ne zaman gelir?',
+        direction: 'inbound',
+        status: 'received',
+        type: 'text',
+    },
+    closed_at: null,
+    created_at: '2026-11-20T12:00:00Z',
+    owner_type: 'human',
+    ai_mode: 'off',
+    ai_status: 'idle',
+    ai_status_detail: null,
+    ai_profile_id: null,
+    pending_handoff_id: null,
+});
+
+const message = (id: string, body: string, extra = {}) => ({
+    id,
+    direction: 'inbound',
+    type: 'text',
+    body,
+    status: 'received',
+    wamid: null,
+    reply_to_wamid: null,
+    source: 'webhook',
+    sent_by: null,
+    ai_usage_id: null,
+    error_code: null,
+    error_title: null,
+    media: null,
+    template: null,
+    occurred_at: new Date().toISOString(),
+    sent_at: null,
+    delivered_at: null,
+    read_at: null,
+    failed_at: null,
+    created_at: new Date().toISOString(),
+    ...extra,
+});
+
+const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+        status,
+        headers: { 'Content-Type': 'application/json' },
+    });
+
+let windowOpen = true;
+let requests: Request[] = [];
+
+function mockApi() {
+    requests = [];
+    jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+        const req = input as Request;
+        requests.push(req);
+        const url = new URL(req.url);
+        const p = url.pathname.replace('/api/v1', '');
+        if (p === '/me')
+            return json({
+                data: {
+                    permissions: [
+                        'conversations.read_all',
+                        'conversations.reply',
+                        'conversations.assign',
+                    ],
+                    user: { id: 'u1', name: 'Mehmet' },
+                },
+                meta,
+            });
+        if (p === '/conversations')
+            return json({ data: [conversation(windowOpen)], meta });
+        if (p === `/conversations/${CID}`)
+            return json({ data: conversation(windowOpen), meta });
+        if (p === `/conversations/${CID}/read`)
+            return json({
+                data: { ...conversation(windowOpen), unread_count: 0 },
+                meta,
+            });
+        if (p === `/conversations/${CID}/messages`)
+            return json({
+                data: [
+                    message('m2', 'Siparişim ne zaman gelir?'),
+                    message('m1', 'Merhaba', {
+                        direction: 'outbound',
+                        status: 'read',
+                        type: 'template',
+                        body: '',
+                        template: {
+                            name: 'welcome',
+                            language: 'tr',
+                            source: 'sent',
+                            version: 1,
+                            body: {
+                                raw_text: 'Hoş geldin {{1}}',
+                                text: 'Hoş geldin Ayşe',
+                                params: { '1': 'Ayşe' },
+                            },
+                            buttons: [
+                                { type: 'quick_reply', text: 'Teşekkürler' },
+                            ],
+                        },
+                    }),
+                ],
+                meta,
+            });
+        return json({ data: [], meta });
+    });
+}
+
+function wrap(children: ReactNode) {
+    const client = new QueryClient({
+        defaultOptions: {
+            queries: { retry: false, gcTime: Infinity },
+            // No garbage-collection timers left behind after the test.
+            mutations: { gcTime: Infinity },
+        },
+    });
+    return (
+        <SafeAreaProvider
+            initialMetrics={{
+                frame: { x: 0, y: 0, width: 0, height: 0 },
+                insets: { top: 0, left: 0, right: 0, bottom: 0 },
+            }}
+        >
+            <PreferencesProvider
+                initial={{ ...defaultPreferences, locale: 'en' }}
+            >
+                <QueryClientProvider client={client}>
+                    <WorkspaceProvider
+                        initial={{
+                            workspaces: [
+                                {
+                                    id: WS,
+                                    host: 'app.messora.tech',
+                                    origin: 'https://app.messora.tech',
+                                    name: 'Acme',
+                                    tenantId: 't1',
+                                    signedIn: true,
+                                    addedAt: '2026-11-29T00:00:00Z',
+                                },
+                            ],
+                            activeId: WS,
+                        }}
+                    >
+                        <ThemeProvider>
+                            <I18nProvider>
+                                <ToastProvider>{children}</ToastProvider>
+                            </I18nProvider>
+                        </ThemeProvider>
+                    </WorkspaceProvider>
+                </QueryClientProvider>
+            </PreferencesProvider>
+        </SafeAreaProvider>
+    );
+}
+
+beforeEach(async () => {
+    mockPush.mockClear();
+    windowOpen = true;
+    outbox.update(() => []);
+    await writeSession(WS, {
+        origin: 'https://app.messora.tech',
+        accessToken: 'tok',
+        expiresAt: new Date(Date.now() + 3600_000).toISOString(),
+    });
+    mockApi();
+});
+afterEach(() => jest.restoreAllMocks());
+
+test('lists conversations with unread badges and opens one on phones', async () => {
+    mockWidth = 390;
+    await render(wrap(<InboxScreen />));
+    expect(await screen.findByText('Ayşe Yılmaz')).toBeTruthy();
+    expect(screen.getByText('Siparişim ne zaman gelir?')).toBeTruthy();
+    expect(screen.getByText('2')).toBeTruthy();
+    // read_all shows the "All" filter.
+    expect(await screen.findByTestId('inbox-assignee-all')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('conversation-row'));
+    expect(mockPush).toHaveBeenCalledWith(`/inbox/${CID}`);
+    expect(
+        requests.every((r) => r.headers.get('Authorization') === 'Bearer tok'),
+    ).toBe(true);
+});
+
+test('tablets show the list and the conversation side by side', async () => {
+    mockWidth = 1194;
+    await render(wrap(<InboxScreen initialId={CID} />));
+    expect(await screen.findByTestId('split-detail')).toBeTruthy();
+    expect(await screen.findByTestId('thread')).toBeTruthy();
+});
+
+test('a conversation renders templates, marks read and queues replies', async () => {
+    mockWidth = 390;
+    await render(wrap(<ConversationView id={CID} onBack={jest.fn()} />));
+    expect(await screen.findByText('Hoş geldin Ayşe')).toBeTruthy();
+    expect(screen.getByText('Teşekkürler')).toBeTruthy();
+    expect(screen.getByTestId('template-message')).toBeTruthy();
+    await waitFor(() =>
+        expect(
+            requests.some((r) => r.url.endsWith(`/conversations/${CID}/read`)),
+        ).toBe(true),
+    );
+    await fireEvent.changeText(
+        screen.getByTestId('composer-input'),
+        'Yarın gelir',
+    );
+    await fireEvent.press(screen.getByTestId('composer-send'));
+    expect(outbox.snapshot).toHaveLength(1);
+    expect(outbox.snapshot[0]).toMatchObject({
+        conversationId: CID,
+        workspaceId: WS,
+        payload: { type: 'text', body: 'Yarın gelir' },
+        state: 'queued',
+    });
+    expect(await screen.findByTestId('outbox-bubble')).toBeTruthy();
+});
+
+test('a closed window offers a template instead of free text', async () => {
+    mockWidth = 390;
+    windowOpen = false;
+    await render(wrap(<ConversationView id={CID} onBack={jest.fn()} />));
+    expect(await screen.findByTestId('window-closed')).toBeTruthy();
+    expect(screen.queryByTestId('composer-input')).toBeNull();
+    expect(screen.getByTestId('composer-template')).toBeTruthy();
+});

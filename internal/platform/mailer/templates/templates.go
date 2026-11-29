@@ -129,7 +129,11 @@ type Brand struct {
 	CompanyName    string // legal name in the footer
 	CompanyAddress string // optional postal address in the footer
 	WebsiteURL     string // https
-	SupportURL     string // https; the footer help link
+	SupportURL     string // https; the support page
+	// HelpURL (https) is the footer's help link, the help center; empty
+	// means SupportURL. A messora.tech address is shown in the e-mail's
+	// language (the site's English pages are under /en).
+	HelpURL string
 	// AssetBaseURL (https) serves the logo images used in every header:
 	// email/logo-light@2x.png and email/logo-dark@2x.png (the horizontal
 	// lockup, 1020x212, shown at 150x31). Empty means DefaultAssetBaseURL.
@@ -147,6 +151,7 @@ func DefaultBrand() Brand {
 		CompanyName:  "Messora",
 		WebsiteURL:   "https://messora.tech",
 		SupportURL:   "https://messora.tech/contact",
+		HelpURL:      "https://messora.tech/help",
 		AssetBaseURL: DefaultAssetBaseURL,
 	}
 }
@@ -170,6 +175,7 @@ func New(brand Brand) (*Renderer, error) {
 	var v validator
 	v.url("Brand.WebsiteURL", brand.WebsiteURL, true)
 	v.url("Brand.SupportURL", brand.SupportURL, true)
+	v.url("Brand.HelpURL", brand.HelpURL, false)
 	if brand.AssetBaseURL == "" {
 		brand.AssetBaseURL = DefaultAssetBaseURL
 	}
@@ -221,7 +227,8 @@ func (r *Renderer) Brand() Brand { return r.brand }
 
 // WithBrand returns a renderer with another brand (the platform admin's
 // branding settings) and the same parsed templates. Empty fields keep the
-// current brand's values; the URLs must be https.
+// current brand's values (HelpURL and CompanyAddress are taken as given);
+// the URLs must be https.
 func (r *Renderer) WithBrand(b Brand) (*Renderer, error) {
 	cur := r.brand
 	set := func(dst *string, v string) {
@@ -234,10 +241,14 @@ func (r *Renderer) WithBrand(b Brand) (*Renderer, error) {
 	cur.CompanyAddress = strings.TrimSpace(b.CompanyAddress)
 	set(&cur.WebsiteURL, b.WebsiteURL)
 	set(&cur.SupportURL, b.SupportURL)
+	// The admin's help center, or none (the footer then links the support
+	// page): a white-label brand never links Messora's help center.
+	cur.HelpURL = strings.TrimSpace(b.HelpURL)
 	set(&cur.AssetBaseURL, b.AssetBaseURL)
 	var v validator
 	v.url("Brand.WebsiteURL", cur.WebsiteURL, true)
 	v.url("Brand.SupportURL", cur.SupportURL, true)
+	v.url("Brand.HelpURL", cur.HelpURL, false)
 	v.url("Brand.AssetBaseURL", cur.AssetBaseURL, true)
 	if err := v.err("brand"); err != nil {
 		return nil, err
@@ -287,6 +298,23 @@ type view struct {
 	Greet     bool
 	LogoLight string // Messora lockup for light backgrounds
 	LogoDark  string // the same lockup for dark mode
+	HelpURL   string // the footer's help link in the e-mail's language
+}
+
+// siteURL is the marketing site, whose English pages live under /en.
+const siteURL = "https://messora.tech"
+
+// helpLink is the footer's help link: the help center (or the support page
+// without one), on the marketing site in the e-mail's language.
+func helpLink(b Brand, locale string) string {
+	u := b.HelpURL
+	if u == "" {
+		u = b.SupportURL
+	}
+	if locale == "en" && strings.HasPrefix(u, siteURL+"/") && !strings.HasPrefix(u, siteURL+"/en/") {
+		u = siteURL + "/en" + strings.TrimPrefix(u, siteURL)
+	}
+	return u
 }
 
 // Email is one rendered e-mail.
@@ -330,6 +358,7 @@ func (r *Renderer) Email(kind Kind, locale string, data Data) (Email, error) {
 	vw.Greet = kind != SupportEmailReply
 	vw.LogoLight = r.brand.AssetBaseURL + "/email/logo-light@2x.png"
 	vw.LogoDark = r.brand.AssetBaseURL + "/email/logo-dark@2x.png"
+	vw.HelpURL = helpLink(r.brand, locale)
 	exec := func(name string) (string, error) {
 		var b bytes.Buffer
 		if err := tt.ExecuteTemplate(&b, name, vw); err != nil {

@@ -1,0 +1,9 @@
+---
+import V from '../../views/HelpArticle.astro';
+import { helpArticles } from '../../lib/help';
+export async function getStaticPaths() {
+  return (await helpArticles('tr')).map((entry) => ({ params: { slug: entry.data.slug }, props: { entry } }));
+}
+const { entry } = Astro.props;
+---
+<V lang="tr" entry={entry} />

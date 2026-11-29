@@ -1,0 +1,257 @@
+import {
+    BarChart3,
+    Bell,
+    Bot,
+    Code2,
+    Contact,
+    Ellipsis,
+    FileText,
+    Images,
+    Inbox,
+    LayoutDashboard,
+    LifeBuoy,
+    Megaphone,
+    Phone,
+    ScrollText,
+    Search,
+    Settings,
+    Sparkles,
+    Tag,
+    Users,
+    Workflow,
+    type LucideIcon,
+} from 'lucide-react-native';
+
+import type { GatedFeature } from '@/features/gates/gates';
+import type { MessageKey } from '@/i18n/translate';
+
+/**
+ * Every module of the app: one route each under src/app/(app). The list
+ * follows the panel; billing is deliberately absent (no plans, payments,
+ * cards or invoices in the app).
+ */
+export type ModuleKey =
+    | 'overview'
+    | 'inbox'
+    | 'contacts'
+    | 'notifications'
+    | 'search'
+    | 'campaigns'
+    | 'automations'
+    | 'templates'
+    | 'offers'
+    | 'library'
+    | 'assistant'
+    | 'agents'
+    | 'analytics'
+    | 'channels'
+    | 'team'
+    | 'developer'
+    | 'audit'
+    | 'support'
+    | 'settings';
+
+export type ModuleGroup = 'workspace' | 'tools' | 'account';
+
+export type AppModule = {
+    key: ModuleKey;
+    icon: LucideIcon;
+    title: MessageKey;
+    group: ModuleGroup;
+    /** One of the phone's bottom tabs; the rest live under More. */
+    phoneTab?: boolean;
+    /**
+     * Shown only to members with one of these permissions (none: everyone).
+     * The API checks them too.
+     */
+    permissions?: readonly string[];
+    /**
+     * The plan feature the whole module needs. Without it the module stays
+     * listed with a lock and opens the locked state (no upsell).
+     */
+    feature?: GatedFeature;
+};
+
+export const modules: readonly AppModule[] = [
+    {
+        key: 'overview',
+        icon: LayoutDashboard,
+        title: 'nav.overview',
+        group: 'workspace',
+    },
+    {
+        key: 'inbox',
+        icon: Inbox,
+        title: 'nav.inbox',
+        group: 'workspace',
+        phoneTab: true,
+    },
+    {
+        key: 'contacts',
+        icon: Contact,
+        title: 'nav.contacts',
+        group: 'workspace',
+        phoneTab: true,
+    },
+    {
+        key: 'notifications',
+        icon: Bell,
+        title: 'nav.notifications',
+        group: 'workspace',
+        phoneTab: true,
+    },
+    {
+        key: 'search',
+        icon: Search,
+        title: 'nav.search',
+        group: 'workspace',
+        phoneTab: true,
+    },
+    {
+        key: 'campaigns',
+        permissions: ['campaigns.read'],
+        icon: Megaphone,
+        title: 'nav.campaigns',
+        group: 'tools',
+    },
+    {
+        key: 'automations',
+        permissions: ['automations.read'],
+        icon: Workflow,
+        title: 'nav.automations',
+        group: 'tools',
+    },
+    {
+        key: 'templates',
+        permissions: ['templates.read'],
+        icon: FileText,
+        title: 'nav.templates',
+        group: 'tools',
+    },
+    {
+        key: 'offers',
+        permissions: ['templates.read'],
+        icon: Tag,
+        title: 'nav.offers',
+        group: 'tools',
+    },
+    {
+        key: 'library',
+        permissions: ['library.read'],
+        icon: Images,
+        title: 'nav.library',
+        group: 'tools',
+    },
+    {
+        key: 'assistant',
+        feature: 'ai_assistant',
+        icon: Sparkles,
+        title: 'nav.assistant',
+        group: 'tools',
+    },
+    {
+        key: 'agents',
+        permissions: ['ai.read'],
+        feature: 'ai_agents',
+        icon: Bot,
+        title: 'nav.agents',
+        group: 'tools',
+    },
+    {
+        key: 'analytics',
+        permissions: ['campaigns.read'],
+        icon: BarChart3,
+        title: 'nav.analytics',
+        group: 'tools',
+    },
+    {
+        key: 'channels',
+        permissions: ['channels.read'],
+        icon: Phone,
+        title: 'nav.channels',
+        group: 'account',
+    },
+    {
+        key: 'team',
+        icon: Users,
+        title: 'nav.team',
+        group: 'account',
+    },
+    {
+        key: 'developer',
+        icon: Code2,
+        title: 'nav.developer',
+        group: 'account',
+    },
+    {
+        key: 'audit',
+        permissions: ['audit.read'],
+        icon: ScrollText,
+        title: 'nav.audit',
+        group: 'account',
+    },
+    {
+        key: 'support',
+        icon: LifeBuoy,
+        title: 'nav.support',
+        group: 'account',
+    },
+    {
+        key: 'settings',
+        icon: Settings,
+        title: 'nav.settings',
+        group: 'account',
+    },
+];
+
+export const moreTab = {
+    key: 'more',
+    icon: Ellipsis,
+    title: 'nav.more',
+} as const;
+
+export const groups: readonly { key: ModuleGroup; title: MessageKey }[] = [
+    { key: 'workspace', title: 'nav.workspace' },
+    { key: 'tools', title: 'nav.tools' },
+    { key: 'account', title: 'nav.account' },
+];
+
+export const phoneTabs = modules.filter((m) => m.phoneTab);
+export const moreModules = modules.filter((m) => !m.phoneTab);
+
+/** A module as this member sees it: hidden without permission, or locked. */
+export type ModuleAccess = { visible: boolean; locked: GatedFeature | null };
+
+/**
+ * Whether a member sees a module and whether the plan locks it. Before /me
+ * loads (`me` undefined) everything is visible and nothing locked, so the
+ * shell never flickers empty; the API checks every call anyway.
+ */
+export function moduleAccess(
+    m: AppModule,
+    me:
+        | {
+              permissions: readonly string[];
+              tenant?: { plan?: { features: readonly string[] } | null };
+          }
+        | undefined,
+): ModuleAccess {
+    if (!me) return { visible: true, locked: null };
+    const visible =
+        !m.permissions || m.permissions.some((p) => me.permissions.includes(p));
+    const plan = me.tenant?.plan;
+    const locked =
+        m.feature && plan && !plan.features.includes(m.feature)
+            ? m.feature
+            : null;
+    return { visible, locked };
+}
+
+export function findModule(key: string): AppModule | undefined {
+    return modules.find((m) => m.key === key);
+}
+
+/** The phone tab that is highlighted for a route: More for everything else. */
+export function phoneTabFor(route: string): string {
+    return phoneTabs.some((m) => m.key === route) ? route : moreTab.key;
+}

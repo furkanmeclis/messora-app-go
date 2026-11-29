@@ -92,8 +92,14 @@ export const meta: Record<StaticKey, Record<Lang, PageMeta>> = {
   },
   status: {
     tr: { title: 'Sistem durumu', og: 'Sistem durumu', eyebrow: 'Durum',
-      description: 'Messora hizmetlerinin durumu. Planlı bakım ve kesintileri e-posta ile duyuruyoruz; herkese açık durum sayfası hazırlanıyor.' },
+      description: 'Messora hizmetlerinin anlık durumu status.messora.tech adresinde. Planlı bakım ve kesintileri ayrıca e-postayla duyuruyoruz.' },
     en: { title: 'System status', og: 'System status', eyebrow: 'Status',
-      description: 'Status of the Messora services. We announce planned maintenance and incidents by e-mail; a public status page is being prepared.' },
+      description: 'The live status of the Messora services is at status.messora.tech. We also announce planned maintenance and incidents by e-mail.' },
+  },
+  help: {
+    tr: { title: 'Yardım merkezi: Messora kullanım rehberleri', og: 'Messora yardım merkezi', eyebrow: 'Yardım',
+      description: 'Messora yardım merkezi: kurulum, WhatsApp’ı Meta ile bağlama, gelen kutusu, şablonlar, kampanyalar, otomasyonlar, API ve faturalama için ekran görüntülü rehberler.' },
+    en: { title: 'Help center: Messora guides', og: 'Messora help center', eyebrow: 'Help',
+      description: 'The Messora help center: illustrated guides to setup, connecting WhatsApp with Meta, the inbox, templates, campaigns, automations, the API and billing.' },
   },
 };

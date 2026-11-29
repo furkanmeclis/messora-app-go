@@ -6,14 +6,15 @@ import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
 import { cn } from '@/lib/utils';
 
-export type Channel = 'in_app' | 'push' | 'email';
-export const CHANNELS: Channel[] = ['in_app', 'push', 'email'];
+export type Channel = 'in_app' | 'push' | 'mobile_push' | 'email';
+export const CHANNELS: Channel[] = ['in_app', 'push', 'mobile_push', 'email'];
 
 export type MatrixRow = {
     kind: string;
     category: string;
     in_app: boolean;
     push: boolean;
+    mobile_push: boolean;
     email: boolean;
     /** The value of the next level (workspace or Messora default). */
     defaults: Record<Channel, boolean>;
@@ -38,16 +39,16 @@ export function NotificationMatrix({
     const categories = [...new Set(rows.map((r) => r.category))];
     return (
         <div className="overflow-x-auto rounded-xl border">
-            <table className="w-full min-w-[32rem] text-sm">
+            <table className="w-full min-w-[24rem] text-sm sm:min-w-[38rem]">
                 <thead>
                     <tr className="border-b bg-muted/40 text-xs text-muted-foreground">
-                        <th className="px-4 py-2.5 text-left font-medium">
+                        <th className="px-3 py-2.5 text-left font-medium sm:px-4">
                             {t('notifications.prefs.matrix')}
                         </th>
                         {CHANNELS.map((c) => (
                             <th
                                 key={c}
-                                className="w-24 px-2 py-2.5 text-center font-medium"
+                                className="w-16 px-1 py-2.5 text-center font-medium sm:w-24 sm:px-2"
                             >
                                 {t(`notifications.channels.${c}`)}
                             </th>
@@ -58,7 +59,7 @@ export function NotificationMatrix({
                     <tbody key={cat} className="border-b last:border-b-0">
                         <tr>
                             <th
-                                colSpan={4}
+                                colSpan={CHANNELS.length + 1}
                                 className="bg-muted/20 px-4 pt-3 pb-1.5 text-left text-[11px] font-semibold tracking-wide text-muted-foreground uppercase"
                             >
                                 {t(
@@ -75,7 +76,7 @@ export function NotificationMatrix({
                                     data-kind={r.kind}
                                     className="border-t first:border-t-0"
                                 >
-                                    <td className="px-4 py-2.5">
+                                    <td className="px-3 py-2.5 sm:px-4">
                                         {t(
                                             `notifications.kinds.${r.kind}` as MessageKey,
                                         )}
@@ -86,7 +87,7 @@ export function NotificationMatrix({
                                         return (
                                             <td
                                                 key={c}
-                                                className="px-2 py-2.5 text-center"
+                                                className="px-1 py-2.5 text-center sm:px-2"
                                             >
                                                 <span className="relative inline-flex items-center justify-center">
                                                     <Switch

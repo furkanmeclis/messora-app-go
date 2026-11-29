@@ -60,6 +60,7 @@ import {
     updateAccountAction,
 } from './actions';
 import { AccountProblem, SystemUserGuide, TokenHealth } from './token-health';
+import { HelpLink } from '@/components/help-link';
 
 type Failure = Extract<ActionResult<unknown>, { ok: false }>;
 
@@ -266,6 +267,7 @@ export function AccountList({
                             : t('channels.accounts.emptyAsk')}
                     </EmptyDescription>
                 </EmptyHeader>
+                <HelpLink article="connect-whatsapp" />
             </Empty>
         );
     }

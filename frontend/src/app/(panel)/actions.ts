@@ -140,6 +140,20 @@ export async function revokeSessionAction(id: string): Promise<ActionResult> {
     return res;
 }
 
+/** Signs a device of the mobile app out and forgets it. */
+export async function revokeDeviceAction(id: string): Promise<ActionResult> {
+    const res = await runAction(
+        () =>
+            api(`/me/devices/${encodeURIComponent(id)}`, {
+                method: 'DELETE',
+            }).then(() => undefined),
+        (await getT())('account.devices.ended'),
+    );
+    revalidatePath('/account/security');
+    revalidatePath('/account/notifications');
+    return res;
+}
+
 export async function revokeOtherSessionsAction(): Promise<ActionResult> {
     const res = await runAction(
         () => api('/me/sessions', { method: 'DELETE' }).then(() => undefined),

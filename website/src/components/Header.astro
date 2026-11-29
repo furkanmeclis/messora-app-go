@@ -32,7 +32,7 @@ const short: Record<string, [string, string]> = {
   services: ['Randevu, iş bitti bildirimi, fiyat soruları', 'Bookings, job-done updates, quotes'],
 };
 const desc = (k: string, s: string) => short[k]?.[tr ? 0 : 1] ?? s.split('. ')[0].replace(/\.$/, '');
-const links = [['pricing', u.nav.pricing], ['security', u.nav.security], ['resources', u.nav.resources]] as const;
+const links = [['pricing', u.nav.pricing], ['security', u.nav.security], ['resources', u.nav.resources], ['help', u.nav.help]] as const;
 ---
 <header class="hdr" data-hdr>
   <div class="wrap hdr-in">

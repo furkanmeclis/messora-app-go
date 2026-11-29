@@ -16,6 +16,7 @@ import type { SessionInfo } from '@/lib/types';
 import { PageHeading } from '../../panel-header';
 import { PasswordForm } from './password-form';
 import { SessionList } from './session-list';
+import { DeviceList } from './device-list';
 import { TwoFactorCard } from './two-factor';
 import { LinkedAccountsCard, WorkspacePasskeys } from './sign-in-methods';
 import { baseDomain, getCapabilities } from '@/lib/server/auth-context';
@@ -39,9 +40,14 @@ export default async function SecurityPage({
     ]);
     // Sessions are hidden while a mandatory second factor is pending (the API
     // restricts the session to enrolment).
-    const sessions = me.mfa_required
-        ? []
-        : (await api<SessionInfo[]>('/me/sessions')).data;
+    const [sessions, devices] = me.mfa_required
+        ? [[] as SessionInfo[], [] as Schemas['MobileDevice'][]]
+        : await Promise.all([
+              api<SessionInfo[]>('/me/sessions').then((r) => r.data),
+              // The mobile app's devices (docs/MOBILE.md).
+              api<Schemas['MobileDevice'][]>('/me/devices').then((r) => r.data),
+          ]);
+    const browsers = sessions.filter((s) => !s.device);
     // Passkeys and linked GitHub/Google accounts (Phase 18 P7).
     const [caps, passkeys, identities] = me.mfa_required
         ? [null, [], []]
@@ -147,6 +153,7 @@ export default async function SecurityPage({
                 )}
                 {!me.mfa_required && (
                     <Card id="sessions" className="scroll-mt-20 xl:col-span-2">
+                        <span id="devices" className="block scroll-mt-20" />
                         <CardHeader className="flex flex-row items-start gap-4">
                             <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                                 <Laptop className="size-5" />
@@ -160,8 +167,23 @@ export default async function SecurityPage({
                                 </CardDescription>
                             </div>
                         </CardHeader>
-                        <CardContent>
-                            <SessionList sessions={sessions} />
+                        <CardContent className="grid gap-6">
+                            {devices.length > 0 && (
+                                <section className="grid gap-3">
+                                    <h3 className="text-sm font-medium text-muted-foreground">
+                                        {t('account.devices.title')}
+                                    </h3>
+                                    <DeviceList devices={devices} />
+                                </section>
+                            )}
+                            <section className="grid gap-3">
+                                {devices.length > 0 && (
+                                    <h3 className="text-sm font-medium text-muted-foreground">
+                                        {t('account.sessions.browsers')}
+                                    </h3>
+                                )}
+                                <SessionList sessions={browsers} />
+                            </section>
                         </CardContent>
                     </Card>
                 )}

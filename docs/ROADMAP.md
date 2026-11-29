@@ -139,8 +139,17 @@ Kapsam ve kararlar: **docs/PHASE-17.md**. Özet:
 - Ayarlar platform yönetici panelinden yönetilir.
 - Abonelik ve havale akışı kapsamda, ama sonraya bırakıldı.
 
+## Phase 18 — Ödeme, içerik ve entegrasyon ✅ (2026-11-30, 0.14.0)
+Kapsam ve kararlar: **docs/PHASE-18.md** (P0–P15). Özet:
+- PayTR ile kartla ödeme ve otomatik yenileme, TCMB kuru, kişi aralıklı kotalar.
+- Yeni platform yönetici paneli; gruplu ayarlar ve sektöre göre kurulum sihirbazı.
+- Meilisearch araması ve ⌘K komut paleti; bildirim merkezi (uygulama içi, web push, e-posta).
+- Passkey ve GitHub/Google ile giriş; destek talepleri ve gelen e-postanın destek kutusuna düşmesi.
+- Paylaşılan medya kütüphanesi; OAuth 2.1 MCP sunucusu ve panel içi AI asistanı.
+- status.messora.tech ve izleme; İngilizce adresler ve UTM; yardım merkezi ve Meta inceleme videoları.
+
 ## Sonraki sürümler (v1.x)
-- Passkey (go-webauthn), Embedded Signup
+- Embedded Signup'ın Meta onayıyla açılması
 - Centrifugo Redis engine (çoklu node), `messages` partition ve arşivleme, `campaign_stats` sharding
 - S3 uyumlu medya depolama
 - Özel rol editörü

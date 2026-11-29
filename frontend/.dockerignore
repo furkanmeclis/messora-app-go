@@ -4,3 +4,4 @@ npm-debug.log*
 .env*
 Dockerfile
 .dockerignore
+e2e-content/out

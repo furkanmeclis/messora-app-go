@@ -303,8 +303,6 @@ const campaigns: Messages['campaigns'] = {
             noNumber: 'Henüz bağlı bir WhatsApp numarası yok.',
             chooseNumber: 'Gönderimi yapacak numarayı seçin.',
             chooseTemplate: 'Onaylı bir şablon seçin.',
-            mediaHeader:
-                'Başlığında görsel, video veya belge olan şablonlar henüz kampanyalarda kullanılamıyor.',
             required: 'Zorunlu.',
             buttonGap:
                 'Bu şablonda başka bir butondan sonra gelen dinamik bir web sitesi butonu var; kampanyalar yalnızca en başta yer alan dinamik butonları doldurabilir.',

@@ -1,0 +1,44 @@
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native projects are generated (Continuous Native Generation): never commit.
+# Xcode Cloud reads its scripts next to the workspace, so only those stay.
+/ios/*
+!/ios/ci_scripts/
+/android
+.xcode-cloud/
+.kotlin/
+*.orig.*
+
+# Signing material
+*.jks
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+
+# local env files
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+# test output
+coverage/
+
+# EAS environment files pulled in CI (eas env:pull)
+.eas/.env/
+.env.eas

@@ -31,6 +31,7 @@ export default async function AISettingsPage() {
                 platform={platform}
                 models={models.data}
                 readOnly={!can(me, 'ai.manage')}
+                byo={hasFeature(me, 'byo_ai_keys')}
             />
         </div>
     );

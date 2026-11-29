@@ -579,6 +579,7 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
 
 function Purchases({ overview: o }: { overview: Overview }) {
     const t = useT();
+    const locale = useLocale();
     const money = useMoney();
     const router = useRouter();
     const [pending, start] = useTransition();
@@ -622,7 +623,10 @@ function Purchases({ overview: o }: { overview: Overview }) {
                             <div>
                                 <div className="font-medium">
                                     {t('billing.buy.credits', {
-                                        credits: p.credits.toLocaleString(),
+                                        credits: formatCredits(
+                                            p.credits,
+                                            locale,
+                                        ),
                                     })}
                                 </div>
                                 <div className="text-xs text-muted-foreground">

@@ -1,7 +1,7 @@
 ---
 title: "Kullanım Koşulları ve Hizmet Sözleşmesi"
 description: "Messora WhatsApp Business API yazılım hizmetinin kullanım koşulları: hesap, deneme süresi, ücretler, Meta politikaları, veri, sorumluluk ve fesih hükümleri."
-updated: 2026-11-28
+updated: 2026-11-29
 version: "1.0"
 ---
 
@@ -111,7 +111,7 @@ Hizmet aşağıdaki amaçlarla kullanılamaz:
 
 8.4. Faturalar e-Fatura veya e-Arşiv fatura olarak düzenlenir ve Müşterinin beyan ettiği e-posta adresine gönderilir. Fatura bilgilerinin doğruluğundan Müşteri sorumludur.
 
-8.5. Abonelik, dönem sonunda Müşteri tarafından yenilenir. Kartla ödeme devreye alındıktan sonra otomatik yenileme sunulursa, bu seçenek Müşterinin açık onayıyla etkinleştirilir ve her yenilemeden önce bildirim yapılır.
+8.5. Abonelik, dönem sonunda Müşteri tarafından yenilenir. Kayıtlı kartla otomatik yenileme yalnızca Müşterinin açık onayıyla etkinleştirilir, her yenilemeden önce bildirim yapılır ve Müşteri bu seçeneği paneldeki faturalandırma ayarlarından dilediği zaman kapatabilir.
 
 8.6. {{marka}} Plan ücretlerini değiştirebilir. Değişiklik, en az 30 gün önceden bildirilir ve Müşterinin mevcut ödenmiş döneminin sonundan sonra başlayan dönemlere uygulanır.
 
@@ -167,7 +167,7 @@ Sözleşme, Müşterinin seçtiği aylık veya yıllık dönem için kurulur ve 
 
 ## 15. Fesih ve verilerin iadesi
 
-15.1. Müşteri aboneliğini panelden veya {{eposta}} adresine bildirimde bulunarak dilediği zaman sona erdirebilir. Fesih, ödenmiş dönemin sonunda hüküm doğurur; Müşteri dönem sonuna kadar Hizmet'i kullanmaya devam eder. İade koşulları [İptal, İade ve Cayma Koşulları](/legal/cancellation-refund)'nda düzenlenir.
+15.1. Müşteri aboneliğini panelden destek talebi açarak veya {{eposta}} adresine bildirimde bulunarak dilediği zaman sona erdirebilir; kartla otomatik yenilemeyi paneldeki faturalandırma ayarlarından kendisi kapatabilir. Fesih, ödenmiş dönemin sonunda hüküm doğurur; Müşteri dönem sonuna kadar Hizmet'i kullanmaya devam eder. İade koşulları [İptal, İade ve Cayma Koşulları](/legal/cancellation-refund)'nda düzenlenir.
 
 15.2. Taraflardan biri Sözleşme'yi esaslı şekilde ihlal eder ve yazılı bildirimden itibaren 15 gün içinde ihlali gidermezse, diğer taraf Sözleşme'yi derhâl feshedebilir. Ağır veya tekrarlayan politika ihlallerinde, özellikle izinsiz toplu gönderim veya dolandırıcılık amaçlı kullanımda, {{marka}} süre vermeksizin feshedebilir.
 

@@ -25,6 +25,11 @@ const ai = {
         enabled: 'AI is on',
         enabledHint:
             'Turn on after connecting a provider and choosing the default model.',
+        enabledHintPlatform:
+            'Turn on after choosing the default model. Messora’s AI keys are used and paid with AI credits.',
+        enabledHintPlatformByo:
+            'Turn on after choosing the default model: Messora’s AI keys (paid with AI credits) or a provider of your own.',
+        typeModel: 'Type the model id',
         defaultProvider: 'Default provider',
         defaultModel: 'Default model',
         defaultModelHint:

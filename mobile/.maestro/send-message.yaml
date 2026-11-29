@@ -1,0 +1,27 @@
+# Sends a text reply: it shows at once through the outbox, then turns into
+# a sent message. The conversation's 24-hour window must be open.
+#
+#   maestro test .maestro/send-message.yaml \
+#     -e MESSORA_HOST=app.messora.tech \
+#     -e MESSORA_EMAIL=you@example.com -e MESSORA_PASSWORD=secret \
+#     -e MESSORA_CUSTOMER_NAME="Ayşe Yılmaz"
+appId: tech.messora.app
+name: Send a message
+tags:
+  - inbox
+---
+- runFlow: open-conversation.yaml
+- evalScript: ${output.reply = 'Maestro reply ' + Date.now()}
+- tapOn:
+    id: composer-input
+- inputText: ${output.reply}
+- tapOn:
+    id: composer-send
+# Optimistic: visible before the API has answered.
+- assertVisible: ${output.reply}
+# Sent: the outbox empties and the message stays in the thread.
+- extendedWaitUntil:
+    notVisible:
+      id: outbox-bubble
+    timeout: 30000
+- assertVisible: ${output.reply}

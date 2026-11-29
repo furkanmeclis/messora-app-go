@@ -58,7 +58,7 @@ push or e-mail) but the notification center does not list it.
 | `automation.failed` | automations | on / off / on | 1 h per automation | failed run, to `automations.manage` |
 | `plan.limit_approaching`, `plan.limit_reached` | billing | on / off·on / on | 24 h | P1 (contact ranges) |
 | `billing.payment_due`, `billing.payment_failed` | billing | on / off·on / off | 24 h | P1 (billing e-mails go out already) |
-| `support.reply` | support | on / on / on | 10 min | P8 |
+| `support.reply` | support | on / on / off | 10 min | P8 (the branded `support_reply` e-mail goes out from the support module, so the notification's own e-mail is off) |
 | `security.new_login` | security | **always** / off / off | — | identity, with the `login_alert` e-mail |
 
 Adding a kind: a `Def` in `catalog.go` (category, defaults, window, TR/EN
@@ -83,6 +83,20 @@ choose. Locked channels (security in-app) cannot be turned off.
   at least 55 minutes after the last one, daily once a day from 08:00,
   never in quiet hours; one waiting immediate e-mail is sent as
   `notification`, more as `notification_digest` (20 listed, "and N more").
+
+## Mobile push
+
+The mobile app's channel `mobile_push` (docs/MOBILE.md): default as web
+push, quiet hours and coalescing as above, sent through Expo
+(`notify:mobile_push`, receipts `notify:mobile_receipts`), IDs and the deep
+link only unless the person enables previews (`mobile_previews` in
+`/me/notification-preferences`; Account → Notifications → Mobile app →
+"Show message previews"). The matrices of Account → Notifications and
+Settings → Notifications have a "Mobile app" column. Tickets with
+`DeviceNotRegistered` drop the device's token at once, receipts are read
+after 15 minutes with the same rule, five other refusals in a row drop it
+too. Admin: `GET/PUT /platform/mobile-push` (admin panel → Platform
+settings → Mobile push; the Expo access token is sealed and write-only).
 
 ## Web push
 

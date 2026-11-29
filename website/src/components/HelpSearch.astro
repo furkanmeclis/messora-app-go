@@ -1,0 +1,20 @@
+---
+// Help center search box. The index (/help/search-index.json, /en/…) is
+// fetched on first focus; matching happens in the browser
+// (src/scripts/help-search.ts).
+import Icon from './Icon.astro';
+import type { Lang } from '../data/types';
+import { helpBase, helpText } from '../data/help';
+interface Props { lang: Lang; big?: boolean; id: string }
+const { lang, big = false, id } = Astro.props;
+const h = helpText[lang];
+---
+<div class:list={['hs', { big }]} data-help-search data-index={`${helpBase[lang]}/search-index.json`} data-empty={h.noResults} data-lang={lang} role="search">
+  <label class="sr-only" for={id}>{h.search}</label>
+  <span class="hs-ic"><Icon name="search" /></span>
+  <input id={id} type="search" autocomplete="off" spellcheck="false" placeholder={h.searchPh} aria-controls={`${id}-list`} aria-expanded="false" aria-autocomplete="list" role="combobox" />
+  <kbd aria-hidden="true">/</kbd>
+  <ul class="hs-list" id={`${id}-list`} role="listbox" hidden></ul>
+  <p class="hs-live sr-only" aria-live="polite"></p>
+</div>
+<script>import '../scripts/help-search.ts';</script>

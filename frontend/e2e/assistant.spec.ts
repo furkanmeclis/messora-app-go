@@ -182,6 +182,10 @@ test('a write tool runs only after approval, audited via the assistant', async (
         .last();
     await expect(card).toHaveAttribute('data-state', 'pending');
     await expect(card.getByTestId('assistant-approval')).toBeVisible();
+    // A card waiting for approval ends the message: no "Thinking…" under it.
+    await expect(
+        page.getByTestId('assistant-chat').getByText('Thinking…'),
+    ).toHaveCount(0);
     expect(sql(`SELECT count(*) FROM contacts WHERE name = '${CREATED}'`)).toBe(
         '0',
     );

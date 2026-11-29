@@ -9,8 +9,11 @@ info:
 
     - `panel` — only callable by the Messora panel (Next.js BFF) over the
       internal network. Used for sign-in flows.
-    - `session` — a signed-in panel user. Scopes are the permissions the
-      user's role must grant.
+    - `session` — a signed-in member: the panel's session, or the mobile
+      app's access token (operations marked `x-mobile: true`). Scopes are
+      the permissions the user's role must grant.
+    - `mobile` — the mobile app's sign-in operations (`/mobile/auth/…`),
+      without credentials.
     - `apiKey` — `Authorization: Bearer msk_live_…`. Scopes are the scopes the
       key was created with.
 
@@ -87,6 +90,9 @@ tags:
   - name: mcp
     x-displayName: MCP server
     description: "Connected AI clients (Claude, ChatGPT, Cursor …): the consent screen and the workspace's connected apps (the panel)."
+  - name: mobile
+    x-displayName: Mobile app
+    description: "The mobile app's own sign-in (password, TOTP, Google), token refresh, workspace switching and its device (push token)."
   - name: platform
     x-displayName: Platform admin
     description: The platform admin panel (admin host only; never part of the public API).
@@ -135,6 +141,7 @@ paths:
   /auth/logout:
     post:
       operationId: logout
+      x-mobile: true
       x-messora-read-only: allow
       tags: [auth]
       summary: End the current session
@@ -146,6 +153,7 @@ paths:
   /auth/reauth:
     post:
       operationId: reauthenticate
+      x-mobile: true
       x-messora-read-only: allow
       tags: [auth]
       summary: Confirm identity before a sensitive action
@@ -215,6 +223,7 @@ paths:
   /me:
     get:
       operationId: getMe
+      x-mobile: true
       tags: [me]
       summary: The signed-in user, role, permissions and session
       security: [{ session: [] }]
@@ -227,6 +236,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     patch:
       operationId: updateMe
+      x-mobile: true
       x-messora-read-only: allow
       tags: [me]
       summary: Update profile
@@ -247,6 +257,7 @@ paths:
   /me/password:
     post:
       operationId: changePassword
+      x-mobile: true
       x-messora-read-only: allow
       tags: [me]
       summary: Change password; ends every other session
@@ -260,9 +271,247 @@ paths:
         "204": { description: "Changed" }
         default: { $ref: "#/components/responses/Error" }
 
+  /mobile/auth/capabilities:
+    get:
+      operationId: getMobileAuthCapabilities
+      x-mobile: true
+      tags: [mobile]
+      summary: Sign-in methods the mobile app may offer at this address
+      description: >-
+        Google sign-in is offered when the Google provider is on (admin panel
+        → Sign-in methods) and an Android or iOS client ID is set.
+        `workspace` names the workspace of a Kurumsal address or custom
+        domain (null at the shared app host).
+      security: [{ mobile: [] }]
+      responses:
+        "200":
+          description: Capabilities
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MobileAuthCapabilitiesResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /mobile/auth/login:
+    post:
+      operationId: mobileLogin
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [mobile]
+      summary: Sign the mobile app in with e-mail and password
+      description: >-
+        The panel's rules: per-address and per-account rate limits, lockout
+        after failed attempts, a second factor when TOTP is on, and a
+        `login_alert` e-mail for a device the account never used in this
+        workspace. At the shared app host the workspace is `workspace` when
+        the person belongs to it, else the one they used last; at a
+        workspace's own address, that workspace only.
+      security: [{ mobile: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MobileLoginRequest" }
+      responses:
+        "200":
+          description: Signed in, or a second factor is required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MobileLoginResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /mobile/auth/login/mfa:
+    post:
+      operationId: mobileLoginMfa
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [mobile]
+      summary: Complete a mobile sign-in with a TOTP or recovery code
+      security: [{ mobile: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MobileLoginMfaRequest" }
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MobileSessionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /mobile/auth/google/nonce:
+    post:
+      operationId: createMobileGoogleNonce
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [mobile]
+      summary: A one-time nonce for Google sign-in
+      description: >-
+        The app passes the nonce to Google's native sign-in; the ID token
+        must carry it. Single use, 10 minutes.
+      security: [{ mobile: [] }]
+      responses:
+        "200":
+          description: Nonce
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MobileGoogleNonceResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /mobile/auth/google:
+    post:
+      operationId: mobileGoogleLogin
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [mobile]
+      summary: Sign the mobile app in with a Google ID token
+      description: >-
+        The token's signature, issuer, audience (the Android and iOS client
+        IDs; or the web client ID with one of them as authorized party) and
+        nonce are checked. Accounts are linked as on the web (verified
+        addresses on both sides); without an account the answer is 403
+        OAUTH_NO_ACCOUNT (sign-up stays on the web). A second factor is
+        asked when TOTP is on.
+      security: [{ mobile: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MobileGoogleLoginRequest" }
+      responses:
+        "200":
+          description: Signed in, or a second factor is required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MobileLoginResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /mobile/auth/refresh:
+    post:
+      operationId: refreshMobileSession
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [mobile]
+      summary: Exchange a refresh token for new tokens
+      description: >-
+        Rotation: every refresh token works once and the answer carries the
+        next one. Within 10 seconds of its use, the same installation may
+        present the refresh token just used again and gets the same new
+        pair (a lost response, two refreshes that raced), as long as that
+        pair has not been refreshed itself. Otherwise a used refresh token
+        presented again ends the session and every token of it (reuse
+        detection). The installation ID must be the device's. The app runs
+        one refresh at a time (single flight) all the same.
+      security: [{ mobile: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MobileRefreshRequest" }
+      responses:
+        "200":
+          description: New tokens
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MobileSessionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /mobile/auth/switch:
+    post:
+      operationId: switchMobileWorkspace
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [mobile]
+      summary: Sign this device in to another of the person's workspaces
+      description: >-
+        Opens a session of the target workspace for the same device (its
+        own device record there); the current session stays valid until
+        the app signs it out. Only for a mobile session.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MobileSwitchRequest" }
+      responses:
+        "200":
+          description: Tokens for the target workspace
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MobileSessionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /mobile/device:
+    get:
+      operationId: getMobileDevice
+      x-mobile: true
+      tags: [mobile]
+      summary: The device of the current mobile session
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Device
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MobileDeviceResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updateMobileDevice
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [mobile]
+      summary: Register the device's push token and details
+      description: >-
+        The Expo push token (null turns push off for this device), app and
+        OS version, locale and name. Only for a mobile session.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MobileDeviceUpdate" }
+      responses:
+        "200":
+          description: Device
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MobileDeviceResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /me/devices:
+    get:
+      operationId: listMyDevices
+      x-mobile: true
+      tags: [me]
+      summary: The person's mobile devices in this workspace
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Devices
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MobileDeviceListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /me/devices/{deviceId}:
+    delete:
+      operationId: revokeMyDevice
+      x-mobile: true
+      tags: [me]
+      summary: Sign a device out and forget it
+      description: Ends the device's sessions and tokens and stops its push notifications.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/DeviceId" }
+      responses:
+        "204": { description: "Removed" }
+        default: { $ref: "#/components/responses/Error" }
+
   /me/sessions:
     get:
       operationId: listMySessions
+      x-mobile: true
       tags: [me]
       summary: Active sessions of the signed-in user
       security: [{ session: [] }]
@@ -275,6 +524,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     delete:
       operationId: revokeOtherSessions
+      x-mobile: true
       tags: [me]
       summary: End every session except the current one
       security: [{ session: [] }]
@@ -285,6 +535,7 @@ paths:
   /me/sessions/{sessionId}:
     delete:
       operationId: revokeMySession
+      x-mobile: true
       tags: [me]
       summary: End one of the user's sessions
       security: [{ session: [] }]
@@ -297,6 +548,7 @@ paths:
   /me/mfa/totp:
     post:
       operationId: startTotpSetup
+      x-mobile: true
       x-messora-read-only: allow
       tags: [me]
       summary: Generate a TOTP secret to enrol an authenticator app
@@ -311,6 +563,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     delete:
       operationId: disableTotp
+      x-mobile: true
       tags: [me]
       summary: Turn off two-factor authentication
       description: Requires recent re-authentication. Refused when the user's role requires two-factor authentication.
@@ -322,6 +575,7 @@ paths:
   /me/mfa/totp/confirm:
     post:
       operationId: confirmTotp
+      x-mobile: true
       x-messora-read-only: allow
       tags: [me]
       summary: Activate TOTP with a code from the app; returns recovery codes once
@@ -342,6 +596,7 @@ paths:
   /me/mfa/recovery-codes:
     post:
       operationId: regenerateRecoveryCodes
+      x-mobile: true
       x-messora-read-only: allow
       tags: [me]
       summary: Replace all recovery codes
@@ -358,6 +613,7 @@ paths:
   /users:
     get:
       operationId: listUsers
+      x-mobile: true
       tags: [users]
       summary: All panel users
       security: [{ session: [users.manage] }]
@@ -372,6 +628,7 @@ paths:
   /users/{userId}:
     patch:
       operationId: updateUser
+      x-mobile: true
       x-messora-read-only: allow
       tags: [users]
       summary: Change a user's role or status
@@ -394,6 +651,7 @@ paths:
   /invitations:
     get:
       operationId: listInvitations
+      x-mobile: true
       tags: [users]
       summary: Pending invitations
       security: [{ session: [users.manage] }]
@@ -406,6 +664,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createInvitation
+      x-mobile: true
       tags: [users]
       summary: Invite someone by e-mail
       description: The response contains the acceptance link once, so it can be shared when e-mail is not configured.
@@ -428,6 +687,7 @@ paths:
   /invitations/{invitationId}:
     delete:
       operationId: revokeInvitation
+      x-mobile: true
       tags: [users]
       summary: Revoke a pending invitation
       security: [{ session: [users.manage] }]
@@ -480,6 +740,7 @@ paths:
   /roles:
     get:
       operationId: listRoles
+      x-mobile: true
       tags: [roles]
       summary: Roles and the permissions they grant
       security: [{ session: [users.manage] }]
@@ -494,6 +755,7 @@ paths:
   /settings:
     get:
       operationId: getSettings
+      x-mobile: true
       tags: [settings]
       summary: Workspace settings
       security: [{ session: [settings.read] }]
@@ -506,6 +768,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     patch:
       operationId: updateSettings
+      x-mobile: true
       x-messora-read-only: allow
       tags: [settings]
       summary: Change workspace settings
@@ -526,6 +789,7 @@ paths:
   /settings/meta-rates:
     get:
       operationId: listMetaRates
+      x-mobile: true
       tags: [settings]
       summary: Imported Meta rate card
       description: >-
@@ -544,6 +808,7 @@ paths:
   /ai/settings:
     get:
       operationId: getAISettings
+      x-mobile: true
       tags: [ai]
       summary: Company AI settings
       description: >-
@@ -560,6 +825,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     put:
       operationId: updateAISettings
+      x-mobile: true
       tags: [ai]
       summary: Change the company AI settings
       security: [{ session: [ai.manage] }]
@@ -579,6 +845,7 @@ paths:
   /ai/providers:
     get:
       operationId: listAIProviders
+      x-mobile: true
       tags: [ai]
       summary: Connected AI providers
       description: API keys are never returned; `key_last4` identifies the key.
@@ -592,6 +859,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createAIProvider
+      x-mobile: true
       x-messora-feature: byo_ai_keys
       tags: [ai]
       summary: Connect an AI provider
@@ -618,6 +886,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/ProviderId" }]
     patch:
       operationId: updateAIProvider
+      x-mobile: true
       x-messora-feature: byo_ai_keys
       tags: [ai]
       summary: Rename, rotate the key, change the endpoint or disable a provider
@@ -637,6 +906,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     delete:
       operationId: deleteAIProvider
+      x-mobile: true
       tags: [ai]
       summary: Remove a provider and its models
       description: Profiles using it fall back to the company default; a deleted default is cleared.
@@ -649,6 +919,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/ProviderId" }]
     post:
       operationId: checkAIProvider
+      x-mobile: true
       x-messora-feature: byo_ai_keys
       tags: [ai]
       summary: Check the stored key again
@@ -665,6 +936,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/ProviderId" }]
     post:
       operationId: syncAIModels
+      x-mobile: true
       x-messora-feature: byo_ai_keys
       tags: [ai]
       summary: Refresh the provider's model list now
@@ -681,6 +953,7 @@ paths:
   /ai/models:
     get:
       operationId: listAIModels
+      x-mobile: true
       tags: [ai]
       summary: Model catalogue with today's prices
       description: >-
@@ -699,6 +972,7 @@ paths:
   /ai/prices:
     get:
       operationId: listAIPrices
+      x-mobile: true
       tags: [ai]
       summary: AI price table (per 1M tokens)
       description: >-
@@ -718,6 +992,7 @@ paths:
   /ai/profiles:
     get:
       operationId: listAIProfiles
+      x-mobile: true
       tags: [ai]
       summary: AI profiles
       security: [{ session: [ai.read] }]
@@ -730,6 +1005,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createAIProfile
+      x-mobile: true
       tags: [ai]
       summary: Create an AI profile
       description: A phone number has at most one profile. `handoff.on_request` is always true.
@@ -751,6 +1027,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/ProfileId" }]
     get:
       operationId: getAIProfile
+      x-mobile: true
       tags: [ai]
       summary: One AI profile
       security: [{ session: [ai.read] }]
@@ -763,6 +1040,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     put:
       operationId: updateAIProfile
+      x-mobile: true
       tags: [ai]
       summary: Replace an AI profile's configuration
       description: Fields left out take their defaults.
@@ -781,6 +1059,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     delete:
       operationId: deleteAIProfile
+      x-mobile: true
       tags: [ai]
       summary: Delete an AI profile
       security: [{ session: [ai.manage] }]
@@ -791,6 +1070,7 @@ paths:
   /ai/usage/summary:
     get:
       operationId: getAIUsageSummary
+      x-mobile: true
       tags: [ai]
       summary: AI usage and cost between two dates
       description: >-
@@ -824,6 +1104,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/ProfileId" }]
     post:
       operationId: testAIProfile
+      x-mobile: true
       tags: [ai]
       summary: Run a sample conversation through the profile
       description: >-
@@ -848,6 +1129,7 @@ paths:
   /appearance:
     get:
       operationId: getAppearance
+      x-mobile: true
       tags: [settings]
       summary: Look and regional defaults for every page, including sign-in
       description: >-
@@ -867,6 +1149,7 @@ paths:
   /appearance/logo:
     get:
       operationId: getLogo
+      x-mobile: true
       tags: [settings]
       summary: The organisation logo
       security: [{ session: [] }, { panel: [] }]
@@ -882,6 +1165,7 @@ paths:
   /settings/logo:
     put:
       operationId: uploadLogo
+      x-mobile: true
       tags: [settings]
       summary: Replace the organisation logo
       description: Send the raw PNG, JPEG, WebP or SVG file (at most 2 MB) with its Content-Type.
@@ -901,6 +1185,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     delete:
       operationId: deleteLogo
+      x-mobile: true
       tags: [settings]
       summary: Remove the organisation logo
       security: [{ session: [settings.update] }]
@@ -915,6 +1200,7 @@ paths:
   /settings/smtp:
     get:
       operationId: getSmtpSettings
+      x-mobile: true
       tags: [settings]
       summary: Outgoing e-mail configuration (never the password)
       security: [{ session: [settings.read] }]
@@ -927,6 +1213,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     put:
       operationId: updateSmtpSettings
+      x-mobile: true
       x-messora-feature: custom_smtp
       tags: [settings]
       summary: Change the outgoing e-mail configuration
@@ -951,6 +1238,7 @@ paths:
   /settings/consent:
     get:
       operationId: getConsentSettings
+      x-mobile: true
       tags: [settings]
       summary: Subscription and consent settings
       security: [{ session: [settings.read] }]
@@ -963,6 +1251,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     put:
       operationId: updateConsentSettings
+      x-mobile: true
       tags: [settings]
       summary: Change the subscription and consent settings
       security: [{ session: [settings.update] }]
@@ -982,6 +1271,7 @@ paths:
   /settings/template-defaults:
     get:
       operationId: getTemplateDefaults
+      x-mobile: true
       tags: [settings]
       summary: Defaults for new templates
       description: >-
@@ -998,6 +1288,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     put:
       operationId: updateTemplateDefaults
+      x-mobile: true
       tags: [settings]
       summary: Change the defaults for new templates
       security: [{ session: [settings.update] }]
@@ -1017,6 +1308,7 @@ paths:
   /settings/smtp/test:
     post:
       operationId: testSmtpSettings
+      x-mobile: true
       x-messora-feature: custom_smtp
       tags: [settings]
       summary: Send a test e-mail with the saved configuration, or with an unsaved one
@@ -1033,6 +1325,7 @@ paths:
   /audit-logs:
     get:
       operationId: listAuditLogs
+      x-mobile: true
       tags: [audit]
       summary: Audit trail, newest first
       security: [{ session: [audit.read] }]
@@ -1062,6 +1355,7 @@ paths:
   /api-keys:
     get:
       operationId: listApiKeys
+      x-mobile: true
       tags: [api-keys]
       summary: API keys (secrets are never returned again)
       security: [{ session: [api_keys.manage] }]
@@ -1074,6 +1368,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createApiKey
+      x-mobile: true
       x-messora-feature: public_api
       tags: [api-keys]
       summary: Create an API key; the secret is shown once
@@ -1097,6 +1392,7 @@ paths:
   /api-keys/{apiKeyId}:
     delete:
       operationId: revokeApiKey
+      x-mobile: true
       tags: [api-keys]
       summary: Revoke an API key immediately
       security: [{ session: [api_keys.manage] }]
@@ -1127,6 +1423,7 @@ paths:
   /system/failed-jobs:
     get:
       operationId: listFailedJobs
+      x-mobile: true
       tags: [system]
       summary: Background jobs that ran out of retries (dead letter), newest first
       description: >-
@@ -1156,6 +1453,7 @@ paths:
       - { $ref: "#/components/parameters/JobId" }
     delete:
       operationId: deleteFailedJob
+      x-mobile: true
       tags: [system]
       summary: Discard a failed job
       security: [{ session: [settings.update] }]
@@ -1169,6 +1467,7 @@ paths:
       - { $ref: "#/components/parameters/JobId" }
     post:
       operationId: retryFailedJob
+      x-mobile: true
       tags: [system]
       summary: Run a failed job again now
       description: >-
@@ -1182,6 +1481,7 @@ paths:
   /ops/overview:
     get:
       operationId: getOpsOverview
+      x-mobile: true
       tags: [system]
       summary: The operations center
       description: >-
@@ -1229,6 +1529,7 @@ paths:
   /channels/accounts:
     get:
       operationId: listWhatsAppAccounts
+      x-mobile: true
       tags: [channels]
       summary: Connected WhatsApp Business Accounts (credentials are never returned)
       security: [{ session: [channels.read] }]
@@ -1241,6 +1542,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: connectWhatsAppAccount
+      x-mobile: true
       tags: [channels]
       summary: Connect a WhatsApp Business Account
       description: The access token is verified against Meta before anything is stored; phone numbers and templates are imported.
@@ -1263,6 +1565,7 @@ paths:
   /channels/accounts/{accountId}:
     patch:
       operationId: updateWhatsAppAccount
+      x-mobile: true
       tags: [channels]
       summary: Rename, rotate credentials, or enable/disable an account
       security: [{ session: [channels.manage] }]
@@ -1282,6 +1585,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     delete:
       operationId: disconnectWhatsAppAccount
+      x-mobile: true
       tags: [channels]
       summary: Disconnect an account without message history
       security: [{ session: [channels.manage] }]
@@ -1294,6 +1598,7 @@ paths:
   /channels/accounts/{accountId}/check:
     post:
       operationId: checkWhatsAppAccount
+      x-mobile: true
       tags: [channels]
       summary: Check the access token with Meta now (validity, permissions, expiry)
       description: >-
@@ -1313,6 +1618,7 @@ paths:
   /channels/accounts/{accountId}/test:
     post:
       operationId: testWhatsAppAccount
+      x-mobile: true
       tags: [channels]
       summary: Test the account's connection end to end
       description: >-
@@ -1335,6 +1641,7 @@ paths:
   /channels/accounts/{accountId}/sync:
     post:
       operationId: syncWhatsAppAccount
+      x-mobile: true
       tags: [channels]
       summary: Refresh phone numbers and templates from Meta
       security: [{ session: [channels.manage] }]
@@ -1351,6 +1658,7 @@ paths:
   /channels/phone-numbers:
     get:
       operationId: listPhoneNumbers
+      x-mobile: true
       tags: [channels]
       summary: Phone numbers of every connected account
       description: >-
@@ -1371,6 +1679,7 @@ paths:
   /channels/phone-numbers/{phoneNumberId}/default:
     post:
       operationId: setDefaultPhoneNumber
+      x-mobile: true
       tags: [channels]
       summary: Use this number when a request names no sender
       security: [{ session: [channels.manage] }]
@@ -1383,6 +1692,7 @@ paths:
   /channels/meta-connection:
     get:
       operationId: getMetaConnection
+      x-mobile: true
       tags: [channels]
       summary: This workspace's Meta connection (webhook address, verify token, health)
       description: >-
@@ -1401,6 +1711,7 @@ paths:
   /channels/meta-connection/webhook-key:
     post:
       operationId: rotateMetaWebhookKey
+      x-mobile: true
       tags: [channels]
       summary: Give the workspace a new webhook address
       description: >-
@@ -1423,6 +1734,7 @@ paths:
   /channels/meta-connection/verify-token:
     post:
       operationId: rotateMetaVerifyToken
+      x-mobile: true
       tags: [channels]
       summary: Replace the workspace's webhook verify token
       description: Meta asks for the verify token only when the callback URL is verified; the old token stops working at once.
@@ -1438,6 +1750,7 @@ paths:
   /channels/tech-provider:
     get:
       operationId: getTechProvider
+      x-mobile: true
       tags: [channels]
       summary: Connecting through Messora's Meta app (Embedded Signup)
       description: >-
@@ -1457,6 +1770,7 @@ paths:
   /channels/tech-provider/onboardings:
     post:
       operationId: startTechProviderOnboarding
+      x-mobile: true
       tags: [channels]
       summary: Connect the WABA and number chosen in Meta's popup
       description: >-
@@ -1484,6 +1798,7 @@ paths:
   /channels/tech-provider/onboardings/{onboardingId}:
     delete:
       operationId: cancelTechProviderOnboarding
+      x-mobile: true
       tags: [channels]
       summary: Abandon an unfinished onboarding
       description: >-
@@ -1503,6 +1818,7 @@ paths:
   /channels/tech-provider/onboardings/{onboardingId}/retry:
     post:
       operationId: retryTechProviderOnboarding
+      x-mobile: true
       tags: [channels]
       summary: Retry a failed onboarding from its failed step
       description: >-
@@ -1527,6 +1843,7 @@ paths:
   /channels/accounts/{accountId}/tech-provider/disconnect:
     post:
       operationId: disconnectTechProviderAccount
+      x-mobile: true
       tags: [channels]
       summary: Disconnect an account from Messora's Meta app
       description: >-
@@ -1547,6 +1864,7 @@ paths:
   /templates:
     get:
       operationId: listTemplates
+      x-mobile: true
       tags: [templates]
       summary: Message templates mirrored from Meta
       description: >-
@@ -1573,6 +1891,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createTemplate
+      x-mobile: true
       tags: [templates]
       summary: Submit a template for Meta's review
       security: [{ session: [templates.manage] }]
@@ -1594,6 +1913,7 @@ paths:
   /template-drafts:
     get:
       operationId: listTemplateDrafts
+      x-mobile: true
       tags: [templates]
       summary: Templates not submitted to Meta yet, newest first
       description: >-
@@ -1609,6 +1929,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createTemplateDraft
+      x-mobile: true
       tags: [templates]
       summary: Save a template draft
       description: A workspace keeps at most 200 drafts. Components are checked when the template is submitted.
@@ -1629,6 +1950,7 @@ paths:
   /template-drafts/{draftId}:
     get:
       operationId: getTemplateDraft
+      x-mobile: true
       tags: [templates]
       summary: One template draft
       security: [{ session: [templates.read] }]
@@ -1643,6 +1965,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     delete:
       operationId: deleteTemplateDraft
+      x-mobile: true
       tags: [templates]
       summary: Delete a template draft
       security: [{ session: [templates.manage] }]
@@ -1655,6 +1978,7 @@ paths:
   /templates/{templateId}:
     get:
       operationId: getTemplate
+      x-mobile: true
       tags: [templates]
       summary: One message template
       description: >-
@@ -1677,6 +2001,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     delete:
       operationId: deleteTemplate
+      x-mobile: true
       tags: [templates]
       summary: Delete one language version of a template on Meta and locally
       security: [{ session: [templates.manage] }]
@@ -1689,6 +2014,7 @@ paths:
   /offers:
     get:
       operationId: listOffers
+      x-mobile: true
       tags: [templates]
       summary: Time-limited offers
       description: >-
@@ -1712,6 +2038,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createOffer
+      x-mobile: true
       tags: [templates]
       summary: Create an offer
       description: >-
@@ -1738,6 +2065,7 @@ paths:
   /offers/{offerId}:
     get:
       operationId: getOffer
+      x-mobile: true
       tags: [templates]
       summary: One offer
       description: >-
@@ -1759,6 +2087,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     patch:
       operationId: updateOffer
+      x-mobile: true
       tags: [templates]
       summary: Edit, publish or end an offer
       description: >-
@@ -1782,6 +2111,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     delete:
       operationId: deleteOffer
+      x-mobile: true
       tags: [templates]
       summary: Delete an offer (campaigns using it keep their own values)
       security: [{ session: [templates.manage] }]
@@ -1794,6 +2124,7 @@ paths:
   /messages:
     post:
       operationId: sendMessage
+      x-mobile: true
       tags: [messages]
       summary: Queue a WhatsApp message
       description: >-
@@ -1825,6 +2156,7 @@ paths:
   /templates/samples:
     post:
       operationId: uploadTemplateSample
+      x-mobile: true
       tags: [templates]
       summary: Upload the example file of a media-header template
       description: >-
@@ -1853,6 +2185,7 @@ paths:
   /library:
     get:
       operationId: getMediaLibrary
+      x-mobile: true
       tags: [library]
       summary: Library summary, usage and settings
       description: >-
@@ -1872,6 +2205,7 @@ paths:
   /library/settings:
     put:
       operationId: updateLibrarySettings
+      x-mobile: true
       tags: [library]
       summary: Change the library settings
       security: [{ session: [library.manage] }]
@@ -1891,6 +2225,7 @@ paths:
   /library/assets:
     get:
       operationId: listMediaAssets
+      x-mobile: true
       tags: [library]
       summary: Files of the library
       description: >-
@@ -1915,6 +2250,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: uploadMediaAsset
+      x-mobile: true
       tags: [library]
       summary: Upload a file to the library
       description: >-
@@ -1950,6 +2286,7 @@ paths:
   /library/assets/{assetId}:
     get:
       operationId: getMediaAsset
+      x-mobile: true
       tags: [library]
       summary: One file, with where it is used
       security: [{ session: [library.read] }]
@@ -1964,6 +2301,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     patch:
       operationId: updateMediaAsset
+      x-mobile: true
       tags: [library]
       summary: Rename, tag, move or share a file
       description: >-
@@ -1986,6 +2324,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     delete:
       operationId: deleteMediaAsset
+      x-mobile: true
       tags: [library]
       summary: Delete a file
       description: >-
@@ -2003,6 +2342,7 @@ paths:
   /library/assets/{assetId}/content:
     get:
       operationId: downloadMediaAsset
+      x-mobile: true
       tags: [library]
       summary: The file, or its preview
       security: [{ session: [library.read] }]
@@ -2029,6 +2369,7 @@ paths:
   /library/assets/{assetId}/link:
     post:
       operationId: createMediaAssetLink
+      x-mobile: true
       tags: [library]
       summary: A signed download link
       description: >-
@@ -2057,6 +2398,7 @@ paths:
   /templates/samples/library:
     post:
       operationId: uploadTemplateSampleFromLibrary
+      x-mobile: true
       tags: [templates]
       summary: Use a library file as a template's example
       description: >-
@@ -2085,6 +2427,7 @@ paths:
   /media:
     post:
       operationId: uploadMedia
+      x-mobile: true
       tags: [messages]
       summary: Upload a file to send as an image, video, audio, document or sticker
       description: >-
@@ -2117,6 +2460,7 @@ paths:
   /messages/{messageId}:
     get:
       operationId: getMessage
+      x-mobile: true
       tags: [messages]
       summary: A message and its delivery state
       description: >-
@@ -2141,6 +2485,7 @@ paths:
   /search:
     get:
       operationId: search
+      x-mobile: true
       tags: [search]
       summary: Search the workspace
       description: >-
@@ -2190,6 +2535,7 @@ paths:
   /contacts:
     get:
       operationId: listContacts
+      x-mobile: true
       tags: [contacts]
       summary: Contacts, newest first
       description: >-
@@ -2232,6 +2578,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createContact
+      x-mobile: true
       tags: [contacts]
       summary: Add a contact
       description: >-
@@ -2262,6 +2609,7 @@ paths:
   /contacts/attribute-keys:
     get:
       operationId: listContactAttributeKeys
+      x-mobile: true
       tags: [contacts]
       summary: Custom attribute keys in use (for {{attr:key}} placeholders)
       description: >-
@@ -2288,6 +2636,7 @@ paths:
   /contacts/bulk:
     post:
       operationId: bulkContacts
+      x-mobile: true
       tags: [contacts]
       summary: Apply one action to many contacts
       description: >-
@@ -2316,6 +2665,7 @@ paths:
   /contacts/{contactId}/ai:
     put:
       operationId: setContactAI
+      x-mobile: true
       tags: [contacts]
       summary: Allow or disable the AI for a contact
       description: >-
@@ -2348,6 +2698,7 @@ paths:
   /contacts/{contactId}/verify-fields:
     post:
       operationId: verifyContactFields
+      x-mobile: true
       tags: [contacts]
       summary: Mark values the AI collected as verified
       description: >-
@@ -2373,6 +2724,7 @@ paths:
   /contacts/{contactId}:
     get:
       operationId: getContact
+      x-mobile: true
       tags: [contacts]
       summary: A contact with tags and groups
       description: >-
@@ -2394,6 +2746,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     patch:
       operationId: updateContact
+      x-mobile: true
       tags: [contacts]
       summary: Edit a contact; an empty string clears an optional field
       description: >-
@@ -2421,6 +2774,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     delete:
       operationId: deleteContact
+      x-mobile: true
       tags: [contacts]
       summary: Delete a contact and its message history
       description: >-
@@ -2440,6 +2794,7 @@ paths:
   /contacts/{contactId}/consent:
     post:
       operationId: recordConsent
+      x-mobile: true
       tags: [contacts]
       summary: Change a contact's consent
       description: >-
@@ -2473,6 +2828,7 @@ paths:
   /contacts/{contactId}/consent-events:
     get:
       operationId: listConsentEvents
+      x-mobile: true
       tags: [contacts]
       summary: The contact's consent history, newest first (at most 100)
       description: >-
@@ -2497,6 +2853,7 @@ paths:
   /contacts/{contactId}/notes:
     get:
       operationId: listContactNotes
+      x-mobile: true
       tags: [contacts]
       summary: Internal notes, newest first
       security: [{ session: [contacts.read] }]
@@ -2511,6 +2868,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: addContactNote
+      x-mobile: true
       tags: [contacts]
       summary: Add an internal note
       security: [{ session: [contacts.update] }]
@@ -2537,6 +2895,7 @@ paths:
   /contacts/{contactId}/notes/{noteId}:
     delete:
       operationId: deleteContactNote
+      x-mobile: true
       tags: [contacts]
       summary: Delete a note
       security: [{ session: [contacts.update] }]
@@ -2550,6 +2909,7 @@ paths:
   /contact-exports:
     get:
       operationId: exportContacts
+      x-mobile: true
       tags: [contacts]
       summary: Download matching contacts as CSV or Excel
       description: >-
@@ -2585,6 +2945,7 @@ paths:
   /contact-imports:
     get:
       operationId: listContactImports
+      x-mobile: true
       tags: [contacts]
       summary: Recent imports
       security: [{ session: [contacts.import] }]
@@ -2597,6 +2958,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: uploadContactImport
+      x-mobile: true
       tags: [contacts]
       summary: Upload a CSV or Excel (.xlsx) file (up to 50 MB) to import
       description: >-
@@ -2625,6 +2987,7 @@ paths:
   /contact-imports/{importId}:
     get:
       operationId: getContactImport
+      x-mobile: true
       tags: [contacts]
       summary: Import progress and results
       security: [{ session: [contacts.import] }]
@@ -2641,6 +3004,7 @@ paths:
   /contact-imports/{importId}/start:
     post:
       operationId: startContactImport
+      x-mobile: true
       tags: [contacts]
       summary: Choose the column mapping and start importing
       security: [{ session: [contacts.import] }]
@@ -2662,6 +3026,7 @@ paths:
   /contact-imports/{importId}/cancel:
     post:
       operationId: cancelContactImport
+      x-mobile: true
       tags: [contacts]
       summary: Stop an import; rows already imported stay
       security: [{ session: [contacts.import] }]
@@ -2678,6 +3043,7 @@ paths:
   /contact-imports/{importId}/errors:
     get:
       operationId: getContactImportErrors
+      x-mobile: true
       tags: [contacts]
       summary: Rows that could not be imported, with the reason, as CSV
       security: [{ session: [contacts.import] }]
@@ -2694,6 +3060,7 @@ paths:
   /tags:
     get:
       operationId: listTags
+      x-mobile: true
       tags: [contacts]
       summary: Tags with contact counts
       description: >-
@@ -2711,6 +3078,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createTag
+      x-mobile: true
       tags: [contacts]
       summary: Create a tag (returns the existing one for a duplicate name)
       security: [{ session: [contacts.update] }]
@@ -2730,6 +3098,7 @@ paths:
   /tags/{tagId}/insights:
     get:
       operationId: getTagInsights
+      x-mobile: true
       tags: [contacts]
       summary: How the tag performs and every campaign that reached its contacts
       description: >-
@@ -2751,6 +3120,7 @@ paths:
   /tags/{tagId}:
     patch:
       operationId: updateTag
+      x-mobile: true
       tags: [contacts]
       summary: Rename or recolour a tag
       security: [{ session: [contacts.update] }]
@@ -2770,6 +3140,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     delete:
       operationId: deleteTag
+      x-mobile: true
       tags: [contacts]
       summary: Delete a tag from every contact
       security: [{ session: [contacts.update] }]
@@ -2782,6 +3153,7 @@ paths:
   /groups:
     get:
       operationId: listGroups
+      x-mobile: true
       tags: [contacts]
       summary: Contact groups with member counts
       description: >-
@@ -2800,6 +3172,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createGroup
+      x-mobile: true
       tags: [contacts]
       summary: Create a group
       security: [{ session: [contacts.update] }]
@@ -2819,6 +3192,7 @@ paths:
   /groups/{groupId}/insights:
     get:
       operationId: getGroupInsights
+      x-mobile: true
       tags: [contacts]
       summary: How the group performs and every campaign that reached its contacts
       description: >-
@@ -2840,6 +3214,7 @@ paths:
   /groups/{groupId}:
     patch:
       operationId: updateGroup
+      x-mobile: true
       tags: [contacts]
       summary: Rename or describe a group
       security: [{ session: [contacts.update] }]
@@ -2859,6 +3234,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     delete:
       operationId: deleteGroup
+      x-mobile: true
       tags: [contacts]
       summary: Delete a group (contacts stay)
       security: [{ session: [contacts.update] }]
@@ -2871,6 +3247,7 @@ paths:
   /groups/{groupId}/members:
     post:
       operationId: changeGroupMembers
+      x-mobile: true
       tags: [contacts]
       summary: Add or remove contacts
       description: >-
@@ -2901,6 +3278,7 @@ paths:
   /segments:
     get:
       operationId: listSegments
+      x-mobile: true
       tags: [segments]
       summary: Saved segments
       description: >-
@@ -2918,6 +3296,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createSegment
+      x-mobile: true
       tags: [segments]
       summary: Save a segment
       security: [{ session: [segments.manage] }]
@@ -2937,6 +3316,7 @@ paths:
   /segments/preview:
     post:
       operationId: previewSegment
+      x-mobile: true
       x-messora-read-only: allow
       tags: [segments]
       summary: Count matching contacts and show a sample, without saving
@@ -2962,6 +3342,7 @@ paths:
   /segments/{segmentId}/insights:
     get:
       operationId: getSegmentInsights
+      x-mobile: true
       tags: [contacts]
       summary: How the segment performs and every campaign that reached its contacts
       description: >-
@@ -2983,6 +3364,7 @@ paths:
   /segments/{segmentId}:
     get:
       operationId: getSegment
+      x-mobile: true
       tags: [segments]
       summary: A segment with its current size
       description: >-
@@ -3004,6 +3386,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     patch:
       operationId: updateSegment
+      x-mobile: true
       tags: [segments]
       summary: Edit a segment
       security: [{ session: [segments.manage] }]
@@ -3023,6 +3406,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     delete:
       operationId: deleteSegment
+      x-mobile: true
       tags: [segments]
       summary: Delete a segment
       security: [{ session: [segments.manage] }]
@@ -3036,6 +3420,7 @@ paths:
   /realtime/connection-token:
     post:
       operationId: createRealtimeConnectionToken
+      x-mobile: true
       x-messora-read-only: allow
       tags: [realtime]
       summary: Token for opening a Centrifugo connection
@@ -3058,6 +3443,7 @@ paths:
   /realtime/subscription-token:
     post:
       operationId: createRealtimeSubscriptionToken
+      x-mobile: true
       x-messora-read-only: allow
       tags: [realtime]
       summary: Token for subscribing to one channel
@@ -3087,6 +3473,7 @@ paths:
   /realtime/sync:
     get:
       operationId: getRealtimeSync
+      x-mobile: true
       tags: [realtime]
       summary: Current state of what changed on a channel since a moment
       description: >-
@@ -3118,6 +3505,7 @@ paths:
   /campaigns:
     get:
       operationId: listCampaigns
+      x-mobile: true
       tags: [campaigns]
       summary: Campaigns, newest first
       description: >-
@@ -3141,6 +3529,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createCampaign
+      x-mobile: true
       tags: [campaigns]
       summary: Create a draft campaign
       description: >-
@@ -3171,6 +3560,7 @@ paths:
   /campaigns/queue:
     get:
       operationId: getCampaignQueue
+      x-mobile: true
       tags: [campaigns]
       summary: The send queue per phone number
       description: >-
@@ -3195,6 +3585,7 @@ paths:
   /campaigns/preflight:
     post:
       operationId: preflightCampaign
+      x-mobile: true
       x-messora-read-only: allow
       tags: [campaigns]
       summary: How many recipients of an audience may receive a template
@@ -3225,6 +3616,7 @@ paths:
   /campaigns/forecast:
     post:
       operationId: forecastCampaign
+      x-mobile: true
       x-messora-read-only: allow
       tags: [campaigns]
       summary: Pre-launch analysis of a campaign
@@ -3260,6 +3652,7 @@ paths:
   /campaigns/{campaignId}:
     get:
       operationId: getCampaign
+      x-mobile: true
       tags: [campaigns]
       summary: A campaign with live counts
       description: >-
@@ -3281,6 +3674,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     patch:
       operationId: updateCampaign
+      x-mobile: true
       tags: [campaigns]
       summary: Edit a draft or scheduled campaign
       description: >-
@@ -3309,6 +3703,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     delete:
       operationId: deleteCampaign
+      x-mobile: true
       tags: [campaigns]
       summary: Delete a campaign that is not running or paused
       security: [{ session: [campaigns.delete] }]
@@ -3321,6 +3716,7 @@ paths:
   /campaigns/{campaignId}/start:
     post:
       operationId: startCampaign
+      x-mobile: true
       tags: [campaigns]
       summary: Start now, or schedule with `scheduled_at`
       description: >-
@@ -3357,6 +3753,7 @@ paths:
   /campaigns/{campaignId}/pause:
     post:
       operationId: pauseCampaign
+      x-mobile: true
       x-messora-read-only: allow
       tags: [campaigns]
       summary: Pause sending; unsent messages are held
@@ -3383,6 +3780,7 @@ paths:
   /campaigns/{campaignId}/resume:
     post:
       operationId: resumeCampaign
+      x-mobile: true
       tags: [campaigns]
       summary: Resume a paused campaign, optionally with changes or later
       description: >-
@@ -3415,6 +3813,7 @@ paths:
   /campaigns/{campaignId}/cancel:
     post:
       operationId: cancelCampaign
+      x-mobile: true
       x-messora-read-only: allow
       tags: [campaigns]
       summary: Stop for good; unsent messages are cancelled
@@ -3441,6 +3840,7 @@ paths:
   /campaigns/{campaignId}/settings:
     patch:
       operationId: updateCampaignSettings
+      x-mobile: true
       tags: [campaigns]
       summary: Change name, priority or rate cap while the campaign is in progress
       description: The scheduler uses a new priority or cap from its next tick. Priority changes are audited.
@@ -3469,6 +3869,7 @@ paths:
   /campaigns/{campaignId}/pauses:
     get:
       operationId: listCampaignPauses
+      x-mobile: true
       tags: [campaigns]
       summary: Pause history with the counts at each pause
       description: >-
@@ -3495,6 +3896,7 @@ paths:
   /campaigns/{campaignId}/resume-preview:
     post:
       operationId: previewCampaignResume
+      x-mobile: true
       x-messora-read-only: allow
       tags: [campaigns]
       summary: What resuming would send, with consent checked again and the estimated time
@@ -3528,6 +3930,7 @@ paths:
   /campaigns/{campaignId}/events:
     get:
       operationId: listCampaignEvents
+      x-mobile: true
       tags: [campaigns]
       summary: Lifecycle events (started, paused, resumed, completed …)
       description: >-
@@ -3552,6 +3955,7 @@ paths:
   /campaigns/{campaignId}/recipients:
     get:
       operationId: listCampaignRecipients
+      x-mobile: true
       tags: [campaigns]
       summary: Recipients with their message state
       description: >-
@@ -3581,6 +3985,7 @@ paths:
   /campaigns/{campaignId}/recipients/search:
     post:
       operationId: searchCampaignRecipients
+      x-mobile: true
       x-messora-read-only: allow
       tags: [campaigns]
       summary: The recipients table (filters, sorting, pages, total)
@@ -3617,6 +4022,7 @@ paths:
   /campaigns/{campaignId}/recipients/bulk:
     post:
       operationId: bulkCampaignRecipients
+      x-mobile: true
       tags: [campaigns]
       summary: Tag, group or follow up a selection of recipients
       description: >-
@@ -3643,6 +4049,7 @@ paths:
   /campaigns/{campaignId}/recipients/export:
     get:
       operationId: exportCampaignRecipients
+      x-mobile: true
       tags: [campaigns]
       summary: Download the matching recipients as CSV or Excel
       description: >-
@@ -3681,6 +4088,7 @@ paths:
   /campaigns/{campaignId}/recipients/{recipientId}/reaction:
     put:
       operationId: setCampaignRecipientReaction
+      x-mobile: true
       tags: [campaigns]
       summary: Label a recipient's reaction by hand
       description: A manual label overrides the system's (quick reply mapping, AI) and is never replaced by it; null clears.
@@ -3705,6 +4113,7 @@ paths:
   /campaigns/{campaignId}/reaction-map:
     put:
       operationId: setCampaignReactionMap
+      x-mobile: true
       tags: [campaigns]
       summary: Map quick reply buttons to positive, negative or neutral
       description: >-
@@ -3734,6 +4143,7 @@ paths:
   /campaigns/{campaignId}/analytics:
     get:
       operationId: getCampaignAnalytics
+      x-mobile: true
       tags: [campaigns]
       summary: The campaign's analysis center
       description: >-
@@ -3766,6 +4176,7 @@ paths:
   /campaigns/{campaignId}/breakdown:
     get:
       operationId: getCampaignBreakdown
+      x-mobile: true
       tags: [campaigns]
       summary: Figures per group, segment, tag, contact type or attribute value
       description: >-
@@ -3798,6 +4209,7 @@ paths:
   /campaigns/{campaignId}/forecast:
     get:
       operationId: getCampaignForecast
+      x-mobile: true
       tags: [campaigns]
       summary: The forecast fixed at start, compared with the actual figures
       description: >-
@@ -3829,6 +4241,7 @@ paths:
   /campaigns/{campaignId}/exports:
     get:
       operationId: listCampaignExports
+      x-mobile: true
       tags: [campaigns]
       summary: Recent exports of the campaign
       security: [{ session: [campaigns.read] }]
@@ -3843,6 +4256,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createCampaignExport
+      x-mobile: true
       x-messora-read-only: allow
       tags: [campaigns]
       summary: Export recipients or the report in the background
@@ -3869,6 +4283,7 @@ paths:
   /campaigns/{campaignId}/exports/{exportId}/download:
     get:
       operationId: downloadCampaignExport
+      x-mobile: true
       tags: [campaigns]
       summary: Download a finished export
       security: [{ session: [campaigns.read] }]
@@ -3886,6 +4301,7 @@ paths:
   /settings/campaign-protection:
     get:
       operationId: getCampaignProtectionSettings
+      x-mobile: true
       tags: [settings]
       summary: Campaign protection (spam thresholds) and attribution window
       security: [{ session: [settings.read] }]
@@ -3898,6 +4314,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     put:
       operationId: updateCampaignProtectionSettings
+      x-mobile: true
       tags: [settings]
       summary: Change the campaign protection settings
       security: [{ session: [settings.update] }]
@@ -3921,6 +4338,7 @@ paths:
   /conversations:
     get:
       operationId: listConversations
+      x-mobile: true
       tags: [conversations]
       summary: Conversations visible to the caller, most recent activity first
       description: >-
@@ -3962,6 +4380,7 @@ paths:
   /conversations/{conversationId}:
     get:
       operationId: getConversation
+      x-mobile: true
       tags: [conversations]
       summary: A conversation with its contact and 24-hour window
       description: >-
@@ -3990,6 +4409,7 @@ paths:
   /conversations/{conversationId}/messages:
     get:
       operationId: listConversationMessages
+      x-mobile: true
       tags: [conversations]
       summary: Message history, newest first
       description: >-
@@ -4018,6 +4438,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: replyToConversation
+      x-mobile: true
       tags: [conversations]
       summary: Send a message in the conversation
       description: >-
@@ -4053,6 +4474,7 @@ paths:
   /conversations/{conversationId}/assignment:
     put:
       operationId: assignConversation
+      x-mobile: true
       x-messora-read-only: allow
       tags: [conversations]
       summary: Assign the conversation to a user, or unassign it with null
@@ -4085,6 +4507,7 @@ paths:
   /conversations/{conversationId}/close:
     post:
       operationId: closeConversation
+      x-mobile: true
       x-messora-read-only: allow
       tags: [conversations]
       summary: Close the conversation; the next customer message reopens it
@@ -4113,6 +4536,7 @@ paths:
   /conversations/{conversationId}/reopen:
     post:
       operationId: reopenConversation
+      x-mobile: true
       tags: [conversations]
       summary: Reopen a closed conversation
       description: >-
@@ -4139,6 +4563,7 @@ paths:
   /conversations/{conversationId}/read:
     post:
       operationId: markConversationRead
+      x-mobile: true
       x-messora-read-only: allow
       tags: [conversations]
       summary: Mark the customer's messages as read for the team
@@ -4158,6 +4583,7 @@ paths:
   /conversations/{conversationId}/events:
     get:
       operationId: listConversationEvents
+      x-mobile: true
       tags: [conversations]
       summary: Assignment and status history, newest first (last 100)
       description: >-
@@ -4186,6 +4612,7 @@ paths:
   /conversations/{conversationId}/media/{mediaId}:
     get:
       operationId: downloadConversationMedia
+      x-mobile: true
       tags: [conversations]
       summary: Download a stored media file of a message in the conversation
       description: >-
@@ -4221,6 +4648,7 @@ paths:
   /conversations/{conversationId}/ai-mode:
     put:
       operationId: setConversationAIMode
+      x-mobile: true
       x-messora-read-only: allow
       tags: [conversations]
       summary: Set how the AI works in the conversation
@@ -4266,6 +4694,7 @@ paths:
   /conversations/{conversationId}/handoff:
     post:
       operationId: handOffConversation
+      x-mobile: true
       x-messora-read-only: allow
       tags: [conversations]
       summary: Hand the conversation to the AI or to a person
@@ -4307,6 +4736,7 @@ paths:
   /conversations/{conversationId}/takeover:
     post:
       operationId: takeOverConversation
+      x-mobile: true
       x-messora-read-only: allow
       tags: [conversations]
       summary: Take the conversation over from the AI or the pool
@@ -4337,6 +4767,7 @@ paths:
   /conversations/{conversationId}/handoffs:
     get:
       operationId: listConversationHandoffs
+      x-mobile: true
       tags: [conversations]
       summary: Owner changes and escalations, newest first (last 50)
       description: >-
@@ -4367,6 +4798,7 @@ paths:
   /conversations/{conversationId}/notes:
     get:
       operationId: listConversationNotes
+      x-mobile: true
       tags: [conversations]
       summary: Internal notes, newest first (last 100)
       description: Notes are internal to the team and never sent to the customer.
@@ -4391,6 +4823,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createConversationNote
+      x-mobile: true
       tags: [conversations]
       summary: Add an internal note
       description: >-
@@ -4424,6 +4857,7 @@ paths:
   /conversations/{conversationId}/activity:
     get:
       operationId: listConversationActivity
+      x-mobile: true
       tags: [conversations]
       summary: The conversation's activity timeline, newest last
       description: >-
@@ -4457,6 +4891,7 @@ paths:
   /conversations/{conversationId}/ai-drafts:
     get:
       operationId: listConversationAIDrafts
+      x-mobile: true
       tags: [conversations]
       summary: AI suggestions and replies waiting for approval, newest first
       description: >-
@@ -4488,6 +4923,7 @@ paths:
   /conversations/{conversationId}/ai-drafts/{draftId}/accept:
     post:
       operationId: acceptConversationAIDraft
+      x-mobile: true
       tags: [conversations]
       summary: Send an AI draft, as written or edited
       description: >-
@@ -4528,6 +4964,7 @@ paths:
   /conversations/{conversationId}/ai-drafts/{draftId}/reject:
     post:
       operationId: rejectConversationAIDraft
+      x-mobile: true
       tags: [conversations]
       summary: Discard an AI draft
       description: >-
@@ -4556,6 +4993,7 @@ paths:
   /conversations/{conversationId}/automation-runs:
     get:
       operationId: listConversationAutomationRuns
+      x-mobile: true
       tags: [conversations]
       summary: Automation runs of the conversation, newest first (last 50)
       description: >-
@@ -4586,6 +5024,7 @@ paths:
   /automations:
     get:
       operationId: listAutomations
+      x-mobile: true
       tags: [automations]
       summary: Automations with run counts
       description: >-
@@ -4604,6 +5043,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createAutomation
+      x-mobile: true
       tags: [automations]
       summary: Create an automation (inactive until enabled)
       security: [{ session: [automations.manage] }]
@@ -4623,6 +5063,7 @@ paths:
   /automations/{automationId}:
     get:
       operationId: getAutomation
+      x-mobile: true
       tags: [automations]
       summary: An automation
       description: >-
@@ -4644,6 +5085,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     patch:
       operationId: updateAutomation
+      x-mobile: true
       tags: [automations]
       summary: Edit or enable/disable an automation
       description: Changing the trigger or steps cancels runs that are still in progress.
@@ -4664,6 +5106,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     delete:
       operationId: deleteAutomation
+      x-mobile: true
       tags: [automations]
       summary: Delete an automation and its run history
       security: [{ session: [automations.manage] }]
@@ -4676,6 +5119,7 @@ paths:
   /automations/{automationId}/runs:
     get:
       operationId: listAutomationRuns
+      x-mobile: true
       tags: [automations]
       summary: Execution log, newest first
       security: [{ session: [automations.read] }]
@@ -4694,6 +5138,7 @@ paths:
   /automation-runs/{runId}:
     get:
       operationId: getAutomationRun
+      x-mobile: true
       tags: [automations]
       summary: A run with every executed step
       security: [{ session: [automations.read] }]
@@ -4710,6 +5155,7 @@ paths:
   /automations/presets:
     get:
       operationId: listAutomationPresets
+      x-mobile: true
       tags: [automations]
       summary: The library of ready-made automations
       description: >-
@@ -4727,6 +5173,7 @@ paths:
   /automations/presets/{presetKey}/install:
     post:
       operationId: installAutomationPreset
+      x-mobile: true
       tags: [automations]
       summary: Install a preset as a new, disabled automation
       description: >-
@@ -4763,6 +5210,7 @@ paths:
   /webhook-event-types:
     get:
       operationId: listWebhookEventTypes
+      x-mobile: true
       tags: [webhooks]
       summary: Event types an endpoint can subscribe to
       description: >-
@@ -4783,6 +5231,7 @@ paths:
   /webhook-endpoints:
     get:
       operationId: listWebhookEndpoints
+      x-mobile: true
       tags: [webhooks]
       summary: Registered endpoints, newest first
       description: >-
@@ -4801,6 +5250,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createWebhookEndpoint
+      x-mobile: true
       x-messora-feature: webhooks
       tags: [webhooks]
       summary: Register an endpoint; the signing secret is returned once
@@ -4832,6 +5282,7 @@ paths:
   /webhook-endpoints/{endpointId}:
     get:
       operationId: getWebhookEndpoint
+      x-mobile: true
       tags: [webhooks]
       summary: One endpoint
       description: >-
@@ -4853,6 +5304,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     patch:
       operationId: updateWebhookEndpoint
+      x-mobile: true
       x-messora-feature: webhooks
       tags: [webhooks]
       summary: Change the URL, description, events or active flag
@@ -4881,6 +5333,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     delete:
       operationId: deleteWebhookEndpoint
+      x-mobile: true
       tags: [webhooks]
       summary: Delete an endpoint and its delivery log
       description: >-
@@ -4900,6 +5353,7 @@ paths:
   /webhook-endpoints/{endpointId}/rotate-secret:
     post:
       operationId: rotateWebhookSecret
+      x-mobile: true
       x-messora-feature: webhooks
       tags: [webhooks]
       summary: Replace the signing secret; the new one is returned once
@@ -4934,6 +5388,7 @@ paths:
   /webhook-endpoints/{endpointId}/test:
     post:
       operationId: sendWebhookTest
+      x-mobile: true
       x-messora-feature: webhooks
       tags: [webhooks]
       summary: Queue a `webhook.test` event for this endpoint only
@@ -4958,6 +5413,7 @@ paths:
   /webhook-endpoints/{endpointId}/deliveries:
     get:
       operationId: listWebhookDeliveries
+      x-mobile: true
       tags: [webhooks]
       summary: Delivery log of an endpoint, newest first
       description: >-
@@ -4985,6 +5441,7 @@ paths:
   /webhook-deliveries/{deliveryId}/redeliver:
     post:
       operationId: redeliverWebhook
+      x-mobile: true
       x-messora-feature: webhooks
       tags: [webhooks]
       summary: Send a delivery again with a fresh retry budget
@@ -5170,6 +5627,7 @@ paths:
   /me/memberships:
     get:
       operationId: listMyMemberships
+      x-mobile: true
       tags: [me]
       summary: The workspaces the signed-in person belongs to
       security: [{ session: [] }]
@@ -5184,6 +5642,7 @@ paths:
   /me/email:
     post:
       operationId: requestEmailChange
+      x-mobile: true
       x-messora-read-only: allow
       tags: [me]
       summary: Change the e-mail address (confirmed from the new address)
@@ -5246,6 +5705,7 @@ paths:
   /me/passkeys:
     get:
       operationId: listMyPasskeys
+      x-mobile: true
       tags: [me]
       summary: The signed-in person's passkeys
       security: [{ session: [] }]
@@ -5294,6 +5754,7 @@ paths:
   /me/passkeys/{passkeyId}:
     patch:
       operationId: renameMyPasskey
+      x-mobile: true
       x-messora-read-only: allow
       tags: [me]
       summary: Rename a passkey
@@ -5314,6 +5775,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     delete:
       operationId: deleteMyPasskey
+      x-mobile: true
       tags: [me]
       summary: Remove a passkey
       description: Requires recent re-authentication.
@@ -5386,6 +5848,7 @@ paths:
   /me/identities:
     get:
       operationId: listMyIdentities
+      x-mobile: true
       tags: [me]
       summary: GitHub and Google accounts linked to the signed-in person
       security: [{ session: [] }]
@@ -5416,6 +5879,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     delete:
       operationId: unlinkMyIdentity
+      x-mobile: true
       tags: [me]
       summary: Unlink a GitHub or Google account
       description: Requires recent re-authentication.
@@ -5429,6 +5893,7 @@ paths:
   /support-access:
     get:
       operationId: listSupportAccess
+      x-mobile: true
       tags: [audit]
       summary: When Messora support opened this workspace
       security: [{ session: [audit.read] }]
@@ -5542,6 +6007,7 @@ paths:
   /status:
     get:
       operationId: getPublicStatus
+      x-mobile: true
       tags: [status]
       summary: Service status
       description: >-
@@ -5592,6 +6058,7 @@ paths:
   /status/history:
     get:
       operationId: getPublicStatusHistory
+      x-mobile: true
       tags: [status]
       summary: Uptime of the last 90 days and past incidents
       description: >-
@@ -5657,6 +6124,7 @@ paths:
   /settings/email:
     get:
       operationId: getEmailSettings
+      x-mobile: true
       tags: [settings]
       summary: How the workspace's e-mails are sent
       description: >-
@@ -5674,6 +6142,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     patch:
       operationId: updateEmailSettings
+      x-mobile: true
       tags: [settings]
       summary: Change the reply-to address of the workspace's e-mails
       security: [{ session: [settings.update] }]
@@ -5693,6 +6162,7 @@ paths:
   /ai/platform-providers:
     get:
       operationId: listAIPlatformProviders
+      x-mobile: true
       tags: [ai]
       summary: Messora's AI keys a workspace can use
       description: >-
@@ -5712,6 +6182,7 @@ paths:
   /notifications:
     get:
       operationId: listNotifications
+      x-mobile: true
       tags: [me]
       summary: The signed-in user's notifications in this workspace
       description: >-
@@ -5736,6 +6207,7 @@ paths:
   /notifications/read-all:
     post:
       operationId: markAllNotificationsRead
+      x-mobile: true
       tags: [me]
       summary: Mark every notification read
       x-messora-read-only: allow
@@ -5751,6 +6223,7 @@ paths:
   /notifications/{notificationId}/read:
     post:
       operationId: markNotificationRead
+      x-mobile: true
       tags: [me]
       summary: Mark one notification read
       x-messora-read-only: allow
@@ -5768,6 +6241,7 @@ paths:
   /me/notification-preferences:
     get:
       operationId: getNotificationPreferences
+      x-mobile: true
       tags: [me]
       summary: Which events reach the user on which channel
       security: [{ session: [] }]
@@ -5780,6 +6254,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     put:
       operationId: updateNotificationPreferences
+      x-mobile: true
       tags: [me]
       summary: Change the user's notification preferences
       description: >-
@@ -5804,6 +6279,7 @@ paths:
   /settings/notifications:
     get:
       operationId: getNotificationDefaults
+      x-mobile: true
       tags: [settings]
       summary: The workspace's default notification channels
       security: [{ session: [settings.read] }]
@@ -5816,6 +6292,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     put:
       operationId: updateNotificationDefaults
+      x-mobile: true
       tags: [settings]
       summary: Change the workspace's default notification channels
       description: Applies to every member who has not chosen otherwise for an event and channel.
@@ -7395,6 +7872,44 @@ paths:
               schema: { $ref: "#/components/schemas/PlatformWebPushResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /platform/mobile-push:
+    get:
+      operationId: getPlatformMobilePush
+      tags: [platform]
+      summary: Mobile push (Expo) settings
+      description: The Expo access token is never shown.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformMobilePushResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updatePlatformMobilePush
+      tags: [platform]
+      summary: Change the mobile push settings
+      description: >-
+        The access token of Expo's push service ("enhanced push security"),
+        stored sealed; write-only. Without a token Expo accepts pushes only
+        while enhanced security is off for the project.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlatformMobilePushInput" }
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformMobilePushResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /platform/plan-requests:
     get:
       operationId: listPlatformPlanRequests
@@ -8623,6 +9138,7 @@ paths:
   /support/options:
     get:
       operationId: getSupportOptions
+      x-mobile: true
       tags: [support]
       summary: Categories and attachment limits of the support form
       security: [{ session: [] }]
@@ -8637,6 +9153,7 @@ paths:
   /support/summary:
     get:
       operationId: getSupportSummary
+      x-mobile: true
       tags: [support]
       summary: Unread support replies of the signed-in person and open tickets of the workspace
       security: [{ session: [] }]
@@ -8651,6 +9168,7 @@ paths:
   /support/tickets:
     get:
       operationId: listSupportTickets
+      x-mobile: true
       tags: [support]
       summary: The workspace's support tickets
       description: Every member sees the workspace's tickets; `mine=true` keeps the person's own. At most 500, latest activity first.
@@ -8667,6 +9185,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createSupportTicket
+      x-mobile: true
       x-messora-read-only: allow
       tags: [support]
       summary: Open a support ticket
@@ -8692,6 +9211,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/TicketId" }]
     get:
       operationId: getSupportTicket
+      x-mobile: true
       tags: [support]
       summary: A ticket with its conversation
       description: Opening one's own ticket marks the support team's replies as read. Internal notes of the support team are never part of it.
@@ -8708,6 +9228,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/TicketId" }]
     post:
       operationId: replySupportTicket
+      x-mobile: true
       x-messora-read-only: allow
       tags: [support]
       summary: Reply to a ticket
@@ -8730,6 +9251,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/TicketId" }]
     post:
       operationId: closeSupportTicket
+      x-mobile: true
       x-messora-read-only: allow
       tags: [support]
       summary: Close a ticket
@@ -8746,6 +9268,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/TicketId" }]
     post:
       operationId: reopenSupportTicket
+      x-mobile: true
       x-messora-read-only: allow
       tags: [support]
       summary: Reopen a resolved or closed ticket
@@ -8763,6 +9286,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/TicketId" }]
     put:
       operationId: rateSupportTicket
+      x-mobile: true
       x-messora-read-only: allow
       tags: [support]
       summary: Rate the support of a resolved or closed ticket
@@ -8783,6 +9307,7 @@ paths:
   /support/attachments:
     post:
       operationId: uploadSupportAttachment
+      x-mobile: true
       x-messora-read-only: allow
       tags: [support]
       summary: Upload a screenshot or file for a ticket, a reply or feedback
@@ -8811,6 +9336,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/AttachmentId" }]
     get:
       operationId: downloadSupportAttachment
+      x-mobile: true
       tags: [support]
       summary: Download an attachment of the workspace's tickets
       security: [{ session: [] }]
@@ -8825,6 +9351,7 @@ paths:
   /support/feedback:
     post:
       operationId: createFeedback
+      x-mobile: true
       x-messora-read-only: allow
       tags: [support]
       summary: Send quick feedback about Messora
@@ -9312,6 +9839,7 @@ paths:
   /mcp/info:
     get:
       operationId: getMCPInfo
+      x-mobile: true
       tags: [mcp]
       summary: The workspace's MCP address and tool packs
       security: [{ session: [] }]
@@ -9326,6 +9854,7 @@ paths:
   /mcp/connections:
     get:
       operationId: listMCPConnections
+      x-mobile: true
       tags: [mcp]
       summary: Connected apps (AI clients)
       description: >-
@@ -9348,6 +9877,7 @@ paths:
   /mcp/connections/{connectionId}:
     delete:
       operationId: revokeMCPConnection
+      x-mobile: true
       tags: [mcp]
       summary: Disconnect an app
       description: >-
@@ -9401,6 +9931,7 @@ paths:
   /assistant/info:
     get:
       operationId: getAssistantInfo
+      x-mobile: true
       tags: [assistant]
       summary: Whether the assistant can answer, with which model and tools
       description: >-
@@ -9421,6 +9952,7 @@ paths:
   /assistant/threads:
     get:
       operationId: listAssistantThreads
+      x-mobile: true
       tags: [assistant]
       summary: The member's assistant threads, most recently used first
       security: [{ session: [] }]
@@ -9436,6 +9968,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createAssistantThread
+      x-mobile: true
       tags: [assistant]
       summary: Start a thread
       description: A member keeps at most 200 threads; older ones are removed.
@@ -9458,6 +9991,7 @@ paths:
   /assistant/threads/{threadId}:
     get:
       operationId: getAssistantThread
+      x-mobile: true
       tags: [assistant]
       summary: A thread with its messages (the newest 200)
       security: [{ session: [] }]
@@ -9473,6 +10007,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     patch:
       operationId: renameAssistantThread
+      x-mobile: true
       tags: [assistant]
       summary: Rename a thread
       security: [{ session: [] }]
@@ -9495,6 +10030,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     delete:
       operationId: deleteAssistantThread
+      x-mobile: true
       tags: [assistant]
       summary: Delete a thread and its messages
       security: [{ session: [] }]
@@ -9509,6 +10045,7 @@ paths:
   /assistant/threads/{threadId}/messages:
     post:
       operationId: sendAssistantMessage
+      x-mobile: true
       tags: [assistant]
       summary: Ask the assistant (server-sent events)
       description: >-
@@ -9546,6 +10083,7 @@ paths:
   /assistant/threads/{threadId}/tool-calls/{toolCallId}:
     post:
       operationId: decideAssistantToolCall
+      x-mobile: true
       tags: [assistant]
       summary: Approve or deny a pending write tool (server-sent events)
       description: >-
@@ -9603,7 +10141,18 @@ components:
     session:
       type: http
       scheme: bearer
-      description: Opaque panel session token, accepted only together with the panel secret.
+      description: >-
+        Opaque session token of a member: the panel's (mss_…), accepted only
+        together with the panel secret, or the mobile app's access token
+        (msa_…), accepted from anywhere for the operations marked x-mobile.
+    mobile:
+      type: apiKey
+      in: header
+      name: X-Messora-Client
+      description: >-
+        The mobile app's anonymous sign-in operations (/mobile/auth/…). The
+        header is informative only; these operations have their own per-address
+        and per-account limits.
     apiKey:
       type: http
       scheme: bearer
@@ -9707,6 +10256,11 @@ components:
       schema: { $ref: "#/components/schemas/OAuthProviderName" }
     SessionId:
       name: sessionId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    DeviceId:
+      name: deviceId
       in: path
       required: true
       schema: { type: string, format: uuid }
@@ -10069,6 +10623,11 @@ components:
         last_seen_at: { type: string, format: date-time }
         expires_at: { type: string, format: date-time }
         current: { type: boolean }
+        device:
+          description: The mobile device of an app session; null for the panel.
+          oneOf:
+            - { $ref: "#/components/schemas/SessionDevice" }
+            - { type: "null" }
 
     Me:
       type: object
@@ -12900,10 +13459,10 @@ components:
       example:
         email: ayse.yilmaz@example.com
         attributes: {city: Ankara}
+      description: At least one field.
+      minProperties: 1
       allOf:
         - { $ref: "#/components/schemas/ContactFields" }
-        - type: object
-          minProperties: 1
 
     ConsentRequest:
       example:
@@ -16122,6 +16681,14 @@ components:
         callback_url:
           type: string
           description: The redirect URI to register at the provider.
+        android_client_ids:
+          type: array
+          description: "Google only: the Android OAuth client IDs of the mobile app (ID token audiences)."
+          items: { type: string }
+        ios_client_ids:
+          type: array
+          description: "Google only: the iOS OAuth client IDs of the mobile app."
+          items: { type: string }
         updated_at: { type: string, format: date-time }
 
     PlatformSignInSettings:
@@ -16143,6 +16710,16 @@ components:
         client_id: { type: string, maxLength: 255 }
         client_secret: { type: string, minLength: 1, maxLength: 512 }
         clear_secret: { type: boolean }
+        android_client_ids:
+          type: array
+          maxItems: 10
+          description: "Google only: replaces the Android client IDs of the mobile app."
+          items: { type: string, minLength: 10, maxLength: 255 }
+        ios_client_ids:
+          type: array
+          maxItems: 10
+          description: "Google only: replaces the iOS client IDs of the mobile app."
+          items: { type: string, minLength: 10, maxLength: 255 }
 
     UpdatePlatformSignInSettingsRequest:
       type: object
@@ -18031,18 +18608,225 @@ components:
         amount: { $ref: "#/components/schemas/Amount" }
         reason: { type: string, minLength: 3, maxLength: 500 }
 
+    # ── Mobile app (docs/MOBILE.md) ─────────────────────────────────────────
+    MobilePlatform:
+      type: string
+      enum: [ios, android]
+    MobileDeviceInput:
+      type: object
+      additionalProperties: false
+      required: [installation_id, platform]
+      description: The installation signing in; its ID binds the session (refresh needs it).
+      properties:
+        installation_id: { type: string, minLength: 16, maxLength: 128, pattern: "^[A-Za-z0-9._:-]+$" }
+        platform: { $ref: "#/components/schemas/MobilePlatform" }
+        name: { type: string, maxLength: 100, description: The device model or name. }
+        os_version: { type: string, maxLength: 40 }
+        app_version: { type: string, maxLength: 40 }
+        locale: { type: string, maxLength: 20 }
+    MobileLoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password, device]
+      properties:
+        email: { $ref: "#/components/schemas/Email" }
+        password: { type: string, minLength: 1, maxLength: 256 }
+        device: { $ref: "#/components/schemas/MobileDeviceInput" }
+        workspace:
+          type: string
+          format: uuid
+          description: At the shared app host, the workspace to open when the person belongs to it.
+    MobileLoginMfaRequest:
+      type: object
+      additionalProperties: false
+      required: [mfa_token, device]
+      properties:
+        mfa_token: { type: string, minLength: 20, maxLength: 200 }
+        code: { type: string, pattern: '^\d{6}$' }
+        recovery_code: { type: string, pattern: '^[a-z2-9]{5}-?[a-z2-9]{5}$' }
+        device: { $ref: "#/components/schemas/MobileDeviceInput" }
+    MobileGoogleLoginRequest:
+      type: object
+      additionalProperties: false
+      required: [id_token, nonce, device]
+      properties:
+        id_token: { type: string, minLength: 20, maxLength: 8192 }
+        nonce: { type: string, minLength: 20, maxLength: 200, description: The nonce of createMobileGoogleNonce. }
+        device: { $ref: "#/components/schemas/MobileDeviceInput" }
+        workspace: { type: string, format: uuid }
+    MobileGoogleNonce:
+      type: object
+      required: [nonce, expires_at]
+      properties:
+        nonce: { type: string }
+        expires_at: { type: string, format: date-time }
+    MobileGoogleNonceResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/MobileGoogleNonce" }, meta: { $ref: "#/components/schemas/Meta" } }
+    MobileRefreshRequest:
+      type: object
+      additionalProperties: false
+      required: [refresh_token, installation_id]
+      properties:
+        refresh_token: { type: string, minLength: 20, maxLength: 300 }
+        installation_id: { type: string, minLength: 16, maxLength: 128 }
+    MobileSwitchRequest:
+      type: object
+      additionalProperties: false
+      required: [tenant_id]
+      properties:
+        tenant_id: { type: string, format: uuid }
+    MobileWorkspace:
+      type: object
+      required: [id, slug, name, url, logo_url]
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: string }
+        name: { type: string }
+        url: { type: string, description: "Where the workspace is used: its own address on the Kurumsal plan, else the shared app host." }
+        logo_url: { type: [string, "null"] }
+    MobileSession:
+      type: object
+      required: [access_token, access_expires_at, refresh_token, refresh_expires_at, session_expires_at, session_id, device_id, user, workspace, workspaces]
+      properties:
+        access_token:
+          type: string
+          description: "Bearer token (msa_…) for the API, one hour. Keep it in the device's secure storage."
+        access_expires_at: { type: string, format: date-time }
+        refresh_token:
+          type: string
+          description: "Single-use refresh token (msf_…), rotated by refreshMobileSession."
+        refresh_expires_at: { type: string, format: date-time }
+        session_expires_at:
+          type: string
+          format: date-time
+          description: The end of the session (the workspace's session lifetime); signing in again is needed after it.
+        session_id: { type: string, format: uuid }
+        device_id: { type: string, format: uuid }
+        user: { $ref: "#/components/schemas/User" }
+        workspace: { $ref: "#/components/schemas/MobileWorkspace" }
+        workspaces:
+          type: array
+          description: Every workspace the person may switch to (switchMobileWorkspace).
+          items: { $ref: "#/components/schemas/Membership" }
+    MobileSessionResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/MobileSession" }, meta: { $ref: "#/components/schemas/Meta" } }
+    MobileLoginResult:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [authenticated, mfa_required] }
+        session: { $ref: "#/components/schemas/MobileSession" }
+        mfa_token:
+          type: string
+          description: Present when status is mfa_required; valid for 5 minutes.
+    MobileLoginResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/MobileLoginResult" }, meta: { $ref: "#/components/schemas/Meta" } }
+    MobileAuthCapabilities:
+      type: object
+      required: [password_reset, google, passkeys, workspace]
+      properties:
+        password_reset: { type: boolean, description: Password reset e-mails can be sent (the web page handles the link). }
+        google:
+          type: object
+          required: [enabled, web_client_id]
+          properties:
+            enabled: { type: boolean }
+            web_client_id:
+              type: [string, "null"]
+              description: The web client ID, for Android's server client ID (the ID token's audience).
+        passkeys: { type: boolean, description: Always false for now (docs/MOBILE.md). }
+        workspace:
+          description: The workspace of a Kurumsal address or custom domain; null at the shared app host.
+          oneOf:
+            - { $ref: "#/components/schemas/MobileWorkspace" }
+            - { type: "null" }
+    MobileAuthCapabilitiesResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/MobileAuthCapabilities" }, meta: { $ref: "#/components/schemas/Meta" } }
+    MobileDevice:
+      type: object
+      required: [id, platform, name, os_version, app_version, locale, push, created_at, last_seen_at, current]
+      properties:
+        id: { type: string, format: uuid }
+        platform: { $ref: "#/components/schemas/MobilePlatform" }
+        name: { type: string }
+        os_version: { type: string }
+        app_version: { type: string }
+        locale: { type: string }
+        push: { type: boolean, description: The device has a push token. }
+        created_at: { type: string, format: date-time }
+        last_seen_at: { type: string, format: date-time }
+        current: { type: boolean, description: The device of the calling session. }
+    MobileDeviceResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/MobileDevice" }, meta: { $ref: "#/components/schemas/Meta" } }
+    MobileDeviceListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/MobileDevice" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    MobileDeviceUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        push_token:
+          type: [string, "null"]
+          maxLength: 200
+          description: "The Expo push token (ExponentPushToken[…]); null turns push off on this device."
+        name: { type: string, maxLength: 100 }
+        os_version: { type: string, maxLength: 40 }
+        app_version: { type: string, maxLength: 40 }
+        locale: { type: string, maxLength: 20 }
+    SessionDevice:
+      type: object
+      required: [id, platform, name, app_version]
+      properties:
+        id: { type: string, format: uuid }
+        platform: { $ref: "#/components/schemas/MobilePlatform" }
+        name: { type: string }
+        app_version: { type: string }
+    PlatformMobilePush:
+      type: object
+      required: [enabled, access_token_set]
+      properties:
+        enabled: { type: boolean }
+        access_token_set: { type: boolean }
+        updated_at: { type: string, format: date-time }
+    PlatformMobilePushResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformMobilePush" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformMobilePushInput:
+      type: object
+      additionalProperties: false
+      required: [enabled]
+      properties:
+        enabled: { type: boolean }
+        access_token: { type: string, minLength: 20, maxLength: 200 }
+        clear_access_token: { type: boolean }
+
     # ── Notifications (Phase 18 P6) ──────────────────────────────────────────
     NotificationChannels:
       type: object
       additionalProperties: false
-      required: [in_app, push, email]
+      required: [in_app, push, mobile_push, email]
       properties:
         in_app: { type: boolean }
-        push: { type: boolean }
+        push: { type: boolean, description: Web push (browsers). }
+        mobile_push: { type: boolean, description: The mobile app's push notifications. }
         email: { type: boolean }
     NotificationChannel:
       type: string
-      enum: [in_app, push, email]
+      enum: [in_app, push, mobile_push, email]
     NotificationDigest:
       type: string
       enum: [immediate, hourly, daily]
@@ -18086,12 +18870,13 @@ components:
         meta: { $ref: "#/components/schemas/Meta" }
     NotificationEventPreference:
       type: object
-      required: [kind, category, in_app, push, email, defaults, locked]
+      required: [kind, category, in_app, push, mobile_push, email, defaults, locked]
       properties:
         kind: { type: string }
         category: { type: string }
         in_app: { type: boolean }
         push: { type: boolean }
+        mobile_push: { type: boolean }
         email: { type: boolean }
         defaults: { $ref: "#/components/schemas/NotificationChannels" }
         locked: { type: array, items: { $ref: "#/components/schemas/NotificationChannel" } }
@@ -18105,9 +18890,12 @@ components:
         end: { type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$" }
     NotificationPreferences:
       type: object
-      required: [events, email_digest, email_digest_default, quiet_hours, timezone]
+      required: [events, email_digest, email_digest_default, quiet_hours, timezone, mobile_previews]
       properties:
         events: { type: array, items: { $ref: "#/components/schemas/NotificationEventPreference" } }
+        mobile_previews:
+          type: boolean
+          description: Mobile push shows the notification's words (sender, message preview); off, a neutral line only.
         email_digest: { $ref: "#/components/schemas/NotificationDigest" }
         email_digest_default: { $ref: "#/components/schemas/NotificationDigest" }
         quiet_hours: { $ref: "#/components/schemas/NotificationQuietHours" }
@@ -18124,6 +18912,7 @@ components:
         kind: { type: string, maxLength: 64 }
         in_app: { type: boolean }
         push: { type: boolean }
+        mobile_push: { type: boolean }
         email: { type: boolean }
     NotificationPreferencesInput:
       type: object
@@ -18137,14 +18926,16 @@ components:
             - { $ref: "#/components/schemas/NotificationDigest" }
             - { type: "null" }
         quiet_hours: { $ref: "#/components/schemas/NotificationQuietHours" }
+        mobile_previews: { type: boolean }
     NotificationDefaultEvent:
       type: object
-      required: [kind, category, in_app, push, email, catalog, locked]
+      required: [kind, category, in_app, push, mobile_push, email, catalog, locked]
       properties:
         kind: { type: string }
         category: { type: string }
         in_app: { type: boolean }
         push: { type: boolean }
+        mobile_push: { type: boolean }
         email: { type: boolean }
         catalog: { $ref: "#/components/schemas/NotificationChannels" }
         locked: { type: array, items: { $ref: "#/components/schemas/NotificationChannel" } }

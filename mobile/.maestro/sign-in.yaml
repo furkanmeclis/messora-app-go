@@ -1,0 +1,64 @@
+# Signs in from a fresh install: welcome → workspace address → e-mail and
+# password → the inbox.
+#
+#   maestro test .maestro/sign-in.yaml \
+#     -e MESSORA_HOST=app.messora.tech \
+#     -e MESSORA_EMAIL=you@example.com -e MESSORA_PASSWORD=secret
+#
+# MESSORA_HOST may be the shared host, a workspace's own address or a
+# staging server (a debug build also accepts localhost:8080 / 10.0.2.2:8080).
+appId: tech.messora.app
+name: Sign in
+tags:
+  - auth
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible:
+      id: welcome-start
+    timeout: 20000
+- tapOn:
+    id: welcome-start
+# Any address (the shared host too) goes through the address field, so the
+# flow works against staging and local stacks.
+- tapOn:
+    id: workspace-custom
+- tapOn:
+    id: workspace-host
+- inputText: ${MESSORA_HOST}
+- tapOn:
+    id: workspace-continue
+- extendedWaitUntil:
+    visible:
+      id: sign-in-email
+    timeout: 15000
+- tapOn:
+    id: sign-in-email
+- inputText: ${MESSORA_EMAIL}
+- tapOn:
+    id: sign-in-password
+- inputText: ${MESSORA_PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: sign-in-submit
+# An account with two-factor authentication stops here with a clear error.
+- runFlow:
+    when:
+      visible:
+        id: sign-in-code
+    commands:
+      - assertTrue:
+          condition: ${false}
+          label: The test account must not use two-factor authentication
+# The biometric offer may appear after the first sign-in.
+- runFlow:
+    when:
+      visible: Not now|Şimdi değil
+    commands:
+      - tapOn: Not now|Şimdi değil
+- extendedWaitUntil:
+    visible:
+      id: inbox-list
+    timeout: 20000

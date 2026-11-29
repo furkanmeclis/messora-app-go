@@ -91,6 +91,11 @@ const signin = {
         secretUnset: 'Not set',
         callbackUrl: 'Callback URL',
         callbackHint: 'Register this redirect URI at the provider.',
+        mobileTitle: 'Mobile app',
+        mobileHint:
+            'The OAuth client IDs of the Messora app (Google Cloud → Credentials, type Android or iOS). Separate several with commas. Without one, the app does not offer Google sign-in.',
+        androidClientIds: 'Android client IDs',
+        iosClientIds: 'iOS client IDs',
         saved: 'Sign-in settings saved.',
         save: 'Save',
         clearSecret: 'Remove secret',
