@@ -1369,6 +1369,149 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/library': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Library summary, usage and settings
+         * @description What the library stores (each file once) and the workspace's whole storage against the plan's storage_bytes limit (null = unlimited), the folders and tags of the files the viewer sees, and the library settings (whether new uploads are shared with the team by default).
+         */
+        get: operations['getMediaLibrary'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/library/settings': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change the library settings */
+        put: operations['updateLibrarySettings'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/library/assets': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Files of the library
+         * @description The viewer's private files and the team's files, newest first. `q` searches names and tags.
+         */
+        get: operations['listMediaAssets'];
+        put?: never;
+        /**
+         * Upload a file to the library
+         * @description Send the raw file as the body with its Content-Type (images, video, audio and documents up to 100 MB). A file whose content the viewer already sees in the library is not stored again: the existing file comes back with `deduplicated: true`. Counts toward the plan's storage (409 PLAN_LIMIT_REACHED, resource storage_bytes). Images get a preview; WhatsApp's limits are checked when a file is used.
+         */
+        post: operations['uploadMediaAsset'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/library/assets/{assetId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One file, with where it is used */
+        get: operations['getMediaAsset'];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a file
+         * @description While a campaign that has not finished, an active automation or a live offer uses the file, the answer is 409 ASSET_IN_USE naming them (details); `force=true` deletes anyway and those sends fail.
+         */
+        delete: operations['deleteMediaAsset'];
+        options?: never;
+        head?: never;
+        /**
+         * Rename, tag, move or share a file
+         * @description The owner changes their files; library.manage changes every team file. Only the owner makes a file private again.
+         */
+        patch: operations['updateMediaAsset'];
+        trace?: never;
+    };
+    '/library/assets/{assetId}/content': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The file, or its preview */
+        get: operations['downloadMediaAsset'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/library/assets/{assetId}/link': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A signed download link
+         * @description A short-lived link (1 hour by default, at most 7 days) that opens the file without signing in, only at this workspace's address.
+         */
+        post: operations['createMediaAssetLink'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/templates/samples/library': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Use a library file as a template's example
+         * @description Like uploading the example file, with a library image, video or document instead of the raw body.
+         */
+        post: operations['uploadTemplateSampleFromLibrary'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/media': {
         parameters: {
             query?: never;
@@ -6244,6 +6387,7 @@ export interface components {
          *       "ends_at": "2026-11-30T21:00:00Z",
          *       "image_url": "https://shop.example.com/img/winter.jpg",
          *       "image_media_id": null,
+         *       "image_asset_id": null,
          *       "cta_url": "https://shop.example.com/winter",
          *       "coupon_code": "WINTER25",
          *       "template_id": "019a8c2e-4f1b-7a14-9c3d-5e7a10000014",
@@ -6273,6 +6417,11 @@ export interface components {
             image_url?: string | null;
             /** @description WhatsApp media ID of the image (preferred over image_url when set). */
             image_media_id?: string | null;
+            /**
+             * Format: uuid
+             * @description A media library image (preferred over image_media_id and image_url).
+             */
+            image_asset_id?: string | null;
             cta_url?: string | null;
             /** @description Fills the copy code button (15 characters at most for limited-time offers). */
             coupon_code?: string | null;
@@ -6300,6 +6449,8 @@ export interface components {
             ends_at: string;
             image_url?: string;
             image_media_id?: string;
+            /** Format: uuid */
+            image_asset_id?: string;
             cta_url?: string;
             coupon_code?: string;
             /** Format: uuid */
@@ -6323,6 +6474,8 @@ export interface components {
             image_url?: string;
             /** @description Empty string clears. */
             image_media_id?: string;
+            /** @description A library image's id; empty string clears. */
+            image_asset_id?: string;
             /** @description Empty string clears. */
             cta_url?: string;
             /** @description Empty string clears. */
@@ -6342,8 +6495,156 @@ export interface components {
             data: components['schemas']['Offer'][];
             meta: components['schemas']['Meta'];
         };
+        /** @enum {string} */
+        MediaAssetKind: 'image' | 'video' | 'document' | 'audio';
+        /**
+         * @description private = only the uploader; team = the whole workspace.
+         * @enum {string}
+         */
+        MediaAssetVisibility: 'private' | 'team';
+        /**
+         * @example {
+         *       "id": "019a8c2e-4f1b-7a31-9c3d-5e7a10000031",
+         *       "name": "winter-sale.jpg",
+         *       "kind": "image",
+         *       "mime_type": "image/jpeg",
+         *       "size_bytes": 482113,
+         *       "width": 1200,
+         *       "height": 628,
+         *       "duration_ms": null,
+         *       "checksum": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+         *       "folder": "Campaigns",
+         *       "tags": [
+         *         "winter",
+         *         "sale"
+         *       ],
+         *       "visibility": "team",
+         *       "owner_id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000007",
+         *       "owner_name": "Ayşe Yılmaz",
+         *       "has_thumbnail": true,
+         *       "use_count": 3,
+         *       "last_used_at": "2026-11-28T10:00:00Z",
+         *       "deduplicated": false,
+         *       "created_at": "2026-11-20T10:00:00Z",
+         *       "updated_at": "2026-11-20T10:00:00Z"
+         *     }
+         */
+        MediaAsset: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            kind: components['schemas']['MediaAssetKind'];
+            mime_type: string;
+            /** Format: int64 */
+            size_bytes: number;
+            width?: number | null;
+            height?: number | null;
+            /** Format: int64 */
+            duration_ms?: number | null;
+            /** @description SHA-256 of the content (hex). */
+            checksum: string;
+            /** @description Empty for the top level. */
+            folder: string;
+            tags: string[];
+            visibility: components['schemas']['MediaAssetVisibility'];
+            /** Format: uuid */
+            owner_id?: string | null;
+            owner_name?: string | null;
+            has_thumbnail: boolean;
+            /** Format: int64 */
+            use_count: number;
+            /** Format: date-time */
+            last_used_at?: string | null;
+            /** @description Upload only: the content was already in the library. */
+            deduplicated?: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        MediaAssetUse: {
+            /** @enum {string} */
+            kind: 'campaign' | 'automation' | 'offer' | 'template';
+            /** Format: uuid */
+            id: string;
+            label: string;
+            status: string;
+            /** @description Sends of this use still need the file. */
+            active: boolean;
+            /** Format: date-time */
+            used_at: string;
+        };
+        MediaAssetDetail: components['schemas']['MediaAsset'] & {
+            uses: components['schemas']['MediaAssetUse'][];
+        };
+        MediaAssetUpdate: {
+            name?: string;
+            folder?: string;
+            tags?: string[];
+            visibility?: components['schemas']['MediaAssetVisibility'];
+        };
+        MediaAssetResponse: {
+            data: components['schemas']['MediaAsset'];
+            meta: components['schemas']['Meta'];
+        };
+        MediaAssetDetailResponse: {
+            data: components['schemas']['MediaAssetDetail'];
+            meta: components['schemas']['Meta'];
+        };
+        MediaAssetListResponse: {
+            data: components['schemas']['MediaAsset'][];
+            meta: components['schemas']['Meta'];
+        };
+        MediaAssetLink: {
+            url: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        MediaAssetLinkResponse: {
+            data: components['schemas']['MediaAssetLink'];
+            meta: components['schemas']['Meta'];
+        };
+        LibrarySettings: {
+            /** @description New uploads are shared with the team unless the uploader says otherwise. */
+            share_by_default: boolean;
+        };
+        LibrarySettingsResponse: {
+            data: components['schemas']['LibrarySettings'];
+            meta: components['schemas']['Meta'];
+        };
+        MediaLibrarySummary: {
+            /**
+             * Format: int64
+             * @description Bytes the library stores (each file once
+             */
+            library_bytes: number;
+            /** Format: int64 */
+            assets: number;
+            /**
+             * Format: int64
+             * @description Everything the workspace stores (counted against the plan).
+             */
+            storage_used: number;
+            /**
+             * Format: int64
+             * @description The plan's storage_bytes; null = unlimited.
+             */
+            storage_limit: number | null;
+            folders: string[];
+            tags: string[];
+            settings: components['schemas']['LibrarySettings'];
+        };
+        MediaLibrarySummaryResponse: {
+            data: components['schemas']['MediaLibrarySummary'];
+            meta: components['schemas']['Meta'];
+        };
         MediaRef: {
             id?: string;
+            /**
+             * Format: uuid
+             * @description A media library file instead of id or link: uploaded to Meta from the sending number when the message is sent, the Meta id reused for 29 days.
+             */
+            asset_id?: string;
             /** Format: uri */
             link?: string;
             caption?: string;
@@ -8463,11 +8764,16 @@ export interface components {
                 };
             };
         };
-        /** @description Media for an image, video or document header (exactly one of id or https link). */
+        /** @description Media for an image, video or document header (exactly one of id, https link or library asset_id). */
         TemplateHeaderMedia: {
             /** @enum {string} */
             type: 'image' | 'video' | 'document';
             id?: string;
+            /**
+             * Format: uuid
+             * @description A media library file (sent with a fresh Meta id from the sending number).
+             */
+            asset_id?: string;
             /** Format: uri */
             link?: string;
             filename?: string;
@@ -12797,6 +13103,7 @@ export interface components {
         RunId: string;
         EndpointId: string;
         DeliveryId: string;
+        AssetId: string;
         /** @description Opaque cursor from `meta.next_cursor`. */
         Cursor: string;
         Limit: number;
@@ -14958,6 +15265,279 @@ export interface operations {
         requestBody: {
             content: {
                 'application/octet-stream': string;
+            };
+        };
+        responses: {
+            /** @description Uploaded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TemplateSampleResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getMediaLibrary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The summary */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MediaLibrarySummaryResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updateLibrarySettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['LibrarySettings'];
+            };
+        };
+        responses: {
+            /** @description The settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['LibrarySettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listMediaAssets: {
+        parameters: {
+            query?: {
+                q?: string;
+                kind?: components['schemas']['MediaAssetKind'];
+                visibility?: components['schemas']['MediaAssetVisibility'];
+                folder?: string;
+                tag?: string;
+                owner_id?: string;
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Files, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MediaAssetListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    uploadMediaAsset: {
+        parameters: {
+            query: {
+                filename: string;
+                /** @description Default: the library setting. */
+                visibility?: components['schemas']['MediaAssetVisibility'];
+                folder?: string;
+                /** @description Comma-separated. */
+                tags?: string;
+                /** @description Video width measured by the browser. */
+                width?: number;
+                height?: number;
+                duration_ms?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/octet-stream': string;
+            };
+        };
+        responses: {
+            /** @description Stored (or found) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MediaAssetResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getMediaAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assetId: components['parameters']['AssetId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MediaAssetDetailResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    deleteMediaAsset: {
+        parameters: {
+            query?: {
+                force?: boolean;
+            };
+            header?: never;
+            path: {
+                assetId: components['parameters']['AssetId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updateMediaAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assetId: components['parameters']['AssetId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MediaAssetUpdate'];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MediaAssetResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    downloadMediaAsset: {
+        parameters: {
+            query?: {
+                /** @description The image preview (JPEG) instead of the file. */
+                thumbnail?: boolean;
+                /** @description As an attachment. */
+                download?: boolean;
+            };
+            header?: never;
+            path: {
+                assetId: components['parameters']['AssetId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The bytes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/octet-stream': string;
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createMediaAssetLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assetId: components['parameters']['AssetId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                'application/json': {
+                    expires_in_seconds?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description The link */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MediaAssetLinkResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    uploadTemplateSampleFromLibrary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': {
+                    /** Format: uuid */
+                    account_id: string;
+                    /** Format: uuid */
+                    asset_id: string;
+                };
             };
         };
         responses: {

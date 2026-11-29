@@ -28,6 +28,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/credits"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/identity"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/library"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/offers"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ops"
@@ -74,6 +75,7 @@ type (
 	platformHandler   = platform.Handler
 	plansHandler      = plans.Handler
 	billingHandler    = billing.Handler
+	libraryHandler    = library.Handler
 )
 
 // apiServer composes every module handler into api.ServerInterface; the
@@ -98,6 +100,7 @@ type apiServer struct {
 	*platformHandler
 	*plansHandler
 	*billingHandler
+	*libraryHandler
 }
 
 var _ api.ServerInterface = apiServer{}
@@ -143,6 +146,8 @@ type services struct {
 	// billing is subscriptions, proformas, transfers and the message
 	// balance (docs/BILLING.md).
 	billing *billing.Service
+	// library is the company media library (docs/LIBRARY.md).
+	library *library.Service
 }
 
 // planOf is the services' plan provider as it is at call time.
@@ -307,10 +312,16 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	bill := billing.New(pool, billing.Options{InvalidatePlan: planDB.Invalidate, Credits: credit, Notify: idsvc.NotifyBilling,
 		Store: stores.Private, Logger: log})
 	wireBilling(bill, msg, camp, auto, inbox)
+	// The media library: files reused by every send, uploaded to Meta per
+	// number and reused while the Meta id lives.
+	offs := offers.New(pool, camp, log)
+	lib := library.New(pool, stores, msg, planOf, log)
+	msg.SetAssets(lib.ForSending())
+	wireLibrary(lib, camp, auto, offs)
 	out = &services{cfg: cfg, ai: aiSvc, billing: bill, identity: idsvc, settings: st, mail: mailSettings, queries: q, channels: ch, messaging: msg, contacts: cts,
-		campaigns: camp, throttle: throttle, offers: offers.New(pool, camp, log), inbox: inbox, webhooks: hooks,
+		campaigns: camp, throttle: throttle, offers: offs, inbox: inbox, webhooks: hooks,
 		automation: auto, stores: stores, tenants: resolver, hosts: hosts, platform: plat, fairness: fair, plans: planDB,
-		planDB: planDB, credits: credit}
+		planDB: planDB, credits: credit, library: lib}
 	out.plansSvc = plans.New(pool, plans.Options{Plans: func() entitlements.Provider { return out.plans },
 		Invalidate: planDB.Invalidate, InvalidateAll: planDB.InvalidateAll, Credits: credit, AI: aiSvc, Identity: idsvc, Redis: rdb, Logger: log})
 	// /me tells the panel the plan's features, whether AI credits ran out
@@ -380,6 +391,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 			Budget: svc.ai.BudgetStatus}), log),
 		plansHandler:   plans.NewHandler(svc.plansSvc, svc.mail, log),
 		billingHandler: billing.NewHandler(svc.billing, log),
+		libraryHandler: library.NewHandler(svc.library, svc.channels, log),
 	}
 	// The public API description (only what an API key can call), anonymous.
 	raw, err := api.GetSpecJSON()
@@ -490,6 +502,14 @@ func wireCampaignAI(aiSvc *ai.Service, camp *campaigns.Service, inbox *conversat
 		_, err := camp.SetReaction(ctx, campaignID, recipientID, &sentiment, campaigns.ReactionSourceAI)
 		return err
 	})
+}
+
+// wireLibrary lets campaigns, automations and offers choose library files
+// (checked when saved, recorded as uses).
+func wireLibrary(lib *library.Service, camp *campaigns.Service, auto *automation.Service, offs *offers.Service) {
+	camp.SetLibrary(lib)
+	auto.SetLibrary(lib)
+	offs.SetLibrary(lib)
 }
 
 // wireBilling connects billing to the engines that send: every queued

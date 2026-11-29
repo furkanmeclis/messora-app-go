@@ -718,6 +718,7 @@ type Querier interface {
 	MarkWhatsAppAccountSynced(ctx context.Context, id uuid.UUID) error
 	MarkWhatsAppTokenNotified(ctx context.Context, id uuid.UUID) error
 	MatchBankTransfer(ctx context.Context, arg MatchBankTransferParams) (BankTransfer, error)
+	MediaAssetIDsOfRef(ctx context.Context, arg MediaAssetIDsOfRefParams) ([]uuid.UUID, error)
 	// Where an asset is used, with whether that use is live: a campaign that
 	// has not finished, an active automation, an offer that has not expired.
 	// A template keeps its own copy at Meta (never live).
@@ -731,6 +732,8 @@ type Querier interface {
 	MediaLibraryUsage(ctx context.Context) (MediaLibraryUsageRow, error)
 	// Whether another row still stores its file under this key.
 	MediaObjectInUse(ctx context.Context, arg MediaObjectInUseParams) (bool, error)
+	// Names of the tenant's members among @ids (the owners of listed files).
+	MediaOwnerNames(ctx context.Context, ids []uuid.UUID) ([]MediaOwnerNamesRow, error)
 	MergeAutomationRunVars(ctx context.Context, arg MergeAutomationRunVarsParams) error
 	// The rates that can price a message to country in category: its own
 	// market's and the "Other" market's.

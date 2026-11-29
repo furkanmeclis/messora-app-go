@@ -84,6 +84,8 @@ func ApplyOffer(p Params, sh Shape, o db.Offer) Params {
 	}
 	if sh.HeaderMedia == "image" && p.HeaderMedia == nil {
 		switch {
+		case o.ImageAssetID != nil:
+			p.HeaderMedia = &HeaderMedia{Type: "image", AssetID: o.ImageAssetID.String()}
 		case o.ImageMediaID != nil && *o.ImageMediaID != "":
 			p.HeaderMedia = &HeaderMedia{Type: "image", ID: *o.ImageMediaID}
 		case o.ImageUrl != nil && *o.ImageUrl != "":

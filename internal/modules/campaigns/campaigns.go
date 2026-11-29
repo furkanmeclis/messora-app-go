@@ -75,6 +75,8 @@ type Service struct {
 	TickInterval time.Duration
 	// sendGate is billing's say on sending (nil: always allowed).
 	sendGate SendGate
+	// lib is the media library (nil: asset_id refused).
+	lib Library
 }
 
 // Pause reasons set by billing (Phase 17 WP9).
@@ -208,12 +210,14 @@ type FlowParams struct {
 	ActionData map[string]any `json:"flow_action_data,omitempty"`
 }
 
-// HeaderMedia is the media of a template header: an uploaded media ID or a
-// public https link.
+// HeaderMedia is the media of a template header: an uploaded media ID, a
+// public https link or a media library file (sent with a Meta id of the
+// sending number, docs/LIBRARY.md).
 type HeaderMedia struct {
 	Type     string `json:"type"` // image | video | document
 	ID       string `json:"id,omitempty"`
 	Link     string `json:"link,omitempty"`
+	AssetID  string `json:"asset_id,omitempty"`
 	Filename string `json:"filename,omitempty"`
 }
 
@@ -294,6 +298,9 @@ func (s *Service) Create(ctx context.Context, in Input, actor *uuid.UUID) (db.Ca
 		}
 		return audit.Record(ctx, q, audit.Entry{Action: "campaign.create", EntityType: "campaign", EntityID: &c.ID})
 	})
+	if err == nil {
+		s.syncUses(ctx, c)
+	}
 	return c, err
 }
 
@@ -369,6 +376,11 @@ func (s *Service) validate(ctx context.Context, in Input) error {
 			}
 		}
 	}
+	if in.Params != nil {
+		if err := CheckLibraryMedia(ctx, s.lib, *in.Params); err != nil {
+			return err
+		}
+	}
 	if in.OfferID != nil {
 		o, err := s.q.GetOffer(ctx, *in.OfferID)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -391,8 +403,19 @@ func checkHeaderMedia(field string, hm *HeaderMedia) error {
 	if hm.Type != "image" && hm.Type != "video" && hm.Type != "document" {
 		return apperr.Validation(field+".type", "Header media is an image, video or document.")
 	}
-	if (hm.ID == "") == (hm.Link == "") {
-		return apperr.Validation(field, "Give exactly one of id or link.")
+	n := 0
+	for _, v := range []string{hm.ID, hm.Link, hm.AssetID} {
+		if v != "" {
+			n++
+		}
+	}
+	if n != 1 {
+		return apperr.Validation(field, "Give exactly one of id, link or asset_id.")
+	}
+	if hm.AssetID != "" {
+		if _, err := uuid.Parse(hm.AssetID); err != nil {
+			return apperr.Validation(field+".asset_id", "asset_id is a library file id.")
+		}
 	}
 	if hm.Link != "" && !strings.HasPrefix(hm.Link, "https://") {
 		return apperr.Validation(field+".link", "Media links must use https.")
@@ -441,6 +464,9 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in Input) (db.Campai
 		c, err = q.GetCampaign(ctx, id)
 		return err
 	})
+	if err == nil {
+		s.syncUses(ctx, c)
+	}
 	return c, err
 }
 

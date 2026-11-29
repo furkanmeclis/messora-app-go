@@ -48,6 +48,11 @@ type Media struct {
 	Link     string `json:"link,omitempty"`
 	Caption  string `json:"caption,omitempty"`
 	Filename string `json:"filename,omitempty"`
+	// AssetID names a Messora media library file instead of ID or Link.
+	// It is kept in the stored payload and replaced by a Meta media id of
+	// the sending number right before the message goes to Meta (it never
+	// reaches Meta).
+	AssetID string `json:"messora_asset_id,omitempty"`
 }
 
 // Location message.

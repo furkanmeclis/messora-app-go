@@ -202,6 +202,9 @@ func (h *Handler) CreateAutomation(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		err = h.references(r.Context(), def.steps)
 	}
+	if err == nil {
+		err = h.svc.checkLibrary(r.Context(), def.steps)
+	}
 	if err != nil {
 		h.fail(w, r, err)
 		return
@@ -238,6 +241,7 @@ func (h *Handler) CreateAutomation(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
+	h.svc.syncUses(r.Context(), a)
 	httpx.JSON(w, r, http.StatusCreated, toAPI(a, 0, nil))
 }
 
@@ -308,6 +312,9 @@ func (h *Handler) UpdateAutomation(w http.ResponseWriter, r *http.Request, id ap
 		if err == nil {
 			err = h.references(r.Context(), def.steps)
 		}
+		if err == nil {
+			err = h.svc.checkLibrary(r.Context(), def.steps)
+		}
 		if err != nil {
 			h.fail(w, r, err)
 			return
@@ -362,6 +369,7 @@ func (h *Handler) UpdateAutomation(w http.ResponseWriter, r *http.Request, id ap
 		h.fail(w, r, err)
 		return
 	}
+	h.svc.syncUses(r.Context(), a)
 	httpx.JSON(w, r, http.StatusOK, toAPI(a, 0, nil))
 }
 

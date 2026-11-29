@@ -120,3 +120,11 @@ SET meta_media_id = EXCLUDED.meta_media_id, uploaded_at = now(), expires_at = EX
 
 -- name: DeleteMediaAssetMeta :exec
 DELETE FROM media_asset_meta WHERE asset_id = @asset_id AND phone_number_id = @phone_number_id;
+
+-- name: MediaOwnerNames :many
+-- Names of the tenant's members among @ids (the owners of listed files).
+SELECT u.id, u.name FROM tenant_memberships m JOIN users u ON u.id = m.user_id
+WHERE m.user_id = ANY (@ids::uuid[]);
+
+-- name: MediaAssetIDsOfRef :many
+SELECT asset_id FROM media_asset_uses WHERE ref_kind = @ref_kind AND ref_id = @ref_id;

@@ -67,6 +67,25 @@ type Service struct {
 	camp *campaigns.Service
 	log  *slog.Logger
 	now  func() time.Time
+	// lib checks and records library images (nil: image_asset_id refused).
+	lib campaigns.Library
+}
+
+// SetLibrary installs the media library.
+func (s *Service) SetLibrary(l campaigns.Library) { s.lib = l }
+
+// syncUses records the offer's library image.
+func (s *Service) syncUses(ctx context.Context, o db.Offer) {
+	if s.lib == nil {
+		return
+	}
+	var ids []uuid.UUID
+	if o.ImageAssetID != nil {
+		ids = append(ids, *o.ImageAssetID)
+	}
+	if err := s.lib.SyncUses(ctx, "offer", o.ID, o.Title, ids); err != nil {
+		s.log.WarnContext(ctx, "offer library uses", "offer_id", o.ID, "err", err)
+	}
 }
 
 // New returns the service; campaigns using an offer that ends are paused
@@ -85,6 +104,8 @@ type Fields struct {
 	EndsAt       time.Time
 	ImageURL     *string
 	ImageMediaID *string
+	// ImageAssetID is a media library image (preferred when set).
+	ImageAssetID *uuid.UUID
 	CTAURL       *string
 	CouponCode   *string
 	TemplateID   *uuid.UUID
@@ -98,6 +119,8 @@ type Patch struct {
 	ImageURL, ImageMediaID, CTAURL, Coupon    *string
 	TemplateID                                *uuid.UUID
 	ClearTemplate                             bool
+	// ImageAssetID: a library image's id; "" clears.
+	ImageAssetID *string
 	// Status: draft (unpublish), scheduled (publish) or expired (end now).
 	Status *string
 }
@@ -154,6 +177,17 @@ func (s *Service) check(ctx context.Context, f *Fields) error {
 			return err
 		}
 	}
+	if f.ImageAssetID != nil {
+		if s.lib == nil {
+			return apperr.Validation("image_asset_id", "The media library is not available.")
+		}
+		if _, err := s.lib.CheckUse(ctx, *f.ImageAssetID, "image"); err != nil {
+			if e, ok := apperr.As(err); ok && e.Status == 422 {
+				return apperr.Validation("image_asset_id", e.Message)
+			}
+			return err
+		}
+	}
 	if f.CouponCode != nil && tooLong(*f.CouponCode, 20) {
 		return apperr.Validation("coupon_code", "The coupon code is at most 20 characters.")
 	}
@@ -191,7 +225,7 @@ func (s *Service) Create(ctx context.Context, f Fields, publish bool, actor *uui
 	err := s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		var err error
 		o, err = q.InsertOffer(ctx, db.InsertOfferParams{Title: f.Title, Description: f.Description, DiscountText: f.DiscountText,
-			Product: f.Product, StartsAt: f.StartsAt, EndsAt: f.EndsAt, ImageUrl: f.ImageURL, ImageMediaID: f.ImageMediaID,
+			Product: f.Product, StartsAt: f.StartsAt, EndsAt: f.EndsAt, ImageUrl: f.ImageURL, ImageMediaID: f.ImageMediaID, ImageAssetID: f.ImageAssetID,
 			CtaUrl: f.CTAURL, CouponCode: f.CouponCode, TemplateID: f.TemplateID, Status: status, CreatedBy: actor})
 		if err != nil {
 			return err
@@ -202,6 +236,9 @@ func (s *Service) Create(ctx context.Context, f Fields, publish bool, actor *uui
 		}
 		return realtime.PublishOffer(ctx, tx, o, false)
 	})
+	if err == nil {
+		s.syncUses(ctx, o)
+	}
 	return o, err
 }
 
@@ -242,7 +279,7 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, p Patch) (db.Offer, 
 		}
 		f := Fields{Title: cur.Title, Description: cur.Description, DiscountText: cur.DiscountText, Product: cur.Product,
 			StartsAt: cur.StartsAt, EndsAt: cur.EndsAt, ImageURL: cur.ImageUrl, ImageMediaID: cur.ImageMediaID, CTAURL: cur.CtaUrl,
-			CouponCode: cur.CouponCode, TemplateID: cur.TemplateID}
+			CouponCode: cur.CouponCode, TemplateID: cur.TemplateID, ImageAssetID: cur.ImageAssetID}
 		set(&f.Title, p.Title)
 		set(&f.Description, p.Description)
 		set(&f.DiscountText, p.DiscountText)
@@ -254,6 +291,16 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, p Patch) (db.Offer, 
 		}
 		if p.ImageMediaID != nil {
 			f.ImageMediaID = p.ImageMediaID
+		}
+		if p.ImageAssetID != nil {
+			f.ImageAssetID = nil
+			if v := strings.TrimSpace(*p.ImageAssetID); v != "" {
+				id, err := uuid.Parse(v)
+				if err != nil {
+					return apperr.Validation("image_asset_id", "image_asset_id is a library file id.")
+				}
+				f.ImageAssetID = &id
+			}
 		}
 		if p.CTAURL != nil {
 			f.CTAURL = p.CTAURL
@@ -299,7 +346,7 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, p Patch) (db.Offer, 
 			status = NextStatus(status, f.StartsAt, f.EndsAt, now)
 		}
 		o, err = q.UpdateOffer(ctx, db.UpdateOfferParams{ID: id, Title: f.Title, Description: f.Description, DiscountText: f.DiscountText,
-			Product: f.Product, StartsAt: f.StartsAt, EndsAt: f.EndsAt, ImageUrl: f.ImageURL, ImageMediaID: f.ImageMediaID,
+			Product: f.Product, StartsAt: f.StartsAt, EndsAt: f.EndsAt, ImageUrl: f.ImageURL, ImageMediaID: f.ImageMediaID, ImageAssetID: f.ImageAssetID,
 			CtaUrl: f.CTAURL, CouponCode: f.CouponCode, TemplateID: f.TemplateID, Status: status})
 		if err != nil {
 			return err
@@ -323,6 +370,9 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, p Patch) (db.Offer, 
 		ended = o.Status == StatusExpired
 		return realtime.PublishOffer(ctx, tx, o, false)
 	})
+	if err == nil {
+		s.syncUses(ctx, o)
+	}
 	if err == nil && ended {
 		err = s.campaignsEnded(ctx, o.ID)
 	}

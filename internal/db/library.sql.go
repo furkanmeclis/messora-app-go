@@ -381,6 +381,35 @@ func (q *Queries) MarkMediaAssetUsed(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const mediaAssetIDsOfRef = `-- name: MediaAssetIDsOfRef :many
+SELECT asset_id FROM media_asset_uses WHERE ref_kind = $1 AND ref_id = $2
+`
+
+type MediaAssetIDsOfRefParams struct {
+	RefKind string
+	RefID   uuid.UUID
+}
+
+func (q *Queries) MediaAssetIDsOfRef(ctx context.Context, arg MediaAssetIDsOfRefParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, mediaAssetIDsOfRef, arg.RefKind, arg.RefID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var asset_id uuid.UUID
+		if err := rows.Scan(&asset_id); err != nil {
+			return nil, err
+		}
+		items = append(items, asset_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const mediaAssetUses = `-- name: MediaAssetUses :many
 SELECT u.ref_kind, u.ref_id, u.used_at,
        coalesce(c.name, au.name, o.title, u.label)::text AS label,
@@ -538,6 +567,37 @@ func (q *Queries) MediaObjectInUse(ctx context.Context, arg MediaObjectInUsePara
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const mediaOwnerNames = `-- name: MediaOwnerNames :many
+SELECT u.id, u.name FROM tenant_memberships m JOIN users u ON u.id = m.user_id
+WHERE m.user_id = ANY ($1::uuid[])
+`
+
+type MediaOwnerNamesRow struct {
+	ID   uuid.UUID
+	Name string
+}
+
+// Names of the tenant's members among @ids (the owners of listed files).
+func (q *Queries) MediaOwnerNames(ctx context.Context, ids []uuid.UUID) ([]MediaOwnerNamesRow, error) {
+	rows, err := q.db.Query(ctx, mediaOwnerNames, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MediaOwnerNamesRow{}
+	for rows.Next() {
+		var i MediaOwnerNamesRow
+		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const updateMediaAsset = `-- name: UpdateMediaAsset :one
