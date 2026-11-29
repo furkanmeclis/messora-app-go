@@ -1263,6 +1263,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/template-drafts': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Templates not submitted to Meta yet, newest first
+         * @description Drafts saved by the panel (for example the sector guide's examples of the setup wizard). A draft opens in the template builder; submitting the template removes its draft.
+         */
+        get: operations['listTemplateDrafts'];
+        put?: never;
+        /**
+         * Save a template draft
+         * @description A workspace keeps at most 200 drafts. Components are checked when the template is submitted.
+         */
+        post: operations['createTemplateDraft'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/template-drafts/{draftId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One template draft */
+        get: operations['getTemplateDraft'];
+        put?: never;
+        post?: never;
+        /** Delete a template draft */
+        delete: operations['deleteTemplateDraft'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/templates/{templateId}': {
         parameters: {
             query?: never;
@@ -5230,6 +5272,8 @@ export interface components {
         };
         Settings: {
             organization_name: string;
+            /** @description The company's sector (setup wizard); null until chosen. */
+            industry: components['schemas']['Industry'] | null;
             default_timezone: string;
             default_locale: components['schemas']['Locale'];
             date_format: components['schemas']['DateFormat'];
@@ -5253,6 +5297,26 @@ export interface components {
             time_format?: components['schemas']['TimeFormat'];
             setup_steps?: components['schemas']['SetupStep'][];
             setup_completed?: boolean;
+            industry?: components['schemas']['Industry'];
+            setup_suggestions?: components['schemas']['SetupSuggestions'];
+        };
+        /**
+         * @description Sectors of the setup wizard (the website's solution pages plus other).
+         * @enum {string}
+         */
+        Industry:
+            | 'ecommerce'
+            | 'retail'
+            | 'health'
+            | 'education'
+            | 'travel'
+            | 'realestate'
+            | 'services'
+            | 'other';
+        /** @description The sector guide's selection that waits for a WhatsApp connection (keys of the panel's suggestion catalogue: template examples and automation presets). */
+        SetupSuggestions: {
+            templates: string[];
+            automations: string[];
         };
         /** @enum {string} */
         Locale: 'en' | 'tr';
@@ -5268,6 +5332,7 @@ export interface components {
         /** @enum {string} */
         SetupStep:
             | 'organization'
+            | 'industry'
             | 'language'
             | 'region'
             | 'email'
@@ -5277,6 +5342,7 @@ export interface components {
         SetupProgress: {
             completed: boolean;
             steps: components['schemas']['SetupStep'][];
+            suggestions: components['schemas']['SetupSuggestions'];
         };
         LogoInfo: {
             content_type: string;
@@ -6985,6 +7051,41 @@ export interface components {
         };
         TemplateResponse: {
             data: components['schemas']['Template'];
+            meta: components['schemas']['Meta'];
+        };
+        TemplateDraft: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            language: string;
+            /** @enum {string} */
+            category: 'MARKETING' | 'UTILITY' | 'AUTHENTICATION';
+            components: {
+                [key: string]: unknown;
+            }[];
+            /** @description "sector:<industry>" for the sector guide, empty by hand. */
+            source: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        CreateTemplateDraftRequest: {
+            name: string;
+            language: string;
+            /** @enum {string} */
+            category: 'MARKETING' | 'UTILITY' | 'AUTHENTICATION';
+            components: {
+                [key: string]: unknown;
+            }[];
+            source?: string;
+        };
+        TemplateDraftResponse: {
+            data: components['schemas']['TemplateDraft'];
+            meta: components['schemas']['Meta'];
+        };
+        TemplateDraftListResponse: {
+            data: components['schemas']['TemplateDraft'][];
             meta: components['schemas']['Meta'];
         };
         TemplateListResponse: {
@@ -10432,6 +10533,18 @@ export interface components {
             key: string;
             version: number;
         };
+        InstallAutomationPresetRequest: {
+            /** @description Replaces the preset's title as the automation's name. */
+            name?: string;
+            /** @description Starting values for the preset's own steps (for example a sector's welcome text): `text` of a reply step or `tag` of an add_tag step. Other fields are refused. */
+            values?: components['schemas']['AutomationPresetValue'][];
+        };
+        AutomationPresetValue: {
+            step_id: string;
+            /** @enum {string} */
+            field: 'text' | 'tag';
+            value: string;
+        };
         AutomationPresetSetup: {
             step_id: string;
             field: string;
@@ -12795,6 +12908,7 @@ export interface components {
         CampaignId: string;
         AutomationId: string;
         RunId: string;
+        TemplateDraftId: string;
         EndpointId: string;
         DeliveryId: string;
         /** @description Opaque cursor from `meta.next_cursor`. */
@@ -14756,6 +14870,96 @@ export interface operations {
                 content: {
                     'application/json': components['schemas']['TemplateResponse'];
                 };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listTemplateDrafts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Drafts (at most 200) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TemplateDraftListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createTemplateDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CreateTemplateDraftRequest'];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TemplateDraftResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getTemplateDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draftId: components['parameters']['TemplateDraftId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The draft */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TemplateDraftResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    deleteTemplateDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draftId: components['parameters']['TemplateDraftId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components['responses']['Error'];
         };
@@ -17971,7 +18175,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                'application/json': components['schemas']['InstallAutomationPresetRequest'];
+            };
+        };
         responses: {
             /** @description Installed */
             201: {

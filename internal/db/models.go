@@ -1233,6 +1233,19 @@ type Tag struct {
 	TenantID  uuid.UUID
 }
 
+type TemplateDraft struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	Name       string
+	Language   string
+	Category   string
+	Components []byte
+	Source     string
+	CreatedBy  *uuid.UUID
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
 type Tenant struct {
 	ID                 uuid.UUID
 	Slug               string
@@ -1248,6 +1261,7 @@ type Tenant struct {
 	PlanKey            *string
 	PlanOverrides      []byte
 	PlanChangedAt      *time.Time
+	Industry           *string
 }
 
 type TenantAttribution struct {

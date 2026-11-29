@@ -1552,6 +1552,67 @@ paths:
               schema: { $ref: "#/components/schemas/TemplateResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /template-drafts:
+    get:
+      operationId: listTemplateDrafts
+      tags: [templates]
+      summary: Templates not submitted to Meta yet, newest first
+      description: >-
+        Drafts saved by the panel (for example the sector guide's examples of the setup wizard).
+        A draft opens in the template builder; submitting the template removes its draft.
+      security: [{ session: [templates.read] }]
+      responses:
+        "200":
+          description: Drafts (at most 200)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TemplateDraftListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createTemplateDraft
+      tags: [templates]
+      summary: Save a template draft
+      description: A workspace keeps at most 200 drafts. Components are checked when the template is submitted.
+      security: [{ session: [templates.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateTemplateDraftRequest" }
+      responses:
+        "201":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TemplateDraftResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /template-drafts/{draftId}:
+    get:
+      operationId: getTemplateDraft
+      tags: [templates]
+      summary: One template draft
+      security: [{ session: [templates.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/TemplateDraftId" }
+      responses:
+        "200":
+          description: The draft
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TemplateDraftResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteTemplateDraft
+      tags: [templates]
+      summary: Delete a template draft
+      security: [{ session: [templates.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/TemplateDraftId" }
+      responses:
+        "204": { description: Deleted }
+        default: { $ref: "#/components/responses/Error" }
+
   /templates/{templateId}:
     delete:
       operationId: deleteTemplate
@@ -4341,6 +4402,11 @@ paths:
           required: false
           description: Language of the name and setup labels (tr or en; default the workspace language).
           schema: { type: string, enum: [tr, en] }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InstallAutomationPresetRequest" }
       responses:
         "201":
           description: Installed
@@ -6929,6 +6995,11 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    TemplateDraftId:
+      name: draftId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     EndpointId:
       name: endpointId
       in: path
@@ -7400,9 +7471,14 @@ components:
 
     Settings:
       type: object
-      required: [organization_name, default_timezone, default_locale, date_format, time_format, mfa_required_roles, session_idle_hours, session_lifetime_days, logo, setup, locked]
+      required: [organization_name, default_timezone, default_locale, date_format, time_format, mfa_required_roles, session_idle_hours, session_lifetime_days, logo, setup, locked, industry]
       properties:
         organization_name: { type: string, minLength: 1, maxLength: 120 }
+        industry:
+          description: The company's sector (setup wizard); null until chosen.
+          oneOf:
+            - { $ref: "#/components/schemas/Industry" }
+            - { type: "null" }
         default_timezone: { type: string, minLength: 1, maxLength: 64 }
         default_locale: { $ref: "#/components/schemas/Locale" }
         date_format: { $ref: "#/components/schemas/DateFormat" }
@@ -7443,9 +7519,32 @@ components:
         time_format: { $ref: "#/components/schemas/TimeFormat" }
         setup_steps:
           type: array
-          maxItems: 7
+          maxItems: 8
           items: { $ref: "#/components/schemas/SetupStep" }
         setup_completed: { type: boolean }
+        industry: { $ref: "#/components/schemas/Industry" }
+        setup_suggestions: { $ref: "#/components/schemas/SetupSuggestions" }
+
+    Industry:
+      type: string
+      description: Sectors of the setup wizard (the website's solution pages plus other).
+      enum: [ecommerce, retail, health, education, travel, realestate, services, other]
+    SetupSuggestions:
+      type: object
+      additionalProperties: false
+      description: >-
+        The sector guide's selection that waits for a WhatsApp connection (keys of the panel's
+        suggestion catalogue: template examples and automation presets).
+      required: [templates, automations]
+      properties:
+        templates:
+          type: array
+          maxItems: 20
+          items: { type: string, pattern: "^[a-z0-9_]{1,64}$" }
+        automations:
+          type: array
+          maxItems: 20
+          items: { type: string, pattern: "^[a-z0-9_]{1,64}$" }
 
     Locale:
       type: string
@@ -7458,15 +7557,16 @@ components:
       enum: [24h, 12h]
     SetupStep:
       type: string
-      enum: [organization, language, region, email, whatsapp, security, team]
+      enum: [organization, industry, language, region, email, whatsapp, security, team]
     SetupProgress:
       type: object
-      required: [completed, steps]
+      required: [completed, steps, suggestions]
       properties:
         completed: { type: boolean }
         steps:
           type: array
           items: { $ref: "#/components/schemas/SetupStep" }
+        suggestions: { $ref: "#/components/schemas/SetupSuggestions" }
     LogoInfo:
       type: object
       required: [content_type, version]
@@ -9115,6 +9215,44 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/Template" }, meta: { $ref: "#/components/schemas/Meta" } }
+    TemplateDraft:
+      type: object
+      required: [id, name, language, category, components, source, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        language: { type: string }
+        category: { type: string, enum: [MARKETING, UTILITY, AUTHENTICATION] }
+        components:
+          type: array
+          items: { type: object, additionalProperties: true }
+        source: { type: string, description: '"sector:<industry>" for the sector guide, empty by hand.' }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    CreateTemplateDraftRequest:
+      type: object
+      additionalProperties: false
+      required: [name, language, category, components]
+      properties:
+        name: { type: string, pattern: "^[a-z0-9_]{1,512}$" }
+        language: { type: string, minLength: 2, maxLength: 15 }
+        category: { type: string, enum: [MARKETING, UTILITY, AUTHENTICATION] }
+        components:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items: { type: object, additionalProperties: true }
+        source: { type: string, maxLength: 64, pattern: "^[a-z0-9_:-]*$" }
+    TemplateDraftResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/TemplateDraft" }, meta: { $ref: "#/components/schemas/Meta" } }
+    TemplateDraftListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/TemplateDraft" } }
+        meta: { $ref: "#/components/schemas/Meta" }
     TemplateListResponse:
       type: object
       required: [data, meta]
@@ -11750,6 +11888,27 @@ components:
       properties:
         key: { type: string }
         version: { type: integer }
+
+    InstallAutomationPresetRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120, description: Replaces the preset's title as the automation's name. }
+        values:
+          type: array
+          maxItems: 10
+          description: >-
+            Starting values for the preset's own steps (for example a sector's welcome text): `text`
+            of a reply step or `tag` of an add_tag step. Other fields are refused.
+          items: { $ref: "#/components/schemas/AutomationPresetValue" }
+    AutomationPresetValue:
+      type: object
+      additionalProperties: false
+      required: [step_id, field, value]
+      properties:
+        step_id: { type: string, minLength: 1, maxLength: 64 }
+        field: { type: string, enum: [text, tag] }
+        value: { type: string, minLength: 1, maxLength: 1024 }
 
     AutomationPresetSetup:
       type: object

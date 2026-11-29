@@ -2127,7 +2127,7 @@ func (q *Queries) SetInvoicePDF(ctx context.Context, arg SetInvoicePDFParams) (I
 const setTenantPlanKey = `-- name: SetTenantPlanKey :one
 UPDATE tenants SET plan_key = $1, plan_changed_at = now(), updated_at = now()
 WHERE id = $2
-RETURNING id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at
+RETURNING id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at, industry
 `
 
 type SetTenantPlanKeyParams struct {
@@ -2153,6 +2153,7 @@ func (q *Queries) SetTenantPlanKey(ctx context.Context, arg SetTenantPlanKeyPara
 		&i.PlanKey,
 		&i.PlanOverrides,
 		&i.PlanChangedAt,
+		&i.Industry,
 	)
 	return i, err
 }
@@ -2160,7 +2161,7 @@ func (q *Queries) SetTenantPlanKey(ctx context.Context, arg SetTenantPlanKeyPara
 const setTenantSubscriptionStatus = `-- name: SetTenantSubscriptionStatus :one
 UPDATE tenants SET subscription_status = $1, updated_at = now()
 WHERE id = $2
-RETURNING id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at
+RETURNING id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at, industry
 `
 
 type SetTenantSubscriptionStatusParams struct {
@@ -2187,6 +2188,7 @@ func (q *Queries) SetTenantSubscriptionStatus(ctx context.Context, arg SetTenant
 		&i.PlanKey,
 		&i.PlanOverrides,
 		&i.PlanChangedAt,
+		&i.Industry,
 	)
 	return i, err
 }
