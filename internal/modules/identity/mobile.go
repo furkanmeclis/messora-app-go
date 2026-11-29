@@ -1,7 +1,9 @@
 package identity
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"regexp"
@@ -49,6 +51,11 @@ const (
 	mobileAccessTTL  = time.Hour
 	mobileRefreshTTL = 30 * 24 * time.Hour
 	mobileNonceTTL   = 10 * time.Minute
+	// mobileRefreshGrace: a refresh token used this recently, presented
+	// again by the same installation, answers the pair its first use
+	// issued instead of ending the session (two requests that both saw an
+	// expired access token). docs/MOBILE.md "Refreshing".
+	mobileRefreshGrace = 10 * time.Second
 )
 
 var (
@@ -340,9 +347,6 @@ func (s *Service) mobileView(ctx context.Context, userID uuid.UUID, sess db.User
 	return out, nil
 }
 
-// errRefreshReuse marks a refresh that ended its session (committed first).
-var errRefreshReuse = errors.New("refresh token reused")
-
 // RefreshMobile rotates a device session's tokens. A refresh token works
 // once; a used one, or one presented by another installation, ends the
 // session and every token of it.
@@ -369,6 +373,8 @@ func (s *Service) RefreshMobile(ctx context.Context, req api.MobileRefreshReques
 		access     string
 		refresh    string
 		refreshExp time.Time
+		graced     *mobileGracePair
+		reused     bool
 	)
 	err := s.tx(ctx, func(q *db.Queries) error {
 		row, err := q.GetMobileRefreshTokenForUpdate(ctx, crypto.HashToken(req.RefreshToken))
@@ -381,6 +387,15 @@ func (s *Service) RefreshMobile(ctx context.Context, req api.MobileRefreshReques
 		now := s.now()
 		if row.SessionRevokedAt != nil || !now.Before(row.SessionExpiresAt) || !now.Before(row.ExpiresAt) {
 			return errRefreshInvalid
+		}
+		if row.UsedAt != nil && row.InstallationID == req.InstallationId && now.Sub(*row.UsedAt) < mobileRefreshGrace {
+			if g, ok := s.refreshGrace(ctx, req.RefreshToken, row.SessionTokenHash); ok {
+				graced = &g
+				dev := row.DeviceID
+				sess = db.UserSession{ID: row.SessionID, UserID: row.UserID, ExpiresAt: row.SessionExpiresAt,
+					AccessExpiresAt: row.SessionAccessExpiresAt, DeviceID: &dev}
+				return nil
+			}
 		}
 		if row.UsedAt != nil || row.InstallationID != req.InstallationId {
 			reason := "reused"
@@ -395,7 +410,8 @@ func (s *Service) RefreshMobile(ctx context.Context, req api.MobileRefreshReques
 				Changes: map[string]any{"session_id": row.SessionID, "device_id": row.DeviceID, "reason": reason}}); err != nil {
 				return err
 			}
-			return errRefreshReuse
+			reused = true // committed: the revocation must stay
+			return nil
 		}
 		u, err := q.GetUserByID(ctx, row.UserID)
 		if err != nil {
@@ -405,7 +421,7 @@ func (s *Service) RefreshMobile(ctx context.Context, req api.MobileRefreshReques
 		if err != nil || u.Status != "active" || role.MembershipStatus != "active" {
 			return errRefreshInvalid
 		}
-		if err := q.MarkMobileRefreshTokenUsed(ctx, row.ID); err != nil {
+		if err := q.MarkMobileRefreshTokenUsed(ctx, db.MarkMobileRefreshTokenUsedParams{UsedAt: &now, ID: row.ID}); err != nil {
 			return err
 		}
 		if access, err = crypto.NewToken(MobileAccessPrefix); err != nil {
@@ -423,17 +439,71 @@ func (s *Service) RefreshMobile(ctx context.Context, req api.MobileRefreshReques
 		if err := q.TouchMobileDevice(ctx, row.DeviceID); err != nil {
 			return err
 		}
-		refresh, refreshExp, err = s.issueRefresh(ctx, q, sess)
-		return err
+		if refresh, refreshExp, err = s.issueRefresh(ctx, q, sess); err != nil {
+			return err
+		}
+		// Kept before the commit: a concurrent refresh with the same token
+		// waits on the row lock and finds the pair once it may read it.
+		s.keepRefreshGrace(ctx, req.RefreshToken, mobileGracePair{Access: access, Refresh: refresh, RefreshExpiresAt: refreshExp})
+		return nil
 	})
+	if err == nil && graced != nil {
+		return s.mobileView(ctx, sess.UserID, sess, graced.Access, graced.Refresh, graced.RefreshExpiresAt)
+	}
 	switch {
-	case errors.Is(err, errRefreshReuse):
+	case err == nil && reused:
 		s.o.Logger.WarnContext(ctx, "mobile refresh token reused; session ended")
 		return api.MobileSession{}, errRefreshInvalid
 	case err != nil:
 		return api.MobileSession{}, err
 	}
 	return s.mobileView(ctx, sess.UserID, sess, access, refresh, refreshExp)
+}
+
+// mobileGracePair is the pair a refresh issued, kept sealed in Redis for
+// mobileRefreshGrace under the refresh token it replaced.
+type mobileGracePair struct {
+	Access           string    `json:"a"`
+	Refresh          string    `json:"r"`
+	RefreshExpiresAt time.Time `json:"e"`
+}
+
+// refreshGraceKey is the Redis key, and the sealing's additional data.
+func refreshGraceKey(old string) string {
+	return fmt.Sprintf("mobile:refresh-grace:%x", crypto.HashToken(old))
+}
+
+// keepRefreshGrace stores the pair; without Redis a repeated refresh just
+// fails (REFRESH_INVALID) without ending the session.
+func (s *Service) keepRefreshGrace(ctx context.Context, old string, p mobileGracePair) {
+	b, err := json.Marshal(p)
+	if err == nil {
+		b, err = s.sealer.Seal(b, refreshGraceKey(old))
+	}
+	if err == nil {
+		err = s.rdb.Set(ctx, refreshGraceKey(old), b, mobileRefreshGrace).Err()
+	}
+	if err != nil {
+		s.o.Logger.WarnContext(ctx, "mobile refresh grace not kept", "err", err)
+	}
+}
+
+// refreshGrace returns the pair the first use of old issued while it is
+// still the session's current one (its access token is the session's
+// token, so it has not been refreshed again).
+func (s *Service) refreshGrace(ctx context.Context, old string, sessionTokenHash []byte) (mobileGracePair, bool) {
+	b, err := s.rdb.Get(ctx, refreshGraceKey(old)).Bytes()
+	if err != nil {
+		return mobileGracePair{}, false
+	}
+	if b, err = s.sealer.Open(b, refreshGraceKey(old)); err != nil {
+		return mobileGracePair{}, false
+	}
+	var p mobileGracePair
+	if json.Unmarshal(b, &p) != nil || !bytes.Equal(crypto.HashToken(p.Access), sessionTokenHash) {
+		return mobileGracePair{}, false
+	}
+	return p, true
 }
 
 // SwitchMobileWorkspace opens a session of another workspace of the person

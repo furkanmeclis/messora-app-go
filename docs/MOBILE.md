@@ -223,7 +223,8 @@ account linking.
   `refreshMobileSession` needs the device's installation ID. A used refresh
   token presented again, or one presented by another installation, ends the
   session (the whole family) and is audited as `user.mobile_refresh_reuse`.
-  The app must not run two refreshes at once.
+  See [Refreshing](#refreshing) for the grace window and what the app
+  must do.
 - The web lists the sessions with their device (`GET /me/sessions`,
   `device`), and the devices (`GET /me/devices`, `DELETE /me/devices/{id}`):
   revoking ends the app at once. Signing out in the app deletes the device
@@ -238,6 +239,44 @@ account linking.
 - Realtime: the app calls `createRealtimeConnectionToken`,
   `createRealtimeSubscriptionToken` and `GET /realtime/sync` with its
   access token, exactly like the panel's `/bff/realtime` route.
+
+### Refreshing
+
+Two requests that both find the access token expired would present the
+same refresh token twice. Without help, the second looks like a stolen
+token and ends the session. Two rules make this hard to get wrong.
+
+**Server: a 10-second grace window** (`mobileRefreshGrace`). A refresh
+stores the pair it issued, sealed, in Redis for 10 seconds under the
+token it replaced, before its transaction commits. The same token
+presented again within those 10 seconds, by the same installation, while
+that pair is still the session's current one, returns the **same pair**.
+Concurrent requests wait on the token's row lock, so they all get it.
+Everything else is still reuse and ends the session: after 10 seconds,
+from another installation, or once the pair has itself been refreshed.
+Someone holding a stolen token gains nothing in the window: they would
+need the installation ID too, and would get the pair the app already
+has. Without Redis the repeat answers `401 REFRESH_INVALID` and the
+session stays.
+
+**App: one refresh at a time** (TEC-1349 implements this in
+`src/auth/`):
+
+1. Keep one in-flight refresh promise per workspace host. A caller that
+   needs a fresh token awaits the running promise instead of starting
+   another; clear it when it settles.
+2. Refresh before the access token ends (`access_expires_at` less about a
+   minute), and on `401 ACCESS_TOKEN_EXPIRED` from any call: refresh
+   through the shared promise, then retry the call once.
+3. Write the new pair to secure storage before releasing waiters. A token
+   that was not saved is lost when the app is killed, and the next start
+   presents the old one (fine within the 10 seconds, reuse after).
+4. Use the stored `installation_id`. Never generate a new one for a
+   refresh, or the session ends.
+5. On `401 REFRESH_INVALID` or `SESSION_INVALID`, delete that host's
+   tokens and show sign-in. Do not retry.
+6. Background tasks (notification handling, background fetch) use the
+   same promise. They never refresh on their own.
 
 ### Google (native)
 

@@ -70,15 +70,18 @@ RETURNING *;
 -- name: GetMobileRefreshTokenForUpdate :one
 SELECT r.id, r.session_id, r.expires_at, r.used_at,
        s.user_id, s.revoked_at AS session_revoked_at, s.expires_at AS session_expires_at,
+       s.token_hash AS session_token_hash, s.access_expires_at AS session_access_expires_at,
        d.id AS device_id, d.installation_id
 FROM mobile_refresh_tokens r
 JOIN user_sessions s ON s.id = r.session_id
 JOIN mobile_devices d ON d.id = s.device_id
 WHERE r.token_hash = @token_hash
-FOR UPDATE OF r;
+-- The session too: a refresh waiting on this lock must see the session's
+-- current access token (read committed re-reads locked rows only).
+FOR UPDATE OF r, s;
 
 -- name: MarkMobileRefreshTokenUsed :exec
-UPDATE mobile_refresh_tokens SET used_at = now() WHERE id = @id;
+UPDATE mobile_refresh_tokens SET used_at = @used_at WHERE id = @id;
 
 -- name: TouchMobileDevice :exec
 UPDATE mobile_devices SET last_seen_at = now() WHERE id = @id;

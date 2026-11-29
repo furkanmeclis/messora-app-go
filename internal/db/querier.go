@@ -416,6 +416,8 @@ type Querier interface {
 	GetMetaRateMarket(ctx context.Context, country string) (string, error)
 	GetMobileDevice(ctx context.Context, id uuid.UUID) (MobileDevice, error)
 	GetMobilePreviews(ctx context.Context, userID uuid.UUID) (bool, error)
+	// The session too: a refresh waiting on this lock must see the session's
+	// current access token (read committed re-reads locked rows only).
 	GetMobileRefreshTokenForUpdate(ctx context.Context, tokenHash []byte) (GetMobileRefreshTokenForUpdateRow, error)
 	GetNotification(ctx context.Context, id uuid.UUID) (Notification, error)
 	GetNotificationDefaults(ctx context.Context) (NotificationWorkspaceDefault, error)
@@ -925,7 +927,7 @@ type Querier interface {
 	MarkMessageUnknown(ctx context.Context, arg MarkMessageUnknownParams) error
 	MarkMobilePushFailed(ctx context.Context, id uuid.UUID) (int32, error)
 	MarkMobilePushSent(ctx context.Context, id uuid.UUID) error
-	MarkMobileRefreshTokenUsed(ctx context.Context, id uuid.UUID) error
+	MarkMobileRefreshTokenUsed(ctx context.Context, arg MarkMobileRefreshTokenUsedParams) error
 	MarkNotificationRead(ctx context.Context, arg MarkNotificationReadParams) (int64, error)
 	MarkPlatformAIModelsSynced(ctx context.Context, id uuid.UUID) error
 	MarkPlatformSessionReauthenticated(ctx context.Context, id uuid.UUID) (*time.Time, error)

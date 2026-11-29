@@ -2859,7 +2859,7 @@ export interface paths {
         put?: never;
         /**
          * Exchange a refresh token for new tokens
-         * @description Rotation: every refresh token works once and the answer carries the next one. A used refresh token presented again ends the session and every token of it (reuse detection). The installation ID must be the device's. Refresh calls of one device must not overlap.
+         * @description Rotation: every refresh token works once and the answer carries the next one. The same token presented again within 10 seconds by the same installation returns the same new pair, so concurrent refreshes are safe; later, or from another installation, it ends the session and every token of it (reuse detection). The installation ID must be the device's. The app still runs one refresh at a time (docs/MOBILE.md "Refreshing").
          */
         post: operations["refreshMobileSession"];
         delete?: never;

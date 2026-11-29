@@ -13,7 +13,9 @@ All notable changes to this project are documented here. The format follows
   new-device `login_alert`; Google ID tokens (signature, issuer, Android/iOS
   audiences, server nonce; P7 linking); one-hour access tokens (`msa_`) and
   rotating refresh tokens (`msf_`) bound to a device, with reuse detection
-  that ends the session; workspace switching; devices listed and revocable
+  that ends the session and a 10-second grace window that answers a
+  repeated refresh with the same pair (concurrent requests);
+  workspace switching; devices listed and revocable
   from the web (`/me/devices`, sessions show their device). Migration 00057.
 - **`mobile_push` notification channel** through Expo (receipts, dead tokens
   pruned, quiet hours, coalescing, IDs only unless previews are on), the
