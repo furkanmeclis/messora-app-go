@@ -6,7 +6,8 @@ import { hasFeature } from '@/lib/plan';
 import { UpgradeHint } from '@/components/plan-hint';
 import type { Schemas } from '@/lib/types';
 import { PageHeading } from '../../panel-header';
-import { EndpointDialog, EndpointTable } from './webhooks-client';
+import { EndpointDialog } from './endpoint-editor';
+import { EndpointTable } from './webhooks-client';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();

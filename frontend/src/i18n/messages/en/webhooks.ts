@@ -88,6 +88,100 @@ const webhooks = {
         refresh: 'Refresh',
         empty: 'No deliveries yet. Send a test event to try the endpoint.',
     },
+    groups: {
+        messages: 'Messages',
+        conversations: 'Conversations',
+        campaigns: 'Campaigns',
+        contacts: 'Contacts',
+        other: 'Other',
+    },
+    events: {
+        message_received: 'A customer sent a message.',
+        message_status:
+            'A message you sent changed state: sent, delivered, read or failed.',
+        conversation_assigned:
+            'A conversation was assigned to someone or unassigned.',
+        conversation_closed: 'A conversation was closed.',
+        conversation_reopened:
+            'A closed conversation was opened again (by a person or a new customer message).',
+        campaign_completed: 'A campaign finished sending to every recipient.',
+        campaign_failed: 'A campaign stopped because of an error.',
+        campaign_cancelled: 'A campaign was cancelled before it finished.',
+        contact_created: 'A contact was added in the panel or through the API.',
+        contact_updated:
+            'A contact was changed in the panel or through the API.',
+        contact_opted_out: 'A contact stopped marketing messages.',
+        contact_opted_in: 'A contact agreed to marketing messages again.',
+    },
+    form: {
+        steps: {
+            address: 'Address',
+            events: 'Events',
+            summary: 'Summary',
+        },
+        stepOf: 'Step {current} of {total}',
+        next: 'Continue',
+        back: 'Back',
+        create: 'Add endpoint',
+        save: 'Save changes',
+        urlErrors: {
+            empty: 'Enter the URL that receives the events.',
+            invalid:
+                'Enter a full URL, such as https://example.com/hooks/messora.',
+            scheme: 'The URL must start with https://.',
+            credentials:
+                'Remove the user name and password from the URL; verify requests with the signature instead.',
+        },
+        insecure:
+            'Use HTTPS. Plain http:// addresses work only on development installations and are refused in production.',
+        privateNetwork:
+            'This address is on a private network. Messora does not deliver there unless your operator allowlists the network (WEBHOOK_ALLOWED_CIDRS).',
+        urlHint:
+            'Messora sends a signed POST request to this URL for every event.',
+        descriptionHint: 'Only for you: shown in the endpoint list.',
+        search: 'Search events',
+        selectAll: 'Select all',
+        selectedCount: '{count} event selected|{count} events selected',
+        groupCount: '{selected}/{total}',
+        noMatch: 'No event matches “{query}”.',
+        noneSelected: 'Choose at least one event.',
+        example: 'Example payload',
+        hideExample: 'Hide example',
+        examplePayloadOf: 'Example payload of {type}',
+        copy: 'Copy',
+        copied: 'Copied',
+        summaryTitle: 'Check and confirm',
+        summaryUrl: 'URL',
+        summaryDescription: 'Description',
+        summaryNoDescription: 'No description',
+        summaryEvents: 'Events',
+        activeHint:
+            'Inactive endpoints keep their settings but receive no events.',
+        createdTitle: 'Endpoint added',
+        createdBody:
+            'Copy the signing secret, then send a test event to check your receiver.',
+        editSecret:
+            'The signing secret is not shown again. Rotate it to get a new one.',
+        rotate: 'Rotate secret…',
+        unsaved: 'You have unsaved changes.',
+    },
+    test: {
+        title: 'Test delivery',
+        intro: 'Sends a webhook.test event to this endpoint only (also when it is inactive) and shows your receiver’s answer.',
+        send: 'Send test',
+        sending: 'Waiting for your receiver…',
+        again: 'Send again',
+        ok: 'Your receiver answered',
+        failed: 'The delivery failed',
+        retrying: 'The delivery failed and will be retried',
+        timeout:
+            'No answer yet. The delivery is still queued; check the delivery log in a moment.',
+        status: 'Status',
+        latency: 'Latency',
+        body: 'Response body',
+        error: 'Error',
+        noBody: 'Empty response body',
+    },
     saved: 'Webhook saved.',
     enabled: 'Webhook enabled.',
     disabledToast: 'Webhook disabled.',
