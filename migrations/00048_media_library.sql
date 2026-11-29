@@ -92,6 +92,15 @@ ALTER TABLE offers ADD COLUMN image_asset_id uuid;
 -- squawk-ignore adding-foreign-key-constraint
 ALTER TABLE offers ADD CONSTRAINT offers_image_asset_id_fkey FOREIGN KEY (image_asset_id) REFERENCES media_assets (id) ON DELETE SET NULL NOT VALID;
 
+-- Search (P5): library files are indexed like the other records; a
+-- private file is found by its uploader only (owner filter).
+CREATE TRIGGER search_ins AFTER INSERT ON media_assets REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT
+    EXECUTE FUNCTION search_queue('media_asset', 'id');
+CREATE TRIGGER search_upd AFTER UPDATE ON media_assets REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT
+    EXECUTE FUNCTION search_queue('media_asset', 'id', 'name', 'folder', 'tags', 'visibility', 'owner_id');
+CREATE TRIGGER search_del AFTER DELETE ON media_assets REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT
+    EXECUTE FUNCTION search_queue('media_asset', 'id');
+
 INSERT INTO permissions (key, module, description) VALUES
     ('library.read', 'library', 'View and use the media library'),
     ('library.upload', 'library', 'Upload to the media library and edit one''s own files'),
@@ -108,6 +117,9 @@ SELECT r.id, 'library.manage' FROM roles r WHERE r.key IN ('owner', 'admin', 'ma
 ON CONFLICT DO NOTHING;
 
 -- +goose Down
+DROP TRIGGER IF EXISTS search_ins ON media_assets;
+DROP TRIGGER IF EXISTS search_upd ON media_assets;
+DROP TRIGGER IF EXISTS search_del ON media_assets;
 DELETE FROM role_permissions WHERE permission_key IN ('library.read', 'library.upload', 'library.manage');
 DELETE FROM permissions WHERE key IN ('library.read', 'library.upload', 'library.manage');
 DELETE FROM settings WHERE key = 'library';

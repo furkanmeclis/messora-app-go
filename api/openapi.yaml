@@ -10941,7 +10941,7 @@ components:
       properties: { data: { $ref: "#/components/schemas/Offer" }, meta: { $ref: "#/components/schemas/Meta" } }
     SearchType:
       type: string
-      enum: [contacts, conversations, messages, campaigns, templates, automations, offers, ai_profiles, webhooks, users]
+      enum: [contacts, conversations, messages, campaigns, templates, automations, offers, ai_profiles, webhooks, users, library]
 
     SearchRange:
       type: object

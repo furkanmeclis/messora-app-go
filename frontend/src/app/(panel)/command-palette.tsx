@@ -44,6 +44,7 @@ import {
     X,
     Zap,
     type LucideIcon,
+    ImagePlus,
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Kbd } from '@/components/ui/kbd';
@@ -100,12 +101,14 @@ const TYPE_ICONS: Record<SearchType, LucideIcon> = {
     ai_profiles: Bot,
     webhooks: Webhook,
     users: Users,
+    library: ImagePlus,
 };
 
 const QUICK_ICONS: Record<string, LucideIcon> = {
     'campaign.create': Megaphone,
     'contact.create': UserPlus,
     'contact.import': Upload,
+    'library.upload': ImagePlus,
     'template.create': FilePlus,
     'automation.create': Workflow,
     'offer.create': BadgePercent,

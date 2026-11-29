@@ -161,13 +161,11 @@ test('an image uploaded in the campaign form is saved, shared and reused', async
     // A new file: "Save to library" and "Share with the team" start on
     // for an image (the workspace shares by default).
     const media = page.getByTestId('param-media');
-    await media
-        .locator('input[type="file"]')
-        .setInputFiles({
-            name: file,
-            mimeType: 'image/png',
-            buffer: png(640, 360, 40),
-        });
+    await media.locator('input[type="file"]').setInputFiles({
+        name: file,
+        mimeType: 'image/png',
+        buffer: png(640, 360, 40),
+    });
     const save = media.getByTestId('param-media-picker-save');
     const share = media.getByTestId('param-media-picker-share');
     await expect(save).toHaveAttribute('data-state', 'checked');

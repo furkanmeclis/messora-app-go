@@ -105,6 +105,8 @@ export function LibraryClient({
     me,
     canUpload,
     canManage,
+    openAsset,
+    focusUpload,
 }: {
     summary: MediaLibrarySummary;
     assets: MediaAsset[];
@@ -112,6 +114,10 @@ export function LibraryClient({
     me: string;
     canUpload: boolean;
     canManage: boolean;
+    /** A file to open at once (?asset=). */
+    openAsset?: string;
+    /** Focus the upload area (?upload=1). */
+    focusUpload?: boolean;
 }) {
     const t = useT();
     const router = useRouter();
@@ -119,7 +125,7 @@ export function LibraryClient({
     const [next, setNext] = useState(initialNext);
     const [view, setView] = useState<'grid' | 'list'>('grid');
     const [filter, setFilter] = useState<LibraryFilter>({});
-    const [open, setOpen] = useState<string | null>(null);
+    const [open, setOpen] = useState<string | null>(openAsset ?? null);
     const [deleting, setDeleting] = useState<MediaAsset | null>(null);
     const [share, setShare] = useState(summary.settings.share_by_default);
     const [loadingMore, startMore] = useTransition();
@@ -240,6 +246,7 @@ export function LibraryClient({
             <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
                 {canUpload ? (
                     <UploadZone
+                        autoFocus={focusUpload}
                         share={share}
                         folders={summary.folders}
                         onDone={() => router.refresh()}
@@ -436,10 +443,12 @@ function Usage({ summary: s }: { summary: MediaLibrarySummary }) {
 
 /** Drop or choose several files; each is uploaded to the library. */
 function UploadZone({
+    autoFocus,
     share: shareDefault,
     folders,
     onDone,
 }: {
+    autoFocus?: boolean;
     share: boolean;
     folders: string[];
     onDone: () => void;
@@ -495,6 +504,7 @@ function UploadZone({
             <div
                 role="button"
                 tabIndex={0}
+                autoFocus={autoFocus}
                 data-testid="library-drop"
                 onClick={() => !progress && input.current?.click()}
                 onKeyDown={(e) => {

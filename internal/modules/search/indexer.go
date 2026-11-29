@@ -32,7 +32,7 @@ const (
 var entityKinds = map[string]Kind{
 	"contact": KindContacts, "conversation": KindConversations, "message": KindMessages, "campaign": KindCampaigns,
 	"template": KindTemplates, "automation": KindAutomations, "offer": KindOffers, "ai_profile": KindAIProfiles,
-	"webhook": KindWebhooks, "user": KindUsers,
+	"webhook": KindWebhooks, "user": KindUsers, "media_asset": KindLibrary,
 }
 
 // entityACL is the trigger's note that a conversation's assignee changed:

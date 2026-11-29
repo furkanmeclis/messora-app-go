@@ -8200,7 +8200,8 @@ export interface components {
             | 'offers'
             | 'ai_profiles'
             | 'webhooks'
-            | 'users';
+            | 'users'
+            | 'library';
         SearchRange: {
             /** @description Offset in UTF-16 code units. */
             start: number;

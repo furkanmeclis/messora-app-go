@@ -11,8 +11,17 @@ export async function generateMetadata(): Promise<Metadata> {
     return { title: t('library.title') };
 }
 
-export default async function LibraryPage() {
+export default async function LibraryPage({
+    searchParams,
+}: {
+    searchParams: Promise<Record<string, string | undefined>>;
+}) {
     const me = await requirePermission('library.read');
+    // ?asset=<id> opens a file (search results), ?upload=1 the upload
+    // area (the command palette's "Upload a file").
+    const sp = await searchParams;
+    const asset =
+        sp.asset && /^[0-9a-f-]{36}$/i.test(sp.asset) ? sp.asset : undefined;
     const [summary, first] = await Promise.all([
         api<MediaLibrarySummary>('/library').then((r) => r.data),
         api<MediaAsset[]>('/library/assets?limit=200'),
@@ -31,6 +40,8 @@ export default async function LibraryPage() {
                 me={me.user.id}
                 canUpload={can(me, 'library.upload')}
                 canManage={can(me, 'library.manage')}
+                openAsset={asset}
+                focusUpload={sp.upload === '1'}
             />
         </>
     );
