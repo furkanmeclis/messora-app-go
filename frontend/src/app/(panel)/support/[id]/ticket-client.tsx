@@ -1,17 +1,17 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, CircleCheck, RotateCcw, Send } from 'lucide-react';
 import { useConfirm } from '@/components/confirm';
 import { useFormatDateTime } from '@/components/display-preferences';
+import { RichTextEditor } from '@/components/editor';
 import { notify } from '@/components/notify';
 import {
     AttachmentPicker,
     type Pending,
 } from '@/components/support/attachments';
-import { MarkdownEditor } from '@/components/support/markdown-editor';
 import { Thread } from '@/components/support/thread';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -44,6 +44,7 @@ export function TicketView({
     const fmt = useFormatDateTime();
     const [body, setBody] = useState('');
     const [files, setFiles] = useState<Pending[]>([]);
+    const paste = useRef<((files: File[]) => void) | null>(null);
     const [pending, start] = useTransition();
     const label = (k: string) =>
         options.categories.find((c) => c.key === k)?.label ?? k;
@@ -108,17 +109,21 @@ export function TicketView({
                         <h2 className="text-sm font-medium">
                             {t('support.thread.reply')}
                         </h2>
-                        <MarkdownEditor
+                        <RichTextEditor
                             value={body}
                             onChange={setBody}
                             placeholder={t('support.thread.replyPlaceholder')}
+                            ariaLabel={t('support.thread.reply')}
                             testId="support-reply-body"
+                            maxLength={20000}
+                            onPasteFiles={(f) => paste.current?.(f)}
                         />
                         <AttachmentPicker
                             uploadUrl="/bff/support-upload"
                             limits={options.attachments}
                             value={files}
                             onChange={setFiles}
+                            pasteRef={paste}
                         />
                         <div className="flex flex-wrap gap-2">
                             <Button

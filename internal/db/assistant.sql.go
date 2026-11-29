@@ -153,8 +153,8 @@ type InsertAssistantMessageParams struct {
 	Status       string
 	ErrorCode    *string
 	Model        *string
-	Steps        int32
-	ToolCalls    int32
+	Steps        int64
+	ToolCalls    int64
 	InputTokens  int64
 	OutputTokens int64
 	Credits      int64
@@ -511,8 +511,8 @@ type UpdateAssistantMessageParams struct {
 	Status       string
 	ErrorCode    *string
 	Model        *string
-	Steps        int32
-	ToolCalls    int32
+	Steps        int64
+	ToolCalls    int64
 	InputTokens  int64
 	OutputTokens int64
 	Credits      int64

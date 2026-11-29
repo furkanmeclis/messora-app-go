@@ -3,7 +3,7 @@
 
 {{.Title}}
 
-{{template "greeting" .}}
+{{if .Greet}}{{template "greeting" .}}{{end}}
 
 {{template "content" .}}
 

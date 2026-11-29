@@ -5,4 +5,5 @@
 {{end}}{{template "rows" (rows "Ticket number" (mono .D.TicketNumber) "Subject" .D.Subject "Status" (index (dict "" "" "open" "Open" "pending" "Waiting for your reply" "resolved" "Resolved" "closed" "Closed") .D.Status))}}
 <p {{ui "p"}}>{{if eq .D.Status "resolved" "closed"}}If your problem is solved you can rate our support; if not, reopen the ticket.{{else}}Open the ticket to read the whole reply and answer.{{end}}</p>
 {{template "button" (dict "URL" .D.TicketURL "Label" "Open ticket")}}
+{{template "sig" .D.Signature}}
 {{end}}

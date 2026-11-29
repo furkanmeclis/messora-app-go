@@ -189,6 +189,8 @@ type Querier interface {
 	// Earlier sessions of the user in this tenant, and those from ip, for the
 	// "new sign-in" e-mail.
 	CountSessionsFrom(ctx context.Context, arg CountSessionsFromParams) (CountSessionsFromRow, error)
+	// Mail of @from_email since @since that became a ticket or a reply.
+	CountSupportInboundFromSender(ctx context.Context, arg CountSupportInboundFromSenderParams) (int64, error)
 	CountTemplateDrafts(ctx context.Context) (int64, error)
 	CountTenantMembers(ctx context.Context, tenantID uuid.UUID) (int64, error)
 	CountTenants(ctx context.Context, arg CountTenantsParams) (int64, error)
@@ -325,10 +327,14 @@ type Querier interface {
 	// within the window, locked: a repeated event folds into it.
 	FindCoalescibleNotification(ctx context.Context, arg FindCoalescibleNotificationParams) (Notification, error)
 	FindPhoneNumberByDisplay(ctx context.Context, arg FindPhoneNumberByDisplayParams) (PhoneNumber, error)
+	// The ticket of a thread one of @ids (Message-IDs of In-Reply-To and
+	// References) belongs to, the latest message first.
+	FindSupportTicketByEmailMessageID(ctx context.Context, ids []string) (uuid.UUID, error)
 	FinishAutomationRun(ctx context.Context, arg FinishAutomationRunParams) error
 	FinishCampaignExport(ctx context.Context, arg FinishCampaignExportParams) error
 	FinishContactImport(ctx context.Context, arg FinishContactImportParams) error
 	FinishReplyClassification(ctx context.Context, arg FinishReplyClassificationParams) error
+	FinishSupportInboundEmail(ctx context.Context, arg FinishSupportInboundEmailParams) error
 	FinishWebhookDelivery(ctx context.Context, arg FinishWebhookDeliveryParams) (int64, error)
 	// Completed campaigns whose template has the given category, newest first,
 	// with their counters: the basis of forecast rates.
@@ -456,7 +462,9 @@ type Querier interface {
 	GetSupportGrant(ctx context.Context, id uuid.UUID) (GetSupportGrantRow, error)
 	// The grant of a support session, read by the tenant's session lookup.
 	GetSupportGrantForSession(ctx context.Context, id uuid.UUID) (GetSupportGrantForSessionRow, error)
+	GetSupportMessage(ctx context.Context, id uuid.UUID) (SupportMessage, error)
 	GetSupportTicket(ctx context.Context, id uuid.UUID) (SupportTicket, error)
+	GetSupportTicketByNumber(ctx context.Context, number int64) (SupportTicket, error)
 	GetSupportTicketForUpdate(ctx context.Context, id uuid.UUID) (SupportTicket, error)
 	GetTag(ctx context.Context, id uuid.UUID) (Tag, error)
 	GetTemplate(ctx context.Context, id uuid.UUID) (MessageTemplate, error)
@@ -559,6 +567,11 @@ type Querier interface {
 	// ── Notes ──────────────────────────────────────────────────────────────────
 	InsertConversationNote(ctx context.Context, arg InsertConversationNoteParams) (ConversationNote, error)
 	InsertCreditLot(ctx context.Context, arg InsertCreditLotParams) (AiCreditLot, error)
+	// A message that came or went by e-mail; its tenant follows the ticket's.
+	InsertEmailSupportMessage(ctx context.Context, arg InsertEmailSupportMessageParams) (SupportMessage, error)
+	// ── Inbound e-mail (Phase 18 P15) ──────────────────────────────────────────
+	// Platform role: e-mail tickets have no company.
+	InsertEmailSupportTicket(ctx context.Context, arg InsertEmailSupportTicketParams) (SupportTicket, error)
 	// ── Feedback ───────────────────────────────────────────────────────────────
 	InsertFeedbackItem(ctx context.Context, arg InsertFeedbackItemParams) (FeedbackItem, error)
 	// Duplicate deliveries of the same wamid insert nothing (no row returned).
@@ -615,7 +628,12 @@ type Querier interface {
 	InsertSubscription(ctx context.Context, code string) (Subscription, error)
 	// ── Attachments ────────────────────────────────────────────────────────────
 	InsertSupportAttachment(ctx context.Context, arg InsertSupportAttachmentParams) (SupportAttachment, error)
+	// An attachment of an e-mail, linked at once; its tenant follows the ticket's.
+	InsertSupportAttachmentFor(ctx context.Context, arg InsertSupportAttachmentForParams) (SupportAttachment, error)
 	InsertSupportCannedResponse(ctx context.Context, arg InsertSupportCannedResponseParams) (SupportCannedResponse, error)
+	// Claims an inbound e-mail: a new id, or one whose earlier attempt failed
+	// (or stalled in processing for 10 minutes); nothing when it was handled.
+	InsertSupportInboundEmail(ctx context.Context, arg InsertSupportInboundEmailParams) (SupportInboundEmail, error)
 	// ── Messages ───────────────────────────────────────────────────────────────
 	InsertSupportMessage(ctx context.Context, arg InsertSupportMessageParams) (SupportMessage, error)
 	// Support tickets and feedback (Phase 18 P8, docs/SUPPORT.md). Workspace
@@ -813,9 +831,12 @@ type Querier interface {
 	ListSupportAttachments(ctx context.Context, ticketID *uuid.UUID) ([]SupportAttachment, error)
 	ListSupportCannedResponses(ctx context.Context) ([]SupportCannedResponse, error)
 	ListSupportGrants(ctx context.Context, arg ListSupportGrantsParams) ([]ListSupportGrantsRow, error)
+	ListSupportInboundEmails(ctx context.Context, lim int32) ([]SupportInboundEmail, error)
 	// A ticket's thread, oldest first; internal notes only with @include_internal
 	// (and only for the platform role: the application role never sees them).
 	ListSupportMessages(ctx context.Context, arg ListSupportMessagesParams) ([]ListSupportMessagesRow, error)
+	// The Message-IDs of a ticket's e-mail thread, oldest first.
+	ListSupportTicketEmailIDs(ctx context.Context, ticketID uuid.UUID) ([]string, error)
 	// The workspace's tickets, latest activity first.
 	ListSupportTickets(ctx context.Context, arg ListSupportTicketsParams) ([]ListSupportTicketsRow, error)
 	// ── Tags ────────────────────────────────────────────────────────────────────
@@ -895,6 +916,7 @@ type Querier interface {
 	MarkRecipientQueued(ctx context.Context, arg MarkRecipientQueuedParams) error
 	MarkRecipientSkipped(ctx context.Context, arg MarkRecipientSkippedParams) error
 	MarkSessionReauthenticated(ctx context.Context, id uuid.UUID) (*time.Time, error)
+	MarkSupportTicketAlerted(ctx context.Context, id uuid.UUID) error
 	MarkSupportTicketSeen(ctx context.Context, id uuid.UUID) error
 	MarkTenantAttributionVerified(ctx context.Context, tenantID uuid.UUID) error
 	MarkWalletLowNotified(ctx context.Context) (int64, error)
@@ -986,6 +1008,9 @@ type Querier interface {
 	PlansUpdatedAt(ctx context.Context) (time.Time, error)
 	// Every workspace's assistant use since @since (platform admin panel).
 	PlatformAssistantUsage(ctx context.Context, since time.Time) ([]PlatformAssistantUsageRow, error)
+	// E-mail tickets (no company) waiting for the requester (or resolved)
+	// without activity since @before are closed.
+	PlatformAutoCloseEmailTickets(ctx context.Context, before time.Time) ([]SupportTicket, error)
 	PlatformCountOAuthGrants(ctx context.Context, arg PlatformCountOAuthGrantsParams) (PlatformCountOAuthGrantsRow, error)
 	PlatformCounts(ctx context.Context) (PlatformCountsRow, error)
 	PlatformGetSupportTicket(ctx context.Context, id uuid.UUID) (PlatformGetSupportTicketRow, error)
@@ -993,11 +1018,16 @@ type Querier interface {
 	// Every workspace's connected apps for the platform admin panel (platform
 	// role, platform_access policy).
 	PlatformListOAuthGrants(ctx context.Context, arg PlatformListOAuthGrantsParams) ([]PlatformListOAuthGrantsRow, error)
+	// Unsent uploads of the support team for e-mail tickets (no company).
+	PlatformListStaleEmailAttachments(ctx context.Context, arg PlatformListStaleEmailAttachmentsParams) ([]SupportAttachment, error)
 	// ── Platform ───────────────────────────────────────────────────────────────
 	// Every company's tickets for the support inbox (platform role).
 	PlatformListSupportTickets(ctx context.Context, arg PlatformListSupportTicketsParams) ([]PlatformListSupportTicketsRow, error)
 	PlatformRevokeOAuthGrant(ctx context.Context, id uuid.UUID) (PlatformRevokeOAuthGrantRow, error)
 	PlatformSupportStatusCounts(ctx context.Context) ([]PlatformSupportStatusCountsRow, error)
+	// Open tickets of @categories whose resolution is due before @before and
+	// that were not alerted yet (every company's and the e-mail tickets).
+	PlatformSupportTicketsToAlert(ctx context.Context, arg PlatformSupportTicketsToAlertParams) ([]SupportTicket, error)
 	// Campaign messages of the account that are queued or being sent: they
 	// count once accepted.
 	PortfolioInFlight(ctx context.Context, accountID uuid.UUID) (int64, error)
@@ -1159,6 +1189,7 @@ type Querier interface {
 	SetRecipientReplyPayload(ctx context.Context, arg SetRecipientReplyPayloadParams) error
 	SetSubscriptionAutoRenew(ctx context.Context, autoRenew bool) (Subscription, error)
 	SetSubscriptionUToken(ctx context.Context, paytrUtokenEnc []byte) error
+	SetSupportMessageEmailID(ctx context.Context, arg SetSupportMessageEmailIDParams) error
 	// A status change (by either side); resolved_at and closed_at follow it.
 	SetSupportTicketStatus(ctx context.Context, arg SetSupportTicketStatusParams) (SupportTicket, error)
 	SetTechProviderAccountToken(ctx context.Context, arg SetTechProviderAccountTokenParams) (WhatsappAccount, error)

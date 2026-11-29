@@ -19,7 +19,6 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
-	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
@@ -33,7 +32,7 @@ const StaleUpload = 24 * time.Hour
 
 // upload is a file to store for a company.
 type upload struct {
-	tenantID uuid.UUID
+	tenantID *uuid.UUID // nil: an e-mail ticket's file (no company)
 	by       uuid.UUID
 	kind     string // customer or support
 	filename string
@@ -100,21 +99,15 @@ func (s *Service) store(ctx context.Context, u upload, insert func(p db.InsertSu
 	if err != nil {
 		return api.SupportAttachment{}, err
 	}
-	if int64(len(raw)) > limit {
-		return api.SupportAttachment{}, apperr.Validation("", fmt.Sprintf("The file is larger than %d MB.", max(1, limit>>20)))
-	}
-	if len(raw) == 0 {
-		return api.SupportAttachment{}, apperr.Validation("", "The file is empty.")
-	}
-	ct := detectType(raw, u.declared)
-	if !allowedType(ct, st.Attachments.AllowedTypes) {
-		return api.SupportAttachment{}, apperr.Validation("", "This file type cannot be attached ("+ct+").")
-	}
-	key, err := storage.Key(u.tenantID.String(), "support", storage.ExtFor(ct))
+	ct, err := checkFile(raw, u.declared, st.Attachments)
 	if err != nil {
 		return api.SupportAttachment{}, err
 	}
-	sctx := tenant.WithID(ctx, u.tenantID)
+	key, err := storage.Key(owner(u.tenantID), "support", storage.ExtFor(ct))
+	if err != nil {
+		return api.SupportAttachment{}, err
+	}
+	sctx := storageCtx(ctx, u.tenantID)
 	if err := s.o.Store.Put(sctx, key, bytes.NewReader(raw), int64(len(raw)), ct, storage.PutOptions{}); err != nil {
 		return api.SupportAttachment{}, err
 	}
@@ -125,6 +118,23 @@ func (s *Service) store(ctx context.Context, u upload, insert func(p db.InsertSu
 		return api.SupportAttachment{}, err
 	}
 	return attachmentView(a, u.kind == "support"), nil
+}
+
+// checkFile applies the attachment rules to a file's content: the size
+// limit, not empty, and an allowed type sniffed from the content (never
+// HTML or SVG). It returns the media type.
+func checkFile(raw []byte, declared string, lim api.SupportAttachmentLimits) (string, error) {
+	if int64(len(raw)) > lim.MaxBytes {
+		return "", apperr.Validation("", fmt.Sprintf("The file is larger than %d MB.", max(1, lim.MaxBytes>>20)))
+	}
+	if len(raw) == 0 {
+		return "", apperr.Validation("", "The file is empty.")
+	}
+	ct := detectType(raw, declared)
+	if !allowedType(ct, lim.AllowedTypes) {
+		return "", apperr.Validation("", "This file type cannot be attached ("+ct+").")
+	}
+	return ct, nil
 }
 
 // link attaches the uploads ids (of by) to a ticket and message or to
@@ -155,7 +165,7 @@ func (s *Service) serve(w http.ResponseWriter, r *http.Request, a db.SupportAtta
 	if s.o.Store == nil {
 		return apperr.Unavailable("STORAGE_UNAVAILABLE", "File storage is not available.")
 	}
-	if err := storage.CheckTenantKey(a.TenantID.String(), a.StorageKey); err != nil {
+	if err := storage.CheckTenantKey(owner(a.TenantID), a.StorageKey); err != nil {
 		return apperr.NotFound("Attachment not found.")
 	}
 	disp := "attachment"
@@ -163,7 +173,7 @@ func (s *Service) serve(w http.ResponseWriter, r *http.Request, a db.SupportAtta
 	case "image/png", "image/jpeg", "image/webp", "image/gif", "application/pdf", "text/plain":
 		disp = "inline"
 	}
-	r = r.WithContext(tenant.WithID(r.Context(), a.TenantID))
+	r = r.WithContext(storageCtx(r.Context(), a.TenantID))
 	err := storage.Serve(w, r, s.o.Store, a.StorageKey, storage.ServeOptions{ContentType: a.ContentType,
 		ContentDisposition: storage.DispositionHeader(disp, a.Filename), CacheControl: "private, no-store"})
 	if errors.Is(err, storage.ErrNotFound) {
@@ -180,7 +190,7 @@ func (s *Service) CleanUploads(ctx context.Context) (int, error) {
 	}
 	n := 0
 	for _, a := range rows {
-		if s.o.Store != nil && storage.CheckTenantKey(a.TenantID.String(), a.StorageKey) == nil {
+		if s.o.Store != nil && storage.CheckTenantKey(owner(a.TenantID), a.StorageKey) == nil {
 			if err := s.o.Store.Delete(ctx, a.StorageKey); err != nil && !errors.Is(err, storage.ErrNotFound) {
 				s.o.Logger.WarnContext(ctx, "delete unsent support upload", "key", a.StorageKey, "err", err)
 				continue

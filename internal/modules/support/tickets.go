@@ -249,7 +249,7 @@ func (s *Service) Create(ctx context.Context, req api.CreateSupportTicketRequest
 	}
 	cctx, _ := json.Marshal(s.clientContext(ctx, p, req.Context))
 	now := s.now()
-	first, resolution := dueDates(st, priority, now)
+	first, resolution := dueDates(st, cat.Key, priority, now)
 	var t db.SupportTicket
 	err = s.tx(ctx, func(q *db.Queries) error {
 		var err error
@@ -433,7 +433,7 @@ func (s *Service) Upload(ctx context.Context, filename, contentType string, body
 	if err != nil {
 		return api.SupportAttachment{}, err
 	}
-	return s.store(ctx, upload{tenantID: tenant.ID(ctx), by: p.ID, kind: "customer", filename: filename, declared: contentType, body: body},
+	return s.store(ctx, upload{tenantID: ptr(tenant.ID(ctx)), by: p.ID, kind: "customer", filename: filename, declared: contentType, body: body},
 		func(a db.InsertSupportAttachmentParams) (db.SupportAttachment, error) {
 			return s.q.InsertSupportAttachment(ctx, a)
 		})

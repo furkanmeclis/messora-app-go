@@ -164,8 +164,8 @@ type AssistantMessage struct {
 	Status       string
 	ErrorCode    *string
 	Model        *string
-	Steps        int32
-	ToolCalls    int32
+	Steps        int64
+	ToolCalls    int64
 	InputTokens  int64
 	OutputTokens int64
 	Credits      int64
@@ -1674,17 +1674,32 @@ type SupportCannedResponse struct {
 	UpdatedAt pgtype.Timestamptz
 }
 
-type SupportMessage struct {
-	ID         pgtype.UUID
-	TenantID   pgtype.UUID
+type SupportInboundEmail struct {
+	EmailID    string
+	FromEmail  string
+	ToAddress  string
+	Subject    string
+	Status     string
+	Reason     string
 	TicketID   pgtype.UUID
-	AuthorKind string
-	AuthorID   pgtype.UUID
-	Body       string
-	Internal   bool
-	Event      *string
-	EventData  []byte
-	CreatedAt  pgtype.Timestamptz
+	ReceivedAt pgtype.Timestamptz
+	UpdatedAt  pgtype.Timestamptz
+}
+
+type SupportMessage struct {
+	ID             pgtype.UUID
+	TenantID       pgtype.UUID
+	TicketID       pgtype.UUID
+	AuthorKind     string
+	AuthorID       pgtype.UUID
+	Body           string
+	Internal       bool
+	Event          *string
+	EventData      []byte
+	CreatedAt      pgtype.Timestamptz
+	EmailMessageID *string
+	EmailMeta      []byte
+	BodyHtml       *string
 }
 
 type SupportTicket struct {
@@ -1714,6 +1729,13 @@ type SupportTicket struct {
 	RatedAt            pgtype.Timestamptz
 	CreatedAt          pgtype.Timestamptz
 	UpdatedAt          pgtype.Timestamptz
+	RequesterEmail     *string
+	RequesterName      *string
+	RequesterLocale    *string
+	InboundAddress     *string
+	LinkedUserID       pgtype.UUID
+	LinkedTenantID     pgtype.UUID
+	SlaAlertedAt       pgtype.Timestamptz
 }
 
 type Tag struct {

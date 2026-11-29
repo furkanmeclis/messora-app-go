@@ -101,7 +101,7 @@ func nonEmpty(s string) *string {
 }
 
 func (s *Service) insertMsg(ctx context.Context, q *db.Queries, m *Msg) error {
-	steps, calls := int32(m.Steps), int32(m.ToolCalls) //nolint:gosec // bounded by MaxSteps
+	steps, calls := int64(m.Steps), int64(m.ToolCalls)
 	row, err := q.InsertAssistantMessage(ctx, db.InsertAssistantMessageParams{ThreadID: m.ThreadID, Role: m.Role,
 		Parts: encodeParts(m.Parts), Status: m.Status, ErrorCode: nonEmpty(m.ErrorCode), Model: nonEmpty(m.Model),
 		Steps: steps, ToolCalls: calls, InputTokens: m.InputTokens, OutputTokens: m.OutputTokens, Credits: m.Credits,
@@ -114,7 +114,7 @@ func (s *Service) insertMsg(ctx context.Context, q *db.Queries, m *Msg) error {
 }
 
 func (s *Service) saveMsg(ctx context.Context, q *db.Queries, m *Msg) error {
-	steps, calls := int32(m.Steps), int32(m.ToolCalls) //nolint:gosec // bounded by MaxSteps
+	steps, calls := int64(m.Steps), int64(m.ToolCalls)
 	return q.UpdateAssistantMessage(ctx, db.UpdateAssistantMessageParams{ID: m.ID, Parts: encodeParts(m.Parts), Status: m.Status,
 		ErrorCode: nonEmpty(m.ErrorCode), Model: nonEmpty(m.Model), Steps: steps, ToolCalls: calls,
 		InputTokens: m.InputTokens, OutputTokens: m.OutputTokens, Credits: m.Credits, Cost: m.costString()})

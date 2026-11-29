@@ -68,6 +68,11 @@ const (
 	// SupportNewTicket tells the platform's support team about a new (or
 	// high-priority) ticket.
 	SupportNewTicket Kind = "support_new_ticket"
+	// SupportEmailReply is the support team's reply to the sender of an
+	// e-mail ticket (Phase 18 P15); SupportEmailReceived confirms such a
+	// ticket to its sender.
+	SupportEmailReply    Kind = "support_email_reply"
+	SupportEmailReceived Kind = "support_email_received"
 	// Notification is one notification e-mailed at once (Phase 18 P6,
 	// internal/modules/notify): what happened and a button to it.
 	Notification Kind = "notification"
@@ -87,7 +92,7 @@ var kinds = []Kind{
 	LoginAlert, TwoFactorCode, EmailChangeConfirm, InvoiceIssued,
 	PaymentReminder, PaymentReceived, SubscriptionSuspended, CreditLow,
 	WebhookDisabled, PlanChangeRequest, ChannelAttention, SMTPTest,
-	SupportTicketReceived, SupportReply, SupportNewTicket,
+	SupportTicketReceived, SupportReply, SupportNewTicket, SupportEmailReply, SupportEmailReceived,
 	WebhookDisabled, PlanChangeRequest, ChannelAttention, SMTPTest, CardPaymentFailed,
 	OpsAlert, OpsRecovered, Notification, NotificationDigest,
 }
@@ -277,6 +282,9 @@ type view struct {
 	Title     string // the hero title (text template "title")
 	Eyebrow   string // the category label above the title
 	Reason    string
+	// Greet writes the greeting; a person's own reply (support_email_reply)
+	// greets in its text.
+	Greet     bool
 	LogoLight string // Messora lockup for light backgrounds
 	LogoDark  string // the same lockup for dark mode
 }
@@ -319,6 +327,7 @@ func (r *Renderer) Email(kind Kind, locale string, data Data) (Email, error) {
 	tt, ht := r.text[key], r.html[key]
 	vw := view{Brand: r.brand, L: chromes[locale], Locale: locale, Kind: kind, C: c, D: data}
 	vw.Eyebrow = vw.L.Category[categories[kind]]
+	vw.Greet = kind != SupportEmailReply
 	vw.LogoLight = r.brand.AssetBaseURL + "/email/logo-light@2x.png"
 	vw.LogoDark = r.brand.AssetBaseURL + "/email/logo-dark@2x.png"
 	exec := func(name string) (string, error) {

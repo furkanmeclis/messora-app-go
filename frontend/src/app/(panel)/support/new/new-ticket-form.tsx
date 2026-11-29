@@ -1,14 +1,14 @@
 'use client';
 
-import { useState, useSyncExternalStore, useTransition } from 'react';
+import { useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Info, Send } from 'lucide-react';
+import { RichTextEditor } from '@/components/editor';
 import { notify } from '@/components/notify';
 import {
     AttachmentPicker,
     type Pending,
 } from '@/components/support/attachments';
-import { MarkdownEditor } from '@/components/support/markdown-editor';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -109,6 +109,7 @@ export function NewTicketForm({
     const [subject, setSubject] = useState('');
     const [description, setDescription] = useState('');
     const [files, setFiles] = useState<Pending[]>([]);
+    const paste = useRef<((files: File[]) => void) | null>(null);
     const from = params.get('from');
     // Read from the browser once it renders there (a JSON snapshot keeps
     // the value stable between renders).
@@ -198,15 +199,19 @@ export function NewTicketForm({
                 />
             </div>
             <div className="grid gap-2">
-                <Label htmlFor="support-description">
+                <Label id="support-description-label">
                     {t('support.form.description')}
                 </Label>
-                <MarkdownEditor
+                <RichTextEditor
                     id="support-description"
+                    testId="support-description-input"
+                    ariaLabelledBy="support-description-label"
                     value={description}
                     onChange={setDescription}
                     placeholder={t('support.form.descriptionPlaceholder')}
-                    rows={8}
+                    minHeight={200}
+                    maxLength={20000}
+                    onPasteFiles={(f) => paste.current?.(f)}
                 />
             </div>
             <div className="grid gap-2">
@@ -216,6 +221,7 @@ export function NewTicketForm({
                     limits={options.attachments}
                     value={files}
                     onChange={setFiles}
+                    pasteRef={paste}
                 />
             </div>
             <ContextPreview

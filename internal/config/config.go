@@ -151,6 +151,9 @@ type PaymentsConfig struct {
 	// TCMBURL is the daily bulletin (TCMB_RATES_URL; empty = TCMB's
 	// today.xml).
 	TCMBURL string
+	// ResendAPIURL is Resend's API, where inbound e-mail is fetched
+	// (RESEND_API_URL; empty = https://api.resend.com; Phase 18 P15).
+	ResendAPIURL string
 }
 
 // ObsoleteMetaEnv are the platform-wide Meta credentials of the
@@ -377,6 +380,7 @@ func loadFrom(getenv func(string) string, file map[string]string) (*Config, erro
 			PaytrBaseURL:   strings.TrimRight(l.str("PAYTR_BASE_URL", ""), "/"),
 			PaytrIFrameURL: strings.TrimRight(l.str("PAYTR_IFRAME_BASE_URL", ""), "/"),
 			TCMBURL:        l.str("TCMB_RATES_URL", ""),
+			ResendAPIURL:   strings.TrimRight(l.str("RESEND_API_URL", ""), "/"),
 		},
 		AIFakeProvider: l.bool("AI_FAKE_PROVIDER", false),
 		webhookCIDRs:   l.str("WEBHOOK_ALLOWED_CIDRS", ""),

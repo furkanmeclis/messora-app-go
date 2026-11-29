@@ -37,13 +37,16 @@ const (
 	FailedJobsSpike       Kind = "failed_jobs_spike"
 	PaymentCallbackFailed Kind = "payment_callback_failed"
 	ErrorNew              Kind = "error_new"
+	// SupportSLADue: a support ticket of a category with a legal deadline
+	// (KVKK requests) is close to its resolution target (Phase 18 P15).
+	SupportSLADue Kind = "support_sla_due"
 	// Test is the alerts page's test alert (no rule; always sent).
 	Test Kind = "test"
 )
 
 // Kinds lists the events with a rule, in display order.
 var Kinds = []Kind{ComponentDown, ComponentDegraded, ComponentRecovered, CertificateExpiring, BackupStale, DiskLow,
-	QueueBacklog, FailedJobsSpike, PaymentCallbackFailed, ErrorNew}
+	QueueBacklog, FailedJobsSpike, PaymentCallbackFailed, ErrorNew, SupportSLADue}
 
 // Severity decides what the quiet hours hold back: only critical alerts
 // are sent during them.
@@ -75,6 +78,7 @@ var defaultRules = map[Kind]Rule{
 	FailedJobsSpike:       {true, Warning},
 	PaymentCallbackFailed: {true, Critical},
 	ErrorNew:              {true, Warning},
+	SupportSLADue:         {true, Warning},
 }
 
 // QuietHours hold back non-critical alerts between Start and End (HH:MM,

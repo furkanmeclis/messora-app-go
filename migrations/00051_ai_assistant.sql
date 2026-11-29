@@ -44,8 +44,8 @@ CREATE TABLE assistant_messages (
     status         text NOT NULL DEFAULT 'complete' CHECK (status IN ('complete', 'pending_approval', 'cancelled', 'error')),
     error_code     text CHECK (length(error_code) <= 100),
     model          text CHECK (length(model) <= 200),
-    steps          integer NOT NULL DEFAULT 0 CHECK (steps >= 0),
-    tool_calls     integer NOT NULL DEFAULT 0 CHECK (tool_calls >= 0),
+    steps          bigint NOT NULL DEFAULT 0 CHECK (steps >= 0),
+    tool_calls     bigint NOT NULL DEFAULT 0 CHECK (tool_calls >= 0),
     input_tokens   bigint NOT NULL DEFAULT 0 CHECK (input_tokens >= 0),
     output_tokens  bigint NOT NULL DEFAULT 0 CHECK (output_tokens >= 0),
     -- Millicredits charged (AI credits × 1000).
@@ -69,15 +69,21 @@ CREATE POLICY platform_access ON assistant_threads FOR SELECT TO messora_platfor
 CREATE POLICY platform_access ON assistant_messages FOR SELECT TO messora_platform USING (true);
 
 -- Model calls of the assistant are AI usage of their own purpose.
+-- squawk-ignore ban-drop-constraint
 ALTER TABLE ai_usage DROP CONSTRAINT IF EXISTS ai_usage_purpose_check;
+-- squawk-ignore constraint-missing-not-valid
 ALTER TABLE ai_usage ADD CONSTRAINT ai_usage_purpose_check
     CHECK (purpose IN ('reply', 'suggest', 'classify', 'extract', 'summarize', 'automation', 'test', 'assistant')) NOT VALID;
+-- squawk-ignore constraint-missing-not-valid
 ALTER TABLE ai_usage VALIDATE CONSTRAINT ai_usage_purpose_check;
 
 -- Changes the assistant's tools make are the member's, through the
 -- assistant (audit_logs.via).
+-- squawk-ignore ban-drop-constraint
 ALTER TABLE audit_logs DROP CONSTRAINT IF EXISTS audit_logs_via_check;
+-- squawk-ignore constraint-missing-not-valid
 ALTER TABLE audit_logs ADD CONSTRAINT audit_logs_via_check CHECK (via IN ('mcp', 'assistant')) NOT VALID;
+-- squawk-ignore constraint-missing-not-valid
 ALTER TABLE audit_logs VALIDATE CONSTRAINT audit_logs_via_check;
 
 -- The assistant in the launch plans, like the MCP server (00049): Growth,
@@ -89,11 +95,17 @@ UPDATE plans SET features = features || '{"ai_assistant": true}'::jsonb WHERE ke
 UPDATE plans SET features = features - 'ai_assistant';
 -- audit_logs is append-only: entries made through the assistant stay, so
 -- the narrower check applies to new rows only.
+-- squawk-ignore ban-drop-constraint
 ALTER TABLE audit_logs DROP CONSTRAINT IF EXISTS audit_logs_via_check;
+-- squawk-ignore constraint-missing-not-valid
 ALTER TABLE audit_logs ADD CONSTRAINT audit_logs_via_check CHECK (via IN ('mcp')) NOT VALID;
 DELETE FROM ai_usage WHERE purpose = 'assistant';
+-- squawk-ignore ban-drop-constraint
 ALTER TABLE ai_usage DROP CONSTRAINT IF EXISTS ai_usage_purpose_check;
+-- squawk-ignore constraint-missing-not-valid
 ALTER TABLE ai_usage ADD CONSTRAINT ai_usage_purpose_check
     CHECK (purpose IN ('reply', 'suggest', 'classify', 'extract', 'summarize', 'automation', 'test'));
+-- squawk-ignore ban-drop-table
 DROP TABLE IF EXISTS assistant_messages;
+-- squawk-ignore ban-drop-table
 DROP TABLE IF EXISTS assistant_threads;

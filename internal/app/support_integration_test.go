@@ -69,7 +69,7 @@ func TestSupportTickets(t *testing.T) {
 	// The form's options: the default categories in the person's language.
 	r := h.do(call{method: "GET", path: "/api/v1/support/options", token: owner})
 	h.expect(r, 200, "")
-	if cats := r.data()["categories"].([]any); len(cats) != 5 {
+	if cats := r.data()["categories"].([]any); len(cats) != 7 { // five, general and KVKK (P15)
 		t.Fatalf("options: %s", r.raw)
 	}
 

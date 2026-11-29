@@ -166,8 +166,8 @@ type AssistantMessage struct {
 	Status       string
 	ErrorCode    *string
 	Model        *string
-	Steps        int32
-	ToolCalls    int32
+	Steps        int64
+	ToolCalls    int64
 	InputTokens  int64
 	OutputTokens int64
 	Credits      int64
@@ -1652,7 +1652,7 @@ type SupportAccessGrant struct {
 
 type SupportAttachment struct {
 	ID           uuid.UUID
-	TenantID     uuid.UUID
+	TenantID     *uuid.UUID
 	TicketID     *uuid.UUID
 	MessageID    *uuid.UUID
 	FeedbackID   *uuid.UUID
@@ -1676,22 +1676,37 @@ type SupportCannedResponse struct {
 	UpdatedAt time.Time
 }
 
+type SupportInboundEmail struct {
+	EmailID    string
+	FromEmail  string
+	ToAddress  string
+	Subject    string
+	Status     string
+	Reason     string
+	TicketID   *uuid.UUID
+	ReceivedAt time.Time
+	UpdatedAt  time.Time
+}
+
 type SupportMessage struct {
-	ID         uuid.UUID
-	TenantID   uuid.UUID
-	TicketID   uuid.UUID
-	AuthorKind string
-	AuthorID   *uuid.UUID
-	Body       string
-	Internal   bool
-	Event      *string
-	EventData  []byte
-	CreatedAt  time.Time
+	ID             uuid.UUID
+	TenantID       *uuid.UUID
+	TicketID       uuid.UUID
+	AuthorKind     string
+	AuthorID       *uuid.UUID
+	Body           string
+	Internal       bool
+	Event          *string
+	EventData      []byte
+	CreatedAt      time.Time
+	EmailMessageID *string
+	EmailMeta      []byte
+	BodyHtml       *string
 }
 
 type SupportTicket struct {
 	ID                 uuid.UUID
-	TenantID           uuid.UUID
+	TenantID           *uuid.UUID
 	Number             int64
 	Category           string
 	Priority           string
@@ -1716,6 +1731,13 @@ type SupportTicket struct {
 	RatedAt            *time.Time
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
+	RequesterEmail     *string
+	RequesterName      *string
+	RequesterLocale    *string
+	InboundAddress     *string
+	LinkedUserID       *uuid.UUID
+	LinkedTenantID     *uuid.UUID
+	SlaAlertedAt       *time.Time
 }
 
 type Tag struct {

@@ -1,0 +1,11 @@
+{{define "subject"}}Re: {{.D.Subject}} [{{.D.TicketNumber}}]{{end}}
+{{define "preheader"}}{{with .D.Agent}}{{.}} (Messora Destek){{else}}Messora Destek{{end}} talebinizi yanıtladı.{{end}}
+{{define "title"}}Talebinize yanıt{{end}}
+{{define "reason"}}Bu e-postayı, {{.D.Address}} adresine yazdığınız için aldınız.{{end}}
+{{define "content"}}{{mdtext .D.Body}}
+{{template "rows" (rows "Talep numarası" .D.TicketNumber "Konu" .D.Subject "Ekler" (join .D.Attachments))}}
+Yanıtlamak için bu e-postayı yanıtlamanız yeterli; konu satırındaki {{.D.TicketNumber}} numarasını koruyun.
+{{with .D.Signature}}
+--
+{{mdtext .}}
+{{end}}{{end}}
