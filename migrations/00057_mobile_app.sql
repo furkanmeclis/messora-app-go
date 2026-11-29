@@ -28,6 +28,7 @@ CREATE TABLE mobile_devices (
     push_token            text CHECK (length(push_token) <= 200),
     push_token_updated_at timestamptz,
     -- Refusals in a row; the token is dropped after a few.
+    -- squawk-ignore prefer-bigint-over-int
     push_failures         integer NOT NULL DEFAULT 0 CHECK (push_failures >= 0),
     created_at            timestamptz NOT NULL DEFAULT now(),
     last_seen_at          timestamptz NOT NULL DEFAULT now(),
@@ -45,6 +46,8 @@ ALTER TABLE user_sessions ADD COLUMN device_id uuid;
 ALTER TABLE user_sessions ADD COLUMN access_expires_at timestamptz;
 ALTER TABLE user_sessions ADD CONSTRAINT user_sessions_device_id_fkey
     FOREIGN KEY (device_id) REFERENCES mobile_devices (id) ON DELETE CASCADE NOT VALID;
+-- The column was just added (all NULL): validated at once.
+-- squawk-ignore constraint-missing-not-valid
 ALTER TABLE user_sessions VALIDATE CONSTRAINT user_sessions_device_id_fkey;
 -- squawk-ignore require-concurrent-index-creation
 CREATE INDEX user_sessions_device_idx ON user_sessions (device_id) WHERE device_id IS NOT NULL;
@@ -77,6 +80,7 @@ ALTER TABLE notification_preferences ADD COLUMN mobile_previews boolean NOT NULL
 ALTER TABLE notification_preferences DROP COLUMN IF EXISTS mobile_previews;
 -- squawk-ignore ban-drop-table
 DROP TABLE IF EXISTS mobile_refresh_tokens;
+-- squawk-ignore require-concurrent-index-deletion
 DROP INDEX IF EXISTS user_sessions_device_idx;
 -- squawk-ignore ban-drop-column
 ALTER TABLE user_sessions DROP COLUMN IF EXISTS access_expires_at;
