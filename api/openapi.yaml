@@ -63,6 +63,9 @@ tags:
     x-displayName: Webhooks
     description: Endpoints that receive signed event notifications, and their delivery log.
   - name: ai
+  - name: search
+    x-displayName: Search
+    description: "One search box over the workspace: contacts, conversations, messages, campaigns, templates and more."
   - name: billing
     x-displayName: Billing
     description: Subscription, proformas, invoices and balances (the panel; bank transfer payments).
@@ -1769,6 +1772,55 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /search:
+    get:
+      operationId: search
+      tags: [search]
+      summary: Search the workspace
+      description: >-
+        Searches every kind of record the caller may read at once and answers the best hits per
+        type, best first, with the matched parts of the title and subtitle (`highlights`, offsets in
+        UTF-16 code units, as JavaScript strings count). Typos are tolerated and Turkish letters
+        match their plain forms (`oguz` finds "Oğuz", `isik` finds "Işık"). Each type needs its own
+        read permission or scope (contacts.read, conversations.read, campaigns.read,
+        templates.read, automations.read, ai.read, webhooks.manage, users.manage); types the caller
+        may not read are left out silently. Conversations and their messages follow the inbox
+        visibility rules: without conversations.read_all only conversations assigned to the caller
+        or to nobody are found. When the search engine is unavailable the answer comes from the
+        database (`engine: database`), covering contacts by name, phone or e-mail only. A session
+        also gets `quick_actions`: panel actions matching the query that its permissions allow,
+        marked `locked` when the plan does not include them.
+      security: [{ session: [search.read] }, { apiKey: [search.read] }]
+      parameters:
+        - name: q
+          in: query
+          description: The search text. Empty returns no hits (and, for a session, every quick action).
+          schema: { type: string, maxLength: 100 }
+        - name: types
+          in: query
+          description: Only these types (comma-separated); default every type.
+          style: form
+          explode: false
+          schema:
+            type: array
+            maxItems: 10
+            items: { $ref: "#/components/schemas/SearchType" }
+        - name: limit
+          in: query
+          description: Hits per type.
+          schema: { type: integer, minimum: 1, maximum: 20, default: 5 }
+      responses:
+        "200":
+          description: Hits grouped by type
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SearchResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
@@ -9967,6 +10019,101 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/Offer" }, meta: { $ref: "#/components/schemas/Meta" } }
+    SearchType:
+      type: string
+      enum: [contacts, conversations, messages, campaigns, templates, automations, offers, ai_profiles, webhooks, users]
+
+    SearchRange:
+      type: object
+      required: [start, length]
+      properties:
+        start: { type: integer, minimum: 0, description: "Offset in UTF-16 code units." }
+        length: { type: integer, minimum: 1 }
+
+    SearchHighlights:
+      type: object
+      required: [title, subtitle]
+      properties:
+        title: { type: array, items: { $ref: "#/components/schemas/SearchRange" } }
+        subtitle: { type: array, items: { $ref: "#/components/schemas/SearchRange" } }
+
+    SearchHit:
+      type: object
+      required: [id, type, title, url, highlights]
+      properties:
+        id: { type: string, format: uuid }
+        type: { $ref: "#/components/schemas/SearchType" }
+        title: { type: string }
+        subtitle: { type: string, description: "Phone, e-mail, a message excerpt or the status, by type." }
+        url: { type: string, description: "The record's page in the panel, relative to the workspace address." }
+        highlights: { $ref: "#/components/schemas/SearchHighlights" }
+        contact_id: { type: string, format: uuid, description: "Conversations and messages: their contact." }
+        conversation_id: { type: string, format: uuid, description: "Messages: their conversation." }
+        status: { type: string, description: "Conversations, campaigns, templates, offers, automations (active or inactive)." }
+        at: { type: string, format: date-time, description: "Messages: when sent or received; conversations: the last message." }
+
+    SearchGroup:
+      type: object
+      required: [type, hits, total]
+      properties:
+        type: { $ref: "#/components/schemas/SearchType" }
+        total: { type: integer, format: int64, description: "Estimated matches of this type." }
+        hits: { type: array, items: { $ref: "#/components/schemas/SearchHit" } }
+
+    SearchQuickAction:
+      type: object
+      required: [key, title, url, locked]
+      properties:
+        key: { type: string, description: "Stable action key (the panel translates it), e.g. campaign.create." }
+        title: { type: string, description: "English title." }
+        url: { type: string }
+        locked: { type: boolean, description: "The plan does not include the feature; the page explains the upgrade." }
+        feature: { type: string, description: "The plan feature a locked action needs." }
+
+    SearchResults:
+      type: object
+      required: [query, engine, groups, quick_actions]
+      properties:
+        query: { type: string }
+        engine: { type: string, enum: [meilisearch, database], description: "database: the search engine is unavailable; contacts only." }
+        groups: { type: array, items: { $ref: "#/components/schemas/SearchGroup" }, description: "Types with at least one hit, in a fixed order." }
+        quick_actions: { type: array, items: { $ref: "#/components/schemas/SearchQuickAction" } }
+
+    SearchResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/SearchResults" }
+        meta: { $ref: "#/components/schemas/Meta" }
+      example:
+        data:
+          query: oguz
+          engine: meilisearch
+          groups:
+            - type: contacts
+              total: 1
+              hits:
+                - id: 019a8c2e-4f1b-7a01-9c3d-5e7a10000101
+                  type: contacts
+                  title: Oğuz Kaya
+                  subtitle: "+905551234567"
+                  url: /contacts/019a8c2e-4f1b-7a01-9c3d-5e7a10000101
+                  highlights: { title: [{ start: 0, length: 4 }], subtitle: [] }
+            - type: messages
+              total: 1
+              hits:
+                - id: 019a8c2e-4f1b-7a01-9c3d-5e7a10000201
+                  type: messages
+                  title: Oğuz Kaya
+                  subtitle: "…Merhaba, ben Oğuz; siparişim ne zaman gelir?"
+                  url: /inbox?status=all&c=019a8c2e-4f1b-7a01-9c3d-5e7a10000301
+                  contact_id: 019a8c2e-4f1b-7a01-9c3d-5e7a10000101
+                  conversation_id: 019a8c2e-4f1b-7a01-9c3d-5e7a10000301
+                  at: "2026-11-28T09:12:00Z"
+                  highlights: { title: [{ start: 0, length: 4 }], subtitle: [{ start: 14, length: 4 }] }
+          quick_actions: []
+        meta: { request_id: 01JDB3Q8Z6M2B7X9V4K1N5R8T2 }
+
     OfferListResponse:
       type: object
       required: [data, meta]

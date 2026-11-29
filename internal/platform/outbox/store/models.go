@@ -1370,6 +1370,21 @@ type SavedCard struct {
 	DeletedAt   pgtype.Timestamptz
 }
 
+type SearchIndexState struct {
+	TenantID    pgtype.UUID
+	Version     int64
+	ReindexedAt pgtype.Timestamptz
+	Documents   int64
+	UpdatedAt   pgtype.Timestamptz
+}
+
+type SearchOutbox struct {
+	TenantID pgtype.UUID
+	Entity   string
+	EntityID pgtype.UUID
+	QueuedAt pgtype.Timestamptz
+}
+
 type Segment struct {
 	ID          pgtype.UUID
 	Name        string

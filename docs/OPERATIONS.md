@@ -66,10 +66,11 @@ and Traefik take about 1.5 GB):
 | messora-scheduler | `128m` | |
 | messora-web | `768m` | |
 | centrifugo | `256m` | |
+| meilisearch | `1g` | search engine; indexing memory capped at 256 MiB in its config |
 | caddy | `128m` | |
 | backup | `256m` | only busy while dumping |
 
-That is about 5.8 GB of limits; actual use at rest is far lower. CPU
+That is about 6.8 GB of limits; actual use at rest is far lower. CPU
 limits are per container (at most 2), so the host's two cores are shared
 by the kernel's scheduler.
 
@@ -217,6 +218,37 @@ The worker finishes in-flight jobs on shutdown (`SHUTDOWN_TIMEOUT`, 30 s;
 the container's stop grace period is 45 s). A message that was being sent
 when a worker was killed is never sent twice: it becomes `unknown` and is
 reconciled from Meta's status webhook.
+
+### Search (Meilisearch)
+
+The panel's ⌘K search and `GET /api/v1/search` use a bundled Meilisearch
+(`meilisearch` service, image pinned in `docker-compose.yml`, data in the
+`meili-data` volume). It is on the `internal` network only: nothing outside
+the API and the worker can reach it, and the browser never talks to it.
+`messora-init` generates `MEILI_MASTER_KEY` (or takes it from `.env`) and
+writes the engine's config file (production mode, no telemetry, 256 MiB
+indexing memory, two indexing threads).
+
+- **Indexing:** triggers on the searchable tables (contacts, conversations,
+  messages, campaigns, templates, automations, offers, AI agents, webhooks,
+  members) queue changed records in `search_outbox`; the worker's search
+  relay turns them into tenant-tagged `search:sync` tasks within a second.
+  Campaign sends are not indexed; messages of the last six months are
+  (platform setting `search.message_months`, 1–60).
+- **The engine is optional at run time.** While it is down the readiness
+  check reports `search: degraded` (the container stays healthy), searches
+  answer contacts from PostgreSQL (`engine: database`) and the queue waits
+  in `search_outbox`; indexing resumes when the engine is back.
+- **Rebuild:** `docker compose exec messora-worker messora search reindex
+  [--tenant <id or slug>]`. The hourly `search_reconcile` job also rebuilds
+  a workspace whose documents are missing, of an older schema version, or a
+  week old, and removes messages past the window; `search_maintenance`
+  reapplies the index settings and purges deleted workspaces. Losing the
+  `meili-data` volume loses nothing: the next reconcile run rebuilds it.
+- **Switching it off:** set `MEILI_URL=` (empty) in `.env` and stop the
+  service; search then covers contacts only.
+- Metrics: `messora_search_relayed_total`, `messora_search_backlog`
+  (worker).
 
 ## 4. Monitoring
 
@@ -395,6 +427,7 @@ Yeni grup ya da çözülmüşken tekrar görülen grup `error_new` uyarısı ür
 | No certificate for a company sub-domain | Behind Traefik: the DNS-01 resolver (`letsencrypt-dns`) or Traefik's `NAMECOM_*` environment is missing; see Traefik's log. `EDGE_MODE=caddy`: `docker compose logs caddy` (name.com user and token). |
 | No certificate for a custom domain | The domain is not verified, its company is suspended, or its DNS does not reach this server yet. `docker compose exec messora-api messora healthcheck "http://127.0.0.1:9100/internal/tls/allow?domain=<host>"` exits 0 when it is allowed; behind Traefik `docker compose exec caddy wget -qO- http://messora-api:9100/internal/edge/traefik` must list it and Traefik's HTTP provider must be configured. |
 | Every page says there is no workspace at this address | The host is not a company address: `TENANT_BASE_DOMAIN` differs from the DNS name, or a proxy in front rewrites `Host` (Traefik must keep `passHostHeader`). |
+| Search answers "limited search" / only contacts | The search engine is down or unreachable (`docker compose ps meilisearch`, `docker compose logs meilisearch`). It catches up by itself once it is back; `messora search reindex` rebuilds it if the volume was lost. |
 | Lost the owner's second factor | Use a recovery code. If all are lost, another owner can reset it; with a single owner, contact your operator to reset `users.totp_*` in the database. |
 
 ## Behind an existing reverse proxy (Traefik, Dokploy)

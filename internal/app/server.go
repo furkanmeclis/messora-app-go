@@ -38,6 +38,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/plans"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/platform"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/search"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/settings"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/status"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/system"
@@ -84,6 +85,7 @@ type (
 	statusHandler     = status.Handler
 	alertsHandler     = alerts.Handler
 	errorsHandler     = errtrack.Handler
+	searchHandler     = search.Handler
 )
 
 // apiServer composes every module handler into api.ServerInterface; the
@@ -112,6 +114,7 @@ type apiServer struct {
 	*statusHandler
 	*alertsHandler
 	*errorsHandler
+	*searchHandler
 }
 
 var _ api.ServerInterface = apiServer{}
@@ -166,6 +169,11 @@ type services struct {
 	status *status.Service
 	alerts *alerts.Service
 	errors *errtrack.Recorder
+	// search is GET /search, indexer writes the documents (worker, CLI);
+	// both work without an engine (MEILI_URL unset): search then answers
+	// from the database.
+	search  *search.Service
+	indexer *search.Indexer
 }
 
 // planOf is the services' plan provider as it is at call time.
@@ -357,7 +365,9 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		return nil, err
 	}
 	errRec := errtrack.New(pool, Version, alertSvc, log)
-	out = &services{status: status.New(pool, log), alerts: alertSvc, errors: errRec, notify: notes, cfg: cfg, ai: aiSvc, billing: bill, identity: idsvc, settings: st, mail: mailSettings, queries: q, channels: ch, messaging: msg, contacts: cts,
+	engine := search.NewEngine(search.EngineOptions{URL: cfg.Search.URL, MasterKey: cfg.Search.MasterKey.Reveal(),
+		IndexPrefix: cfg.Search.IndexPrefix, Logger: log})
+	out = &services{search: search.NewService(pool, engine, planOf, log), indexer: search.NewIndexer(pool, engine, log), status: status.New(pool, log), alerts: alertSvc, errors: errRec, notify: notes, cfg: cfg, ai: aiSvc, billing: bill, identity: idsvc, settings: st, mail: mailSettings, queries: q, channels: ch, messaging: msg, contacts: cts,
 		campaigns: camp, throttle: throttle, offers: offers.New(pool, camp, log), inbox: inbox, webhooks: hooks,
 		automation: auto, stores: stores, tenants: resolver, hosts: hosts, platform: plat, fairness: fair, runtime: rt, plans: planDB,
 		planDB: planDB, credits: credit}
@@ -437,6 +447,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		statusHandler:  status.NewHandler(svc.status, log),
 		alertsHandler:  alerts.NewHandler(svc.alerts, func() alerts.Monitor { return svc.monitorDefaults() }, log),
 		errorsHandler:  errtrack.NewHandler(svc.errors, log),
+		searchHandler:  search.NewHandler(svc.search, ratelimit.New(rdb, "messora:rl"), log),
 	}
 	// The platform's system health page shows the object store, the
 	// monitor's probes and the public status next to the live checks.

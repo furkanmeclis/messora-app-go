@@ -6,6 +6,44 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 18 P5: global search)
+
+- **⌘K finds the workspace's data, not only pages.** A bundled Meilisearch
+  (new `meilisearch` service, internal network only, master key from
+  `messora init`, `meili-data` volume, 1 GB limit) indexes contacts (name,
+  phone in the forms people type, e-mail, tags, custom fields),
+  conversations, messages of the last six months (template messages by
+  their sent text), campaigns, templates (name and text), automations,
+  offers, AI agents, webhooks and members. Typos are tolerated and Turkish
+  letters match their plain forms ("oguz" finds "Oğuz", "isik" "Işık").
+- `GET /api/v1/search?q=&types=&limit=` (public API; `search.read`, granted
+  to every role, plus each type's own read permission; 240 searches a
+  minute per session or key): hits grouped by type with highlight ranges,
+  the record's panel URL and, for a session, quick actions filtered by
+  permission and marked `locked` when the plan lacks the feature.
+- Tenant isolation: the API proxies every search and always adds
+  `tenant_id = <the session's or key's tenant>`; the browser never talks to
+  the engine and no engine key leaves the server. Conversations and
+  messages follow the inbox visibility rule (assigned to the caller or to
+  nobody without `conversations.read_all`).
+- Indexing within about a second: triggers queue changed records in
+  `search_outbox` (migration 00045, coalesced per record), the worker's
+  relay turns them into tenant-tagged `search:sync` tasks (fair share
+  applies). `messora search reindex [--tenant]`, an hourly per-tenant
+  reconcile job and a platform maintenance job (index settings, purge of
+  deleted workspaces).
+- When the engine is down the app keeps working: readiness reports
+  `search: degraded`, contacts are searched in PostgreSQL
+  (`engine: database`) and indexing catches up later.
+- The palette: instant grouped results with highlighted matches, keyboard
+  navigation (↑↓, Enter, Tab between groups, ⌘/Ctrl+Enter in a new tab, →
+  for a hit's actions such as "send message", "open conversation", "add to
+  a campaign"), recent searches, quick actions (new campaign, add or import
+  contacts, create template/automation/offer/AI agent/webhook, invite,
+  settings, theme, language, sign out) with locks, TR/EN, dark mode and a
+  full-screen sheet on phones. `?new=1` / `?invite=1` open the create
+  dialogs; `/campaigns/new?contacts=` starts a campaign for given contacts.
+
 ### Fixed (Phase 18 P6: inbox realtime)
 
 - **Live updates follow a workspace switch.** At the shared app host a

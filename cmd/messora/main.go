@@ -26,6 +26,7 @@ Commands:
   init                Generate missing secrets into MESSORA_SECRETS_DIR and exit
   admin create        Make an account a platform admin (--email, --name, --password-stdin)
   tech-provider       Show, change or test Messora's Meta Tech Provider set-up
+  search reindex      Rebuild the search documents (--tenant <id or slug>; default every workspace)
   status-page         Serve the public status page (status.<base domain>; STATUS_* variables)
   fake-meta           Serve a fake Meta Graph API (E2E stack only; not in production)
   healthcheck <url>   Exit 0 if GET <url> returns 200 (for container healthchecks)
@@ -63,6 +64,8 @@ func main() {
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
 		}
+	case "search":
+		err = app.RunSearch(ctx, os.Args[2:])
 	case "status-page":
 		err = statuspage.Run(ctx, statuspage.ConfigFromEnv())
 		if err != nil {
