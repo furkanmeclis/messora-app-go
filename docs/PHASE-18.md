@@ -319,4 +319,21 @@ Ortamda kalanlar (sır ya da altyapı): `DATABASE_*`/`POSTGRES_*`, `DB_*_CONNS`,
 - **Panel:** yardım adresi `branding.help_url`; boşsa (API destek sayfasını döndürür) panel yardım merkezi bağlantısı göstermez. Makale bağlantıları yalnızca Messora'nın kendi yardım merkezinde; başka marka adresi olduğu gibi. Link denetimi paneldeki her makaleyi derlenmiş siteye karşı kontrol eder.
 - **E-posta:** altbilgi `Brand.HelpURL`'e (dilde `/en`) bağlanır; beyaz etiketli marka yardım adresi vermezse destek sayfası.
 - **Meta videoları** commit edilmez; `make meta-review-videos` üretir. Kullanım metinleri docs/META-APP-REVIEW.md.
-- **Açık kalanlar:** iade yasal metni "panelden iptal" diyor, panelde self servis iptal yok; kampanya sihirbazında eskimiş "medya başlıklı şablon kampanyada kullanılamaz" metni; NOTIFICATIONS.md'de `support.reply` e-posta varsayılanı koddan farklı; AI ayarlarındaki "sağlayıcı bağlayın" ipucu SaaS'ta eski.
+- **Açık kalanlar:** §17'de kapatıldı (cila turu).
+
+## 17. Cila turu (2026-11-30)
+
+Faz 18 ekranları E2E yığınında TR/EN, açık/koyu, 1440/390 genişlikte gezildi (otomatik denetim: taşma, ham çeviri anahtarı, adsız düğme/alan, konsol hatası, TR/EN aynı kalan metin).
+
+- **İptal:** faturalama modülünde "dönem sonunda iptal" yok; var olan self servis yetenek kartla **otomatik yenilemeyi kapatmak** (Ayarlar → Faturalandırma, zaten sahibe açık). Yeni özellik eklenmedi: yasal metinler (iade, mesafeli satış, kullanım koşulları TR/EN) iptalin destek talebiyle (ya da e-postayla) istendiğini, otomatik yenilemenin panelden kapatılabildiğini söylüyor; koşullar 8.5 güncel duruma çekildi. Sürüm 1.0 kaldı (anlamı değişmeyen açıklama), tarih 2026-11-29.
+- **Kampanya sihirbazı:** kullanılmayan "medya başlıklı şablonlar kullanılamaz" metni silindi (P9'dan beri kütüphane dosyaları kampanyada çalışıyor).
+- **Müdür rol kartı** gerçek izinleri anlatıyor: şablon kullanır, oluşturamaz (izinler değişmedi).
+- **AI ayarları ipucu:** Messora anahtarları varken "varsayılan modeli seçin, AI kredisiyle ödenir"; `byo_ai_keys` ile "ya da kendi sağlayıcınız"; platform anahtarı yoksa eski metin.
+- **Otomasyon ön ayarları:** İngilizce açıklamalarda Türkçe etiket adları yok (etiketlerin kendisi ve müşteriye giden metinler Türkçe kaldı).
+- **Belgeler:** NOTIFICATIONS.md `support.reply` e-posta varsayılanı kapalı; TECH_PROVIDER.md Meta ücretlerini BILLING.md'deki mesaj bakiyesiyle anlatıyor.
+- **Asistan:** onay kartının altında "Düşünüyor…" görünmediği tarayıcıda doğrulandı ve assistant.spec.ts'e eklendi.
+- **Sistem sağlığı:** admin panelinde "Veritabanı şeması" `permission denied for table goose_db_version` diyordu; `messora_platform` rolüne yalnız okuma izni (migration 00053, tenancy testi).
+- **Telefon düzeni:** tablolar, sekme satırları ve plan karşılaştırması sayfayı genişletmiyor (`SidebarInset min-w-0`, DataTable ve TabNav'da `contain: inline-size`, DataTable kaydırıcısı `relative`); genel bakış sayaçları iki sütun; tablo araç çubuğu telefonda tam genişlik; bildirim tercih matrisi telefona sığıyor; uzun sayfa başlıkları iki satıra kırılıyor.
+- **Küçükler:** sayfa boyutu listede olmayan tablolarda (genel bakış: 10) seçici boştu; yoğunluk/sayfa boyutu düğmelerine erişilebilir ad; "Toggle Sidebar" ve bildirim bölgesi çevrildi; özel rol kartında ham anahtar; "AI profilleri/agents" tek ad; "Depolama (bayt)" → "Depolama"; kredi paketi sayıları dile göre; başarısız mesaj ham hata kodu yerine "gönderilemedi" (kod ipucunda); başlık ayırıcısı ortalandı; admin alanında MCP istemci logoları 404 veriyordu; liste sayfalarına yükleniyor iskeleti (kütüphane, destek, bildirimler).
+- **Açık:** şablon önizlemesindeki dış adresli görseller (`header_media.link`) CSP `img-src` yüzünden yüklenmiyor; bileşen yer tutucu gösteriyor. `img-src https:` güvenlik kararı olduğundan değiştirilmedi.
+
