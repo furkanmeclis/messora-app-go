@@ -20,6 +20,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/alerts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing/paytr"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
@@ -547,6 +548,7 @@ func (s *Service) HandleCallback(ctx context.Context, form url.Values, ip netip.
 	}
 	if row.Outcome == OutcomeRejected {
 		s.o.Logger.WarnContext(ctx, "PayTR callback rejected", "merchant_oid", cb.OrderID, "ip", ip.String(), "reason", row.Error)
+		s.alertCallback(ctx, cb.OrderID, row.Error, "rejected", ip)
 		status := 400
 		if !ipOK {
 			status = 403
@@ -555,6 +557,7 @@ func (s *Service) HandleCallback(ctx context.Context, form url.Values, ip netip.
 	}
 	out := s.processRecorded(ctx, rec.ID, cb, tok)
 	if out.Outcome == OutcomeFailed {
+		s.alertCallback(ctx, cb.OrderID, out.Err, "failed", ip)
 		return CallbackResult{Status: 500, Message: "processing failed", Outcome: out.Outcome}
 	}
 	return CallbackResult{OK: true, Status: 200, Message: "OK", Outcome: out.Outcome}
@@ -1273,4 +1276,17 @@ func CallbackToAPI(r db.ListPaytrCallbacksRow) api.PaytrCallback {
 		out.Tenant = &api.TenantRef{Id: *r.TenantID, Slug: deref(r.TenantSlug, ""), Name: deref(r.TenantName, "")}
 	}
 	return out
+}
+
+// alertCallback tells the platform's alert recipients (Phase 18 P12) that
+// a PayTR callback was refused or could not be applied (once per
+// cooldown; the callback log has the details and the re-process action).
+func (s *Service) alertCallback(ctx context.Context, oid, reason, outcome string, ip netip.Addr) {
+	tr := map[string]string{"rejected": "reddedildi", "failed": "işlenemedi"}[outcome]
+	if _, err := alerts.Raise(context.WithoutCancel(ctx), alerts.Alert{Kind: alerts.PaymentCallbackFailed, Key: "payment_callback:paytr",
+		Title: "PayTR callback " + outcome, TitleTR: "PayTR bildirimi " + tr,
+		Fields: []alerts.Field{{Label: "Order", LabelTR: "Sipariş", Value: oid}, {Label: "Reason", LabelTR: "Neden", Value: truncate(reason, 300)},
+			{Label: "Sender", LabelTR: "Gönderen", Value: ip.String()}}}); err != nil {
+		s.o.Logger.WarnContext(ctx, "raise the payment callback alert", "err", err)
+	}
 }

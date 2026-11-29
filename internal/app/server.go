@@ -19,6 +19,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/config"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/alerts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing"
@@ -28,6 +29,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/credits"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/errtrack"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/identity"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/offers"
@@ -36,6 +38,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/platform"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/settings"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/status"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/system"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
@@ -75,6 +78,9 @@ type (
 	platformHandler   = platform.Handler
 	plansHandler      = plans.Handler
 	billingHandler    = billing.Handler
+	statusHandler     = status.Handler
+	alertsHandler     = alerts.Handler
+	errorsHandler     = errtrack.Handler
 )
 
 // apiServer composes every module handler into api.ServerInterface; the
@@ -99,6 +105,9 @@ type apiServer struct {
 	*platformHandler
 	*plansHandler
 	*billingHandler
+	*statusHandler
+	*alertsHandler
+	*errorsHandler
 }
 
 var _ api.ServerInterface = apiServer{}
@@ -144,6 +153,11 @@ type services struct {
 	// billing is subscriptions, proformas, transfers and the message
 	// balance (docs/BILLING.md).
 	billing *billing.Service
+	// status is the status page's data, alerts the operations alerts,
+	// errors the error tracking (Phase 18 P12).
+	status *status.Service
+	alerts *alerts.Service
+	errors *errtrack.Recorder
 }
 
 // planOf is the services' plan provider as it is at call time.
@@ -316,7 +330,14 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// new number and campaign starts check it (docs/ENTITLEMENTS.md).
 	msg.SetContactGate(cts.AllowNewContact)
 	camp.SetQuotaGate(cts.CampaignQuotaGate)
-	out = &services{cfg: cfg, ai: aiSvc, billing: bill, identity: idsvc, settings: st, mail: mailSettings, queries: q, channels: ch, messaging: msg, contacts: cts,
+	// Operations (Phase 18 P12): alerts by e-mail through the platform
+	// sender, the status page's data, error tracking.
+	alertSvc, err := alerts.New(pool, alerts.Options{Mail: mail, AdminURL: hosts.AdminURL(), Logger: log})
+	if err != nil {
+		return nil, err
+	}
+	errRec := errtrack.New(pool, Version, alertSvc, log)
+	out = &services{status: status.New(pool, log), alerts: alertSvc, errors: errRec, cfg: cfg, ai: aiSvc, billing: bill, identity: idsvc, settings: st, mail: mailSettings, queries: q, channels: ch, messaging: msg, contacts: cts,
 		campaigns: camp, throttle: throttle, offers: offers.New(pool, camp, log), inbox: inbox, webhooks: hooks,
 		automation: auto, stores: stores, tenants: resolver, hosts: hosts, platform: plat, fairness: fair, plans: planDB,
 		planDB: planDB, credits: credit}
@@ -389,7 +410,14 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 			Budget: svc.ai.BudgetStatus}), log),
 		plansHandler:   plans.NewHandler(svc.plansSvc, svc.mail, log),
 		billingHandler: billing.NewHandler(svc.billing, log),
+		statusHandler:  status.NewHandler(svc.status, log),
+		alertsHandler:  alerts.NewHandler(svc.alerts, func() alerts.Monitor { return svc.monitorDefaults() }, log),
+		errorsHandler:  errtrack.NewHandler(svc.errors, log),
 	}
+	// The platform's system health page shows the object store, the
+	// monitor's probes and the public status next to the live checks.
+	sys.AddCheck("storage", svc.stores.Check)
+	sys.SetMonitor(svc.status.Snapshot)
 	// The public API description (only what an API key can call), anonymous.
 	raw, err := api.GetSpecJSON()
 	if err != nil {
@@ -475,7 +503,50 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	catalog := publicRoute("plans", srv.ListPublicPlans, ratelimit.New(rdb, "messora:rl"), log)
 	r.Method(http.MethodGet, PublicPlansPath, catalog)
 	r.Method(http.MethodHead, PublicPlansPath, catalog)
+	// The service status (status.<base>, the login page's banner): public
+	// like the catalogue, coarse states only (docs/OPERATIONS.md).
+	current := publicRoute("status", srv.GetPublicStatus, ratelimit.New(rdb, "messora:rl"), log)
+	r.Method(http.MethodGet, PublicStatusPath, current)
+	r.Method(http.MethodHead, PublicStatusPath, current)
+	history := publicRoute("status-history", srv.GetPublicStatusHistory, ratelimit.New(rdb, "messora:rl"), log)
+	r.Method(http.MethodGet, PublicStatusHistoryPath, history)
+	r.Method(http.MethodHead, PublicStatusHistoryPath, history)
+	// The panel's browser errors, forwarded by the BFF only (outside the
+	// spec), limited per client address.
+	r.With(httpx.RequireBFF, httpx.ClientMeta, perAddress("client-errors", clientErrorsPerMinute, ratelimit.New(rdb, "messora:rl"), log)).
+		Post(errtrack.ClientErrorsPath, srv.ClientErrors)
 	return nil
+}
+
+// Public status paths (operations getPublicStatus, getPublicStatusHistory).
+const (
+	PublicStatusPath        = "/api/v1/status"
+	PublicStatusHistoryPath = "/api/v1/status/history"
+)
+
+// clientErrorsPerMinute bounds one browser's error reports.
+const clientErrorsPerMinute = 30
+
+// perAddress limits each client address to n requests per minute.
+func perAddress(name string, n int, lim *ratelimit.Limiter, log *slog.Logger) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if ip := principal.Meta(r.Context()).IP; ip.IsValid() && lim != nil {
+				res, err := lim.Allow(r.Context(), tenant.GlobalRedisKey("rl:"+name+":"+ip.String()), ratelimit.PerMinute(n))
+				if err == nil && !res.Allowed {
+					httpx.WriteError(w, r, apperr.RateLimited("RATE_LIMITED", "Too many requests", res.RetryAfter), log)
+					return
+				}
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+// monitorDefaults are the monitor's own targets (the alerts page shows
+// them for empty fields).
+func (s *services) monitorDefaults() alerts.Monitor {
+	return status.NewMonitor(s.status, status.Deps{}, s.hosts, nil, nil).Defaults()
 }
 
 func newSystemHandler(pool *pgxpool.Pool, rdb goredis.UniversalClient, insp *asynq.Inspector, cf *centrifugo.Client, log *slog.Logger) *system.Handler {
@@ -569,10 +640,12 @@ func publicMetaRates(list http.HandlerFunc, lim *ratelimit.Limiter, log *slog.Lo
 // publicRoute serves platform data without a session or a tenant on any
 // host (outside the guarded API, whose operations all need credentials):
 // limited per client address, readable by any website. The handler sets
-// its own caching headers.
+// its own caching headers. The panel's own server-side reads (BFF secret,
+// e.g. the sign-in page's status banner) are not limited: they all come
+// from the BFF's address.
 func publicRoute(name string, next http.HandlerFunc, lim *ratelimit.Limiter, log *slog.Logger) http.Handler {
 	return httpx.ClientMeta(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if ip := principal.Meta(r.Context()).IP; ip.IsValid() && lim != nil {
+		if ip := principal.Meta(r.Context()).IP; ip.IsValid() && lim != nil && !httpx.FromBFF(r.Context()) {
 			res, err := lim.Allow(r.Context(), tenant.GlobalRedisKey("rl:"+name+":"+ip.String()), ratelimit.PerMinute(publicPerMinute))
 			if err == nil && !res.Allowed {
 				httpx.WriteError(w, r, apperr.RateLimited("RATE_LIMITED", "Too many requests", res.RetryAfter), log)

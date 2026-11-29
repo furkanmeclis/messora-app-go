@@ -15,6 +15,9 @@ import {
 import { sharedOriginFor } from '@/lib/server/host-status';
 import { WORKSPACE_PARAM, workspaceId } from '@/lib/workspace-link';
 
+/** Where the browser reports unhandled errors (components/error-reporter). */
+const CLIENT_ERRORS = '/bff/client-errors';
+
 /** Routes of a workspace reachable without a session. */
 const PUBLIC = [
     '/login',
@@ -25,6 +28,8 @@ const PUBLIC = [
     '/verify-email',
     '/confirm-email',
     '/auth/handoff',
+    // Sign-in with GitHub / Google (start, callback, TOTP hand-over).
+    '/auth/oauth',
     '/logout',
     // The public API reference and the document it renders.
     '/docs/api',
@@ -35,6 +40,8 @@ const PUBLIC = [
     // PayTR's return page inside its payment frame (it only takes the
     // window to the signed-in result page).
     '/payment/return',
+    // Unhandled browser errors, also from the sign-in pages.
+    CLIENT_ERRORS,
 ];
 const SESSION_COOKIES = ['__Host-messora_session', 'messora_session'];
 
@@ -73,11 +80,14 @@ export async function proxy(req: NextRequest) {
     }
 
     // Served as they are on every host (no platform version needed).
-    const shared = pathname === '/api/health' || pathname === '/bff/favicon';
+    const shared =
+        pathname === '/api/health' ||
+        pathname === '/bff/favicon' ||
+        pathname === CLIENT_ERRORS;
 
     // A workspace address whose plan has no own addresses (only Kurumsal
     // has them) sends the browser to the same page at the shared app host.
-    if (!admin && pathname !== '/api/health') {
+    if (!admin && pathname !== '/api/health' && pathname !== CLIENT_ERRORS) {
         const target = await sharedOriginFor(host, base);
         if (target) {
             const res = NextResponse.redirect(target + pathname + search, 308);

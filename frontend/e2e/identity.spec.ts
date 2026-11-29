@@ -163,10 +163,10 @@ test('the owner joins, runs the wizard and enrols two-factor authentication', as
     await expect(
         page.getByRole('heading', { name: 'Welcome, Olivia' }),
     ).toBeVisible();
-    // The overview is the operations center; health is on the System tab.
+    // The overview is the operations center; the installation's health
+    // is the platform admin's (no System tab for workspaces).
     await expect(page.getByTestId('ops-center')).toBeVisible();
-    await page.goto('/?tab=system');
-    await expect(page.getByText('All systems healthy')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'System' })).toHaveCount(0);
     await expect(page.getByText(OWNER.org).first()).toBeVisible();
     noErrors();
 });

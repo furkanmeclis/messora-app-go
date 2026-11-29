@@ -41,8 +41,12 @@ func (h *Handler) GetAuthCapabilities(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
+	signup = signup && h.svc.o.Hosts.Base != ""
+	providers, oauthSignup := h.svc.EnabledOAuthProviders(r.Context())
+	passkeys := h.svc.PasskeyHost(r.Context())
+	oauthSignup = oauthSignup && signup
 	httpx.JSON(w, r, http.StatusOK, api.AuthCapabilities{PasswordReset: h.svc.PasswordResetEnabled(r.Context()),
-		SignupEnabled: signup && h.svc.o.Hosts.Base != ""})
+		SignupEnabled: signup, Passkeys: &passkeys, OauthProviders: &providers, OauthSignup: &oauthSignup})
 }
 
 // Login implements api.ServerInterface.
@@ -502,7 +506,8 @@ func (h *Handler) GetPlatformAuthCapabilities(w http.ResponseWriter, r *http.Req
 		h.fail(w, r, err)
 		return
 	}
-	httpx.JSON(w, r, http.StatusOK, api.PlatformAuthCapabilities{BootstrapRequired: req})
+	passkeys := h.svc.PasskeyHost(r.Context())
+	httpx.JSON(w, r, http.StatusOK, api.PlatformAuthCapabilities{BootstrapRequired: req, Passkeys: &passkeys})
 }
 
 // BootstrapPlatformAdmin implements api.ServerInterface.

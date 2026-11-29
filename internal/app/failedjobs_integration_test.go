@@ -65,10 +65,10 @@ func TestFailedJobs(t *testing.T) {
 	h.failJob("whatsapp:send", `{"message_id":"0193a5a0-0000-7000-8000-000000000001","campaign_id":"0193a5a0-0000-7000-8000-000000000002","body":"private text"}`, "job-campaign")
 	h.failJob("whatsapp:send", `{"message_id":"0193a5a0-0000-7000-8000-000000000003"}`, "job-inbox")
 
-	r := h.do(call{method: "GET", path: "/api/v1/system/status", token: owner})
+	r := h.do(call{method: "GET", path: "/api/v1/ops/overview", token: owner})
 	h.expect(r, 200, "")
-	if n := r.data()["failed_jobs"]; n != float64(2) {
-		t.Fatalf("status failed_jobs = %v, want 2", n)
+	if n := r.data()["alerts"].(map[string]any)["failed_jobs"]; n != float64(2) {
+		t.Fatalf("ops overview failed_jobs = %v, want 2", n)
 	}
 
 	r = h.do(call{method: "GET", path: "/api/v1/system/failed-jobs", token: owner})
@@ -154,10 +154,10 @@ func checkFailedJobsScope(t *testing.T, a, b *harness, ownerA, ownerB string) {
 			r.list()[0].(map[string]any)["id"] != tc.want {
 			t.Fatalf("%s: %s", tc.want, r.raw)
 		}
-		r = tc.h.do(call{method: "GET", path: "/api/v1/system/status", token: tc.token})
+		r = tc.h.do(call{method: "GET", path: "/api/v1/ops/overview", token: tc.token})
 		tc.h.expect(r, 200, "")
-		if n := r.data()["failed_jobs"]; n != float64(1) {
-			t.Fatalf("%s: status failed_jobs = %v", tc.want, n)
+		if n := r.data()["alerts"].(map[string]any)["failed_jobs"]; n != float64(1) {
+			t.Fatalf("%s: ops overview failed_jobs = %v", tc.want, n)
 		}
 	}
 	// Another tenant's job is not found, neither for retry nor delete.

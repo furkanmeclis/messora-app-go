@@ -59,6 +59,11 @@ const (
 	CardPaymentFailed Kind = "card_payment_failed"
 	// SMTPTest is the test message of an SMTP server.
 	SMTPTest Kind = "smtp_test"
+	// OpsAlert tells the alert recipients that something of the
+	// installation needs attention (Phase 18 P12); OpsRecovered that it
+	// recovered.
+	OpsAlert     Kind = "ops_alert"
+	OpsRecovered Kind = "ops_recovered"
 )
 
 // kinds lists every kind in a stable order (preview gallery, tests).
@@ -67,6 +72,7 @@ var kinds = []Kind{
 	LoginAlert, TwoFactorCode, EmailChangeConfirm, InvoiceIssued,
 	PaymentReminder, PaymentReceived, SubscriptionSuspended, CreditLow,
 	WebhookDisabled, PlanChangeRequest, ChannelAttention, SMTPTest, CardPaymentFailed,
+	WebhookDisabled, PlanChangeRequest, ChannelAttention, SMTPTest, OpsAlert, OpsRecovered,
 }
 
 // unsubscribable kinds are notifications the recipient may opt out of; only

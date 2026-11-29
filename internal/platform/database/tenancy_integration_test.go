@@ -34,6 +34,9 @@ var platformTables = []string{
 	// Global accounts (WP2): a person, their password and second factor
 	// belong to no company; memberships and sessions do.
 	"users", "user_recovery_codes",
+	// Passkeys and linked GitHub/Google accounts (Phase 18 P7): the
+	// account's, like its password.
+	"webauthn_credentials", "user_identities",
 	// The platform admin panel.
 	"platform_sessions", "email_verification_tokens", "platform_audit_logs",
 	// Plans and Messora's own AI keys (WP8).
@@ -44,6 +47,10 @@ var platformTables = []string{
 	// PayTR's callbacks (Phase 18 P1): recorded before the order's company
 	// is known; tenant_id names it once found. TCMB's exchange rates.
 	"paytr_callbacks", "fx_rates",
+	// Monitoring, the public status page, alerts and error tracking
+	// (Phase 18 P12): about the installation, never about a company.
+	"status_probes", "status_samples", "status_components", "status_daily",
+	"status_incidents", "status_incident_updates", "alert_events", "error_events",
 	// Sign-up attribution (Phase 18 P13): written by the sign-up, read by
 	// the platform panel only; a company never sees its own row.
 	"tenant_attribution",

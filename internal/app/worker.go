@@ -17,6 +17,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/config"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/alerts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation/trigger"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing"
@@ -26,6 +27,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/offers"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/status"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/centrifugo"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/health"
@@ -93,7 +95,10 @@ func RunWorker(ctx context.Context) error {
 	// (queue.TenantLimiter, fairness setting).
 	limiter := queue.NewTenantLimiter(cfg.Worker.Concurrency, svc.fairness.TenantShare)
 	limiter.Register(reg)
-	mux.Use(taskMetrics.Middleware, tracing.TaskMiddleware, queue.TenantMiddleware, limiter.Middleware)
+	mux.Use(taskMetrics.Middleware, tracing.TaskMiddleware, svc.errors.TaskMiddleware, queue.TenantMiddleware, limiter.Middleware)
+	alerts.SetDefault(svc.alerts)
+	// The uptime monitor and the status page (Phase 18 P12).
+	mux.Handle(status.TypeMonitor, monitorHandler(newMonitor(svc, pool, rdb, insp, cf, log), log))
 	// Periodic jobs run once per active tenant: the scheduler enqueues one
 	// fan-out per slot, which lists the tenants on the system pool.
 	mux.Handle(queue.TypeTenantFanOut, scheduler.FanOutHandler(func(ctx context.Context) ([]uuid.UUID, error) {

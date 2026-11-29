@@ -1,0 +1,9 @@
+{{define "subject"}}[DÜZELDİ] {{.D.Title}}{{end}}
+{{define "preheader"}}{{datetime .D.RecoveredAt}} itibarıyla normale döndü.{{end}}
+{{define "title"}}Sorun giderildi{{end}}
+{{define "reason"}}Bu e-postayı Messora platform uyarılarının alıcısı olduğunuz için aldınız.{{end}}
+{{define "content"}}{{.D.Title}}: {{datetime .D.RecoveredAt}} itibarıyla normale döndü.
+{{template "rows" (rows "Başlangıç" (opt (not .D.Since.IsZero) (datetime .D.Since)) "Düzelme" (datetime .D.RecoveredAt))}}{{template "rows" .D.Fields}}
+Ayrıntılar platform yönetici panelinde:
+{{.D.PanelURL}}
+{{end}}

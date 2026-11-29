@@ -50,8 +50,10 @@ Kritik işlemler (MCP ve AI asistanında kapalı): firma/hesap silme, sahiplik d
 | Paket | Durum |
 |---|---|
 | P0 | tamamlandı (2026-11-28): her şablon mesajıyla gönderim anında anlık kayıt (`messages.template_snapshot`, migration 00038; gelen kutusu, API, kampanya, otomasyon, AI adımı), mesaj API'sinde `InboxMessage.template`, eski mesajlar için güncel tanımdan yeniden çizim (`{{n}}` çipleri) ve "şablon içeriği bulunamadı" kartı, şablon oluşturucunun önizlemesiyle ortak WhatsApp benzeri balon; konuşma listesi ve operasyon merkezinde `[template] ad` yerine okunur özet. Ayrıntı: docs/WHATSAPP.md "Sent templates in the inbox" |
-| P1 — ödeme | ✅ tamamlandı (2026-11-29); migrasyon 00040, PayTR iFrame + bildirim + kart saklama + otomatik yenileme + iade + durum sorgu, TCMB günlük kur, kişi aralıkları ve dönem bazlı benzersiz kişi kotası; kurallar docs/BILLING.md ve docs/ENTITLEMENTS.md (kararlar §5.1) |
+| P1 — ödeme | ✅ tamamlandı (2026-11-29); migrasyon 00042, PayTR iFrame + bildirim + kart saklama + otomatik yenileme + iade + durum sorgu, TCMB günlük kur, kişi aralıkları ve dönem bazlı benzersiz kişi kotası; kurallar docs/BILLING.md ve docs/ENTITLEMENTS.md (kararlar §5.1) |
 | P13 | tamamlandı (2026-11-29): İngilizce adresler + 301, link denetimi (site + uygulama, CI), UTM/ilk-son temas, admin Edinim sayfası; site yayında |
+| P12 | tamamlandı (2026-11-29): status.messora.tech, herkese açık durum API'si, dakikalık uptime izleme, adminde yönetilen e-posta uyarıları, hata takibi; firma panelinden sistem durumu kaldırıldı (migration 00041) |
+| P7 | tamamlandı (2026-11-29): passkey (WebAuthn) kayıt/giriş firma kullanıcıları ve platform yöneticileri için; GitHub ve Google ile giriş altyapısı, admin panelinden yönetilir, varsayılan kapalı (§6) |
 | Diğerleri | planlandı |
 
 ## 5. P13 kararları (uygulama)
@@ -81,3 +83,62 @@ Kritik işlemler (MCP ve AI asistanında kapalı): firma/hesap silme, sahiplik d
 - **Kişi aralıkları:** `plans.contact_tiers` (anahtar, üst sınır, aylık/yıllık fiyat); "çarpan" yerine **plan fiyatına eklenen tutar** (iş tanımı böyle istedi; bir çarpan istenen fiyatı girerek ifade edilir). Firmanın aralığı `subscriptions.contact_tier` (yoksa ilk aralık); aralığın üst sınırı planın kişi limiti (firmaya özel üst yazım yine kazanır). Plan değişikliğinde `contact_tier` seçilir; yükseltme plan yükseltmesi gibi orantılı, düşürme bir sonraki yenilemeye planlanır (`pending_contact_tier`). Proformada aralık ayrı satır. Genel `GET /api/v1/plans` `contact_tiers` ekler (alan ekleyici).
 - **Kota (sahibin kötüye kullanım örneği):** limit **dönemin benzersiz kişileri**dir (dönem başında var olanlar + dönem içinde oluşturulanlar, silinse de); aynı numara tekrar eklenirse bir kez sayılır (telefonun sha256'sı). Dönem: ödenmiş fatura dönemi, yoksa takvim ayı (İstanbul). `contact_quota_periods` + `contact_quota_members`; `contacts` üzerindeki tetikleyici her yoldan oluşan kişiyi sayar. Reddedilenler: kişi oluşturma, içe aktarma (sınırı aşan yeni satırlar hatalı + `last_error` açıklaması), yeni numaraya gönderim (API/otomasyon), kota aşılmışken kampanya başlatma. **Gelen müşteri asla reddedilmez** (sayılır).
 - **Testler:** birim (PayTR hash'leri, sepet kodlaması, kuruş/TL, sahte PayTR'ye karşı istemci; TCMB XML örnekleri, birim 100, boş alanlar; kişi aralığı fiyatı; şablon golden'ları; panel `paytr.test.ts`), entegrasyon `payments_integration_test.go` (`TestCardPaymentsPaytr`, `TestTCMBExchangeRate`, `TestContactTiersAndQuota`), E2E `card-payments.spec.ts` (sahte PayTR iFrame'iyle test modunda ödeme, kart kaydı, bildirim kaydı).
+## 6. P12 — durum sayfası, izleme, uyarılar, hata takibi
+
+Ayrıntı: docs/OPERATIONS.md "Durum sayfası, izleme ve uyarılar".
+
+- **Firma panelinden kaldırılan:** genel bakıştaki "Sistem" sekmesi (PostgreSQL,
+  şema, Redis, worker, zamanlayıcı, Centrifugo kartları ve sürüm) ve
+  `GET /system/status` (artık 404). Firmanın kendi başarısız işleri sayfası
+  kalır. Ayrıntılı görünüm platform yöneticisinde **Sistem sağlığı**
+  (`GET /platform/system/health`).
+- **status.<alan adı>:** monorepo'da `status/` (Go, gömülü şablon, sunucuda
+  üretilen sayfa, JS yok); aynı imajın `messora status-page` komutu, compose
+  servisi `messora-status`. Neden ayrı bir imaj değil: yayın hattı ve
+  imaj taraması değişmeden, API'den bağımsız ayrı bir süreç. Yalnızca herkese
+  açık durum API'sini okur; API düşerse son bilinen durumu gösterir, 2
+  dakikadan sonra Panel ve API'yi kesinti sayar. Abonelik: Atom akışı
+  (e-posta aboneliği yok).
+- **Herkese açık durum API'si:** `GET /status` ve `GET /status/history`,
+  `/plans` ile aynı desen (x-messora-public, her host, CORS `*`, adres başına
+  dakikada 60, ETag; 30/60 sn önbellek, süreç içi 10 sn). Yalnızca altı
+  bileşenin kaba durumu ve yayımlanmış olaylar; testler iç host adı, sürüm,
+  IP, kuyruk ve hata metni sızmadığını doğrular. Giriş sayfası hizmet
+  çalışır durumda değilken bant gösterir.
+- **İzleyici:** dakikalık platform işi `platform:status_monitor`
+  (platform task listesi üçe çıktı). Kontroller iç bileşenler + dışarıdan HTTP
+  + sertifika + yedek + disk + kuyruk birikmesi + başarısız iş artışı.
+  Histerezis 2 kötü / 2 iyi sonuç (ayarlanabilir). Dış kontroller varsayılan
+  olarak yalnızca https kurulumlarında. Otomatik olaylar taslak açılır;
+  yönetici yayımlar.
+- **Uyarılar (sahip kararı):** e-posta, platform göndericisi, `ops_alert` /
+  `ops_recovered` şablonları; alıcılar, olay başına kural ve önem, sessiz
+  saatler (yalnız kritik geçer), konu başına bekleme süresi, test uyarısı,
+  geçmiş — hepsi adminde (`platform_settings.alerts`; izleme hedefleri ve
+  eşikleri de burada, ortam değişkeni yok). P1 için `alerts.Raise` (paket
+  düzeyi varsayılan API/worker süreçlerinde kurulu) ve
+  `alerts.PaymentCallbackFailed`.
+- **Hata takibi:** kendi tablomuz `error_events`; parmak izi = kaynak + tür +
+  normalize mesaj + satır numarasız ilk 5 çerçeve. Saklamadan önce
+  temizleme (e-posta, telefon, IP, parola/token/anahtar, Bearer, JWT, sorgu
+  dizgesi, uzun gizli değerler). Tarayıcı hataları BFF üzerinden, spec dışı
+  `POST /api/v1/client-errors` (yalnızca BFF sırrıyla). 30 gün saklama.
+- **Yönetici menüsü:** Sistem sağlığı, Durum sayfası, Hatalar (Operasyon
+  grubunda) ve Uyarılar (Platform ayarları altında; P2 menüyü yeniden
+  düzenlerken bu girişleri kendi yapısına taşır).
+- **Yayın:** Caddy `status.` host'unu durum servisine yönlendirir; `status`
+  platform etiketlerinde ve ayrılmış adlarda; joker DNS ve sertifika kapsar.
+  Worker yedek volume'ünü salt okunur bağlar. Canlıya alma yapılmadı.
+## 6. P7 kararları (uygulama)
+
+- **Kütüphaneler:** `github.com/go-webauthn/webauthn` v0.18.2 (Go module proxy'deki en güncel), `golang.org/x/oauth2` v0.38.0, `github.com/coreos/go-oidc/v3` v3.21.0. Tablolar (migration 00040, birleştirmede yeniden numaralanır): `webauthn_credentials` ve `user_identities`; ikisi de **global** (hesaba ait, parola ve TOTP gibi; RLS yok, `messora_platform`'a DML).
+- **RP ID = taban alan adı** (`TENANT_BASE_DOMAIN`, ör. `messora.tech`). Tek passkey `app.<base>`, `admin.<base>` ve her Kurumsal `<slug>.<base>` adresinde çalışır. Her tören başladığı **tek origin'e** bağlıdır (istek host'u + `PUBLIC_APP_URL`'in şeması/portu); bir host'ta başlayan tören başka host'ta bitmez.
+- **Özel alan adları:** taban alan adının alt alanı olmadıkları için RP ID'yi kullanamazlar; orada passkey sunulmaz (`404 PASSKEYS_UNAVAILABLE`, `capabilities.passkeys=false`), parola + TOTP kalır; GitHub/Google girişi paylaşılan host üzerinden çalışır. **WebAuthn Related Origin Requests** (`/.well-known/webauthn`) değerlendirildi, kullanılmadı: tarayıcılar listeyi 5 kayıtlı alan adıyla sınırlıyor (müşteri sayısıyla ölçeklenmez) ve Firefox desteklemiyor.
+- **Törenler:** sunucuda, Redis'te `tenant.GlobalRedisKey("webauthn:<sha256>")`, 5 dakika, ilk denemede tükenir (`GETDEL`, sonuç ne olursa olsun); kapsam (firma / paylaşılan / platform) ve origin eşleşmeli. Yeniden oynatılan yanıt `422`, eski yanıt yeni törenle `401 PASSKEY_INVALID`. Sayaç geri giderse (klon uyarısı) giriş reddedilir.
+- **Passkey ve MFA:** kullanıcı doğrulaması (UV) zorunlu: passkey girişi iki faktör sayılır, TOTP sorulmaz. TOTP kurtarma yolu olarak kalır: 2FA zorunlu roller ve **her platform yöneticisi TOTP kurmak zorunda**; platform panelinde passkey yalnızca TOTP kurulduktan sonra eklenir (zorunlu kayıt aşamasındaki oturum passkey uçlarına giremez) ve passkey girişi TOTP'si olmayan yöneticiyi kabul etmez. Platform panelinde yeniden doğrulama adımı olmadığından passkey ekleme/silme güncel TOTP koduyla onaylanır; firma panelinde 10 dakikalık yeniden doğrulama.
+- **Kullanıcı adsız giriş:** keşfedilebilir kimlik (resident key) zorunlu; giriş sayfasında `autocomplete="username webauthn"` ile otomatik doldurma (conditional UI) ve "Passkey ile giriş" düğmesi. Paylaşılan host'ta açılacak firma parolalı girişteki gibi seçilir (bağlantının adlandırdığı, yoksa en son). Üyesi olmadığı firmanın adresinde `401 INVALID_CREDENTIALS`.
+- **Bildirim ve denetim:** passkey ekleme `login_alert` e-postasını yeni "giriş yöntemi eklendi" biçimiyle gönderir (aynı şablon, `Added` alanı); passkey ile giriş yeni IP'den geldiyse olağan `login_alert`. Denetim: `user.passkey_add|rename|delete|login`, `platform.passkey_login`.
+- **GitHub/Google:** ayarlar `platform_settings.oauth` (client secret mühürlü, salt yazılır; sağlayıcı başına açık/kapalı; "sağlayıcıyla kayda izin ver" varsayılan kapalı), admin panelinde "Giriş yöntemleri" sayfası (`GET/PATCH /platform/settings/sign-in`). Açmak için client ID + secret şart. Kapalı sağlayıcının uçları `404 OAUTH_PROVIDER_DISABLED`, düğmeleri görünmez. Google OIDC (keşif, imza, audience, issuer, **nonce**), GitHub OAuth2 (`/user` + `/user/emails` → birincil ve doğrulanmış adres). İkisi de **PKCE S256** + tek kullanımlık **state** (Redis, 10 dk).
+- **Callback** her zaman paylaşılan host'ta: `https://app.<base>/auth/oauth/callback/<sağlayıcı>` (sağlayıcıya kaydedilecek tek adres; admin sayfası gösterir). Kurumsal adresten başlayan giriş, callback'ten sonra o adrese mevcut hand-over token'ıyla döner; TOTP'li kişide doğrulama adımı Kurumsal adreste sürer (`/auth/oauth/continue`, firma kapsamlı MFA token).
+- **Hesap bağlama:** sağlayıcı kimliği `(provider, subject)` ile tutulur, e-postayla değil. İlk girişte yalnızca **sağlayıcı adresi doğrulanmışsa ve Messora hesabının adresi de doğrulanmışsa** bağlanır (`403 OAUTH_EMAIL_UNVERIFIED`, `403 OAUTH_ACCOUNT_UNVERIFIED`; hesap ele geçirme önlemi). Hesabı yoksa ve kayıt izni kapalıysa `403 OAUTH_NO_ACCOUNT`; açıksa 30 dakikalık kayıt bileti (`signup_required`) — kayıt formu adresi kilitli doldurur, hesap doğrulanmış açılır ve kimlik bağlanır. Hesap → Güvenlik'ten bağlama/kaldırma yeniden doğrulama ister; başka hesaba bağlı kimlik `409 OAUTH_IDENTITY_TAKEN`. Sağlayıcı girişi tek faktördür: TOTP'li kişiye kod sorulur. Platform yöneticileri için sağlayıcı girişi yok.
+- **Testler:** `TestPasskeys` (yazılım doğrulayıcısı `internal/testutil/passkeytest`: kayıt, UV'siz ve başka origin'li yanıt reddi, paylaşılan host'ta kullanıcı adsız giriş, tören tekrarının reddi, host/origin bağlılığı, başka firmanın Kurumsal adresi, kendi Kurumsal adresi, yeniden adlandırma/silme, platform yöneticisi), `TestOAuthSignIn` (sahte GitHub + Google/OIDC: varsayılan kapalı, admin ayarı, doğrulanmış adresle bağlama, state tekrarı, PKCE, doğrulama kuralları, kayıt bileti, nonce, bağlama/kaldırma, TOTP, Kurumsal hand-over, kapatınca 404), `TestLoginAlertForAddedSignInMethod`, birim `passkeytest` ve panelde `passkey.test.ts`. E2E `passkeys.spec.ts` Chromium sanal doğrulayıcısıyla (CDP `WebAuthn.addVirtualAuthenticator`) kayıt + giriş, firma ve admin.
