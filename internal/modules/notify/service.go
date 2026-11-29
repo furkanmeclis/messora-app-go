@@ -63,6 +63,10 @@ type Options struct {
 	PushSafe *safehttp.Options
 	// AllowHTTPPush accepts http:// push endpoints (development only).
 	AllowHTTPPush bool
+	// ExpoURL and ExpoClient replace Expo's push API and the client that
+	// reaches it (tests: a fake push service).
+	ExpoURL    string
+	ExpoClient *http.Client
 	Logger        *slog.Logger
 }
 
@@ -231,7 +235,7 @@ func (s *Service) deliverOne(ctx context.Context, e Event, key string, r db.List
 			return err
 		}
 		ch := prefs.Channels(e.Kind)
-		if !ch.InApp && !ch.Push && !ch.Email {
+		if !ch.InApp && !ch.Push && !ch.MobilePush && !ch.Email {
 			return nil
 		}
 		data, _ := json.Marshal(nonNil(e.Data))
@@ -277,6 +281,11 @@ func (s *Service) deliverOne(ctx context.Context, e Event, key string, r db.List
 		quiet := prefs.Quiet.Contains(now, prefs.Location)
 		if ch.Push && !quiet {
 			if _, err := outbox.Write(ctx, tx, outbox.TaskTopic(TypePush), idPayload{note.ID}, 0); err != nil {
+				return err
+			}
+		}
+		if ch.MobilePush && !quiet {
+			if _, err := outbox.Write(ctx, tx, outbox.TaskTopic(TypeMobilePush), idPayload{note.ID}, 0); err != nil {
 				return err
 			}
 		}

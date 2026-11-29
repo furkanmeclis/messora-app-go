@@ -84,6 +84,14 @@ choose. Locked channels (security in-app) cannot be turned off.
   never in quiet hours; one waiting immediate e-mail is sent as
   `notification`, more as `notification_digest` (20 listed, "and N more").
 
+## Mobile push
+
+The mobile app's channel `mobile_push` (docs/MOBILE.md): default as web
+push, quiet hours and coalescing as above, sent through Expo
+(`notify:mobile_push`, receipts `notify:mobile_receipts`), IDs and the deep
+link only unless the person enables previews (`mobile_previews` in
+`/me/notification-preferences`). Admin: `GET/PUT /platform/mobile-push`.
+
 ## Web push
 
 - The platform admin sets it up (admin panel → Web push, `GET/PUT

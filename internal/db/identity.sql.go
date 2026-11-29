@@ -298,7 +298,7 @@ const createSession = `-- name: CreateSession :one
 
 INSERT INTO user_sessions (user_id, token_hash, ip, user_agent, reauth_at, expires_at, support_grant_id, read_only)
 VALUES ($1, $2, $3, $4, now(), $5, $6, $7)
-RETURNING id, user_id, token_hash, ip, user_agent, reauth_at, created_at, last_seen_at, expires_at, revoked_at, tenant_id, support_grant_id, read_only
+RETURNING id, user_id, token_hash, ip, user_agent, reauth_at, created_at, last_seen_at, expires_at, revoked_at, tenant_id, support_grant_id, read_only, device_id, access_expires_at
 `
 
 type CreateSessionParams struct {
@@ -337,6 +337,8 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) (U
 		&i.TenantID,
 		&i.SupportGrantID,
 		&i.ReadOnly,
+		&i.DeviceID,
+		&i.AccessExpiresAt,
 	)
 	return i, err
 }
@@ -461,7 +463,7 @@ func (q *Queries) GetActiveApiKeyByHash(ctx context.Context, keyHash []byte) (Ap
 }
 
 const getActiveSessionByTokenHash = `-- name: GetActiveSessionByTokenHash :one
-SELECT s.id, s.user_id, s.token_hash, s.ip, s.user_agent, s.reauth_at, s.created_at, s.last_seen_at, s.expires_at, s.revoked_at, s.tenant_id, s.support_grant_id, s.read_only, u.status AS user_status, m.status AS membership_status
+SELECT s.id, s.user_id, s.token_hash, s.ip, s.user_agent, s.reauth_at, s.created_at, s.last_seen_at, s.expires_at, s.revoked_at, s.tenant_id, s.support_grant_id, s.read_only, s.device_id, s.access_expires_at, u.status AS user_status, m.status AS membership_status
 FROM user_sessions s
 JOIN users u ON u.id = s.user_id
 LEFT JOIN tenant_memberships m ON m.tenant_id = s.tenant_id AND m.user_id = s.user_id
@@ -482,6 +484,8 @@ type GetActiveSessionByTokenHashRow struct {
 	TenantID         uuid.UUID
 	SupportGrantID   *uuid.UUID
 	ReadOnly         bool
+	DeviceID         *uuid.UUID
+	AccessExpiresAt  *time.Time
 	UserStatus       string
 	MembershipStatus *string
 }
@@ -505,6 +509,8 @@ func (q *Queries) GetActiveSessionByTokenHash(ctx context.Context, tokenHash []b
 		&i.TenantID,
 		&i.SupportGrantID,
 		&i.ReadOnly,
+		&i.DeviceID,
+		&i.AccessExpiresAt,
 		&i.UserStatus,
 		&i.MembershipStatus,
 	)
@@ -908,7 +914,7 @@ func (q *Queries) ListRoles(ctx context.Context) ([]Role, error) {
 }
 
 const listUserSessions = `-- name: ListUserSessions :many
-SELECT id, user_id, token_hash, ip, user_agent, reauth_at, created_at, last_seen_at, expires_at, revoked_at, tenant_id, support_grant_id, read_only FROM user_sessions
+SELECT id, user_id, token_hash, ip, user_agent, reauth_at, created_at, last_seen_at, expires_at, revoked_at, tenant_id, support_grant_id, read_only, device_id, access_expires_at FROM user_sessions
 WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > now()
 ORDER BY last_seen_at DESC
 `
@@ -936,6 +942,8 @@ func (q *Queries) ListUserSessions(ctx context.Context, userID uuid.UUID) ([]Use
 			&i.TenantID,
 			&i.SupportGrantID,
 			&i.ReadOnly,
+			&i.DeviceID,
+			&i.AccessExpiresAt,
 		); err != nil {
 			return nil, err
 		}

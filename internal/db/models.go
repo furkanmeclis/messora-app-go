@@ -1108,6 +1108,33 @@ type MetaWebhookKey struct {
 	CreatedAt time.Time
 }
 
+type MobileDevice struct {
+	ID                 uuid.UUID
+	TenantID           uuid.UUID
+	UserID             uuid.UUID
+	InstallationID     string
+	Platform           string
+	Name               string
+	OsVersion          string
+	AppVersion         string
+	Locale             string
+	PushToken          *string
+	PushTokenUpdatedAt *time.Time
+	PushFailures       int32
+	CreatedAt          time.Time
+	LastSeenAt         time.Time
+}
+
+type MobileRefreshToken struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SessionID uuid.UUID
+	TokenHash []byte
+	CreatedAt time.Time
+	ExpiresAt time.Time
+	UsedAt    *time.Time
+}
+
 type Notification struct {
 	ID           uuid.UUID
 	TenantID     uuid.UUID
@@ -1128,15 +1155,16 @@ type Notification struct {
 }
 
 type NotificationPreference struct {
-	TenantID     uuid.UUID
-	UserID       uuid.UUID
-	Events       []byte
-	EmailDigest  *string
-	QuietEnabled bool
-	QuietStart   int16
-	QuietEnd     int16
-	LastDigestAt *time.Time
-	UpdatedAt    time.Time
+	TenantID       uuid.UUID
+	UserID         uuid.UUID
+	Events         []byte
+	EmailDigest    *string
+	QuietEnabled   bool
+	QuietStart     int16
+	QuietEnd       int16
+	LastDigestAt   *time.Time
+	UpdatedAt      time.Time
+	MobilePreviews bool
 }
 
 type NotificationReceipt struct {
@@ -1832,19 +1860,21 @@ type UserRecoveryCode struct {
 }
 
 type UserSession struct {
-	ID             uuid.UUID
-	UserID         uuid.UUID
-	TokenHash      []byte
-	Ip             *netip.Addr
-	UserAgent      *string
-	ReauthAt       *time.Time
-	CreatedAt      time.Time
-	LastSeenAt     time.Time
-	ExpiresAt      time.Time
-	RevokedAt      *time.Time
-	TenantID       uuid.UUID
-	SupportGrantID *uuid.UUID
-	ReadOnly       bool
+	ID              uuid.UUID
+	UserID          uuid.UUID
+	TokenHash       []byte
+	Ip              *netip.Addr
+	UserAgent       *string
+	ReauthAt        *time.Time
+	CreatedAt       time.Time
+	LastSeenAt      time.Time
+	ExpiresAt       time.Time
+	RevokedAt       *time.Time
+	TenantID        uuid.UUID
+	SupportGrantID  *uuid.UUID
+	ReadOnly        bool
+	DeviceID        *uuid.UUID
+	AccessExpiresAt *time.Time
 }
 
 type WebauthnCredential struct {

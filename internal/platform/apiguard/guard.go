@@ -31,6 +31,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/logger"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/mobileapi"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/ratelimit"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -43,7 +44,27 @@ const (
 	SchemeSession  = "session"
 	SchemeAPIKey   = "apiKey"
 	SchemePlatform = "platform"
+	// SchemeMobile is the anonymous alternative of the mobile app's
+	// sign-in operations (/mobile/auth/…, x-mobile): callable from outside
+	// the internal network, with the anonymous per-address budget and the
+	// operations' own limits.
+	SchemeMobile = "mobile"
 )
+
+// MobileExtension ("x-mobile: true") marks the operations of the mobile
+// app's subset (mobile/openapi.yaml, internal/platform/mobileapi). A
+// mobile session may call these and nothing else.
+const MobileExtension = mobileapi.Extension
+
+func isMobileOp(op *openapi3.Operation) bool {
+	v, _ := op.Extensions[MobileExtension].(bool)
+	return v
+}
+
+// MobileTokenPrefix distinguishes the mobile app's access tokens: session
+// tokens honoured from anywhere (not only from the panel), for x-mobile
+// operations.
+const MobileTokenPrefix = "msa_"
 
 // HostExtension names the kind of host an operation is served on:
 // "tenant" (the default: a company's address), "platform" (the admin
@@ -248,8 +269,11 @@ func New(spec *openapi3.T, o Options) (*Guard, error) {
 					return nil, fmt.Errorf("apiguard: %s %s allows anonymous access; use the panel scheme", method, path)
 				}
 				for scheme := range req {
-					if scheme != SchemePanel && scheme != SchemeSession && scheme != SchemeAPIKey && scheme != SchemePlatform {
+					if scheme != SchemePanel && scheme != SchemeSession && scheme != SchemeAPIKey && scheme != SchemePlatform && scheme != SchemeMobile {
 						return nil, fmt.Errorf("apiguard: %s %s uses unknown scheme %q", method, path, scheme)
+					}
+					if scheme == SchemeMobile && (len(req) != 1 || !isMobileOp(op) || !strings.HasPrefix(path, "/mobile/auth/")) {
+						return nil, fmt.Errorf("apiguard: %s %s: the %s scheme stands alone, on /mobile/auth/ operations marked %s", method, path, SchemeMobile, MobileExtension)
 					}
 				}
 			}
@@ -280,6 +304,9 @@ func New(spec *openapi3.T, o Options) (*Guard, error) {
 				}
 			}
 		}
+	}
+	if err := lintMobile(spec); err != nil {
+		return nil, err
 	}
 	router, err := gorillamux.NewRouter(spec)
 	if err != nil {
@@ -333,6 +360,10 @@ func (g *Guard) Middleware(next http.Handler) http.Handler {
 		// credentials' own, or the workspace an anonymous link names.
 		if err := checkTenant(ctx, op); err != nil {
 			httpx.WriteError(w, r, err, g.o.Logger)
+			return
+		}
+		if p != nil && p.Mobile() && !isMobileOp(op) {
+			httpx.WriteError(w, r, apperr.Forbidden("MOBILE_NOT_AVAILABLE", "This operation is not available in the mobile app"), g.o.Logger)
 			return
 		}
 		if p != nil {
@@ -468,7 +499,8 @@ var errNoWorkspace = &apperr.Error{Status: http.StatusNotFound, Code: "TENANT_NO
 // sharedAccountOps are the tenant operations the shared app host serves
 // without a tenant: signing in and asking for a password reset belong to
 // the account, and choose its workspace themselves (identity).
-var sharedAccountOps = []string{"login", "loginMfa", "requestPasswordReset", "startPasskeyLogin", "passkeyLogin"}
+var sharedAccountOps = []string{"login", "loginMfa", "requestPasswordReset", "startPasskeyLogin", "passkeyLogin",
+	"getMobileAuthCapabilities", "mobileLogin", "mobileLoginMfa", "createMobileGoogleNonce", "mobileGoogleLogin", "refreshMobileSession"}
 
 // checkTenant refuses a tenant operation on the shared app host that ended
 // up without a tenant (no credentials and no workspace link), with 404 as
@@ -516,14 +548,16 @@ func (g *Guard) authorize(r *http.Request, reqs openapi3.SecurityRequirements) (
 	resolve := func(scheme string) (*principal.Principal, error) {
 		isKey := strings.HasPrefix(token, APIKeyPrefix)
 		isPlatform := strings.HasPrefix(token, PlatformTokenPrefix)
+		isMobile := strings.HasPrefix(token, MobileTokenPrefix)
 		switch {
 		case token == "":
 			return nil, nil
 		case scheme == SchemeAPIKey && !isKey, scheme == SchemeSession && (isKey || isPlatform),
 			scheme == SchemePlatform && !isPlatform:
 			return nil, nil
-		case (scheme == SchemeSession || scheme == SchemePlatform) && !fromPanel:
-			// Session tokens are only honoured on the internal network.
+		case scheme == SchemePlatform && !fromPanel, scheme == SchemeSession && !fromPanel && !isMobile:
+			// Panel session tokens are only honoured on the internal
+			// network; the mobile app's access tokens from anywhere.
 			return nil, nil
 		}
 		if authenticated != nil || authErr != nil {
@@ -579,6 +613,8 @@ func (g *Guard) authorize(r *http.Request, reqs openapi3.SecurityRequirements) (
 				if !fromPanel {
 					ok, panelOnly = false, true
 				}
+			case SchemeMobile:
+				// Anonymous: the mobile app's sign-in operations.
 			case SchemeSession, SchemeAPIKey, SchemePlatform:
 				p, err := resolve(scheme)
 				if err != nil || p == nil {
@@ -651,6 +687,24 @@ func (g *Guard) sharedTenant(ctx context.Context, token string, isKey bool) (con
 	}
 	ctx = tenant.Enter(ctx, info.ID)
 	return logger.WithAttrs(ctx, slog.String("tenant_id", info.ID.String())), nil
+}
+
+// lintMobile applies the mobile subset's rules (mobileapi.Lint) to the
+// spec: no billing or platform operation, nothing only the panel or API
+// keys may call.
+func lintMobile(spec *openapi3.T) error {
+	raw, err := json.Marshal(spec)
+	if err != nil {
+		return err
+	}
+	doc, err := mobileapi.Load(raw)
+	if err != nil {
+		return err
+	}
+	if problems := mobileapi.Lint(doc); len(problems) > 0 {
+		return fmt.Errorf("apiguard: %s: %s", MobileExtension, strings.Join(problems, "; "))
+	}
+	return nil
 }
 
 func acceptsScheme(reqs openapi3.SecurityRequirements, scheme string) bool {

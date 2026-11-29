@@ -40,7 +40,7 @@ func ParseOverrides(raw []byte) Overrides {
 		}
 		for c, on := range chs {
 			ch := Channel(c)
-			if ch != InApp && ch != Push && ch != Email {
+			if ch != InApp && ch != Push && ch != MobilePush && ch != Email {
 				continue
 			}
 			if out[Kind(k)] == nil {

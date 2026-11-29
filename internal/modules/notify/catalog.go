@@ -34,18 +34,21 @@ type Channel string
 // Channels.
 const (
 	InApp Channel = "in_app"
-	Push  Channel = "push"
-	Email Channel = "email"
+	Push  Channel = "push" // web push (browsers)
+	// MobilePush is the mobile app's push (Expo), docs/MOBILE.md.
+	MobilePush Channel = "mobile_push"
+	Email      Channel = "email"
 )
 
 // AllChannels in display order.
-var AllChannels = []Channel{InApp, Push, Email}
+var AllChannels = []Channel{InApp, Push, MobilePush, Email}
 
-// Channels is a channel switch set.
+// Channels is a channel switch set (fields in AllChannels order).
 type Channels struct {
-	InApp bool `json:"in_app"`
-	Push  bool `json:"push"`
-	Email bool `json:"email"`
+	InApp      bool `json:"in_app"`
+	Push       bool `json:"push"`
+	MobilePush bool `json:"mobile_push"`
+	Email      bool `json:"email"`
 }
 
 // Get reports whether c is on.
@@ -55,6 +58,8 @@ func (c Channels) Get(ch Channel) bool {
 		return c.InApp
 	case Push:
 		return c.Push
+	case MobilePush:
+		return c.MobilePush
 	case Email:
 		return c.Email
 	}
@@ -68,6 +73,8 @@ func (c *Channels) Set(ch Channel, on bool) {
 		c.InApp = on
 	case Push:
 		c.Push = on
+	case MobilePush:
+		c.MobilePush = on
 	case Email:
 		c.Email = on
 	}
@@ -100,49 +107,49 @@ type Def struct {
 var Categories = []string{"inbox", "campaigns", "contacts", "automations", "billing", "support", "security"}
 
 var defs = []Def{
-	{Kind: ConversationAssigned, Category: "inbox", Defaults: Channels{true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
+	{Kind: ConversationAssigned, Category: "inbox", Defaults: Channels{true, true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
 		TR: Words{Title: "{actor} size bir sohbet atadı", Body: "{contact}"},
 		EN: Words{Title: "{actor} assigned you a conversation", Body: "{contact}"}},
-	{Kind: ConversationMessage, Category: "inbox", Defaults: Channels{true, true, false}, Coalesce: 15 * time.Minute, Urgency: "high",
+	{Kind: ConversationMessage, Category: "inbox", Defaults: Channels{true, true, true, false}, Coalesce: 15 * time.Minute, Urgency: "high",
 		TR: Words{Title: "{contact} kişisinden yeni mesaj", TitleMany: "{contact} kişisinden {count} yeni mesaj", Body: "{preview}"},
 		EN: Words{Title: "New message from {contact}", TitleMany: "{count} new messages from {contact}", Body: "{preview}"}},
-	{Kind: NoteMention, Category: "inbox", Defaults: Channels{true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
+	{Kind: NoteMention, Category: "inbox", Defaults: Channels{true, true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
 		TR: Words{Title: "{actor} bir notta sizden bahsetti", TitleMany: "{actor} notlarda sizden {count} kez bahsetti", Body: "{preview}"},
 		EN: Words{Title: "{actor} mentioned you in a note", TitleMany: "{actor} mentioned you in {count} notes", Body: "{preview}"}},
-	{Kind: HandoffToMe, Category: "inbox", Defaults: Channels{true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
+	{Kind: HandoffToMe, Category: "inbox", Defaults: Channels{true, true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
 		TR: Words{Title: "Bir sohbet size devredildi", Body: "{contact}"},
 		EN: Words{Title: "A conversation was handed over to you", Body: "{contact}"}},
-	{Kind: CampaignFinished, Category: "campaigns", Defaults: Channels{true, false, true},
+	{Kind: CampaignFinished, Category: "campaigns", Defaults: Channels{true, false, false, true},
 		TR: Words{Title: "Kampanya tamamlandı: {campaign}", Body: "{recipients} alıcı"},
 		EN: Words{Title: "Campaign finished: {campaign}", Body: "{recipients} recipients"}},
-	{Kind: CampaignFailed, Category: "campaigns", Defaults: Channels{true, true, true}, Urgency: "high",
+	{Kind: CampaignFailed, Category: "campaigns", Defaults: Channels{true, true, true, true}, Urgency: "high",
 		TR: Words{Title: "Kampanya durdu: {campaign}", Body: "{reason}"},
 		EN: Words{Title: "Campaign stopped: {campaign}", Body: "{reason}"}},
-	{Kind: ImportFinished, Category: "contacts", Defaults: Channels{true, false, false},
+	{Kind: ImportFinished, Category: "contacts", Defaults: Channels{true, false, false, false},
 		TR: Words{Title: "Kişi içe aktarma bitti: {file}", Body: "{created} yeni, {updated} güncellendi, {failed} hatalı"},
 		EN: Words{Title: "Contact import finished: {file}", Body: "{created} new, {updated} updated, {failed} failed"}},
-	{Kind: AutomationFailed, Category: "automations", Defaults: Channels{true, false, true}, Coalesce: time.Hour,
+	{Kind: AutomationFailed, Category: "automations", Defaults: Channels{true, false, false, true}, Coalesce: time.Hour,
 		TR: Words{Title: "Otomasyon hata verdi: {automation}", TitleMany: "Otomasyon {count} kez hata verdi: {automation}", Body: "{reason}"},
 		EN: Words{Title: "Automation failed: {automation}", TitleMany: "Automation failed {count} times: {automation}", Body: "{reason}"}},
-	{Kind: PlanLimitApproaching, Category: "billing", Defaults: Channels{true, false, true}, Coalesce: 24 * time.Hour,
+	{Kind: PlanLimitApproaching, Category: "billing", Defaults: Channels{true, false, false, true}, Coalesce: 24 * time.Hour,
 		TR: Words{Title: "Plan limitine yaklaştınız: {resource}", Body: "{used} / {limit}"},
 		EN: Words{Title: "You are close to your plan's limit: {resource}", Body: "{used} / {limit}"}},
-	{Kind: PlanLimitReached, Category: "billing", Defaults: Channels{true, true, true}, Coalesce: 24 * time.Hour, Urgency: "high",
+	{Kind: PlanLimitReached, Category: "billing", Defaults: Channels{true, true, true, true}, Coalesce: 24 * time.Hour, Urgency: "high",
 		TR: Words{Title: "Plan limitine ulaştınız: {resource}", Body: "{used} / {limit}"},
 		EN: Words{Title: "You reached your plan's limit: {resource}", Body: "{used} / {limit}"}},
 	// Billing e-mails go out from the billing module already.
-	{Kind: PaymentDue, Category: "billing", Defaults: Channels{true, false, false}, Coalesce: 24 * time.Hour,
+	{Kind: PaymentDue, Category: "billing", Defaults: Channels{true, false, false, false}, Coalesce: 24 * time.Hour,
 		TR: Words{Title: "Ödeme günü yaklaşıyor", Body: "{summary}"},
 		EN: Words{Title: "A payment is due soon", Body: "{summary}"}},
-	{Kind: PaymentFailed, Category: "billing", Defaults: Channels{true, true, false}, Coalesce: 24 * time.Hour, Urgency: "high",
+	{Kind: PaymentFailed, Category: "billing", Defaults: Channels{true, true, true, false}, Coalesce: 24 * time.Hour, Urgency: "high",
 		TR: Words{Title: "Ödeme alınamadı", Body: "{summary}"},
 		EN: Words{Title: "A payment failed", Body: "{summary}"}},
 	// The branded support_reply e-mail goes out from the support module.
-	{Kind: SupportReply, Category: "support", Defaults: Channels{true, true, false}, Coalesce: 10 * time.Minute,
+	{Kind: SupportReply, Category: "support", Defaults: Channels{true, true, true, false}, Coalesce: 10 * time.Minute,
 		TR: Words{Title: "Destek talebinize yanıt geldi", Body: "{subject}"},
 		EN: Words{Title: "Support replied to your request", Body: "{subject}"}},
 	// The sign-in alert is e-mailed by identity; in-app it cannot be off.
-	{Kind: SecurityNewLogin, Category: "security", Defaults: Channels{true, false, false}, Locked: []Channel{InApp},
+	{Kind: SecurityNewLogin, Category: "security", Defaults: Channels{true, false, false, false}, Locked: []Channel{InApp},
 		TR: Words{Title: "Yeni bir cihazdan giriş yapıldı", Body: "{device} · {ip}"},
 		EN: Words{Title: "New sign-in from another device", Body: "{device} · {ip}"}},
 }

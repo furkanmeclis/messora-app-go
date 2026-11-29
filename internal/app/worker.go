@@ -552,6 +552,12 @@ func registerNotify(mux *asynq.ServeMux, n *notify.Service, log *slog.Logger) {
 	mux.HandleFunc(notify.TypePush, func(ctx context.Context, t *asynq.Task) error {
 		return skip(n.HandlePush(ctx, t.Payload()))
 	})
+	mux.HandleFunc(notify.TypeMobilePush, func(ctx context.Context, t *asynq.Task) error {
+		return skip(n.HandleMobilePush(ctx, t.Payload()))
+	})
+	mux.HandleFunc(notify.TypeMobileReceipts, func(ctx context.Context, t *asynq.Task) error {
+		return skip(n.HandleMobileReceipts(ctx, t.Payload()))
+	})
 	mux.HandleFunc(notify.TypeEmail, func(ctx context.Context, t *asynq.Task) error {
 		return skip(n.HandleEmail(ctx, t.Payload()))
 	})

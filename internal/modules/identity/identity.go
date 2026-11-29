@@ -220,6 +220,9 @@ func (s *Service) Cleanup(ctx context.Context) (sessions, idempotency int64, err
 	if sessions, err = s.q.DeleteExpiredSessions(ctx); err != nil {
 		return
 	}
+	if _, err = s.q.DeleteStaleMobileDevices(ctx); err != nil {
+		return
+	}
 	idempotency, err = s.q.DeleteOldIdempotencyKeys(ctx)
 	return
 }

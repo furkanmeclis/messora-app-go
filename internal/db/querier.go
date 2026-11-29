@@ -120,6 +120,11 @@ type Querier interface {
 	ClearDefaultPhoneNumber(ctx context.Context) error
 	// ── Uses ─────────────────────────────────────────────────────────────────────
 	ClearMediaAssetUses(ctx context.Context, arg ClearMediaAssetUsesParams) error
+	// Expo said the token is gone (DeviceNotRegistered); only if unchanged.
+	ClearMobilePushToken(ctx context.Context, arg ClearMobilePushTokenParams) error
+	// A push token belongs to one installation: another person's device row
+	// of this workspace that still holds it (a handed-over phone) lets go.
+	ClearPushTokenElsewhere(ctx context.Context, arg ClearPushTokenElsewhereParams) error
 	ClearWalletLowNotified(ctx context.Context) error
 	// The open pause of a campaign ends with its resume.
 	CloseCampaignPause(ctx context.Context, arg CloseCampaignPauseParams) error
@@ -205,6 +210,8 @@ type Querier interface {
 	CreateMembership(ctx context.Context, arg CreateMembershipParams) error
 	// Adds the user to tenant_id (platform role: sign-up and tenant creation).
 	CreateMembershipIn(ctx context.Context, arg CreateMembershipInParams) error
+	CreateMobileRefreshToken(ctx context.Context, arg CreateMobileRefreshTokenParams) (MobileRefreshToken, error)
+	CreateMobileSession(ctx context.Context, arg CreateMobileSessionParams) (UserSession, error)
 	CreatePasskey(ctx context.Context, arg CreatePasskeyParams) (WebauthnCredential, error)
 	// ── Password reset ──────────────────────────────────────────────────────────
 	CreatePasswordReset(ctx context.Context, arg CreatePasswordResetParams) error
@@ -250,6 +257,8 @@ type Querier interface {
 	DeleteIdentity(ctx context.Context, arg DeleteIdentityParams) (int64, error)
 	DeleteMediaAsset(ctx context.Context, id uuid.UUID) (MediaAsset, error)
 	DeleteMediaAssetMeta(ctx context.Context, arg DeleteMediaAssetMetaParams) error
+	// Its sessions and refresh tokens go with it (ON DELETE CASCADE).
+	DeleteMobileDevice(ctx context.Context, arg DeleteMobileDeviceParams) (int64, error)
 	DeleteOffer(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteOldIdempotencyKeys(ctx context.Context) (int64, error)
 	DeleteOldNotificationReceipts(ctx context.Context, days int32) (int64, error)
@@ -269,6 +278,7 @@ type Querier interface {
 	DeleteSegment(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteSetting(ctx context.Context, key string) error
 	DeleteStaleAIModels(ctx context.Context, arg DeleteStaleAIModelsParams) (int64, error)
+	DeleteStaleMobileDevices(ctx context.Context) (int64, error)
 	DeleteStalePlatformAIModels(ctx context.Context, arg DeleteStalePlatformAIModelsParams) (int64, error)
 	DeleteSupportAttachment(ctx context.Context, id uuid.UUID) error
 	DeleteSupportCannedResponse(ctx context.Context, id uuid.UUID) (int64, error)
@@ -390,6 +400,9 @@ type Querier interface {
 	GetMetaConnection(ctx context.Context) (MetaConnection, error)
 	GetMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaOnboarding, error)
 	GetMetaRateMarket(ctx context.Context, country string) (string, error)
+	GetMobileDevice(ctx context.Context, id uuid.UUID) (MobileDevice, error)
+	GetMobilePreviews(ctx context.Context, userID uuid.UUID) (bool, error)
+	GetMobileRefreshTokenForUpdate(ctx context.Context, tokenHash []byte) (GetMobileRefreshTokenForUpdateRow, error)
 	GetNotification(ctx context.Context, id uuid.UUID) (Notification, error)
 	GetNotificationDefaults(ctx context.Context) (NotificationWorkspaceDefault, error)
 	// ── Preferences ────────────────────────────────────────────────────────────
@@ -741,6 +754,10 @@ type Querier interface {
 	// The unfinished onboardings and the most recent finished ones.
 	ListMetaOnboardings(ctx context.Context) ([]MetaOnboarding, error)
 	ListMetaRates(ctx context.Context) ([]ListMetaRatesRow, error)
+	// The person's devices that are signed in (a live session).
+	ListMobileDevices(ctx context.Context, userID uuid.UUID) ([]MobileDevice, error)
+	// The person's signed-in devices with a push token.
+	ListMobilePushTargets(ctx context.Context, userID uuid.UUID) ([]ListMobilePushTargetsRow, error)
 	// A person's notifications, newest first (cursor: older than before).
 	ListNotifications(ctx context.Context, arg ListNotificationsParams) ([]Notification, error)
 	// Notifications created or updated since a moment (realtime re-sync).
@@ -865,6 +882,9 @@ type Querier interface {
 	// Consent blocked the message right before it was sent.
 	MarkMessageSkipped(ctx context.Context, arg MarkMessageSkippedParams) error
 	MarkMessageUnknown(ctx context.Context, arg MarkMessageUnknownParams) error
+	MarkMobilePushFailed(ctx context.Context, id uuid.UUID) (int32, error)
+	MarkMobilePushSent(ctx context.Context, id uuid.UUID) error
+	MarkMobileRefreshTokenUsed(ctx context.Context, id uuid.UUID) error
 	MarkNotificationRead(ctx context.Context, arg MarkNotificationReadParams) (int64, error)
 	MarkPlatformAIModelsSynced(ctx context.Context, id uuid.UUID) error
 	MarkPlatformSessionReauthenticated(ctx context.Context, id uuid.UUID) (*time.Time, error)
@@ -1055,11 +1075,13 @@ type Querier interface {
 	RevokePlatformSession(ctx context.Context, id uuid.UUID) (int64, error)
 	RevokePlatformSessionsOf(ctx context.Context, arg RevokePlatformSessionsOfParams) (int64, error)
 	RevokeSession(ctx context.Context, arg RevokeSessionParams) (int64, error)
+	RevokeSessionByID(ctx context.Context, id uuid.UUID) (int64, error)
 	RevokeSupportSessions(ctx context.Context, grantID *uuid.UUID) (int64, error)
 	RevokeUserSessions(ctx context.Context, arg RevokeUserSessionsParams) (int64, error)
 	// Every tenant's sessions of the user (platform role policy).
 	RevokeUserSessionsEverywhere(ctx context.Context, arg RevokeUserSessionsEverywhereParams) (int64, error)
 	RolePermissionKeys(ctx context.Context, roleKey string) ([]string, error)
+	RotateMobileAccessToken(ctx context.Context, arg RotateMobileAccessTokenParams) (UserSession, error)
 	// Meta withheld an accepted campaign message (131049 in the status
 	// webhook): its recipient gets a new message no earlier than after_seconds,
 	// once, while the campaign is still running or paused and the recipient has
@@ -1118,6 +1140,7 @@ type Querier interface {
 	SetMetaOnboardingInput(ctx context.Context, arg SetMetaOnboardingInputParams) (MetaOnboarding, error)
 	SetMetaVerifyToken(ctx context.Context, verifyTokenEnc []byte) (MetaConnection, error)
 	SetMetaWebhookKey(ctx context.Context, arg SetMetaWebhookKeyParams) (MetaConnection, error)
+	SetMobilePreviews(ctx context.Context, arg SetMobilePreviewsParams) error
 	SetNotificationEmailPending(ctx context.Context, id uuid.UUID) error
 	SetPaytrCallbackOutcome(ctx context.Context, arg SetPaytrCallbackOutcomeParams) (PaytrCallback, error)
 	// Values from a webhook; NULL keeps what is stored.
@@ -1205,6 +1228,7 @@ type Querier interface {
 	TouchMessage(ctx context.Context, id uuid.UUID) error
 	// At most one write a minute however many webhooks arrive.
 	TouchMetaWebhook(ctx context.Context) error
+	TouchMobileDevice(ctx context.Context, id uuid.UUID) error
 	TouchNotificationDigest(ctx context.Context, arg TouchNotificationDigestParams) error
 	TouchOAuthClient(ctx context.Context, id uuid.UUID) error
 	TouchOAuthGrant(ctx context.Context, arg TouchOAuthGrantParams) error
@@ -1226,6 +1250,7 @@ type Querier interface {
 	UpdateContactGroup(ctx context.Context, arg UpdateContactGroupParams) (ContactGroup, error)
 	UpdateFeedbackItem(ctx context.Context, arg UpdateFeedbackItemParams) (FeedbackItem, error)
 	UpdateMediaAsset(ctx context.Context, arg UpdateMediaAssetParams) (MediaAsset, error)
+	UpdateMobileDevice(ctx context.Context, arg UpdateMobileDeviceParams) (MobileDevice, error)
 	// Replaces every editable field (the service merges the request first).
 	UpdateOffer(ctx context.Context, arg UpdateOfferParams) (Offer, error)
 	UpdatePasswordHash(ctx context.Context, arg UpdatePasswordHashParams) error
@@ -1261,6 +1286,10 @@ type Querier interface {
 	UpsertMetaRate(ctx context.Context, arg UpsertMetaRateParams) error
 	// ── Rate card ───────────────────────────────────────────────────────────────
 	UpsertMetaRateMarket(ctx context.Context, arg UpsertMetaRateMarketParams) error
+	// ── The mobile app (docs/MOBILE.md) ────────────────────────────────────────
+	// The device of a sign-in; inserted reports a device the person never
+	// used in this workspace (the new-device e-mail).
+	UpsertMobileDevice(ctx context.Context, arg UpsertMobileDeviceParams) (UpsertMobileDeviceRow, error)
 	UpsertNotificationDefaults(ctx context.Context, arg UpsertNotificationDefaultsParams) (NotificationWorkspaceDefault, error)
 	UpsertNotificationPreferences(ctx context.Context, arg UpsertNotificationPreferencesParams) (NotificationPreference, error)
 	// A member's consent: the live connection of the member and client is
