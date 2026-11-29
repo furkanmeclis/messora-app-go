@@ -10,7 +10,7 @@ import (
 	"syscall"
 
 	"github.com/furkanmeclis/messora-app-go/internal/app"
-	"github.com/furkanmeclis/messora-app-go/status"
+	statuspage "github.com/furkanmeclis/messora-app-go/status"
 )
 
 const usage = `Messora — self-hosted WhatsApp Business Cloud API platform

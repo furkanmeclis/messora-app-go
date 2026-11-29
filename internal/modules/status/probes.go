@@ -108,7 +108,7 @@ func SMTPProbe(addr func(ctx context.Context) (string, bool)) Probe {
 			_ = conn.SetDeadline(dl)
 		}
 		// Port 465 speaks TLS first.
-		rw := net.Conn(conn)
+		rw := conn
 		if strings.HasSuffix(a, ":465") {
 			host, _, _ := net.SplitHostPort(a)
 			tc := tls.Client(conn, &tls.Config{ServerName: host, MinVersion: tls.VersionTLS12})
