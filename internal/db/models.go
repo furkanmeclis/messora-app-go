@@ -1177,6 +1177,21 @@ type RolePermission struct {
 	PermissionKey string
 }
 
+type SearchIndexState struct {
+	TenantID    uuid.UUID
+	Version     int64
+	ReindexedAt time.Time
+	Documents   int64
+	UpdatedAt   time.Time
+}
+
+type SearchOutbox struct {
+	TenantID uuid.UUID
+	Entity   string
+	EntityID uuid.UUID
+	QueuedAt time.Time
+}
+
 type Segment struct {
 	ID          uuid.UUID
 	Name        string
