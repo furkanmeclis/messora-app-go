@@ -313,7 +313,7 @@ export function DataTable<T>({
     const cellPad = prefs.density === 'compact' ? 'px-3 py-1.5' : 'px-3 py-3';
 
     return (
-        <div className="space-y-3">
+        <div className="min-w-0 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 {toolbar && (
                     <div className="flex min-w-0 flex-1 basis-full flex-wrap items-center gap-2 sm:basis-auto">
@@ -423,8 +423,10 @@ export function DataTable<T>({
                 </div>
             )}
 
-            <div className="overflow-hidden rounded-2xl border bg-card shadow-xs">
-                <div className="max-h-[calc(100svh-18rem)] overflow-auto">
+            {/* inline-size containment: a wide table scrolls here and never
+                widens the grid or flex parents around the table. */}
+            <div className="overflow-hidden rounded-2xl border bg-card shadow-xs [contain:inline-size]">
+                <div className="relative max-h-[calc(100svh-18rem)] overflow-auto">
                     <table
                         className={cn(
                             'w-full caption-bottom text-sm',

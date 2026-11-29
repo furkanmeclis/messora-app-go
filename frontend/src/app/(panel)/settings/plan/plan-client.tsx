@@ -75,7 +75,10 @@ export function PlanPage({
         return p ? planName(p) : key;
     };
     return (
-        <div className="grid gap-6" data-testid="plan-page">
+        <div
+            className="grid grid-cols-[minmax(0,1fr)] gap-6"
+            data-testid="plan-page"
+        >
             <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-linear-to-br from-primary/10 to-transparent p-5">
                 <div className="flex items-center gap-4">
                     <span className="flex size-12 items-center justify-center rounded-2xl bg-primary/15 text-primary">
