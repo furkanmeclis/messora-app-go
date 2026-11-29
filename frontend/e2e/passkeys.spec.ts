@@ -2,8 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { PLATFORM, platformSecret } from './platform';
-import { totp } from './totp';
+import { PLATFORM, platformCode } from './platform';
 
 /**
  * Phase 18 P7: passkeys with Chromium's virtual authenticator (CDP
@@ -65,6 +64,21 @@ async function authenticator(ctx: BrowserContext, page: Page) {
     return async () =>
         (await cdp.send('WebAuthn.getCredentials', { authenticatorId }))
             .credentials;
+}
+
+/**
+ * Signs in with the passkey from the sign-in page: the "Use a passkey"
+ * button, unless the e-mail field's autofill (conditional mediation, which
+ * the virtual authenticator answers by itself) already did while the page
+ * settled. Either way it is the passkey alone, no password and no code.
+ */
+async function passkeySignIn(page: Page) {
+    await page
+        .getByRole('button', { name: 'Use a passkey' })
+        .click({ timeout: 10_000 })
+        .catch((err: unknown) => {
+            if (/\/login/.test(new URL(page.url()).pathname)) throw err;
+        });
 }
 
 test.describe.configure({ mode: 'serial' });
@@ -132,7 +146,7 @@ test('a person adds a passkey and signs in with it', async ({ browser }) => {
     // Signed out: the passkey alone signs in (usernameless, no TOTP).
     await ctx.clearCookies();
     await page.goto(APP + '/login');
-    await page.getByRole('button', { name: 'Use a passkey' }).click();
+    await passkeySignIn(page);
     await expect(page).not.toHaveURL(/\/login/);
     await page.goto(APP + '/account/security');
     await expect(card.getByText(/Last used/)).toBeVisible();
@@ -146,17 +160,14 @@ test('the platform admin adds a passkey after TOTP and signs in with it', async 
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
     await authenticator(ctx, page);
-    const secret = platformSecret().secret;
 
     await page.goto(PLATFORM.adminUrl + '/login');
     await page.getByLabel('E-mail').fill(PLATFORM.email);
     await page.getByLabel('Password', { exact: true }).fill(PLATFORM.password);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page).toHaveURL(/\/login\/verify$/);
-    // Codes of steps the other specs do not use (each works once).
-    await page
-        .getByLabel('Digit 1 of 6')
-        .fill(totp(secret, Date.now() - 30_000));
+    // Codes of steps no other sign-in of the run used (each works once).
+    await page.getByLabel('Digit 1 of 6').fill(await platformCode(page));
     await page.getByRole('button', { name: 'Verify' }).click();
     await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
 
@@ -167,7 +178,7 @@ test('the platform admin adds a passkey after TOTP and signs in with it', async 
 
     await page.goto(PLATFORM.adminUrl + '/account');
     const card = page.locator('#passkeys');
-    await card.getByLabel('Authenticator code').fill(totp(secret));
+    await card.getByLabel('Authenticator code').fill(await platformCode(page));
     await card.getByRole('button', { name: 'Add a passkey' }).click();
     await card.getByLabel('Device name').fill('Admin key');
     await card.getByRole('button', { name: 'Save' }).click();
@@ -177,7 +188,7 @@ test('the platform admin adds a passkey after TOTP and signs in with it', async 
     await ctx.clearCookies();
     await page.goto(PLATFORM.adminUrl + '/login');
     await shot(page, '06-admin-login-passkey');
-    await page.getByRole('button', { name: 'Use a passkey' }).click();
+    await passkeySignIn(page);
     await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
     await ctx.close();
 });

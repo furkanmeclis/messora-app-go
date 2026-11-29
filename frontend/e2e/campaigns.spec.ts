@@ -168,7 +168,11 @@ test('templates and campaigns start empty; the wizard needs a phone number', asy
     const noErrors = watchErrors(page);
     await signIn(page);
 
-    await page.getByRole('link', { name: 'Templates' }).click();
+    // The overview's sector guide card mentions templates too: use the menu.
+    await page
+        .locator('[data-sidebar="sidebar"]')
+        .getByRole('link', { name: 'Templates' })
+        .click();
     await expect(
         page.getByRole('heading', { name: 'Templates', level: 1 }),
     ).toBeVisible();

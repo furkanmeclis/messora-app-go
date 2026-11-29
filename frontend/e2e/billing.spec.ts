@@ -1,7 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
-import { PLATFORM, platformSecret } from './platform';
-import { totp } from './totp';
+import { PLATFORM, signInAdmin } from './platform';
 
 /**
  * Phase 17 WP9: subscriptions and billing by bank transfer. A company on
@@ -62,29 +61,6 @@ async function signIn(page: Page) {
     await expect(page).not.toHaveURL(/\/login/);
 }
 
-/** Signs the platform admin in (the current TOTP code, else the next one). */
-async function adminSignIn(page: Page) {
-    await page.goto(PLATFORM.adminUrl + '/login');
-    await page.getByLabel('E-mail').fill(PLATFORM.email);
-    await page.getByLabel('Password', { exact: true }).fill(PLATFORM.password);
-    await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL(/\/login\/verify$/);
-    for (let attempt = 0; ; attempt++) {
-        await page
-            .getByLabel('Digit 1 of 6')
-            .fill(totp(platformSecret().secret, Date.now()));
-        await page.getByRole('button', { name: 'Verify' }).click();
-        const ok = await page
-            .getByRole('heading', { name: 'Overview' })
-            .waitFor({ timeout: 5_000 })
-            .then(() => true)
-            .catch(() => false);
-        if (ok) break;
-        if (attempt > 0) throw new Error('platform admin sign-in failed');
-        await page.waitForTimeout(31_000 - (Date.now() % 30_000));
-    }
-}
-
 test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(() => {
@@ -118,7 +94,7 @@ test.beforeAll(() => {
 let reference = '';
 
 test('the admin enters the seller and its bank account', async ({ page }) => {
-    await adminSignIn(page);
+    await signInAdmin(page);
     await page.goto(PLATFORM.adminUrl + '/billing-settings');
     const seller = page.getByTestId('seller-settings');
     await seller.locator('#s-company').fill('Messora Teknoloji A.Ş.');
@@ -186,7 +162,7 @@ test('the admin records the transfer and confirms the match', async ({
     page,
 }) => {
     expect(reference).not.toBe('');
-    await adminSignIn(page);
+    await signInAdmin(page);
     await page.goto(PLATFORM.adminUrl + '/payments');
     const form = page.getByTestId('record-transfer');
     await form.locator('#tr-amount').fill('3588.00');
@@ -230,7 +206,7 @@ test('the company is active with an invoice record', async ({ page }) => {
 });
 
 test('a read-only company sees the banner', async ({ page, browser }) => {
-    await adminSignIn(page);
+    await signInAdmin(page);
     await page.goto(PLATFORM.adminUrl + '/tenants?q=' + SLUG);
     await page.getByRole('link', { name: 'Gamma E2E' }).click();
     const box = page.getByTestId('tenant-billing');

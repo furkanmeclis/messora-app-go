@@ -1,8 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
-import { PLATFORM, platformSecret, signInAdmin } from './platform';
-import { totp } from './totp';
+import { signInAdmin } from './platform';
 
 /**
  * Settings → WhatsApp / Meta → "Connect with Meta" (phase 17 WP6): Messora
@@ -179,26 +178,7 @@ test('the platform admin sets the Tech Provider up and turns it on', async ({
     // Its own context: the platform session lives on the admin host.
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
-    await page.goto(PLATFORM.adminUrl + '/login');
-    await page.getByLabel('E-mail').fill(PLATFORM.email);
-    await page.getByLabel('Password', { exact: true }).fill(PLATFORM.password);
-    await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL(/\/login\/verify$/);
-    // The current code; if an earlier spec spent it, the next one.
-    for (let attempt = 0; ; attempt++) {
-        await page
-            .getByLabel('Digit 1 of 6')
-            .fill(totp(platformSecret().secret, Date.now()));
-        await page.getByRole('button', { name: 'Verify' }).click();
-        const ok = await page
-            .getByRole('heading', { name: 'Overview' })
-            .waitFor({ timeout: 5_000 })
-            .then(() => true)
-            .catch(() => false);
-        if (ok) break;
-        if (attempt > 0) throw new Error('platform admin sign-in failed');
-        await page.waitForTimeout(31_000 - (Date.now() % 30_000));
-    }
+    await signInAdmin(page);
 
     // Platform settings → Meta Tech Provider (the settings' own navigation).
     await page.getByRole('link', { name: 'Platform settings' }).click();

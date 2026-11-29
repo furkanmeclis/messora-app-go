@@ -1,6 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PLATFORM, platformSecret, waitForMail } from './platform';
-import { totp } from './totp';
+import { PLATFORM, signInAdmin, waitForMail } from './platform';
 
 /**
  * Phase 18 P13. (1) No broken links on the sign-in screens: every link on
@@ -69,20 +68,6 @@ test('every link on the sign-in screens resolves, in both languages', async ({
     expect(hrefs).toContain('https://messora.tech/en/legal/terms');
 });
 
-async function adminSignIn(page: Page) {
-    await page.goto(PLATFORM.adminUrl + '/login');
-    await page.getByLabel('E-mail').fill(PLATFORM.email);
-    await page.getByLabel('Password', { exact: true }).fill(PLATFORM.password);
-    await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL(/\/login\/verify$/);
-    // A code from the next step: an earlier spec may have used the current one.
-    await page
-        .getByLabel('Digit 1 of 6')
-        .fill(totp(platformSecret().secret, Date.now() + 30_000));
-    await page.getByRole('button', { name: 'Verify' }).click();
-    await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
-}
-
 test('a sign-up from the website keeps its first and last touch', async ({
     page,
 }) => {
@@ -130,7 +115,7 @@ test('a sign-up from the website keeps its first and last touch', async ({
     await page.goto(link!);
     await expect(page.getByText('Your e-mail is verified')).toBeVisible();
 
-    await adminSignIn(page);
+    await signInAdmin(page);
     await page.goto(PLATFORM.adminUrl + '/acquisition');
     await expect(
         page.getByRole('heading', { name: 'Acquisition' }),

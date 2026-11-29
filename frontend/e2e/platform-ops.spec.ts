@@ -1,6 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PLATFORM, platformSecret } from './platform';
-import { totp } from './totp';
+import { PLATFORM, signInAdmin } from './platform';
 
 /**
  * The operations pages of the platform admin panel (Phase 18 P12): system
@@ -14,19 +13,6 @@ const RUN = Date.now().toString(36);
 const SCREENS = process.env.P12_SCREENS ?? 'test-results/p12-status';
 
 test.describe.configure({ mode: 'serial' });
-
-async function signIn(page: Page) {
-    await page.goto(PLATFORM.adminUrl + '/login');
-    await page.getByLabel('E-mail').fill(PLATFORM.email);
-    await page.getByLabel('Password', { exact: true }).fill(PLATFORM.password);
-    await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL(/\/login\/verify$/);
-    await page
-        .getByLabel('Digit 1 of 6')
-        .fill(totp(platformSecret().secret, Date.now() + 30_000));
-    await page.getByRole('button', { name: 'Verify' }).click();
-    await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
-}
 
 async function shoot(page: Page, name: string) {
     for (const scheme of ['light', 'dark'] as const) {
@@ -54,7 +40,7 @@ async function publicStatus(page: Page) {
 test('system health shows the components, queues and the monitor', async ({
     page,
 }) => {
-    await signIn(page);
+    await signInAdmin(page);
     await page.getByRole('link', { name: 'System health' }).click();
     const health = page.getByTestId('system-health');
     await expect(health).toBeVisible();
@@ -75,7 +61,7 @@ test('system health shows the components, queues and the monitor', async ({
 
 test('a published incident is on the public status', async ({ page }) => {
     const title = `E2E incident ${RUN}`;
-    await signIn(page);
+    await signInAdmin(page);
     await page.goto(PLATFORM.adminUrl + '/status-incidents');
     await page.getByRole('button', { name: 'New incident' }).click();
     const dialog = page.getByRole('dialog');
@@ -123,7 +109,7 @@ test('a published incident is on the public status', async ({ page }) => {
 test('alert settings are saved and a test alert reports its outcome', async ({
     page,
 }) => {
-    await signIn(page);
+    await signInAdmin(page);
     // Platform settings → Alerts (the settings' own navigation).
     await page.getByRole('link', { name: 'Platform settings' }).click();
     await page
@@ -146,7 +132,7 @@ test('alert settings are saved and a test alert reports its outcome', async ({
 });
 
 test('the errors page lists error groups', async ({ page }) => {
-    await signIn(page);
+    await signInAdmin(page);
     await page.getByRole('link', { name: 'Errors' }).click();
     await expect(page.getByTestId('errors')).toBeVisible();
     const rows = page.getByTestId('error-row');
