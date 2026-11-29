@@ -63,8 +63,8 @@ import { cn } from '@/lib/utils';
 import {
     ConnectAccountDialog,
     CopyField,
-} from '../../channels/channels-client';
-import { TokenHealth } from '../../channels/token-health';
+} from '../phone-numbers/channels-client';
+import { TokenHealth } from '../phone-numbers/token-health';
 import {
     rotateVerifyTokenAction,
     rotateWebhookKeyAction,
@@ -93,14 +93,6 @@ export function MetaConnectionView({
     );
     return (
         <div className="space-y-6">
-            <div className="space-y-1">
-                <h2 className="text-lg font-semibold">
-                    {t('channels.meta.title')}
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                    {t('channels.meta.description')}
-                </p>
-            </div>
             <MethodPicker
                 techProvider={offered}
                 value={method}
@@ -162,7 +154,7 @@ export function MetaConnectionView({
                                 />
                                 {accounts.length > 0 && (
                                     <Link
-                                        href="/channels"
+                                        href="/settings/phone-numbers"
                                         className="text-xs text-muted-foreground underline-offset-4 hover:underline"
                                     >
                                         {t(

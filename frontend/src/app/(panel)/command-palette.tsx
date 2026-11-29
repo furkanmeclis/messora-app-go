@@ -86,7 +86,7 @@ export function CommandPalette({
                     label: t('topbar.inviteUser'),
                     group: t('topbar.actions'),
                     icon: UserPlus,
-                    run: go('/users'),
+                    run: go('/settings/team'),
                 },
             {
                 id: 'theme',

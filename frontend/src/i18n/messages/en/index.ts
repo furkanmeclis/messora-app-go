@@ -33,6 +33,9 @@ import platform from './platform';
 import plans from './plans';
 import billing from './billing';
 import acquisition from './acquisition';
+import guide from './guide';
+import gates from './gates';
+import settingsNav from './settings-nav';
 
 /**
  * The English dictionary defines the shape every language must match.
@@ -68,6 +71,9 @@ export const en = {
     plans,
     billing,
     acquisition,
+    guide,
+    gates,
+    settingsNav,
     auth,
     overview,
     inbox,

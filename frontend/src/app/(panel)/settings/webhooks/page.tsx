@@ -4,6 +4,8 @@ import { api } from '@/lib/server/api';
 import { requirePermission } from '@/lib/server/auth';
 import { hasFeature } from '@/lib/plan';
 import { UpgradeHint } from '@/components/plan-hint';
+import { FeatureLockedPage } from '@/components/feature-intro';
+import { planCatalog } from '@/lib/server/plan-catalog';
 import type { Schemas } from '@/lib/types';
 import { PageHeading } from '../../panel-header';
 import { EndpointDialog } from './endpoint-editor';
@@ -22,6 +24,12 @@ export default async function WebhooksPage() {
         api<Schemas['WebhookEventTypeInfo'][]>('/webhook-event-types'),
         getT(),
     ]);
+    // Locked and nothing to clean up: the feature intro, full page.
+    if (!enabled && endpoints.data.length === 0) {
+        return (
+            <FeatureLockedPage feature="webhooks" plans={await planCatalog()} />
+        );
+    }
     return (
         <>
             <PageHeading

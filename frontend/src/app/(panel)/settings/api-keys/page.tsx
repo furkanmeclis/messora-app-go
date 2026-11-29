@@ -10,7 +10,9 @@ import { requestOrigin } from '@/lib/server/tenant-host';
 import type { ApiKey, RolesAndPermissions } from '@/lib/types';
 import { hasFeature } from '@/lib/plan';
 import { UpgradeHint } from '@/components/plan-hint';
-import { PageHeading } from '../panel-header';
+import { FeatureLockedPage } from '@/components/feature-intro';
+import { planCatalog } from '@/lib/server/plan-catalog';
+import { PageHeading } from '../../panel-header';
 import { ApiBaseCard, ApiKeyTable, CreateKeyDialog } from './keys-client';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -36,6 +38,15 @@ export default async function ApiKeysPage() {
     }));
 
     const publicApi = hasFeature(me, 'public_api');
+    // Locked and nothing to clean up: the feature intro, full page.
+    if (!publicApi && keys.length === 0) {
+        return (
+            <FeatureLockedPage
+                feature="public_api"
+                plans={await planCatalog()}
+            />
+        );
+    }
     return (
         <>
             <PageHeading

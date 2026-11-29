@@ -37,9 +37,12 @@ const pick = (s: Settings): Values => ({
 export function GeneralForm({
     settings,
     readOnly,
+    part,
 }: {
     settings: Settings;
     readOnly: boolean;
+    /** Which section this page shows (General or Language and time). */
+    part: 'organization' | 'regional';
 }) {
     const t = useT();
     const router = useRouter();
@@ -67,93 +70,97 @@ export function GeneralForm({
         });
 
     return (
-        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-            <Section
-                title={t('settings.general.organization')}
-                readOnly={readOnly}
-                dirty={changed.includes('organization_name')}
-                saving={saving}
-                onSave={save}
-                onReset={() =>
-                    set('organization_name', saved.organization_name)
-                }
-            >
-                <Row
-                    label={t('settings.general.organizationName')}
-                    hint={t('settings.general.organizationHint')}
-                    badge={badge('organization_name')}
-                    htmlFor="organization_name"
+        <div className="max-w-3xl space-y-6">
+            {part === 'organization' && (
+                <Section
+                    title={t('settings.general.organization')}
+                    readOnly={readOnly}
+                    dirty={changed.includes('organization_name')}
+                    saving={saving}
+                    onSave={save}
+                    onReset={() =>
+                        set('organization_name', saved.organization_name)
+                    }
                 >
-                    <Input
-                        id="organization_name"
-                        value={v.organization_name}
-                        maxLength={120}
-                        disabled={readOnly || locked('organization_name')}
-                        onChange={(e) =>
-                            set('organization_name', e.target.value)
-                        }
-                    />
-                </Row>
-            </Section>
-            <Section
-                title={t('settings.general.regional')}
-                description={t('settings.general.regionalHint')}
-                readOnly={readOnly}
-                dirty={changed.some((k) => k !== 'organization_name')}
-                saving={saving}
-                onSave={save}
-                onReset={() =>
-                    setV((p) => ({
-                        ...saved,
-                        organization_name: p.organization_name,
-                    }))
-                }
-            >
-                <Row
-                    label={t('settings.general.defaultLocale')}
-                    badge={badge('default_locale')}
+                    <Row
+                        label={t('settings.general.organizationName')}
+                        hint={t('settings.general.organizationHint')}
+                        badge={badge('organization_name')}
+                        htmlFor="organization_name"
+                    >
+                        <Input
+                            id="organization_name"
+                            value={v.organization_name}
+                            maxLength={120}
+                            disabled={readOnly || locked('organization_name')}
+                            onChange={(e) =>
+                                set('organization_name', e.target.value)
+                            }
+                        />
+                    </Row>
+                </Section>
+            )}
+            {part === 'regional' && (
+                <Section
+                    title={t('settings.general.regional')}
+                    description={t('settings.general.regionalHint')}
+                    readOnly={readOnly}
+                    dirty={changed.some((k) => k !== 'organization_name')}
+                    saving={saving}
+                    onSave={save}
+                    onReset={() =>
+                        setV((p) => ({
+                            ...saved,
+                            organization_name: p.organization_name,
+                        }))
+                    }
                 >
-                    <LocaleField
-                        value={v.default_locale as Locale}
-                        onChange={(l) => set('default_locale', l)}
-                        disabled={readOnly || locked('default_locale')}
-                    />
-                </Row>
-                <Row
-                    label={t('settings.general.defaultTimezone')}
-                    badge={badge('default_timezone')}
-                    htmlFor="default_timezone"
-                >
-                    <TimezoneField
-                        id="default_timezone"
-                        value={v.default_timezone}
-                        onChange={(z) => set('default_timezone', z)}
-                        disabled={readOnly || locked('default_timezone')}
-                    />
-                </Row>
-                <Row
-                    label={t('settings.general.dateFormat')}
-                    badge={badge('date_format')}
-                >
-                    <DateFormatField
-                        value={v.date_format}
-                        onChange={(f) => set('date_format', f)}
-                        locale={v.default_locale as Locale}
-                        disabled={readOnly || locked('date_format')}
-                    />
-                </Row>
-                <Row
-                    label={t('settings.general.timeFormat')}
-                    badge={badge('time_format')}
-                >
-                    <TimeFormatField
-                        value={v.time_format}
-                        onChange={(f) => set('time_format', f)}
-                        locale={v.default_locale as Locale}
-                        disabled={readOnly || locked('time_format')}
-                    />
-                </Row>
-            </Section>
+                    <Row
+                        label={t('settings.general.defaultLocale')}
+                        badge={badge('default_locale')}
+                    >
+                        <LocaleField
+                            value={v.default_locale as Locale}
+                            onChange={(l) => set('default_locale', l)}
+                            disabled={readOnly || locked('default_locale')}
+                        />
+                    </Row>
+                    <Row
+                        label={t('settings.general.defaultTimezone')}
+                        badge={badge('default_timezone')}
+                        htmlFor="default_timezone"
+                    >
+                        <TimezoneField
+                            id="default_timezone"
+                            value={v.default_timezone}
+                            onChange={(z) => set('default_timezone', z)}
+                            disabled={readOnly || locked('default_timezone')}
+                        />
+                    </Row>
+                    <Row
+                        label={t('settings.general.dateFormat')}
+                        badge={badge('date_format')}
+                    >
+                        <DateFormatField
+                            value={v.date_format}
+                            onChange={(f) => set('date_format', f)}
+                            locale={v.default_locale as Locale}
+                            disabled={readOnly || locked('date_format')}
+                        />
+                    </Row>
+                    <Row
+                        label={t('settings.general.timeFormat')}
+                        badge={badge('time_format')}
+                    >
+                        <TimeFormatField
+                            value={v.time_format}
+                            onChange={(f) => set('time_format', f)}
+                            locale={v.default_locale as Locale}
+                            disabled={readOnly || locked('time_format')}
+                        />
+                    </Row>
+                </Section>
+            )}
         </div>
     );
 }

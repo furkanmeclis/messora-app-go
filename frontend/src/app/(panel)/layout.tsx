@@ -19,6 +19,8 @@ import { CreditsBanner } from './credits-banner';
 import { BillingBanner } from './billing-banner';
 import { prefsFor } from '@/lib/format';
 import { myMemberships } from '@/lib/server/memberships';
+import { locksFor } from '@/lib/feature-gates';
+import { NAV } from '@/lib/navigation';
 
 export default async function PanelLayout({
     children,
@@ -90,6 +92,10 @@ export default async function PanelLayout({
                         logoVersion={appearance.logo?.version}
                         restricted={me.mfa_required}
                         workspaces={workspaces}
+                        locks={locksFor(
+                            me,
+                            NAV.map((i) => i.id),
+                        )}
                     />
                     <SidebarInset>
                         <Shortcuts

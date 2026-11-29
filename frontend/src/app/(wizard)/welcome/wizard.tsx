@@ -62,7 +62,7 @@ import {
     setOwnLocaleAction,
     type SentInvitation,
 } from './actions';
-import { SystemUserGuide } from '../../(panel)/channels/token-health';
+import { SystemUserGuide } from '../../(panel)/settings/phone-numbers/token-health';
 
 /** The wizard's backdrop, drawn with the panel's colours (light and dark). */
 const BACKDROP = [

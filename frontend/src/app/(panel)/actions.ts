@@ -163,7 +163,7 @@ export async function updateUserAction(
             }).then(() => undefined),
         (await getT())('users.updated'),
     );
-    revalidatePath('/users');
+    revalidatePath('/settings/team');
     return res;
 }
 
@@ -179,7 +179,7 @@ export async function inviteAction(
         });
         return r.data;
     });
-    revalidatePath('/users');
+    revalidatePath('/settings/team');
     return res;
 }
 
@@ -193,7 +193,7 @@ export async function revokeInvitationAction(
             }).then(() => undefined),
         (await getT())('users.invitationRevoked'),
     );
-    revalidatePath('/users');
+    revalidatePath('/settings/team');
     return res;
 }
 
@@ -205,7 +205,7 @@ export async function createApiKeyAction(
 ): Promise<ActionResult<Schemas['ApiKeyCreated']>> {
     const days = Number(field(form, 'expires_in_days'));
     const res = await runAction(async () => {
-        const r = await api<Schemas['ApiKeyCreated']>('/api-keys', {
+        const r = await api<Schemas['ApiKeyCreated']>('/settings/api-keys', {
             method: 'POST',
             idempotencyKey: field(form, 'idempotency_key') || undefined,
             body: {
@@ -216,7 +216,7 @@ export async function createApiKeyAction(
         });
         return r.data;
     });
-    revalidatePath('/api-keys');
+    revalidatePath('/settings/api-keys');
     return res;
 }
 
@@ -228,7 +228,7 @@ export async function revokeApiKeyAction(id: string): Promise<ActionResult> {
             }).then(() => undefined),
         (await getT())('apiKeys.revoked'),
     );
-    revalidatePath('/api-keys');
+    revalidatePath('/settings/api-keys');
     return res;
 }
 

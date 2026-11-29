@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { useTheme } from 'next-themes';
 import {
     ArrowLeftRight,
@@ -11,6 +11,7 @@ import {
     Check,
     ChevronsUpDown,
     Languages,
+    Lock,
     LogOut,
     Monitor,
     Moon,
@@ -44,13 +45,16 @@ import {
 } from '@/components/ui/sidebar';
 import { notify } from '@/components/notify';
 import { useLocale, useT } from '@/i18n/client';
-import { localeNames, locales } from '@/i18n/config';
+import { locales } from '@/i18n/config';
+import { LanguageOption } from '@/components/language-option';
 import { activeNav, visibleNav, type NavItem } from '@/lib/navigation';
 import type { Membership } from '@/lib/auth/contracts';
 import type { User } from '@/lib/types';
 import { switchWorkspaceAction } from '../(auth)/actions';
 import { setLanguageAction } from './actions';
 import { roleLabel } from '@/i18n/roles';
+import { FeatureIntroDialog } from '@/components/feature-intro';
+import type { GatedFeature } from '@/lib/feature-gates';
 
 function initials(name: string) {
     return name
@@ -88,6 +92,7 @@ export function AppSidebar({
     logoVersion,
     restricted,
     workspaces = [],
+    locks = {},
 }: {
     user: User;
     permissions: string[];
@@ -96,7 +101,10 @@ export function AppSidebar({
     restricted: boolean;
     /** The person's workspaces; with more than one a switcher shows. */
     workspaces?: Membership[];
+    /** Modules the plan does not include (nav id → feature). */
+    locks?: Record<string, GatedFeature>;
 }) {
+    const [intro, setIntro] = useState<GatedFeature | null>(null);
     const t = useT();
     const locale = useLocale();
     const router = useRouter();
@@ -115,34 +123,55 @@ export function AppSidebar({
                 <SidebarMenu>
                     {v.map((item) => (
                         <SidebarMenuItem key={item.id}>
-                            <SidebarMenuButton
-                                asChild
-                                isActive={item.id === active}
-                                tooltip={t(item.label)}
-                            >
-                                <Link
-                                    href={item.href}
-                                    // Prefetch on intent, not on sight: the
-                                    // sidebar shows ~20 links, and every
-                                    // viewport prefetch of a dynamic route
-                                    // renders its layouts on the server
-                                    // (each calling /me against the
-                                    // session's API budget). Hover, focus
-                                    // or touch prefetches the one link the
-                                    // user is about to open.
-                                    prefetch={false}
-                                    onMouseEnter={() =>
-                                        router.prefetch(item.href)
+                            {locks[item.id] ? (
+                                <SidebarMenuButton
+                                    tooltip={t(item.label)}
+                                    onClick={() =>
+                                        setIntro(locks[item.id] ?? null)
                                     }
-                                    onFocus={() => router.prefetch(item.href)}
-                                    onTouchStart={() =>
-                                        router.prefetch(item.href)
-                                    }
+                                    data-locked={locks[item.id]}
+                                    aria-haspopup="dialog"
+                                    className="text-muted-foreground"
                                 >
                                     <item.icon />
                                     <span>{t(item.label)}</span>
-                                </Link>
-                            </SidebarMenuButton>
+                                    <Lock
+                                        className="ml-auto size-3.5! opacity-70"
+                                        aria-label={t('gates.locked')}
+                                    />
+                                </SidebarMenuButton>
+                            ) : (
+                                <SidebarMenuButton
+                                    asChild
+                                    isActive={item.id === active}
+                                    tooltip={t(item.label)}
+                                >
+                                    <Link
+                                        href={item.href}
+                                        // Prefetch on intent, not on sight: the
+                                        // sidebar shows ~20 links, and every
+                                        // viewport prefetch of a dynamic route
+                                        // renders its layouts on the server
+                                        // (each calling /me against the
+                                        // session's API budget). Hover, focus
+                                        // or touch prefetches the one link the
+                                        // user is about to open.
+                                        prefetch={false}
+                                        onMouseEnter={() =>
+                                            router.prefetch(item.href)
+                                        }
+                                        onFocus={() =>
+                                            router.prefetch(item.href)
+                                        }
+                                        onTouchStart={() =>
+                                            router.prefetch(item.href)
+                                        }
+                                    >
+                                        <item.icon />
+                                        <span>{t(item.label)}</span>
+                                    </Link>
+                                </SidebarMenuButton>
+                            )}
                         </SidebarMenuItem>
                     ))}
                 </SidebarMenu>
@@ -242,7 +271,7 @@ export function AppSidebar({
                                         <Languages className="size-4" />
                                         {t('common.language')}
                                         <span className="ml-auto text-xs text-muted-foreground">
-                                            {localeNames[locale]}
+                                            <LanguageOption locale={locale} />
                                         </span>
                                     </DropdownMenuSubTrigger>
                                     <DropdownMenuSubContent>
@@ -262,7 +291,7 @@ export function AppSidebar({
                                                     })
                                                 }
                                             >
-                                                {localeNames[l]}
+                                                <LanguageOption locale={l} />
                                                 {l === locale && (
                                                     <Check className="ml-auto size-4" />
                                                 )}
@@ -336,6 +365,11 @@ export function AppSidebar({
                     </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarFooter>
+            <FeatureIntroDialog
+                feature={intro}
+                open={intro !== null}
+                onOpenChange={(o) => !o && setIntro(null)}
+            />
         </Sidebar>
     );
 }

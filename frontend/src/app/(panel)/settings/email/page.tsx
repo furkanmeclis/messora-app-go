@@ -6,6 +6,7 @@ import type { Schemas, SmtpSettings } from '@/lib/types';
 import { EmailSender } from './sender';
 import { SmtpForm } from './smtp-form';
 import { CustomSmtpLocked } from './locked';
+import { SettingsHeading } from '../heading';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -24,18 +25,21 @@ export default async function EmailSettingsPage() {
         : null;
     const readOnly = !can(me, 'settings.update');
     return (
-        <div className="grid max-w-5xl gap-6">
-            <EmailSender email={email} readOnly={readOnly} />
-            {smtp ? (
-                <SmtpForm
-                    smtp={smtp}
-                    readOnly={readOnly}
-                    defaultTestTo={me.user.email}
-                    customHint
-                />
-            ) : (
-                <CustomSmtpLocked />
-            )}
-        </div>
+        <>
+            <SettingsHeading page="email" />
+            <div className="grid max-w-5xl gap-6">
+                <EmailSender email={email} readOnly={readOnly} />
+                {smtp ? (
+                    <SmtpForm
+                        smtp={smtp}
+                        readOnly={readOnly}
+                        defaultTestTo={me.user.email}
+                        customHint
+                    />
+                ) : (
+                    <CustomSmtpLocked />
+                )}
+            </div>
+        </>
     );
 }

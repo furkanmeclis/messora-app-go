@@ -44,7 +44,7 @@ import {
     inviteAction,
     revokeInvitationAction,
     updateUserAction,
-} from '../actions';
+} from '../../actions';
 import { roleLabel } from '@/i18n/roles';
 
 type RoleOption = { key: RoleKey; name: string };

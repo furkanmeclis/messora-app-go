@@ -23,7 +23,7 @@ export async function connectAccountAction(
                 })
             ).data,
     );
-    revalidatePath('/channels');
+    revalidatePath('/settings/phone-numbers');
     return res;
 }
 
@@ -61,7 +61,7 @@ export async function inviteTeamAction(
                 : { email: p.email, ok: false, message: r.message },
         );
     }
-    revalidatePath('/users');
+    revalidatePath('/settings/team');
     return { ok: true, data: out };
 }
 

@@ -68,7 +68,7 @@ import {
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
-import { syncAccountAction } from '../channels/actions';
+import { syncAccountAction } from '../settings/phone-numbers/actions';
 import { STATUS_TONE, TEMPLATE_STATUS_ICON } from '@/lib/status-icons';
 import type { Template } from '@/lib/types';
 import { deleteTemplateAction } from './actions';

@@ -19,7 +19,7 @@ const GRACE = new Set([0, 24, 72, 168]);
 
 function refresh() {
     revalidatePath('/settings/meta');
-    revalidatePath('/channels');
+    revalidatePath('/settings/phone-numbers');
 }
 
 /** Gives the workspace a new webhook address; the old one keeps working for graceHours. */

@@ -40,7 +40,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { useT } from '@/i18n/client';
 import type { ActionResult, ApiKey, Schemas } from '@/lib/types';
-import { createApiKeyAction, revokeApiKeyAction } from '../actions';
+import { createApiKeyAction, revokeApiKeyAction } from '../../actions';
 
 /** The workspace's API base URL with a copy button and a curl sample. */
 export function ApiBaseCard({ baseUrl }: { baseUrl: string }) {

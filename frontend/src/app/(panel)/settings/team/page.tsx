@@ -10,7 +10,7 @@ import { getT } from '@/i18n/server';
 import { api } from '@/lib/server/api';
 import { requirePermission } from '@/lib/server/auth';
 import type { Invitation, RolesAndPermissions, User } from '@/lib/types';
-import { PageHeading } from '../panel-header';
+import { PageHeading } from '../../panel-header';
 import { RoleCards } from './role-cards';
 import { InvitationList, InviteDialog, UserTable } from './users-client';
 import { roleLabel } from '@/i18n/roles';
