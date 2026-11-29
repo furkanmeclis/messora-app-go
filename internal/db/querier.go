@@ -1266,6 +1266,10 @@ type Querier interface {
 	// A member's consent: the live connection of the member and client is
 	// updated (new categories, resource), else a new one is opened.
 	UpsertOAuthGrant(ctx context.Context, arg UpsertOAuthGrantParams) (OauthGrant, error)
+	// A client by its Client ID Metadata Document (client_id is the document's
+	// https URL): created on first use, refreshed from every fetch. Only such
+	// public clients are ever updated here.
+	UpsertOAuthMetadataClient(ctx context.Context, arg UpsertOAuthMetadataClientParams) (OauthClient, error)
 	// ── Phone numbers ───────────────────────────────────────────────────────────
 	// Called with Meta's current values (connect, sync and the hourly signal
 	// sync); a throughput Meta did not report keeps the stored one.

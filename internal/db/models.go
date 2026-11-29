@@ -1155,20 +1155,21 @@ type NotificationWorkspaceDefault struct {
 }
 
 type OauthClient struct {
-	ID              uuid.UUID
-	ClientID        string
-	SecretHash      []byte
-	AuthMethod      string
-	Name            string
-	ClientUri       *string
-	LogoUri         *string
-	RedirectUris    []string
-	SoftwareID      *string
-	SoftwareVersion *string
-	Brand           *string
-	RegisteredIp    *netip.Addr
-	CreatedAt       time.Time
-	LastUsedAt      *time.Time
+	ID                uuid.UUID
+	ClientID          string
+	SecretHash        []byte
+	AuthMethod        string
+	Name              string
+	ClientUri         *string
+	LogoUri           *string
+	RedirectUris      []string
+	SoftwareID        *string
+	SoftwareVersion   *string
+	Brand             *string
+	RegisteredIp      *netip.Addr
+	CreatedAt         time.Time
+	LastUsedAt        *time.Time
+	MetadataFetchedAt *time.Time
 }
 
 type OauthCode struct {

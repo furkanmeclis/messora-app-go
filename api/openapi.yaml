@@ -10236,7 +10236,7 @@ components:
       description: The query parameters of the authorization request (RFC 6749 §4.1.1, PKCE, RFC 8707).
       properties:
         response_type: { type: string, maxLength: 40 }
-        client_id: { type: string, minLength: 1, maxLength: 100 }
+        client_id: { type: string, minLength: 1, maxLength: 500, description: "A registered client ID, or the https URL of a Client ID Metadata Document." }
         redirect_uri: { type: string, maxLength: 500 }
         scope: { type: string, maxLength: 500 }
         state: { type: string, maxLength: 1000 }
@@ -10250,7 +10250,7 @@ components:
       description: The authorization request (as OAuthAuthorizationRequest) with the member's decision.
       properties:
         response_type: { type: string, maxLength: 40 }
-        client_id: { type: string, minLength: 1, maxLength: 100 }
+        client_id: { type: string, minLength: 1, maxLength: 500 }
         redirect_uri: { type: string, maxLength: 500 }
         scope: { type: string, maxLength: 500 }
         state: { type: string, maxLength: 1000 }
@@ -10272,10 +10272,13 @@ components:
         brand:
           type: [string, "null"]
           description: A client Messora recognises (claude, chatgpt, cursor, vscode, windsurf, gemini, lechat, perplexity, zed, n8n).
-        verified: { type: boolean, description: "The redirect addresses belong to the recognised client (or to the member's own computer)." }
+        verified: { type: boolean, description: "The redirect addresses (or the client's metadata document) belong to the recognised client, or the redirects go to the member's own computer." }
         claims: { type: [string, "null"], description: "The brand an unrecognised client's name claims while its codes go elsewhere." }
         client_uri: { type: [string, "null"] }
         redirect_host: { type: string, description: Where the browser goes after the decision (host or app scheme). }
+        metadata_host:
+          type: string
+          description: The host of the client's Client ID Metadata Document (its client_id is that https URL); absent for a registered client.
     MCPCategoryInfo:
       type: object
       required: [key, in_plan, tools, read_only]

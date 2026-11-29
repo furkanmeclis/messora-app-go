@@ -155,6 +155,8 @@ type services struct {
 	// hosts are the platform's own addresses (base domain, admin host).
 	hosts    tenant.Hosts
 	platform *platform.Service
+	// mcp is the MCP server, created with the API routes (mountAPI).
+	mcp *mcp.Service
 	// fairness holds the noisy-neighbour limits (platform setting).
 	fairness *fairness.Source
 	// runtime holds the admin panel's runtime settings (Phase 18 P2).
@@ -482,6 +484,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	}
 	mcpSvc := mcp.New(mcp.Options{Pool: pool, Members: svc.identity, Tenants: svc.tenants, Hosts: svc.hosts, Plans: svc.planOf(),
 		Limiter: ratelimit.New(rdb, "messora:rl"), Catalogue: catalogue, Version: Version, Logger: log})
+	svc.mcp = mcpSvc
 	srv.mcpHandler = mcp.NewHandler(mcpSvc, log)
 	// The platform's system health page shows the object store, the
 	// monitor's probes and the public status next to the live checks.

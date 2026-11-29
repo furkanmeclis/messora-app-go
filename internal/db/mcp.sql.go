@@ -112,7 +112,7 @@ func (q *Queries) GetOAuthAccessToken(ctx context.Context, tokenHash []byte) (Ge
 }
 
 const getOAuthClient = `-- name: GetOAuthClient :one
-SELECT id, client_id, secret_hash, auth_method, name, client_uri, logo_uri, redirect_uris, software_id, software_version, brand, registered_ip, created_at, last_used_at FROM oauth_clients WHERE client_id = $1
+SELECT id, client_id, secret_hash, auth_method, name, client_uri, logo_uri, redirect_uris, software_id, software_version, brand, registered_ip, created_at, last_used_at, metadata_fetched_at FROM oauth_clients WHERE client_id = $1
 `
 
 func (q *Queries) GetOAuthClient(ctx context.Context, clientID string) (OauthClient, error) {
@@ -133,6 +133,7 @@ func (q *Queries) GetOAuthClient(ctx context.Context, clientID string) (OauthCli
 		&i.RegisteredIp,
 		&i.CreatedAt,
 		&i.LastUsedAt,
+		&i.MetadataFetchedAt,
 	)
 	return i, err
 }
@@ -260,7 +261,7 @@ INSERT INTO oauth_clients (client_id, secret_hash, auth_method, name, client_uri
                            software_id, software_version, brand, registered_ip)
 VALUES ($1, $2, $3, $4, $5, $6,
         $7, $8, $9, $10, $11)
-RETURNING id, client_id, secret_hash, auth_method, name, client_uri, logo_uri, redirect_uris, software_id, software_version, brand, registered_ip, created_at, last_used_at
+RETURNING id, client_id, secret_hash, auth_method, name, client_uri, logo_uri, redirect_uris, software_id, software_version, brand, registered_ip, created_at, last_used_at, metadata_fetched_at
 `
 
 type InsertOAuthClientParams struct {
@@ -310,6 +311,7 @@ func (q *Queries) InsertOAuthClient(ctx context.Context, arg InsertOAuthClientPa
 		&i.RegisteredIp,
 		&i.CreatedAt,
 		&i.LastUsedAt,
+		&i.MetadataFetchedAt,
 	)
 	return i, err
 }
@@ -714,6 +716,64 @@ func (q *Queries) UpsertOAuthGrant(ctx context.Context, arg UpsertOAuthGrantPara
 		&i.ToolCalls,
 		&i.RevokedAt,
 		&i.RevokedBy,
+	)
+	return i, err
+}
+
+const upsertOAuthMetadataClient = `-- name: UpsertOAuthMetadataClient :one
+INSERT INTO oauth_clients (client_id, auth_method, name, client_uri, logo_uri, redirect_uris, software_id, software_version,
+                           brand, metadata_fetched_at)
+VALUES ($1, 'none', $2, $3, $4, $5, $6,
+        $7, $8, now())
+ON CONFLICT (client_id) DO UPDATE SET name = EXCLUDED.name, client_uri = EXCLUDED.client_uri, logo_uri = EXCLUDED.logo_uri,
+    redirect_uris = EXCLUDED.redirect_uris, software_id = EXCLUDED.software_id, software_version = EXCLUDED.software_version,
+    brand = EXCLUDED.brand, metadata_fetched_at = now()
+WHERE oauth_clients.metadata_fetched_at IS NOT NULL AND oauth_clients.secret_hash IS NULL
+RETURNING id, client_id, secret_hash, auth_method, name, client_uri, logo_uri, redirect_uris, software_id, software_version, brand, registered_ip, created_at, last_used_at, metadata_fetched_at
+`
+
+type UpsertOAuthMetadataClientParams struct {
+	ClientID        string
+	Name            string
+	ClientUri       *string
+	LogoUri         *string
+	RedirectUris    []string
+	SoftwareID      *string
+	SoftwareVersion *string
+	Brand           *string
+}
+
+// A client by its Client ID Metadata Document (client_id is the document's
+// https URL): created on first use, refreshed from every fetch. Only such
+// public clients are ever updated here.
+func (q *Queries) UpsertOAuthMetadataClient(ctx context.Context, arg UpsertOAuthMetadataClientParams) (OauthClient, error) {
+	row := q.db.QueryRow(ctx, upsertOAuthMetadataClient,
+		arg.ClientID,
+		arg.Name,
+		arg.ClientUri,
+		arg.LogoUri,
+		arg.RedirectUris,
+		arg.SoftwareID,
+		arg.SoftwareVersion,
+		arg.Brand,
+	)
+	var i OauthClient
+	err := row.Scan(
+		&i.ID,
+		&i.ClientID,
+		&i.SecretHash,
+		&i.AuthMethod,
+		&i.Name,
+		&i.ClientUri,
+		&i.LogoUri,
+		&i.RedirectUris,
+		&i.SoftwareID,
+		&i.SoftwareVersion,
+		&i.Brand,
+		&i.RegisteredIp,
+		&i.CreatedAt,
+		&i.LastUsedAt,
+		&i.MetadataFetchedAt,
 	)
 	return i, err
 }

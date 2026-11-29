@@ -73,7 +73,7 @@ func deref(p *string) string {
 // checkAuthorization validates the authorization request of the consent
 // page against the registered client.
 func (s *Service) checkAuthorization(ctx context.Context, in api.OAuthAuthorizationRequest) (authzRequest, error) {
-	c, err := s.q.GetOAuthClient(ctx, in.ClientId)
+	c, err := s.lookupClient(ctx, in.ClientId)
 	if isNoRows(err) {
 		return authzRequest{}, errNoReturn("OAUTH_INVALID_CLIENT", "This app is not registered with Messora. Start the connection again from the app.")
 	}
@@ -85,7 +85,13 @@ func (s *Service) checkAuthorization(ctx context.Context, in api.OAuthAuthorizat
 	if redirect == "" && len(c.RedirectUris) == 1 {
 		redirect = c.RedirectUris[0]
 	}
-	if redirect == "" || !slices.ContainsFunc(c.RedirectUris, func(r string) bool { return redirectMatches(r, redirect) }) {
+	// A metadata document's redirect addresses match exactly: the
+	// document is the whole registration, with no loopback port leeway.
+	matches := redirectMatches
+	if isMetadataClientID(c.ClientID) {
+		matches = func(registered, requested string) bool { return registered == requested }
+	}
+	if redirect == "" || !slices.ContainsFunc(c.RedirectUris, func(r string) bool { return matches(r, redirect) }) {
 		return authzRequest{}, errNoReturn("OAUTH_INVALID_REDIRECT_URI", "The app's return address is not one it registered.")
 	}
 	a.redirect = redirect
@@ -123,8 +129,13 @@ func (s *Service) checkAuthorization(ctx context.Context, in api.OAuthAuthorizat
 
 // clientInfo describes a client for the panel.
 func clientInfo(clientID, name string, uri *string, redirects []string) api.MCPClientInfo {
-	rec := RecogniseClient(name, redirects)
+	rec := recognise(clientID, name, redirects)
 	out := api.MCPClientInfo{ClientId: clientID, Name: name, Verified: rec.Verified, ClientUri: uri}
+	if isMetadataClientID(clientID) {
+		if u, err := url.Parse(clientID); err == nil {
+			out.MetadataHost = &u.Host
+		}
+	}
 	if rec.Brand != "" {
 		b := rec.Brand
 		out.Brand = &b
@@ -177,7 +188,7 @@ func (s *Service) Preview(ctx context.Context, p *principal.Principal, in api.OA
 	out := api.OAuthConsent{Client: clientInfo(a.client.ClientID, a.client.Name, a.client.ClientUri, []string{a.redirect}),
 		Resource: a.resource, McpInPlan: plan == nil || plan.Has(entitlements.MCPServer)}
 	// The client is recognised by every address it registered.
-	rec := RecogniseClient(a.client.Name, a.client.RedirectUris)
+	rec := recognise(a.client.ClientID, a.client.Name, a.client.RedirectUris)
 	out.Client.Verified, out.Client.Brand, out.Client.Claims = rec.Verified, strPtr(rec.Brand), strPtr(rec.Claims)
 	out.Categories, _ = s.categoryInfo(p, plan, a.scopes)
 	out.User.Name, out.User.Email, out.User.Role = p.Name, p.Email, p.RoleKey

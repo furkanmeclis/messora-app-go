@@ -48,6 +48,9 @@ const mcp = {
         unverifiedBody:
             'Messora does not recognise this app. Continue only if you started this connection yourself and trust the app.',
         claims: 'This app calls itself {brand}, but its codes go to {host}, not to {brand}. Do not continue unless you are sure.',
+        claimsMetadata:
+            'This app calls itself {brand}, but its details come from {host} and its codes go to {redirect}, not to {brand}. Do not continue unless you are sure.',
+        metadataHost: 'App details from',
         workspace: 'Workspace',
         signedInAs: 'Signed in as {name} · {email}',
         switch: 'Use another workspace',

@@ -7405,6 +7405,7 @@ export interface components {
         /** @description The query parameters of the authorization request (RFC 6749 §4.1.1, PKCE, RFC 8707). */
         OAuthAuthorizationRequest: {
             response_type?: string;
+            /** @description A registered client ID, or the https URL of a Client ID Metadata Document. */
             client_id: string;
             redirect_uri?: string;
             scope?: string;
@@ -7432,13 +7433,15 @@ export interface components {
             name: string;
             /** @description A client Messora recognises (claude, chatgpt, cursor, vscode, windsurf, gemini, lechat, perplexity, zed, n8n). */
             brand: string | null;
-            /** @description The redirect addresses belong to the recognised client (or to the member's own computer). */
+            /** @description The redirect addresses (or the client's metadata document) belong to the recognised client, or the redirects go to the member's own computer. */
             verified: boolean;
             /** @description The brand an unrecognised client's name claims while its codes go elsewhere. */
             claims: string | null;
             client_uri?: string | null;
             /** @description Where the browser goes after the decision (host or app scheme). */
             redirect_host: string;
+            /** @description The host of the client's Client ID Metadata Document (its client_id is that https URL); absent for a registered client. */
+            metadata_host?: string;
         };
         MCPCategoryInfo: {
             key: components['schemas']['MCPCategory'];
