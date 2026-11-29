@@ -1,5 +1,6 @@
 'use client';
 
+import { useOpenFromQuery } from '@/hooks/use-open-from-query';
 import {
     Fragment,
     useCallback,
@@ -212,6 +213,7 @@ function EndpointFields({
 export function EndpointDialog({ catalogue }: { catalogue: EventInfo[] }) {
     const t = useT();
     const [open, setOpen] = useState(false);
+    useOpenFromQuery(setOpen);
     const [idem, setIdem] = useState(newIdempotencyKey);
     const [pending, startTransition] = useTransition();
     const [result, setResult] = useState<ActionResult<

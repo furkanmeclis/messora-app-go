@@ -1,218 +1,969 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useMemo,
+    useReducer,
+    useRef,
+    useState,
+} from 'react';
 import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
+import { toast } from 'sonner';
 import {
+    BadgePercent,
+    Bot,
+    BookUser,
+    ChevronLeft,
+    Clock,
+    Copy,
     CornerDownLeft,
+    Ellipsis,
+    ExternalLink,
+    FilePlus,
+    FileText,
+    Info,
+    Languages,
+    ListChecks,
+    LoaderCircle,
+    Lock,
+    LogOut,
     Megaphone,
+    MessageSquareText,
+    MessagesSquare,
+    Pencil,
+    Search,
+    Settings,
     SunMoon,
     Upload,
     UserPlus,
+    Users,
+    Webhook,
     Workflow,
-    Search,
+    X,
+    Zap,
     type LucideIcon,
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Kbd } from '@/components/ui/kbd';
 import { useT } from '@/i18n/client';
+import type { MessageKey } from '@/i18n/translate';
 import { visibleNav } from '@/lib/navigation';
+import {
+    contextActions,
+    flatten,
+    initialState,
+    matchesQuery,
+    parseRecent,
+    pushRecent,
+    recentKey,
+    reducer,
+    searchQuery,
+    splitHighlights,
+    type ContextAction,
+    type QuickAction,
+    type Range,
+    type Row,
+    type SearchHit,
+    type SearchResults,
+    type SearchType,
+    type Section,
+    type SectionKey,
+} from '@/lib/search-palette';
 import { cn } from '@/lib/utils';
 
-type Item = {
-    id: string;
-    label: string;
-    group: string;
-    icon: LucideIcon;
-    run: () => void;
+type Payload =
+    | { kind: 'hit'; hit: SearchHit }
+    | { kind: 'recent'; query: string }
+    | {
+          kind: 'link';
+          label: string;
+          sub?: string;
+          href: string;
+          icon: LucideIcon;
+          locked?: boolean;
+      }
+    | { kind: 'run'; label: string; icon: LucideIcon; run: () => void };
+
+type PaletteRow = Row<Payload>;
+
+const TYPE_ICONS: Record<SearchType, LucideIcon> = {
+    contacts: BookUser,
+    conversations: MessagesSquare,
+    messages: MessageSquareText,
+    campaigns: Megaphone,
+    templates: FileText,
+    automations: Workflow,
+    offers: BadgePercent,
+    ai_profiles: Bot,
+    webhooks: Webhook,
+    users: Users,
 };
 
-/** ⌘K / Ctrl+K: jump to any page or start a common task. */
+const QUICK_ICONS: Record<string, LucideIcon> = {
+    'campaign.create': Megaphone,
+    'contact.create': UserPlus,
+    'contact.import': Upload,
+    'template.create': FilePlus,
+    'automation.create': Workflow,
+    'offer.create': BadgePercent,
+    'ai_profile.create': Bot,
+    'webhook.create': Webhook,
+    'user.invite': UserPlus,
+    'settings.open': Settings,
+};
+
+const CONTEXT_ICONS: Record<ContextAction['key'], LucideIcon> = {
+    open: CornerDownLeft,
+    openNewTab: ExternalLink,
+    openConversation: MessagesSquare,
+    openContact: BookUser,
+    addToCampaign: Megaphone,
+    copyPhone: Copy,
+    edit: Pencil,
+    runs: ListChecks,
+    newCampaign: Megaphone,
+};
+
+/** Settings sub-pages, as in the settings layout. */
+const SETTINGS: { href: string; label: MessageKey; permission: string }[] = [
+    {
+        href: '/settings',
+        label: 'settings.tabs.general',
+        permission: 'settings.read',
+    },
+    { href: '/settings/plan', label: 'plans.tab', permission: 'settings.read' },
+    {
+        href: '/settings/billing',
+        label: 'billing.tab',
+        permission: 'settings.read',
+    },
+    {
+        href: '/settings/email',
+        label: 'settings.tabs.email',
+        permission: 'settings.read',
+    },
+    {
+        href: '/settings/consent',
+        label: 'consent.settings.tab',
+        permission: 'settings.read',
+    },
+    {
+        href: '/settings/campaign-protection',
+        label: 'analytics.settings.title',
+        permission: 'settings.read',
+    },
+    {
+        href: '/settings/security',
+        label: 'settings.tabs.security',
+        permission: 'settings.read',
+    },
+    {
+        href: '/settings/meta-rates',
+        label: 'settings.tabs.metaRates',
+        permission: 'settings.read',
+    },
+    {
+        href: '/settings/meta',
+        label: 'channels.meta.tab',
+        permission: 'channels.manage',
+    },
+    { href: '/settings/ai', label: 'ai.tab', permission: 'ai.read' },
+    {
+        href: '/settings/webhooks',
+        label: 'settings.tabs.webhooks',
+        permission: 'webhooks.manage',
+    },
+];
+
+/** Plain and matched parts of a text, from the API's UTF-16 ranges. */
+function Highlighted({ text, ranges }: { text: string; ranges?: Range[] }) {
+    return (
+        <>
+            {splitHighlights(text, ranges).map((s, i) =>
+                s.match ? (
+                    <mark
+                        key={i}
+                        className="rounded-sm bg-primary/15 px-px text-foreground dark:bg-primary/30"
+                    >
+                        {s.text}
+                    </mark>
+                ) : (
+                    <span key={i}>{s.text}</span>
+                ),
+            )}
+        </>
+    );
+}
+
+function readRecent(userId: string): string[] {
+    try {
+        return parseRecent(window.localStorage.getItem(recentKey(userId)));
+    } catch {
+        return [];
+    }
+}
+
+function writeRecent(userId: string, list: string[]) {
+    try {
+        window.localStorage.setItem(recentKey(userId), JSON.stringify(list));
+    } catch {
+        // Private windows and blocked storage: recents are a convenience.
+    }
+}
+
+/**
+ * ⌘K / Ctrl+K: search the whole workspace (through the panel's /bff/search,
+ * which asks the API with the user's session; the browser never talks to
+ * the search engine), jump to a page or run a quick action. Arrow keys
+ * move, Tab jumps between groups, Enter opens, ⌘/Ctrl+Enter opens in a new
+ * tab, → shows what can be done with a hit.
+ */
 export function CommandPalette({
     open,
     onOpenChange,
     permissions,
     restricted,
+    userId = '',
 }: {
     open: boolean;
     onOpenChange: (o: boolean) => void;
     permissions: string[];
     restricted: boolean;
+    userId?: string;
 }) {
     const t = useT();
     const router = useRouter();
     const { resolvedTheme, setTheme } = useTheme();
-    const [query, setQuery] = useState('');
-    const [active, setActive] = useState(0);
+    const [s, dispatch] = useReducer(reducer, initialState);
+    const [recent, setRecent] = useState<string[]>([]);
     const list = useRef<HTMLDivElement>(null);
+    const input = useRef<HTMLInputElement>(null);
+    const seq = useRef(0);
+    const q = s.query.trim();
 
-    const items = useMemo<Item[]>(() => {
-        const go = (href: string) => () => router.push(href);
-        const has = (p: string) => permissions.includes(p);
-        const pages: Item[] = visibleNav(permissions, restricted).map((n) => ({
-            id: n.id,
-            label: t(n.label),
-            group: t('topbar.goTo'),
-            icon: n.icon,
-            run: go(n.href),
-        }));
-        const actions: (Item | false)[] = [
-            !restricted &&
-                has('campaigns.create') && {
-                    id: 'new-campaign',
-                    label: t('topbar.newCampaign'),
-                    group: t('topbar.actions'),
-                    icon: Megaphone,
-                    run: go('/campaigns/new'),
-                },
-            !restricted &&
-                has('contacts.import') && {
-                    id: 'import',
-                    label: t('topbar.importContacts'),
-                    group: t('topbar.actions'),
-                    icon: Upload,
-                    run: go('/contacts/import'),
-                },
-            !restricted &&
-                has('automations.manage') && {
-                    id: 'new-automation',
-                    label: t('topbar.newAutomation'),
-                    group: t('topbar.actions'),
-                    icon: Workflow,
-                    run: go('/automations/new'),
-                },
-            !restricted &&
-                has('users.manage') && {
-                    id: 'invite',
-                    label: t('topbar.inviteUser'),
-                    group: t('topbar.actions'),
-                    icon: UserPlus,
-                    run: go('/users'),
-                },
+    // Instant results: debounced, the previous request cancelled, late
+    // answers ignored (reducer). An empty query still asks once for the
+    // quick actions the plan locks.
+    useEffect(() => {
+        if (!open || restricted) return;
+        const ctrl = new AbortController();
+        const id = ++seq.current;
+        const timer = setTimeout(
+            async () => {
+                dispatch({ type: 'request', seq: id });
+                try {
+                    const res = await fetch(`/bff/search?${searchQuery(q)}`, {
+                        signal: ctrl.signal,
+                        headers: { Accept: 'application/json' },
+                        cache: 'no-store',
+                    });
+                    if (!res.ok) {
+                        dispatch({
+                            type: 'failure',
+                            seq: id,
+                            rateLimited: res.status === 429,
+                        });
+                        return;
+                    }
+                    const body = (await res.json()) as { data: SearchResults };
+                    dispatch({ type: 'success', seq: id, results: body.data });
+                } catch {
+                    if (!ctrl.signal.aborted)
+                        dispatch({ type: 'failure', seq: id });
+                }
+            },
+            q ? 120 : 0,
+        );
+        return () => {
+            clearTimeout(timer);
+            ctrl.abort();
+        };
+    }, [open, restricted, q]);
+
+    const has = useCallback(
+        (p: string) => permissions.includes(p),
+        [permissions],
+    );
+
+    const go = useCallback(
+        (href: string, newTab = false) => {
+            if (newTab) {
+                window.open(href, '_blank', 'noopener');
+                return;
+            }
+            onOpenChange(false);
+            router.push(href);
+        },
+        [onOpenChange, router],
+    );
+
+    const remember = useCallback(
+        (query: string) => {
+            if (!userId) return;
+            const next = pushRecent(readRecent(userId), query);
+            writeRecent(userId, next);
+            setRecent(next);
+        },
+        [userId],
+    );
+
+    const quickLabel = useCallback(
+        (a: QuickAction) => {
+            const key =
+                `search.quick.${a.key.replace(/\./g, '_')}` as MessageKey;
+            const label = t(key);
+            return label === key ? a.title : label;
+        },
+        [t],
+    );
+
+    const rows = useMemo<PaletteRow[]>(() => {
+        const sections: Section<Payload>[] = [];
+        const add = (
+            key: SectionKey,
+            items: { id: string; payload: Payload }[],
+        ) =>
+            sections.push({
+                key,
+                rows: items.map((i) => ({ ...i, section: key })),
+            });
+
+        if (!q && recent.length > 0)
+            add(
+                'recent',
+                recent.map((r) => ({
+                    id: `recent:${r}`,
+                    payload: { kind: 'recent', query: r },
+                })),
+            );
+        if (q && s.results && s.results.query.trim() === q)
+            for (const g of s.results.groups)
+                add(
+                    g.type,
+                    g.hits.map((hit) => ({
+                        id: `${g.type}:${hit.id}`,
+                        payload: { kind: 'hit', hit },
+                    })),
+                );
+
+        const server: { id: string; payload: Payload }[] = restricted
+            ? []
+            : (s.results?.quick_actions ?? []).map((a) => ({
+                  id: `qa:${a.key}`,
+                  payload: {
+                      kind: 'link',
+                      label: quickLabel(a),
+                      href: a.locked ? '/settings/plan' : a.url,
+                      icon: QUICK_ICONS[a.key] ?? Zap,
+                      locked: a.locked,
+                  },
+              }));
+        const client: { id: string; payload: Payload; words: string }[] = [
             {
-                id: 'theme',
-                label: t('topbar.toggleTheme'),
-                group: t('topbar.actions'),
-                icon: SunMoon,
-                run: () =>
-                    setTheme(resolvedTheme === 'dark' ? 'light' : 'dark'),
+                id: 'qa:theme',
+                words: t('search.keywords.theme'),
+                payload: {
+                    kind: 'run',
+                    label: t('search.quick.theme'),
+                    icon: SunMoon,
+                    run: () =>
+                        setTheme(resolvedTheme === 'dark' ? 'light' : 'dark'),
+                },
+            },
+            {
+                id: 'qa:language',
+                words: t('search.keywords.language'),
+                payload: {
+                    kind: 'link',
+                    label: t('search.quick.language'),
+                    href: '/account/profile',
+                    icon: Languages,
+                },
+            },
+            {
+                id: 'qa:logout',
+                words: t('search.keywords.logout'),
+                payload: {
+                    kind: 'run',
+                    label: t('search.quick.logout'),
+                    icon: LogOut,
+                    run: () => {
+                        const f = document.createElement('form');
+                        f.method = 'post';
+                        f.action = '/logout';
+                        document.body.appendChild(f);
+                        f.submit();
+                    },
+                },
             },
         ];
-        return [...pages, ...actions.filter((a): a is Item => !!a)];
-    }, [permissions, restricted, router, t, resolvedTheme, setTheme]);
+        add('actions', [
+            ...server,
+            ...client
+                .filter(
+                    (c) =>
+                        c.payload.kind !== 'hit' &&
+                        c.payload.kind !== 'recent' &&
+                        matchesQuery(q, c.payload.label, c.words),
+                )
+                .map(({ id, payload }) => ({ id, payload })),
+        ]);
 
-    const filtered = useMemo(() => {
-        const q = query.trim().toLocaleLowerCase();
-        return q
-            ? items.filter((i) => i.label.toLocaleLowerCase().includes(q))
-            : items;
-    }, [items, query]);
+        add(
+            'pages',
+            visibleNav(permissions, restricted)
+                .map((n) => ({ n, label: t(n.label) }))
+                .filter(({ n, label }) => matchesQuery(q, label, n.href))
+                .map(({ n, label }) => ({
+                    id: `page:${n.id}`,
+                    payload: {
+                        kind: 'link',
+                        label,
+                        href: n.href,
+                        icon: n.icon,
+                    },
+                })),
+        );
+        if (q && !restricted)
+            add(
+                'settings',
+                SETTINGS.filter((x) => has(x.permission))
+                    .map((x) => ({ x, label: t(x.label) }))
+                    .filter(({ label }) =>
+                        matchesQuery(q, label, t('search.sections.settings')),
+                    )
+                    .map(({ x, label }) => ({
+                        id: `settings:${x.href}`,
+                        payload: {
+                            kind: 'link',
+                            label,
+                            href: x.href,
+                            icon: Settings,
+                        },
+                    })),
+            );
+        return flatten(sections);
+    }, [
+        q,
+        recent,
+        s.results,
+        restricted,
+        quickLabel,
+        t,
+        setTheme,
+        resolvedTheme,
+        permissions,
+        has,
+    ]);
+
+    const active = Math.min(s.active, Math.max(0, rows.length - 1));
+    const contextRow = s.context
+        ? rows.find((r) => r.id === s.context)
+        : undefined;
+    const contextHit =
+        contextRow?.payload.kind === 'hit' ? contextRow.payload.hit : undefined;
+    const ctxActions = useMemo(
+        () => (contextHit ? contextActions(contextHit, permissions) : []),
+        [contextHit, permissions],
+    );
 
     useEffect(() => {
         list.current
-            ?.querySelector(`[data-index="${active}"]`)
+            ?.querySelector(
+                `[data-index="${contextHit ? s.contextActive : active}"]`,
+            )
             ?.scrollIntoView({ block: 'nearest' });
-    }, [active]);
+    }, [active, contextHit, s.contextActive]);
 
-    const run = (i: Item | undefined) => {
-        if (!i) return;
-        onOpenChange(false);
-        i.run();
+    const runRow = (row: PaletteRow | undefined, newTab = false) => {
+        if (!row) return;
+        const p = row.payload;
+        switch (p.kind) {
+            case 'hit':
+                remember(s.query);
+                go(p.hit.url, newTab);
+                return;
+            case 'recent':
+                dispatch({ type: 'query', query: p.query });
+                input.current?.focus();
+                return;
+            case 'link':
+                go(p.href, newTab);
+                return;
+            case 'run':
+                onOpenChange(false);
+                p.run();
+        }
     };
 
-    let lastGroup = '';
+    const runContext = (a: ContextAction | undefined, newTab = false) => {
+        if (!a) return;
+        if (a.copy) {
+            void navigator.clipboard
+                ?.writeText(a.copy)
+                .then(() => toast.success(t('search.copied')))
+                .catch(() => undefined);
+            return;
+        }
+        if (!a.href) return;
+        remember(s.query);
+        go(a.href, newTab || !!a.newTab);
+    };
+
+    const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        const mod = e.metaKey || e.ctrlKey;
+        if (contextHit) {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                dispatch({
+                    type: 'moveContext',
+                    delta: e.key === 'ArrowDown' ? 1 : -1,
+                    count: ctxActions.length,
+                });
+            } else if (e.key === 'ArrowLeft' || e.key === 'Backspace') {
+                e.preventDefault();
+                dispatch({ type: 'closeContext' });
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                runContext(ctxActions[s.contextActive], mod);
+            } else if (e.key === 'Tab') {
+                e.preventDefault();
+            }
+            return;
+        }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            dispatch({
+                type: 'move',
+                delta: e.key === 'ArrowDown' ? 1 : -1,
+                count: rows.length,
+            });
+        } else if (e.key === 'Tab') {
+            e.preventDefault();
+            dispatch({ type: 'jump', dir: e.shiftKey ? -1 : 1, rows });
+        } else if (e.key === 'Enter') {
+            e.preventDefault();
+            runRow(rows[active], mod);
+        } else if (e.key === 'ArrowRight') {
+            const el = e.currentTarget;
+            const row = rows[active];
+            if (
+                row?.payload.kind === 'hit' &&
+                el.selectionStart === el.value.length
+            ) {
+                e.preventDefault();
+                dispatch({ type: 'openContext', id: row.id });
+            }
+        }
+    };
+
+    const sectionLabel = (k: SectionKey) =>
+        t(`search.sections.${k}` as MessageKey);
+    const loading = s.status === 'loading' && !!q;
+    const hitCount = rows.filter((r) => r.payload.kind === 'hit').length;
+    const engineLimited = !!q && s.results?.engine === 'database';
+    const showNoResults =
+        !!q &&
+        s.status === 'done' &&
+        hitCount === 0 &&
+        s.results?.query.trim() === q;
+    const optionId = (i: number) => `palette-option-${i}`;
     return (
         <Dialog
             open={open}
             onOpenChange={(o) => {
                 onOpenChange(o);
                 if (o) {
-                    setQuery('');
-                    setActive(0);
+                    dispatch({ type: 'reset' });
+                    setRecent(userId ? readRecent(userId) : []);
                 }
             }}
         >
             <DialogContent
                 showCloseButton={false}
-                className="top-[18%] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-xl"
+                aria-describedby={undefined}
+                onEscapeKeyDown={(e) => {
+                    if (contextHit) {
+                        e.preventDefault();
+                        dispatch({ type: 'closeContext' });
+                    }
+                }}
+                className="top-0 left-0 flex h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none p-0 sm:top-[12%] sm:left-1/2 sm:h-auto sm:max-h-[76vh] sm:max-w-2xl sm:-translate-x-1/2 sm:rounded-xl"
+                data-testid="command-palette"
             >
                 <DialogTitle className="sr-only">
-                    {t('topbar.search')}
+                    {t('search.label')}
                 </DialogTitle>
                 <div className="flex items-center gap-3 border-b px-4">
-                    <Search className="size-4 text-muted-foreground" />
+                    {loading ? (
+                        <LoaderCircle className="size-4 shrink-0 animate-spin text-muted-foreground" />
+                    ) : (
+                        <Search className="size-4 shrink-0 text-muted-foreground" />
+                    )}
                     <input
+                        ref={input}
                         autoFocus
-                        value={query}
-                        placeholder={t('topbar.search')}
-                        className="h-12 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-                        onChange={(e) => {
-                            setQuery(e.target.value);
-                            setActive(0);
-                        }}
-                        onKeyDown={(e) => {
-                            if (e.key === 'ArrowDown') {
-                                e.preventDefault();
-                                setActive((a) =>
-                                    Math.min(filtered.length - 1, a + 1),
-                                );
-                            } else if (e.key === 'ArrowUp') {
-                                e.preventDefault();
-                                setActive((a) => Math.max(0, a - 1));
-                            } else if (e.key === 'Enter') {
-                                e.preventDefault();
-                                run(filtered[active]);
-                            }
-                        }}
+                        value={s.query}
+                        role="combobox"
+                        aria-label={t('search.label')}
+                        aria-expanded
+                        aria-controls="palette-list"
+                        aria-autocomplete="list"
+                        aria-activedescendant={
+                            rows.length > 0 && !contextHit
+                                ? optionId(active)
+                                : undefined
+                        }
+                        placeholder={t('search.placeholder')}
+                        maxLength={100}
+                        enterKeyHint="search"
+                        autoComplete="off"
+                        spellCheck={false}
+                        className="h-14 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-muted-foreground sm:h-12 sm:text-sm"
+                        onChange={(e) =>
+                            dispatch({ type: 'query', query: e.target.value })
+                        }
+                        onKeyDown={onKeyDown}
                     />
-                    <kbd className="rounded border bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                        Esc
-                    </kbd>
+                    {s.query && (
+                        <button
+                            type="button"
+                            aria-label={t('search.clear')}
+                            onClick={() => {
+                                dispatch({ type: 'query', query: '' });
+                                input.current?.focus();
+                            }}
+                            className="rounded p-1 text-muted-foreground hover:text-foreground"
+                        >
+                            <X className="size-4" />
+                        </button>
+                    )}
+                    <Kbd className="hidden sm:inline-flex">Esc</Kbd>
+                    <button
+                        type="button"
+                        onClick={() => onOpenChange(false)}
+                        className="text-sm text-muted-foreground sm:hidden"
+                    >
+                        {t('search.footer.close')}
+                    </button>
                 </div>
+
+                {(engineLimited || s.status === 'error') && (
+                    <p
+                        role="status"
+                        className="flex items-center gap-2 border-b bg-muted/50 px-4 py-2 text-xs text-muted-foreground"
+                    >
+                        <Info className="size-3.5 shrink-0" />
+                        {s.status === 'error'
+                            ? t(
+                                  s.rateLimited
+                                      ? 'search.rateLimited'
+                                      : 'search.error',
+                              )
+                            : t('search.limited')}
+                    </p>
+                )}
+
                 <div
                     ref={list}
+                    id="palette-list"
                     role="listbox"
-                    className="max-h-[50vh] overflow-y-auto p-2"
+                    aria-label={t('search.label')}
+                    className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2"
                 >
-                    {filtered.length === 0 && (
-                        <p className="py-10 text-center text-sm text-muted-foreground">
-                            {t('common.noResults')}
-                        </p>
-                    )}
-                    {filtered.map((item, i) => {
-                        const heading = item.group !== lastGroup;
-                        lastGroup = item.group;
-                        return (
-                            <div key={item.id}>
-                                {heading && (
-                                    <p className="px-2 pt-2 pb-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-                                        {item.group}
+                    {contextHit ? (
+                        <>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    dispatch({ type: 'closeContext' })
+                                }
+                                className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-xs text-muted-foreground hover:bg-accent"
+                            >
+                                <ChevronLeft className="size-3.5" />
+                                {t('search.context.back')}
+                            </button>
+                            <p className="truncate px-2 pt-2 pb-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                                {t('search.context.title', {
+                                    name: contextHit.title,
+                                })}
+                            </p>
+                            {ctxActions.map((a, i) => {
+                                const Icon = CONTEXT_ICONS[a.key];
+                                return (
+                                    <div
+                                        key={a.key}
+                                        role="option"
+                                        aria-selected={i === s.contextActive}
+                                        data-index={i}
+                                        onMouseEnter={() =>
+                                            dispatch({
+                                                type: 'moveContext',
+                                                delta: i - s.contextActive,
+                                                count: ctxActions.length,
+                                            })
+                                        }
+                                        onClick={(e) =>
+                                            runContext(
+                                                a,
+                                                e.metaKey || e.ctrlKey,
+                                            )
+                                        }
+                                        className={cn(
+                                            'flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2.5 text-sm',
+                                            i === s.contextActive &&
+                                                'bg-accent text-accent-foreground',
+                                        )}
+                                    >
+                                        <span className="flex size-8 shrink-0 items-center justify-center rounded-md border bg-background">
+                                            <Icon className="size-4" />
+                                        </span>
+                                        {t(
+                                            `search.context.${a.key}` as MessageKey,
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </>
+                    ) : (
+                        <>
+                            {!q && recent.length === 0 && (
+                                <div className="px-3 pt-4 pb-2">
+                                    <p className="text-sm font-medium">
+                                        {t('search.emptyTitle')}
                                     </p>
-                                )}
-                                <div
-                                    role="option"
-                                    aria-selected={i === active}
-                                    data-index={i}
-                                    onMouseEnter={() => setActive(i)}
-                                    onClick={() => run(item)}
-                                    className={cn(
-                                        'flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm',
-                                        i === active &&
-                                            'bg-accent text-accent-foreground',
-                                    )}
-                                >
-                                    <span className="flex size-7 items-center justify-center rounded-md border bg-background">
-                                        <item.icon className="size-3.5" />
-                                    </span>
-                                    {item.label}
-                                    {i === active && (
-                                        <CornerDownLeft className="ml-auto size-3.5 text-muted-foreground" />
-                                    )}
+                                    <p className="mt-1 text-xs text-muted-foreground">
+                                        {t('search.emptyHint')}
+                                    </p>
                                 </div>
-                            </div>
-                        );
-                    })}
+                            )}
+                            {showNoResults && (
+                                <div
+                                    className="px-3 py-6 text-center"
+                                    data-testid="palette-no-results"
+                                >
+                                    <p className="text-sm font-medium">
+                                        {t('search.noResults', { query: q })}
+                                    </p>
+                                    <p className="mt-1 text-xs text-muted-foreground">
+                                        {t('search.noResultsHint')}
+                                    </p>
+                                </div>
+                            )}
+                            {rows.map((row, i) => {
+                                const heading =
+                                    i === 0 ||
+                                    rows[i - 1]?.section !== row.section;
+                                return (
+                                    <div key={row.id}>
+                                        {heading && (
+                                            <div className="flex items-center justify-between px-2 pt-3 pb-1">
+                                                <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                                                    {sectionLabel(row.section)}
+                                                </p>
+                                                {row.section === 'recent' && (
+                                                    <button
+                                                        type="button"
+                                                        className="text-[11px] text-muted-foreground hover:text-foreground"
+                                                        onClick={() => {
+                                                            writeRecent(
+                                                                userId,
+                                                                [],
+                                                            );
+                                                            setRecent([]);
+                                                            input.current?.focus();
+                                                        }}
+                                                    >
+                                                        {t(
+                                                            'search.clearRecent',
+                                                        )}
+                                                    </button>
+                                                )}
+                                            </div>
+                                        )}
+                                        <PaletteOption
+                                            row={row}
+                                            index={i}
+                                            id={optionId(i)}
+                                            selected={i === active}
+                                            lockedLabel={t('search.locked')}
+                                            moreLabel={t('search.context.more')}
+                                            statusLabel={(st) =>
+                                                st === 'active' ||
+                                                st === 'inactive'
+                                                    ? t(`search.status.${st}`)
+                                                    : st
+                                            }
+                                            onHover={() =>
+                                                dispatch({
+                                                    type: 'set',
+                                                    index: i,
+                                                })
+                                            }
+                                            onRun={(newTab) =>
+                                                runRow(row, newTab)
+                                            }
+                                            onMore={() => {
+                                                dispatch({
+                                                    type: 'set',
+                                                    index: i,
+                                                });
+                                                dispatch({
+                                                    type: 'openContext',
+                                                    id: row.id,
+                                                });
+                                                input.current?.focus();
+                                            }}
+                                        />
+                                    </div>
+                                );
+                            })}
+                        </>
+                    )}
+                </div>
+
+                <div className="hidden items-center gap-4 border-t px-4 py-2 text-[11px] text-muted-foreground sm:flex">
+                    <span className="flex items-center gap-1">
+                        <Kbd>↑</Kbd>
+                        <Kbd>↓</Kbd> {t('search.footer.navigate')}
+                    </span>
+                    <span className="flex items-center gap-1">
+                        <Kbd>↵</Kbd> {t('search.footer.open')}
+                    </span>
+                    <span className="flex items-center gap-1">
+                        <Kbd>⌘↵</Kbd> {t('search.footer.newTab')}
+                    </span>
+                    <span className="flex items-center gap-1">
+                        <Kbd>Tab</Kbd> {t('search.footer.groups')}
+                    </span>
+                    <span className="flex items-center gap-1">
+                        <Kbd>→</Kbd> {t('search.footer.actions')}
+                    </span>
                 </div>
             </DialogContent>
         </Dialog>
+    );
+}
+
+function PaletteOption({
+    row,
+    index,
+    id,
+    selected,
+    lockedLabel,
+    moreLabel,
+    statusLabel,
+    onHover,
+    onRun,
+    onMore,
+}: {
+    row: PaletteRow;
+    index: number;
+    id: string;
+    selected: boolean;
+    lockedLabel: string;
+    moreLabel: string;
+    statusLabel: (s: string) => string;
+    onHover: () => void;
+    onRun: (newTab: boolean) => void;
+    onMore: () => void;
+}) {
+    const p = row.payload;
+    let Icon: LucideIcon;
+    let title: React.ReactNode;
+    let sub: React.ReactNode = null;
+    let badge: React.ReactNode = null;
+    switch (p.kind) {
+        case 'hit':
+            Icon = TYPE_ICONS[p.hit.type];
+            title = (
+                <Highlighted
+                    text={p.hit.title}
+                    ranges={p.hit.highlights.title}
+                />
+            );
+            if (p.hit.subtitle)
+                sub = (
+                    <Highlighted
+                        text={p.hit.subtitle}
+                        ranges={p.hit.highlights.subtitle}
+                    />
+                );
+            if (p.hit.status)
+                badge = (
+                    <span className="hidden shrink-0 rounded border px-1.5 py-0.5 text-[10px] text-muted-foreground sm:inline">
+                        {statusLabel(p.hit.status)}
+                    </span>
+                );
+            break;
+        case 'recent':
+            Icon = Clock;
+            title = p.query;
+            break;
+        case 'link':
+            Icon = p.icon;
+            title = p.label;
+            if (p.locked)
+                badge = (
+                    <span className="flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
+                        <Lock className="size-3" aria-hidden />
+                        {lockedLabel}
+                    </span>
+                );
+            break;
+        case 'run':
+            Icon = p.icon;
+            title = p.label;
+            break;
+    }
+    return (
+        <div
+            id={id}
+            role="option"
+            aria-selected={selected}
+            data-index={index}
+            data-section={row.section}
+            onMouseMove={selected ? undefined : onHover}
+            onClick={(e) => onRun(e.metaKey || e.ctrlKey)}
+            className={cn(
+                'group flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm',
+                selected && 'bg-accent text-accent-foreground',
+            )}
+        >
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-md border bg-background text-foreground">
+                <Icon className="size-4" />
+            </span>
+            <span className="min-w-0 flex-1">
+                <span className="block truncate">{title}</span>
+                {sub && (
+                    <span className="block truncate text-xs text-muted-foreground">
+                        {sub}
+                    </span>
+                )}
+            </span>
+            {badge}
+            {p.kind === 'hit' && (
+                <button
+                    type="button"
+                    aria-label={moreLabel}
+                    tabIndex={-1}
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        onMore();
+                    }}
+                    className={cn(
+                        'shrink-0 rounded p-1 text-muted-foreground hover:bg-background hover:text-foreground',
+                        !selected && 'sm:invisible sm:group-hover:visible',
+                    )}
+                >
+                    <Ellipsis className="size-4" />
+                </button>
+            )}
+            {selected && (
+                <CornerDownLeft className="hidden size-3.5 shrink-0 text-muted-foreground sm:block" />
+            )}
+        </div>
     );
 }

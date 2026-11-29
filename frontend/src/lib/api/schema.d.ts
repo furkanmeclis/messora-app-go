@@ -1409,6 +1409,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/search': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search the workspace
+         * @description Searches every kind of record the caller may read at once and answers the best hits per type, best first, with the matched parts of the title and subtitle (`highlights`, offsets in UTF-16 code units, as JavaScript strings count). Typos are tolerated and Turkish letters match their plain forms (`oguz` finds "Oğuz", `isik` finds "Işık"). Each type needs its own read permission or scope (contacts.read, conversations.read, campaigns.read, templates.read, automations.read, ai.read, webhooks.manage, users.manage); types the caller may not read are left out silently. Conversations and their messages follow the inbox visibility rules: without conversations.read_all only conversations assigned to the caller or to nobody are found. When the search engine is unavailable the answer comes from the database (`engine: database`), covering contacts by name, phone or e-mail only. A session also gets `quick_actions`: panel actions matching the query that its permissions allow, marked `locked` when the plan does not include them.
+         */
+        get: operations['search'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/contacts': {
         parameters: {
             query?: never;
@@ -6296,6 +6316,156 @@ export interface components {
         };
         OfferResponse: {
             data: components['schemas']['Offer'];
+            meta: components['schemas']['Meta'];
+        };
+        /** @enum {string} */
+        SearchType:
+            | 'contacts'
+            | 'conversations'
+            | 'messages'
+            | 'campaigns'
+            | 'templates'
+            | 'automations'
+            | 'offers'
+            | 'ai_profiles'
+            | 'webhooks'
+            | 'users';
+        SearchRange: {
+            /** @description Offset in UTF-16 code units. */
+            start: number;
+            length: number;
+        };
+        SearchHighlights: {
+            title: components['schemas']['SearchRange'][];
+            subtitle: components['schemas']['SearchRange'][];
+        };
+        SearchHit: {
+            /** Format: uuid */
+            id: string;
+            type: components['schemas']['SearchType'];
+            title: string;
+            /** @description Phone, e-mail, a message excerpt or the status, by type. */
+            subtitle?: string;
+            /** @description The record's page in the panel, relative to the workspace address. */
+            url: string;
+            highlights: components['schemas']['SearchHighlights'];
+            /**
+             * Format: uuid
+             * @description Conversations and messages: their contact.
+             */
+            contact_id?: string;
+            /**
+             * Format: uuid
+             * @description Messages: their conversation.
+             */
+            conversation_id?: string;
+            /** @description Conversations, campaigns, templates, offers, automations (active or inactive). */
+            status?: string;
+            /**
+             * Format: date-time
+             * @description Messages: when sent or received; conversations: the last message.
+             */
+            at?: string;
+        };
+        SearchGroup: {
+            type: components['schemas']['SearchType'];
+            /**
+             * Format: int64
+             * @description Estimated matches of this type.
+             */
+            total: number;
+            hits: components['schemas']['SearchHit'][];
+        };
+        SearchQuickAction: {
+            /** @description Stable action key (the panel translates it), e.g. campaign.create. */
+            key: string;
+            /** @description English title. */
+            title: string;
+            url: string;
+            /** @description The plan does not include the feature; the page explains the upgrade. */
+            locked: boolean;
+            /** @description The plan feature a locked action needs. */
+            feature?: string;
+        };
+        SearchResults: {
+            query: string;
+            /**
+             * @description database: the search engine is unavailable; contacts only.
+             * @enum {string}
+             */
+            engine: 'meilisearch' | 'database';
+            /** @description Types with at least one hit, in a fixed order. */
+            groups: components['schemas']['SearchGroup'][];
+            quick_actions: components['schemas']['SearchQuickAction'][];
+        };
+        /**
+         * @example {
+         *       "data": {
+         *         "query": "oguz",
+         *         "engine": "meilisearch",
+         *         "groups": [
+         *           {
+         *             "type": "contacts",
+         *             "total": 1,
+         *             "hits": [
+         *               {
+         *                 "id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000101",
+         *                 "type": "contacts",
+         *                 "title": "Oğuz Kaya",
+         *                 "subtitle": "+905551234567",
+         *                 "url": "/contacts/019a8c2e-4f1b-7a01-9c3d-5e7a10000101",
+         *                 "highlights": {
+         *                   "title": [
+         *                     {
+         *                       "start": 0,
+         *                       "length": 4
+         *                     }
+         *                   ],
+         *                   "subtitle": []
+         *                 }
+         *               }
+         *             ]
+         *           },
+         *           {
+         *             "type": "messages",
+         *             "total": 1,
+         *             "hits": [
+         *               {
+         *                 "id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000201",
+         *                 "type": "messages",
+         *                 "title": "Oğuz Kaya",
+         *                 "subtitle": "…Merhaba, ben Oğuz; siparişim ne zaman gelir?",
+         *                 "url": "/inbox?status=all&c=019a8c2e-4f1b-7a01-9c3d-5e7a10000301",
+         *                 "contact_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000101",
+         *                 "conversation_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000301",
+         *                 "at": "2026-11-28T09:12:00Z",
+         *                 "highlights": {
+         *                   "title": [
+         *                     {
+         *                       "start": 0,
+         *                       "length": 4
+         *                     }
+         *                   ],
+         *                   "subtitle": [
+         *                     {
+         *                       "start": 14,
+         *                       "length": 4
+         *                     }
+         *                   ]
+         *                 }
+         *               }
+         *             ]
+         *           }
+         *         ],
+         *         "quick_actions": []
+         *       },
+         *       "meta": {
+         *         "request_id": "01JDB3Q8Z6M2B7X9V4K1N5R8T2"
+         *       }
+         *     }
+         */
+        SearchResponse: {
+            data: components['schemas']['SearchResults'];
             meta: components['schemas']['Meta'];
         };
         OfferListResponse: {
@@ -14915,6 +15085,38 @@ export interface operations {
             401: components['responses']['Unauthorized'];
             403: components['responses']['Forbidden'];
             404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    search: {
+        parameters: {
+            query?: {
+                /** @description The search text. Empty returns no hits (and, for a session, every quick action). */
+                q?: string;
+                /** @description Only these types (comma-separated); default every type. */
+                types?: components['schemas']['SearchType'][];
+                /** @description Hits per type. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hits grouped by type */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SearchResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
             422: components['responses']['ValidationFailed'];
             429: components['responses']['RateLimited'];
             default: components['responses']['Error'];

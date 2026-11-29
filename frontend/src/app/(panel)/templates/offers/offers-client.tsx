@@ -1,5 +1,6 @@
 'use client';
 
+import { useOpenFromQuery } from '@/hooks/use-open-from-query';
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import {
     CalendarClock,
@@ -465,6 +466,7 @@ function OfferCard({
 export function NewOfferButton({ templates }: { templates: Template[] }) {
     const t = useT();
     const [open, setOpen] = useState(false);
+    useOpenFromQuery(setOpen);
     return (
         <>
             <Button shortcut="n" onClick={() => setOpen(true)}>

@@ -614,6 +614,7 @@ export function Topbar({
                 onOpenChange={setPalette}
                 permissions={permissions}
                 restricted={restricted}
+                userId={userId}
             />
         </header>
     );
