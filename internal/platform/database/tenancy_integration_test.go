@@ -34,6 +34,9 @@ var platformTables = []string{
 	// Global accounts (WP2): a person, their password and second factor
 	// belong to no company; memberships and sessions do.
 	"users", "user_recovery_codes",
+	// Passkeys and linked GitHub/Google accounts (Phase 18 P7): the
+	// account's, like its password.
+	"webauthn_credentials", "user_identities",
 	// The platform admin panel.
 	"platform_sessions", "email_verification_tokens", "platform_audit_logs",
 	// Plans and Messora's own AI keys (WP8).

@@ -58,7 +58,7 @@ export function PlatformLoginForm() {
                 name="email"
                 type="email"
                 defaultValue={f.values.email}
-                autoComplete="username email"
+                autoComplete="username webauthn"
                 autoCapitalize="none"
                 spellCheck={false}
                 required

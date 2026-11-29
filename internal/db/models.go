@@ -1323,6 +1323,16 @@ type User struct {
 	PasswordResetRequired bool
 }
 
+type UserIdentity struct {
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	Provider   string
+	Subject    string
+	Email      string
+	CreatedAt  time.Time
+	LastUsedAt *time.Time
+}
+
 type UserInvitation struct {
 	ID         uuid.UUID
 	Email      string
@@ -1357,6 +1367,17 @@ type UserSession struct {
 	TenantID       uuid.UUID
 	SupportGrantID *uuid.UUID
 	ReadOnly       bool
+}
+
+type WebauthnCredential struct {
+	ID           uuid.UUID
+	UserID       uuid.UUID
+	CredentialID []byte
+	Name         string
+	Credential   []byte
+	CreatedAt    time.Time
+	LastUsedAt   *time.Time
+	LastUsedIp   *netip.Addr
 }
 
 type WebhookDelivery struct {
