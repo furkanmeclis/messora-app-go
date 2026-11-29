@@ -6,6 +6,42 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed (Phase 18 P6: inbox realtime)
+
+- **Live updates follow a workspace switch.** At the shared app host a
+  switch replaces the session but keeps the panel mounted with the same
+  channel names, so the realtime connection kept the previous workspace's
+  channels (and the top bar its counters) until its tokens expired. The
+  connection is keyed by workspace and user, and a refreshed token of
+  another workspace starts it over.
+- **No event is lost between the page render and the subscription:** the
+  first subscription of every channel re-syncs what changed since the page
+  was rendered (`/realtime/sync`).
+- **Tokens and re-syncs no longer use Server Actions** (run one at a time
+  and bound to the build that rendered the page: refreshes stalled behind
+  other actions and failed for good after a deploy) but a BFF route
+  (`/bff/realtime`). The panel reconnects at once when the tab becomes
+  visible or the network returns.
+
+### Added (Phase 18 P6: notifications)
+
+- **Notification center:** a bell with an unread badge in the top bar
+  (notifications grouped by day, mark read / all, links to the object,
+  live over the user channel `user:<id>`, toasts; the live activity feed
+  moved to its second tab) and a full list at `/notifications`.
+- **Events:** assignment, customer messages of my conversation (one
+  notification per conversation while unread), `@mentions` in internal
+  notes, handoffs to me, campaign finished/failed, contact import
+  finished, automation failures, new sign-ins; plan limits, payments and
+  support replies are in the catalogue for P1/P8 (`notify.Send`).
+- **Channels and preferences:** in-app, web push (VAPID key in the admin
+  panel, push-only service worker, devices per person) and e-mail
+  (`notification` and `notification_digest` templates; at once, hourly or
+  daily), event × channel matrix with workspace defaults, quiet hours.
+  Delivery through the outbox and queue, tenant-scoped and idempotent,
+  with coalescing and retention (migration 00040). See
+  docs/NOTIFICATIONS.md.
+
 ### Added (Phase 18 P0: sent templates in the inbox)
 
 - **A sent template looks like what the customer received.** Every template
