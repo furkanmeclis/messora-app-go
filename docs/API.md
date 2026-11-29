@@ -12,7 +12,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 **Rate limit**: the default plan's budget; a workspace's plan may set another
 (docs/ENTITLEMENTS.md).
 
-81 operations.
+82 operations.
 
 ## Messaging
 
@@ -31,6 +31,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | GET | `/offers` | Time-limited offers | `templates.read` | 300/min per key |
 | GET | `/offers/{offerId}` | One offer | `templates.read` | 300/min per key |
 | GET | `/templates` | Message templates mirrored from Meta | `templates.read` | 300/min per key |
+| GET | `/templates/{templateId}` | One message template | `templates.read` | 300/min per key |
 
 ### Channels
 

@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { useOpenRecordFromQuery } from '@/hooks/use-open-from-query';
 import {
     AlertCircle,
     Braces,
@@ -71,7 +72,7 @@ import {
 import { syncAccountAction } from '../settings/phone-numbers/actions';
 import { STATUS_TONE, TEMPLATE_STATUS_ICON } from '@/lib/status-icons';
 import type { Template } from '@/lib/types';
-import { deleteTemplateAction } from './actions';
+import { deleteTemplateAction, loadTemplate } from './actions';
 import { WhatsAppPreview } from '@/components/whatsapp-preview';
 
 type Option = { id: string; name: string };
@@ -210,6 +211,13 @@ export function TemplateList({
     const [lang, setLang] = useState('all');
     const [head, setHead] = useState('all');
     const [open, setOpen] = useState<Template | null>(null);
+    // ?id= (search results) opens the template's details, also one the
+    // filters leave out.
+    useOpenRecordFromQuery(
+        (id) => templates.find((x) => x.id === id),
+        setOpen,
+        loadTemplate,
+    );
     const category = (c: string) =>
         c in CATEGORIES
             ? t(`templates.categories.${c as Category}`).toLocaleLowerCase(

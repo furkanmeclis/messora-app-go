@@ -604,6 +604,54 @@ func (q *Queries) GetTemplate(ctx context.Context, id uuid.UUID) (MessageTemplat
 	return i, err
 }
 
+const getTemplateWithAccount = `-- name: GetTemplateWithAccount :one
+SELECT t.id, t.account_id, t.meta_template_id, t.name, t.language, t.category, t.status, t.parameter_format, t.components, t.rejected_reason, t.quality_score, t.synced_at, t.created_at, t.updated_at, t.tenant_id, a.name AS account_name FROM message_templates t JOIN whatsapp_accounts a ON a.id = t.account_id
+WHERE t.id = $1
+`
+
+type GetTemplateWithAccountRow struct {
+	ID              uuid.UUID
+	AccountID       uuid.UUID
+	MetaTemplateID  string
+	Name            string
+	Language        string
+	Category        string
+	Status          string
+	ParameterFormat string
+	Components      []byte
+	RejectedReason  string
+	QualityScore    string
+	SyncedAt        time.Time
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	TenantID        uuid.UUID
+	AccountName     string
+}
+
+func (q *Queries) GetTemplateWithAccount(ctx context.Context, id uuid.UUID) (GetTemplateWithAccountRow, error) {
+	row := q.db.QueryRow(ctx, getTemplateWithAccount, id)
+	var i GetTemplateWithAccountRow
+	err := row.Scan(
+		&i.ID,
+		&i.AccountID,
+		&i.MetaTemplateID,
+		&i.Name,
+		&i.Language,
+		&i.Category,
+		&i.Status,
+		&i.ParameterFormat,
+		&i.Components,
+		&i.RejectedReason,
+		&i.QualityScore,
+		&i.SyncedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.TenantID,
+		&i.AccountName,
+	)
+	return i, err
+}
+
 const getWebhookEvent = `-- name: GetWebhookEvent :one
 SELECT id, payload_sha256, body, status, attempts, last_error, received_at, processed_at, tenant_id FROM webhook_events WHERE id = $1
 `

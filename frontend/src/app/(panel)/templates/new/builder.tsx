@@ -56,6 +56,7 @@ import {
     buildComponents,
     emptyCard,
     emptyDraft,
+    TEMPLATE_LANGUAGES,
     nextVariable,
     validateDraft,
     type ButtonType,
@@ -63,23 +64,10 @@ import {
     type Draft,
     type HeaderKind,
     type Kind,
+    type TemplateDefaults,
 } from './draft';
 
 type Option = { id: string; name: string };
-
-const LANGUAGES = [
-    'tr',
-    'en_US',
-    'en_GB',
-    'de',
-    'fr',
-    'es',
-    'it',
-    'pt_BR',
-    'nl',
-    'ar',
-    'ru',
-];
 
 const BUTTON_ICON: Record<ButtonType, typeof Reply> = {
     QUICK_REPLY: Reply,
@@ -234,8 +222,11 @@ export function TemplateBuilder({
     accounts,
     initial,
     draftId,
+    defaults,
 }: {
     accounts: Option[];
+    /** The workspace's defaults for a new template. */
+    defaults?: TemplateDefaults;
     /** A saved draft to start from (?draft=). */
     initial?: Draft;
     /** Removed once the template is submitted. */
@@ -246,7 +237,8 @@ export function TemplateBuilder({
     const { guard } = useReauth();
     const [d, setD] = useState<Draft>(
         () =>
-            initial ?? emptyDraft(accounts.length === 1 ? accounts[0]!.id : ''),
+            initial ??
+            emptyDraft(accounts.length === 1 ? accounts[0]!.id : '', defaults),
     );
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [server, setServer] = useState<{
@@ -615,7 +607,7 @@ export function TemplateBuilder({
                                 }
                             />
                             <datalist id="tpl-languages">
-                                {LANGUAGES.map((l) => (
+                                {TEMPLATE_LANGUAGES.map((l) => (
                                     <option key={l} value={l} />
                                 ))}
                             </datalist>

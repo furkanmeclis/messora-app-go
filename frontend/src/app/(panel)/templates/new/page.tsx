@@ -6,7 +6,7 @@ import { can, requirePermission } from '@/lib/server/auth';
 import type { Schemas, WhatsAppAccount } from '@/lib/types';
 import { PageHeading } from '../../panel-header';
 import { TemplateBuilder } from './builder';
-import { draftFromSaved } from './draft';
+import { draftFromSaved, type TemplateDefaults } from './draft';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -36,6 +36,11 @@ export default async function NewTemplatePage({
                   .then((r) => r.data)
                   .catch(() => null)
             : null;
+    // The workspace's defaults prefill a new template (Settings → Template
+    // defaults); without them the builder's own defaults apply.
+    const defaults = await api<TemplateDefaults>('/settings/template-defaults')
+        .then((r) => r.data)
+        .catch(() => undefined);
     const t = await getT();
     return (
         <>
@@ -50,9 +55,11 @@ export default async function NewTemplatePage({
                         ? draftFromSaved(
                               accounts.length === 1 ? accounts[0]!.id : '',
                               saved,
+                              defaults,
                           )
                         : undefined
                 }
+                defaults={defaults}
                 draftId={saved?.id}
             />
         </>

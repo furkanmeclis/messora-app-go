@@ -58,6 +58,31 @@ All notable changes to this project are documented here. The format follows
 - Migration 00050: e-mail tickets (nullable company, requester, inbound
   address, linked user and workspace), e-mail ids, sanitized HTML,
   `support_inbound_emails`. Platform job `support:inbox_tick`.
+### Added (Phase 18: panel follow-ups)
+
+- **Template defaults** (Settings → Messaging): a default language,
+  category and optional footer that the template builder fills in for every
+  new template; existing templates do not change. Stored in the workspace
+  settings, `GET/PUT /settings/template-defaults` (changes need
+  `settings.update`).
+
+### Changed (Phase 18: panel follow-ups)
+
+- **Search results open the record**: template, offer, webhook and member
+  hits link to their list page with `?id=<uuid>`, which opens the record
+  (template details, the offer editor, the webhook's deliveries) or marks
+  and scrolls to its row. A record the page does not hold (a capped or
+  filtered list) is loaded by id, with the new `GET /templates/{templateId}`
+  for templates; only a 404 shows the list and a "not found" toast.
+
+### Fixed (Phase 18: panel follow-ups)
+
+- `scripts/e2e.sh` always removes its Compose project and volumes on
+  success, failure and Ctrl-C (unless `KEEP_STACK=1`): the cleanup trap ran
+  from `frontend/`, where the relative Compose file paths did not resolve.
+  It also removes the images it built (`messora/*:<project>`), but only
+  under its own per-project tag: a `MESSORA_VERSION` set by the caller
+  (`dev`, a release) keeps its images.
 
 ### Added (Phase 18 P10: MCP server)
 

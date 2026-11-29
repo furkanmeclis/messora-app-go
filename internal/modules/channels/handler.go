@@ -2,16 +2,20 @@ package channels
 
 import (
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/url"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
@@ -323,6 +327,21 @@ func (h *Handler) CreateTemplate(w http.ResponseWriter, r *http.Request, _ api.C
 		return
 	}
 	httpx.JSON(w, r, http.StatusCreated, templateToAPI(t, ""))
+}
+
+// GetTemplate implements api.ServerInterface.
+func (h *Handler) GetTemplate(w http.ResponseWriter, r *http.Request, id api.TemplateId) {
+	t, err := h.svc.q.GetTemplateWithAccount(r.Context(), id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = apperr.NotFound("Template not found.")
+	}
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, templateToAPI(db.MessageTemplate{ID: t.ID, AccountID: t.AccountID, MetaTemplateID: t.MetaTemplateID, Name: t.Name,
+		Language: t.Language, Category: t.Category, Status: t.Status, ParameterFormat: t.ParameterFormat, Components: t.Components,
+		RejectedReason: t.RejectedReason, QualityScore: t.QualityScore, SyncedAt: t.SyncedAt}, t.AccountName))
 }
 
 // DeleteTemplate implements api.ServerInterface.

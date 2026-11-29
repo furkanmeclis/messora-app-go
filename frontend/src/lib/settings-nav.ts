@@ -106,6 +106,12 @@ export const SETTINGS_ITEMS: SettingsItem[] = [
         permission: 'settings.read',
     },
     {
+        id: 'template-defaults',
+        group: 'messaging',
+        href: '/settings/template-defaults',
+        permission: 'settings.read',
+    },
+    {
         id: 'library',
         group: 'messaging',
         href: '/settings/library',
