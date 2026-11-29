@@ -27,6 +27,7 @@ func (h *harness) eventsAbout(id string, from int) []rtEvent {
 }
 
 func TestRealtimeRoutingFollowsVisibility(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.connect()
 	agentA, agentAID := h.invite(owner, "a@example.com", "agent")
@@ -172,6 +173,7 @@ func TestRealtimeRoutingFollowsVisibility(t *testing.T) {
 // A campaign's delivery ticks reach only the message's conversation channel,
 // never the inbox channels every panel listens to.
 func TestRealtimeCampaignTicksStayInTheirThread(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	h.svc.campaigns.TickInterval = 0

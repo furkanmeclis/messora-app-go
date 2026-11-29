@@ -38,6 +38,7 @@ func (h *harness) runs(automationID string) int {
 }
 
 func TestAutomationRunsOncePerWebhookAndBranches(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 
@@ -111,6 +112,7 @@ func TestAutomationRunsOncePerWebhookAndBranches(t *testing.T) {
 }
 
 func TestAutomationsCannotTriggerEachOther(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	a := h.automation(token, map[string]any{"name": "Tag VIPs", "active": true, "trigger_type": "message_received",
@@ -150,6 +152,7 @@ func TestAutomationsCannotTriggerEachOther(t *testing.T) {
 }
 
 func TestAutomationDelaySurvivesRestart(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	id := h.automation(token, map[string]any{"name": "Nudge", "active": true, "trigger_type": "new_contact",
@@ -203,6 +206,7 @@ func TestAutomationDelaySurvivesRestart(t *testing.T) {
 }
 
 func TestAutomationMuteCooldownAndEditing(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	id := h.automation(token, map[string]any{"name": "Away", "active": true, "trigger_type": "message_received",
@@ -261,6 +265,7 @@ func (h *harness) visited(token, automationID string) (status string, ids []stri
 }
 
 func TestAutomationCanvasIDsLayoutAndRunTrace(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	ctx := h.ctx()

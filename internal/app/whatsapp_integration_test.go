@@ -126,6 +126,7 @@ func (h *harness) count(sql string, args ...any) int {
 }
 
 func TestWebhookVerificationAndSignature(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	get := func(q url.Values) (int, string) {
 		res, err := http.Get(h.srv.URL + "/webhooks/whatsapp?" + q.Encode())
@@ -187,6 +188,7 @@ func TestWebhookVerificationAndSignature(t *testing.T) {
 }
 
 func TestInboundMessagesOpenTheWindowAndDeduplicate(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	token, phoneID := h.connect()
 
@@ -239,6 +241,7 @@ func TestInboundMessagesOpenTheWindowAndDeduplicate(t *testing.T) {
 }
 
 func TestTemplatesAndOutOfOrderStatuses(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 
@@ -311,6 +314,7 @@ func TestTemplatesAndOutOfOrderStatuses(t *testing.T) {
 }
 
 func TestSendFailureModesNeverDuplicate(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	queue := func(to string) string {
@@ -419,6 +423,7 @@ func asRetry(err error, target **messaging.ErrRetry) bool {
 }
 
 func TestInboundMediaIsDownloaded(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.connect()
 	h.meta.AddMedia("media-abc", "image/jpeg", []byte("\xff\xd8\xff fake jpeg"))
@@ -449,6 +454,7 @@ func TestInboundMediaIsDownloaded(t *testing.T) {
 }
 
 func TestChannelPermissionsAndAPIKeySend(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 
@@ -490,6 +496,7 @@ func TestChannelPermissionsAndAPIKeySend(t *testing.T) {
 }
 
 func TestOutboundMediaUpload(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	upload := func(name, ctype string, body []byte) (int, map[string]any) {

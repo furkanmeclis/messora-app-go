@@ -183,6 +183,7 @@ func (h *harness) eventsOfType(channel, typ string) []rtEvent {
 }
 
 func TestAIHandoffBothDirections(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	env := h.setupAI(nil)
 	owner := env.owner
@@ -306,6 +307,7 @@ func TestAIHandoffBothDirections(t *testing.T) {
 }
 
 func TestAINoteForAIStaysInternal(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	env := h.setupAI(nil)
 	h.say("wamid.n1", "Merhaba")
@@ -360,6 +362,7 @@ func TestAINoteForAIStaysInternal(t *testing.T) {
 }
 
 func TestAILowConfidenceEscalatesWithSummary(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	env := h.setupAI(map[string]any{"data_collection": map[string]any{"enabled": true, "may_create_contact": false, "may_update_fields": true,
 		"fields": []any{map[string]any{"key": "email", "label": "E-posta", "required": false}}}})
@@ -406,6 +409,7 @@ func TestAILowConfidenceEscalatesWithSummary(t *testing.T) {
 }
 
 func TestAICustomerAsksForHuman(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	env := h.setupAI(nil)
 	env.script.summary = func(ai.Request) (ai.Response, error) {
@@ -424,6 +428,7 @@ func TestAICustomerAsksForHuman(t *testing.T) {
 }
 
 func TestAIOutsideTheWindowEscalates(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	env := h.setupAI(nil)
 	h.inbound(testCustomer, "wamid.w1", "Merhaba", time.Now().Add(-25*time.Hour))
@@ -438,6 +443,7 @@ func TestAIOutsideTheWindowEscalates(t *testing.T) {
 }
 
 func TestAIDisabledCompanyWideHandsOverNotSilently(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	env := h.setupAI(nil)
 	h.say("wamid.d1", "Merhaba")
@@ -461,6 +467,7 @@ func TestAIDisabledCompanyWideHandsOverNotSilently(t *testing.T) {
 }
 
 func TestAIProviderErrorHandsOver(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	env := h.setupAI(nil)
 	env.script.answer(func(ai.Request) (ai.Response, error) {
@@ -474,6 +481,7 @@ func TestAIProviderErrorHandsOver(t *testing.T) {
 }
 
 func TestAISuggestModeDrafts(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	env := h.setupAI(map[string]any{"auto_reply": false})
 	h.say("wamid.s1", "Fiyat alabilir miyim?")
@@ -527,6 +535,7 @@ func TestAISuggestModeDrafts(t *testing.T) {
 }
 
 func TestAIAwaitingApproval(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	env := h.setupAI(map[string]any{"auto_reply": false})
 	h.inbound(testCustomer, "wamid.a0", "Merhaba", time.Now())
@@ -558,6 +567,7 @@ func TestAIAwaitingApproval(t *testing.T) {
 }
 
 func TestAIDebounceAnswersABurstOnce(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	env := h.setupAI(nil)
 	h.svc.inbox.SetDebounce(3 * time.Second)
@@ -601,6 +611,7 @@ func TestAIDebounceAnswersABurstOnce(t *testing.T) {
 }
 
 func TestAIRateGuardHandsOver(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	env := h.setupAI(nil)
 	r := h.do(call{method: "PUT", path: "/api/v1/ai/settings", token: env.owner, body: map[string]any{
@@ -620,6 +631,7 @@ func TestAIRateGuardHandsOver(t *testing.T) {
 }
 
 func TestAutomationRunsAreAnnouncedInTheConversation(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	env := h.setupAI(nil)
 	tagger := h.automation(env.owner, map[string]any{"name": "Etiketle", "active": true, "trigger_type": "message_received",
@@ -668,6 +680,7 @@ func TestAutomationRunsAreAnnouncedInTheConversation(t *testing.T) {
 }
 
 func TestContactAIDisabledAndVisibility(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	env := h.setupAI(nil)
 	agent, _ := h.invite(env.owner, "agent@example.com", "agent")

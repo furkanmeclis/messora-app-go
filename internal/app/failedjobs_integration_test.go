@@ -58,6 +58,7 @@ func (h *harness) failJobOf(tid uuid.UUID, taskType, payload, id string) {
 }
 
 func TestFailedJobs(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.setupOwner()
 	agent, _ := h.invite(owner, "agent@example.com", "agent")

@@ -14,6 +14,7 @@ import (
 // or rotated, a refused account is flagged with a readable reason and the
 // admins are told, and a working token brings it back at once.
 func TestWhatsAppTokenLifecycle(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.connect()
 	accounts := h.do(call{method: "GET", path: "/api/v1/channels/accounts", token: owner}).list()

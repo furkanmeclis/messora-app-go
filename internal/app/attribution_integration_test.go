@@ -21,6 +21,7 @@ import (
 // touch on the new workspace; only the platform admin panel reads it.
 
 func TestSignupAttribution(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	ctx := context.Background()
 	now := time.Now().UTC()

@@ -10,6 +10,7 @@ import (
 // campaign that reached any of them — also one aimed at a tag — measured
 // on the group's contacts only.
 func TestAudienceInsights(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.connect()
 	ctx := h.ctx()

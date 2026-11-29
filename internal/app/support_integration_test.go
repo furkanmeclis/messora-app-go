@@ -60,6 +60,7 @@ func (h *harness) mailsTo(addr, part string) int {
 }
 
 func TestSupportTickets(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	ctx := context.Background()
 	admin := h.platformAdmin("support@messora.test")

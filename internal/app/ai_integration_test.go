@@ -69,6 +69,7 @@ func (h *harness) enableAI(token, providerID, model string) {
 }
 
 func TestAIProvidersNeverLeakTheKey(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	emu := h.useAIEmulator()
 	owner, _ := h.setupOwner()
@@ -178,6 +179,7 @@ func TestAIProvidersNeverLeakTheKey(t *testing.T) {
 }
 
 func TestAIProfilesSettingsAndTestConsole(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	emu := h.useAIEmulator()
 	owner, phoneID := h.connect()
@@ -331,6 +333,7 @@ func TestAIProfilesSettingsAndTestConsole(t *testing.T) {
 }
 
 func TestAIPricesConfirmImportAndSeedOnce(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.useAIEmulator()
 	owner, _ := h.setupOwner()
@@ -415,6 +418,7 @@ func TestAIPricesConfirmImportAndSeedOnce(t *testing.T) {
 }
 
 func TestAIPermissionMatrix(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.useAIEmulator()
 	owner, _ := h.setupOwner()

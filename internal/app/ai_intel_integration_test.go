@@ -67,6 +67,7 @@ func sourceOf(contact map[string]any, field string) map[string]any {
 }
 
 func TestAILeadCaptureBuildsProfileOfUnknownNumber(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	env := h.setupAI(leadProfile(true))
 	byTurn(env.script,
@@ -141,6 +142,7 @@ func TestAILeadCaptureBuildsProfileOfUnknownNumber(t *testing.T) {
 }
 
 func TestAIProfileRefusesSensitiveFields(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	env := h.setupAI(nil)
 	r := h.do(call{method: "PUT", path: "/api/v1/ai/profiles/" + env.profileID, token: env.owner, body: map[string]any{"name": "Destek",
@@ -150,6 +152,7 @@ func TestAIProfileRefusesSensitiveFields(t *testing.T) {
 }
 
 func TestAINeverOverwritesValuesPeopleSetOrVerified(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	env := h.setupAI(map[string]any{"data_collection": map[string]any{"enabled": true, "may_create_contact": false, "may_update_fields": true,
 		"fields": []any{map[string]any{"key": "name", "label": "Ad", "required": false}, map[string]any{"key": "email", "label": "E-posta", "required": false},
@@ -242,6 +245,7 @@ func (h *harness) usageCampaigns(conversationID string) []string {
 }
 
 func TestAIUsageAttributedToOneCampaign(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	env := h.setupAI(nil)
 	today := time.Now().UTC().Format(time.DateOnly)
@@ -345,6 +349,7 @@ func TestAIUsageAttributedToOneCampaign(t *testing.T) {
 }
 
 func TestAIBudgetPausesAutoReplies(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	env := h.setupAI(nil)
 	today := time.Now().UTC().Format(time.DateOnly)
@@ -408,6 +413,7 @@ func TestAIBudgetPausesAutoReplies(t *testing.T) {
 }
 
 func TestCampaignReplyClassification(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	env := h.setupAI(nil)
 	var classified atomic.Int32

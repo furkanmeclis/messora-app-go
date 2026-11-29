@@ -85,6 +85,7 @@ func (h *harness) rtEvents() []rtEvent {
 }
 
 func TestRealtimeTokensAndChannelPermissions(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.setupOwner()
 	agent, agentID := h.inviteAgent(owner)
@@ -184,6 +185,7 @@ func (p *recordingPublisher) Publish(_ context.Context, channel string, data []b
 }
 
 func TestMessageActivityIsPublishedThroughTheOutbox(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 

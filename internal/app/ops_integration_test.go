@@ -68,6 +68,7 @@ func opsHints(h *harness, section string) int {
 }
 
 func TestOpsOverview(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.setupOwner()
 	agent, _ := h.invite(owner, "agent@example.com", "agent")

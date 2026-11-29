@@ -82,6 +82,7 @@ func (h *harness) lastRun(token, automationID string) map[string]any {
 }
 
 func TestWindowClosingFiresOnceAtTheRightTime(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	id := h.automation(token, map[string]any{"name": "Window", "active": true, "trigger_type": "window_closing",
@@ -139,6 +140,7 @@ func TestWindowClosingFiresOnceAtTheRightTime(t *testing.T) {
 }
 
 func TestNoReplyTriggers(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	quiet := h.automation(token, map[string]any{"name": "Quiet customer", "active": true, "trigger_type": "no_reply",
@@ -171,6 +173,7 @@ func TestNoReplyTriggers(t *testing.T) {
 }
 
 func TestAIStepWithAIOffFailsTheRun(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	id := h.automation(token, map[string]any{"name": "Intent", "active": true, "trigger_type": "message_received",
@@ -211,6 +214,7 @@ func lastUser(req ai.Request) string {
 }
 
 func TestAIDetectIntentBranchesAndExtractsFields(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	token, phoneID := h.connect()
 	s := h.setupAIOnly(token)
@@ -273,6 +277,7 @@ func TestAIDetectIntentBranchesAndExtractsFields(t *testing.T) {
 }
 
 func TestStepRetryWithIdempotentSend(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	s := h.setupAIOnly(token)
@@ -354,6 +359,7 @@ func TestStepRetryWithIdempotentSend(t *testing.T) {
 }
 
 func TestEveryPresetInstallsAndCompiles(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	_, agentID := h.inviteAgent(token)
@@ -421,6 +427,7 @@ func (h *harness) installPreset(token, key string) string {
 }
 
 func TestSubscriptionPresetEndToEnd(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	id := h.installPreset(token, "unsubscribe_request")
@@ -450,6 +457,7 @@ func TestSubscriptionPresetEndToEnd(t *testing.T) {
 }
 
 func TestHandoffPresetAndEscalationTrigger(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	env := h.setupAI(nil)
 	token := env.owner
@@ -494,6 +502,7 @@ func TestHandoffPresetAndEscalationTrigger(t *testing.T) {
 }
 
 func TestReactionAndCampaignReplyTriggers(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	token, phoneID := h.connect()
 	neg := h.automation(token, map[string]any{"name": "Unhappy", "active": true, "trigger_type": "reaction",
@@ -582,6 +591,7 @@ func (h *harness) installPresetWith(token, key, assigneeID string) string {
 // Campaign reactions (P3: quick reply mapping, AI classification, manual
 // label) start the reaction presets, once per recipient and polarity.
 func TestCampaignReactionsStartReactionPresetsOnce(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	token, phoneID := h.connect()
 	_, agentID := h.inviteAgent(token)
@@ -681,6 +691,7 @@ func (h *harness) fieldProfile(token, phoneID string, mayUpdate bool) string {
 // ai, not verified, with the AI request; never over a person's or a
 // verified value; only with the profile's "may update fields".
 func TestAIExtractFieldsKeepsProvenance(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	token, phoneID := h.connect()
 	s := h.setupAIOnly(token)

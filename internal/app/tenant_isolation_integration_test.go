@@ -80,6 +80,7 @@ func (h *harness) created(token, path string, body map[string]any) string {
 // list or get endpoint, and no session or API key works at the other
 // tenant's address.
 func TestTenantIsolationMatrix(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.useAIEmulator()
 	if err := ai.EnsureSeed(h.ctx(), h.owner); err != nil {

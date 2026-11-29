@@ -137,6 +137,7 @@ func (s *assistantScript) last() ai.Request {
 // write tools only after approval (audited via assistant), denial, the
 // credits it spends and the platform summary.
 func TestAssistant(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.useAIEmulator()
 	owner := h.ownerSession("owner@example.com", "Ayşe Owner")

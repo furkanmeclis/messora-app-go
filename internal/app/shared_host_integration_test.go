@@ -97,6 +97,7 @@ func (h *harness) sharedOwner(email string) string {
 // app host: two companies without own addresses (A, B) on app.<base>, a
 // Kurumsal company (C, tenant #1) on its own address and on app.<base>.
 func TestSharedHostIsolation(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t) // C: tenant #1, Kurumsal, at messora.test
 	h.ownHostsByPlan()
 	ownerC, _ := h.setupOwner()

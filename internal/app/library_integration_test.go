@@ -97,6 +97,7 @@ func (h *harness) libIDs(token, query string) []string {
 // editing rights, sends with a reused Meta id, uses and the in-use delete
 // warning, tenant-bound links, the storage quota and tenant isolation.
 func TestMediaLibrary(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	owner, phoneID := h.connect()
 	h.mediaTemplate(owner)

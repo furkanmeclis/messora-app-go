@@ -23,6 +23,7 @@ import (
 // harness costs several seconds under -race, and the checks only need two
 // tenants.
 func TestTenantBackgroundWork(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	ownerA, _ := h.setupOwner()
 	hb := h.tenant("beta")

@@ -50,6 +50,7 @@ func (h *harness) sendTemplate(token, to, name string) (string, string) {
 }
 
 func TestMessageCostFromRateCard(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	accounts := h.do(call{method: "GET", path: "/api/v1/channels/accounts", token: token}).list()
@@ -136,6 +137,7 @@ func TestMessageCostFromRateCard(t *testing.T) {
 }
 
 func TestUserPreferencesAreRecordedAndAnnounced(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.connect()
 	at := time.Now().Add(-time.Minute).Truncate(time.Second)
@@ -175,6 +177,7 @@ func TestUserPreferencesAreRecordedAndAnnounced(t *testing.T) {
 }
 
 func TestAccountSignalWebhooksAndSync(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	token, phoneID := h.connect()
 	numbers := func() map[string]any {
@@ -236,6 +239,7 @@ func TestAccountSignalWebhooksAndSync(t *testing.T) {
 }
 
 func TestDailyCostReconciliation(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.connect()
 	now := time.Date(2026, 11, 25, 10, 0, 0, 0, time.UTC)
@@ -285,6 +289,7 @@ func TestDailyCostReconciliation(t *testing.T) {
 }
 
 func TestThrottleUsesNumberThroughput(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	_, phoneID := h.connect()
 	pn := uuid.MustParse(phoneID)

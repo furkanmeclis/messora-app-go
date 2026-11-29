@@ -110,6 +110,7 @@ func (h *harness) route(waba string) (uuid.UUID, bool) {
 }
 
 func TestTechProviderIsOffByDefault(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.setupOwner()
 	if h.metaConnection(owner)["tech_provider_enabled"] != false {
@@ -175,6 +176,7 @@ func TestTechProviderIsOffByDefault(t *testing.T) {
 }
 
 func TestTechProviderPlatformSettings(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.enableTechProvider()
 	// Sealed: no secret is stored in plain text.
@@ -268,6 +270,7 @@ const (
 )
 
 func TestTechProviderOnboardingAndRouting(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	ownerA, _ := h.setupOwner()
 	h.enableTechProvider()

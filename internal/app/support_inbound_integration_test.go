@@ -150,6 +150,7 @@ func (h *harness) lastMailTo(addr, part string) (mailer.Message, bool) {
 }
 
 func TestSupportInboundEmail(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	ctx := context.Background()
 	admin := h.platformAdmin("support@messora.test")

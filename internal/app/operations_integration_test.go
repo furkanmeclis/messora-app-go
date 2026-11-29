@@ -108,6 +108,7 @@ func publicState(r resp, key string) string {
 // never names an internal component, host, version or error — even while
 // a probe fails with an internal address in its detail.
 func TestPublicStatusAnonymousEveryHost(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.svc.status.SetCacheTTL(0)
 	f := newFakeProbes("postgres", "redis", "http_app")
@@ -182,6 +183,7 @@ func TestPublicStatusAnonymousEveryHost(t *testing.T) {
 // The monitor derives states with hysteresis, opens a draft incident and
 // resolves it, and alerts on the change and the recovery once.
 func TestMonitorHysteresisIncidentsAndAlerts(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.svc.status.SetCacheTTL(0)
 	h.alertSettings(func(s map[string]any) { s["recipients"] = []string{"ops@messora.test"} })
@@ -268,6 +270,7 @@ func TestMonitorHysteresisIncidentsAndAlerts(t *testing.T) {
 // maintenance windows; only published ones are public and they set the
 // components' public state.
 func TestStatusIncidentLifecycle(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.svc.status.SetCacheTTL(0)
 	text := map[string]any{"tr": "İnceliyoruz.", "en": "We are investigating."}
@@ -336,7 +339,8 @@ func TestStatusIncidentLifecycle(t *testing.T) {
 }
 
 // Alerts: rules, quiet hours, cooldown per dedup key, recipients, the test
-// alert, validation.
+// alert, validation. Not parallel: it sets the package-level alert service
+// (alerts.SetDefault), which every other harness's mountAPI replaces.
 func TestAlertsDedupCooldownQuietHours(t *testing.T) {
 	h := newHarness(t)
 	svc := h.svc.alerts
@@ -424,6 +428,7 @@ func TestAlertsDedupCooldownQuietHours(t *testing.T) {
 // Error tracking: grouping by fingerprint, scrubbing, the BFF-only browser
 // endpoint, new-group alerts, triage.
 func TestErrorTrackingGroupsAndScrubs(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	rec := h.svc.errors.Synchronous()
 	h.alertSettings(func(s map[string]any) { s["recipients"] = []string{"ops@messora.test"} })
@@ -513,6 +518,7 @@ func TestErrorTrackingGroupsAndScrubs(t *testing.T) {
 // status operation is gone for everyone, and the platform's system health
 // page answers only platform admins.
 func TestSystemHealthIsPlatformOnly(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.setupOwner()
 	h.expect(h.do(call{method: "GET", path: "/api/v1/system/status", token: owner}), 404, "")

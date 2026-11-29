@@ -78,6 +78,7 @@ func (h *harness) post(u, secret string, body []byte) int {
 }
 
 func TestKeyedWebhookPerTenant(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	ownerA, _ := h.connect()
 	hb, ownerB := h.betaTenant()
@@ -273,6 +274,7 @@ func (c captureClient) Publish(_ context.Context, channel string, _ []byte, _ st
 }
 
 func TestWebhookKeyRotation(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.connect()
 	conn := h.metaConnection(owner)
@@ -359,6 +361,7 @@ func TestWebhookKeyRotation(t *testing.T) {
 }
 
 func TestOutboundUsesTheTenantsToken(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	ownerA, phoneA := h.connect()
 	hb, ownerB := h.betaTenant()
@@ -398,6 +401,7 @@ func TestOutboundUsesTheTenantsToken(t *testing.T) {
 }
 
 func TestConnectionTestEndpoint(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.connect()
 	acc := h.accountID(owner)

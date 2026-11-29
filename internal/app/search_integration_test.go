@@ -107,6 +107,7 @@ func (h *harness) addContact(token, phone, name string) string {
 // Tenant A never finds B's documents, whatever the query; Turkish letters
 // match their plain forms; deletes purge; API keys need search.read.
 func TestSearchTenantIsolation(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	e, _ := h.withSearch()
 	hb := h.tenant("beta")
@@ -206,6 +207,7 @@ func TestSearchTenantIsolation(t *testing.T) {
 // Conversations and messages follow the inbox visibility rules; a new
 // assignee rewrites who finds the messages.
 func TestSearchInboxVisibility(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.withSearch()
 	owner, _ := h.connect()
@@ -232,6 +234,7 @@ func TestSearchInboxVisibility(t *testing.T) {
 // A reindex rebuilds the documents and removes stale ones; with the engine
 // down, contacts are answered from the database and nothing fails.
 func TestSearchReindexAndFallback(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	e, stop := h.withSearch()
 	owner, _ := h.setupOwner()

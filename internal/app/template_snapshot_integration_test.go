@@ -52,6 +52,7 @@ func dig(v any, keys ...any) any {
 // body with its values, buttons with their final values. The messages API
 // returns it, and the message's body is a readable summary.
 func TestTemplateSnapshotInboxAndAPI(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.connect()
 	h.mediaTemplate(owner)
@@ -145,6 +146,7 @@ func TestTemplateSnapshotInboxAndAPI(t *testing.T) {
 // Campaign and automation messages carry the snapshot with each contact's
 // own values.
 func TestTemplateSnapshotCampaignAndAutomation(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.connect()
 	h.mediaTemplate(owner)
@@ -226,6 +228,7 @@ func TestTemplateSnapshotCampaignAndAutomation(t *testing.T) {
 // definition and the payload's values; a deleted template shows its name
 // only. Another tenant reads neither.
 func TestTemplateSnapshotFallbackAndIsolation(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.connect()
 	h.mediaTemplate(owner)

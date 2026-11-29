@@ -131,6 +131,7 @@ func (h *harness) admin(token, method, path string, body any) resp {
 }
 
 func TestSignupVerifyAndLogin(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 
 	r := h.do(call{host: platformHost, method: "GET", path: "/api/v1/auth/capabilities"})
@@ -242,6 +243,7 @@ func TestSignupVerifyAndLogin(t *testing.T) {
 }
 
 func TestEmailVerificationErrorsAndResend(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.signup("late", "late@example.com")
 	_, first := h.mailTo("late@example.com")
@@ -277,6 +279,7 @@ func TestEmailVerificationErrorsAndResend(t *testing.T) {
 }
 
 func TestMembershipsHandoffAndHostBoundSessions(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	ownerA, _ := h.setupOwner() // tenant #1 at messora.test
 	idB := uuid.MustParse(h.signup("beta", "deniz@example.com"))
@@ -447,6 +450,7 @@ func (h *harness) multipartAt(host, token, path, filename string, content []byte
 }
 
 func TestPlatformAdminAuthAndScopes(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	ownerA, _ := h.setupOwner()
 
@@ -534,6 +538,7 @@ func TestPlatformAdminAuthAndScopes(t *testing.T) {
 }
 
 func TestPlatformTenantsDomainsAndSuspension(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	admin := h.platformAdmin("ops@messora.test")
 
@@ -660,6 +665,7 @@ func contains(list []string, v string) bool {
 }
 
 func TestSupportAccessIsAuditedAndReadOnly(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	ownerA, _ := h.setupOwner()
 	tag := h.created(ownerA, "/api/v1/tags", map[string]any{"name": "VIP"})
@@ -732,6 +738,7 @@ func TestSupportAccessIsAuditedAndReadOnly(t *testing.T) {
 }
 
 func TestRateCardAndAIPricesAreManagedByThePlatform(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.setupOwner()
 	admin := h.platformAdmin("ops@messora.test")
@@ -782,6 +789,7 @@ func TestRateCardAndAIPricesAreManagedByThePlatform(t *testing.T) {
 }
 
 func TestPlatformDisablesAccountsAndForcesReset(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.setupOwner()
 	admin := h.platformAdmin("ops@messora.test")

@@ -8,6 +8,7 @@ import (
 )
 
 func TestContactPagesAndBulkActions(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.setupOwner()
 	names := []string{"Zeynep", "ahmet", "Mehmet", "Ayşe", "Burak", "Can"}

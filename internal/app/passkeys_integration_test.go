@@ -50,6 +50,7 @@ func (h *harness) passkeyLogin(a *passkeytest.Authenticator, host, origin string
 }
 
 func TestPasskeys(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	ha := h.sharedTenant("passkey-co", "growth")
 	owner := ha.sharedOwner("ada@passkey.test")

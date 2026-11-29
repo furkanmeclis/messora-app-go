@@ -12,6 +12,7 @@ import (
 // guide's queued selection lives in the settings, template drafts are
 // tenant-scoped, and presets install with a sector's starting values.
 func TestSetupIndustryAndSuggestions(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	owner := h.setupOwnerAs("owner@alpha.test")
 

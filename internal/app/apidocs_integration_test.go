@@ -13,6 +13,7 @@ import (
 )
 
 func TestPublicOpenAPIDocument(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 
 	// Anonymous, from outside the internal network.
@@ -65,6 +66,7 @@ func TestPublicOpenAPIDocument(t *testing.T) {
 }
 
 func TestRateLimitHeaders(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.setupOwner()
 	r := h.do(call{method: "POST", path: "/api/v1/api-keys", token: owner, body: map[string]any{"name": "Load test", "scopes": []string{"contacts.read"}}})
