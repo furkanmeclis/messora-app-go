@@ -41,6 +41,7 @@ import signin from './signin';
 import acquisition from './acquisition';
 import library from './library';
 import mcp from './mcp';
+import assistant from './assistant';
 import support from './support';
 import guide from './guide';
 import gates from './gates';
@@ -84,6 +85,7 @@ export const tr: Messages = {
     acquisition,
     library,
     mcp,
+    assistant,
     support,
     guide,
     gates,

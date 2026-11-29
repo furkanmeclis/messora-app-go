@@ -1,0 +1,51 @@
+import type { Metadata } from 'next';
+import { Sparkles } from 'lucide-react';
+import { getT } from '@/i18n/server';
+import { api } from '@/lib/server/api';
+import { requireMe } from '@/lib/server/auth';
+import { planCatalog } from '@/lib/server/plan-catalog';
+import { planHas } from '@/lib/feature-gates';
+import type { Schemas } from '@/lib/types';
+import { FeatureLockedPage } from '@/components/feature-intro';
+import { AssistantChat } from '@/components/assistant/assistant-chat';
+import { PageHeading } from '../panel-header';
+
+export async function generateMetadata(): Promise<Metadata> {
+    const t = await getT();
+    return { title: t('assistant.title') };
+}
+
+/**
+ * The AI assistant as a page (Phase 18 P11): the member's chats beside
+ * the conversation. Without the assistant in the plan the feature intro
+ * shows, unless earlier chats exist (they stay readable and deletable).
+ */
+export default async function AssistantPage() {
+    const me = await requireMe();
+    const t = await getT();
+    if (!planHas(me, 'ai_assistant')) {
+        const threads = await api<Schemas['AssistantThread'][]>(
+            '/assistant/threads?limit=1',
+        )
+            .then((r) => r.data)
+            .catch(() => []);
+        if (threads.length === 0) {
+            return (
+                <FeatureLockedPage
+                    feature="ai_assistant"
+                    plans={await planCatalog()}
+                />
+            );
+        }
+    }
+    return (
+        <div className="flex h-[calc(100dvh-7rem)] min-h-[28rem] flex-col md:h-[calc(100dvh-8.5rem)]">
+            <PageHeading
+                icon={<Sparkles />}
+                title={t('assistant.title')}
+                description={t('assistant.subtitle')}
+            />
+            <AssistantChat userName={me.user.name} />
+        </div>
+    );
+}

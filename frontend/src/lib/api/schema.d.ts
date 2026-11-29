@@ -15145,6 +15145,8 @@ export interface components {
             default_model: string;
             assistant: components['schemas']['PlatformAssistantModel'];
             models: components['schemas']['AIModel'][];
+            /** @description The fake provider can be added (AI_FAKE_PROVIDER; development and test stacks only). */
+            fake_provider_available: boolean;
         };
         PlatformAISettingsResponse: {
             data: components['schemas']['PlatformAISettings'];

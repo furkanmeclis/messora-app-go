@@ -21,6 +21,7 @@ const search: Messages['search'] = {
         settings: 'Ayarlar',
     },
     quick: {
+        askAssistant: 'Asistana sor: “{q}”',
         campaign_create: 'Yeni kampanya',
         contact_create: 'Kişi ekle',
         contact_import: 'Kişileri içe aktar',

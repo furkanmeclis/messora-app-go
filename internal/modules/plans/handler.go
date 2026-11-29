@@ -189,6 +189,7 @@ func (h *Handler) aiSettings(r *http.Request) (api.PlatformAISettings, error) {
 		}
 		out.DefaultProviderId, out.DefaultModel = def.DefaultProviderID, def.DefaultModel
 		out.Assistant = api.PlatformAssistantModel{ProviderId: def.AssistantProviderID, Model: def.AssistantModel}
+		out.FakeProviderAvailable = h.svc.o.AI.FakeAllowed()
 		models, err := h.svc.o.AI.PlatformModels(ctx)
 		if err != nil {
 			return out, err

@@ -108,6 +108,7 @@ const ai: Messages['ai'] = {
             summarize: 'Özet',
             automation: 'Otomasyon',
             test: 'Test',
+            assistant: 'AI asistanı',
         },
         empty: 'Bu dönemde AI isteği yok.',
         otherCurrency:

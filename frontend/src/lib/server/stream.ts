@@ -171,5 +171,67 @@ export async function streamUpload(
     });
 }
 
+/**
+ * Posts a small JSON body to the Go API and streams its server-sent events
+ * back unbuffered (the AI assistant's runs). A run the API refuses before
+ * it starts answers with its usual JSON error and status. Closing the
+ * browser's request closes the API's, which cancels the run.
+ */
+export async function streamEvents(
+    req: NextRequest,
+    path: string,
+): Promise<NextResponse> {
+    const fail = (status: number, code: string, message: string) =>
+        NextResponse.json(
+            { error: { code, message, details: [] }, meta: {} },
+            { status, headers: { 'Cache-Control': 'no-store' } },
+        );
+    if (crossSite(req)) return fail(403, 'FORBIDDEN', 'Forbidden');
+    const h = await apiHeaders(req);
+    if (!h) return fail(401, 'UNAUTHORIZED', 'Your session has ended.');
+    const body = await req.text();
+    if (body.length > 64 * 1024) {
+        return fail(413, 'VALIDATION_ERROR', 'The message is too long.');
+    }
+    h.set('Content-Type', 'application/json');
+    h.set('Accept', 'text/event-stream');
+    let res: Response;
+    try {
+        res = await fetch(`${serverConfig().apiInternalUrl}/api/v1${path}`, {
+            method: 'POST',
+            headers: h,
+            body,
+            cache: 'no-store',
+            signal: req.signal,
+        });
+    } catch {
+        return fail(
+            503,
+            'API_UNREACHABLE',
+            'The Messora API is not reachable. Try again in a moment.',
+        );
+    }
+    const type = res.headers.get('content-type') ?? '';
+    if (!type.startsWith('text/event-stream') || !res.body) {
+        return new NextResponse(await res.text(), {
+            status: res.status,
+            headers: {
+                'Content-Type': 'application/json',
+                'Cache-Control': 'no-store',
+                'X-Content-Type-Options': 'nosniff',
+            },
+        });
+    }
+    return new NextResponse(res.body, {
+        status: 200,
+        headers: {
+            'Content-Type': 'text/event-stream; charset=utf-8',
+            'Cache-Control': 'no-store, no-transform',
+            'X-Accel-Buffering': 'no',
+            'X-Content-Type-Options': 'nosniff',
+        },
+    });
+}
+
 export const UUID_RE =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

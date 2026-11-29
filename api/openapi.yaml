@@ -17122,7 +17122,7 @@ components:
       pattern: '^[0-9]{1,9}(\.[0-9]{1,6})?$'
     PlatformAISettings:
       type: object
-      required: [usd_per_credit, markup, unpriced_call_credits, default_provider_id, default_model, assistant, models]
+      required: [usd_per_credit, markup, unpriced_call_credits, default_provider_id, default_model, assistant, models, fake_provider_available]
       description: >-
         Credits charged for a call with Messora's keys = cost at the platform
         price table (USD) × markup ÷ usd_per_credit, rounded up to 0.001
@@ -17136,6 +17136,7 @@ components:
         default_model: { type: string }
         assistant: { $ref: "#/components/schemas/PlatformAssistantModel" }
         models: { type: array, items: { $ref: "#/components/schemas/AIModel" } }
+        fake_provider_available: { type: boolean, description: "The fake provider can be added (AI_FAKE_PROVIDER; development and test stacks only)." }
     PlatformAISettingsResponse:
       type: object
       required: [data, meta]
