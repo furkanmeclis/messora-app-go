@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
+    Bell,
     CreditCard,
     Gem,
     Mail,
@@ -22,6 +23,7 @@ const ICONS = {
     plan: Gem,
     billing: CreditCard,
     email: Mail,
+    notifications: Bell,
     consent: MessageSquareOff,
     protection: ShieldAlert,
     security: ShieldCheck,

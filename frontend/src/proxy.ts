@@ -131,6 +131,8 @@ export async function proxy(req: NextRequest) {
         `img-src 'self' data: blob:${logos ? ' ' + logos : ''}${meta ? ' ' + SDK_CSP.img : ''}`,
         `font-src 'self'`,
         `connect-src 'self'${socket ? ' ' + socket : ''}${meta ? ' ' + SDK_CSP.connect : ''}${dev ? ' ws: wss:' : ''}`,
+        // The push-only service worker (public/push-sw.js).
+        `worker-src 'self'`,
         `frame-src 'self'${meta ? ' ' + SDK_CSP.frame : ''}`,
         `object-src 'none'`,
         `base-uri 'self'`,
@@ -162,6 +164,6 @@ export const config = {
         // Everything except static assets and the upload routes, which
         // stream files of up to 100 MB (a proxy would buffer the body and
         // cut it at 10 MB); they check the session themselves.
-        '/((?!_next/static|_next/image|favicon.ico|robots.txt|bff/contact-imports|bff/media-upload|bff/template-sample|sw\\.js).*)',
+        '/((?!_next/static|_next/image|favicon.ico|robots.txt|bff/contact-imports|bff/media-upload|bff/template-sample|sw\\.js|push-sw\\.js).*)',
     ],
 };

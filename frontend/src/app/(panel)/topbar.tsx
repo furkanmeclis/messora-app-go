@@ -14,7 +14,6 @@ import {
     Search,
     Send,
     Sun,
-    Activity,
 } from 'lucide-react';
 import {
     Popover,

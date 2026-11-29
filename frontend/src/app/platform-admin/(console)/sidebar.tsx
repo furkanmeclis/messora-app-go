@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import {
+    BellRing,
     Building2,
     CreditCard,
     FileText,
@@ -66,6 +67,7 @@ const OPERATIONS: Item[] = [
     { href: '/audit', label: 'platform.nav.audit', icon: ScrollText },
     { href: '/settings', label: 'platform.nav.settings', icon: Settings },
     { href: '/email', label: 'plans.admin.nav.email', icon: Mail },
+    { href: '/web-push', label: 'notifications.admin.title', icon: BellRing },
 ];
 const BILLING: Item[] = [
     { href: '/billing', label: 'billing.admin.nav.overview', icon: TrendingUp },
