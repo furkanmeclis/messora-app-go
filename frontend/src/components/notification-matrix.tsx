@@ -39,16 +39,16 @@ export function NotificationMatrix({
     const categories = [...new Set(rows.map((r) => r.category))];
     return (
         <div className="overflow-x-auto rounded-xl border">
-            <table className="w-full min-w-[38rem] text-sm">
+            <table className="w-full min-w-[24rem] text-sm sm:min-w-[38rem]">
                 <thead>
                     <tr className="border-b bg-muted/40 text-xs text-muted-foreground">
-                        <th className="px-4 py-2.5 text-left font-medium">
+                        <th className="px-3 py-2.5 text-left font-medium sm:px-4">
                             {t('notifications.prefs.matrix')}
                         </th>
                         {CHANNELS.map((c) => (
                             <th
                                 key={c}
-                                className="w-24 px-2 py-2.5 text-center font-medium"
+                                className="w-16 px-1 py-2.5 text-center font-medium sm:w-24 sm:px-2"
                             >
                                 {t(`notifications.channels.${c}`)}
                             </th>
@@ -76,7 +76,7 @@ export function NotificationMatrix({
                                     data-kind={r.kind}
                                     className="border-t first:border-t-0"
                                 >
-                                    <td className="px-4 py-2.5">
+                                    <td className="px-3 py-2.5 sm:px-4">
                                         {t(
                                             `notifications.kinds.${r.kind}` as MessageKey,
                                         )}
@@ -87,7 +87,7 @@ export function NotificationMatrix({
                                         return (
                                             <td
                                                 key={c}
-                                                className="px-2 py-2.5 text-center"
+                                                className="px-1 py-2.5 text-center sm:px-2"
                                             >
                                                 <span className="relative inline-flex items-center justify-center">
                                                     <Switch
