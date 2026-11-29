@@ -9,14 +9,17 @@ import {
     OctagonXIcon,
     Loader2Icon,
 } from 'lucide-react';
+import { useT } from '@/i18n/client';
 
 const Toaster = ({ ...props }: ToasterProps) => {
     const { theme = 'system' } = useTheme();
+    const t = useT();
 
     return (
         <Sonner
             theme={theme as ToasterProps['theme']}
             className="toaster group"
+            containerAriaLabel={t('notifications.title')}
             icons={{
                 success: <CircleCheckIcon className="size-4" />,
                 info: <InfoIcon className="size-4" />,
