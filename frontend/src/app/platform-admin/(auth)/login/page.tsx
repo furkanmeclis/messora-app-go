@@ -8,6 +8,7 @@ import type { Schemas } from '@/lib/types';
 import { FormAlert } from '@/app/(auth)/_components/fields';
 import { AuthCard } from '@/app/(auth)/_components/shell';
 import { PlatformLoginForm } from '../forms';
+import { OrDivider, PasskeySignIn } from '@/app/(auth)/_components/alt-sign-in';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -24,7 +25,9 @@ export default async function PlatformLoginPage() {
             { auth: 'none' },
         )
             .then((r) => r.data)
-            .catch(() => ({ bootstrap_required: false })),
+            .catch((): Schemas['PlatformAuthCapabilities'] => ({
+                bootstrap_required: false,
+            })),
     ]);
     return (
         <AuthCard
@@ -43,6 +46,12 @@ export default async function PlatformLoginPage() {
                     </FormAlert>
                 )}
                 <PlatformLoginForm />
+                {caps.passkeys && (
+                    <>
+                        <OrDivider />
+                        <PasskeySignIn platform />
+                    </>
+                )}
             </div>
         </AuthCard>
     );

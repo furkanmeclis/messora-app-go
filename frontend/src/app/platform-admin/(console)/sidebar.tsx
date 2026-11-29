@@ -17,6 +17,8 @@ import {
     Mail,
     Coins,
     Cpu,
+    Fingerprint,
+    LogIn,
     Gauge,
     LifeBuoy,
     LogOut,
@@ -66,6 +68,8 @@ const OPERATIONS: Item[] = [
     { href: '/audit', label: 'platform.nav.audit', icon: ScrollText },
     { href: '/settings', label: 'platform.nav.settings', icon: Settings },
     { href: '/email', label: 'plans.admin.nav.email', icon: Mail },
+    { href: '/sign-in', label: 'signin.admin.nav', icon: LogIn },
+    { href: '/account', label: 'signin.admin.accountNav', icon: Fingerprint },
 ];
 const BILLING: Item[] = [
     { href: '/billing', label: 'billing.admin.nav.overview', icon: TrendingUp },
