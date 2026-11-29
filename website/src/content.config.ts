@@ -69,4 +69,17 @@ const pages = defineCollection({
   }),
 });
 
-export const collections = { legal, blog, pages };
+// Help center articles: /help/<file-name> (TR) and /en/help/<file-name> (EN),
+// the same English slug in both languages (src/data/help.ts).
+const help = defineCollection({
+  loader: markdownLoader('help'),
+  schema: z.object({
+    title: z.string(), seoTitle: z.string().optional(), description: z.string(),
+    category: z.enum(['start', 'whatsapp', 'inbox', 'messaging', 'ai', 'workspace', 'developers', 'account']),
+    order: z.number(), updated: date,
+    howto: z.object({ name: z.string(), steps: z.array(z.string()).min(2) }).optional(), faq,
+    lang: z.enum(['tr', 'en']), slug: z.string(), words: z.number(),
+  }),
+});
+
+export const collections = { legal, blog, pages, help };

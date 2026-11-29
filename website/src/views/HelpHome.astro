@@ -1,0 +1,80 @@
+---
+// Help center home: search, categories with their articles.
+import Base from '../layouts/Base.astro';
+import '../styles/help.css';
+import Icon from '../components/Icon.astro';
+import HelpSearch from '../components/HelpSearch.astro';
+import type { Lang } from '../data/types';
+import { helpBase, helpCategories, helpText, supportTicketUrl } from '../data/help';
+import { staticRoutes } from '../data/routes';
+import { meta } from '../data/meta';
+import { t } from '../i18n/ui';
+import { r, abs } from '../lib/site';
+import { helpArticles, helpPath } from '../lib/help';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const u = t(lang);
+const h = helpText[lang];
+const m = meta.help[lang];
+const path = helpBase[lang];
+const articles = await helpArticles(lang);
+const crumbs = [{ name: h.title, path }];
+const ld = [
+  {
+    '@type': 'CollectionPage', name: h.title, url: abs(path), inLanguage: lang === 'tr' ? 'tr-TR' : 'en', description: m.description,
+    mainEntity: { '@type': 'ItemList', itemListElement: articles.map((a, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(helpPath(lang, a.data.slug)), name: a.data.title })) },
+  },
+];
+---
+<Base lang={lang} title={m.title} description={m.description} path={path} alt={staticRoutes.help} crumbs={crumbs} jsonLd={ld}>
+  <section class="page-hero dark lit help-hero">
+    <div class="wrap">
+      <nav aria-label={lang === 'tr' ? 'Sayfa yolu' : 'Breadcrumb'}>
+        <ol class="crumbs">
+          <li><a href={r(lang, 'home')}>{u.breadcrumbHome}</a></li>
+          <li><span aria-current="page">{h.title}</span></li>
+        </ol>
+      </nav>
+      <p class="eyebrow">{h.eyebrow}</p>
+      <h1 class="ld-h">{h.hero}</h1>
+      <p class="lead ld" style="--i:1">{h.lead}</p>
+      <div class="ld" style="--i:2"><HelpSearch lang={lang} big id="help-q" /></div>
+    </div>
+  </section>
+  <section class="sec">
+    <div class="wrap">
+      <nav class="help-cats-nav" aria-label={h.nav}>
+        {helpCategories.map((c) => <a href={`#${c.key}`}><Icon name={c.icon} />{c.name[lang]}</a>)}
+      </nav>
+      <div class="help-cats">
+        {helpCategories.map((c) => {
+          const list = articles.filter((a) => a.data.category === c.key);
+          return (
+            <section class="card help-cat" id={c.key} aria-labelledby={`${c.key}-h`}>
+              <span class="ibox"><Icon name={c.icon} /></span>
+              <h2 id={`${c.key}-h`}>{c.name[lang]}</h2>
+              <p>{c.blurb[lang]}</p>
+              <ul>
+                {list.map((a) => <li><a href={helpPath(lang, a.data.slug)}>{a.data.title}<Icon name="arrow-right" /></a></li>)}
+              </ul>
+              <p class="small muted">{list.length} {h.articles}</p>
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+  <section class="sec-sm fog">
+    <div class="wrap help-still">
+      <span class="ibox"><Icon name="life-buoy" /></span>
+      <div>
+        <h2>{h.stillNeed}</h2>
+        <p>{h.stillLead}</p>
+      </div>
+      <div class="actions">
+        <a class="btn" href={supportTicketUrl}>{h.ticket}<Icon name="arrow-right" /></a>
+        <a class="btn btn-ghost" href={r(lang, 'contact')}>{h.contact}</a>
+      </div>
+    </div>
+  </section>
+</Base>

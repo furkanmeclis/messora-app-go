@@ -3,7 +3,7 @@ import type { Lang } from '../data/types';
 export const ui = {
   tr: {
     skip: 'İçeriğe geç',
-    nav: { features: 'Özellikler', solutions: 'Çözümler', pricing: 'Fiyatlar', resources: 'Kaynaklar', security: 'Güvenlik', allFeatures: 'Tüm özellikler', allSolutions: 'Tüm sektörler', guide: 'WhatsApp Business API nedir?', blog: 'Rehberler ve yazılar', faq: 'Sık sorulan sorular' },
+    nav: { features: 'Özellikler', solutions: 'Çözümler', pricing: 'Fiyatlar', resources: 'Kaynaklar', security: 'Güvenlik', allFeatures: 'Tüm özellikler', allSolutions: 'Tüm sektörler', guide: 'WhatsApp Business API nedir?', blog: 'Rehberler ve yazılar', faq: 'Sık sorulan sorular', help: 'Yardım' },
     login: 'Giriş yap',
     trial: 'Ücretsiz deneyin',
     trialLong: '14 gün ücretsiz deneyin',
@@ -21,7 +21,7 @@ export const ui = {
       tagline: 'Konuşmak, satmanın en kısa yolu.',
       about: 'Türk işletmeleri için resmi WhatsApp Business API platformu. Verileriniz AB’de, Frankfurt’ta.',
       product: 'Ürün', solutions: 'Çözümler', company: 'Şirket', legal: 'Yasal',
-      aboutUs: 'Hakkımızda', contact: 'İletişim', partners: 'İş ortaklığı', status: 'Sistem durumu',
+      aboutUs: 'Hakkımızda', contact: 'İletişim', partners: 'İş ortaklığı', status: 'Sistem durumu', help: 'Yardım merkezi',
       cookiePrefs: 'Çerez tercihleri',
       rights: 'Tüm hakları saklıdır.',
       meta: 'WhatsApp, Meta Platforms, Inc.’in ticari markasıdır. Messora, Meta’nın bir ürünü değildir.',
@@ -53,7 +53,7 @@ export const ui = {
   },
   en: {
     skip: 'Skip to content',
-    nav: { features: 'Features', solutions: 'Solutions', pricing: 'Pricing', resources: 'Resources', security: 'Security', allFeatures: 'All features', allSolutions: 'All industries', guide: 'What is the WhatsApp Business API?', blog: 'Guides and articles', faq: 'FAQ' },
+    nav: { features: 'Features', solutions: 'Solutions', pricing: 'Pricing', resources: 'Resources', security: 'Security', allFeatures: 'All features', allSolutions: 'All industries', guide: 'What is the WhatsApp Business API?', blog: 'Guides and articles', faq: 'FAQ', help: 'Help' },
     login: 'Log in',
     trial: 'Start free trial',
     trialLong: 'Try free for 14 days',
@@ -71,7 +71,7 @@ export const ui = {
       tagline: 'Talking is the shortest way to sell.',
       about: 'The official WhatsApp Business API platform for businesses in Türkiye. Your data stays in the EU, in Frankfurt.',
       product: 'Product', solutions: 'Solutions', company: 'Company', legal: 'Legal',
-      aboutUs: 'About', contact: 'Contact', partners: 'Partners', status: 'System status',
+      aboutUs: 'About', contact: 'Contact', partners: 'Partners', status: 'System status', help: 'Help center',
       cookiePrefs: 'Cookie preferences',
       rights: 'All rights reserved.',
       meta: 'WhatsApp is a trademark of Meta Platforms, Inc. Messora is not a Meta product.',
