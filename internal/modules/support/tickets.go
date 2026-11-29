@@ -63,7 +63,7 @@ func (s *Service) Options(ctx context.Context) (api.SupportOptions, error) {
 	if u, err := s.q.GetUserByID(tenant.System(ctx), p.ID); err == nil {
 		locale = u.Locale
 	}
-	out := api.SupportOptions{Attachments: st.Attachments,
+	out := api.SupportOptions{Attachments: st.Attachments, AppVersion: s.o.AppVersion,
 		Priorities: []api.SupportPriority{api.SupportPriorityLow, api.SupportPriorityNormal, api.SupportPriorityHigh}}
 	for _, c := range st.Categories {
 		if c.Active {

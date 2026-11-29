@@ -5,6 +5,7 @@ import {
     FileText,
     Inbox,
     KeyRound,
+    LifeBuoy,
     Megaphone,
     Phone,
     ScrollText,
@@ -173,6 +174,13 @@ export const NAV: NavItem[] = [
         href: '/account/security',
         label: 'nav.security',
         icon: ShieldCheck,
+        group: 'account',
+    },
+    {
+        id: 'support',
+        href: '/support',
+        label: 'support.nav',
+        icon: LifeBuoy,
         group: 'account',
     },
 ];

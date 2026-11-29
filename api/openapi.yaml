@@ -14605,8 +14605,9 @@ components:
       properties: { data: { $ref: "#/components/schemas/SupportSettings" }, meta: { $ref: "#/components/schemas/Meta" } }
     SupportOptions:
       type: object
-      required: [categories, attachments, priorities]
+      required: [categories, attachments, priorities, app_version]
       properties:
+        app_version: { type: string, description: The running Messora version (sent with a ticket). }
         categories:
           type: array
           items:

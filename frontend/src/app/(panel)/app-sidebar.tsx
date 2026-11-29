@@ -12,11 +12,13 @@ import {
     ChevronsUpDown,
     Languages,
     LogOut,
+    MessageSquareHeart,
     Monitor,
     Moon,
     Sun,
 } from 'lucide-react';
 import { BrandMark } from '@/components/brand';
+import { HelpMenu } from '@/components/support/help-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
     DropdownMenu,
@@ -176,6 +178,11 @@ export function AppSidebar({
             </SidebarContent>
             <SidebarFooter>
                 <SidebarMenu>
+                    {!restricted && (
+                        <SidebarMenuItem>
+                            <HelpMenu />
+                        </SidebarMenuItem>
+                    )}
                     <SidebarMenuItem>
                         <SidebarMenuButton asChild tooltip={t('apiDocs.link')}>
                             <Link
@@ -317,6 +324,23 @@ export function AppSidebar({
                                                 ))}
                                             </DropdownMenuSubContent>
                                         </DropdownMenuSub>
+                                    </>
+                                )}
+                                {!restricted && (
+                                    <>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem
+                                            onSelect={() =>
+                                                window.dispatchEvent(
+                                                    new Event(
+                                                        'messora:feedback-open',
+                                                    ),
+                                                )
+                                            }
+                                        >
+                                            <MessageSquareHeart className="size-4" />
+                                            {t('support.feedback.menu')}
+                                        </DropdownMenuItem>
                                     </>
                                 )}
                                 <DropdownMenuSeparator />
