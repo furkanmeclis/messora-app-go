@@ -44,7 +44,23 @@ func deepseekParams(req Request) openai.ChatCompletionNewParams {
 		case RoleUser:
 			p.Messages = append(p.Messages, openai.UserMessage(m.Text))
 		case RoleAssistant:
-			p.Messages = append(p.Messages, openai.AssistantMessage(m.Text))
+			if len(m.ToolCalls) == 0 {
+				p.Messages = append(p.Messages, openai.AssistantMessage(m.Text))
+				continue
+			}
+			am := openai.ChatCompletionAssistantMessageParam{}
+			if m.Text != "" {
+				am.Content.OfString = openai.String(m.Text)
+			}
+			for _, c := range m.ToolCalls {
+				am.ToolCalls = append(am.ToolCalls, openai.ChatCompletionMessageToolCallUnionParam{OfFunction: &openai.ChatCompletionMessageFunctionToolCallParam{
+					ID: c.ID, Function: openai.ChatCompletionMessageFunctionToolCallFunctionParam{Name: c.Name, Arguments: string(argsOrEmpty(c.Arguments))}}})
+			}
+			p.Messages = append(p.Messages, openai.ChatCompletionMessageParamUnion{OfAssistant: &am})
+		case RoleTool:
+			for _, r := range m.ToolResults {
+				p.Messages = append(p.Messages, openai.ToolMessage(r.Content, r.CallID))
+			}
 		case RoleOperatorNote:
 			p.Messages = append(p.Messages, openai.SystemMessage(OperatorNotesHeader+"\n- "+strings.TrimSpace(m.Text)))
 		}

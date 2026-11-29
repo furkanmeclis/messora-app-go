@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import type { TablePaging } from '@/hooks/use-cursor-rows';
 import { useLocale, useT } from '@/i18n/client';
 import { intlLocale } from '@/i18n/config';
+import { pageOf } from '@/lib/deep-link';
 import { MAX_LOADED_ROWS, rowsWanted } from '@/lib/paging';
 
 export type ClientColumn<T> = Omit<Column<T>, 'sort'> & {
@@ -48,6 +49,7 @@ export function ClientDataTable<T>({
     noMatch,
     rowTestId,
     paging,
+    highlightId,
 }: {
     rows: T[];
     columns: ClientColumn<T>[];
@@ -73,6 +75,11 @@ export function ClientDataTable<T>({
     rowTestId?: string;
     /** Rows beyond `rows` can be loaded (see useCursorRows). */
     paging?: TablePaging;
+    /**
+     * A row to mark and scroll to (a search result's ?id= deep link); the
+     * table turns to the page that holds it.
+     */
+    highlightId?: string;
 }) {
     const t = useT();
     const locale = intlLocale(useLocale());
@@ -125,6 +132,17 @@ export function ClientDataTable<T>({
         return out;
     }, [rows, q, sort, columns, searchText, locale]);
 
+    // Turn to the highlighted row's page once per id (state set while
+    // rendering, as for derived state; the user may page on afterwards).
+    const [shownFor, setShownFor] = useState<string | undefined>(undefined);
+    if (highlightId !== shownFor) {
+        setShownFor(highlightId);
+        const i = highlightId
+            ? filtered.findIndex((r) => rowId(r) === highlightId)
+            : -1;
+        if (i >= 0) setPage(pageOf(i, pageSize));
+    }
+
     const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
     const current = Math.min(page, pages);
     const shown = filtered.slice((current - 1) * pageSize, current * pageSize);
@@ -160,6 +178,7 @@ export function ClientDataTable<T>({
             empty={q && rows.length > 0 ? (noMatch ?? empty) : empty}
             storageKey={storageKey}
             rowTestId={rowTestId}
+            highlightId={highlightId}
             more={hasMore}
             loading={paging?.loading}
             onNavigate={(patch) => {

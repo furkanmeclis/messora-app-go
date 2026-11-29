@@ -95,7 +95,7 @@ RETURNING *;
 -- Tickets waiting for the customer (or resolved) without activity since
 -- @before are closed.
 UPDATE support_tickets SET status = 'closed', closed_at = now(), last_activity_at = now(), updated_at = now()
-WHERE status IN ('pending', 'resolved') AND last_activity_at < @before
+WHERE status IN ('pending', 'resolved') AND last_activity_at < @before AND tenant_id IS NOT NULL
 RETURNING *;
 
 -- ── Messages ───────────────────────────────────────────────────────────────
@@ -181,12 +181,15 @@ RETURNING *;
 -- name: PlatformListSupportTickets :many
 -- Every company's tickets for the support inbox (platform role).
 SELECT sqlc.embed(s), t.name AS tenant_name, t.slug AS tenant_slug,
-    u.name AS creator_name, u.email AS creator_email, a.name AS assignee_name
+    u.name AS creator_name, u.email AS creator_email, a.name AS assignee_name,
+    lt.name AS linked_tenant_name, lt.slug AS linked_tenant_slug
 FROM support_tickets s
-JOIN tenants t ON t.id = s.tenant_id
+LEFT JOIN tenants t ON t.id = s.tenant_id
+LEFT JOIN tenants lt ON lt.id = s.linked_tenant_id
 LEFT JOIN users u ON u.id = s.created_by
 LEFT JOIN users a ON a.id = s.assignee_id
 WHERE (sqlc.narg(status)::text IS NULL OR s.status = sqlc.narg(status)::text)
+  AND (sqlc.narg(source)::text IS NULL OR s.source = sqlc.narg(source)::text)
   AND (sqlc.narg(category)::text IS NULL OR s.category = sqlc.narg(category)::text)
   AND (sqlc.narg(priority)::text IS NULL OR s.priority = sqlc.narg(priority)::text)
   AND (sqlc.narg(tenant_id)::uuid IS NULL OR s.tenant_id = sqlc.narg(tenant_id)::uuid)
@@ -194,15 +197,18 @@ WHERE (sqlc.narg(status)::text IS NULL OR s.status = sqlc.narg(status)::text)
   AND (NOT @unassigned::boolean OR s.assignee_id IS NULL)
   AND (sqlc.narg(q)::text IS NULL OR s.subject ILIKE '%' || sqlc.narg(q)::text || '%'
        OR s.number::text = ltrim(regexp_replace(sqlc.narg(q)::text, '(?i)^msr-t-', ''), '0')
-       OR t.name ILIKE '%' || sqlc.narg(q)::text || '%')
+       OR t.name ILIKE '%' || sqlc.narg(q)::text || '%'
+       OR s.requester_email ILIKE '%' || sqlc.narg(q)::text || '%')
 ORDER BY s.last_activity_at DESC, s.id DESC
 LIMIT @lim;
 
 -- name: PlatformGetSupportTicket :one
 SELECT sqlc.embed(s), t.name AS tenant_name, t.slug AS tenant_slug,
-    u.name AS creator_name, u.email AS creator_email, u.locale AS creator_locale, a.name AS assignee_name
+    u.name AS creator_name, u.email AS creator_email, u.locale AS creator_locale, a.name AS assignee_name,
+    lt.name AS linked_tenant_name, lt.slug AS linked_tenant_slug
 FROM support_tickets s
-JOIN tenants t ON t.id = s.tenant_id
+LEFT JOIN tenants t ON t.id = s.tenant_id
+LEFT JOIN tenants lt ON lt.id = s.linked_tenant_id
 LEFT JOIN users u ON u.id = s.created_by
 LEFT JOIN users a ON a.id = s.assignee_id
 WHERE s.id = @id;
@@ -247,3 +253,101 @@ SELECT id, email, name, locale FROM users WHERE id = @id AND is_platform_admin A
 
 -- name: GetFeedbackIDByTicket :one
 SELECT id FROM feedback_items WHERE ticket_id = @ticket_id ORDER BY created_at LIMIT 1;
+
+-- ── Inbound e-mail (Phase 18 P15) ──────────────────────────────────────────
+-- Platform role: e-mail tickets have no company.
+
+-- name: InsertEmailSupportTicket :one
+INSERT INTO support_tickets (tenant_id, category, priority, subject, description, context, source,
+    requester_email, requester_name, requester_locale, inbound_address, linked_user_id, linked_tenant_id,
+    first_response_due_at, resolution_due_at)
+VALUES (NULL, @category, @priority, @subject, @description, @context, 'email',
+    @requester_email, @requester_name, @requester_locale, @inbound_address, sqlc.narg(linked_user_id),
+    sqlc.narg(linked_tenant_id), sqlc.narg(first_response_due_at), sqlc.narg(resolution_due_at))
+RETURNING *;
+
+-- name: InsertEmailSupportMessage :one
+-- A message that came or went by e-mail; its tenant follows the ticket's.
+INSERT INTO support_messages (tenant_id, ticket_id, author_kind, author_id, body, internal, event, event_data,
+    email_message_id, email_meta, body_html)
+VALUES (sqlc.narg(tenant_id), @ticket_id, @author_kind, sqlc.narg(author_id), @body, false, sqlc.narg(event), '{}'::jsonb,
+    sqlc.narg(email_message_id), sqlc.narg(email_meta), sqlc.narg(body_html))
+RETURNING *;
+
+-- name: InsertSupportAttachmentFor :one
+-- An attachment of an e-mail, linked at once; its tenant follows the ticket's.
+INSERT INTO support_attachments (tenant_id, ticket_id, message_id, storage_key, filename, content_type, size_bytes,
+    uploader_kind, uploaded_by)
+VALUES (sqlc.narg(tenant_id), @ticket_id, sqlc.narg(message_id), @storage_key, @filename, @content_type, @size_bytes,
+    @uploader_kind, sqlc.narg(uploaded_by))
+RETURNING *;
+
+-- name: FindSupportTicketByEmailMessageID :one
+-- The ticket of a thread one of @ids (Message-IDs of In-Reply-To and
+-- References) belongs to, the latest message first.
+SELECT ticket_id FROM support_messages
+WHERE email_message_id = ANY(@ids::text[])
+ORDER BY created_at DESC LIMIT 1;
+
+-- name: GetSupportTicketByNumber :one
+SELECT * FROM support_tickets WHERE number = @number;
+
+-- name: ListSupportTicketEmailIDs :many
+-- The Message-IDs of a ticket's e-mail thread, oldest first.
+SELECT email_message_id::text FROM support_messages
+WHERE ticket_id = @ticket_id AND email_message_id IS NOT NULL
+ORDER BY created_at, id;
+
+-- name: SetSupportMessageEmailID :exec
+UPDATE support_messages SET email_message_id = @email_message_id, email_meta = @email_meta WHERE id = @id;
+
+-- name: PlatformAutoCloseEmailTickets :many
+-- E-mail tickets (no company) waiting for the requester (or resolved)
+-- without activity since @before are closed.
+UPDATE support_tickets SET status = 'closed', closed_at = now(), last_activity_at = now(), updated_at = now()
+WHERE tenant_id IS NULL AND status IN ('pending', 'resolved') AND last_activity_at < @before
+RETURNING *;
+
+-- name: PlatformSupportTicketsToAlert :many
+-- Open tickets of @categories whose resolution is due before @before and
+-- that were not alerted yet (every company's and the e-mail tickets).
+SELECT * FROM support_tickets
+WHERE category = ANY(@categories::text[]) AND status IN ('open', 'pending')
+  AND resolution_due_at IS NOT NULL AND resolution_due_at < @before AND sla_alerted_at IS NULL
+ORDER BY resolution_due_at
+LIMIT 100;
+
+-- name: MarkSupportTicketAlerted :exec
+UPDATE support_tickets SET sla_alerted_at = now() WHERE id = @id;
+
+-- name: InsertSupportInboundEmail :one
+-- Claims an inbound e-mail: a new id, or one whose earlier attempt failed
+-- (or stalled in processing for 10 minutes); nothing when it was handled.
+INSERT INTO support_inbound_emails (email_id, from_email, to_address, subject)
+VALUES (@email_id, @from_email, @to_address, @subject)
+ON CONFLICT (email_id) DO UPDATE SET status = 'processing', reason = '', updated_at = now()
+    WHERE support_inbound_emails.status = 'failed'
+       OR (support_inbound_emails.status = 'processing' AND support_inbound_emails.updated_at < now() - interval '10 minutes')
+RETURNING *;
+
+-- name: FinishSupportInboundEmail :exec
+UPDATE support_inbound_emails SET status = @status, reason = @reason, ticket_id = sqlc.narg(ticket_id),
+    to_address = coalesce(nullif(@to_address::text, ''), to_address), updated_at = now()
+WHERE email_id = @email_id;
+
+-- name: CountSupportInboundFromSender :one
+-- Mail of @from_email since @since that became a ticket or a reply.
+SELECT count(*)::bigint FROM support_inbound_emails
+WHERE lower(from_email) = lower(@from_email) AND received_at >= @since AND status IN ('ticket', 'reply');
+
+-- name: ListSupportInboundEmails :many
+SELECT * FROM support_inbound_emails ORDER BY received_at DESC LIMIT @lim;
+
+-- name: PlatformListStaleEmailAttachments :many
+-- Unsent uploads of the support team for e-mail tickets (no company).
+SELECT * FROM support_attachments
+WHERE tenant_id IS NULL AND ticket_id IS NULL AND feedback_id IS NULL AND created_at < @before
+ORDER BY created_at LIMIT @lim;
+
+-- name: GetSupportMessage :one
+SELECT * FROM support_messages WHERE id = @id;

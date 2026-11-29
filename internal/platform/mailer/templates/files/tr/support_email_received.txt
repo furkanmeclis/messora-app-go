@@ -1,0 +1,11 @@
+{{define "subject"}}Talebinizi aldık: {{.D.Subject}} [{{.D.TicketNumber}}]{{end}}
+{{define "preheader"}}E-postanız {{.D.TicketNumber}} numaralı talep olarak kaydedildi.{{end}}
+{{define "title"}}Talebinizi aldık{{end}}
+{{define "reason"}}Bu e-postayı, {{.D.Address}} adresine yazdığınız için aldınız.{{end}}
+{{define "content"}}{{.D.Address}} adresine gönderdiğiniz e-posta destek ekibimize ulaştı ve {{.D.TicketNumber}} numaralı talep olarak kaydedildi.
+{{template "rows" (rows "Talep numarası" .D.TicketNumber "Konu" .D.Subject "Kategori" .D.Category)}}
+{{if .D.ResolutionDays}}Yanıt süresi: Başvurunuzu en geç {{.D.ResolutionDays}} gün içinde sonuçlandırıyoruz.
+{{else if .D.ResponseHours}}En geç {{.D.ResponseHours}} saat içinde yanıt vermeyi hedefliyoruz.
+{{end}}
+Ek bilgi göndermek için bu e-postayı yanıtlayabilirsiniz; konu satırındaki {{.D.TicketNumber}} numarasını koruyun.
+{{end}}

@@ -296,10 +296,18 @@ func TestTemplatesAndOutOfOrderStatuses(t *testing.T) {
 	if r.data()["status"] != "PENDING" {
 		t.Fatalf("created template: %s", r.raw)
 	}
-	h.expect(h.do(call{method: "DELETE", path: "/api/v1/templates/" + r.data()["id"].(string), token: token}), 204, "")
+	tplPath := "/api/v1/templates/" + r.data()["id"].(string)
+	// One template by id, with its account (search results open it).
+	g := h.do(call{method: "GET", path: tplPath, token: token})
+	h.expect(g, 200, "")
+	if g.data()["name"] != "shipping_notice" || g.data()["account_id"] != acc || g.data()["account_name"] == nil {
+		t.Fatalf("template by id: %s", g.raw)
+	}
+	h.expect(h.do(call{method: "DELETE", path: tplPath, token: token}), 204, "")
 	if n := h.count("SELECT count(*) FROM message_templates WHERE name = 'shipping_notice'"); n != 0 {
 		t.Fatal("template not deleted")
 	}
+	h.expect(h.do(call{method: "GET", path: tplPath, token: token}), 404, "NOT_FOUND")
 }
 
 func TestSendFailureModesNeverDuplicate(t *testing.T) {

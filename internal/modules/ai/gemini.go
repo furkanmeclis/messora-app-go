@@ -41,7 +41,39 @@ func geminiRequest(req Request) ([]*genai.Content, *genai.GenerateContentConfig)
 		case RoleUser:
 			contents = append(contents, genai.NewContentFromText(m.Text, genai.RoleUser))
 		case RoleAssistant:
-			contents = append(contents, genai.NewContentFromText(m.Text, genai.RoleModel))
+			if len(m.ToolCalls) == 0 {
+				contents = append(contents, genai.NewContentFromText(m.Text, genai.RoleModel))
+				continue
+			}
+			c := &genai.Content{Role: genai.RoleModel}
+			if m.Text != "" {
+				c.Parts = append(c.Parts, &genai.Part{Text: m.Text})
+			}
+			for _, tc := range m.ToolCalls {
+				var args map[string]any
+				_ = json.Unmarshal(argsOrEmpty(tc.Arguments), &args)
+				// The thought signature travels back with its call (Gemini 3).
+				c.Parts = append(c.Parts, &genai.Part{FunctionCall: &genai.FunctionCall{ID: geminiCallID(tc.ID), Name: tc.Name, Args: args},
+					ThoughtSignature: tc.Signature})
+			}
+			contents = append(contents, c)
+		case RoleTool:
+			c := &genai.Content{Role: genai.RoleUser}
+			for _, r := range m.ToolResults {
+				key := "output"
+				if r.IsError {
+					key = "error"
+				}
+				var v any = r.Content
+				if json.Valid([]byte(r.Content)) {
+					_ = json.Unmarshal([]byte(r.Content), &v)
+				}
+				c.Parts = append(c.Parts, &genai.Part{FunctionResponse: &genai.FunctionResponse{ID: geminiCallID(r.CallID), Name: r.Name,
+					Response: map[string]any{key: v}}})
+			}
+			if len(c.Parts) > 0 {
+				contents = append(contents, c)
+			}
 		}
 	}
 	if len(req.Tools) > 0 {
@@ -79,6 +111,78 @@ func (c *geminiClient) Generate(ctx context.Context, req Request) (Response, err
 	return resp, err
 }
 
+// Stream implements Streamer with streamGenerateContent: the chunks'
+// parts are joined into one answer (text, calls with their signatures),
+// the last chunk's usage and finish reason count.
+func (c *geminiClient) Stream(ctx context.Context, req Request, onText func(string)) (Response, error) {
+	start := time.Now()
+	cc := &genai.ClientConfig{APIKey: c.cfg.APIKey, Backend: genai.BackendGeminiAPI, HTTPClient: c.cfg.httpClient(),
+		HTTPOptions: genai.HTTPOptions{BaseURL: c.cfg.base() + "/", APIVersion: "v1beta"}}
+	client, err := genai.NewClient(ctx, cc)
+	if err != nil {
+		return Response{Model: req.Model}, &Error{Kind: KindBadRequest, Provider: KindGemini, Message: scrub(err.Error(), c.cfg.APIKey)}
+	}
+	contents, cfg := geminiRequest(req)
+	joined := &genai.GenerateContentResponse{}
+	cand := &genai.Candidate{Content: &genai.Content{Role: genai.RoleModel}}
+	var text strings.Builder
+	for chunk, err := range client.Models.GenerateContentStream(ctx, req.Model, contents, cfg) {
+		if err != nil {
+			return Response{Latency: time.Since(start), Model: req.Model}, geminiError(err, c.cfg.APIKey)
+		}
+		if chunk.UsageMetadata != nil {
+			joined.UsageMetadata = chunk.UsageMetadata
+		}
+		if chunk.ModelVersion != "" {
+			joined.ModelVersion = chunk.ModelVersion
+		}
+		if chunk.PromptFeedback != nil {
+			joined.PromptFeedback = chunk.PromptFeedback
+		}
+		if len(chunk.Candidates) == 0 {
+			continue
+		}
+		ch := chunk.Candidates[0]
+		if ch.FinishReason != "" {
+			cand.FinishReason = ch.FinishReason
+		}
+		if ch.Content == nil {
+			continue
+		}
+		for _, p := range ch.Content.Parts {
+			switch {
+			case p.FunctionCall != nil:
+				cand.Content.Parts = append(cand.Content.Parts, p)
+			case p.Thought:
+			case p.Text != "":
+				text.WriteString(p.Text)
+				if onText != nil {
+					onText(p.Text)
+				}
+			}
+		}
+	}
+	if text.Len() > 0 {
+		cand.Content.Parts = append([]*genai.Part{{Text: text.String()}}, cand.Content.Parts...)
+	}
+	joined.Candidates = []*genai.Candidate{cand}
+	resp, err := parseGemini(joined, req.Output != nil)
+	if resp.Model == "" {
+		resp.Model = req.Model
+	}
+	resp.Latency = time.Since(start)
+	return resp, err
+}
+
+// geminiCallID is the id sent back for a call: Gemini's own, or none for
+// calls it gave without one (Messora numbered those name#index).
+func geminiCallID(id string) string {
+	if strings.Contains(id, "#") {
+		return ""
+	}
+	return id
+}
+
 // parseGemini maps a generateContent result. promptTokenCount includes the
 // cached part (cachedContentTokenCount); thinking tokens
 // (thoughtsTokenCount) are billed as output.
@@ -111,7 +215,7 @@ func parseGemini(res *genai.GenerateContentResponse, structured bool) (Response,
 				if id == "" {
 					id = p.FunctionCall.Name + "#" + strconv.Itoa(i)
 				}
-				r.ToolCalls = append(r.ToolCalls, ToolCall{ID: id, Name: p.FunctionCall.Name, Arguments: args})
+				r.ToolCalls = append(r.ToolCalls, ToolCall{ID: id, Name: p.FunctionCall.Name, Arguments: args, Signature: p.ThoughtSignature})
 			case p.Thought:
 				// Thought summaries are not part of the answer.
 			case p.Text != "":

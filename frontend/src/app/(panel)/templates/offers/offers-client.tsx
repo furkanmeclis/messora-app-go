@@ -1,6 +1,9 @@
 'use client';
 
-import { useOpenFromQuery } from '@/hooks/use-open-from-query';
+import {
+    useOpenFromQuery,
+    useOpenRecordFromQuery,
+} from '@/hooks/use-open-from-query';
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import {
     CalendarClock,
@@ -60,6 +63,7 @@ import { ConfirmDelete } from '../../contacts/confirm-delete';
 import {
     deleteOfferAction,
     endOfferAction,
+    loadOffer,
     saveOfferAction,
     type OfferForm,
 } from './actions';
@@ -546,7 +550,19 @@ export function OffersTable({
     const now = useNow();
     const { guard } = useReauth();
     const [editing, setEditing] = useState<Offer | null>(null);
+    const [highlight, setHighlight] = useState<string>();
     const [pending, startTransition] = useTransition();
+    // ?id= (search results) marks the offer's row and opens it where the
+    // row would (an offer that can still be edited); an offer past the
+    // list's cap is loaded by id.
+    useOpenRecordFromQuery(
+        (id) => offers.find((o) => o.id === id),
+        (found: Offer) => {
+            setHighlight(found.id);
+            if (manage && found.status !== 'expired') setEditing(found);
+        },
+        loadOffer,
+    );
     const names = new Map(templates.map((x) => [x.id, x]));
     if (offers.length === 0) {
         return (
@@ -569,6 +585,7 @@ export function OffersTable({
                 storageKey="offers"
                 initialSort="-ends"
                 rowTestId="offer"
+                highlightId={highlight}
                 searchText={(o) =>
                     `${o.title} ${o.discount_text} ${o.coupon_code ?? ''} ${o.product}`
                 }

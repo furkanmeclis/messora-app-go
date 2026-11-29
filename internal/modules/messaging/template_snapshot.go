@@ -71,13 +71,17 @@ type SnapshotHeader struct {
 	Location *whatsapp.TemplateLocation `json:"location,omitempty"`
 }
 
-// SnapshotMedia is a media header as sent: Meta's media id or an https
-// link, and a document's file name. MimeType is filled when known.
+// SnapshotMedia is a media header as sent: Meta's media id, an https link
+// or a media library file, and a document's file name. MimeType is filled
+// when known.
 type SnapshotMedia struct {
 	ID       string `json:"id,omitempty"`
 	Link     string `json:"link,omitempty"`
 	Filename string `json:"filename,omitempty"`
 	MimeType string `json:"mime_type,omitempty"`
+	// AssetID is the library file (media_assets) the header was sent with;
+	// the Meta media id it becomes at send time is never stored here.
+	AssetID string `json:"asset_id,omitempty"`
 	// FileID is Messora's copy of the file; set when the message is read,
 	// never stored.
 	FileID *uuid.UUID `json:"file_id,omitempty"`
@@ -241,7 +245,7 @@ func mediaOf(ps []whatsapp.TemplateParameter) *SnapshotMedia {
 	for _, x := range ps {
 		for _, m := range []*whatsapp.Media{x.Image, x.Video, x.Document} {
 			if m != nil {
-				return &SnapshotMedia{ID: m.ID, Link: m.Link, Filename: m.Filename}
+				return &SnapshotMedia{ID: m.ID, Link: m.Link, Filename: m.Filename, AssetID: m.AssetID}
 			}
 		}
 	}
@@ -551,6 +555,71 @@ func (s TemplateSnapshot) MediaIDs() []SnapshotMedia {
 		}
 	}
 	return out
+}
+
+// AssetInfo is what a snapshot keeps of a library file.
+type AssetInfo struct {
+	MimeType string
+	Filename string
+}
+
+// headerMedia lists the media of the snapshot's header and cards.
+func (s *TemplateSnapshot) headerMedia() []*SnapshotMedia {
+	var out []*SnapshotMedia
+	if s.Header != nil && s.Header.Media != nil {
+		out = append(out, s.Header.Media)
+	}
+	for _, c := range s.Cards {
+		if c.Header != nil && c.Header.Media != nil {
+			out = append(out, c.Header.Media)
+		}
+	}
+	return out
+}
+
+// SetAssets records the type and name of the snapshot's library files;
+// info reports false for a file it does not know (only the id stays). A
+// name given with the message (a document's filename) is kept.
+func (s *TemplateSnapshot) SetAssets(info func(id string) (AssetInfo, bool)) {
+	for _, m := range s.headerMedia() {
+		if m.AssetID == "" {
+			continue
+		}
+		a, ok := info(m.AssetID)
+		if !ok {
+			continue
+		}
+		m.MimeType = a.MimeType
+		if m.Filename == "" {
+			m.Filename = a.Filename
+		}
+	}
+}
+
+// AssetLookup returns library files by id from q (the tenant's, under
+// RLS), each read once; unknown or unreadable files report false.
+func AssetLookup(ctx context.Context, q *db.Queries) func(id string) (AssetInfo, bool) {
+	seen := map[string]*AssetInfo{}
+	return func(id string) (AssetInfo, bool) {
+		if a, ok := seen[id]; ok {
+			return derefAsset(a)
+		}
+		var info *AssetInfo
+		if uid, err := uuid.Parse(id); err == nil {
+			if a, err := q.GetMediaAssetAny(ctx, uid); err == nil {
+				info = &AssetInfo{MimeType: a.MimeType, Filename: a.Name}
+			}
+		}
+		seen[id] = info
+		return derefAsset(info)
+	}
+}
+
+func derefAsset(a *AssetInfo) (AssetInfo, bool) {
+	if a == nil {
+		return AssetInfo{}, false
+	}
+	return *a, true
 }
 
 // ParseTemplateSnapshot reads a stored snapshot (nil when absent or not

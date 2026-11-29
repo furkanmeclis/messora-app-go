@@ -130,3 +130,14 @@ WHERE updated_at >= @since
   AND (sqlc.narg(id)::uuid IS NULL OR id = sqlc.narg(id)::uuid)
 ORDER BY updated_at, id
 LIMIT @lim;
+
+-- name: ThreadHasTemplateAsset :one
+-- Whether a template message of the thread showed the library file as its
+-- header or a carousel card's (messages.template_snapshot).
+SELECT EXISTS (
+    SELECT 1 FROM messages
+    WHERE contact_id = @contact_id AND phone_number_id = @phone_number_id AND template_snapshot IS NOT NULL
+      AND (template_snapshot @> jsonb_build_object('header', jsonb_build_object('media', jsonb_build_object('asset_id', @asset_id::text)))
+        OR template_snapshot @> jsonb_build_object('cards', jsonb_build_array(
+             jsonb_build_object('header', jsonb_build_object('media', jsonb_build_object('asset_id', @asset_id::text))))))
+)::boolean AS found;

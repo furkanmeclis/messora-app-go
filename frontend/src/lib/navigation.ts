@@ -14,6 +14,7 @@ import {
     ServerCrash,
     Settings,
     ShieldCheck,
+    Sparkles,
     UserRound,
     Users,
     Webhook,
@@ -98,6 +99,16 @@ export const NAV: NavItem[] = [
         label: 'nav.automations',
         icon: Workflow,
         permission: 'automations.read',
+        group: 'workspace',
+    },
+    {
+        // The in-panel AI assistant (Phase 18 P11); locked without
+        // ai_assistant (lib/feature-gates.ts).
+        id: 'ai-assistant',
+        goKey: 'j',
+        href: '/assistant',
+        label: 'nav.assistant',
+        icon: Sparkles,
         group: 'workspace',
     },
     {

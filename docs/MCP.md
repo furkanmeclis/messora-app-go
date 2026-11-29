@@ -142,7 +142,11 @@ calls it in-process **through the API guard as the member**
 features (`x-messora-feature`), schema validation, read-only subscriptions,
 and handlers' own rules and audit entries apply exactly as in the panel.
 Input schemas are derived from the OpenAPI spec at start-up (a spec change
-that breaks a tool fails `NewCatalogue` and the tests).
+that breaks a tool fails `NewCatalogue` and the tests). The in-panel AI
+assistant (docs/ASSISTANT.md) uses the same catalogue and the same
+in-process call (`Service.Invoke`), with the plan's packs and the member's
+role but without `mcp_server` or OAuth scopes; its write tools wait for the
+member's approval.
 
 A tool is **listed only when**: the plan has `mcp_server` and the tool's
 pack, the connection was granted the pack, and the member's role satisfies

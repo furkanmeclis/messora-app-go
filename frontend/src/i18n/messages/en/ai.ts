@@ -108,6 +108,7 @@ const ai = {
             summarize: 'Summary',
             automation: 'Automation',
             test: 'Test',
+            assistant: 'AI assistant',
         },
         empty: 'No AI requests in this period.',
         otherCurrency: 'Requests priced in another currency are not included.',

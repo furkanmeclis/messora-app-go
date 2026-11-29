@@ -18,6 +18,7 @@ const nav: Messages['nav'] = {
     failedJobs: 'Başarısız işler',
     settings: 'Ayarlar',
     aiProfiles: 'AI profilleri',
+    assistant: 'AI asistanı',
     webhooks: "Webhook'lar",
     profile: 'Profil',
     security: 'Güvenlik',

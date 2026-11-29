@@ -81,6 +81,9 @@ tags:
   - name: support
     x-displayName: Support
     description: Support tickets and feedback of the workspace (the panel).
+  - name: assistant
+    x-displayName: AI assistant
+    description: "The in-panel AI assistant: threads, messages and approvals of write tools (the panel)."
   - name: mcp
     x-displayName: MCP server
     description: "Connected AI clients (Claude, ChatGPT, Cursor …): the consent screen and the workspace's connected apps (the panel)."
@@ -976,6 +979,41 @@ paths:
               schema: { $ref: "#/components/schemas/ConsentSettingsResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /settings/template-defaults:
+    get:
+      operationId: getTemplateDefaults
+      tags: [settings]
+      summary: Defaults for new templates
+      description: >-
+        What the template builder starts a new template with: language,
+        category and an optional footer. Existing templates never change
+        with them.
+      security: [{ session: [settings.read] }, { session: [templates.read] }]
+      responses:
+        "200":
+          description: Template defaults
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TemplateDefaultsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updateTemplateDefaults
+      tags: [settings]
+      summary: Change the defaults for new templates
+      security: [{ session: [settings.update] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TemplateDefaults" }
+      responses:
+        "200":
+          description: Template defaults
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TemplateDefaultsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /settings/smtp/test:
     post:
       operationId: testSmtpSettings
@@ -1615,6 +1653,28 @@ paths:
         default: { $ref: "#/components/responses/Error" }
 
   /templates/{templateId}:
+    get:
+      operationId: getTemplate
+      tags: [templates]
+      summary: One message template
+      description: >-
+        One message template mirrored from Meta, with its account, approval status, category,
+        language and components.
+      security: [{ session: [templates.read] }, { apiKey: [templates.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/TemplateId" }
+      responses:
+        "200":
+          description: The template
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TemplateResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
     delete:
       operationId: deleteTemplate
       tags: [templates]
@@ -1950,6 +2010,14 @@ paths:
         - { $ref: "#/components/parameters/AssetId" }
         - { name: thumbnail, in: query, schema: { type: boolean }, description: The image preview (JPEG) instead of the file. }
         - { name: download, in: query, schema: { type: boolean }, description: As an attachment. }
+        - name: conversation_id
+          in: query
+          schema: { type: string, format: uuid }
+          description: >-
+            Opens the file as the header of a template sent in this
+            conversation: a file the viewer does not see in the library (a
+            private one) is served when a template message of a conversation
+            the viewer reads shows it.
       responses:
         "200":
           description: The bytes
@@ -8787,7 +8855,8 @@ paths:
         - { name: priority, in: query, required: false, schema: { $ref: "#/components/schemas/SupportPriority" } }
         - { name: tenant_id, in: query, required: false, schema: { type: string, format: uuid } }
         - { name: assignee, in: query, required: false, description: "A platform admin's id, `me` or `none`.", schema: { type: string, maxLength: 40 } }
-        - { name: q, in: query, required: false, description: "Subject, ticket number or company name.", schema: { type: string, maxLength: 100 } }
+        - { name: source, in: query, required: false, description: "Where tickets came from: the panel, feedback or e-mail.", schema: { type: string, enum: [panel, feedback, email] } }
+        - { name: q, in: query, required: false, description: "Subject, ticket number, company name or the requester's e-mail address.", schema: { type: string, maxLength: 100 } }
       responses:
         "200":
           description: Tickets (at most 500, latest activity first) and counts by status
@@ -8985,6 +9054,77 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SupportSettingsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/support/inbound:
+    get:
+      operationId: getPlatformSupportInbound
+      tags: [platform]
+      summary: Inbound e-mail (Resend receiving) status, webhook address and recent mail
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportInboundStatusResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updatePlatformSupportInbound
+      tags: [platform]
+      summary: Set or clear the Resend webhook signing secret and API key (stored sealed)
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SupportInboundSecrets" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportInboundStatusResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/support/signature-preview:
+    post:
+      operationId: previewPlatformSupportSignature
+      tags: [platform]
+      summary: Render a support reply e-mail with a signature (preview)
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SupportSignaturePreviewRequest" }
+      responses:
+        "200":
+          description: The rendered e-mail
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportSignaturePreviewResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/support/messages/{messageId}/html:
+    parameters:
+      - { name: messageId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getPlatformSupportMessageHTML
+      tags: [platform]
+      summary: The sanitized original HTML of an inbound e-mail message
+      description: Served as a sandboxed document (CSP sandbox, no scripts, no remote content).
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: The HTML
+          content:
+            text/html:
+              schema: { type: string }
         default: { $ref: "#/components/responses/Error" }
 
   /platform/support/canned-responses:
@@ -9257,6 +9397,202 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         default: { $ref: "#/components/responses/Error" }
 
+  # ── AI assistant (Phase 18 P11, docs/ASSISTANT.md) ────────────────────
+  /assistant/info:
+    get:
+      operationId: getAssistantInfo
+      tags: [assistant]
+      summary: Whether the assistant can answer, with which model and tools
+      description: >-
+        available is false with a reason when the plan lacks ai_assistant,
+        AI is switched off, the monthly budget or the AI credits are used
+        up, no model is chosen, or the session is a support session. The
+        tools are the MCP catalogue's that the member's role and the plan
+        allow; write tools ask for approval before they run.
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: The assistant's state for the member
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantInfoResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /assistant/threads:
+    get:
+      operationId: listAssistantThreads
+      tags: [assistant]
+      summary: The member's assistant threads, most recently used first
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Threads
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantThreadListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createAssistantThread
+      tags: [assistant]
+      summary: Start a thread
+      description: A member keeps at most 200 threads; older ones are removed.
+      security: [{ session: [] }]
+      x-messora-read-only: allow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssistantThreadInput" }
+      responses:
+        "201":
+          description: The new thread
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantThreadResponse" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /assistant/threads/{threadId}:
+    get:
+      operationId: getAssistantThread
+      tags: [assistant]
+      summary: A thread with its messages (the newest 200)
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ThreadId" }
+      responses:
+        "200":
+          description: The thread
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantThreadDetailResponse" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: renameAssistantThread
+      tags: [assistant]
+      summary: Rename a thread
+      security: [{ session: [] }]
+      x-messora-read-only: allow
+      parameters:
+        - { $ref: "#/components/parameters/ThreadId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssistantThreadInput" }
+      responses:
+        "200":
+          description: The thread
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantThreadResponse" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteAssistantThread
+      tags: [assistant]
+      summary: Delete a thread and its messages
+      security: [{ session: [] }]
+      x-messora-read-only: allow
+      parameters:
+        - { $ref: "#/components/parameters/ThreadId" }
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /assistant/threads/{threadId}/messages:
+    post:
+      operationId: sendAssistantMessage
+      tags: [assistant]
+      summary: Ask the assistant (server-sent events)
+      description: >-
+        Stores the member's message and runs the assistant: the answer
+        arrives as server-sent events (text/event-stream) — `message` (the
+        stored user message), `start` (the assistant message's id), `text`
+        ({"delta"}), `tool` (a tool call part as it runs or waits for
+        approval), `done` ({"message"}: the stored assistant message) and
+        `error` ({"code","message"}). A write tool stops the run with the
+        call pending (status pending_approval) until the member decides.
+        Closing the connection cancels the run; what was produced is kept.
+        Errors before the stream starts are the usual JSON errors.
+      security: [{ session: [] }]
+      x-messora-feature: ai_assistant
+      parameters:
+        - { $ref: "#/components/parameters/ThreadId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssistantMessageInput" }
+      responses:
+        "200":
+          description: The run's events
+          content:
+            text/event-stream:
+              schema: { type: string }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /assistant/threads/{threadId}/tool-calls/{toolCallId}:
+    post:
+      operationId: decideAssistantToolCall
+      tags: [assistant]
+      summary: Approve or deny a pending write tool (server-sent events)
+      description: >-
+        Approving runs the tool as the member (audited via assistant);
+        denying tells the model the member declined. Once no call of the
+        message is pending the assistant continues, with the same events as
+        sendAssistantMessage.
+      security: [{ session: [] }]
+      x-messora-feature: ai_assistant
+      parameters:
+        - { $ref: "#/components/parameters/ThreadId" }
+        - { $ref: "#/components/parameters/ToolCallId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssistantToolDecision" }
+      responses:
+        "200":
+          description: The run's events
+          content:
+            text/event-stream:
+              schema: { type: string }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/assistant/usage:
+    get:
+      operationId: listPlatformAssistantUsage
+      tags: [platform]
+      summary: The assistant's use per workspace
+      description: Turns, tool calls, tokens and credits of each workspace since `days` ago (no message text).
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: days, in: query, schema: { type: integer, minimum: 1, maximum: 366, default: 30 } }
+      responses:
+        "200":
+          description: Usage per workspace, most credits first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformAssistantUsageListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
 components:
   securitySchemes:
     panel:
@@ -9384,6 +9720,16 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    ThreadId:
+      name: threadId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ToolCallId:
+      name: toolCallId
+      in: path
+      required: true
+      schema: { type: string, minLength: 1, maxLength: 200 }
     ApiKeyId:
       name: apiKeyId
       in: path
@@ -10395,6 +10741,151 @@ components:
         tool_calls: { type: integer, format: int64 }
         revoked_at: { type: [string, "null"], format: date-time }
         revoked_by: { type: [string, "null"] }
+    # ── AI assistant (Phase 18 P11) ──────────────────────────────────────
+    AssistantInfo:
+      type: object
+      required: [available, reason, in_plan, model, tools, limits]
+      properties:
+        available: { type: boolean }
+        reason:
+          type: [string, "null"]
+          enum: [not_in_plan, ai_disabled, budget_exceeded, credits_exhausted, not_configured, support_session, null]
+          description: Why the assistant cannot answer now (null when available).
+        in_plan: { type: boolean, description: The plan includes ai_assistant. }
+        model: { type: [string, "null"], description: The model the assistant answers with. }
+        tools:
+          type: array
+          items: { $ref: "#/components/schemas/AssistantTool" }
+        limits:
+          type: object
+          required: [max_steps, max_message_length]
+          properties:
+            max_steps: { type: integer, description: Model calls of one run at most. }
+            max_message_length: { type: integer }
+    AssistantTool:
+      type: object
+      required: [name, title, category, write]
+      properties:
+        name: { type: string }
+        title: { type: string }
+        category: { type: string, description: The MCP tool pack. }
+        write: { type: boolean, description: Changes something; runs only after the member approves. }
+    AssistantInfoResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/AssistantInfo" }, meta: { $ref: "#/components/schemas/Meta" } }
+    AssistantThread:
+      type: object
+      required: [id, title, created_at, updated_at, last_message_at]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        last_message_at: { type: [string, "null"], format: date-time }
+    AssistantThreadInput:
+      type: object
+      additionalProperties: false
+      properties:
+        title: { type: string, maxLength: 200 }
+    AssistantThreadResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/AssistantThread" }, meta: { $ref: "#/components/schemas/Meta" } }
+    AssistantThreadListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/AssistantThread" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    AssistantPart:
+      type: object
+      required: [type]
+      description: >-
+        A piece of a message: text (markdown, rendered sanitised), or a tool
+        call with its arguments, state and result. result is the tool's
+        answer (the API operation's data) or {"error":{…}}.
+      properties:
+        type: { type: string, enum: [text, tool] }
+        text: { type: string }
+        id: { type: string, description: The tool call's id (tool parts). }
+        name: { type: string }
+        title: { type: string }
+        write: { type: boolean }
+        args: { type: object, additionalProperties: true }
+        state: { type: string, enum: [running, done, error, pending, denied, cancelled] }
+        result: {}
+    AssistantMessage:
+      type: object
+      required: [id, role, status, parts, created_at, error_code, usage]
+      properties:
+        id: { type: string, format: uuid }
+        role: { type: string, enum: [user, assistant] }
+        status: { type: string, enum: [complete, pending_approval, cancelled, error] }
+        parts: { type: array, items: { $ref: "#/components/schemas/AssistantPart" } }
+        error_code: { type: [string, "null"] }
+        created_at: { type: string, format: date-time }
+        usage:
+          type: object
+          required: [input_tokens, output_tokens, credits, steps, tool_calls]
+          properties:
+            input_tokens: { type: integer, format: int64 }
+            output_tokens: { type: integer, format: int64 }
+            credits: { type: number, format: double, description: AI credits charged. }
+            steps: { type: integer }
+            tool_calls: { type: integer }
+    AssistantThreadDetail:
+      type: object
+      required: [thread, messages]
+      properties:
+        thread: { $ref: "#/components/schemas/AssistantThread" }
+        messages: { type: array, items: { $ref: "#/components/schemas/AssistantMessage" } }
+    AssistantThreadDetailResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/AssistantThreadDetail" }, meta: { $ref: "#/components/schemas/Meta" } }
+    AssistantMessageInput:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 4000 }
+        locale: { type: string, enum: [tr, en], description: The panel's language (the answer's language when the message does not decide). }
+        page: { type: string, maxLength: 200, description: "The panel page the member is on (e.g. /contacts), as context." }
+    AssistantToolDecision:
+      type: object
+      additionalProperties: false
+      required: [approve]
+      properties:
+        approve: { type: boolean }
+        locale: { type: string, enum: [tr, en] }
+    PlatformAssistantUsage:
+      type: object
+      required: [tenant, members, threads, turns, tool_calls, input_tokens, output_tokens, credits, cost, errors, last_used_at]
+      properties:
+        tenant:
+          type: object
+          required: [id, name, slug]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            slug: { type: string }
+        members: { type: integer, format: int64 }
+        threads: { type: integer, format: int64 }
+        turns: { type: integer, format: int64, description: Answers of the assistant. }
+        tool_calls: { type: integer, format: int64 }
+        input_tokens: { type: integer, format: int64 }
+        output_tokens: { type: integer, format: int64 }
+        credits: { type: number, format: double }
+        cost: { $ref: "#/components/schemas/Decimal" }
+        errors: { type: integer, format: int64 }
+        last_used_at: { type: string, format: date-time }
+    PlatformAssistantUsageListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PlatformAssistantUsage" } }
+        meta: { $ref: "#/components/schemas/Meta" }
     PlatformMCPConnectionListResponse:
       type: object
       required: [data, meta, summary]
@@ -10416,7 +10907,7 @@ components:
         type: { type: string, enum: [user, api_key, system] }
         id: { type: [string, "null"], format: uuid }
         name: { type: [string, "null"] }
-        via: { type: [string, "null"], enum: [mcp, null], description: "mcp: the member acted through a connected AI client." }
+        via: { type: [string, "null"], enum: [mcp, assistant, null], description: "mcp: the member acted through a connected AI client; assistant: through the in-panel AI assistant, after approving the change." }
         via_client: { type: [string, "null"], description: The connected app's name. }
 
     AuditLog:
@@ -12547,6 +13038,28 @@ components:
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/ConsentSettings" }, meta: { $ref: "#/components/schemas/Meta" } }
 
+    TemplateDefaults:
+      type: object
+      additionalProperties: false
+      required: [language, category, footer]
+      properties:
+        language:
+          type: string
+          pattern: "^[a-z]{2,3}(_[A-Z]{2})?$"
+          description: Meta template language code, e.g. tr or en_US.
+        category:
+          type: string
+          enum: [MARKETING, UTILITY]
+          description: Authentication templates have their own type in the builder.
+        footer:
+          type: string
+          maxLength: 60
+          description: Footer text (one line, no variables); empty for none.
+    TemplateDefaultsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/TemplateDefaults" }, meta: { $ref: "#/components/schemas/Meta" } }
+
     FailureClass:
       type: [string, "null"]
       enum: [rejected_by_meta, temporary, permanent, user_stopped_marketing, undeliverable, ecosystem_limit, blocked_by_consent, cancelled, null]
@@ -12935,6 +13448,12 @@ components:
         link: { type: string, description: https link the header was sent with. }
         filename: { type: string }
         mime_type: { type: string }
+        asset_id:
+          type: string
+          format: uuid
+          description: >-
+            The media library file the header was sent with, served by
+            GET /library/assets/{assetId}/content?conversation_id=….
         file_id:
           type: string
           format: uuid
@@ -16104,13 +16623,14 @@ components:
     PlanFeature:
       type: string
       enum: [custom_smtp, byo_ai_keys, custom_domain, public_api, webhooks, ai_agents, mcp_server, mcp_contacts, mcp_inbox,
-             mcp_messaging, mcp_templates, mcp_campaigns, mcp_automations, mcp_webhooks, mcp_library, mcp_insights]
+             mcp_messaging, mcp_templates, mcp_campaigns, mcp_automations, mcp_webhooks, mcp_library, mcp_insights, ai_assistant]
       description: >-
         custom_smtp: the company's own SMTP server; byo_ai_keys: the
         company's own AI keys; custom_domain: its own domain; public_api: API
         keys; webhooks: outgoing webhooks; ai_agents: AI replies and AI steps;
         mcp_server: AI clients through the MCP endpoint; mcp_*: the MCP tool
-        packs (docs/MCP.md).
+        packs (docs/MCP.md); ai_assistant: the in-panel AI assistant
+        (docs/ASSISTANT.md).
     PlanResource:
       type: string
       enum: [users, phone_numbers, ai_agents, automation_flows, contacts, webhook_endpoints, storage_bytes]
@@ -16770,7 +17290,7 @@ components:
       pattern: '^[0-9]{1,9}(\.[0-9]{1,6})?$'
     PlatformAISettings:
       type: object
-      required: [usd_per_credit, markup, unpriced_call_credits, default_provider_id, default_model, models]
+      required: [usd_per_credit, markup, unpriced_call_credits, default_provider_id, default_model, assistant, models, fake_provider_available]
       description: >-
         Credits charged for a call with Messora's keys = cost at the platform
         price table (USD) × markup ÷ usd_per_credit, rounded up to 0.001
@@ -16782,7 +17302,9 @@ components:
         unpriced_call_credits: { $ref: "#/components/schemas/Decimal" }
         default_provider_id: { type: [string, "null"], format: uuid, description: Messora's key used when a workspace chose no provider. }
         default_model: { type: string }
+        assistant: { $ref: "#/components/schemas/PlatformAssistantModel" }
         models: { type: array, items: { $ref: "#/components/schemas/AIModel" } }
+        fake_provider_available: { type: boolean, description: "The fake provider can be added (AI_FAKE_PROVIDER; development and test stacks only)." }
     PlatformAISettingsResponse:
       type: object
       required: [data, meta]
@@ -16797,6 +17319,15 @@ components:
         unpriced_call_credits: { $ref: "#/components/schemas/Decimal" }
         default_provider_id: { type: [string, "null"], format: uuid }
         default_model: { type: string, maxLength: 200 }
+        assistant: { $ref: "#/components/schemas/PlatformAssistantModel" }
+    PlatformAssistantModel:
+      type: object
+      additionalProperties: false
+      required: [provider_id, model]
+      description: The in-panel assistant's key and model (both null/empty = the default above).
+      properties:
+        provider_id: { type: [string, "null"], format: uuid }
+        model: { type: string, maxLength: 200 }
 
     PlatformEmail:
       type: object
@@ -18013,7 +18544,7 @@ components:
     AlertEventKind:
       type: string
       enum: [component_down, component_degraded, component_recovered, certificate_expiring, backup_stale, disk_low,
-             queue_backlog, failed_jobs_spike, payment_callback_failed, error_new]
+             queue_backlog, failed_jobs_spike, payment_callback_failed, error_new, support_sla_due]
 
     AlertSeverity:
       type: string
@@ -18481,6 +19012,9 @@ components:
         label_tr: { type: string, minLength: 1, maxLength: 60 }
         label_en: { type: string, minLength: 1, maxLength: 60 }
         active: { type: boolean, description: Offered on the form; inactive categories stay on old tickets. }
+        first_response_hours: { type: [integer, "null"], minimum: 1, maximum: 2160, description: "Overrides the priority's first response target for this category." }
+        resolution_hours: { type: [integer, "null"], minimum: 1, maximum: 8760, description: "Overrides the priority's resolution target (KVKK requests: 720 = 30 days)." }
+        alert_before_hours: { type: [integer, "null"], minimum: 1, maximum: 720, description: "Alert the platform's alert recipients this many hours before the resolution target lapses (support_sla_due)." }
     SupportSLATarget:
       type: object
       additionalProperties: false
@@ -18503,9 +19037,11 @@ components:
     SupportSettings:
       type: object
       additionalProperties: false
-      required: [categories, sla, auto_close_days, attachments, notify]
+      required: [categories, sla, auto_close_days, attachments, notify, inbound, signature]
       properties:
         categories: { type: array, minItems: 1, maxItems: 30, items: { $ref: "#/components/schemas/SupportCategory" } }
+        inbound: { $ref: "#/components/schemas/SupportInboundSettings" }
+        signature: { $ref: "#/components/schemas/SupportSignature" }
         sla:
           type: object
           additionalProperties: false
@@ -18527,6 +19063,89 @@ components:
               maxItems: 20
               description: Addresses to e-mail; empty means every active platform admin.
               items: { type: string, format: email, maxLength: 254 }
+    SupportInboundAddress:
+      type: object
+      additionalProperties: false
+      required: [local_part, category, priority]
+      properties:
+        local_part: { type: string, pattern: "^[a-z0-9][a-z0-9._+-]{0,63}$", description: "The part before @ of an address on the base domain (kvkk → kvkk@messora.tech)." }
+        category: { type: string, minLength: 1, maxLength: 40 }
+        priority: { $ref: "#/components/schemas/SupportPriority" }
+    SupportInboundSettings:
+      type: object
+      additionalProperties: false
+      required: [enabled, addresses, default_category, rate_limit_per_hour, max_total_bytes, drop_failed_auth, acknowledge]
+      properties:
+        enabled: { type: boolean, description: "Accept Resend's email.received webhook." }
+        addresses: { type: array, maxItems: 30, items: { $ref: "#/components/schemas/SupportInboundAddress" } }
+        default_category: { type: string, minLength: 1, maxLength: 40, description: "Category of mail to any other address on the base domain." }
+        rate_limit_per_hour: { type: integer, minimum: 1, maximum: 1000, description: "Mail a sender may open or append per hour; more is dropped." }
+        max_total_bytes: { type: integer, format: int64, minimum: 1048576, maximum: 41943040, description: "Larger mail (attachments together) is dropped." }
+        drop_failed_auth: { type: boolean, description: "Drop mail whose SPF and DMARC both failed (spam)." }
+        acknowledge: { type: boolean, description: "Confirm a new ticket to the sender by e-mail (support_email_received)." }
+    SupportSignature:
+      type: object
+      additionalProperties: false
+      required: [tr, en]
+      description: Markdown (name, title, links, a logo image by https URL) appended to every support reply e-mail in the recipient's language; Turkish when the English one is empty.
+      properties:
+        tr: { type: string, maxLength: 4000 }
+        en: { type: string, maxLength: 4000 }
+    SupportInboundEmail:
+      type: object
+      required: [email_id, from, to, subject, status, reason, ticket_id, received_at]
+      properties:
+        email_id: { type: string }
+        from: { type: string }
+        to: { type: string }
+        subject: { type: string }
+        status: { type: string, enum: [processing, ticket, reply, dropped, failed] }
+        reason: { type: string }
+        ticket_id: { type: [string, "null"], format: uuid }
+        received_at: { type: string, format: date-time }
+    SupportInboundStatus:
+      type: object
+      required: [webhook_url, events, signing_secret_set, api_key_set, api_key_source, domain, addresses, recent]
+      properties:
+        webhook_url: { type: string, description: "The endpoint to add in Resend → Webhooks." }
+        events: { type: array, items: { type: string }, description: "The events to select (email.received)." }
+        signing_secret_set: { type: boolean }
+        api_key_set: { type: boolean }
+        api_key_source: { type: string, enum: [settings, smtp, none], description: "settings: the key set here; smtp: the platform sender's password (smtp.resend.com); none." }
+        domain: { type: string, description: The base domain whose addresses are received. }
+        addresses: { type: array, items: { type: string }, description: The configured addresses in full. }
+        recent: { type: array, items: { $ref: "#/components/schemas/SupportInboundEmail" } }
+    SupportInboundStatusResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/SupportInboundStatus" }, meta: { $ref: "#/components/schemas/Meta" } }
+    SupportInboundSecrets:
+      type: object
+      additionalProperties: false
+      description: An omitted field keeps the stored value; an empty string removes it.
+      properties:
+        signing_secret: { type: string, maxLength: 200, description: "Resend's webhook signing secret (whsec_…)." }
+        api_key: { type: string, maxLength: 200, description: "A Resend API key with access to received e-mails (re_…)." }
+    SupportSignaturePreviewRequest:
+      type: object
+      additionalProperties: false
+      required: [locale, signature]
+      properties:
+        locale: { type: string, enum: [tr, en] }
+        signature: { type: string, maxLength: 4000 }
+        body: { type: string, maxLength: 20000, description: The reply (Markdown); a sample when empty. }
+    SupportSignaturePreviewResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: object
+          required: [subject, html, text]
+          properties:
+            subject: { type: string }
+            html: { type: string }
+            text: { type: string }
+        meta: { $ref: "#/components/schemas/Meta" }
     SupportSettingsResponse:
       type: object
       required: [data, meta]
@@ -18602,12 +19221,43 @@ components:
           oneOf:
             - { $ref: "#/components/schemas/SupportPerson" }
             - { type: "null" }
-        body: { type: string, description: Markdown. }
+        body: { type: string, description: "Markdown (an e-mail: its text without the quoted history)." }
         internal: { type: boolean }
+        email:
+          description: The e-mail this message came in or went out as (platform only).
+          oneOf:
+            - $ref: "#/components/schemas/SupportMessageEmail"
+            - { type: "null" }
         event: { type: [string, "null"], description: "A system event: status, priority, category, assigned, merged, merged_from, support_access, auto_closed, rated." }
         event_data: { type: object, additionalProperties: true }
         attachments: { type: array, items: { $ref: "#/components/schemas/SupportAttachment" } }
         created_at: { type: string, format: date-time }
+    SupportMessageEmail:
+      type: object
+      required: [direction, message_id, from, to, subject, has_html]
+      properties:
+        direction: { type: string, enum: [in, out] }
+        message_id: { type: string }
+        from: { type: string }
+        to: { type: array, items: { type: string } }
+        cc: { type: array, items: { type: string } }
+        subject: { type: string }
+        authentication:
+          type: object
+          properties:
+            spf: { type: string }
+            dkim: { type: string }
+            dmarc: { type: string }
+        has_html: { type: boolean, description: "The original HTML is kept (sanitized): GET /platform/support/messages/{id}/html." }
+        skipped:
+          type: array
+          description: "Attachments that were not kept (too_large, too_many_files, type_not_allowed, storage_unavailable)."
+          items:
+            type: object
+            required: [filename, reason]
+            properties:
+              filename: { type: string }
+              reason: { type: string }
     SupportTicket:
       type: object
       required: [id, number, category, priority, status, subject, description, context, source, created_by, merged_into,
@@ -18622,7 +19272,7 @@ components:
         subject: { type: string }
         description: { type: string, description: Markdown. }
         context: { type: object, additionalProperties: { type: string } }
-        source: { type: string, enum: [panel, feedback] }
+        source: { type: string, enum: [panel, feedback, email] }
         created_by:
           oneOf:
             - { $ref: "#/components/schemas/SupportPerson" }
@@ -18731,14 +19381,37 @@ components:
       allOf:
         - { $ref: "#/components/schemas/SupportTicket" }
         - type: object
-          required: [tenant, assignee, sla]
+          required: [tenant, assignee, sla, requester, inbound_address, linked_tenant]
           properties:
-            tenant: { $ref: "#/components/schemas/TenantRef" }
+            tenant:
+              description: The company; null for an e-mail ticket.
+              oneOf:
+                - { $ref: "#/components/schemas/TenantRef" }
+                - { type: "null" }
+            requester:
+              description: The external sender of an e-mail ticket.
+              oneOf:
+                - $ref: "#/components/schemas/SupportRequester"
+                - { type: "null" }
+            inbound_address: { type: [string, "null"], description: "The address the e-mail came to; replies go out from it." }
+            linked_tenant:
+              description: "The requester's workspace (a Messora user's); the ticket stays the platform's."
+              oneOf:
+                - { $ref: "#/components/schemas/TenantRef" }
+                - { type: "null" }
             assignee:
               oneOf:
                 - { $ref: "#/components/schemas/SupportPerson" }
                 - { type: "null" }
             sla: { $ref: "#/components/schemas/SupportSLA" }
+    SupportRequester:
+      type: object
+      required: [email, name, locale, user_id]
+      properties:
+        email: { type: string }
+        name: { type: string }
+        locale: { type: string, enum: [tr, en] }
+        user_id: { type: [string, "null"], format: uuid, description: The Messora user with this address. }
     PlatformSupportTicketList:
       type: object
       required: [tickets, counts]

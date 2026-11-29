@@ -40,7 +40,7 @@ var FeatureCatalogue = []FeatureInfo{
 	{Key: MCPWebhooks, Group: "mcp"},
 	{Key: MCPLibrary, Group: "mcp"},
 	{Key: MCPInsights, Group: "mcp"},
-	{Key: "ai_assistant", Group: "ai", Planned: true, Phase: "P11"},
+	{Key: AIAssistant, Group: "ai"},
 }
 
 // LimitCatalogue lists every limit in the editor's order.

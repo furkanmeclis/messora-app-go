@@ -19,7 +19,8 @@ import { CreditsBanner } from './credits-banner';
 import { BillingBanner } from './billing-banner';
 import { prefsFor } from '@/lib/format';
 import { myMemberships } from '@/lib/server/memberships';
-import { locksFor } from '@/lib/feature-gates';
+import { lockOf, locksFor } from '@/lib/feature-gates';
+import { AssistantSheet } from '@/components/assistant/assistant-sheet';
 import { NAV } from '@/lib/navigation';
 
 export default async function PanelLayout({
@@ -155,6 +156,17 @@ export default async function PanelLayout({
                                         timeFormat={appearance.time_format}
                                     >
                                         {children}
+                                        {!me.mfa_required && (
+                                            <AssistantSheet
+                                                userName={me.user.name}
+                                                locked={
+                                                    lockOf(
+                                                        me,
+                                                        'ai-assistant',
+                                                    ) !== null
+                                                }
+                                            />
+                                        )}
                                     </DisplayPreferences>
                                 </div>
                             </ConfirmProvider>

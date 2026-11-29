@@ -69,3 +69,13 @@ export async function deleteTemplateAction(id: string): Promise<ActionResult> {
     revalidatePath('/templates');
     return res;
 }
+
+/** One template by id, for a search result the list does not hold. */
+export async function loadTemplate(
+    id: string,
+): Promise<ActionResult<Template>> {
+    if (!UUID.test(id)) throw new Error('invalid id');
+    return runAction(
+        async () => (await api<Template>(`/templates/${id}`)).data,
+    );
+}

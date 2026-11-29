@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Search } from 'lucide-react';
+import { Mail, Search } from 'lucide-react';
 import { ClientDataTable } from '@/components/client-data-table';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { Badge } from '@/components/ui/badge';
@@ -28,8 +28,11 @@ type Filters = {
     priority: string;
     assignee: string;
     tenant: string;
+    source: string;
     q: string;
 };
+
+const SOURCES = ['panel', 'feedback', 'email'] as const;
 
 export function categoryLabelOf(
     categories: Schemas['SupportCategory'][],
@@ -100,6 +103,7 @@ export function InboxClient({
         if (f.priority) p.set('priority', f.priority);
         if (f.assignee) p.set('assignee', f.assignee);
         if (f.tenant) p.set('tenant_id', f.tenant);
+        if (f.source) p.set('source', f.source);
         if (f.q.trim()) p.set('q', f.q.trim());
         router.push(`/tickets?${p}`);
     };
@@ -169,6 +173,30 @@ export function InboxClient({
                                 {categories.map((c) => (
                                     <SelectItem key={c.key} value={c.key}>
                                         {label(c.key)}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <Select
+                            value={filters.source || any}
+                            onValueChange={(v) =>
+                                go({ source: v === any ? '' : v })
+                            }
+                        >
+                            <SelectTrigger
+                                size="sm"
+                                className="w-36"
+                                data-testid="inbox-source"
+                            >
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value={any}>
+                                    {t('support.admin.inbox.anySource')}
+                                </SelectItem>
+                                {SOURCES.map((s) => (
+                                    <SelectItem key={s} value={s}>
+                                        {t(`support.admin.inbox.source.${s}`)}
                                     </SelectItem>
                                 ))}
                             </SelectContent>
@@ -250,22 +278,38 @@ export function InboxClient({
                     {
                         id: 'company',
                         header: t('support.admin.inbox.columns.company'),
-                        sortValue: (x) => x.tenant.name,
-                        cell: (x) => (
-                            <button
-                                type="button"
-                                className="text-left hover:underline"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    go({ tenant: x.tenant.id });
-                                }}
-                            >
-                                {x.tenant.name}
-                                <div className="text-xs text-muted-foreground">
-                                    {x.created_by?.name ?? '—'}
+                        sortValue: (x) =>
+                            x.tenant?.name ?? x.requester?.email ?? '',
+                        cell: (x) =>
+                            x.tenant ? (
+                                <button
+                                    type="button"
+                                    className="text-left hover:underline"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        go({ tenant: x.tenant!.id });
+                                    }}
+                                >
+                                    {x.tenant.name}
+                                    <div className="text-xs text-muted-foreground">
+                                        {x.created_by?.name ?? '—'}
+                                    </div>
+                                </button>
+                            ) : (
+                                <div className="min-w-0">
+                                    <Badge variant="secondary">
+                                        <Mail />
+                                        {x.inbound_address ??
+                                            t('support.admin.email.badge')}
+                                    </Badge>
+                                    <div className="truncate text-xs text-muted-foreground">
+                                        {x.requester?.name
+                                            ? `${x.requester.name} · `
+                                            : ''}
+                                        {x.requester?.email}
+                                    </div>
                                 </div>
-                            </button>
-                        ),
+                            ),
                     },
                     {
                         id: 'status',

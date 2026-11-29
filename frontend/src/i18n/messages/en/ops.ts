@@ -198,6 +198,7 @@ const ops = {
             failed_jobs_spike: 'Failed jobs spike',
             payment_callback_failed: 'Payment callback failed',
             error_new: 'New error group',
+            support_sla_due: 'Support deadline approaching',
             test: 'Test alert',
         },
         severity: {

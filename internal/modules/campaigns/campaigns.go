@@ -1094,6 +1094,8 @@ func (s *Service) queue(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Camp
 	if offer != nil {
 		params = ApplyOffer(params, sh, *offer)
 	}
+	// The header's library file, read once for the batch.
+	assets := messaging.AssetLookup(ctx, q)
 	for _, r := range rows {
 		var ct db.Contact
 		var err error
@@ -1146,6 +1148,7 @@ func (s *Service) queue(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Camp
 		snap := messaging.MissingTemplateSnapshot(c.TemplateName, c.TemplateLanguage)
 		if def != nil {
 			snap = messaging.BuildTemplateSnapshot(*def, &tpl, messaging.SnapshotSent)
+			snap.SetAssets(assets)
 		}
 		snapJSON, _ := json.Marshal(snap)
 		mid := uuid.Must(uuid.NewV7())

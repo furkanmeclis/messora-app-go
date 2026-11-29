@@ -1,0 +1,1061 @@
+'use client';
+
+import {
+    createContext,
+    useCallback,
+    useContext,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    type ReactNode,
+} from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import {
+    AssistantRuntimeProvider,
+    ComposerPrimitive,
+    MessagePrimitive,
+    ThreadPrimitive,
+    useExternalStoreRuntime,
+    type AppendMessage,
+    type ThreadMessageLike,
+    type ToolCallMessagePartProps,
+} from '@assistant-ui/react';
+import { MarkdownTextPrimitive } from '@assistant-ui/react-markdown';
+import remarkGfm from 'remark-gfm';
+import {
+    ArrowUp,
+    Ban,
+    Check,
+    ChevronDown,
+    History,
+    Lock,
+    MessageSquarePlus,
+    MoreHorizontal,
+    Pencil,
+    ShieldAlert,
+    Sparkles,
+    Square,
+    Trash2,
+    TriangleAlert,
+    Wrench,
+    X,
+} from 'lucide-react';
+import { useConfirm } from '@/components/confirm';
+import { notify } from '@/components/notify';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
+import { useLocale, useT } from '@/i18n/client';
+import type { MessageKey } from '@/i18n/translate';
+import {
+    applyEvent,
+    argsSummary,
+    internalHref,
+    parseEvents,
+    resultSummary,
+    safeHref,
+    suggestionsFor,
+    threadTitle,
+    type AssistantInfo,
+    type AssistantMessage,
+    type AssistantPart,
+    type AssistantThread,
+    type LiveState,
+} from '@/lib/assistant';
+import { formatCredits } from '@/lib/plan';
+import { cn } from '@/lib/utils';
+import {
+    assistantInfoAction,
+    createAssistantThreadAction,
+    deleteAssistantThreadAction,
+    getAssistantThreadAction,
+    listAssistantThreadsAction,
+    renameAssistantThreadAction,
+} from './actions';
+
+// ── Context for the tool cards ─────────────────────────────────────────────
+
+type ChatCtx = {
+    decide: (callId: string, approve: boolean) => void;
+    running: boolean;
+};
+const Ctx = createContext<ChatCtx>({ decide: () => {}, running: false });
+
+type ToolArtifact = { state: string; title: string; write: boolean };
+
+// ── Conversion to assistant-ui's message shape ────────────────────────────
+
+function convert(
+    streaming: string | null,
+): (m: AssistantMessage) => ThreadMessageLike {
+    return (m) => {
+        if (m.role === 'user') {
+            const text = m.parts
+                .filter((p) => p.type === 'text')
+                .map((p) => p.text ?? '')
+                .join('');
+            return {
+                id: m.id,
+                role: 'user',
+                content: [{ type: 'text', text }],
+                createdAt: new Date(m.created_at),
+            };
+        }
+        const content = m.parts.map((p) =>
+            p.type === 'text'
+                ? { type: 'text' as const, text: p.text ?? '' }
+                : {
+                      type: 'tool-call' as const,
+                      toolCallId: p.id ?? '',
+                      toolName: p.name ?? 'tool',
+                      args: (p.args ?? {}) as Record<string, never>,
+                      result:
+                          p.state === 'running' || p.state === 'pending'
+                              ? undefined
+                              : (p.result ?? {}),
+                      isError: p.state === 'error',
+                      artifact: {
+                          state: p.state ?? 'running',
+                          title: p.title ?? '',
+                          write: !!p.write,
+                      } satisfies ToolArtifact,
+                  },
+        );
+        let status: ThreadMessageLike['status'] = {
+            type: 'complete',
+            reason: 'stop',
+        };
+        if (m.id === streaming) status = { type: 'running' };
+        else if (m.status === 'pending_approval')
+            status = { type: 'requires-action', reason: 'tool-calls' };
+        else if (m.status === 'cancelled')
+            status = { type: 'incomplete', reason: 'cancelled' };
+        else if (m.status === 'error')
+            status = { type: 'incomplete', reason: 'error' };
+        return {
+            id: m.id,
+            role: 'assistant',
+            content,
+            status,
+            createdAt: new Date(m.created_at),
+            metadata: {
+                custom: {
+                    credits: m.usage.credits,
+                    errorCode: m.error_code,
+                },
+            },
+        };
+    };
+}
+
+// ── Markdown (sanitised: no raw HTML, no images, safe links only) ─────────
+
+function Anchor({ href, children }: { href?: string; children?: ReactNode }) {
+    const safe = safeHref(href);
+    if (!safe) return <span>{children}</span>;
+    if (internalHref(safe))
+        return (
+            <Link href={safe} className="font-medium text-primary underline">
+                {children}
+            </Link>
+        );
+    return (
+        <a
+            href={safe}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            className="font-medium text-primary underline"
+        >
+            {children}
+        </a>
+    );
+}
+
+/** Images of an answer are not loaded (they could carry data out). */
+function NoImage({ alt }: { alt?: string }) {
+    return alt ? <span className="text-muted-foreground">[{alt}]</span> : null;
+}
+
+function MarkdownText() {
+    return (
+        <MarkdownTextPrimitive
+            remarkPlugins={[remarkGfm]}
+            skipHtml
+            className={cn(
+                'text-sm leading-relaxed break-words',
+                '[&_p]:my-2 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0',
+                '[&_li]:my-0.5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5',
+                '[&_h1]:mt-3 [&_h1]:mb-2 [&_h1]:text-base [&_h1]:font-semibold [&_h2]:mt-3 [&_h2]:mb-2 [&_h2]:font-semibold [&_h3]:mt-2 [&_h3]:font-semibold',
+                '[&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.85em]',
+                '[&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-muted [&_pre]:p-3 [&_pre_code]:bg-transparent [&_pre_code]:p-0',
+                '[&_table]:my-2 [&_table]:w-full [&_table]:border-collapse [&_table]:text-xs [&_td]:border [&_td]:px-2 [&_td]:py-1 [&_th]:border [&_th]:bg-muted/60 [&_th]:px-2 [&_th]:py-1 [&_th]:text-left',
+                '[&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_blockquote]:text-muted-foreground',
+            )}
+            components={{ a: Anchor, img: NoImage }}
+        />
+    );
+}
+
+// ── Tool cards ────────────────────────────────────────────────────────────
+
+function ToolCard(props: ToolCallMessagePartProps) {
+    const t = useT();
+    const { decide, running } = useContext(Ctx);
+    const [open, setOpen] = useState(false);
+    const a = (props.artifact ?? {}) as Partial<ToolArtifact>;
+    const state = a.state ?? 'running';
+    const title = a.title || props.toolName;
+    const part: AssistantPart = {
+        type: 'tool',
+        result: props.result,
+        state: state as AssistantPart['state'],
+    };
+    const summary = resultSummary(part);
+    const args = argsSummary(props.args as Record<string, unknown>);
+    const icon = {
+        running: <Spinner className="size-3.5" />,
+        done: <Check className="size-3.5 text-success" />,
+        error: <TriangleAlert className="size-3.5 text-destructive" />,
+        pending: <ShieldAlert className="size-3.5 text-warning" />,
+        denied: <Ban className="size-3.5 text-muted-foreground" />,
+        cancelled: <Ban className="size-3.5 text-muted-foreground" />,
+    }[state] ?? <Wrench className="size-3.5" />;
+    return (
+        <div
+            data-testid="assistant-tool"
+            data-tool={props.toolName}
+            data-state={state}
+            className={cn(
+                'my-2 overflow-hidden rounded-xl border bg-card text-card-foreground',
+                state === 'pending' && 'border-warning/60 bg-warning/5',
+            )}
+        >
+            <button
+                type="button"
+                onClick={() => setOpen((o) => !o)}
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs"
+                aria-expanded={open}
+            >
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-muted">
+                    {icon}
+                </span>
+                <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1.5">
+                        <span className="truncate font-medium">{title}</span>
+                        {a.write && (
+                            <Badge
+                                variant="outline"
+                                className="h-4 px-1 text-[10px]"
+                            >
+                                {t('assistant.tool.write')}
+                            </Badge>
+                        )}
+                    </span>
+                    {args && (
+                        <span className="block truncate font-mono text-[11px] text-muted-foreground">
+                            {args}
+                        </span>
+                    )}
+                </span>
+                <span className="shrink-0 text-[11px] text-muted-foreground">
+                    {state === 'done' && summary.count !== undefined
+                        ? t('assistant.tool.items', { count: summary.count })
+                        : t(`assistant.tool.${state}` as MessageKey)}
+                </span>
+                <ChevronDown
+                    className={cn(
+                        'size-3.5 shrink-0 text-muted-foreground transition-transform',
+                        open && 'rotate-180',
+                    )}
+                />
+            </button>
+            {state === 'error' && summary.message && (
+                <p className="border-t px-3 py-2 text-xs text-destructive">
+                    {summary.message}
+                </p>
+            )}
+            {open && (
+                <div className="grid gap-2 border-t px-3 py-2 text-[11px]">
+                    <div>
+                        <p className="mb-1 font-medium text-muted-foreground">
+                            {t('assistant.tool.args')}
+                        </p>
+                        <pre className="max-h-40 overflow-auto rounded-md bg-muted p-2 font-mono whitespace-pre-wrap">
+                            {JSON.stringify(props.args ?? {}, null, 2)}
+                        </pre>
+                    </div>
+                    {props.result !== undefined && (
+                        <div>
+                            <p className="mb-1 font-medium text-muted-foreground">
+                                {t('assistant.tool.result')}
+                            </p>
+                            <pre className="max-h-60 overflow-auto rounded-md bg-muted p-2 font-mono whitespace-pre-wrap">
+                                {typeof props.result === 'string'
+                                    ? props.result
+                                    : JSON.stringify(props.result, null, 2)}
+                            </pre>
+                        </div>
+                    )}
+                </div>
+            )}
+            {state === 'pending' && (
+                <div
+                    className="grid gap-2 border-t border-warning/40 px-3 py-3"
+                    data-testid="assistant-approval"
+                >
+                    <p className="text-sm font-medium">
+                        {t('assistant.approval.title')}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                        {t('assistant.approval.body', { tool: title })}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                        <Button
+                            size="sm"
+                            disabled={running}
+                            onClick={() => decide(props.toolCallId, true)}
+                            data-testid="assistant-approve"
+                        >
+                            <Check /> {t('assistant.approval.approve')}
+                        </Button>
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={running}
+                            onClick={() => decide(props.toolCallId, false)}
+                            data-testid="assistant-deny"
+                        >
+                            <X /> {t('assistant.approval.deny')}
+                        </Button>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
+
+// ── Messages ──────────────────────────────────────────────────────────────
+
+function UserMessage() {
+    return (
+        <MessagePrimitive.Root
+            className="flex justify-end py-2"
+            data-testid="assistant-user-message"
+        >
+            <div className="max-w-[85%] rounded-2xl rounded-br-md bg-primary px-3.5 py-2 text-sm whitespace-pre-wrap text-primary-foreground">
+                <MessagePrimitive.Parts />
+            </div>
+        </MessagePrimitive.Root>
+    );
+}
+
+function AssistantMessageView() {
+    const t = useT();
+    return (
+        <MessagePrimitive.Root
+            className="group flex gap-2.5 py-2"
+            data-testid="assistant-message"
+        >
+            <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <Sparkles className="size-3.5" />
+            </span>
+            <div className="min-w-0 flex-1">
+                {/* "Thinking" only before the first part arrives: a tool
+                    card waiting for approval ends a message too. */}
+                <MessagePrimitive.Parts
+                    unstable_showEmptyOnNonTextEnd={false}
+                    components={{
+                        Text: MarkdownText,
+                        tools: { Fallback: ToolCard },
+                        Empty: () => (
+                            <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+                                <Spinner className="size-3.5" />
+                                {t('assistant.thinking')}
+                            </span>
+                        ),
+                    }}
+                />
+            </div>
+        </MessagePrimitive.Root>
+    );
+}
+
+// ── The chat ──────────────────────────────────────────────────────────────
+
+/** Codes of a failed run the panel explains. */
+const KNOWN_ERRORS = [
+    'AI_CREDITS_EXHAUSTED',
+    'AI_BUDGET_EXCEEDED',
+    'AI_BUSY',
+    'AI_REFUSED',
+    'AI_DISABLED',
+    'ASSISTANT_BUSY',
+    'ASSISTANT_RATE_LIMITED',
+    'ASSISTANT_NOT_CONFIGURED',
+];
+
+const UNAVAILABLE_LINK: Record<string, string> = {
+    ai_disabled: '/settings/ai',
+    budget_exceeded: '/settings/ai',
+    credits_exhausted: '/settings/plan',
+    not_in_plan: '/settings/plan',
+};
+
+/**
+ * The assistant: chats of the member, a streamed answer with markdown and
+ * tool cards, approve/deny for write tools, suggested first questions. It
+ * fills the side sheet (compact) and the /assistant page.
+ */
+export function AssistantChat({
+    userName,
+    compact = false,
+    initialPrompt,
+    onPromptUsed,
+    header,
+}: {
+    userName: string;
+    compact?: boolean;
+    /** A question to send right away (the command palette). */
+    initialPrompt?: string | null;
+    onPromptUsed?: () => void;
+    header?: (threads: ReactNode) => ReactNode;
+}) {
+    const t = useT();
+    const locale = useLocale();
+    const pathname = usePathname();
+    const ask = useConfirm();
+    const [info, setInfo] = useState<AssistantInfo | null>(null);
+    const [threads, setThreads] = useState<AssistantThread[]>([]);
+    const [threadId, setThreadId] = useState<string | null>(null);
+    const [live, setLive] = useState<LiveState>({
+        messages: [],
+        streaming: null,
+        error: null,
+    });
+    const [running, setRunning] = useState(false);
+    const [renaming, setRenaming] = useState<AssistantThread | null>(null);
+    const abort = useRef<AbortController | null>(null);
+
+    const loadThreads = useCallback(async () => {
+        const r = await listAssistantThreadsAction();
+        if (r.ok) setThreads(r.data);
+    }, []);
+
+    useEffect(() => {
+        let alive = true;
+        void (async () => {
+            const [i] = await Promise.all([
+                assistantInfoAction(),
+                loadThreads(),
+            ]);
+            if (alive && i.ok) setInfo(i.data);
+        })();
+        return () => {
+            alive = false;
+            abort.current?.abort();
+        };
+    }, [loadThreads]);
+
+    const openThread = useCallback(async (id: string | null) => {
+        abort.current?.abort();
+        setThreadId(id);
+        setLive({ messages: [], streaming: null, error: null });
+        if (!id) return;
+        const r = await getAssistantThreadAction(id);
+        if (r.ok)
+            setLive({
+                messages: r.data.messages,
+                streaming: null,
+                error: null,
+            });
+        else notify(r);
+    }, []);
+
+    /** Runs one request of the assistant and folds its events in. */
+    const stream = useCallback(async (url: string, body: unknown) => {
+        const ctrl = new AbortController();
+        abort.current = ctrl;
+        setRunning(true);
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'text/event-stream',
+                },
+                body: JSON.stringify(body),
+                signal: ctrl.signal,
+                cache: 'no-store',
+            });
+            const type = res.headers.get('content-type') ?? '';
+            if (!type.startsWith('text/event-stream') || !res.body) {
+                const j = (await res.json().catch(() => null)) as {
+                    error?: { code?: string; message?: string };
+                } | null;
+                const code = j?.error?.code ?? 'generic';
+                setLive((s) => ({
+                    ...s,
+                    messages: s.messages.filter(
+                        (m) => !m.id.startsWith('local-'),
+                    ),
+                    error: { code, message: j?.error?.message ?? '' },
+                }));
+                return;
+            }
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder();
+            let buf = '';
+            for (;;) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                buf += decoder.decode(value, { stream: true });
+                const { events, rest } = parseEvents(buf);
+                buf = rest;
+                if (events.length) setLive((s) => events.reduce(applyEvent, s));
+            }
+        } catch {
+            if (!ctrl.signal.aborted)
+                setLive((s) => ({
+                    ...s,
+                    streaming: null,
+                    error: { code: 'network', message: '' },
+                }));
+        } finally {
+            if (abort.current === ctrl) abort.current = null;
+            setRunning(false);
+            setLive((s) => ({ ...s, streaming: null }));
+        }
+    }, []);
+
+    const send = useCallback(
+        async (text: string) => {
+            const body = text.trim();
+            if (!body || running) return;
+            let id = threadId;
+            if (!id) {
+                const r = await createAssistantThreadAction();
+                if (!notify(r)) return;
+                id = r.data.id;
+                setThreadId(id);
+            }
+            setLive((s) => ({
+                ...s,
+                error: null,
+                messages: [
+                    ...s.messages,
+                    {
+                        id: `local-${Date.now()}`,
+                        role: 'user',
+                        status: 'complete',
+                        parts: [{ type: 'text', text: body }],
+                        created_at: new Date().toISOString(),
+                        error_code: null,
+                        usage: {
+                            input_tokens: 0,
+                            output_tokens: 0,
+                            credits: 0,
+                            steps: 0,
+                            tool_calls: 0,
+                        },
+                    },
+                ],
+            }));
+            await stream(`/bff/assistant/threads/${id}/messages`, {
+                text: body,
+                locale: locale === 'en' ? 'en' : 'tr',
+                page: pathname,
+            });
+            void loadThreads();
+        },
+        [running, threadId, stream, locale, pathname, loadThreads],
+    );
+
+    const decide = useCallback(
+        (callId: string, approve: boolean) => {
+            if (!threadId || running) return;
+            void stream(
+                `/bff/assistant/threads/${threadId}/tool-calls/${encodeURIComponent(callId)}`,
+                { approve, locale: locale === 'en' ? 'en' : 'tr' },
+            );
+        },
+        [threadId, running, stream, locale],
+    );
+
+    const cancel = useCallback(async () => {
+        abort.current?.abort();
+        // The API keeps what was produced and marks the turn cancelled.
+        if (threadId) {
+            setTimeout(() => void openThread(threadId), 400);
+        }
+    }, [threadId, openThread]);
+
+    // A question handed over by the command palette.
+    const sent = useRef<string | null>(null);
+    useEffect(() => {
+        if (
+            !initialPrompt ||
+            !info?.available ||
+            sent.current === initialPrompt
+        )
+            return;
+        sent.current = initialPrompt;
+        void openThread(null).then(() => send(initialPrompt));
+        onPromptUsed?.();
+    }, [initialPrompt, info, openThread, send, onPromptUsed]);
+
+    const converter = useMemo(() => convert(live.streaming), [live.streaming]);
+    const runtime = useExternalStoreRuntime<AssistantMessage>({
+        messages: live.messages,
+        convertMessage: converter,
+        isRunning: running,
+        isDisabled: !info?.available,
+        onNew: async (m: AppendMessage) => {
+            const text = m.content
+                .map((c) => (c.type === 'text' ? c.text : ''))
+                .join('');
+            await send(text);
+        },
+        onCancel: cancel,
+    });
+
+    const remove = async (th: AssistantThread) => {
+        const ok = await ask({
+            title: t('assistant.removeTitle'),
+            description: t('assistant.removeBody'),
+            confirmLabel: t('assistant.remove'),
+            destructive: true,
+        });
+        if (!ok) return;
+        if (notify(await deleteAssistantThreadAction(th.id))) {
+            if (th.id === threadId) void openThread(null);
+            void loadThreads();
+        }
+    };
+
+    const suggestions = info ? suggestionsFor(info.tools) : [];
+    const title = (th: AssistantThread) =>
+        threadTitle(th, t('assistant.untitled'));
+    const current = threads.find((x) => x.id === threadId);
+
+    const threadMenu = (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    className="max-w-56 gap-1.5"
+                    data-testid="assistant-threads"
+                >
+                    <History className="size-4" />
+                    <span className="truncate">
+                        {current ? title(current) : t('assistant.threads')}
+                    </span>
+                    <ChevronDown className="size-3.5 opacity-60" />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-72">
+                <DropdownMenuItem onSelect={() => void openThread(null)}>
+                    <MessageSquarePlus /> {t('assistant.newChat')}
+                </DropdownMenuItem>
+                {threads.length === 0 && (
+                    <p className="px-2 py-3 text-xs text-muted-foreground">
+                        {t('assistant.noThreads')}
+                    </p>
+                )}
+                {threads.slice(0, 30).map((th) => (
+                    <DropdownMenuItem
+                        key={th.id}
+                        onSelect={() => void openThread(th.id)}
+                        className={cn(th.id === threadId && 'bg-accent')}
+                    >
+                        <span className="truncate">{title(th)}</span>
+                    </DropdownMenuItem>
+                ))}
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+
+    const sidebar = (
+        <aside className="hidden w-64 shrink-0 flex-col border-r lg:flex">
+            <div className="p-3">
+                <Button
+                    variant="outline"
+                    className="w-full justify-start"
+                    onClick={() => void openThread(null)}
+                    data-testid="assistant-new"
+                >
+                    <MessageSquarePlus /> {t('assistant.newChat')}
+                </Button>
+            </div>
+            <p className="px-4 pb-1 text-xs font-medium text-muted-foreground">
+                {t('assistant.threads')}
+            </p>
+            <ul
+                className="flex-1 overflow-y-auto px-2 pb-3"
+                data-testid="assistant-thread-list"
+            >
+                {threads.length === 0 && (
+                    <li className="px-2 py-3 text-xs text-muted-foreground">
+                        {t('assistant.noThreads')}
+                    </li>
+                )}
+                {threads.map((th) => (
+                    <li key={th.id} className="group/item relative">
+                        <button
+                            type="button"
+                            onClick={() => void openThread(th.id)}
+                            className={cn(
+                                'w-full truncate rounded-lg px-2.5 py-2 pr-8 text-left text-sm hover:bg-accent',
+                                th.id === threadId && 'bg-accent font-medium',
+                            )}
+                        >
+                            {title(th)}
+                        </button>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <button
+                                    type="button"
+                                    aria-label={t('assistant.rename')}
+                                    className="absolute top-1.5 right-1 rounded-md p-1 text-muted-foreground opacity-0 group-hover/item:opacity-100 hover:bg-background focus-visible:opacity-100"
+                                >
+                                    <MoreHorizontal className="size-4" />
+                                </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <DropdownMenuItem
+                                    onSelect={() => setRenaming(th)}
+                                >
+                                    <Pencil /> {t('assistant.rename')}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                    variant="destructive"
+                                    onSelect={() => void remove(th)}
+                                >
+                                    <Trash2 /> {t('assistant.remove')}
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </li>
+                ))}
+            </ul>
+        </aside>
+    );
+
+    const unavailable =
+        info && !info.available && info.reason ? info.reason : null;
+    const errorText = live.error
+        ? KNOWN_ERRORS.includes(live.error.code)
+            ? t(`assistant.errors.${live.error.code}` as MessageKey)
+            : live.error.code === 'network'
+              ? t('assistant.errors.network')
+              : live.error.message || t('assistant.errors.generic')
+        : null;
+    const lastAssistant = [...live.messages]
+        .reverse()
+        .find((m) => m.role === 'assistant');
+
+    return (
+        <Ctx.Provider value={{ decide, running }}>
+            <AssistantRuntimeProvider runtime={runtime}>
+                <div
+                    className={cn(
+                        'flex min-h-0 flex-1 overflow-hidden',
+                        !compact && 'rounded-2xl border bg-card',
+                    )}
+                    data-testid="assistant-chat"
+                >
+                    {!compact && sidebar}
+                    <ThreadPrimitive.Root className="flex min-w-0 flex-1 flex-col">
+                        {header ? (
+                            header(threadMenu)
+                        ) : (
+                            <div className="flex items-center gap-2 border-b px-3 py-2 lg:hidden">
+                                {threadMenu}
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="ml-auto"
+                                    aria-label={t('assistant.newChat')}
+                                    onClick={() => void openThread(null)}
+                                >
+                                    <MessageSquarePlus />
+                                </Button>
+                            </div>
+                        )}
+                        <ThreadPrimitive.Viewport className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pt-4">
+                            <ThreadPrimitive.Empty>
+                                <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-5 py-6">
+                                    <div className="grid gap-2 text-center">
+                                        <span className="mx-auto flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                                            <Sparkles className="size-5" />
+                                        </span>
+                                        <h2 className="text-lg font-semibold">
+                                            {t('assistant.welcome.title', {
+                                                name:
+                                                    userName.split(' ')[0] ??
+                                                    userName,
+                                            })}
+                                        </h2>
+                                        <p className="text-sm text-muted-foreground">
+                                            {t('assistant.welcome.body')}
+                                        </p>
+                                    </div>
+                                    {info?.available &&
+                                        suggestions.length > 0 && (
+                                            <div
+                                                className={cn(
+                                                    'grid gap-2',
+                                                    !compact &&
+                                                        'sm:grid-cols-2',
+                                                )}
+                                            >
+                                                {suggestions.map((k) => (
+                                                    <ThreadPrimitive.Suggestion
+                                                        key={k}
+                                                        prompt={t(
+                                                            `assistant.suggestions.${k}.prompt` as MessageKey,
+                                                        )}
+                                                        send
+                                                        data-testid="assistant-suggestion"
+                                                        className="rounded-xl border bg-background px-3 py-2.5 text-left text-sm transition-colors hover:bg-accent"
+                                                    >
+                                                        <span className="block font-medium">
+                                                            {t(
+                                                                `assistant.suggestions.${k}.title` as MessageKey,
+                                                            )}
+                                                        </span>
+                                                        <span className="block text-xs text-muted-foreground">
+                                                            {t(
+                                                                `assistant.suggestions.${k}.prompt` as MessageKey,
+                                                            )}
+                                                        </span>
+                                                    </ThreadPrimitive.Suggestion>
+                                                ))}
+                                            </div>
+                                        )}
+                                </div>
+                            </ThreadPrimitive.Empty>
+                            <div className="mx-auto w-full max-w-3xl">
+                                <ThreadPrimitive.Messages>
+                                    {({ message }) =>
+                                        message.role === 'user' ? (
+                                            <UserMessage />
+                                        ) : (
+                                            <AssistantMessageView />
+                                        )
+                                    }
+                                </ThreadPrimitive.Messages>
+                                {lastAssistant &&
+                                    !running &&
+                                    lastAssistant.usage.credits > 0 && (
+                                        <p className="pb-2 pl-10 text-[11px] text-muted-foreground">
+                                            {t('assistant.usage', {
+                                                credits: formatCredits(
+                                                    lastAssistant.usage.credits,
+                                                    locale,
+                                                ),
+                                            })}
+                                            {lastAssistant.status ===
+                                                'cancelled' &&
+                                                ` · ${t('assistant.status.cancelled')}`}
+                                            {lastAssistant.error_code ===
+                                                'MAX_STEPS' &&
+                                                ` · ${t('assistant.status.maxSteps')}`}
+                                        </p>
+                                    )}
+                            </div>
+                            <div className="min-h-4 flex-1" />
+                            <ThreadPrimitive.ViewportFooter className="sticky bottom-0 mx-auto w-full max-w-3xl bg-gradient-to-t from-card via-card to-transparent pt-2 pb-3">
+                                {errorText && (
+                                    <p
+                                        role="alert"
+                                        className="mb-2 flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+                                        data-testid="assistant-error"
+                                    >
+                                        <TriangleAlert className="size-3.5 shrink-0" />
+                                        {errorText}
+                                    </p>
+                                )}
+                                {unavailable ? (
+                                    <div
+                                        className="grid gap-1.5 rounded-xl border bg-muted/40 p-3 text-sm"
+                                        data-testid="assistant-unavailable"
+                                        data-reason={unavailable}
+                                    >
+                                        <p className="flex items-center gap-2 font-medium">
+                                            <Lock className="size-4 text-muted-foreground" />
+                                            {t(
+                                                `assistant.unavailable.${unavailable}.title` as MessageKey,
+                                            )}
+                                        </p>
+                                        <p className="text-xs text-muted-foreground">
+                                            {t(
+                                                `assistant.unavailable.${unavailable}.body` as MessageKey,
+                                            )}
+                                        </p>
+                                        {UNAVAILABLE_LINK[unavailable] && (
+                                            <Button
+                                                asChild
+                                                size="sm"
+                                                variant="outline"
+                                                className="w-fit"
+                                            >
+                                                <Link
+                                                    href={
+                                                        UNAVAILABLE_LINK[
+                                                            unavailable
+                                                        ]
+                                                    }
+                                                >
+                                                    {t(
+                                                        `assistant.unavailable.${unavailable}.action` as MessageKey,
+                                                    )}
+                                                </Link>
+                                            </Button>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <ComposerPrimitive.Root className="flex items-end gap-2 rounded-2xl border bg-background p-2 shadow-xs focus-within:ring-3 focus-within:ring-ring/30">
+                                        <ComposerPrimitive.Input
+                                            autoFocus
+                                            rows={1}
+                                            maxRows={8}
+                                            maxLength={
+                                                info?.limits
+                                                    .max_message_length ?? 4000
+                                            }
+                                            placeholder={t(
+                                                'assistant.placeholder',
+                                            )}
+                                            aria-label={t(
+                                                'assistant.placeholder',
+                                            )}
+                                            data-testid="assistant-input"
+                                            className="max-h-48 min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm outline-none placeholder:text-muted-foreground"
+                                        />
+                                        <ThreadPrimitive.If running={false}>
+                                            <ComposerPrimitive.Send asChild>
+                                                <Button
+                                                    size="icon"
+                                                    className="rounded-xl"
+                                                    aria-label={t(
+                                                        'assistant.send',
+                                                    )}
+                                                    data-testid="assistant-send"
+                                                >
+                                                    <ArrowUp />
+                                                </Button>
+                                            </ComposerPrimitive.Send>
+                                        </ThreadPrimitive.If>
+                                        <ThreadPrimitive.If running>
+                                            <ComposerPrimitive.Cancel asChild>
+                                                <Button
+                                                    size="icon"
+                                                    variant="outline"
+                                                    className="rounded-xl"
+                                                    aria-label={t(
+                                                        'assistant.stop',
+                                                    )}
+                                                    data-testid="assistant-stop"
+                                                >
+                                                    <Square className="fill-current" />
+                                                </Button>
+                                            </ComposerPrimitive.Cancel>
+                                        </ThreadPrimitive.If>
+                                    </ComposerPrimitive.Root>
+                                )}
+                                <p className="mt-1.5 px-1 text-center text-[11px] text-muted-foreground">
+                                    {t('assistant.disclaimer')}
+                                </p>
+                            </ThreadPrimitive.ViewportFooter>
+                        </ThreadPrimitive.Viewport>
+                    </ThreadPrimitive.Root>
+                </div>
+                <RenameDialog
+                    thread={renaming}
+                    onClose={() => setRenaming(null)}
+                    onDone={() => {
+                        setRenaming(null);
+                        void loadThreads();
+                    }}
+                />
+            </AssistantRuntimeProvider>
+        </Ctx.Provider>
+    );
+}
+
+function RenameDialog({
+    thread,
+    onClose,
+    onDone,
+}: {
+    thread: AssistantThread | null;
+    onClose: () => void;
+    onDone: () => void;
+}) {
+    const t = useT();
+    const [title, setTitle] = useState('');
+    const [last, setLast] = useState<string | null>(null);
+    if (thread && thread.id !== last) {
+        setLast(thread.id);
+        setTitle(thread.title);
+    }
+    return (
+        <Dialog open={!!thread} onOpenChange={(o) => !o && onClose()}>
+            <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle>{t('assistant.renameTitle')}</DialogTitle>
+                </DialogHeader>
+                <form
+                    className="grid gap-4"
+                    onSubmit={async (e) => {
+                        e.preventDefault();
+                        if (!thread) return;
+                        if (
+                            notify(
+                                await renameAssistantThreadAction(
+                                    thread.id,
+                                    title,
+                                ),
+                            )
+                        )
+                            onDone();
+                    }}
+                >
+                    <Input
+                        aria-label={t('assistant.renameLabel')}
+                        value={title}
+                        maxLength={200}
+                        onChange={(e) => setTitle(e.target.value)}
+                    />
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={onClose}
+                        >
+                            {t('common.cancel')}
+                        </Button>
+                        <Button type="submit">{t('common.save')}</Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+    );
+}

@@ -1,0 +1,147 @@
+package mcp
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+
+	"github.com/go-chi/chi/v5"
+)
+
+// Outcome is the answer of a tool call, the same for the MCP server and
+// the in-panel assistant.
+type Outcome struct {
+	// Status is the operation's HTTP status (0: it did not run).
+	Status int
+	// Text is the answer as JSON text: {"data":…, "next_cursor":…,
+	// "total":…}, {"ok":true} or {"error":{"code","message","details"}}.
+	Text string
+	// Structured is Text as an object (nil for errors and cut answers).
+	Structured map[string]any
+	// IsError marks a failed call; Code is the API's error code.
+	IsError bool
+	Code    string
+}
+
+func errorOutcome(status int, code, message string, details any) Outcome {
+	body := map[string]any{"error": map[string]any{"code": code, "message": message}}
+	if details != nil {
+		body["error"].(map[string]any)["details"] = details
+	}
+	b, _ := json.Marshal(body)
+	return Outcome{Status: status, Text: string(b), IsError: true, Code: code}
+}
+
+// Invoke runs t's API operation in-process through the API guard. ctx must
+// carry the member (apiguard.WithDelegate with principal.With) and the
+// request's tenant and host; the guard then applies the member's role, the
+// plan, validation, rate limits, idempotency and the handlers' own audit.
+func (s *Service) Invoke(ctx context.Context, t *Tool, args map[string]any) Outcome {
+	if s.api == nil {
+		return errorOutcome(0, "SERVICE_UNAVAILABLE", "The tools are starting", nil)
+	}
+	path := t.Path
+	for _, name := range t.pathParams {
+		v, ok := args[name]
+		str := fmt.Sprint(v)
+		if !ok || str == "" {
+			return errorOutcome(0, "VALIDATION_ERROR", "Missing argument "+name, nil)
+		}
+		path = strings.ReplaceAll(path, "{"+name+"}", url.PathEscape(str))
+	}
+	q := url.Values{}
+	for _, name := range t.queryParams {
+		switch v := args[name].(type) {
+		case nil:
+		case []any:
+			for _, e := range v {
+				q.Add(name, fmt.Sprint(e))
+			}
+		case float64:
+			q.Set(name, strconv.FormatFloat(v, 'f', -1, 64))
+		default:
+			q.Set(name, fmt.Sprint(v))
+		}
+	}
+	target := "/api/v1" + path
+	if len(q) > 0 {
+		target += "?" + q.Encode()
+	}
+	var body io.Reader
+	if len(t.bodyProps) > 0 {
+		b := map[string]any{}
+		for _, name := range t.bodyProps {
+			if v, ok := args[name]; ok {
+				b[name] = v
+			}
+		}
+		raw, err := json.Marshal(b)
+		if err != nil {
+			return errorOutcome(0, "VALIDATION_ERROR", "The arguments cannot be encoded", nil)
+		}
+		body = bytes.NewReader(raw)
+	}
+	// A fresh routing context: the caller's route must not steer the API router.
+	req, err := http.NewRequestWithContext(context.WithValue(ctx, chi.RouteCtxKey, (*chi.Context)(nil)), t.Method, target, body)
+	if err != nil {
+		return errorOutcome(0, "VALIDATION_ERROR", err.Error(), nil)
+	}
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	} else {
+		req.Body = http.NoBody // handlers expect a body, as from the server
+	}
+	req.RemoteAddr = "127.0.0.1:0" // in-process; the client address is in the context
+	req.Header.Set("Accept", "application/json")
+	if key, ok := args[idempotencyArg].(string); ok && key != "" && t.idempotent {
+		req.Header.Set("Idempotency-Key", key)
+	}
+	rec := &recorder{header: http.Header{}, status: http.StatusOK}
+	s.api.ServeHTTP(rec, req)
+	if rec.truncated {
+		return errorOutcome(rec.status, "RESULT_TOO_LARGE", "The answer is too large: ask for fewer items (limit) or narrow the filters", nil)
+	}
+
+	var env struct {
+		Data  json.RawMessage `json:"data"`
+		Meta  map[string]any  `json:"meta"`
+		Error *struct {
+			Code    string `json:"code"`
+			Message string `json:"message"`
+			Details any    `json:"details"`
+		} `json:"error"`
+	}
+	_ = json.Unmarshal(rec.body.Bytes(), &env)
+	if rec.status >= 400 {
+		if env.Error != nil {
+			msg := env.Error.Message
+			if rec.status == http.StatusTooManyRequests {
+				msg += " (retry in " + rec.header.Get("Retry-After") + " s)"
+			}
+			return errorOutcome(rec.status, env.Error.Code, msg, env.Error.Details)
+		}
+		return errorOutcome(rec.status, "HTTP_"+strconv.Itoa(rec.status), http.StatusText(rec.status), nil)
+	}
+	if rec.status == http.StatusNoContent || len(env.Data) == 0 {
+		return Outcome{Status: rec.status, Text: `{"ok":true}`, Structured: map[string]any{"ok": true}}
+	}
+	out := map[string]any{"data": env.Data}
+	if c, ok := env.Meta["next_cursor"].(string); ok && c != "" {
+		out["next_cursor"] = c
+	}
+	if total, ok := env.Meta["total"]; ok {
+		out["total"] = total
+	}
+	text, _ := json.Marshal(out)
+	if len(text) > maxToolResultBytes {
+		text = append(text[:maxToolResultBytes:maxToolResultBytes], []byte("… (truncated: ask for fewer items with limit or filters)")...)
+		return Outcome{Status: rec.status, Text: string(text)}
+	}
+	return Outcome{Status: rec.status, Text: string(text), Structured: out}
+}

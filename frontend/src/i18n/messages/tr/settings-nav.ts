@@ -24,6 +24,7 @@ const settingsNav: Messages['settingsNav'] = {
         'meta-rates': 'Meta ücretleri',
         consent: 'İzin ve abonelikten çıkma',
         'campaign-protection': 'Kampanya koruması',
+        'template-defaults': 'Şablon varsayılanları',
         library: 'Medya kütüphanesi',
         'ai-settings': 'Yapay zekâ ayarları',
         'ai-profiles': 'Yapay zekâ ajanları',
@@ -82,6 +83,11 @@ const settingsNav: Messages['settingsNav'] = {
             title: 'İzin ve abonelikten çıkma',
             description:
                 'Durdurma ve yeniden başlatma kelimeleri, onay mesajları ve izni bilinmeyen kişiler.',
+        },
+        'template-defaults': {
+            title: 'Şablon varsayılanları',
+            description:
+                'Şablon oluşturucuda yeni bir şablonun dili, kategorisi ve altbilgisi.',
         },
         library: {
             title: 'Medya kütüphanesi',

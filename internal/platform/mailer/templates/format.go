@@ -56,6 +56,7 @@ var categories = map[Kind]category{
 	InvoiceIssued: catBilling, PaymentReminder: catBilling, PaymentReceived: catBilling, SubscriptionSuspended: catBilling, CardPaymentFailed: catBilling,
 	CreditLow: catCredits, WebhookDisabled: catWebhooks, PlanChangeRequest: catPlatform,
 	SupportTicketReceived: catSupport, SupportReply: catSupport, SupportNewTicket: catSupport,
+	SupportEmailReply: catSupport, SupportEmailReceived: catSupport,
 	ChannelAttention: catChannels, SMTPTest: catEmail, OpsAlert: catPlatform, OpsRecovered: catPlatform,
 	Notification: catNotify, NotificationDigest: catNotify,
 }
@@ -346,6 +347,11 @@ func funcs(locale string) map[string]any {
 			return htmltemplate.HTMLAttr(a), nil // #nosec G203 -- constant presets, never user data
 		},
 		"msoButton": msoButton,
+		// Rich text (Markdown) of support replies and signatures (rich.go).
+		"md":        func(s string) htmltemplate.HTML { return MarkdownHTML(s, false) },
+		"mdtext":    MarkdownText,
+		"join":      func(s []string) string { return strings.Join(s, ", ") },
+		"signature": signatureHTML,
 		"msoEnd":    func() htmltemplate.HTML { return "<!--<![endif]-->" },
 		"msoHead": func() htmltemplate.HTML {
 			return `<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:AllowPNG/><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript>` +

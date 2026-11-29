@@ -149,3 +149,33 @@ func TestEverySchemaKindHasRulesAndLoader(t *testing.T) {
 		}
 	}
 }
+
+// Every hit opens its record: a detail route, or the list page with the
+// record's id (the page opens it, or shows "not found").
+func TestHitURLs(t *testing.T) {
+	const id = "0b6f8a52-4c1e-4f7a-9d1e-2a3b4c5d6e7f"
+	doc := map[string]any{"conversation_id": "c1"}
+	want := map[Kind]string{
+		KindContacts:      "/contacts/" + id,
+		KindConversations: "/inbox?status=all&c=" + id,
+		KindMessages:      "/inbox?status=all&c=c1",
+		KindCampaigns:     "/campaigns/" + id,
+		KindTemplates:     "/templates?id=" + id,
+		KindAutomations:   "/automations/" + id,
+		KindOffers:        "/templates/offers?id=" + id,
+		KindAIProfiles:    "/ai-profiles/" + id,
+		KindWebhooks:      "/settings/webhooks?id=" + id,
+		KindUsers:         "/settings/team?id=" + id,
+		KindLibrary:       "/library?asset=" + id,
+	}
+	for _, k := range AllKinds {
+		w, ok := want[k]
+		if !ok {
+			t.Errorf("%s: no expected URL", k)
+			continue
+		}
+		if got := rules[k].url(doc, id); got != w {
+			t.Errorf("%s: url = %q, want %q", k, got, w)
+		}
+	}
+}

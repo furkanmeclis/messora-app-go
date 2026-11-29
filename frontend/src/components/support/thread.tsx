@@ -7,6 +7,7 @@ import type { MessageKey, Translate } from '@/i18n/translate';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { AttachmentChip } from './attachments';
+import { EmailInfo } from './email-original';
 import { Markdown } from './markdown';
 
 type Message = Schemas['SupportMessage'];
@@ -50,6 +51,12 @@ export function eventText(
             return t('support.events.rated', { rating: s(d.rating) });
         case 'from_feedback':
             return t('support.events.from_feedback');
+        case 'email_received':
+            return t('support.events.email_received', {
+                from: m.email?.from ?? '',
+            });
+        case 'email_failed':
+            return t('support.events.email_failed', { error: s(d.error) });
     }
     return m.event ?? '';
 }
@@ -66,8 +73,14 @@ export function Thread({
     attachmentHref,
     categoryLabel,
     side,
+    requesterName,
+    emailHtmlHref,
 }: {
     ticket: Schemas['SupportTicket'];
+    /** The external sender of an e-mail ticket (platform). */
+    requesterName?: string;
+    /** The sanitized original HTML of an e-mail message (platform). */
+    emailHtmlHref?: (id: string) => string;
     messages: Message[];
     attachments: Schemas['SupportAttachment'][];
     attachmentHref: (id: string) => string;
@@ -86,6 +99,8 @@ export function Thread({
         files: Schemas['SupportAttachment'][],
         internal = false,
         testId = 'support-message',
+        email?: Message['email'],
+        messageId?: string,
     ) => {
         const mine = who === side;
         return (
@@ -132,9 +147,20 @@ export function Thread({
                                 {t('support.thread.internal')}
                             </span>
                         )}
+                        {email && <span>· {t('support.admin.email.via')}</span>}
                         <time dateTime={at}>{fmt(at)}</time>
                     </div>
                     <Markdown text={body} />
+                    {email && email.direction === 'in' && (
+                        <EmailInfo
+                            email={email}
+                            htmlHref={
+                                messageId && emailHtmlHref
+                                    ? emailHtmlHref(messageId)
+                                    : undefined
+                            }
+                        />
+                    )}
                     {files.length > 0 && (
                         <div className="flex flex-wrap gap-2">
                             {files.map((a) => (
@@ -163,7 +189,9 @@ export function Thread({
             {bubble(
                 'description',
                 'customer',
-                ticket.created_by?.name ?? t('support.thread.you'),
+                ticket.created_by?.name ||
+                    requesterName ||
+                    t('support.thread.you'),
                 ticket.created_at,
                 ticket.description,
                 attachments,
@@ -171,7 +199,38 @@ export function Thread({
                 'support-description',
             )}
             {messages.map((m) =>
-                m.event ? (
+                m.event === 'email_received' ? (
+                    <li
+                        key={m.id}
+                        className="grid justify-items-center gap-2 text-xs text-muted-foreground"
+                        data-testid="support-event"
+                    >
+                        <span className="flex items-center gap-2">
+                            <span>{eventText(t, m, categoryLabel)}</span>
+                            <span aria-hidden>·</span>
+                            <time dateTime={m.created_at}>
+                                {fmt(m.created_at)}
+                            </time>
+                        </span>
+                        {m.email && (
+                            <EmailInfo
+                                email={m.email}
+                                htmlHref={emailHtmlHref?.(m.id)}
+                            />
+                        )}
+                        {m.attachments.length > 0 && (
+                            <div className="flex flex-wrap justify-center gap-2">
+                                {m.attachments.map((a) => (
+                                    <AttachmentChip
+                                        key={a.id}
+                                        a={a}
+                                        href={attachmentHref(a.id)}
+                                    />
+                                ))}
+                            </div>
+                        )}
+                    </li>
+                ) : m.event ? (
                     <li
                         key={m.id}
                         className={cn(
@@ -194,6 +253,9 @@ export function Thread({
                         m.body,
                         m.attachments,
                         m.internal,
+                        'support-message',
+                        m.email,
+                        m.id,
                     )
                 ),
             )}

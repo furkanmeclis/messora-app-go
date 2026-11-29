@@ -58,7 +58,15 @@ const TONE: Record<Provider['status'], string> = {
     unknown: '',
 };
 
-export function AIKeysClient({ providers }: { providers: Provider[] }) {
+export function AIKeysClient({
+    providers,
+    fakeAvailable = false,
+}: {
+    providers: Provider[];
+    /** The fake provider can be added (development and test stacks). */
+    fakeAvailable?: boolean;
+}) {
+    const kinds: Kind[] = fakeAvailable ? [...KINDS, 'fake'] : KINDS;
     const t = useT();
     const router = useRouter();
     const ask = useConfirm();
@@ -110,7 +118,7 @@ export function AIKeysClient({ providers }: { providers: Provider[] }) {
                 </div>
                 <Button
                     onClick={() => setEditing('new')}
-                    disabled={used.length >= KINDS.length}
+                    disabled={used.length >= kinds.length}
                     data-testid="ai-key-add"
                 >
                     <Plus /> {t('plans.admin.aiKeys.add')}
@@ -262,7 +270,7 @@ export function AIKeysClient({ providers }: { providers: Provider[] }) {
             {editing && (
                 <KeyDialog
                     provider={editing === 'new' ? null : editing}
-                    kinds={KINDS.filter(
+                    kinds={kinds.filter(
                         (k) =>
                             !used.includes(k) ||
                             (editing !== 'new' && editing.kind === k),
@@ -578,6 +586,134 @@ export function AISettingsCard({
                     </p>
                     <div className="flex justify-end">
                         <Button type="submit" disabled={pending || !valid}>
+                            {t('common.save')}
+                        </Button>
+                    </div>
+                </form>
+            </CardContent>
+        </Card>
+    );
+}
+
+/**
+ * The in-panel assistant's key and model (Phase 18 P11). Without one the
+ * assistant uses the default model above; every call is paid with the
+ * workspace's AI credits.
+ */
+export function AssistantModelCard({
+    settings: s,
+    providers,
+}: {
+    settings: Schemas['PlatformAISettings'];
+    providers: Provider[];
+}) {
+    const t = useT();
+    const router = useRouter();
+    const [provider, setProvider] = useState(s.assistant.provider_id ?? NONE);
+    const [model, setModel] = useState(s.assistant.model);
+    const [pending, start] = useTransition();
+    const models = s.models.filter((m) => m.provider_id === provider);
+    const save = () =>
+        start(async () => {
+            const r = await updatePlatformAISettingsAction({
+                assistant: {
+                    provider_id: provider === NONE ? null : provider,
+                    model: provider === NONE ? '' : model.trim(),
+                },
+            });
+            if (notify(r)) router.refresh();
+        });
+    return (
+        <Card data-testid="assistant-model-card">
+            <CardHeader>
+                <CardTitle>{t('assistant.admin.modelTitle')}</CardTitle>
+                <CardDescription>
+                    {t('assistant.admin.modelHint')}
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <form
+                    className="grid gap-5"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        save();
+                    }}
+                >
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="grid gap-2">
+                            <Label htmlFor="assistant-provider">
+                                {t('plans.admin.aiKeys.defaultProvider')}
+                            </Label>
+                            <Select
+                                value={provider}
+                                onValueChange={(v) => {
+                                    setProvider(v);
+                                    setModel('');
+                                }}
+                            >
+                                <SelectTrigger id="assistant-provider">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value={NONE}>
+                                        {t('assistant.admin.useDefault')}
+                                    </SelectItem>
+                                    {providers.map((p) => (
+                                        <SelectItem key={p.id} value={p.id}>
+                                            {t(`ai.kinds.${p.kind}`)} · {p.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor="assistant-model">
+                                {t('assistant.admin.model')}
+                            </Label>
+                            {models.length > 0 ? (
+                                <Select
+                                    value={model || undefined}
+                                    onValueChange={setModel}
+                                >
+                                    <SelectTrigger id="assistant-model">
+                                        <SelectValue
+                                            placeholder={t(
+                                                'ai.settings.chooseModel',
+                                            )}
+                                        />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {models.map((m) => (
+                                            <SelectItem
+                                                key={m.model_id}
+                                                value={m.model_id}
+                                            >
+                                                {m.model_id}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            ) : (
+                                <Input
+                                    id="assistant-model"
+                                    value={model}
+                                    disabled={provider === NONE}
+                                    className="font-mono text-sm"
+                                    onChange={(e) => setModel(e.target.value)}
+                                />
+                            )}
+                        </div>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                        {t('assistant.admin.toolsHint')}
+                    </p>
+                    <div className="flex justify-end">
+                        <Button
+                            type="submit"
+                            disabled={
+                                pending || (provider !== NONE && !model.trim())
+                            }
+                        >
                             {t('common.save')}
                         </Button>
                     </div>

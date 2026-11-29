@@ -22,6 +22,7 @@ const settingsNav = {
         'meta-rates': 'Meta prices',
         consent: 'Consent and opt-out',
         'campaign-protection': 'Campaign protection',
+        'template-defaults': 'Template defaults',
         library: 'Media library',
         'ai-settings': 'AI settings',
         'ai-profiles': 'AI agents',
@@ -85,6 +86,11 @@ const settingsNav = {
             title: 'Campaign protection',
             description:
                 'When a running campaign pauses itself to protect your number.',
+        },
+        'template-defaults': {
+            title: 'Template defaults',
+            description:
+                'What a new template starts with in the template builder: language, category and footer.',
         },
         library: {
             title: 'Media library',

@@ -92,7 +92,18 @@ func Sample(kind Kind, locale string) Data {
 			Subject: pick("Kampanya raporu açılmıyor", "The campaign report does not open"), Agent: "Deniz",
 			Excerpt: pick("Merhaba Ayşe, sorunu bulduk: rapor filtresi yeni sürümde sıfırlanmıyordu. Düzeltme yayında, sayfayı yenileyip tekrar dener misiniz?",
 				"Hi Ayşe, we found the problem: the report filter was not reset in the new version. The fix is live; could you reload the page and try again?"),
-			Status: SupportPending, TicketURL: app + "/support/0193a1b2-0000-7000-8000-000000000123"}
+			Status: SupportPending, TicketURL: app + "/support/0193a1b2-0000-7000-8000-000000000123",
+			Signature: sampleSignature(tr)}
+	case SupportEmailReply:
+		return SupportEmailReplyData{Common: Common{Name: "Ayşe"}, TicketNumber: "MSR-T-000124",
+			Subject: pick("Kişisel verilerim hakkında bilgi talebi", "A request about my personal data"), Agent: "Deniz",
+			Body: pick("Başvurunuz için teşekkür ederiz. KVKK m. 11 kapsamındaki talebiniz için:\n\n- Hesabınıza bağlı **kişisel verilerin dökümü** ektedir.\n- Pazarlama izninizi kaldırdık.\n\nAyrıntı için [aydınlatma metnimize](https://messora.tech/legal/privacy-policy) bakabilirsiniz.",
+				"Thank you for your request. About your request under KVKK art. 11:\n\n- The **export of your personal data** is attached.\n- We removed your marketing consent.\n\nSee our [privacy notice](https://messora.tech/legal/privacy-policy) for details."),
+			Signature: sampleSignature(tr), Address: "kvkk@messora.tech", Attachments: []string{"kisisel-veriler.pdf"}}
+	case SupportEmailReceived:
+		return SupportEmailReceivedData{Common: Common{Name: "Ayşe"}, TicketNumber: "MSR-T-000124",
+			Subject:  pick("Kişisel verilerim hakkında bilgi talebi", "A request about my personal data"),
+			Category: pick("KVKK başvurusu", "KVKK request"), ResponseHours: 72, ResolutionDays: 30, Address: "kvkk@messora.tech"}
 	case SupportNewTicket:
 		return SupportNewTicketData{Common: Common{Name: "Deniz"}, Workspace: "Acme Gıda", TicketNumber: "MSR-T-000123",
 			Subject:  pick("Kampanya raporu açılmıyor", "The campaign report does not open"),

@@ -26,6 +26,8 @@ services:
       FAKE_PAYTR_KEY: "e2e-paytr-merchant-key" # gitleaks:allow (throw-away test stack)
       FAKE_PAYTR_SALT: "e2e-paytr-merchant-salt" # gitleaks:allow (throw-away test stack)
       FAKE_PAYTR_CALLBACK_URL: http://messora-api:8080/webhooks/paytr
+      # The fake Resend receiving API (support-inbound.spec.ts).
+      FAKE_RESEND_URL: http://fake-meta:8080
     ports:
       - "127.0.0.1:${FAKE_PAYTR_PORT:-8099}:8080"
     read_only: true
@@ -58,6 +60,7 @@ services:
       META_GRAPH_BASE_URL: http://fake-meta:8080
       PAYTR_BASE_URL: http://fake-meta:8080
       PAYTR_IFRAME_BASE_URL: http://localhost:${FAKE_PAYTR_PORT:-8099}
+      RESEND_API_URL: http://fake-meta:8080
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
       SMTP_TLS: none

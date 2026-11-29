@@ -145,20 +145,49 @@ export function emptyCard(key: number, types: CardButtonType[]): CardDraft {
     };
 }
 
-export function emptyDraft(account: string): Draft {
+/** Language codes the builder suggests (any Meta code may be typed). */
+export const TEMPLATE_LANGUAGES = [
+    'tr',
+    'en_US',
+    'en_GB',
+    'de',
+    'fr',
+    'es',
+    'it',
+    'pt_BR',
+    'nl',
+    'ar',
+    'ru',
+];
+
+/**
+ * The workspace's defaults for new templates (Settings → Template
+ * defaults, GET /settings/template-defaults).
+ */
+export type TemplateDefaults = {
+    language: string;
+    category: 'MARKETING' | 'UTILITY';
+    footer: string;
+};
+
+/** A new template's starting state, prefilled with the workspace defaults. */
+export function emptyDraft(
+    account: string,
+    defaults?: TemplateDefaults,
+): Draft {
     return {
         account_id: account,
         name: '',
-        language: 'tr',
+        language: defaults?.language || 'tr',
         kind: 'standard',
-        category: 'MARKETING',
+        category: defaults?.category ?? 'MARKETING',
         format: 'POSITIONAL',
         headerKind: 'NONE',
         header: '',
         headerHandle: '',
         headerFile: '',
         body: '',
-        footer: '',
+        footer: defaults?.footer ?? '',
         examples: {},
         buttons: [],
         ltoText: '',
@@ -194,8 +223,10 @@ export function draftFromSaved(
         category: string;
         components: Record<string, unknown>[];
     },
+    defaults?: TemplateDefaults,
 ): Draft {
-    const d = emptyDraft(account);
+    // The draft's own language, category and footer win over the defaults.
+    const d = emptyDraft(account, defaults);
     d.name = saved.name;
     d.language = saved.language;
     if (saved.category === 'MARKETING' || saved.category === 'UTILITY')

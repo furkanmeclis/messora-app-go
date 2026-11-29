@@ -242,3 +242,39 @@ test('a sector guide draft opens in the builder and round-trips', () => {
     const comps = buildComponents(d);
     assert.ok(comps.some((c) => c.type === 'BUTTONS'));
 });
+
+test('a new template starts from the workspace defaults', () => {
+    const plain = emptyDraft('acc');
+    assert.equal(plain.language, 'tr');
+    assert.equal(plain.category, 'MARKETING');
+    assert.equal(plain.footer, '');
+    const d = emptyDraft('acc', {
+        language: 'en_US',
+        category: 'UTILITY',
+        footer: 'Reply STOP to opt out',
+    });
+    assert.equal(d.language, 'en_US');
+    assert.equal(d.category, 'UTILITY');
+    assert.equal(d.footer, 'Reply STOP to opt out');
+    assert.deepEqual(buildComponents({ ...d, name: 'x', body: 'Hi' }).at(-1), {
+        type: 'FOOTER',
+        text: 'Reply STOP to opt out',
+    });
+    // A saved draft keeps its own language, category and footer.
+    const saved = draftFromSaved(
+        'acc',
+        {
+            name: 'welcome',
+            language: 'tr',
+            category: 'MARKETING',
+            components: [
+                { type: 'BODY', text: 'Merhaba' },
+                { type: 'FOOTER', text: 'Kendi altbilgisi' },
+            ],
+        },
+        { language: 'de', category: 'UTILITY', footer: 'Default' },
+    );
+    assert.equal(saved.language, 'tr');
+    assert.equal(saved.category, 'MARKETING');
+    assert.equal(saved.footer, 'Kendi altbilgisi');
+});

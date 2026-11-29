@@ -192,6 +192,13 @@ func RunWorker(ctx context.Context) error {
 		}
 		return err
 	})
+	mux.HandleFunc(support.TypeInboxTick, func(ctx context.Context, _ *asynq.Task) error {
+		closed, alerted, err := svc.support.InboxTick(ctx)
+		if closed+alerted > 0 {
+			log.InfoContext(ctx, "support inbox", "closed", closed, "deadline_alerts", alerted)
+		}
+		return err
+	})
 	mux.HandleFunc(billing.TypeFXFetch, func(ctx context.Context, _ *asynq.Task) error {
 		applied, err := svc.billing.FetchFX(ctx)
 		if err != nil {
