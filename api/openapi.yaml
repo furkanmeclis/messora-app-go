@@ -8823,7 +8823,7 @@ components:
       type: object
       required: [library_bytes, assets, storage_used, storage_limit, folders, tags, settings]
       properties:
-        library_bytes: { type: integer, format: int64, description: Bytes the library stores (each file once, with previews). }
+        library_bytes: { type: integer, format: int64, description: "Bytes the library stores (each file once, with previews)." }
         assets: { type: integer, format: int64 }
         storage_used: { type: integer, format: int64, description: Everything the workspace stores (counted against the plan). }
         storage_limit: { type: [integer, "null"], format: int64, description: The plan's storage_bytes; null = unlimited. }

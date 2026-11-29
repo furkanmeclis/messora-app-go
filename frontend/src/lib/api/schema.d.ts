@@ -6615,7 +6615,7 @@ export interface components {
         MediaLibrarySummary: {
             /**
              * Format: int64
-             * @description Bytes the library stores (each file once
+             * @description Bytes the library stores (each file once, with previews).
              */
             library_bytes: number;
             /** Format: int64 */
