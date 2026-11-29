@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Check, Sparkles } from 'lucide-react';
 import { MessoraLogo } from '@/components/messora-logo';
 import { localeNames, type Locale } from '@/i18n/config';
+import { LanguageFlag } from '@/components/language-option';
 import { getLocale, getT } from '@/i18n/server';
 import { legalLinks } from '@/lib/auth/contracts';
 import { cn } from '@/lib/utils';
@@ -173,7 +174,13 @@ async function AuthFooter() {
                                     : 'text-muted-foreground hover:text-foreground',
                             )}
                         >
-                            <span aria-hidden>{l.toUpperCase()}</span>
+                            <span
+                                aria-hidden
+                                className="inline-flex items-center gap-1.5"
+                            >
+                                <LanguageFlag locale={l} />
+                                {l.toUpperCase()}
+                            </span>
                             <span className="sr-only">{localeNames[l]}</span>
                         </button>
                     ))}
