@@ -14586,7 +14586,6 @@ components:
 
     MonitorTargets:
       type: object
-      additionalProperties: false
       description: >-
         Addresses the monitor checks from the outside. An empty value uses
         the installation's own address (see `defaults`).
@@ -14617,7 +14616,6 @@ components:
 
     AlertSettings:
       type: object
-      additionalProperties: false
       required: [recipients, cooldown_minutes, quiet_hours, rules, monitor]
       properties:
         recipients:

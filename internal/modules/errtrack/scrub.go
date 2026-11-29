@@ -34,7 +34,7 @@ var scrubRules = []rule{
 	{regexp.MustCompile(`(^|[^\w-])\d{10,15}\b`), "${1}[number]"},
 	{regexp.MustCompile(`\b(?:\d{1,3}\.){3}\d{1,3}\b`), "[ip]"},
 	{regexp.MustCompile(`\b[0-9a-fA-F]{32,}\b`), "[hex]"},
-	{regexp.MustCompile(`\b[A-Za-z0-9+/_-]{40,}={0,2}`), "[secret]"},
+	{regexp.MustCompile(`\b[A-Za-z0-9+_-]{40,}={0,2}`), "[secret]"},
 }
 
 // Scrub removes secrets and personal data from s.

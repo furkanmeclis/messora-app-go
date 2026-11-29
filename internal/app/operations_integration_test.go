@@ -531,7 +531,7 @@ func TestSystemHealthIsPlatformOnly(t *testing.T) {
 		t.Fatalf("components: %s", r.raw)
 	}
 	v := r.data()["versions"].(map[string]any)
-	if v["postgres"] == nil || v["redis"] == nil || v["schema_current"] == nil {
+	if v["postgres"] == nil || v["redis"] == nil || v["app"] == nil {
 		t.Fatalf("versions: %v", v)
 	}
 	raw, _ := json.Marshal(r.data()["failed_jobs"])

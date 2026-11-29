@@ -116,6 +116,11 @@ func (h *Handler) GetPlatformSystemHealth(w http.ResponseWriter, r *http.Request
 			out.FailedJobs.Total += int64(n)
 		}
 	}
+	if out.Versions.SchemaCurrent == nil {
+		if st, err := database.Status(tenant.System(ctx), h.pool); err == nil {
+			out.Versions.SchemaCurrent, out.Versions.SchemaTarget = &st.Current, &st.Target
+		}
+	}
 	out.Queues = h.queues()
 	out.Versions.Postgres, out.Versions.Redis = h.serverVersions(ctx)
 	if h.monitor != nil {
