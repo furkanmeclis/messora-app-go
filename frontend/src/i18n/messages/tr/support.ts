@@ -47,11 +47,6 @@ const support: Messages['support'] = {
         description: 'Açıklama',
         descriptionPlaceholder:
             'Ne yaptınız, ne bekliyordunuz ve bunun yerine ne oldu?',
-        markdown:
-            'Markdown: **kalın**, *eğik*, `kod`, listeler ve bağlantılar.',
-        write: 'Yaz',
-        preview: 'Önizleme',
-        nothing: 'Önizlenecek bir şey yok.',
         attachments: 'Ekler',
         attachHint: 'En çok {count} dosya, her biri {size}.',
         screenshot: 'Ekran görüntüsü ekle',

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Camera, FileText, Paperclip, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -72,6 +72,7 @@ export function AttachmentPicker({
     onChange,
     max,
     screenshotLabel,
+    pasteRef,
 }: {
     uploadUrl: string;
     limits: Limits;
@@ -80,6 +81,11 @@ export function AttachmentPicker({
     /** Fewer files than the platform allows (feedback: 3). */
     max?: number;
     screenshotLabel?: string;
+    /**
+     * Receives a function that uploads files pasted or dropped elsewhere
+     * (the editor's onPasteFiles), with the same checks as picked files.
+     */
+    pasteRef?: React.Ref<((files: File[]) => void) | null>;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -152,6 +158,23 @@ export function AttachmentPicker({
             setBusy(false);
         }
     };
+
+    useImperativeHandle(pasteRef, () => (list: File[]) => {
+        const stamp = new Date()
+            .toISOString()
+            .slice(0, 19)
+            .replace(/[:T]/g, '-');
+        void upload(
+            list.map((f) => ({
+                blob: f,
+                // A pasted screenshot arrives as "image.png".
+                name:
+                    !f.name || /^image\.(png|jpe?g|gif|webp)$/i.test(f.name)
+                        ? `screenshot-${stamp}.${(f.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`
+                        : f.name,
+            })),
+        );
+    });
 
     const screenshot = async () => {
         if (!canCapture()) {
