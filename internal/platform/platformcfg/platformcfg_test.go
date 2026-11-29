@@ -72,7 +72,8 @@ func TestDecode(t *testing.T) {
 	if s.Media != Defaults().Media {
 		t.Errorf("out-of-range media kept: %+v", s.Media)
 	}
-	if s.Branding.ProductName != "Acme" || s.Branding.HelpURL != "" {
+	// A field the row does not name keeps its default (the help center).
+	if s.Branding.ProductName != "Acme" || s.Branding.HelpURL != Defaults().Branding.HelpURL {
 		t.Errorf("branding %+v", s.Branding)
 	}
 	if s.Legal != Defaults().Legal {

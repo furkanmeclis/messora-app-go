@@ -67,7 +67,7 @@ var chromes = map[string]chrome{
 		HelloAnon:      "Merhaba,",
 		ButtonFallback: "Buton çalışmazsa bu bağlantıyı tarayıcınıza yapıştırın:",
 		NeedHelp:       "Bir sorunuz mu var?",
-		Support:        "Destek ekibimize yazın",
+		Support:        "Yardım merkezimize göz atın",
 		Unsubscribe:    "Bu bildirimleri kapat",
 		Automated:      "Bu e-posta otomatik gönderildi.",
 		Category: map[category]string{
@@ -87,7 +87,7 @@ var chromes = map[string]chrome{
 		HelloAnon:      "Hi there,",
 		ButtonFallback: "If the button doesn't work, paste this link into your browser:",
 		NeedHelp:       "Questions?",
-		Support:        "Write to our support team",
+		Support:        "See our help center",
 		Unsubscribe:    "Turn off these notifications",
 		Automated:      "This e-mail was sent automatically.",
 		Category: map[category]string{

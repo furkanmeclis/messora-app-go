@@ -49,7 +49,7 @@
 
 {{define "footer"}}
 <p {{ui "footerP"}}>{{.Reason}}</p>
-<p {{ui "footerP"}}>{{.L.NeedHelp}} <a href="{{.Brand.SupportURL}}" target="_blank" rel="noopener" {{ui "footerA"}}>{{.L.Support}}</a>{{if .C.UnsubscribeURL}} · <a href="{{.C.UnsubscribeURL}}" target="_blank" rel="noopener" {{ui "footerA"}}>{{.L.Unsubscribe}}</a>{{end}}</p>
+<p {{ui "footerP"}}>{{.L.NeedHelp}} <a href="{{.HelpURL}}" target="_blank" rel="noopener" {{ui "footerA"}}>{{.L.Support}}</a>{{if .C.UnsubscribeURL}} · <a href="{{.C.UnsubscribeURL}}" target="_blank" rel="noopener" {{ui "footerA"}}>{{.L.Unsubscribe}}</a>{{end}}</p>
 <p {{ui "footerP"}}>{{.L.Automated}} © <a href="{{.Brand.WebsiteURL}}" target="_blank" rel="noopener" {{ui "footerA"}}>{{.Brand.CompanyName}}</a>{{with .Brand.CompanyAddress}} · {{.}}{{end}}</p>
 {{end}}
 
