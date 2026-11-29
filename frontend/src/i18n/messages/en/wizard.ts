@@ -9,12 +9,26 @@ const wizard = {
     saveAndContinue: 'Save and continue',
     steps: {
         organization: 'Organisation',
+        industry: 'Sector',
         language: 'Language',
         region: 'Date and time',
         email: 'E-mail',
         whatsapp: 'WhatsApp',
         security: 'Security',
         team: 'Team',
+    },
+    industry: {
+        title: 'Your sector',
+        body: 'Pick your sector: we suggest example templates, automations and tips for it.',
+    },
+    whatsappMethod: {
+        techProvider: 'Connect with Meta (recommended)',
+        techProviderHint:
+            'Sign in with Facebook and pick or create your WhatsApp Business account: no tokens to copy.',
+        ownApp: 'My own Meta app',
+        ownAppHint:
+            'Use the app, system user and token you set up in Meta yourself.',
+        inProgress: 'A connection with Meta is in progress: {name}.',
     },
     organization: {
         title: 'Your organisation',
@@ -76,6 +90,7 @@ const wizard = {
             import: 'Import your contacts',
             template: 'Sync your message templates',
             automation: 'Create a welcome automation',
+            guide: 'See suggestions for your sector',
         },
         open: 'Open the panel',
     },

@@ -1,0 +1,12 @@
+{{define "content"}}
+{{if .D.Test}}<p {{ui "p"}}>This is a test alert: alert e-mails reach you.</p>
+{{else}}<p {{ui "p"}}><strong>{{.D.Title}}</strong> ({{datetime .D.OccurredAt}}).</p>
+{{end}}
+{{if .D.Test}}{{template "notice" (notice "success" "All good." "Real alerts are sent to this address according to your rules.")}}
+{{else if eq .D.Severity "critical"}}{{template "notice" (notice "danger" "Critical." "Customers may be affected; look into it now.")}}
+{{else if eq .D.Severity "warning"}}{{template "notice" (notice "warning" "Warning." "Nothing is down yet, but it needs attention.")}}
+{{end}}
+{{template "rows" (rows "Event" .D.Event "Severity" (index (dict "critical" "Critical" "warning" "Warning" "info" "Info") .D.Severity))}}
+{{template "rows" .D.Fields}}
+{{template "button" (dict "URL" .D.PanelURL "Label" "Open the admin panel")}}
+{{end}}

@@ -523,7 +523,7 @@ function Alerts({
         items.push({
             key: `acc-${x.account_id}`,
             text: t('overview.ops.alerts.account', { name: x.name, detail }),
-            href: perms.channels ? '/channels' : undefined,
+            href: perms.channels ? '/settings/phone-numbers' : undefined,
             action: t('overview.ops.alerts.accountAction'),
         });
     }
@@ -534,7 +534,7 @@ function Alerts({
                 number: x.display_phone_number || x.verified_name,
                 quality: t(`overview.ops.alerts.qualities.${x.quality_rating}`),
             }),
-            href: perms.channels ? '/channels' : undefined,
+            href: perms.channels ? '/settings/phone-numbers' : undefined,
             action: t('overview.ops.alerts.accountAction'),
         });
     }

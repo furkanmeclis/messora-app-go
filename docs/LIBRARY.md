@@ -8,7 +8,7 @@ shared picker `frontend/src/components/media-library/`.
 
 ## Model
 
-`media_assets` (migration 00040, tenant RLS):
+`media_assets` (migration 00048, tenant RLS):
 
 | Column | Meaning |
 |---|---|

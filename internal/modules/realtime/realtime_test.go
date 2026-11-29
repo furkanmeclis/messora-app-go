@@ -65,6 +65,10 @@ func TestAuthorizeMatrix(t *testing.T) {
 		{"owner", owner, PersonalChannel(owner.ID), true},
 		{"owner", owner, NotificationsChannel, true},
 		{"owner", owner, PersonalChannel(agent.ID), false},
+		{"owner", owner, UserChannel(owner.ID), true},
+		{"owner", owner, UserChannel(agent.ID), false},
+		{"owner", owner, "user:" + strings.ToUpper(owner.ID.String()), false},
+		{"owner", owner, "user:", false},
 		{"manager", manager, InboxChannel, true},
 		{"manager", manager, UnassignedChannel, true},
 		{"manager", manager, CampaignChannel(campaign), true},
@@ -238,7 +242,7 @@ func TestConnectionToken(t *testing.T) {
 		t.Fatalf("claims %v", c)
 	}
 	subs, _ := c["subs"].(map[string]any)
-	if len(subs) != 2 || subs[w(PersonalChannel(agent.ID))] == nil || subs[w(NotificationsChannel)] == nil {
+	if len(subs) != 3 || subs[w(PersonalChannel(agent.ID))] == nil || subs[w(UserChannel(agent.ID))] == nil || subs[w(NotificationsChannel)] == nil {
 		t.Fatalf("server-side subscriptions %v", c["subs"])
 	}
 	if tok.ChannelPrefix != "tenant:"+tenantA.String()+":" {

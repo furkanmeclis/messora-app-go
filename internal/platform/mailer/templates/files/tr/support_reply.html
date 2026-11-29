@@ -1,0 +1,8 @@
+{{define "content"}}
+{{if .D.Excerpt}}<p {{ui "p"}}><strong>{{.D.TicketNumber}}</strong> numaralı “{{.D.Subject}}” talebinize yeni bir yanıt var.</p>
+{{template "notice" (notice "info" (or (and .D.Agent (print .D.Agent " (Messora Destek):")) "Messora Destek:") .D.Excerpt)}}
+{{else}}<p {{ui "p"}}><strong>{{.D.TicketNumber}}</strong> numaralı “{{.D.Subject}}” talebinizin durumu değişti.</p>
+{{end}}{{template "rows" (rows "Talep numarası" (mono .D.TicketNumber) "Konu" .D.Subject "Durum" (index (dict "" "" "open" "Açık" "pending" "Yanıtınız bekleniyor" "resolved" "Çözüldü" "closed" "Kapatıldı") .D.Status))}}
+<p {{ui "p"}}>{{if eq .D.Status "resolved" "closed"}}Sorununuz çözüldüyse desteğimizi değerlendirebilirsiniz; devam ediyorsa talebi yeniden açın.{{else}}Yanıtın tamamını görmek ve yanıt vermek için talebi açın.{{end}}</p>
+{{template "button" (dict "URL" .D.TicketURL "Label" "Talebi aç")}}
+{{end}}

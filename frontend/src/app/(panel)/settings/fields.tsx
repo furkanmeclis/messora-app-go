@@ -6,7 +6,8 @@ import { Combobox } from '@/components/ui/combobox';
 import { RadioCard, RadioCards } from '@/components/ui/radio-cards';
 import { Segmented } from '@/components/ui/segmented';
 import { useT } from '@/i18n/client';
-import { localeNames, locales, type Locale } from '@/i18n/config';
+import { LanguageOption } from '@/components/language-option';
+import { locales, type Locale } from '@/i18n/config';
 import { formatDate, formatTime, prefsFor } from '@/lib/format';
 import type { RoleKey, Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -92,15 +93,10 @@ export function LocaleField({
         >
             {locales.map((l) => (
                 <RadioCard key={l} value={l}>
-                    <span className="flex items-center gap-2 font-medium">
-                        <span
-                            aria-hidden
-                            className="flex h-5 w-7 items-center justify-center rounded bg-muted text-[10px] font-bold tracking-wide uppercase"
-                        >
-                            {l}
-                        </span>
-                        {localeNames[l]}
-                    </span>
+                    <LanguageOption
+                        locale={l}
+                        className="font-medium [&_svg]:text-lg"
+                    />
                 </RadioCard>
             ))}
         </RadioCards>

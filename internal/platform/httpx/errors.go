@@ -55,6 +55,7 @@ func WriteError(w http.ResponseWriter, r *http.Request, err error, log *slog.Log
 	if log != nil {
 		log.ErrorContext(r.Context(), "request failed", "err", err)
 	}
+	report(r, "error", err.Error())
 	Error(w, r, http.StatusInternalServerError, CodeInternal, "Internal server error")
 }
 

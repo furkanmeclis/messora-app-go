@@ -4,6 +4,7 @@ import { api } from '@/lib/server/api';
 import { can, requirePermission } from '@/lib/server/auth';
 import type { Schemas } from '@/lib/types';
 import { BillingPage } from './billing-client';
+import { SettingsHeading } from '../heading';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -18,13 +19,16 @@ export default async function BillingSettingsPage() {
         api<Schemas['Invoice'][]>('/billing/invoices').then((r) => r.data),
     ]);
     return (
-        <div className="max-w-6xl">
-            <BillingPage
-                overview={overview}
-                proformas={proformas}
-                invoices={invoices}
-                canManage={can(me, 'settings.update') && !me.support}
-            />
-        </div>
+        <>
+            <SettingsHeading page="billing" />
+            <div className="max-w-6xl">
+                <BillingPage
+                    overview={overview}
+                    proformas={proformas}
+                    invoices={invoices}
+                    canManage={can(me, 'settings.update') && !me.support}
+                />
+            </div>
+        </>
     );
 }

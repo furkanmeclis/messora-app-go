@@ -23,6 +23,7 @@ the server.
 | `admin.messora.tech` | the platform admin panel (Phase 17 WP2) |
 | `www.`, the bare `messora.tech` | the marketing site (Dokploy routes them away from the stack); if they reach the stack they are served tenant-less like before |
 | `hooks.messora.tech` | incoming Meta webhooks only: `/meta/<key>` (a company's keyed address) and `/webhooks/*`; everything else is 404 |
+| `status.messora.tech` | the public status page (`messora-status`, Phase 18 P12): coarse state of the panel, API, webhooks, realtime, e-mail and website, 90-day uptime, incidents, Atom feed. Nothing else is served there (docs/OPERATIONS.md "Durum sayfası") |
 | a company's custom domain | Kurumsal only: the same as its sub-domain, once verified in the platform panel (TXT record, WP2). The company points it at `custom.messora.tech` (CNAME, covered by the wildcard record) or at the server's address (A) |
 | `cdn.messora.tech` | public files (logos, template images) from the public bucket via CloudFront (`PUBLIC_ASSET_BASE_URL`), not this stack |
 

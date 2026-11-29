@@ -125,7 +125,7 @@ func newHarness(t *testing.T) *harness {
 
 	r := chi.NewRouter()
 	r.NotFound(httpx.NotFound)
-	r.Use(httpx.RequestID, httpx.Recover(testutil.DiscardLogger()), httpx.IdentifyBFF(bffSecret))
+	r.Use(httpx.RequestID, httpx.WithReporter(svc.errors.Reporter()), httpx.Recover(testutil.DiscardLogger()), httpx.IdentifyBFF(bffSecret))
 	if err := mountAPI(r, svc, pool, sys, rdb, testutil.DiscardLogger()); err != nil {
 		t.Fatal(err)
 	}
@@ -609,16 +609,4 @@ func TestAuditTrailAndPagination(t *testing.T) {
 	if len(r.list()) != 4 {
 		t.Fatalf("filter by action: %s", r.raw)
 	}
-}
-
-func TestSystemStatusRequiresPermission(t *testing.T) {
-	h := newHarness(t)
-	owner, _ := h.setupOwner()
-	r := h.do(call{method: "GET", path: "/api/v1/system/status", token: owner})
-	h.expect(r, 200, "")
-	comps := r.data()["components"].(map[string]any)
-	if comps["postgres"].(map[string]any)["status"] != "ok" || comps["centrifugo"].(map[string]any)["status"] != "fail" {
-		t.Fatalf("unexpected component states: %s", r.raw)
-	}
-	h.expect(h.do(call{method: "GET", path: "/api/v1/system/status"}), 401, "UNAUTHORIZED")
 }

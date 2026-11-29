@@ -3,7 +3,8 @@
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Check } from 'lucide-react';
+import { Check, Eye, Landmark } from 'lucide-react';
+import { ClientDataTable } from '@/components/client-data-table';
 import { toast } from 'sonner';
 import { useMoney } from '@/components/billing';
 import { useFormatDate } from '@/components/display-preferences';
@@ -23,48 +24,267 @@ import {
     matchTransferAction,
     recordTransferAction,
 } from '../../billing-actions';
-import { FilterLinks, ReasonButton } from '../billing-ui';
+import { ReasonButton } from '../billing-ui';
+import {
+    ClearFilters,
+    CsvButton,
+    DateRange,
+    DetailSheet,
+    EmptyState,
+    SearchBox,
+    StatusChips,
+    type AdminClientColumn,
+} from '../admin-table';
 
 type Transfer = Schemas['BankTransfer'];
 type Proforma = Schemas['Proforma'];
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-export function PaymentsClient({
-    transfers,
-    status,
-}: {
-    transfers: Transfer[];
-    status: string;
-}) {
+export function PaymentsClient({ transfers }: { transfers: Transfer[] }) {
     const t = useT();
+    const money = useMoney();
+    const fmtDate = useFormatDate();
+    const router = useRouter();
+    const [open, setOpen] = useState<Transfer | null>(null);
+    const [pending, start] = useTransition();
+    const confirmMatch = (tr: Transfer) =>
+        start(async () => {
+            if (
+                notify(
+                    await matchTransferAction(tr.id, {
+                        proforma_id: tr.suggested_proforma!.id,
+                    }),
+                )
+            )
+                router.refresh();
+        });
+    const columns: AdminClientColumn<Transfer>[] = [
+        {
+            id: 'amount',
+            header: t('admin.payments.amount'),
+            hideable: false,
+            sortValue: (tr) => Number(tr.amount),
+            csv: (tr) => tr.amount,
+            cell: (tr) => (
+                <span className="font-semibold tabular-nums">
+                    {money(tr.amount)}
+                </span>
+            ),
+        },
+        {
+            id: 'received',
+            header: t('admin.payments.received'),
+            sortValue: (tr) => tr.received_on,
+            csv: (tr) => tr.received_on,
+            cell: (tr) => (
+                <span className="text-sm whitespace-nowrap">
+                    {fmtDate(tr.received_on)}
+                </span>
+            ),
+        },
+        {
+            id: 'sender',
+            header: t('admin.payments.sender'),
+            sortValue: (tr) => tr.sender_name,
+            csv: (tr) => tr.sender_name,
+            cell: (tr) => (
+                <div className="min-w-0 text-sm">
+                    {tr.sender_name || '—'}
+                    {tr.sender_iban && (
+                        <div className="font-mono text-xs text-muted-foreground">
+                            {tr.sender_iban}
+                        </div>
+                    )}
+                </div>
+            ),
+        },
+        {
+            id: 'description',
+            header: t('admin.payments.description'),
+            csv: (tr) => tr.description,
+            cell: (tr) => (
+                <div className="max-w-72 text-sm">
+                    <p className="truncate" title={tr.description}>
+                        {tr.description || '—'}
+                    </p>
+                    {tr.reference && (
+                        <p className="font-mono text-xs text-muted-foreground">
+                            {tr.reference}
+                        </p>
+                    )}
+                </div>
+            ),
+        },
+        {
+            id: 'status',
+            header: t('admin.table.status'),
+            sortValue: (tr) => tr.status,
+            csv: (tr) => tr.status,
+            cell: (tr) => (
+                <div className="flex flex-wrap gap-1">
+                    <Badge variant="outline">
+                        {t(`billing.admin.payments.status.${tr.status}`)}
+                    </Badge>
+                    {tr.source === 'csv' && (
+                        <Badge variant="outline">CSV</Badge>
+                    )}
+                </div>
+            ),
+        },
+        {
+            id: 'match',
+            header: t('admin.payments.match'),
+            hideable: false,
+            csv: (tr) => tr.tenant?.name ?? tr.suggested_proforma?.number,
+            cell: (tr) => (
+                <div
+                    data-testid="transfer"
+                    data-status={tr.status}
+                    data-reference={tr.reference ?? ''}
+                    className="min-w-56"
+                >
+                    {tr.status === 'matched' && tr.tenant ? (
+                        <span className="text-sm text-success">
+                            {t('billing.admin.payments.matchedTo', {
+                                tenant: tr.tenant.name,
+                            })}
+                        </span>
+                    ) : tr.status === 'unmatched' && tr.suggested_proforma ? (
+                        <div
+                            className="flex items-center gap-2"
+                            data-testid="suggestion"
+                            data-suggestion={tr.suggestion ?? ''}
+                        >
+                            <Badge
+                                variant="outline"
+                                className={cn(
+                                    tr.suggestion === 'reference_amount'
+                                        ? 'border-success/40 text-success'
+                                        : 'border-warning/50 text-warning',
+                                )}
+                            >
+                                {tr.suggestion &&
+                                    t(
+                                        `billing.admin.payments.suggestion.${tr.suggestion}`,
+                                    )}
+                            </Badge>
+                            <span className="truncate text-xs text-muted-foreground">
+                                {tr.suggested_proforma.tenant?.name} ·{' '}
+                                {tr.suggested_proforma.number}
+                            </span>
+                            <Button
+                                size="xs"
+                                className="ml-auto"
+                                disabled={pending}
+                                data-testid="confirm-match"
+                                onClick={() => confirmMatch(tr)}
+                            >
+                                <Check /> {t('billing.admin.payments.confirm')}
+                            </Button>
+                        </div>
+                    ) : tr.status === 'unmatched' ? (
+                        <Button
+                            size="xs"
+                            variant="outline"
+                            onClick={() => setOpen(tr)}
+                        >
+                            {tr.candidates.length > 0
+                                ? t('admin.payments.candidates', {
+                                      count: tr.candidates.length,
+                                  })
+                                : t('admin.payments.matchManually')}
+                        </Button>
+                    ) : (
+                        <span className="text-xs text-muted-foreground">
+                            {tr.note || '—'}
+                        </span>
+                    )}
+                </div>
+            ),
+        },
+    ];
     return (
         <div className="grid gap-6">
             <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
                 <RecordForm />
                 <ImportCSV />
             </div>
-            <FilterLinks
-                base="/payments"
-                current={status}
-                options={(
-                    ['unmatched', 'matched', 'ignored', 'all'] as const
-                ).map((s) => ({
-                    value: s,
-                    label: t(`billing.admin.payments.filter.${s}`),
-                }))}
-            />
-            {transfers.length === 0 ? (
-                <p className="rounded-xl border bg-card py-10 text-center text-sm text-muted-foreground">
-                    {t('billing.admin.payments.empty')}
-                </p>
-            ) : (
-                <div className="grid gap-3" data-testid="transfers">
-                    {transfers.map((tr) => (
-                        <TransferCard key={tr.id} transfer={tr} />
-                    ))}
-                </div>
-            )}
+            <div data-testid="transfers">
+                <ClientDataTable
+                    rows={transfers}
+                    columns={columns}
+                    rowId={(tr) => tr.id}
+                    storageKey="admin:transfers"
+                    initialSort="-received"
+                    rowTestId="transfer-row"
+                    onRowClick={setOpen}
+                    rowMenu={(tr) => [
+                        [
+                            {
+                                id: 'open',
+                                label: t('admin.table.details'),
+                                icon: Eye,
+                                run: () => setOpen(tr),
+                            },
+                        ],
+                    ]}
+                    toolbar={
+                        <>
+                            <SearchBox
+                                placeholder={t('admin.payments.search')}
+                            />
+                            <StatusChips
+                                allLabel={t(
+                                    'billing.admin.payments.filter.all',
+                                )}
+                                allValue="all"
+                                fallback="unmatched"
+                                chips={(
+                                    ['unmatched', 'matched', 'ignored'] as const
+                                ).map((s) => ({
+                                    value: s,
+                                    label: t(
+                                        `billing.admin.payments.filter.${s}`,
+                                    ),
+                                    tone:
+                                        s === 'unmatched'
+                                            ? 'warn'
+                                            : s === 'matched'
+                                              ? 'good'
+                                              : 'muted',
+                                }))}
+                            />
+                            <DateRange />
+                            <ClearFilters keys={['q', 'from', 'to']} />
+                            <CsvButton
+                                rows={transfers}
+                                columns={columns}
+                                name="bank-transfers"
+                            />
+                        </>
+                    }
+                    empty={
+                        <EmptyState
+                            icon={<Landmark />}
+                            title={t('billing.admin.payments.empty')}
+                        />
+                    }
+                    noMatch={<EmptyState title={t('table.noMatch')} />}
+                />
+            </div>
+            <DetailSheet
+                open={open !== null}
+                onOpenChange={(o) => !o && setOpen(null)}
+                title={open ? money(open.amount) : ''}
+                description={
+                    open
+                        ? `${fmtDate(open.received_on)}${open.sender_name ? ' · ' + open.sender_name : ''}`
+                        : undefined
+                }
+            >
+                {open && <TransferCard transfer={open} bare />}
+            </DetailSheet>
         </div>
     );
 }
@@ -248,7 +468,14 @@ function ProformaLine({ f }: { f: Proforma }) {
     );
 }
 
-function TransferCard({ transfer: tr }: { transfer: Transfer }) {
+function TransferCard({
+    transfer: tr,
+    bare = false,
+}: {
+    transfer: Transfer;
+    /** In the detail sheet: no list test ids. */
+    bare?: boolean;
+}) {
     const t = useT();
     const money = useMoney();
     const fmtDate = useFormatDate();
@@ -264,8 +491,8 @@ function TransferCard({ transfer: tr }: { transfer: Transfer }) {
     const s = tr.suggestion;
     return (
         <article
-            className="rounded-2xl border bg-card p-4 shadow-xs"
-            data-testid="transfer"
+            className={cn(!bare && 'rounded-2xl border bg-card p-4 shadow-xs')}
+            data-testid={bare ? 'transfer-detail' : 'transfer'}
             data-status={tr.status}
             data-reference={tr.reference ?? ''}
         >
@@ -332,7 +559,7 @@ function TransferCard({ transfer: tr }: { transfer: Transfer }) {
                                     ? 'bg-success/10'
                                     : 'bg-warning/10',
                             )}
-                            data-testid="suggestion"
+                            data-testid={bare ? undefined : 'suggestion'}
                             data-suggestion={s ?? ''}
                         >
                             <Badge
@@ -351,7 +578,11 @@ function TransferCard({ transfer: tr }: { transfer: Transfer }) {
                                 size="sm"
                                 className="ml-auto"
                                 disabled={pending}
-                                data-testid="confirm-match"
+                                data-testid={
+                                    bare
+                                        ? 'detail-confirm-match'
+                                        : 'confirm-match'
+                                }
                                 onClick={() =>
                                     match({
                                         proforma_id: tr.suggested_proforma!.id,

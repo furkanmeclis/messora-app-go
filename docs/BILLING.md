@@ -1,11 +1,12 @@
 # Subscriptions and billing
 
-Phase 17 WP9. Messora sells plans, AI credit packs and message balance to
-its companies in TL, VAT (KDV, 20 %) shown apart, paid **by bank transfer
-(havale/EFT) only** at launch. Card payments (PayTR, iyzico Abonelik) come
-later behind the same `payments.Provider` interface. Code:
-`internal/modules/billing` (`invoicing/`, `payments/`), migration `00035`,
-API tags `billing` (workspace) and `platform` (`/platform/billing/*`).
+Phase 17 WP9, card payments Phase 18 P1. Messora sells plans (with
+contact tiers), AI credit packs and message balance to its companies in TL,
+VAT (KDV, 20 %) shown apart, paid **by bank transfer (havale/EFT) or by
+card through PayTR** (stored cards and automatic renewal included). Code:
+`internal/modules/billing` (`invoicing/`, `payments/`, `paytr/` with the
+fake `paytr/paytrfake`, `tcmb/`), migrations `00035` and `00042`, API tags
+`billing` (workspace) and `platform` (`/platform/billing/*`).
 
 ## Who is who
 
@@ -139,10 +140,9 @@ its own yearly list price.
   rounding: `10.5 → 11`, `12.5 → 13`.
 - **VAT** is computed once on a proforma's net total
   (`vat = round(net × rate)`), never per line; `total = net + vat`.
-- **FX**: the USD → TL rate is a platform setting the admin enters daily
-  (`pricing.fx_usd_try`, `fx_updated_at`). `billing.FXSource` and
-  `Service.SetFXRate` are the hook for an automatic TCMB (Central Bank)
-  rate later.
+- **FX**: the USD → TL rate in effect is `pricing.fx_usd_try` (with
+  `fx_updated_at`), set by TCMB's daily bulletin or by hand: see
+  "Exchange rate" below.
 
 ## Payment references
 
@@ -250,10 +250,138 @@ is debited, nothing is checked, the balance is not shown as used.
   outbox task after the transaction); a top-up back above the threshold
   re-arms it.
 
+## Contact tiers
+
+A plan may be sold in contact ranges (`plans.contact_tiers`, Phase 18 P1):
+each tier has a key, its upper end `max_contacts` (0 = no limit, the last
+tier only) and a monthly price (yearly: its own or ten monthly prices) that
+is **added to the plan's price**. The first tier is what the plan includes
+(usually price 0). The platform admin edits them in the plans editor
+(`PATCH /platform/plans/{key}` with `contact_tiers`; keys unique, upper ends
+strictly increasing; `[]` removes them); `GET /api/v1/plans` and the plan
+comparison list them (additive fields).
+
+- The company's tier is `subscriptions.contact_tier` (`NULL` = the plan's
+  first tier; a tier the plan no longer has falls back to the first). The
+  tier's `max_contacts` is the plan's `contacts` limit for the company
+  (`entitlements.DBProvider`; the company's own overrides still win).
+- `POST /billing/plan-change` takes an optional `contact_tier` (default:
+  the current tier on the same plan, else the smallest tier holding the
+  current tier's contacts). Price = plan + tier; proformas show the tier as
+  its own line when it costs something; the proforma carries `contact_tier`
+  and its payment sets it.
+- **Upgrades** between tiers (or plan and tier together) during a paid
+  period are prorated like plan upgrades: `(new total − current total) ×
+  days left ÷ period days`. A **lower** tier is scheduled
+  (`pending_contact_tier`) for the next renewal; `DELETE
+  /billing/plan-change` drops it. A custom price (enterprise) covers the
+  tier.
+- The quota itself (what counts, when a period resets) is in
+  docs/ENTITLEMENTS.md "Contact tiers and quota".
+
+## Card payments (PayTR)
+
+Settings live in the platform panel (**Card payments (PayTR)**,
+`platform_settings.paytr`): merchant id, merchant key and salt (sealed with
+the installation's key, write-only), test mode, the switch, the callback
+address allowlist, the auto-renewal lead (default 3 days) and the retry
+schedule (default 1, 3, 5 days). The panel shows the **callback URL**
+(`https://hooks.<base>/webhooks/paytr`, without a base domain
+`<PUBLIC_APP_URL>/webhooks/paytr`) to enter as PayTR's Bildirim URL.
+Turning card payments on needs the id, key and salt. Only the PayTR and
+TCMB *addresses* can be pointed elsewhere by the environment
+(`PAYTR_BASE_URL`, `PAYTR_IFRAME_BASE_URL`, `TCMB_RATES_URL`, the E2E
+fakes); everything else is in the panel.
+
+**Checkout.** `POST /billing/proformas/{id}/card-checkout {store_card}`
+records a card payment (`card_payments`, `merchant_oid` = `C` + the
+proforma's reference + 12 random characters) for what the proforma still
+owes and asks PayTR's iFrame API for a token (step 1: `payment_amount` in
+kuruş, `user_basket` base64 JSON, `no_installment=1`, `currency=TL`, the
+hash `merchant_id + user_ip + merchant_oid + email + payment_amount +
+user_basket + no_installment + max_installment + currency + test_mode`,
+HMAC-SHA256 with the key, salt appended). The panel shows PayTR's page in a
+dialog (3-D Secure runs there); the billing pages' CSP frames PayTR only
+there. PayTR sends its frame to `/payment/return?status=…&order=…` (public,
+frameable only by the panel itself), which takes the whole window to the
+signed-in result page `/settings/billing/payment-success` or
+`/payment-failed`; that page reads the result from Messora (the
+callback), never from the address.
+
+**Callback** (`POST /webhooks/paytr`, any host, outside the API guard):
+every callback is stored in `paytr_callbacks` first (the form, card tokens
+redacted and sealed apart). A wrong hash (`base64(HMAC-SHA256(merchant_oid
++ salt + status + total_amount, key))`, compared in constant time) or a
+sender outside the allowlist is refused (400 / 403, outcome `rejected`).
+Otherwise the payment is applied **once per `merchant_oid`** (the card
+payment row is locked; a repeated callback is `duplicate`):
+
+- `success`: the collected amount (`total_amount`, kuruş) must cover the
+  order; the proforma is paid through the transfer path (`pay` → `fulfil`:
+  period, plan, tier, credits, balance, invoice record, `payment_received`
+  with method card); money the proforma no longer needs (paid meanwhile or
+  voided) becomes account credit (reason `card`). A `utoken` (the card was
+  kept) is sealed on the subscription and the cards are synced from PayTR's
+  card list (`capi/list`).
+- `failed`: the attempt is marked failed with PayTR's reason.
+
+The answer is the plain text `OK` (also for `duplicate` and an unknown
+order); a processing error answers 500 so PayTR sends it again, and the
+platform admin can **re-process** a stored callback (idempotent; a
+rejected one cannot be). Platform panel → **PayTR callbacks** (time, order,
+company, amount, status, hash, sender, outcome, payload).
+
+**Stored cards** (Kart Saklama). Only PayTR's tokens are stored, sealed:
+the customer token on `subscriptions.paytr_utoken_enc`, each card's token
+in `saved_cards` with last four digits, brand, bank, type and expiry. No
+card number, no CVV, ever. `GET /billing/cards`, `PUT
+/billing/cards/{id}/default`, `DELETE /billing/cards/{id}` (deleted at
+PayTR too, `capi/delete`; without a card automatic renewal switches off).
+
+**Automatic renewal** (`PUT /billing/auto-renew`, needs a stored card).
+The billing job charges the default card for an open renewal
+`auto_renew_days_before` days before it is due (Direkt API with the stored
+card: `recurring_payment=1`, `non_3d=1`, `sync_mode=1`, TL decimal amount,
+hash `… + payment_type + installment_count + currency + test_mode +
+non_3d`). The attempt is recorded in the job's transaction and charged after
+it commits; the synchronous answer settles it and the callback that follows
+finds it settled. A failed attempt names the next one (`next_attempt_at`
+after 1, 3, 5 days) and e-mails `card_payment_failed`; after the last one
+nothing more is tried and the usual timeline goes on: reminders, past due,
+grace, read-only.
+
+**Refunds** (platform panel → **Card payments**): all or part of a paid
+card payment through PayTR's refund API (`/odeme/iade`, TL decimal,
+`reference_no`), recorded in `card_refunds` and both audit logs. A refund
+does not undo what the payment delivered: adjust the period, credits or
+balance with the company's billing actions. The same page asks PayTR about
+an order (`/odeme/durum-sorgu`).
+
+## Exchange rate
+
+The message balance converts Meta's USD prices at `pricing.fx_usd_try`.
+With the **daily rate** on (the default; platform panel → **Exchange
+rate**) the platform job `billing:fx_fetch` (hourly, once, not per tenant)
+reads TCMB's `https://www.tcmb.gov.tr/kurlar/today.xml`, stores the
+bulletin's USD and EUR rows in `fx_rates` once per bulletin day (every
+field) and applies a **new** bulletin's USD rate.
+
+- **Field: ForexSelling (döviz satış)** by default. Messora pays Meta in
+  dollars it buys by transfer, so the forex selling rate is its cost;
+  BanknoteSelling (efektif satış, the cash rate) can be chosen.
+- TCMB publishes on business days (around 15:30 Istanbul). On weekends and
+  holidays `today.xml` keeps serving the last bulletin; it is identified by
+  its own date (`Tarih`), already stored, so nothing changes. A failed fetch
+  keeps the last rate and shows the error; the next run tries again.
+- A rate set by hand (`POST /platform/billing/fx/manual`, or the pricing
+  form) applies at once and is kept in the history; with the daily rate on
+  the next bulletin replaces it, so switch the daily rate off to keep one.
+- `billing.TCMBSource` implements `FXSource`: the newest stored bulletin
+  on or before a day.
+
 ## Not yet
 
 - e-Fatura / e-Arşiv integration (an integrator `invoicing.Issuer`).
-- Card payments (PayTR, iyzico Abonelik) and automatic top-ups.
-- The TCMB daily rate fetcher (`FXSource`).
+- Automatic message balance top-ups by card; iyzico.
 - Bank statement APIs (open banking) instead of CSV.
 - Proration credits on downgrade (a downgrade waits for the renewal).

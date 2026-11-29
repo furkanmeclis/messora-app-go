@@ -1,0 +1,8 @@
+{{define "content"}}
+{{if .D.Excerpt}}<p {{ui "p"}}>There is a new reply to your ticket <strong>{{.D.TicketNumber}}</strong>, “{{.D.Subject}}”.</p>
+{{template "notice" (notice "info" (or (and .D.Agent (print .D.Agent " (Messora Support):")) "Messora Support:") .D.Excerpt)}}
+{{else}}<p {{ui "p"}}>The status of your ticket <strong>{{.D.TicketNumber}}</strong>, “{{.D.Subject}}”, changed.</p>
+{{end}}{{template "rows" (rows "Ticket number" (mono .D.TicketNumber) "Subject" .D.Subject "Status" (index (dict "" "" "open" "Open" "pending" "Waiting for your reply" "resolved" "Resolved" "closed" "Closed") .D.Status))}}
+<p {{ui "p"}}>{{if eq .D.Status "resolved" "closed"}}If your problem is solved you can rate our support; if not, reopen the ticket.{{else}}Open the ticket to read the whole reply and answer.{{end}}</p>
+{{template "button" (dict "URL" .D.TicketURL "Label" "Open ticket")}}
+{{end}}

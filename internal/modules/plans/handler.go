@@ -4,6 +4,9 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strings"
+
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
@@ -145,7 +148,18 @@ func (h *Handler) ListPlatformPlanRequests(w http.ResponseWriter, r *http.Reques
 		s := string(*p.Status)
 		status = &s
 	}
-	v, err := h.svc.Requests(r.Context(), status)
+	f := RequestFilter{}
+	if p.Q != nil && strings.TrimSpace(*p.Q) != "" {
+		q := strings.TrimSpace(*p.Q)
+		f.Q = &q
+	}
+	if p.From != nil {
+		f.From = pgtype.Date{Time: p.From.Time, Valid: true}
+	}
+	if p.To != nil {
+		f.To = pgtype.Date{Time: p.To.Time, Valid: true}
+	}
+	v, err := h.svc.Requests(r.Context(), status, f)
 	respond(h, w, r, http.StatusOK, v, err)
 }
 

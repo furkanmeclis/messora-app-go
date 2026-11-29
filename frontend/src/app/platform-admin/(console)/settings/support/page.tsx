@@ -1,0 +1,38 @@
+import type { Metadata } from 'next';
+import { Settings } from 'lucide-react';
+import { getT } from '@/i18n/server';
+import { papi } from '@/lib/server/platform';
+import type { Schemas } from '@/lib/types';
+import { Heading } from '../../heading';
+import { CannedResponses, SupportSettingsForm } from './settings-client';
+
+export async function generateMetadata(): Promise<Metadata> {
+    const t = await getT();
+    return { title: t('support.admin.settings.title') };
+}
+
+/** Support categories, SLA targets, closing, limits, notifications, canned responses. */
+export default async function SupportSettingsPage() {
+    const [t, settings, canned] = await Promise.all([
+        getT(),
+        papi<Schemas['SupportSettings']>('/platform/support/settings').then(
+            (r) => r.data,
+        ),
+        papi<Schemas['CannedResponse'][]>(
+            '/platform/support/canned-responses',
+        ).then((r) => r.data),
+    ]);
+    return (
+        <>
+            <Heading
+                icon={<Settings />}
+                title={t('support.admin.settings.title')}
+                description={t('support.admin.settings.description')}
+            />
+            <div className="grid items-start gap-6 xl:grid-cols-2">
+                <SupportSettingsForm settings={settings} />
+                <CannedResponses canned={canned} />
+            </div>
+        </>
+    );
+}

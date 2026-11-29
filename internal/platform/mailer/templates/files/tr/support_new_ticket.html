@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}><strong>{{.D.Workspace}}</strong> firması {{datetime .D.CreatedAt}} tarihinde bir destek talebi açtı.</p>
+{{template "rows" (rows "Talep numarası" (mono .D.TicketNumber) "Firma" .D.Workspace "Konu" .D.Subject "Kategori" .D.Category "Öncelik" (index (dict "low" "Düşük" "normal" "Normal" "high" "Yüksek") .D.Priority) "Açan" .D.RequestedBy)}}
+{{with .D.Excerpt}}{{template "notice" (notice "info" "Açıklama:" .)}}{{end}}
+<p {{ui "p"}}>Talebi platform yönetici panelinde yanıtlayın.</p>
+{{template "button" (dict "URL" .D.TicketURL "Label" "Talebi aç")}}
+{{end}}

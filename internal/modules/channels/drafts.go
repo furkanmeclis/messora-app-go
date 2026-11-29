@@ -1,0 +1,99 @@
+package channels
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/furkanmeclis/messora-app-go/internal/api"
+	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
+)
+
+// MaxTemplateDrafts caps the drafts of one workspace (Phase 18 P4).
+const MaxTemplateDrafts = 200
+
+func draftToAPI(d db.TemplateDraft) api.TemplateDraft {
+	comps := []map[string]any{}
+	_ = json.Unmarshal(d.Components, &comps)
+	return api.TemplateDraft{Id: d.ID, Name: d.Name, Language: d.Language, Category: api.TemplateDraftCategory(d.Category),
+		Components: comps, Source: d.Source, CreatedAt: d.CreatedAt, UpdatedAt: d.UpdatedAt}
+}
+
+// ListTemplateDrafts implements api.ServerInterface.
+func (h *Handler) ListTemplateDrafts(w http.ResponseWriter, r *http.Request) {
+	rows, err := h.svc.q.ListTemplateDrafts(r.Context())
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	out := make([]api.TemplateDraft, len(rows))
+	for i, d := range rows {
+		out[i] = draftToAPI(d)
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// CreateTemplateDraft implements api.ServerInterface.
+func (h *Handler) CreateTemplateDraft(w http.ResponseWriter, r *http.Request) {
+	var req api.CreateTemplateDraftRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	n, err := h.svc.q.CountTemplateDrafts(r.Context())
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	if n >= MaxTemplateDrafts {
+		httpx.WriteError(w, r, apperr.Conflict("TOO_MANY_DRAFTS", "Delete some template drafts first (at most 200)."), h.log)
+		return
+	}
+	comps, _ := json.Marshal(req.Components)
+	src := ""
+	if req.Source != nil {
+		src = *req.Source
+	}
+	pr := principal.From(r.Context())
+	d, err := h.svc.q.InsertTemplateDraft(r.Context(), db.InsertTemplateDraftParams{Name: req.Name, Language: req.Language,
+		Category: string(req.Category), Components: comps, Source: src, CreatedBy: &pr.ID})
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	_ = audit.Record(r.Context(), h.svc.q, audit.Entry{Action: "template_draft.create", EntityType: "template_draft", EntityID: &d.ID,
+		Changes: map[string]any{"name": d.Name, "language": d.Language, "source": d.Source}})
+	httpx.JSON(w, r, http.StatusCreated, draftToAPI(d))
+}
+
+// GetTemplateDraft implements api.ServerInterface.
+func (h *Handler) GetTemplateDraft(w http.ResponseWriter, r *http.Request, id api.TemplateDraftId) {
+	d, err := h.svc.q.GetTemplateDraft(r.Context(), id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = apperr.NotFound("Template draft not found.")
+	}
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, draftToAPI(d))
+}
+
+// DeleteTemplateDraft implements api.ServerInterface.
+func (h *Handler) DeleteTemplateDraft(w http.ResponseWriter, r *http.Request, id api.TemplateDraftId) {
+	n, err := h.svc.q.DeleteTemplateDraft(r.Context(), id)
+	if err == nil && n == 0 {
+		err = apperr.NotFound("Template draft not found.")
+	}
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.NoContent(w)
+}

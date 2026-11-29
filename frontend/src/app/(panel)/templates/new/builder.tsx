@@ -47,7 +47,7 @@ import { variablesOf } from '@/lib/templates';
 import type { MediaAsset, Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { templateSampleFromLibraryAction } from '../../library/actions';
-import { createTemplateAction } from '../actions';
+import { createTemplateAction, deleteTemplateDraftAction } from '../actions';
 import {
     BUTTON_LIMITS,
     LIMITS,
@@ -230,12 +230,23 @@ const SAMPLE_ACCEPT = {
  * WhatsApp preview. Meta's limits are checked as you type and again by the
  * server before anything is submitted.
  */
-export function TemplateBuilder({ accounts }: { accounts: Option[] }) {
+export function TemplateBuilder({
+    accounts,
+    initial,
+    draftId,
+}: {
+    accounts: Option[];
+    /** A saved draft to start from (?draft=). */
+    initial?: Draft;
+    /** Removed once the template is submitted. */
+    draftId?: string;
+}) {
     const t = useT();
     const router = useRouter();
     const { guard } = useReauth();
-    const [d, setD] = useState<Draft>(() =>
-        emptyDraft(accounts.length === 1 ? accounts[0]!.id : ''),
+    const [d, setD] = useState<Draft>(
+        () =>
+            initial ?? emptyDraft(accounts.length === 1 ? accounts[0]!.id : ''),
     );
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [server, setServer] = useState<{
@@ -386,6 +397,7 @@ export function TemplateBuilder({ accounts }: { accounts: Option[] }) {
             setIdem(newIdempotencyKey());
             if (r.ok) {
                 notify(r);
+                if (draftId) await deleteTemplateDraftAction(draftId);
                 router.push('/templates');
                 return;
             }

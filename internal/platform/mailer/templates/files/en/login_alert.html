@@ -1,7 +1,10 @@
 {{define "content"}}
-<p {{ui "p"}}>Your Messora account was just signed in to from a new device or place. If this was you, there's nothing to do.</p>
+{{if .D.Added}}<p {{ui "p"}}>A new way to sign in was just added to your Messora account. If this was you, there's nothing to do.</p>
+{{template "rows" (rows "Sign-in method" .D.Added "Time" (datetime .D.At) "IP address" .D.IP "Device" .D.Device)}}
+{{template "notice" (notice "warning" "Wasn't you?" "Secure your account now: change your password, remove the sign-in method and sign out of open sessions.")}}
+{{else}}<p {{ui "p"}}>Your Messora account was just signed in to from a new device or place. If this was you, there's nothing to do.</p>
 {{template "rows" (rows "Time" (datetime .D.At) "IP address" .D.IP "Approximate location" .D.Location "Device" .D.Device)}}
 {{template "notice" (notice "warning" "Wasn't you?" "Secure your account now: change your password and sign out of open sessions.")}}
-{{template "button" (dict "URL" .D.SecureURL "Label" "Secure my account")}}
-<p {{ui "small"}}>The location is estimated from the IP address.</p>
-{{end}}
+{{end}}{{template "button" (dict "URL" .D.SecureURL "Label" "Secure my account")}}
+{{if not .D.Added}}<p {{ui "small"}}>The location is estimated from the IP address.</p>
+{{end}}{{end}}

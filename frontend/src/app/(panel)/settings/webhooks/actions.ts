@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { getT } from '@/i18n/server';
 import { api } from '@/lib/server/api';
-import { field, runAction } from '@/lib/server/actions';
+import { runAction } from '@/lib/server/actions';
 import type { ActionResult, Schemas } from '@/lib/types';
 
 const PAGE = '/settings/webhooks';
@@ -13,26 +13,31 @@ type Endpoint = Schemas['WebhookEndpoint'];
 type EndpointSecret = Schemas['WebhookEndpointSecret'];
 type Delivery = Schemas['WebhookDelivery'];
 
-function endpointBody(form: FormData) {
+export type EndpointInput = {
+    url: string;
+    description: string;
+    event_types: Schemas['WebhookEventType'][];
+    active: boolean;
+};
+
+function endpointBody(input: EndpointInput) {
     return {
-        url: field(form, 'url'),
-        description: field(form, 'description'),
-        event_types: form
-            .getAll('event_types')
-            .map(String) as Schemas['WebhookEventType'][],
-        active: form.get('active') === 'on',
+        url: input.url.trim(),
+        description: input.description.trim(),
+        event_types: input.event_types,
+        active: input.active,
     };
 }
 
 export async function createWebhookAction(
-    _prev: ActionResult<EndpointSecret> | null,
-    form: FormData,
+    input: EndpointInput,
+    idempotencyKey: string,
 ): Promise<ActionResult<EndpointSecret>> {
     const res = await runAction(async () => {
         const r = await api<EndpointSecret>('/webhook-endpoints', {
             method: 'POST',
-            idempotencyKey: field(form, 'idempotency_key') || undefined,
-            body: endpointBody(form),
+            idempotencyKey,
+            body: endpointBody(input),
         });
         return r.data;
     });
@@ -42,15 +47,16 @@ export async function createWebhookAction(
 
 export async function updateWebhookAction(
     id: string,
-    _prev: ActionResult | null,
-    form: FormData,
-): Promise<ActionResult> {
+    input: EndpointInput,
+): Promise<ActionResult<Endpoint>> {
     const res = await runAction(
-        () =>
-            api<Endpoint>(path(id), {
-                method: 'PATCH',
-                body: endpointBody(form),
-            }).then(() => undefined),
+        async () =>
+            (
+                await api<Endpoint>(path(id), {
+                    method: 'PATCH',
+                    body: endpointBody(input),
+                })
+            ).data,
         (await getT())('webhooks.saved'),
     );
     revalidatePath(PAGE);
@@ -97,13 +103,15 @@ export async function deleteWebhookAction(id: string): Promise<ActionResult> {
     return res;
 }
 
-export async function sendWebhookTestAction(id: string): Promise<ActionResult> {
+/** Queues a webhook.test delivery; quiet unless toast is set. */
+export async function sendWebhookTestAction(
+    id: string,
+    toast = true,
+): Promise<ActionResult<Delivery>> {
     return runAction(
-        () =>
-            api<Delivery>(`${path(id)}/test`, { method: 'POST' }).then(
-                () => undefined,
-            ),
-        (await getT())('webhooks.testQueued'),
+        async () =>
+            (await api<Delivery>(`${path(id)}/test`, { method: 'POST' })).data,
+        toast ? (await getT())('webhooks.testQueued') : undefined,
     );
 }
 

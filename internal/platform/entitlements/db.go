@@ -43,6 +43,8 @@ type Info struct {
 	Overrides          json.RawMessage
 	SubscriptionStatus string
 	TrialEndsAt        *time.Time
+	// ContactTier is the contact tier in effect ("" without tiers).
+	ContactTier string
 }
 
 // Overridden reports whether the tenant has limits of its own.
@@ -171,6 +173,21 @@ func (p *DBProvider) read(ctx context.Context, id uuid.UUID) (Plan, Info, error)
 		}
 		pl.Key, info.Key = *row.PlanKey, *row.PlanKey
 		info.NameTR, info.NameEN = deref(row.PlanNameTr), deref(row.PlanNameEn)
+		// A plan sold in contact tiers: the company's tier (the first one
+		// until it chooses) sets the contact limit.
+		tiers, err := ParseContactTiers(row.PlanContactTiers)
+		if err != nil {
+			return Plan{}, Info{}, fmt.Errorf("entitlements: plan %s: %w", *row.PlanKey, err)
+		}
+		if len(tiers) > 0 {
+			key, err := p.q.GetSubscriptionContactTier(tenant.WithID(rctx, id))
+			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				return Plan{}, Info{}, err
+			}
+			t, _, _ := FindTier(tiers, key)
+			pl = WithTier(pl, t)
+			info.ContactTier = t.Key
+		}
 	}
 	if info.Overridden() {
 		key := pl.Key

@@ -19,6 +19,7 @@ const nav = {
     aiProfiles: 'AI profiles',
     profile: 'Profile',
     security: 'Security',
+    notifications: 'Notifications',
     toggleSidebar: 'Toggle sidebar',
     finishSetup: 'Finish setting up {organization}',
     finishSetupHint: '{done} of {total} steps done.',

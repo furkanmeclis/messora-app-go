@@ -4,6 +4,7 @@ import { getT } from '@/i18n/server';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
 import { Heading } from '../heading';
+import { apiQuery } from '../table-params';
 import { RequestsClient } from './requests-client';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -17,9 +18,10 @@ const STATUSES = ['open', 'done', 'declined'] as const;
 export default async function PlanRequestsPage({
     searchParams,
 }: {
-    searchParams: Promise<{ status?: string }>;
+    searchParams: Promise<Record<string, string | undefined>>;
 }) {
-    const { status: raw } = await searchParams;
+    const sp = await searchParams;
+    const raw = sp.status;
     const status = (STATUSES as readonly string[]).includes(raw ?? '')
         ? raw
         : raw === 'all'
@@ -28,7 +30,7 @@ export default async function PlanRequestsPage({
     const [t, requests, plans] = await Promise.all([
         getT(),
         papi<Schemas['PlatformPlanRequest'][]>(
-            `/platform/plan-requests${status ? `?status=${status}` : ''}`,
+            `/platform/plan-requests?${apiQuery(sp, ['q', 'from', 'to'], { status })}`,
         ).then((r) => r.data),
         papi<Schemas['PlatformPlan'][]>('/platform/plans')
             .then((r) => r.data)
@@ -41,11 +43,7 @@ export default async function PlanRequestsPage({
                 title={t('plans.admin.requests.title')}
                 description={t('plans.admin.requests.description')}
             />
-            <RequestsClient
-                requests={requests}
-                plans={plans}
-                status={status ?? 'all'}
-            />
+            <RequestsClient requests={requests} plans={plans} />
         </>
     );
 }

@@ -7,6 +7,9 @@ import { getT } from '@/i18n/server';
 import { api } from '@/lib/server/api';
 import { can, requirePermission } from '@/lib/server/auth';
 import type { Schemas } from '@/lib/types';
+import { hasFeature } from '@/lib/plan';
+import { FeatureLockedPage } from '@/components/feature-intro';
+import { planCatalog } from '@/lib/server/plan-catalog';
 import { PageHeading } from '../panel-header';
 import { ProfilesTable } from './profiles-client';
 
@@ -23,7 +26,17 @@ export default async function AIProfilesPage() {
         api<Schemas['AISettings']>('/ai/settings'),
         getT(),
     ]);
-    const canManage = can(me, 'ai.manage');
+    const included = hasFeature(me, 'ai_agents');
+    // Locked and nothing to clean up: the feature intro, full page.
+    if (!included && profiles.data.length === 0) {
+        return (
+            <FeatureLockedPage
+                feature="ai_agents"
+                plans={await planCatalog()}
+            />
+        );
+    }
+    const canManage = can(me, 'ai.manage') && included;
     return (
         <>
             <PageHeading

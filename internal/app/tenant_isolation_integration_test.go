@@ -191,7 +191,7 @@ func TestTenantIsolationMatrix(t *testing.T) {
 		"/api/v1/ai/providers", "/api/v1/ai/profiles", "/api/v1/ai/usage/summary?from=" + time.Now().Add(-24*time.Hour).UTC().Format(time.RFC3339) + "&to=" + time.Now().Add(time.Hour).UTC().Format(time.RFC3339), "/api/v1/offers", "/api/v1/users",
 		"/api/v1/invitations", "/api/v1/channels/accounts", "/api/v1/channels/phone-numbers", "/api/v1/contact-imports",
 		"/api/v1/ops/overview", "/api/v1/me", "/api/v1/me/sessions", "/api/v1/contacts/attribute-keys",
-		"/api/v1/system/failed-jobs", "/api/v1/system/status", "/api/v1/channels/meta-connection",
+		"/api/v1/system/failed-jobs", "/api/v1/channels/meta-connection",
 		// WP2: memberships, support access, the shared catalogue.
 		"/api/v1/me/memberships", "/api/v1/support-access", "/api/v1/settings/meta-rates", "/api/v1/ai/prices",
 		// WP8: the plan, its usage and AI credits, the e-mail settings,

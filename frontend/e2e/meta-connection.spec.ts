@@ -78,10 +78,10 @@ test('the Meta connection page guides the set-up and its address answers Meta', 
     await signIn(page);
     await page.goto('/settings/meta');
     await expect(
-        page.getByRole('link', { name: 'WhatsApp / Meta' }),
+        page.getByRole('link', { name: 'WhatsApp connection' }),
     ).toHaveAttribute('aria-current', 'page');
     await expect(
-        page.getByRole('heading', { name: 'WhatsApp / Meta connection' }),
+        page.getByRole('heading', { level: 1, name: 'WhatsApp connection' }),
     ).toBeVisible();
 
     // Method: the own app is chosen, the Tech Provider is not offered yet.

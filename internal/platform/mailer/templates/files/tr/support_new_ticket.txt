@@ -1,0 +1,11 @@
+{{define "subject"}}{{if eq .D.Priority "high"}}Yüksek öncelikli destek talebi{{else}}Yeni destek talebi{{end}}: {{.D.TicketNumber}}{{end}}
+{{define "preheader"}}{{.D.Workspace}}: {{.D.Subject}}{{end}}
+{{define "title"}}{{if eq .D.Priority "high"}}Yüksek öncelikli destek talebi{{else}}Yeni destek talebi{{end}}{{end}}
+{{define "reason"}}Bu e-postayı Messora'nın destek bildirimlerini aldığınız için aldınız.{{end}}
+{{define "content"}}{{.D.Workspace}} firması {{datetime .D.CreatedAt}} tarihinde bir destek talebi açtı.
+{{template "rows" (rows "Talep numarası" .D.TicketNumber "Firma" .D.Workspace "Konu" .D.Subject "Kategori" .D.Category "Öncelik" (index (dict "low" "Düşük" "normal" "Normal" "high" "Yüksek") .D.Priority) "Açan" .D.RequestedBy)}}
+{{with .D.Excerpt}}{{.}}
+{{end}}
+Talebi platform yönetici panelinde yanıtlayın:
+{{.D.TicketURL}}
+{{end}}

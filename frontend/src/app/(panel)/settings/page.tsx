@@ -6,6 +6,7 @@ import type { Settings } from '@/lib/types';
 import { GeneralForm } from './general-form';
 import { LogoUploader } from './logo-uploader';
 import { Section } from './section';
+import { SettingsHeading } from './heading';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -20,14 +21,21 @@ export default async function SettingsPage() {
     ]);
     const readOnly = !can(me, 'settings.update');
     return (
-        <div className="space-y-6">
-            <GeneralForm settings={settings} readOnly={readOnly} />
-            <Section
-                title={t('settings.logo.title')}
-                description={t('settings.logo.hint')}
-            >
-                <LogoUploader logo={settings.logo} readOnly={readOnly} />
-            </Section>
-        </div>
+        <>
+            <SettingsHeading page="general" />
+            <div className="max-w-3xl space-y-6">
+                <GeneralForm
+                    settings={settings}
+                    readOnly={readOnly}
+                    part="organization"
+                />
+                <Section
+                    title={t('settings.logo.title')}
+                    description={t('settings.logo.hint')}
+                >
+                    <LogoUploader logo={settings.logo} readOnly={readOnly} />
+                </Section>
+            </div>
+        </>
     );
 }

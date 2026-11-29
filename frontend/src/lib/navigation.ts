@@ -1,11 +1,13 @@
 import {
     Activity,
+    Bell,
     BookUser,
     Bot,
     FileText,
     Images,
     Inbox,
     KeyRound,
+    LifeBuoy,
     Megaphone,
     Phone,
     ScrollText,
@@ -109,7 +111,7 @@ export const NAV: NavItem[] = [
     {
         id: 'channels',
         goKey: 'n',
-        href: '/channels',
+        href: '/settings/phone-numbers',
         label: 'nav.channels',
         icon: Phone,
         permission: 'channels.read',
@@ -118,7 +120,7 @@ export const NAV: NavItem[] = [
     {
         id: 'users',
         goKey: 'u',
-        href: '/users',
+        href: '/settings/team',
         label: 'nav.users',
         icon: Users,
         permission: 'users.manage',
@@ -127,7 +129,7 @@ export const NAV: NavItem[] = [
     {
         id: 'api-keys',
         goKey: 'k',
-        href: '/api-keys',
+        href: '/settings/api-keys',
         label: 'nav.apiKeys',
         icon: KeyRound,
         permission: 'api_keys.manage',
@@ -145,7 +147,7 @@ export const NAV: NavItem[] = [
     {
         id: 'audit',
         goKey: 'l',
-        href: '/audit',
+        href: '/settings/audit-log',
         label: 'nav.audit',
         icon: ScrollText,
         permission: 'audit.read',
@@ -183,6 +185,21 @@ export const NAV: NavItem[] = [
         href: '/account/security',
         label: 'nav.security',
         icon: ShieldCheck,
+        group: 'account',
+    },
+    {
+        id: 'support',
+        href: '/support',
+        label: 'support.nav',
+        icon: LifeBuoy,
+        group: 'account',
+    },
+    {
+        id: 'notifications',
+        goKey: 'b',
+        href: '/account/notifications',
+        label: 'nav.notifications',
+        icon: Bell,
         group: 'account',
     },
 ];

@@ -1,0 +1,11 @@
+{{define "subject"}}We received your support request: {{.D.TicketNumber}}{{end}}
+{{define "preheader"}}Your request "{{.D.Subject}}" reached our support team.{{end}}
+{{define "title"}}We received your support request{{end}}
+{{define "reason"}}You're receiving this because you opened a support ticket{{with .C.TenantName}} in the {{.}} workspace{{end}} on Messora.{{end}}
+{{define "content"}}Your request reached our support team. {{if .D.ResponseHours}}We aim to answer within {{.D.ResponseHours}} hours.{{else}}We will answer as soon as we can.{{end}}
+{{template "rows" (rows "Ticket number" .D.TicketNumber "Subject" .D.Subject "Category" .D.Category "Priority" (index (dict "low" "Low" "normal" "Normal" "high" "High") .D.Priority))}}
+Follow the replies and the ticket's status in the panel, or send more details and screenshots:
+{{.D.TicketURL}}
+
+We will e-mail you when we reply.
+{{end}}

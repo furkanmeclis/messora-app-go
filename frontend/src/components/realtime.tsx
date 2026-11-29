@@ -11,17 +11,15 @@ import {
     useSyncExternalStore,
 } from 'react';
 import {
-    realtimeConnectionToken,
-    realtimeSubscriptionToken,
-    realtimeSync,
-} from '@/app/(panel)/realtime-actions';
-import {
     ChannelPositions,
     EventDeduper,
+    isSyncable,
+    planCatchUp,
     planResync,
+    sameWorkspace,
     type Position,
 } from '@/lib/realtime-sync';
-import type { ActionResult } from '@/lib/types';
+import type { Schemas } from '@/lib/types';
 
 /**
  * An event published by the API; see internal/modules/realtime/events.go.
@@ -67,12 +65,43 @@ const UNAUTHORIZED = new Set([
     'MFA_SETUP_REQUIRED',
 ]);
 
-async function unwrap<T>(r: Promise<ActionResult<T>>): Promise<T> {
-    const res = await r;
-    if (res.ok) return res.data;
-    if (UNAUTHORIZED.has(res.code)) throw new UnauthorizedError(res.message);
-    throw new Error(res.message); // temporary: the SDK retries with backoff
+type BffResult<T> =
+    { ok: true; data: T } | { ok: false; code: string; message: string };
+
+/**
+ * Calls the BFF's realtime route (app/bff/realtime/route.ts). Failures that
+ * retrying cannot fix throw UnauthorizedError (Centrifugo stops asking);
+ * anything else is temporary and retried by the SDK with backoff.
+ */
+async function bff<T>(body: Record<string, string>): Promise<T> {
+    const res = await fetch('/bff/realtime', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        cache: 'no-store',
+        credentials: 'same-origin',
+    });
+    // Signed out: the proxy sends the request to the sign-in page.
+    if (res.redirected) throw new UnauthorizedError('signed out');
+    let out: BffResult<T>;
+    try {
+        out = (await res.json()) as BffResult<T>;
+    } catch {
+        throw new Error(`realtime: HTTP ${res.status}`);
+    }
+    if (out.ok) return out.data;
+    if (UNAUTHORIZED.has(out.code) || res.status === 401) {
+        throw new UnauthorizedError(out.message);
+    }
+    throw new Error(out.message);
 }
+
+const connectionToken = () =>
+    bff<{ token: string; channelPrefix: string }>({ op: 'connection' });
+const subscriptionToken = (channel: string) =>
+    bff<string>({ op: 'subscription', channel });
+const syncChannel = (channel: string, since: string) =>
+    bff<Schemas['RealtimeSync']>({ op: 'sync', channel, since });
 
 /** Groups bursts of events (or reconnects) into one page refresh. */
 function debounce(fn: () => void, ms: number) {
@@ -92,18 +121,31 @@ function debounce(fn: () => void, ms: number) {
  * example after Centrifugo restarts. Pages name channels without their
  * workspace (`inbox:all`); on the wire every channel carries the
  * workspace's prefix from the connection token (`tenant:<id>:inbox:all`),
- * added here on subscribe and removed before events reach listeners. Copies of an event (same `id`) are
- * delivered once. Whenever missed events could not be recovered, the
- * channel is re-synced through GET /realtime/sync (snapshots arrive as
- * ordinary events, then RESYNCED); after a long gap, or when too much
- * changed, the current page is re-rendered from the API instead.
+ * added here on subscribe and removed before events reach listeners.
+ * Copies of an event (same `id`) are delivered once.
+ *
+ * Gaps are closed in three places:
+ * - right after a channel's first subscription, snapshots of what changed
+ *   since the page was rendered (GET /realtime/sync) arrive as ordinary
+ *   events (`synced: true`): events published between the render and the
+ *   subscription are never lost;
+ * - whenever missed events could not be recovered after a reconnect, the
+ *   channel is re-synced the same way, then RESYNCED; after a long gap, or
+ *   when too much changed, the current page is re-rendered instead;
+ * - the connection follows the session: `identity` (workspace and user)
+ *   restarts it, and a refreshed token of another workspace (the session
+ *   was replaced at the shared app host) starts it over, so no
+ *   subscription to the previous workspace's channels survives a switch.
  */
 export function RealtimeProvider({
     channels,
+    identity = '',
     enabled = true,
     children,
 }: {
     channels: string[];
+    /** `<workspace>:<user>`: a change starts a new connection. */
+    identity?: string;
     /** False while the session may not use the API (pending 2FA set-up). */
     enabled?: boolean;
     children: React.ReactNode;
@@ -113,9 +155,13 @@ export function RealtimeProvider({
     const stateListeners = useRef(new Set<() => void>());
     const state = useRef<RealtimeState>('connecting');
     const key = channels.join(',');
+    // Bumped to start over (the session now belongs to another workspace).
+    const [generation, setGeneration] = useState(0);
     // Channels pages subscribe to while they are open (a conversation's own
-    // channel), counted so two watchers share one subscription.
+    // channel), counted so two watchers share one subscription, with the
+    // moment each was first watched (the page's data is about that old).
     const watched = useRef(new Map<string, number>());
+    const watchedAt = useRef(new Map<string, number>());
     const attach = useRef<((channel: string) => void) | null>(null);
     const detach = useRef<((channel: string) => void) | null>(null);
 
@@ -127,11 +173,15 @@ export function RealtimeProvider({
         watch: (channel) => {
             const n = (watched.current.get(channel) ?? 0) + 1;
             watched.current.set(channel, n);
-            if (n === 1) attach.current?.(channel);
+            if (n === 1) {
+                watchedAt.current.set(channel, Date.now());
+                attach.current?.(channel);
+            }
             return () => {
                 const left = (watched.current.get(channel) ?? 1) - 1;
                 if (left > 0) return void watched.current.set(channel, left);
                 watched.current.delete(channel);
+                watchedAt.current.delete(channel);
                 detach.current?.(channel);
             };
         },
@@ -151,6 +201,13 @@ export function RealtimeProvider({
             setState('disconnected');
             return;
         }
+        // The page this connection serves was rendered from the API about
+        // when the browser started loading it (a later start of the effect,
+        // after a workspace switch, renders anew).
+        const renderedAt =
+            generation === 0 && performance.timeOrigin
+                ? performance.timeOrigin
+                : Date.now();
         let cancelled = false;
         let client: Centrifuge | null = null;
         let heartbeat: ReturnType<typeof setInterval> | undefined;
@@ -166,7 +223,7 @@ export function RealtimeProvider({
         const dedupe = new EventDeduper(2000);
         const positions = new ChannelPositions();
         const emit = (channel: string, data: unknown) => {
-            if (!data || typeof data !== 'object') return;
+            if (cancelled || !data || typeof data !== 'object') return;
             const event = data as RealtimeEvent;
             // One event published to several channels (inbox:all and the
             // assignee's personal channel) arrives once.
@@ -174,6 +231,20 @@ export function RealtimeProvider({
             listeners.current.forEach((fn) => fn(channel, event));
         };
         const reload = debounce(() => router.refresh(), 300);
+        // Snapshots of what channel announced since `since`, as events;
+        // reloads the page when that is more than a re-sync returns.
+        const fetchSince = async (channel: string, since: string) => {
+            const res = await syncChannel(toWire(channel), since).catch(
+                () => null,
+            );
+            if (cancelled) return false;
+            if (!res || res.has_more) {
+                reload();
+                return false;
+            }
+            for (const e of res.events) emit(channel, { ...e, synced: true });
+            return res.events.length > 0;
+        };
         // After a reconnect the server replays what was missed; when it
         // cannot (history expired, Centrifugo restarted), fetch the current
         // state of what the channel announces since it was last current,
@@ -184,17 +255,22 @@ export function RealtimeProvider({
             if (channel === 'system:ops') {
                 return emit(channel, { type: RESYNCED, v: 1, synced: true });
             }
-            if (channel.startsWith('system:')) return;
+            if (!isSyncable(channel)) return;
             const plan = planResync(last, Date.now());
             if (plan.kind === 'reload') return reload();
-            const res = await realtimeSync(toWire(channel), plan.since).catch(
-                () => null,
-            );
-            if (!res?.ok || res.data.has_more) return reload();
-            for (const e of res.data.events) {
-                emit(channel, { ...e, synced: true });
-            }
+            await fetchSince(channel, plan.since);
             emit(channel, { type: RESYNCED, v: 1, synced: true });
+        };
+        // The first subscription of a channel: what changed between the
+        // page's render and now (sync-after-subscribe).
+        const catchUp = (channel: string) => {
+            if (!isSyncable(channel)) return;
+            const plan = planCatchUp(
+                watchedAt.current.get(channel) ?? renderedAt,
+                Date.now(),
+            );
+            if (plan.kind === 'reload') return reload();
+            void fetchSince(channel, plan.since);
         };
         // Wire names in, logical names out: listeners and positions only
         // ever see channels without the workspace prefix.
@@ -207,7 +283,10 @@ export function RealtimeProvider({
             const channel = toLogical(c.channel);
             if (channel === null) return;
             const last = positions.get(channel);
-            if (c.wasRecovering && !c.recovered) void resync(channel, last);
+            if (!last) catchUp(channel);
+            else if (c.wasRecovering && !c.recovered) {
+                void resync(channel, last);
+            }
             positions.mark(channel, Date.now(), c.streamPosition);
         };
         const onPublication = (c: {
@@ -220,6 +299,12 @@ export function RealtimeProvider({
             positions.mark(channel, Date.now(), { offset: c.offset });
             emit(channel, c.data);
         };
+        // A token of another workspace: this connection is over.
+        const startOver = () => {
+            if (cancelled) return;
+            cancelled = true;
+            setGeneration((g) => g + 1);
+        };
 
         const start = (first: { token: string; channelPrefix: string }) => {
             prefix = first.channelPrefix;
@@ -229,7 +314,15 @@ export function RealtimeProvider({
                 {
                     token: first.token,
                     getToken: () =>
-                        unwrap(realtimeConnectionToken()).then((t) => t.token),
+                        connectionToken().then((t) => {
+                            if (!sameWorkspace(prefix, t.channelPrefix)) {
+                                startOver();
+                                throw new UnauthorizedError(
+                                    'the session moved to another workspace',
+                                );
+                            }
+                            return t.token;
+                        }),
                     name: 'messora-panel',
                     maxReconnectDelay: 10_000,
                 },
@@ -239,7 +332,8 @@ export function RealtimeProvider({
             c.on('connecting', () => setState('connecting'));
             c.on('connected', () => setState('connected'));
             c.on('disconnected', () => setState('disconnected'));
-            // Server-side subscriptions: the personal channel and notices.
+            // Server-side subscriptions: the personal channel, the user's
+            // notifications and the workspace's notices.
             c.on('publication', onPublication);
             c.on('subscribed', (ctx) => {
                 const channel = toLogical(ctx.channel);
@@ -251,8 +345,7 @@ export function RealtimeProvider({
             const subscribeTo = (channel: string) => {
                 if (c.getSubscription(toWire(channel))) return;
                 const sub = c.newSubscription(toWire(channel), {
-                    getToken: (ctx) =>
-                        unwrap(realtimeSubscriptionToken(ctx.channel)),
+                    getToken: (ctx) => subscriptionToken(ctx.channel),
                 });
                 sub.on('publication', onPublication);
                 sub.on('subscribed', onSubscribed);
@@ -267,6 +360,8 @@ export function RealtimeProvider({
                 if (!sub) return;
                 sub.unsubscribe();
                 c.removeSubscription(sub);
+                // A later watch starts with a fresh catch-up.
+                positions.forget(channel);
             };
             // While connected, every subscribed channel is current. Timers
             // stop while the device sleeps, so the last mark bounds what
@@ -287,7 +382,7 @@ export function RealtimeProvider({
         // is fetched before the client subscribes to anything; a failure
         // that retrying can fix is retried with a growing delay.
         const connect = (attempt: number) => {
-            unwrap(realtimeConnectionToken())
+            connectionToken()
                 .then((first) => {
                     if (!cancelled) start(first);
                 })
@@ -299,11 +394,21 @@ export function RealtimeProvider({
                     retry = setTimeout(() => connect(attempt + 1), delay);
                 });
         };
+        // Back from sleep or offline: reconnect now instead of waiting for
+        // the SDK's next backoff step (it may be up to 10 s away).
+        const wake = () => {
+            if (document.visibilityState === 'hidden') return;
+            if (client && client.state === 'disconnected') client.connect();
+        };
+        window.addEventListener('online', wake);
+        document.addEventListener('visibilitychange', wake);
         connect(0);
         return () => {
             cancelled = true;
             attach.current = null;
             detach.current = null;
+            window.removeEventListener('online', wake);
+            document.removeEventListener('visibilitychange', wake);
             clearTimeout(retry);
             clearInterval(heartbeat);
             reload.cancel();
@@ -314,7 +419,7 @@ export function RealtimeProvider({
                 }
             }
         };
-    }, [enabled, key, router]);
+    }, [enabled, key, identity, generation, router]);
 
     return (
         <RealtimeContext.Provider value={ctx}>

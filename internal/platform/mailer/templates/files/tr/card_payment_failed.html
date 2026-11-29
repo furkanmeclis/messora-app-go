@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}><strong>{{.D.InvoiceNo}}</strong> numaralı faturanız için kayıtlı kartınızdan ({{.D.Card}}) yaptığımız otomatik ödeme gerçekleşmedi.</p>
+{{if not .D.NextAttempt.IsZero}}{{template "notice" (notice "info" "Yeniden deneyeceğiz." (printf "Kartınızdan %s tarihinde tekrar çekmeyi deneyeceğiz. Dilerseniz şimdi başka bir kartla ya da havaleyle ödeyebilirsiniz." (date .D.NextAttempt)))}}{{else}}{{template "notice" (notice "warning" "Otomatik deneme kalmadı." "Lütfen faturayı başka bir kartla ya da havaleyle ödeyin; ödenmezse son ödeme tarihinden sonra ek süre başlar, ardından çalışma alanınız salt okunur moda geçer.")}}{{end}}
+{{template "rows" (rows "Fatura no" .D.InvoiceNo "Tutar" (money .D.Amount) "Kart" .D.Card "Neden" .D.Reason "Son ödeme tarihi" (date .D.DueDate))}}
+{{with .D.Bank}}{{template "bank" (dict "B" . "L" $.L)}}{{end}}
+{{template "button" (dict "URL" .D.PayURL "Label" "Ödemeyi yap")}}
+{{end}}

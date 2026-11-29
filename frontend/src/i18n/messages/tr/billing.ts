@@ -337,12 +337,17 @@ const billing: Messages['billing'] = {
                 adjust_message_balance: 'Mesaj bakiyesini düzelt',
                 adjust_account_credit: 'Hesap alacağını düzelt',
             },
-            source: { transfer: 'Havale', account_credit: 'Hesap alacağı' },
+            source: {
+                transfer: 'Havale',
+                account_credit: 'Hesap alacağı',
+                card: 'Kart',
+            },
             reasons: {
                 overpayment: 'Fazla ödeme',
                 unallocated: 'Havale',
                 applied: 'Kullanıldı',
                 adjustment: 'Düzeltme',
+                card: 'Kartla ödeme',
             },
         },
     },

@@ -16,6 +16,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strconv"
 	"strings"
 	"time"
 
@@ -28,6 +29,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts/segment"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
@@ -77,6 +79,8 @@ type Service struct {
 	sendGate SendGate
 	// lib is the media library (nil: asset_id refused).
 	lib Library
+	// quotaGate refuses a start over the contact quota (nil: allowed).
+	quotaGate func(ctx context.Context, q *db.Queries) error
 }
 
 // Pause reasons set by billing (Phase 17 WP9).
@@ -93,6 +97,11 @@ type SendGate func(ctx context.Context, q *db.Queries, c db.Campaign) (reason st
 // SetSendGate installs billing's check (a read-only subscription, a used-up
 // message balance of a Tech Provider number).
 func (s *Service) SetSendGate(g SendGate) { s.sendGate = g }
+
+// SetQuotaGate installs the contact quota check of a campaign start
+// (Phase 18 P1): over the plan's contact quota a campaign cannot start,
+// since its audience would reach contacts beyond the quota.
+func (s *Service) SetQuotaGate(g func(ctx context.Context, q *db.Queries) error) { s.quotaGate = g }
 
 func (s *Service) gate(ctx context.Context, q *db.Queries, c db.Campaign) (string, error) {
 	if s.sendGate == nil {
@@ -518,7 +527,33 @@ func (s *Service) transition(ctx context.Context, q *db.Queries, tx pgx.Tx, id u
 	if err := webhooks.CampaignFinished(ctx, tx, c); err != nil {
 		return c, err
 	}
+	if err := notifyFinished(ctx, tx, c); err != nil {
+		return c, err
+	}
 	return c, s.publish(ctx, tx, q, c)
+}
+
+// notifyFinished tells whoever created a campaign (else the people who
+// manage campaigns) that it completed or failed (docs/NOTIFICATIONS.md).
+func notifyFinished(ctx context.Context, tx pgx.Tx, c db.Campaign) error {
+	kind := notify.CampaignFinished
+	switch c.Status {
+	case "completed":
+	case "failed":
+		kind = notify.CampaignFailed
+	default:
+		return nil
+	}
+	ev := notify.Event{Kind: kind, Users: notify.Users(c.CreatedBy), Link: "/campaigns/" + c.ID.String(),
+		Key: "campaign:" + c.Status + ":" + c.ID.String(), Data: map[string]string{"campaign_id": c.ID.String()},
+		Params: map[string]string{"campaign": c.Name, "recipients": strconv.FormatInt(c.TotalRecipients, 10)}}
+	if c.LastError != nil {
+		ev.Params["reason"] = *c.LastError
+	}
+	if len(ev.Users) == 0 {
+		ev.Permission = "campaigns.start"
+	}
+	return notify.Send(ctx, tx, ev)
 }
 
 func lastError(d map[string]any) *string {
@@ -581,6 +616,11 @@ func (s *Service) Start(ctx context.Context, id uuid.UUID, at *time.Time, actor 
 		}
 		if _, err := s.gate(ctx, q, cur); err != nil {
 			return err
+		}
+		if s.quotaGate != nil {
+			if err := s.quotaGate(ctx, q); err != nil {
+				return err
+			}
 		}
 		if at != nil && at.After(time.Now().Add(30*time.Second)) {
 			c, err = s.transition(ctx, q, tx, id, "scheduled", []string{"draft", "scheduled"}, "scheduled",

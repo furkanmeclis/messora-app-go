@@ -88,4 +88,6 @@ test('login options and the signup page', () => {
     assert.equal(isSignupPage('/settings/meta'), true);
     assert.equal(isSignupPage('/settings/meta/x'), false);
     assert.equal(isSignupPage('/settings'), false);
+    assert.equal(isSignupPage('/welcome'), true);
+    assert.equal(isSignupPage('/welcome/x'), false);
 });

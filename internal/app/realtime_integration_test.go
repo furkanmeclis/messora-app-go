@@ -105,7 +105,7 @@ func TestRealtimeTokensAndChannelPermissions(t *testing.T) {
 	if exp := time.Unix(int64(c["exp"].(float64)), 0); time.Until(exp) > realtime.TokenTTL || time.Until(exp) < time.Minute {
 		t.Fatalf("exp %v", exp)
 	}
-	if subs := c["subs"].(map[string]any); subs[h.wire("personal:#"+agentID)] == nil || subs[h.wire(realtime.NotificationsChannel)] == nil || len(subs) != 2 {
+	if subs := c["subs"].(map[string]any); subs[h.wire("personal:#"+agentID)] == nil || subs[h.wire("user:"+agentID)] == nil || subs[h.wire(realtime.NotificationsChannel)] == nil || len(subs) != 3 {
 		t.Fatalf("subs %v", subs)
 	}
 

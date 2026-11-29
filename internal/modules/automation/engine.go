@@ -455,7 +455,10 @@ func (s *Service) record(ctx context.Context, tx pgx.Tx, q *db.Queries, rc runCt
 		if code == CodeRetriesExhausted {
 			msg = fmt.Sprintf("Failed after %d retries: %s", in.Step.Retry.Max, msg)
 		}
-		return q.FinishAutomationRun(ctx, db.FinishAutomationRunParams{ID: id, Status: "failed", Error: ptr(truncate(msg, 500)), ErrorCode: &code})
+		if err := q.FinishAutomationRun(ctx, db.FinishAutomationRunParams{ID: id, Status: "failed", Error: ptr(truncate(msg, 500)), ErrorCode: &code}); err != nil {
+			return err
+		}
+		return notifyRunFailed(ctx, tx, q, id, truncate(msg, 300))
 	case res.outcome == "waiting":
 		*done = true
 		if err := q.WaitAutomationRun(ctx, db.WaitAutomationRunParams{ID: id, Pc: int32(res.next), WaitSeconds: res.wait.Seconds()}); err != nil { //nolint:gosec // program size is bounded

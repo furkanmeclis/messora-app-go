@@ -1,0 +1,11 @@
+{{define "subject"}}Destek talebiniz alındı: {{.D.TicketNumber}}{{end}}
+{{define "preheader"}}"{{.D.Subject}}" talebiniz destek ekibimize ulaştı.{{end}}
+{{define "title"}}Destek talebiniz alındı{{end}}
+{{define "reason"}}Bu e-postayı, Messora'da {{with .C.TenantName}}{{.}} çalışma alanından {{end}}bir destek talebi açtığınız için aldınız.{{end}}
+{{define "content"}}Talebiniz destek ekibimize ulaştı. {{if .D.ResponseHours}}En geç {{.D.ResponseHours}} saat içinde yanıt vermeyi hedefliyoruz.{{else}}En kısa sürede yanıt vereceğiz.{{end}}
+{{template "rows" (rows "Talep numarası" .D.TicketNumber "Konu" .D.Subject "Kategori" .D.Category "Öncelik" (index (dict "low" "Düşük" "normal" "Normal" "high" "Yüksek") .D.Priority))}}
+Yanıtları ve talebin durumunu panelden izleyebilir, ek bilgi ya da ekran görüntüsü gönderebilirsiniz:
+{{.D.TicketURL}}
+
+Yanıt verdiğimizde size e-postayla haber veririz.
+{{end}}
