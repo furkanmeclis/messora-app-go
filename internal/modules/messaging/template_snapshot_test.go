@@ -123,6 +123,65 @@ func TestSnapshotMediaCarouselOffer(t *testing.T) {
 	}
 }
 
+func TestSnapshotLibraryAsset(t *testing.T) {
+	d := def("MARKETING", "POSITIONAL", `[
+		{"type":"HEADER","format":"IMAGE"},
+		{"type":"BODY","text":"Yeni sezon"},
+		{"type":"CAROUSEL","cards":[{"components":[{"type":"HEADER","format":"DOCUMENT"},{"type":"BODY","text":"Katalog"}]}]}]`)
+	img, doc := uuid.NewString(), uuid.NewString()
+	sent := &whatsapp.Template{Components: []whatsapp.TemplateComponent{
+		{Type: "header", Parameters: []whatsapp.TemplateParameter{{Type: "image", Image: &whatsapp.Media{AssetID: img}}}},
+		{Type: "carousel", Cards: []whatsapp.TemplateCard{{CardIndex: 0, Components: []whatsapp.TemplateComponent{
+			{Type: "header", Parameters: []whatsapp.TemplateParameter{{Type: "document",
+				Document: &whatsapp.Media{AssetID: doc, Filename: "katalog-2026.pdf"}}}}}}}},
+	}}
+	s := BuildTemplateSnapshot(d, sent, SnapshotSent)
+	asked := map[string]int{}
+	s.SetAssets(func(id string) (AssetInfo, bool) {
+		asked[id]++
+		switch id {
+		case img:
+			return AssetInfo{MimeType: "image/jpeg", Filename: "kampanya.jpg"}, true
+		case doc:
+			return AssetInfo{MimeType: "application/pdf", Filename: "catalogue.pdf"}, true
+		}
+		return AssetInfo{}, false
+	})
+	if m := s.Header.Media; m == nil || m.AssetID != img || m.MimeType != "image/jpeg" || m.Filename != "kampanya.jpg" || m.ID != "" || m.Link != "" {
+		t.Fatalf("header %+v", s.Header.Media)
+	}
+	// The name sent with the document wins over the library's.
+	if m := s.Cards[0].Header.Media; m == nil || m.AssetID != doc || m.MimeType != "application/pdf" || m.Filename != "katalog-2026.pdf" {
+		t.Fatalf("card %+v", s.Cards[0].Header.Media)
+	}
+	if asked[img] != 1 || asked[doc] != 1 {
+		t.Fatalf("lookups %v", asked)
+	}
+	// Library headers have no Meta media id to download.
+	if ids := s.MediaIDs(); len(ids) != 0 {
+		t.Fatalf("media ids %+v", ids)
+	}
+	raw, _ := json.Marshal(s)
+	back := ParseTemplateSnapshot(raw)
+	if back == nil || back.Header.Media.AssetID != img {
+		t.Fatalf("round trip %s", raw)
+	}
+
+	// An unknown file keeps only its id; a direct upload is untouched.
+	s = BuildTemplateSnapshot(d, sent, SnapshotSent)
+	s.SetAssets(func(string) (AssetInfo, bool) { return AssetInfo{}, false })
+	if m := s.Header.Media; m.AssetID != img || m.MimeType != "" || m.Filename != "" {
+		t.Fatalf("unknown %+v", m)
+	}
+	direct := &whatsapp.Template{Components: []whatsapp.TemplateComponent{
+		{Type: "header", Parameters: []whatsapp.TemplateParameter{{Type: "image", Image: &whatsapp.Media{ID: "media-1"}}}}}}
+	s = BuildTemplateSnapshot(d, direct, SnapshotSent)
+	s.SetAssets(func(string) (AssetInfo, bool) { t.Fatal("looked up a direct upload"); return AssetInfo{}, false })
+	if m := s.Header.Media; m.ID != "media-1" || m.AssetID != "" {
+		t.Fatalf("direct %+v", m)
+	}
+}
+
 func TestSnapshotAuthentication(t *testing.T) {
 	d := def("AUTHENTICATION", "POSITIONAL", `[
 		{"type":"BODY","text":"*{{1}}* is your verification code.","add_security_recommendation":true},

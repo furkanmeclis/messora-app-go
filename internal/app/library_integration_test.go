@@ -104,6 +104,7 @@ func TestMediaLibrary(t *testing.T) {
 
 	banner := testPNG(t, 1200, 600, 1)
 	var bannerID string
+	var headerID, headerConv string // a private template header and its conversation
 	t.Run("upload, preview and dedupe", func(t *testing.T) {
 		r := h.libUpload(owner, "Kış kampanyası.png", "image/png", banner, "visibility=team&folder=Kampanyalar&tags=kis,%20Sale")
 		h.expect(r, 201, "")
@@ -249,6 +250,66 @@ func TestMediaLibrary(t *testing.T) {
 		h.drain()
 	})
 
+	t.Run("template headers from the library show in the conversation", func(t *testing.T) {
+		conv := h.conversationOf(testCustomer)
+		// The agent's private image: only the agent sees it in the library.
+		r := h.libUpload(agent, "kampanya.png", "image/png", testPNG(t, 64, 64, 9), "visibility=private")
+		h.expect(r, 201, "")
+		img := r.data()["id"].(string)
+		headerID, headerConv = img, conv
+		r = h.do(call{method: "POST", path: "/api/v1/conversations/" + conv + "/messages", token: agent, body: map[string]any{
+			"type": "template", "template": map[string]any{"name": "photo_offer", "language": "tr", "params": map[string]any{
+				"body": []string{"Ayşe", "Kış"}, "buttons": []string{"", "kis"}, "header_media": map[string]any{"type": "image", "asset_id": img}}}}})
+		h.expect(r, 202, "")
+		msgID := r.data()["id"].(string)
+		h.drain()
+		var media map[string]any
+		var raw []byte
+		if err := h.pool.QueryRow(h.ctx(), "SELECT template_snapshot->'header'->'media' FROM messages WHERE id = $1", msgID).Scan(&raw); err != nil {
+			t.Fatal(err)
+		}
+		_ = json.Unmarshal(raw, &media)
+		// The library file, never the Meta id it was sent with nor a link.
+		if media["asset_id"] != img || media["mime_type"] != "image/png" || media["filename"] != "kampanya.png" || media["id"] != nil || media["link"] != nil {
+			t.Fatalf("snapshot media: %s", raw)
+		}
+		page := h.do(call{method: "GET", path: "/api/v1/conversations/" + conv + "/messages", token: owner})
+		h.expect(page, 200, "")
+		if !strings.Contains(string(page.raw), `"asset_id":"`+img+`"`) {
+			t.Fatalf("messages: %s", page.raw)
+		}
+		content := "/api/v1/library/assets/" + img + "/content"
+		// Not in the owner's library, but shown in a conversation the owner reads.
+		if code, _, _ := h.libGet(h.host, owner, content); code != 404 {
+			t.Fatalf("private file opened without the conversation: %d", code)
+		}
+		code, hdr, body := h.libGet(h.host, owner, content+"?conversation_id="+conv)
+		if code != 200 || hdr.Get("Content-Type") != "image/png" || len(body) == 0 {
+			t.Fatalf("header through the conversation: %d %s", code, hdr.Get("Content-Type"))
+		}
+		// Another conversation never showed it.
+		h.inbound("905559990077", "wamid.lib-other", "Merhaba", time.Now())
+		other := h.conversationOf("905559990077")
+		if code, _, _ := h.libGet(h.host, owner, content+"?conversation_id="+other); code != 404 {
+			t.Fatalf("opened through a conversation without it: %d", code)
+		}
+		// Another agent reads it while the conversation is theirs to see,
+		// not once it is assigned to someone else.
+		agent2, _ := h.invite(owner, "agent2@example.com", "agent")
+		if code, _, _ := h.libGet(h.host, agent2, content+"?conversation_id="+conv); code != 200 {
+			t.Fatalf("unassigned conversation: %d", code)
+		}
+		if _, err := h.pool.Exec(h.ctx(), "UPDATE conversations SET assignee_id = (SELECT id FROM users WHERE email = 'agent@example.com') WHERE id = $1", conv); err != nil {
+			t.Fatal(err)
+		}
+		if code, _, _ := h.libGet(h.host, agent2, content+"?conversation_id="+conv); code != 404 {
+			t.Fatalf("conversation of another agent: %d", code)
+		}
+		if _, err := h.pool.Exec(h.ctx(), "UPDATE conversations SET assignee_id = NULL WHERE id = $1", conv); err != nil {
+			t.Fatal(err)
+		}
+	})
+
 	t.Run("campaigns use library files and block deleting them", func(t *testing.T) {
 		tag := h.seedContacts(3, "+90532")
 		params := map[string]any{"body": []string{"{{first_name}}", "Kış"}, "buttons": []string{"", "kis"},
@@ -289,6 +350,9 @@ func TestMediaLibrary(t *testing.T) {
 		if h.meta.Uploads() != uploads {
 			t.Fatal("the campaign uploaded the file again although a live id was cached")
 		}
+		if n := h.count("SELECT count(*) FROM messages WHERE campaign_id = $1 AND template_snapshot->'header'->'media'->>'asset_id' = $2", campaign, bannerID); n != 3 {
+			t.Fatalf("%d campaign snapshots with the library header", n)
+		}
 		for _, s := range h.meta.Sent()[sent:] {
 			hdr := s.Message.Template.Components[0].Parameters[0]
 			if hdr.Image == nil || hdr.Image.ID == "" || strings.Contains(string(s.Raw), "messora_asset_id") {
@@ -328,6 +392,10 @@ func TestMediaLibrary(t *testing.T) {
 			t.Fatalf("B downloads A's file: %d", code)
 		}
 		hb.expect(hb.do(call{method: "DELETE", path: "/api/v1/library/assets/" + privID, token: ownerB}), 404, "")
+		// Nor through A's conversation that showed it as a template header.
+		if code, _, _ := hb.libGet(hb.host, ownerB, "/api/v1/library/assets/"+headerID+"/content?conversation_id="+headerConv); code != 404 {
+			t.Fatalf("B opens A's template header: %d", code)
+		}
 		// Same content in B: stored again for B (no cross-tenant dedupe).
 		r := hb.libUpload(ownerB, "b.png", "image/png", banner, "")
 		hb.expect(r, 201, "")

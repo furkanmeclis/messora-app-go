@@ -100,6 +100,19 @@ the id once it is inside the margin. When Meta refuses a media id (131053,
 131052) the cached id is dropped and the next send uploads again. A
 campaign of 100 000 recipients uploads its header image once per number.
 
+## Template headers in the inbox
+
+A template sent with a library header (inbox, campaigns, automation
+steps) records the file in its snapshot (`header.media.asset_id`, or a
+card's, with `mime_type` and `filename`; docs/WHATSAPP.md). The bubble
+loads an image header from
+`GET /library/assets/{id}/content?conversation_id=<conversation>`: the
+file opens there when the viewer reads that conversation and one of its
+template messages showed it, even if it is another member's private file
+(the message was sent). Without `conversation_id`, or for a conversation
+that never showed it or the viewer cannot read, visibility applies as
+usual (404); it never reaches another tenant's file.
+
 ## Template examples
 
 `POST /templates/samples/library` (`{account_id, asset_id}`) uploads a
@@ -129,7 +142,7 @@ filter (the hit is checked again after the engine). Results open
 | `GET /library/assets/{id}` (with `uses`) | `library.read` |
 | `PATCH /library/assets/{id}` (`name`, `folder`, `tags`, `visibility`) | `library.upload` (own) / `library.manage` (team) |
 | `DELETE /library/assets/{id}?force=` | `library.upload` (own) / `library.manage` (team) |
-| `GET /library/assets/{id}/content?thumbnail=&download=` | `library.read` |
+| `GET /library/assets/{id}/content?thumbnail=&download=&conversation_id=` | `library.read` |
 | `POST /library/assets/{id}/link` | `library.read` |
 
 Session only for now (not part of the public API); API keys send library
@@ -144,5 +157,7 @@ per number and renewing it near expiry; WhatsApp limit refusals; campaigns
 with a library header (one upload for the whole campaign), where-used and
 the in-use delete warning; automations, forced delete and the shared
 object; tenant-bound links; tenant isolation; settings and the storage
-quota. Frontend unit tests for the WhatsApp limits and the picker's
+quota; template headers from the library (snapshot, a private header
+opened through its conversation, another conversation or tenant refused).
+Frontend unit tests for the WhatsApp limits and the picker's
 save/share choices; E2E `library.spec.ts`.

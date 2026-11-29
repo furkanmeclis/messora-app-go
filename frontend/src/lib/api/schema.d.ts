@@ -10619,6 +10619,11 @@ export interface components {
             mime_type?: string;
             /**
              * Format: uuid
+             * @description The media library file the header was sent with, served by GET /library/assets/{assetId}/content?conversation_id=….
+             */
+            asset_id?: string;
+            /**
+             * Format: uuid
              * @description Messora's copy of the file, served by GET /conversations/{conversationId}/media/{mediaId} (absent until it is recorded; campaign messages have none).
              */
             readonly file_id?: string;
@@ -19956,6 +19961,8 @@ export interface operations {
                 thumbnail?: boolean;
                 /** @description As an attachment. */
                 download?: boolean;
+                /** @description Opens the file as the header of a template sent in this conversation: a file the viewer does not see in the library (a private one) is served when a template message of a conversation the viewer reads shows it. */
+                conversation_id?: string;
             };
             header?: never;
             path: {

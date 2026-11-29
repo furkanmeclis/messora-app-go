@@ -74,6 +74,9 @@ type Service struct {
 	log      *slog.Logger
 	observer func(context.Context, Event)
 	now      func() time.Time
+	// inThread reports (nil) that a template message of a conversation the
+	// request's user reads showed the asset; see SetConversationAccess.
+	inThread func(ctx context.Context, conversationID, assetID uuid.UUID) error
 }
 
 // New returns the library on the private store; send uploads to Meta

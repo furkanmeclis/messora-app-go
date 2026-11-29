@@ -343,6 +343,8 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 		}
 		category = consent.MessageCategory(t.Category)
 		snap := BuildTemplateSnapshot(t, in.Template, SnapshotSent)
+		// Library headers were checked above (checkAssets).
+		snap.SetAssets(AssetLookup(ctx, db.New(tx)))
 		snapshot, body = &snap, snap.Summary()
 	}
 	if in.Source == "" {

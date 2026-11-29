@@ -373,6 +373,9 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	offs := offers.New(pool, camp, log)
 	lib := library.New(pool, stores, msg, planOf, log)
 	msg.SetAssets(lib.ForSending())
+	lib.SetConversationAccess(func(ctx context.Context, conversationID, assetID uuid.UUID) error {
+		return inbox.TemplateAsset(ctx, principal.From(ctx), conversationID, assetID)
+	})
 	wireLibrary(lib, camp, auto, offs)
 	// Notifications: in-app, web push (platform VAPID key) and e-mail as
 	// the workspace (identity's branding and sender).
