@@ -69,8 +69,10 @@ const account: Messages['account'] = {
         changed: 'Şifre değiştirildi. Diğer oturumlar kapatıldı.',
     },
     sessions: {
-        title: 'Açık oturumlar',
-        description: 'Hesabınızda şu anda oturumu açık olan cihazlar.',
+        title: 'Cihazlar ve oturumlar',
+        description:
+            'Telefon ve tabletlerinizdeki Messora mobil uygulaması ve hesabınızda oturumu açık tarayıcılar.',
+        browsers: 'Tarayıcılar',
         thisDevice: 'Bu cihaz',
         unknownAddress: 'Bilinmeyen adres',
         lastActive: '{ip} · son etkinlik {time}',
@@ -81,6 +83,22 @@ const account: Messages['account'] = {
         browserOn: '{os} üzerinde {browser}',
         ended: 'Oturum kapatıldı.',
         othersEnded: 'Diğer tüm oturumlar kapatıldı.',
+    },
+    devices: {
+        title: 'Mobil uygulama',
+        app: 'Messora uygulaması {version}',
+        platform: {
+            android: 'Android',
+            ios: 'iOS',
+        },
+        unnamed: 'Telefon ya da tablet',
+        push: 'Bildirimler açık',
+        lastActive: 'Son etkinlik {time}',
+        signOut: 'Çıkış yap',
+        confirmTitle: '{name} cihazından çıkış yapılsın mı?',
+        confirmBody:
+            'Bu cihazdaki uygulamanın oturumu hemen kapanır ve artık bildirim almaz. Yeniden giriş için parolanız gerekir.',
+        ended: 'Cihazın oturumu kapatıldı.',
     },
     twoFactor: {
         title: 'İki adımlı doğrulama',

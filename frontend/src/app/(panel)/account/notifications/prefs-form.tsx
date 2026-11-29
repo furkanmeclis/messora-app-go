@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import Link from 'next/link';
+import { Smartphone } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
@@ -46,6 +48,7 @@ function rowsOf(p: Prefs): MatrixRow[] {
         category: e.category,
         in_app: e.in_app,
         push: e.push,
+        mobile_push: e.mobile_push,
         email: e.email,
         defaults: e.defaults,
         locked: e.locked,
@@ -53,7 +56,14 @@ function rowsOf(p: Prefs): MatrixRow[] {
 }
 
 /** The person's matrix, e-mail digest and quiet hours. */
-export function PreferencesForm({ prefs }: { prefs: Prefs }) {
+export function PreferencesForm({
+    prefs,
+    mobileDevices,
+}: {
+    prefs: Prefs;
+    /** Signed-in devices of the mobile app with a push token. */
+    mobileDevices: number;
+}) {
     const t = useT();
     const [rows, setRows] = useState(() => rowsOf(prefs));
     const [digest, setDigest] = useState<Digest | 'default'>(
@@ -62,6 +72,7 @@ export function PreferencesForm({ prefs }: { prefs: Prefs }) {
             : prefs.email_digest,
     );
     const [quiet, setQuiet] = useState(prefs.quiet_hours);
+    const [previews, setPreviews] = useState(prefs.mobile_previews);
     const [pending, start] = useTransition();
 
     const change = (kind: string, c: Channel, on: boolean) =>
@@ -78,14 +89,17 @@ export function PreferencesForm({ prefs }: { prefs: Prefs }) {
                           kind: r.kind,
                           in_app: r.in_app,
                           push: r.push,
+                          mobile_push: r.mobile_push,
                           email: r.email,
                       })),
                 email_digest: digest === 'default' ? null : digest,
                 quiet_hours: quiet,
+                mobile_previews: previews,
             });
             if (!res.ok) return void toast.error(res.message);
             toast.success(res.message);
             setRows(rowsOf(res.data));
+            setPreviews(res.data.mobile_previews);
         });
 
     const digests: { value: Digest | 'default'; label: string }[] = [
@@ -223,6 +237,47 @@ export function PreferencesForm({ prefs }: { prefs: Prefs }) {
                     </CardContent>
                 </Card>
             </div>
+            <Card>
+                <CardHeader className="flex flex-row items-start gap-4">
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                        <Smartphone className="size-5" />
+                    </span>
+                    <div className="space-y-1.5">
+                        <CardTitle>{t('notifications.mobile.title')}</CardTitle>
+                        <CardDescription>
+                            {t('notifications.mobile.description')}
+                        </CardDescription>
+                    </div>
+                </CardHeader>
+                <CardContent className="grid gap-4">
+                    <label className="flex items-start gap-3 text-sm">
+                        <Switch
+                            checked={previews}
+                            onCheckedChange={setPreviews}
+                            data-testid="mobile-previews"
+                        />
+                        <span>
+                            {t('notifications.mobile.previews')}
+                            <span className="block text-xs text-muted-foreground">
+                                {t('notifications.mobile.previewsHint')}
+                            </span>
+                        </span>
+                    </label>
+                    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                        {mobileDevices > 0
+                            ? t('notifications.mobile.devices', {
+                                  count: mobileDevices,
+                              })
+                            : t('notifications.mobile.noDevices')}
+                        <Link
+                            href="/account/security#devices"
+                            className="font-medium text-primary underline-offset-4 hover:underline"
+                        >
+                            {t('notifications.mobile.manage')}
+                        </Link>
+                    </p>
+                </CardContent>
+            </Card>
             <div className="flex flex-wrap gap-2">
                 <Button onClick={() => save()} disabled={pending}>
                     {t('notifications.prefs.save')}

@@ -14,9 +14,10 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Account → Notifications: which events reach the person, and how. */
 export default async function NotificationSettingsPage() {
     const t = await getT();
-    const [prefs, devices] = await Promise.all([
+    const [prefs, devices, phones] = await Promise.all([
         api<Schemas['NotificationPreferences']>('/me/notification-preferences'),
         api<Schemas['PushSubscriptionList']>('/me/push-subscriptions'),
+        api<Schemas['MobileDevice'][]>('/me/devices'),
     ]);
     return (
         <>
@@ -25,7 +26,10 @@ export default async function NotificationSettingsPage() {
                 description={t('notifications.prefs.description')}
             />
             <div className="grid max-w-5xl gap-6">
-                <PreferencesForm prefs={prefs.data} />
+                <PreferencesForm
+                    prefs={prefs.data}
+                    mobileDevices={phones.data.filter((d) => d.push).length}
+                />
                 <PushCard devices={devices.data} />
             </div>
         </>

@@ -164,6 +164,201 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/mobile/auth/capabilities': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sign-in methods the mobile app may offer at this address
+         * @description Google sign-in is offered when the Google provider is on (admin panel → Sign-in methods) and an Android or iOS client ID is set. `workspace` names the workspace of a Kurumsal address or custom domain (null at the shared app host).
+         */
+        get: operations['getMobileAuthCapabilities'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/mobile/auth/login': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign the mobile app in with e-mail and password
+         * @description The panel's rules: per-address and per-account rate limits, lockout after failed attempts, a second factor when TOTP is on, and a `login_alert` e-mail for a device the account never used in this workspace. At the shared app host the workspace is `workspace` when the person belongs to it, else the one they used last; at a workspace's own address, that workspace only.
+         */
+        post: operations['mobileLogin'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/mobile/auth/login/mfa': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete a mobile sign-in with a TOTP or recovery code */
+        post: operations['mobileLoginMfa'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/mobile/auth/google/nonce': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A one-time nonce for Google sign-in
+         * @description The app passes the nonce to Google's native sign-in; the ID token must carry it. Single use, 10 minutes.
+         */
+        post: operations['createMobileGoogleNonce'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/mobile/auth/google': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign the mobile app in with a Google ID token
+         * @description The token's signature, issuer, audience (the Android and iOS client IDs; or the web client ID with one of them as authorized party) and nonce are checked. Accounts are linked as on the web (verified addresses on both sides); without an account the answer is 403 OAUTH_NO_ACCOUNT (sign-up stays on the web). A second factor is asked when TOTP is on.
+         */
+        post: operations['mobileGoogleLogin'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/mobile/auth/refresh': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exchange a refresh token for new tokens
+         * @description Rotation: every refresh token works once and the answer carries the next one. Within 10 seconds of its use, the same installation may present the refresh token just used again and gets the same new pair (a lost response, two refreshes that raced), as long as that pair has not been refreshed itself. Otherwise a used refresh token presented again ends the session and every token of it (reuse detection). The installation ID must be the device's. The app runs one refresh at a time (single flight) all the same.
+         */
+        post: operations['refreshMobileSession'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/mobile/auth/switch': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign this device in to another of the person's workspaces
+         * @description Opens a session of the target workspace for the same device (its own device record there); the current session stays valid until the app signs it out. Only for a mobile session.
+         */
+        post: operations['switchMobileWorkspace'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/mobile/device': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The device of the current mobile session */
+        get: operations['getMobileDevice'];
+        /**
+         * Register the device's push token and details
+         * @description The Expo push token (null turns push off for this device), app and OS version, locale and name. Only for a mobile session.
+         */
+        put: operations['updateMobileDevice'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/me/devices': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The person's mobile devices in this workspace */
+        get: operations['listMyDevices'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/me/devices/{deviceId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Sign a device out and forget it
+         * @description Ends the device's sessions and tokens and stops its push notifications.
+         */
+        delete: operations['revokeMyDevice'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/me/sessions': {
         parameters: {
             query?: never;
@@ -5310,6 +5505,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/mobile-push': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mobile push (Expo) settings
+         * @description The Expo access token is never shown.
+         */
+        get: operations['getPlatformMobilePush'];
+        /**
+         * Change the mobile push settings
+         * @description The access token of Expo's push service ("enhanced push security"), stored sealed; write-only. Without a token Expo accepts pushes only while enhanced security is off for the project.
+         */
+        put: operations['updatePlatformMobilePush'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/plan-requests': {
         parameters: {
             query?: never;
@@ -7224,6 +7443,8 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
             current: boolean;
+            /** @description The mobile device of an app session; null for the panel. */
+            device?: components['schemas']['SessionDevice'] | null;
         };
         Me: {
             user: components['schemas']['User'];
@@ -14020,6 +14241,10 @@ export interface components {
             client_secret_set: boolean;
             /** @description The redirect URI to register at the provider. */
             callback_url: string;
+            /** @description Google only: the Android OAuth client IDs of the mobile app (ID token audiences). */
+            android_client_ids?: string[];
+            /** @description Google only: the iOS OAuth client IDs of the mobile app. */
+            ios_client_ids?: string[];
             /** Format: date-time */
             updated_at?: string;
         };
@@ -14033,6 +14258,10 @@ export interface components {
             client_id?: string;
             client_secret?: string;
             clear_secret?: boolean;
+            /** @description Google only: replaces the Android client IDs of the mobile app. */
+            android_client_ids?: string[];
+            /** @description Google only: replaces the iOS client IDs of the mobile app. */
+            ios_client_ids?: string[];
         };
         UpdatePlatformSignInSettingsRequest: {
             allow_signup?: boolean;
@@ -15930,13 +16159,188 @@ export interface components {
             amount?: components['schemas']['Amount'];
             reason: string;
         };
+        /** @enum {string} */
+        MobilePlatform: 'ios' | 'android';
+        /** @description The installation signing in; its ID binds the session (refresh needs it). */
+        MobileDeviceInput: {
+            installation_id: string;
+            platform: components['schemas']['MobilePlatform'];
+            /** @description The device model or name. */
+            name?: string;
+            os_version?: string;
+            app_version?: string;
+            locale?: string;
+        };
+        MobileLoginRequest: {
+            email: components['schemas']['Email'];
+            password: string;
+            device: components['schemas']['MobileDeviceInput'];
+            /**
+             * Format: uuid
+             * @description At the shared app host, the workspace to open when the person belongs to it.
+             */
+            workspace?: string;
+        };
+        MobileLoginMfaRequest: {
+            mfa_token: string;
+            code?: string;
+            recovery_code?: string;
+            device: components['schemas']['MobileDeviceInput'];
+        };
+        MobileGoogleLoginRequest: {
+            id_token: string;
+            /** @description The nonce of createMobileGoogleNonce. */
+            nonce: string;
+            device: components['schemas']['MobileDeviceInput'];
+            /** Format: uuid */
+            workspace?: string;
+        };
+        MobileGoogleNonce: {
+            nonce: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        MobileGoogleNonceResponse: {
+            data: components['schemas']['MobileGoogleNonce'];
+            meta: components['schemas']['Meta'];
+        };
+        MobileRefreshRequest: {
+            refresh_token: string;
+            installation_id: string;
+        };
+        MobileSwitchRequest: {
+            /** Format: uuid */
+            tenant_id: string;
+        };
+        MobileWorkspace: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            name: string;
+            /** @description Where the workspace is used: its own address on the Kurumsal plan, else the shared app host. */
+            url: string;
+            logo_url: string | null;
+        };
+        MobileSession: {
+            /** @description Bearer token (msa_…) for the API, one hour. Keep it in the device's secure storage. */
+            access_token: string;
+            /** Format: date-time */
+            access_expires_at: string;
+            /** @description Single-use refresh token (msf_…), rotated by refreshMobileSession. */
+            refresh_token: string;
+            /** Format: date-time */
+            refresh_expires_at: string;
+            /**
+             * Format: date-time
+             * @description The end of the session (the workspace's session lifetime); signing in again is needed after it.
+             */
+            session_expires_at: string;
+            /** Format: uuid */
+            session_id: string;
+            /** Format: uuid */
+            device_id: string;
+            user: components['schemas']['User'];
+            workspace: components['schemas']['MobileWorkspace'];
+            /** @description Every workspace the person may switch to (switchMobileWorkspace). */
+            workspaces: components['schemas']['Membership'][];
+        };
+        MobileSessionResponse: {
+            data: components['schemas']['MobileSession'];
+            meta: components['schemas']['Meta'];
+        };
+        MobileLoginResult: {
+            /** @enum {string} */
+            status: 'authenticated' | 'mfa_required';
+            session?: components['schemas']['MobileSession'];
+            /** @description Present when status is mfa_required; valid for 5 minutes. */
+            mfa_token?: string;
+        };
+        MobileLoginResponse: {
+            data: components['schemas']['MobileLoginResult'];
+            meta: components['schemas']['Meta'];
+        };
+        MobileAuthCapabilities: {
+            /** @description Password reset e-mails can be sent (the web page handles the link). */
+            password_reset: boolean;
+            google: {
+                enabled: boolean;
+                /** @description The web client ID, for Android's server client ID (the ID token's audience). */
+                web_client_id: string | null;
+            };
+            /** @description Always false for now (docs/MOBILE.md). */
+            passkeys: boolean;
+            /** @description The workspace of a Kurumsal address or custom domain; null at the shared app host. */
+            workspace: components['schemas']['MobileWorkspace'] | null;
+        };
+        MobileAuthCapabilitiesResponse: {
+            data: components['schemas']['MobileAuthCapabilities'];
+            meta: components['schemas']['Meta'];
+        };
+        MobileDevice: {
+            /** Format: uuid */
+            id: string;
+            platform: components['schemas']['MobilePlatform'];
+            name: string;
+            os_version: string;
+            app_version: string;
+            locale: string;
+            /** @description The device has a push token. */
+            push: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_seen_at: string;
+            /** @description The device of the calling session. */
+            current: boolean;
+        };
+        MobileDeviceResponse: {
+            data: components['schemas']['MobileDevice'];
+            meta: components['schemas']['Meta'];
+        };
+        MobileDeviceListResponse: {
+            data: components['schemas']['MobileDevice'][];
+            meta: components['schemas']['Meta'];
+        };
+        MobileDeviceUpdate: {
+            /** @description The Expo push token (ExponentPushToken[…]); null turns push off on this device. */
+            push_token?: string | null;
+            name?: string;
+            os_version?: string;
+            app_version?: string;
+            locale?: string;
+        };
+        SessionDevice: {
+            /** Format: uuid */
+            id: string;
+            platform: components['schemas']['MobilePlatform'];
+            name: string;
+            app_version: string;
+        };
+        PlatformMobilePush: {
+            enabled: boolean;
+            access_token_set: boolean;
+            /** Format: date-time */
+            updated_at?: string;
+        };
+        PlatformMobilePushResponse: {
+            data: components['schemas']['PlatformMobilePush'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformMobilePushInput: {
+            enabled: boolean;
+            access_token?: string;
+            clear_access_token?: boolean;
+        };
         NotificationChannels: {
             in_app: boolean;
+            /** @description Web push (browsers). */
             push: boolean;
+            /** @description The mobile app's push notifications. */
+            mobile_push: boolean;
             email: boolean;
         };
         /** @enum {string} */
-        NotificationChannel: 'in_app' | 'push' | 'email';
+        NotificationChannel: 'in_app' | 'push' | 'mobile_push' | 'email';
         /**
          * @description immediate: one e-mail per notification; hourly or daily: a summary e-mail.
          * @enum {string}
@@ -15986,6 +16390,7 @@ export interface components {
             category: string;
             in_app: boolean;
             push: boolean;
+            mobile_push: boolean;
             email: boolean;
             defaults: components['schemas']['NotificationChannels'];
             locked: components['schemas']['NotificationChannel'][];
@@ -15998,6 +16403,8 @@ export interface components {
         };
         NotificationPreferences: {
             events: components['schemas']['NotificationEventPreference'][];
+            /** @description Mobile push shows the notification's words (sender, message preview); off, a neutral line only. */
+            mobile_previews: boolean;
             email_digest: components['schemas']['NotificationDigest'];
             email_digest_default: components['schemas']['NotificationDigest'];
             quiet_hours: components['schemas']['NotificationQuietHours'];
@@ -16012,6 +16419,7 @@ export interface components {
             kind: string;
             in_app?: boolean;
             push?: boolean;
+            mobile_push?: boolean;
             email?: boolean;
         };
         NotificationPreferencesInput: {
@@ -16019,12 +16427,14 @@ export interface components {
             /** @description null follows the workspace default. */
             email_digest?: components['schemas']['NotificationDigest'] | null;
             quiet_hours?: components['schemas']['NotificationQuietHours'];
+            mobile_previews?: boolean;
         };
         NotificationDefaultEvent: {
             kind: string;
             category: string;
             in_app: boolean;
             push: boolean;
+            mobile_push: boolean;
             email: boolean;
             catalog: components['schemas']['NotificationChannels'];
             locked: components['schemas']['NotificationChannel'][];
@@ -17525,6 +17935,7 @@ export interface components {
         PasskeyId: string;
         OAuthProvider: components['schemas']['OAuthProviderName'];
         SessionId: string;
+        DeviceId: string;
         InvitationId: string;
         ConnectionId: string;
         ThreadId: string;
@@ -17809,6 +18220,261 @@ export interface operations {
         };
         responses: {
             /** @description Changed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getMobileAuthCapabilities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Capabilities */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileAuthCapabilitiesResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    mobileLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MobileLoginRequest'];
+            };
+        };
+        responses: {
+            /** @description Signed in, or a second factor is required */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileLoginResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    mobileLoginMfa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MobileLoginMfaRequest'];
+            };
+        };
+        responses: {
+            /** @description Signed in */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileSessionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createMobileGoogleNonce: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Nonce */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileGoogleNonceResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    mobileGoogleLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MobileGoogleLoginRequest'];
+            };
+        };
+        responses: {
+            /** @description Signed in, or a second factor is required */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileLoginResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    refreshMobileSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MobileRefreshRequest'];
+            };
+        };
+        responses: {
+            /** @description New tokens */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileSessionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    switchMobileWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MobileSwitchRequest'];
+            };
+        };
+        responses: {
+            /** @description Tokens for the target workspace */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileSessionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getMobileDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Device */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileDeviceResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updateMobileDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MobileDeviceUpdate'];
+            };
+        };
+        responses: {
+            /** @description Device */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileDeviceResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listMyDevices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Devices */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileDeviceListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    revokeMyDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deviceId: components['parameters']['DeviceId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -26480,6 +27146,52 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformWebPushResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformMobilePush: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformMobilePushResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformMobilePush: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PlatformMobilePushInput'];
+            };
+        };
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformMobilePushResponse'];
                 };
             };
             default: components['responses']['Error'];

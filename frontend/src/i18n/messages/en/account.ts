@@ -74,8 +74,10 @@ const account = {
         changed: 'Password changed. Other sessions were signed out.',
     },
     sessions: {
-        title: 'Active sessions',
-        description: 'Devices currently signed in to your account.',
+        title: 'Devices and sessions',
+        description:
+            'The Messora mobile app on your phones and tablets, and the browsers signed in to your account.',
+        browsers: 'Browsers',
         thisDevice: 'This device',
         unknownAddress: 'Unknown address',
         lastActive: '{ip} · last active {time}',
@@ -86,6 +88,22 @@ const account = {
         browserOn: '{browser} on {os}',
         ended: 'Session ended.',
         othersEnded: 'All other sessions were signed out.',
+    },
+    devices: {
+        title: 'Mobile app',
+        app: 'Messora app {version}',
+        platform: {
+            android: 'Android',
+            ios: 'iOS',
+        },
+        unnamed: 'Phone or tablet',
+        push: 'Notifications on',
+        lastActive: 'Last active {time}',
+        signOut: 'Sign out',
+        confirmTitle: 'Sign out {name}?',
+        confirmBody:
+            'The app on this device is signed out at once and gets no more notifications. Signing in again needs your password.',
+        ended: 'The device was signed out.',
     },
     twoFactor: {
         title: 'Two-factor authentication',

@@ -49,6 +49,10 @@ type Principal struct {
 	// MCP is set when a member acts through an AI client connected to the
 	// MCP endpoint (OAuth); the member's role still decides every call.
 	MCP *MCP
+	// DeviceID is set for a session of the mobile app (msa_ access token):
+	// the device record the session is bound to. Such a session may call
+	// the operations of the mobile subset only (x-mobile).
+	DeviceID uuid.UUID
 	// Assistant is set while the in-panel AI assistant runs a tool for the
 	// member (docs/ASSISTANT.md); the member's role still decides.
 	Assistant *Assistant
@@ -58,6 +62,9 @@ type Principal struct {
 type Assistant struct {
 	ThreadID uuid.UUID
 }
+
+// Mobile reports whether the principal is a session of the mobile app.
+func (p *Principal) Mobile() bool { return p.DeviceID != uuid.Nil }
 
 // MCP describes the connected app a member acts through.
 type MCP struct {

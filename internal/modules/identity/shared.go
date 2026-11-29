@@ -64,7 +64,7 @@ func (s *Service) CredentialTenant(ctx context.Context, token string) (uuid.UUID
 	switch {
 	case strings.HasPrefix(token, APIKeyPrefix):
 		lookup = s.q.APIKeyTenantByHash
-	case strings.HasPrefix(token, SessionTokenPrefix):
+	case strings.HasPrefix(token, SessionTokenPrefix), strings.HasPrefix(token, MobileAccessPrefix):
 		lookup = s.q.SessionTenantByHash
 	default:
 		return uuid.Nil, nil

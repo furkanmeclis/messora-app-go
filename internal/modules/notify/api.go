@@ -90,7 +90,7 @@ func lockedOf(d Def) []api.NotificationChannel {
 }
 
 func apiChannels(c Channels) api.NotificationChannels {
-	return api.NotificationChannels{InApp: c.InApp, Push: c.Push, Email: c.Email}
+	return api.NotificationChannels{InApp: c.InApp, Push: c.Push, MobilePush: c.MobilePush, Email: c.Email}
 }
 
 // Preferences returns the caller's effective preferences.
@@ -113,7 +113,10 @@ func (s *Service) Preferences(ctx context.Context, p *principal.Principal) (api.
 	for _, d := range defs {
 		c := prefs.Channels(d.Kind)
 		out.Events = append(out.Events, api.NotificationEventPreference{Kind: string(d.Kind), Category: d.Category,
-			InApp: c.InApp, Push: c.Push, Email: c.Email, Defaults: apiChannels(DefaultChannels(ws, d.Kind)), Locked: lockedOf(d)})
+			InApp: c.InApp, Push: c.Push, MobilePush: c.MobilePush, Email: c.Email, Defaults: apiChannels(DefaultChannels(ws, d.Kind)), Locked: lockedOf(d)})
+	}
+	if on, err := s.q.GetMobilePreviews(ctx, p.ID); err == nil {
+		out.MobilePreviews = on
 	}
 	return out, nil
 }
@@ -149,7 +152,7 @@ func overridesFrom(in []api.NotificationEventInput, base func(Kind) Channels) (O
 		for _, c := range []struct {
 			ch Channel
 			v  *bool
-		}{{InApp, e.InApp}, {Push, e.Push}, {Email, e.Email}} {
+		}{{InApp, e.InApp}, {Push, e.Push}, {MobilePush, e.MobilePush}, {Email, e.Email}} {
 			if c.v == nil || d.IsLocked(c.ch) || *c.v == b.Get(c.ch) {
 				continue
 			}
@@ -199,6 +202,11 @@ func (s *Service) UpdatePreferences(ctx context.Context, p *principal.Principal,
 		EmailDigest: digest, QuietEnabled: quiet.Enabled, QuietStart: int16(quiet.Start), QuietEnd: int16(quiet.End)}); err != nil { //nolint:gosec // < 1440
 		return api.NotificationPreferences{}, err
 	}
+	if in.MobilePreviews != nil {
+		if err := s.q.SetMobilePreviews(ctx, db.SetMobilePreviewsParams{UserID: p.ID, MobilePreviews: *in.MobilePreviews}); err != nil {
+			return api.NotificationPreferences{}, err
+		}
+	}
 	return s.Preferences(ctx, p)
 }
 
@@ -212,7 +220,7 @@ func (s *Service) Defaults(ctx context.Context) (api.NotificationDefaults, error
 	for _, d := range defs {
 		c := DefaultChannels(ws, d.Kind)
 		out.Events = append(out.Events, api.NotificationDefaultEvent{Kind: string(d.Kind), Category: d.Category, InApp: c.InApp,
-			Push: c.Push, Email: c.Email, Catalog: apiChannels(d.Defaults), Locked: lockedOf(d)})
+			Push: c.Push, MobilePush: c.MobilePush, Email: c.Email, Catalog: apiChannels(d.Defaults), Locked: lockedOf(d)})
 	}
 	return out, nil
 }
