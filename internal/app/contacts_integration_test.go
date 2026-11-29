@@ -45,7 +45,6 @@ func (h *harness) raw(method, path, token, contentType string, body io.Reader) (
 }
 
 func TestContactsTagsGroupsAndConsent(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.setupOwner()
 
@@ -142,7 +141,6 @@ func TestContactsTagsGroupsAndConsent(t *testing.T) {
 }
 
 func TestSegmentsPreviewAndExport(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.setupOwner()
 	mk := func(phone, name, var1 string, tags ...string) {
@@ -222,7 +220,6 @@ func uploadCSV(h *harness, token, name, content string) map[string]any {
 }
 
 func TestContactImportMappingDuplicatesAndErrors(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.setupOwner()
 	h.expect(h.do(call{method: "POST", path: "/api/v1/contacts", token: token, body: map[string]any{"phone": "+905550000001", "name": "Existing", "var2": "keep"}}), 201, "")
@@ -309,7 +306,6 @@ func TestContactImportMappingDuplicatesAndErrors(t *testing.T) {
 // Phase 4 done criterion: a 100k-row import stays within a memory bound and
 // can be cancelled while running.
 func TestLargeImportBoundedMemoryAndCancel(t *testing.T) {
-	t.Parallel()
 	if testing.Short() {
 		t.Skip("large import")
 	}
@@ -395,7 +391,6 @@ func TestLargeImportBoundedMemoryAndCancel(t *testing.T) {
 func jsonUnmarshal(b []byte, v any) error { return json.Unmarshal(b, v) }
 
 func TestOptedOutContactsGetNoTemplates(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	r := h.do(call{method: "POST", path: "/api/v1/contacts", token: token, body: map[string]any{"phone": "+" + testCustomer}})
@@ -410,7 +405,6 @@ func TestOptedOutContactsGetNoTemplates(t *testing.T) {
 }
 
 func TestXLSXImportAndExport(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.setupOwner()
 

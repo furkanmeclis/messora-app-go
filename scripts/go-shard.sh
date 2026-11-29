@@ -72,7 +72,8 @@ shard_of() {
 run() {
   local index="$1" total="$2"
   [[ "$index" =~ ^[0-9]+$ && "$total" =~ ^[0-9]+$ && "$index" -ge 1 && "$index" -le "$total" ]] || usage
-  local bin="$ROOT/bin/app-shard.test"
+  # One binary per shard, so shards can run side by side (make cover APP_JOBS=n).
+  local bin="$ROOT/bin/app-shard-$index.test"
   local out="$ROOT/coverage-app-$index.out" manifest="$ROOT/shard-app-$index.manifest"
   mkdir -p "$ROOT/bin"
   rm -f "$out" "$manifest"

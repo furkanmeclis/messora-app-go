@@ -46,7 +46,6 @@ func (h *harness) accountID(token string) string {
 }
 
 func TestCreateLTOAndCarouselTemplates(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	acc := h.accountID(token)
@@ -120,7 +119,6 @@ func ltoCampaign(offer string, tag string) map[string]any {
 }
 
 func TestLTOCampaignTakesTheOffer(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	h.ltoTemplate(token)
@@ -186,7 +184,6 @@ func urlSuffix(comps []map[string]any) string {
 }
 
 func TestExpiredOfferBlocksCampaigns(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	h.ltoTemplate(token)
@@ -225,7 +222,6 @@ func TestExpiredOfferBlocksCampaigns(t *testing.T) {
 }
 
 func TestOfferExpiryPausesRunningCampaign(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	h.ltoTemplate(token)
@@ -287,7 +283,6 @@ func TestOfferExpiryPausesRunningCampaign(t *testing.T) {
 }
 
 func TestOfferSchedulerActivatesAndExpires(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	soon := h.createOffer(token, map[string]any{"title": "Soon", "starts_at": time.Now().Add(time.Hour), "ends_at": time.Now().Add(2 * time.Hour), "status": "scheduled"})

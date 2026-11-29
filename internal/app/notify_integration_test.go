@@ -146,7 +146,6 @@ func (f *fakePush) received() []map[string]any {
 func b64(b []byte) string { return base64.RawURLEncoding.EncodeToString(b) }
 
 func TestNotifications(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.connect()
 	agent, agentID := h.invite(owner, "ali@example.com", "agent")
@@ -381,7 +380,6 @@ func TestNotifications(t *testing.T) {
 }
 
 func TestWebPushDevices(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.connect()
 	agent, agentID := h.invite(owner, "ali@example.com", "agent")

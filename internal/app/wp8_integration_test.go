@@ -82,7 +82,6 @@ func usageOf(t *testing.T, plan map[string]any, resource string) map[string]any 
 }
 
 func TestPlansAndEntitlements(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	hb := h.tenant("plans")
 	ownerB := hb.setupOwnerAs("owner@plans.test")
@@ -428,7 +427,6 @@ func (h *harness) platformCount(sql string, args ...any) int {
 }
 
 func TestAICreditsAndKeys(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	env := h.setupAI(nil)
 	today := time.Now().UTC().Format(time.DateOnly)
@@ -614,7 +612,6 @@ func TestAICreditsAndKeys(t *testing.T) {
 const panelPassword = "platform-smtp-pass-for-tests" // gitleaks:allow (test fixture)
 
 func TestEmailSendersByPlan(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.setupOwner()
 	h.expect(h.do(call{method: "PATCH", path: "/api/v1/settings", token: owner, body: map[string]any{"organization_name": "Acme Gıda"}}), 200, "")

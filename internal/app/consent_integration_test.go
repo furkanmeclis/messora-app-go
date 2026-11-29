@@ -50,7 +50,6 @@ func (h *harness) contactConsent(token, id string) map[string]any {
 // An opted-out contact gets nothing business-initiated from any path:
 // campaigns, the API, automations.
 func TestConsentOptOutBlocksCampaignAPIAndAutomation(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	h.addMarketingTemplate()
@@ -123,7 +122,6 @@ func TestConsentOptOutBlocksCampaignAPIAndAutomation(t *testing.T) {
 // A contact who opts out after the campaign queued their message is not
 // sent to: the send path checks consent again right before Meta.
 func TestConsentRecheckedAtSendTime(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	h.svc.campaigns.TickInterval = 0
@@ -171,7 +169,6 @@ func TestConsentRecheckedAtSendTime(t *testing.T) {
 // WhatsApp's Stop for marketing blocks marketing but not a service reply
 // inside the window; Resume clears it.
 func TestUserPreferencesStopBlocksMarketingOnly(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	h.addMarketingTemplate()
@@ -214,7 +211,6 @@ func TestUserPreferencesStopBlocksMarketingOnly(t *testing.T) {
 // 131050 marks the customer as having stopped marketing; 131026 marks the
 // number undeliverable until the customer writes again.
 func TestMetaRefusalsFlagContacts(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	h.addMarketingTemplate()
@@ -272,7 +268,6 @@ func TestMetaRefusalsFlagContacts(t *testing.T) {
 // 131049 defers the message by at least a day without holding a window
 // slot; it is retried once due, exactly once.
 func TestEcosystemLimitDefersWithoutHoldingTheWindow(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	h.svc.campaigns.TickInterval = 0
@@ -344,7 +339,6 @@ func TestEcosystemLimitDefersWithoutHoldingTheWindow(t *testing.T) {
 // Keywords from the customer change consent, are confirmed inside the
 // window and raise the subscription_request trigger.
 func TestKeywordOptOutFromInbound(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	ctx := h.ctx()
@@ -417,7 +411,6 @@ func TestKeywordOptOutFromInbound(t *testing.T) {
 // Preflight counts an audience by consent class for the template's category
 // and follows the company's unknown-consent policy.
 func TestCampaignPreflightCounts(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	h.addMarketingTemplate()

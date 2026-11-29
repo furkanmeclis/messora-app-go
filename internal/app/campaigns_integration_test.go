@@ -211,7 +211,6 @@ func (h *harness) assertExactlyOnce(campaign string, want int) {
 }
 
 func TestCampaignLifecycleAndPersonalisation(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	h.svc.campaigns.TickInterval = 0
@@ -313,7 +312,6 @@ func TestCampaignLifecycleAndPersonalisation(t *testing.T) {
 }
 
 func TestCampaignPauseResumeTenTimes(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	h.svc.campaigns.TickInterval = 0
@@ -347,7 +345,6 @@ func TestCampaignPauseResumeTenTimes(t *testing.T) {
 }
 
 func TestCampaignCancelAndThroughputBackoff(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	h.svc.campaigns.TickInterval = 0
@@ -390,7 +387,6 @@ func TestCampaignCancelAndThroughputBackoff(t *testing.T) {
 // re-created, and a stalled dispatcher is restarted. The stack-level
 // kill -9 variant lives in scripts/chaos.sh.
 func TestCampaignReaperRecoversCrashedWork(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	h.svc.campaigns.TickInterval = 0
@@ -438,9 +434,7 @@ func TestCampaignReaperRecoversCrashedWork(t *testing.T) {
 }
 
 // Phase 5 load criterion: 100,000 recipients against the mock with no
-// duplicate and no loss. MESSORA_LOAD_RECIPIENTS overrides the size. Not
-// parallel: it runs alone, before the parallel tests, so its throughput
-// does not compete with them (nor slow their deadlines).
+// duplicate and no loss. MESSORA_LOAD_RECIPIENTS overrides the size.
 func TestCampaignLoadHundredThousand(t *testing.T) {
 	if testing.Short() {
 		t.Skip("load test")

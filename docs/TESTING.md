@@ -36,22 +36,22 @@ reaper removes them).
   own (the shared server has 1,024), flushed before the test sees it and
   again when it ends.
 
-### Parallel tests
+### Why the app tests are not `t.Parallel()`
 
-The tests of `./internal/app` call `t.Parallel()`: every harness has its own
-database, Redis database, HTTP server and fakes. Go runs the tests without
-`t.Parallel()` first, one at a time, and then the parallel ones together
-(up to `-test.parallel`, which defaults to GOMAXPROCS). A test stays serial
-when it shares process state. Each of these has a comment saying why:
+Within one process, the tests of `./internal/app` share state that the
+harness cannot separate. Every test database has the same tenant #1 ID, and
+these are keyed by tenant ID or set once per process:
 
-- `TestAlertsDedupCooldownQuietHours` sets the package-level alert service
-  (`alerts.SetDefault`), and every harness's `mountAPI` replaces it.
-- `TestCampaignLoadHundredThousand` runs alone so that its throughput does
-  not compete with other tests.
+- `consent`'s settings cache and `campaigns`' analytics-settings cache;
+- `consent.ObserveOptOuts`, which the services set at start-up;
+- `alerts.SetDefault`, which `mountAPI` sets.
 
-A new test should call `t.Parallel()` unless it uses `t.Setenv`, changes a
-package-level variable, or depends on wall-clock timing that a loaded
-machine could break.
+A trial run with `t.Parallel()` found a data race on the opt-out observer.
+It also found a rate-limit check that missed its limit on a loaded machine.
+So the parallelism comes from processes instead. CI runs four app shards as
+separate jobs, and `make cover APP_SHARDS=4 APP_JOBS=2` runs shards side by
+side locally. Each shard is its own binary with its own containers. Making
+those caches per service would allow `t.Parallel()` later.
 
 ### Shards and the coverage gate
 
@@ -75,7 +75,8 @@ exactly one shard. The gate then merges `coverage-rest.out` with every
 `coverage-app-*.out` and enforces `COVERAGE_MIN`.
 
 Locally, `make cover` runs a single app shard (`APP_SHARDS=1`).
-`make cover APP_SHARDS=4` reproduces the CI split one shard after the other.
+`make cover APP_SHARDS=4` reproduces the CI split, and `APP_JOBS=2` runs two
+shards at a time.
 To run a single CI shard:
 
 ```bash

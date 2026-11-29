@@ -75,7 +75,6 @@ func (h *harness) planFor(plans map[uuid.UUID]entitlements.Plan) {
 // itself next to the primary address, and the platform address shows the
 // per-workspace pattern. The platform panel's operations are never in it.
 func TestPerWorkspaceAPIDocs(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	hb := h.tenant("beta")
 	if _, err := h.owner.Exec(context.Background(), `UPDATE tenants SET name = 'Beta Gıda' WHERE id = $1`, hb.tenantID); err != nil {
@@ -153,7 +152,6 @@ func TestPerWorkspaceAPIDocs(t *testing.T) {
 // Plan hooks (fake provider): request budgets per minute, the monthly API
 // quota, feature flags and counts, each for one tenant only.
 func TestPlanEnforcement(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.setupOwner()
 	hb := h.tenant("beta")
@@ -263,7 +261,6 @@ func TestPlanEnforcement(t *testing.T) {
 // e-mail once, a manual re-enable starts over, and a success resets the
 // count.
 func TestWebhookAutoDisableAndReEnable(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.setupOwner()
 	h.allowLocalReceivers()
@@ -342,7 +339,6 @@ func TestWebhookAutoDisableAndReEnable(t *testing.T) {
 // signature with the old and the new secret, so a receiver on either
 // accepts them; without grace the old secret stops at once.
 func TestWebhookSecretRotationOverlap(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.setupOwner()
 	h.allowLocalReceivers()
@@ -399,7 +395,6 @@ func TestWebhookSecretRotationOverlap(t *testing.T) {
 // from its plan, and a deferral costs no attempt. Another tenant's
 // deliveries are not held back by either.
 func TestWebhookDeliveryBudgets(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.setupOwner()
 	h.allowLocalReceivers()

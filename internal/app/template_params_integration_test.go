@@ -39,7 +39,6 @@ func (h *harness) sentTemplate() whatsapp.Template {
 }
 
 func TestMediaTemplateCampaign(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	h.mediaTemplate(token)
@@ -92,7 +91,6 @@ func TestMediaTemplateCampaign(t *testing.T) {
 }
 
 func TestInboxTemplateParams(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.connect()
 	h.mediaTemplate(owner)
@@ -135,7 +133,6 @@ func TestInboxTemplateParams(t *testing.T) {
 }
 
 func TestTemplateSampleUpload(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.connect()
 	acc := h.do(call{method: "GET", path: "/api/v1/channels/accounts", token: owner}).list()[0].(map[string]any)["id"].(string)
@@ -158,7 +155,6 @@ func TestTemplateSampleUpload(t *testing.T) {
 }
 
 func TestContactAttributeKeys(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.setupOwner()
 	_, _ = h.pool.Exec(h.ctx(), `INSERT INTO contacts (phone_e164, name, source, attributes) VALUES

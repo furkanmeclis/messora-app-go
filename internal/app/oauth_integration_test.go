@@ -190,7 +190,6 @@ func (h *harness) oauthCallback(provider, code, state string) resp {
 }
 
 func TestOAuthSignIn(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	f := newFakeProviders(t)
 	h.svc.identity.SetOAuthEndpoints(f.endpoints(), f.srv.Client())

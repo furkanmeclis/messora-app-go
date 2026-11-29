@@ -49,7 +49,6 @@ func (h *harness) rawUpload(method, path, token, contentType string, body []byte
 }
 
 func TestTwoFactorIsOptionalByDefault(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token := h.ownerSession("o@example.com", "O")
 	r := h.do(call{method: "GET", path: "/api/v1/me", token: token})
@@ -67,7 +66,6 @@ func TestTwoFactorIsOptionalByDefault(t *testing.T) {
 }
 
 func TestWorkspaceSettingsRegionalAndWizard(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.setupOwner()
 
@@ -110,7 +108,6 @@ func TestWorkspaceSettingsRegionalAndWizard(t *testing.T) {
 }
 
 func TestSettingsFromEnvironmentAreLocked(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.setupOwner()
 	if err := h.svc.settings.SetOverrides(map[string]string{"organization_name": "From Env", "default_locale": "tr"}); err != nil {
@@ -137,7 +134,6 @@ func TestSettingsFromEnvironmentAreLocked(t *testing.T) {
 }
 
 func TestLogoUploadAndServe(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.setupOwner()
 	png := append([]byte("\x89PNG\r\n\x1a\n"), bytes.Repeat([]byte{0}, 64)...)
@@ -179,7 +175,6 @@ func TestLogoUploadAndServe(t *testing.T) {
 }
 
 func TestSMTPSettingsFromThePanel(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.setupOwner()
 	// The harness injects a capturing mailer; exercise the real one here.
@@ -341,7 +336,6 @@ func serveSMTP(c net.Conn, ch chan<- string) {
 }
 
 func TestTemplateDefaults(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.setupOwner()
 	const path = "/api/v1/settings/template-defaults"

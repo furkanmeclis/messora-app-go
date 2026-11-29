@@ -101,7 +101,6 @@ func payOnFakePage(t *testing.T, iframe, result string, store bool) {
 }
 
 func TestCardPaymentsPaytr(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	h.setupSeller()
 	start := time.Now().UTC().Truncate(time.Second)
@@ -460,7 +459,6 @@ func waitFor(t *testing.T, ok func() bool) {
 }
 
 func TestTCMBExchangeRate(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	var mu sync.Mutex
 	file, down := "today-2026-11-27.xml", false
@@ -559,7 +557,6 @@ func TestTCMBExchangeRate(t *testing.T) {
 }
 
 func TestContactTiersAndQuota(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	h.setupSeller()
 	tiers := []map[string]any{{"key": "c3", "max_contacts": 3, "monthly_price": "0.00"},

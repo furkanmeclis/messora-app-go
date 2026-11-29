@@ -185,7 +185,6 @@ func (h *harness) deliveries(token, endpoint string) []map[string]any {
 }
 
 func TestWebhookEndpointManagement(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.setupOwner()
 
@@ -257,7 +256,6 @@ func TestWebhookEndpointManagement(t *testing.T) {
 }
 
 func TestWebhookDeliveryLifecycle(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.connect()
 	h.allowLocalReceivers()
@@ -389,7 +387,6 @@ func TestWebhookDeliveryLifecycle(t *testing.T) {
 // The outbox delivers at least once: fan-out and delivery may run twice for
 // the same event without duplicating anything.
 func TestWebhookFanOutAndDeliveryAreIdempotent(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.setupOwner()
 	h.allowLocalReceivers()
@@ -454,7 +451,6 @@ func TestWebhookFanOutAndDeliveryAreIdempotent(t *testing.T) {
 
 // Emitted events commit and roll back with the change that caused them.
 func TestWebhookEventsAreTransactional(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.setupOwner()
 	h.allowLocalReceivers()
@@ -503,7 +499,6 @@ func TestWebhookEventsAreTransactional(t *testing.T) {
 // address now (DNS changed, or it was stored before the rule) is refused
 // without a request and without retries.
 func TestWebhookDeliveryRefusesPrivateDestinations(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.setupOwner()
 	h.allowLocalReceivers()

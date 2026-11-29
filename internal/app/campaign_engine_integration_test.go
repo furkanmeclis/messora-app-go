@@ -72,7 +72,6 @@ func (h *harness) useScheduler(mps int) *messaging.Throttle {
 // never exceed the number's throughput, and an API message sent meanwhile
 // goes out at once from the reserved share.
 func TestCampaignSchedulerSharesByPriority(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	h.svc.campaigns.TickInterval = 200 * time.Millisecond
@@ -180,7 +179,6 @@ func TestCampaignSchedulerSharesByPriority(t *testing.T) {
 // their window in 24 hours; the campaign waits in paused_limit and resumes
 // by itself when the oldest ones age out.
 func TestCampaignPortfolioLimitPausesAndResumes(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	h.svc.campaigns.TickInterval = 0
@@ -265,7 +263,6 @@ func TestCampaignPortfolioLimitPausesAndResumes(t *testing.T) {
 // "Previous campaign's unreached customers": the chosen classes only, one
 // recipient per contact, hard blocks never selectable.
 func TestCampaignPreviousCampaignAudience(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	h.svc.campaigns.TickInterval = 0
@@ -342,7 +339,6 @@ func TestCampaignPreviousCampaignAudience(t *testing.T) {
 // the recipient one new message a day later, exactly once, while the
 // campaign is still in progress; consent is checked again then.
 func TestCampaignWithheldStatusResendsOnce(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	h.svc.campaigns.TickInterval = 0
@@ -415,7 +411,6 @@ func TestCampaignWithheldStatusResendsOnce(t *testing.T) {
 // Pausing while sends are in flight and resuming (with changes) sends every
 // recipient exactly once; the pause is kept with its snapshot.
 func TestCampaignPauseDuringInFlightExactlyOnce(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	h.svc.campaigns.TickInterval = 0

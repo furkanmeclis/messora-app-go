@@ -147,7 +147,6 @@ func (h *harness) billingOverview(token string) map[string]any {
 func sub(o map[string]any) map[string]any { return o["subscription"].(map[string]any) }
 
 func TestBillingSubscriptions(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	h.setupSeller()
 	start := time.Now().UTC().Truncate(time.Second)
@@ -730,7 +729,6 @@ func (h *harness) adjustBalance(amount string) {
 }
 
 func TestBillingReadOnlyAndMessageBalance(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	h.setupSeller()
 	token, phoneID := h.connect()

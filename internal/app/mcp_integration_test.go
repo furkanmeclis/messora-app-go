@@ -144,7 +144,6 @@ func callTool(t *testing.T, s *sdk.ClientSession, name string, args map[string]a
 // PKCE, tokens and their rotation, role-scoped tools, plan packs, audit
 // entries through the connected app, revocation and the platform panel.
 func TestMCPServer(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	owner := h.ownerSession("owner@example.com", "Ayşe Owner")
 	agent, _ := h.invite(owner, "agent@example.com", "agent")

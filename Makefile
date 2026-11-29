@@ -55,13 +55,16 @@ COVER_LOAD_RECIPIENTS ?= 10000
 # CI runs the shards as parallel jobs; `make cover` runs them here, one after
 # the other.
 COVER_REST_PKGS   = $(shell go list $(GO_PKGS) | grep -v '/internal/app$$')
-# CI runs 4 app shards; locally one shard is the whole suite.
+# CI runs 4 app shards; locally one shard is the whole suite. APP_JOBS runs
+# that many shards at once (separate processes, each with its own
+# containers), e.g. make cover APP_SHARDS=4 APP_JOBS=2.
 APP_SHARDS      ?= 1
+APP_JOBS        ?= 1
 
 cover: ## Integration tests with race detector + coverage gate (COVERAGE_MIN)
 	rm -f coverage-app-*.out shard-app-*.manifest
 	$(MAKE) cover-shard SHARD=rest
-	@for i in $$(seq 1 $(APP_SHARDS)); do $(MAKE) cover-shard SHARD=app INDEX=$$i TOTAL=$(APP_SHARDS) || exit 1; done
+	seq 1 $(APP_SHARDS) | xargs -P $(APP_JOBS) -I{} $(MAKE) --no-print-directory cover-shard SHARD=app INDEX={} TOTAL=$(APP_SHARDS)
 	$(MAKE) cover-gate
 
 .PHONY: cover-shard

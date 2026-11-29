@@ -24,7 +24,6 @@ func total(t *testing.T, r resp) int {
 }
 
 func TestPlatformListsP2(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	h.platformSession()
 	for i := range 3 {
@@ -109,7 +108,6 @@ func TestPlatformListsP2(t *testing.T) {
 }
 
 func TestPlatformRuntimeSettings(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	h.platformSession()
 	owner, _ := h.setupOwner()
@@ -183,7 +181,6 @@ func TestPlatformRuntimeSettings(t *testing.T) {
 }
 
 func TestPlatformEntitlementCatalogue(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	r := h.adminDo(call{method: "GET", path: "/entitlements/catalogue"})
 	h.expect(r, 200, "")
@@ -206,7 +203,6 @@ func TestPlatformEntitlementCatalogue(t *testing.T) {
 }
 
 func TestPlatformOnboardingTracking(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.setupOwner()
 	h.enableTechProvider()

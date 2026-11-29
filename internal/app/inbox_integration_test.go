@@ -86,7 +86,6 @@ func ids(cs []map[string]any) []string {
 }
 
 func TestInboxInboundCreatesConversationAndPublishes(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.connect()
 
@@ -160,7 +159,6 @@ func TestInboxInboundCreatesConversationAndPublishes(t *testing.T) {
 }
 
 func TestInboxVisibility(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.connect()
 	agentA, _ := h.invite(owner, "a@example.com", "agent")
@@ -279,7 +277,6 @@ func TestInboxVisibility(t *testing.T) {
 }
 
 func TestInboxReplyRules(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.connect()
 	agent, agentID := h.invite(owner, "agent@example.com", "agent")
@@ -367,7 +364,6 @@ func TestInboxReplyRules(t *testing.T) {
 }
 
 func TestInboxCloseAndReopen(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.connect()
 	agent, _ := h.invite(owner, "agent@example.com", "agent")
@@ -425,7 +421,6 @@ func TestInboxCloseAndReopen(t *testing.T) {
 }
 
 func TestInboxPagination(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.connect()
 	base := time.Now().Add(-time.Hour)
@@ -498,7 +493,6 @@ func TestInboxPagination(t *testing.T) {
 }
 
 func TestInboxMediaDownload(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.connect()
 	agentA, _ := h.invite(owner, "a@example.com", "agent")
@@ -574,7 +568,6 @@ func TestInboxMediaDownload(t *testing.T) {
 // The window and the inbox list must follow the thread (customer and
 // sending number): replies through POST /messages use the same rule.
 func TestInboxWindowAppliesToTheDeveloperAPI(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	owner, _ := h.connect()
 	h.inbound(testCustomer, "wamid.w1", "hi", time.Now())
@@ -594,7 +587,6 @@ func TestInboxWindowAppliesToTheDeveloperAPI(t *testing.T) {
 // Upgrading a database that already has messages creates their
 // conversations.
 func TestInboxMigrationBackfill(t *testing.T) {
-	t.Parallel()
 	ctx := context.Background()
 	pool := testutil.Postgres(t)
 	sqlDB := stdlib.OpenDBFromPool(pool)
@@ -650,7 +642,6 @@ WHERE c.phone_e164 = '+905550000001' OR d.direction = 'outbound'`
 // Roadmap done criterion: listing 10k conversations stays under 200 ms
 // (p95) for both visibility modes.
 func TestInboxListPerformance(t *testing.T) {
-	t.Parallel()
 	if testing.Short() {
 		t.Skip("performance test")
 	}

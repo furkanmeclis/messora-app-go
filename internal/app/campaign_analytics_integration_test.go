@@ -107,7 +107,6 @@ func (h *harness) countersMatchRecompute(id string) map[string]int64 {
 }
 
 func TestCampaignAnalyticsCountersMatchRecompute(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	h.svc.campaigns.TickInterval = 0
@@ -225,7 +224,6 @@ func TestCampaignAnalyticsCountersMatchRecompute(t *testing.T) {
 }
 
 func TestCampaignForecastSnapshotAndComparison(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	h.svc.campaigns.TickInterval = 0
@@ -321,7 +319,6 @@ func (h *harness) lastPause(id string) (reason, rule string) {
 }
 
 func TestCampaignSpamProtectionPauses(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	h.svc.campaigns.TickInterval = 0
@@ -389,7 +386,6 @@ func TestCampaignSpamProtectionPauses(t *testing.T) {
 }
 
 func TestCampaignRecipientsTableExportsAndBreakdowns(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	token, _ := h.connect()
 	h.svc.campaigns.TickInterval = 0
