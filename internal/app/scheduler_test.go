@@ -22,7 +22,7 @@ func TestPeriodicJobs(t *testing.T) {
 			perTenant++
 		}
 	}
-	if perTenant < len(jobs)-1 {
-		t.Fatalf("%d of %d jobs run per tenant; only the outbox cleanup is a platform job", perTenant, len(jobs))
+	if perTenant < len(jobs)-2 {
+		t.Fatalf("%d of %d jobs run per tenant; only the outbox cleanup and the search maintenance are platform jobs", perTenant, len(jobs))
 	}
 }
