@@ -1,0 +1,159 @@
+package mcp
+
+import "github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
+
+// Category is a pack of MCP tools; a plan includes it with its feature
+// (next to entitlements.MCPServer), and an OAuth scope of the same key
+// lets a connected app use it.
+type Category struct {
+	Key     string
+	Feature entitlements.Feature
+}
+
+// Categories lists the tool packs in the consent screen's order. Their
+// keys are the OAuth scopes the authorization server offers.
+var Categories = []Category{
+	{"contacts", entitlements.MCPContacts},
+	{"inbox", entitlements.MCPInbox},
+	{"messaging", entitlements.MCPMessaging},
+	{"templates", entitlements.MCPTemplates},
+	{"campaigns", entitlements.MCPCampaigns},
+	{"automations", entitlements.MCPAutomations},
+	{"webhooks", entitlements.MCPWebhooks},
+	{"library", entitlements.MCPLibrary},
+	{"insights", entitlements.MCPInsights},
+}
+
+// CategoryKeys are the categories' keys (the OAuth scopes).
+func CategoryKeys() []string {
+	out := make([]string, len(Categories))
+	for i, c := range Categories {
+		out[i] = c.Key
+	}
+	return out
+}
+
+func categoryOf(key string) (Category, bool) {
+	for _, c := range Categories {
+		if c.Key == key {
+			return c, true
+		}
+	}
+	return Category{}, false
+}
+
+// toolDef declares one MCP tool: the API operation it calls and which of
+// the operation's inputs it exposes. Permissions, plan features,
+// validation, rate limits, idempotency and audit are the operation's own:
+// the call goes through the API guard as the member (docs/MCP.md).
+type toolDef struct {
+	Name     string
+	Category string
+	Op       string // operationId
+	Title    string
+	// Description replaces the operation's summary and description.
+	Description string
+	// Query and Body list the query parameters and body properties the
+	// tool exposes (nil: all of them).
+	Query []string
+	Body  []string
+	// Enum narrows the allowed values of body properties.
+	Enum map[string][]any
+	// Required adds required body properties.
+	Required []string
+}
+
+// Critical operations are never tools (docs/PHASE-18.md §2): deleting the
+// workspace or anything else, ownership, roles and members, API keys and
+// sessions, billing, payments and the plan, security and two-factor
+// settings, data exports. The catalogue lists only what it exposes, and
+// TestCatalogueExcludesCriticalOperations keeps it that way.
+var toolDefs = []toolDef{
+	// Contacts
+	{Name: "search_contacts", Category: "contacts", Op: "listContacts", Title: "Search contacts",
+		Query: []string{"q", "tag_id", "group_id", "segment_id", "opted_out", "marketing_consent", "service_consent", "sort", "cursor", "limit"}},
+	{Name: "get_contact", Category: "contacts", Op: "getContact", Title: "Get a contact"},
+	{Name: "create_contact", Category: "contacts", Op: "createContact", Title: "Create a contact"},
+	{Name: "update_contact", Category: "contacts", Op: "updateContact", Title: "Update a contact"},
+	{Name: "tag_contacts", Category: "contacts", Op: "bulkContacts", Title: "Tag or untag contacts",
+		Description: "Adds a tag to, or removes it from, up to 1000 contacts by id. add_tag with tag_name creates the tag when it does not exist.",
+		Body:        []string{"action", "ids", "tag_id", "tag_name"}, Enum: map[string][]any{"action": {"add_tag", "remove_tag"}}, Required: []string{"ids"}},
+	{Name: "group_contacts", Category: "contacts", Op: "bulkContacts", Title: "Add contacts to a group or remove them",
+		Description: "Adds up to 1000 contacts (by id) to a static group, or removes them from it.",
+		Body:        []string{"action", "ids", "group_id"}, Enum: map[string][]any{"action": {"add_to_group", "remove_from_group"}}, Required: []string{"ids", "group_id"}},
+	{Name: "list_tags", Category: "contacts", Op: "listTags", Title: "List tags"},
+	{Name: "create_tag", Category: "contacts", Op: "createTag", Title: "Create a tag"},
+	{Name: "list_groups", Category: "contacts", Op: "listGroups", Title: "List contact groups"},
+	{Name: "list_segments", Category: "contacts", Op: "listSegments", Title: "List segments"},
+	{Name: "list_contact_notes", Category: "contacts", Op: "listContactNotes", Title: "List a contact's notes"},
+	{Name: "add_contact_note", Category: "contacts", Op: "addContactNote", Title: "Add a note to a contact"},
+
+	// Inbox
+	{Name: "list_conversations", Category: "inbox", Op: "listConversations", Title: "List conversations"},
+	{Name: "get_conversation", Category: "inbox", Op: "getConversation", Title: "Get a conversation"},
+	{Name: "read_conversation", Category: "inbox", Op: "listConversationMessages", Title: "Read a conversation's messages"},
+	{Name: "reply_to_conversation", Category: "inbox", Op: "replyToConversation", Title: "Reply in a conversation"},
+	{Name: "assign_conversation", Category: "inbox", Op: "assignConversation", Title: "Assign a conversation"},
+	{Name: "close_conversation", Category: "inbox", Op: "closeConversation", Title: "Close a conversation"},
+	{Name: "reopen_conversation", Category: "inbox", Op: "reopenConversation", Title: "Reopen a conversation"},
+	{Name: "list_conversation_notes", Category: "inbox", Op: "listConversationNotes", Title: "List a conversation's internal notes"},
+	{Name: "add_conversation_note", Category: "inbox", Op: "createConversationNote", Title: "Add an internal note to a conversation"},
+
+	// Messaging
+	{Name: "list_phone_numbers", Category: "messaging", Op: "listPhoneNumbers", Title: "List WhatsApp numbers"},
+	{Name: "send_message", Category: "messaging", Op: "sendMessage", Title: "Send a WhatsApp message or template"},
+	{Name: "get_message", Category: "messaging", Op: "getMessage", Title: "Get a sent message's status"},
+
+	// Templates and offers
+	{Name: "list_templates", Category: "templates", Op: "listTemplates", Title: "List message templates"},
+	{Name: "list_template_drafts", Category: "templates", Op: "listTemplateDrafts", Title: "List template drafts"},
+	{Name: "create_template_draft", Category: "templates", Op: "createTemplateDraft", Title: "Create a template draft",
+		Description: "Saves a template draft in Messora (not sent to Meta). A member reviews it in the template builder and submits it for approval."},
+	{Name: "list_offers", Category: "templates", Op: "listOffers", Title: "List offers"},
+	{Name: "get_offer", Category: "templates", Op: "getOffer", Title: "Get an offer"},
+	{Name: "create_offer", Category: "templates", Op: "createOffer", Title: "Create an offer"},
+	{Name: "update_offer", Category: "templates", Op: "updateOffer", Title: "Update an offer"},
+
+	// Campaigns
+	{Name: "list_campaigns", Category: "campaigns", Op: "listCampaigns", Title: "List campaigns"},
+	{Name: "get_campaign", Category: "campaigns", Op: "getCampaign", Title: "Get a campaign"},
+	{Name: "create_campaign_draft", Category: "campaigns", Op: "createCampaign", Title: "Create a campaign draft",
+		Description: "Creates a campaign as a draft (nothing is sent). Check it with preflight_campaign, then start or schedule it with schedule_campaign."},
+	{Name: "update_campaign_draft", Category: "campaigns", Op: "updateCampaign", Title: "Update a campaign draft"},
+	{Name: "preflight_campaign", Category: "campaigns", Op: "preflightCampaign", Title: "Check a campaign before sending"},
+	{Name: "schedule_campaign", Category: "campaigns", Op: "startCampaign", Title: "Start or schedule a campaign"},
+	{Name: "pause_campaign", Category: "campaigns", Op: "pauseCampaign", Title: "Pause a campaign"},
+	{Name: "resume_campaign", Category: "campaigns", Op: "resumeCampaign", Title: "Resume a campaign"},
+	{Name: "get_campaign_stats", Category: "campaigns", Op: "getCampaignAnalytics", Title: "Get a campaign's results"},
+
+	// Automations
+	{Name: "list_automations", Category: "automations", Op: "listAutomations", Title: "List automations"},
+	{Name: "get_automation", Category: "automations", Op: "getAutomation", Title: "Get an automation"},
+	{Name: "create_automation", Category: "automations", Op: "createAutomation", Title: "Create an automation"},
+	{Name: "update_automation", Category: "automations", Op: "updateAutomation", Title: "Update an automation"},
+	{Name: "set_automation_active", Category: "automations", Op: "updateAutomation", Title: "Enable or disable an automation",
+		Description: "Switches an automation on (active: true) or off (active: false).", Body: []string{"active"}, Required: []string{"active"}},
+	{Name: "list_automation_presets", Category: "automations", Op: "listAutomationPresets", Title: "List ready-made automations"},
+	{Name: "install_automation_preset", Category: "automations", Op: "installAutomationPreset", Title: "Install a ready-made automation"},
+	{Name: "list_automation_runs", Category: "automations", Op: "listAutomationRuns", Title: "List an automation's runs"},
+
+	// Webhooks
+	{Name: "list_webhook_event_types", Category: "webhooks", Op: "listWebhookEventTypes", Title: "List webhook event types"},
+	{Name: "list_webhook_endpoints", Category: "webhooks", Op: "listWebhookEndpoints", Title: "List webhook endpoints"},
+	{Name: "get_webhook_endpoint", Category: "webhooks", Op: "getWebhookEndpoint", Title: "Get a webhook endpoint"},
+	{Name: "create_webhook_endpoint", Category: "webhooks", Op: "createWebhookEndpoint", Title: "Create a webhook endpoint"},
+	{Name: "update_webhook_endpoint", Category: "webhooks", Op: "updateWebhookEndpoint", Title: "Update a webhook endpoint"},
+	{Name: "test_webhook_endpoint", Category: "webhooks", Op: "sendWebhookTest", Title: "Send a test event to a webhook endpoint"},
+	{Name: "list_webhook_deliveries", Category: "webhooks", Op: "listWebhookDeliveries", Title: "List a webhook endpoint's deliveries"},
+
+	// Media library
+	{Name: "list_media_assets", Category: "library", Op: "listMediaAssets", Title: "List media library files"},
+	{Name: "get_media_asset", Category: "library", Op: "getMediaAsset", Title: "Get a media library file"},
+
+	// Search and analytics
+	{Name: "search", Category: "insights", Op: "search", Title: "Search the workspace"},
+	{Name: "get_overview", Category: "insights", Op: "getOpsOverview", Title: "Get the workspace overview",
+		Description: "Today's operations overview: conversations waiting, campaigns sending, failures, AI budget and the other figures of the panel's overview page."},
+	{Name: "get_tag_insights", Category: "insights", Op: "getTagInsights", Title: "Get a tag's insights"},
+	{Name: "get_segment_insights", Category: "insights", Op: "getSegmentInsights", Title: "Get a segment's insights"},
+}
