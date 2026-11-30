@@ -53,6 +53,9 @@ var personalTables = []string{
 	"media_asset_uses", "media_asset_meta", "media_assets", "media_files", "whatsapp_account_events",
 	"password_reset_tokens", "email_verification_tokens", "tenant_attribution", "audit_logs",
 	"meta_routes", "meta_webhook_keys", "support_access_grants",
+	// Last: the search queue the statements above filled (the company's
+	// documents are purged instead).
+	"search_outbox",
 }
 
 // anonymizeStatements mask personal data in place ($1 is the company).
