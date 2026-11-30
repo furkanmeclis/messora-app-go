@@ -699,11 +699,6 @@ export function PlanEditor({
                                                                     <Sparkles className="size-3" />{' '}
                                                                     {t(
                                                                         'admin.plans.planned',
-                                                                        {
-                                                                            phase:
-                                                                                f.phase ??
-                                                                                '',
-                                                                        },
                                                                     )}
                                                                 </Badge>
                                                             )}

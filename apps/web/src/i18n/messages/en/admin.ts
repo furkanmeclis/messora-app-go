@@ -180,7 +180,7 @@ const admin = {
             'Shown as “by offer”; prices below are kept as a reference.',
         yearlyHint: 'Without a yearly price, a year costs ten months.',
         yearlyWarning: 'The yearly price is more than twelve monthly payments.',
-        planned: 'Coming in {phase}',
+        planned: 'Coming soon',
         previewHint: 'How the plan appears on the public pricing page.',
         previewHidden: 'Not public: hidden on the pricing page',
         previewStart: 'Start free trial',
@@ -245,7 +245,7 @@ const admin = {
         tiers: {
             title: 'Contact tiers',
             placeholder:
-                'Contact ranges with their price multipliers are managed here once card payments and contact tiers (Phase 18 P1) are in.',
+                'Contact ranges with their price multipliers are managed here once card payments are switched on.',
         },
     },
     settings: {
@@ -343,47 +343,47 @@ const admin = {
                 'Platform-wide switches of capabilities that are being rolled out. Plans decide who gets a feature; a flag decides whether it exists at all.',
             title: 'Flags',
             description:
-                'Every flag is off until its package ships and is ready.',
+                'A flag that is off hides the feature across the platform; once on, it shows in the workspaces whose plan includes it.',
             items: {
                 oauth_github: {
                     name: 'Sign in with GitHub',
-                    hint: 'Needs the GitHub OAuth app (P7).',
+                    hint: 'Needs the GitHub OAuth app.',
                 },
                 oauth_google: {
                     name: 'Sign in with Google',
-                    hint: 'Needs the Google OAuth client (P7).',
+                    hint: 'Needs the Google OAuth client.',
                 },
                 passkeys: {
                     name: 'Passkeys',
-                    hint: 'Passwordless sign-in with WebAuthn (P7).',
+                    hint: 'Passwordless sign-in with WebAuthn.',
                 },
                 global_search: {
                     name: 'Global search',
-                    hint: 'The command palette over contacts, conversations and more (P5).',
+                    hint: 'The command palette over contacts, conversations and more.',
                 },
                 web_push: {
                     name: 'Web push notifications',
-                    hint: 'Browser notifications next to e-mail and in-app (P6).',
+                    hint: 'Browser notifications next to e-mail and in-app.',
                 },
                 support_tickets: {
                     name: 'Support tickets',
-                    hint: 'Feedback and support requests from the panel (P8).',
+                    hint: 'Feedback and support requests from the panel.',
                 },
                 media_library: {
                     name: 'Media library',
-                    hint: 'The company’s shared file library (P9).',
+                    hint: 'The company’s shared file library.',
                 },
                 mcp_server: {
                     name: 'MCP server',
-                    hint: 'One MCP endpoint with OAuth for AI clients (P10).',
+                    hint: 'One MCP endpoint with OAuth for AI clients.',
                 },
                 ai_assistant: {
                     name: 'AI assistant',
-                    hint: 'The in-panel assistant (P11).',
+                    hint: 'The in-panel assistant.',
                 },
                 status_page: {
                     name: 'Status page',
-                    hint: 'status.messora.tech with the public summary (P12).',
+                    hint: 'status.messora.tech with the public summary.',
                 },
             },
         },

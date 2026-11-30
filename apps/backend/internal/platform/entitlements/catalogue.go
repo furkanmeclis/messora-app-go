@@ -1,6 +1,6 @@
 package entitlements
 
-// The catalogue the platform admin panel's plan editor lists (Phase 18 P2):
+// The catalogue the platform admin panel's plan editor lists:
 // every feature and limit with its group and unit, so a new one appears in
 // the editor without a panel change. Labels and descriptions are the
 // panel's, by key.
@@ -9,10 +9,9 @@ package entitlements
 type FeatureInfo struct {
 	Key   Feature
 	Group string // messaging, ai, integrations, workspace, automation, mcp
-	// Planned features are shown in the editor for a later package and
-	// cannot be switched on yet (they are not in AllFeatures).
+	// Planned features are shown in the editor as coming later and cannot
+	// be switched on yet (they are not in AllFeatures).
 	Planned bool
-	Phase   string // the package that brings a planned feature
 }
 
 // LimitInfo describes a plan limit (a PlanLimits / Plan JSON field).
