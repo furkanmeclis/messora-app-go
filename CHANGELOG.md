@@ -6,6 +6,28 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Discount and bonus codes:** percentage and fixed-amount discounts on
+  plan periods (one period, N periods or every period; plans, billing
+  cycle, validity window, total and per-company limits, first purchase
+  only, minimum price; one discount at a time) and bonus codes that grant
+  AI credits, message balance, trial days or a plan feature for some days.
+  A workspace enters a discount code with its plan choice (each plan is
+  quoted before payment) or redeems a code under Billing → Redeem a code.
+  The discount is a line of its own before VAT on the proforma and the
+  invoice, so card (PayTR) and transfer payments are for the discounted
+  total; renewals, automatic card renewals included, carry it until its
+  periods are used. The platform admin panel gets Codes: codes and
+  batches of unique codes with CSV download, redemptions (with release)
+  and what the codes gave away. Errors: `CODE_NOT_FOUND`, `CODE_INACTIVE`,
+  `CODE_NOT_STARTED`, `CODE_EXPIRED`, `CODE_LIMIT_REACHED`,
+  `CODE_ALREADY_USED`, `CODE_NOT_APPLICABLE`, `CODE_NOT_STACKABLE`.
+  Proformas and invoices gain a `discount` amount and lines a `kind`.
+  Rights are granted by a reusable rewards service (also for the referral
+  programme); a feature granted for some days is switched on by the
+  entitlements provider and ends by itself. Migrations 00065–00066.
+
 ### Changed
 
 - **API reference on Fumadocs:** `/docs/api` is a separate small Next.js app
