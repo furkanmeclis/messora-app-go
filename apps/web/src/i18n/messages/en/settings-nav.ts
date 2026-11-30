@@ -17,6 +17,7 @@ const settingsNav = {
         team: 'Team and roles',
         plan: 'Plan and usage',
         billing: 'Billing',
+        referrals: 'Referrals',
         meta: 'WhatsApp connection',
         'phone-numbers': 'Numbers',
         'meta-rates': 'Meta prices',
@@ -113,6 +114,11 @@ const settingsNav = {
             title: 'E-mail',
             description:
                 'The sender of your workspace’s e-mails and your own SMTP server.',
+        },
+        referrals: {
+            title: 'Referrals',
+            description:
+                'Invite companies with your link and earn rewards when they pay.',
         },
         privacy: {
             title: 'Data and privacy',

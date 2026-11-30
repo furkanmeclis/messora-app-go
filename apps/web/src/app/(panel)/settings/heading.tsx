@@ -19,7 +19,8 @@ export type SettingsPageKey =
     | 'ai'
     | 'email'
     | 'notifications'
-    | 'privacy';
+    | 'privacy'
+    | 'referrals';
 
 /** The title and description of a settings page (settingsNav.pages.*). */
 export async function SettingsHeading({

@@ -45,6 +45,7 @@ import mcp from './mcp';
 import assistant from './assistant';
 import support from './support';
 import privacy from './privacy';
+import referrals from './referrals';
 import editor from './editor';
 import guide from './guide';
 import gates from './gates';
@@ -96,6 +97,7 @@ export const en = {
     assistant,
     support,
     privacy,
+    referrals,
     editor,
     guide,
     gates,

@@ -33,6 +33,7 @@ export const HELP_ARTICLES = [
     'billing-and-plans',
     'data-deletion-kvkk',
     'company-data-requests',
+    'referral-programme',
 ] as const;
 
 export type HelpArticle = (typeof HELP_ARTICLES)[number];

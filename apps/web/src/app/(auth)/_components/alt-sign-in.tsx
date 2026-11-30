@@ -51,11 +51,14 @@ export function OAuthButtons({
     intent,
     next,
     workspace,
+    invite,
 }: {
     providers: Provider[];
     intent: 'login' | 'signup';
     next?: string;
     workspace?: string;
+    /** The sign-up link's invitation code, kept through the provider. */
+    invite?: string;
 }) {
     const t = useT();
     if (providers.length === 0) return null;
@@ -65,6 +68,7 @@ export function OAuthButtons({
                 const q = new URLSearchParams({ intent });
                 if (next) q.set('next', next);
                 if (workspace) q.set('workspace', workspace);
+                if (invite) q.set('invite', invite);
                 return (
                     <Button
                         key={p}

@@ -5,6 +5,7 @@ import { requestOrigin } from '@/lib/server/tenant-host';
 import { isProvider } from '@/lib/auth/providers';
 import { safeNext } from '@/lib/server/actions';
 import { workspaceId } from '@/lib/workspace-link';
+import { setInviteCookie } from '@/lib/server/invite';
 import type { Schemas } from '@/lib/types';
 
 /**
@@ -23,6 +24,9 @@ export async function GET(
     if (!isProvider(provider)) {
         return NextResponse.redirect(`${origin}${back}`, 303);
     }
+    // A sign-up from an invitation link keeps its code through the provider.
+    const invite = intent === 'signup' ? sp.get('invite') : null;
+    if (invite) await setInviteCookie(invite);
     try {
         const r = await api<Schemas['OAuthStart']>(
             `/auth/oauth/${provider}/start`,
