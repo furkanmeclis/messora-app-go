@@ -1,7 +1,7 @@
 import type { Locale } from '@/i18n/config';
 import { localizedSiteLink, SITE_URL } from './auth/contracts.ts';
 
-/** Messora's help center (apps/website/src/pages/help, Phase 18 P14). */
+/** Messora's help center (apps/website/src/pages/help). */
 export const HELP_CENTER_URL = `${SITE_URL}/help`;
 
 /**

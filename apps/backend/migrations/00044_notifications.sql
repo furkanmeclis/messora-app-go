@@ -2,7 +2,7 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '5min';
 
--- Phase 18 P6: per-user notifications (docs/NOTIFICATIONS.md). An event
+-- Per-user notifications (docs/NOTIFICATIONS.md). An event
 -- (notify.Send, written to the outbox in the producer's transaction) is
 -- delivered by the worker to each recipient as an in-app notification,
 -- a web push message and/or an e-mail, as the person's preferences say.

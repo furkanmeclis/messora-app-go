@@ -26,7 +26,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
 
-// Phase 17 WP8: plans and entitlements (docs/ENTITLEMENTS.md). The tests
+// Plans and entitlements (docs/ENTITLEMENTS.md). The tests
 // share harnesses through subtests to keep the integration run short.
 
 // setPlan gives tenant id a plan with its own limits (JSON object) the way

@@ -472,7 +472,7 @@ type ListNotifyRecipientsRow struct {
 	Timezone string
 }
 
-// Phase 18 P6: notifications (internal/modules/notify, migration 00038).
+// Notifications (internal/modules/notify, migration 00038).
 // ── Recipients ─────────────────────────────────────────────────────────────
 // Active members of the workspace among ids (all active members with an
 // empty list), with what preferences and rendering need. perm, when not

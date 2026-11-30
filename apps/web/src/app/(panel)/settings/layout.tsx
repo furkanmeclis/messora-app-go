@@ -4,7 +4,7 @@ import { settingsNavFor } from '@/lib/settings-nav';
 import { SettingsNav } from './settings-tabs';
 
 /**
- * The settings area (Phase 18 P3): its own grouped navigation beside the
+ * The settings area: its own grouped navigation beside the
  * page. Each page renders its own heading; unsaved changes are guarded.
  */
 export default async function SettingsLayout({

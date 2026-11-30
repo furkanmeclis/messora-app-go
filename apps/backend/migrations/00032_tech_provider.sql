@@ -2,8 +2,8 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '5min';
 
--- Phase 17 WP6: Messora as a Meta Tech Provider with Embedded Signup
--- (docs/PHASE-17.md §3.2, §5.9). Off until Meta approves Messora; the
+-- Messora as a Meta Tech Provider with Embedded Signup.
+-- Off until Meta approves Messora; the
 -- platform admin turns it on (platform_settings.tech_provider.enabled).
 --
 -- A company that connects through Messora's Meta app gets an account with
@@ -124,7 +124,7 @@ ALTER TABLE meta_onboardings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE meta_onboardings FORCE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON meta_onboardings USING (tenant_id = app_tenant_id()) WITH CHECK (tenant_id = app_tenant_id());
 
--- The platform switch keeps its WP5 shape; the platform admin fills the
+-- The platform switch keeps its 00030 shape; the platform admin fills the
 -- rest (Graph API version, sealed app secret, system user token and verify
 -- token). Nothing secret is stored here in plain text.
 UPDATE platform_settings

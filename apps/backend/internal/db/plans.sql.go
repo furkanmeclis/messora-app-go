@@ -434,8 +434,8 @@ type GetTenantPlanRow struct {
 	PlanContactTiers   []byte
 }
 
-// Plans, usage meters, AI credits and plan change requests (Phase 17 WP8,
-// docs/ENTITLEMENTS.md). The catalogue (plans) and the platform's AI keys
+// Plans, usage meters, AI credits and plan change requests
+// (docs/ENTITLEMENTS.md). The catalogue (plans) and the platform's AI keys
 // are platform tables: the application reads them, the platform role
 // (tenant.Platform) writes them. Usage, credits and requests are tenant
 // rows under row-level security.

@@ -15,7 +15,7 @@ const getMetaConnection = `-- name: GetMetaConnection :one
 SELECT tenant_id, method, webhook_key_enc, verify_token_enc, webhook_key_rotated_at, previous_key_expires_at, verify_token_rotated_at, last_webhook_at, signature_failures, last_signature_failure_at, waba_mismatches, last_waba_mismatch_at, last_mismatch_waba_id, created_at, updated_at FROM meta_connections
 `
 
-// ── Meta connection (Phase 17 WP5) ─────────────────────────────────────────
+// ── Meta connection ────────────────────────────────────────────────────────
 func (q *Queries) GetMetaConnection(ctx context.Context) (MetaConnection, error) {
 	row := q.db.QueryRow(ctx, getMetaConnection)
 	var i MetaConnection

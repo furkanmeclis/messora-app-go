@@ -9,7 +9,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
 )
 
-// Inbound e-mail and the signature (Phase 18 P15).
+// Inbound e-mail and the signature.
 
 // GetPlatformSupportInbound implements api.ServerInterface.
 func (h *Handler) GetPlatformSupportInbound(w http.ResponseWriter, r *http.Request) {

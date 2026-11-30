@@ -9,7 +9,7 @@ import (
 )
 
 // The platform sender sends a company's mail with the company's name: the
-// display name changes, the address stays the sender's (Phase 17 WP8).
+// display name changes, the address stays the sender's.
 func TestFromNameReplacesTheDisplayNameOnly(t *testing.T) {
 	addr, got := fakeSMTP(t)
 	host, port, _ := net.SplitHostPort(addr)

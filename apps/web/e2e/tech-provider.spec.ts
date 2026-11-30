@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { signInAdmin } from './platform';
 
 /**
- * Settings → WhatsApp / Meta → "Connect with Meta" (phase 17 WP6): Messora
+ * Settings → WhatsApp / Meta → "Connect with Meta": Messora
  * as a Meta Tech Provider with Embedded Signup. Needs identity.spec.ts to
  * have run first (the user below reuses its password hash).
  *

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Link checker of the website (docs/PHASE-18.md P13: no broken links).
+// Link checker of the website (no broken links).
 //
 //   node scripts/linkcheck.mjs                      check dist/ (run by postbuild)
 //   node scripts/linkcheck.mjs --base <url>         crawl a running server

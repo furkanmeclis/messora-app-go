@@ -1,4 +1,4 @@
-/** External sign-in providers (Phase 18 P7). */
+/** External sign-in providers. */
 export const PROVIDERS = ['github', 'google'] as const;
 export type Provider = (typeof PROVIDERS)[number];
 

@@ -1,5 +1,5 @@
--- The MCP server's OAuth 2.1 authorization server (Phase 18 P10,
--- docs/MCP.md). Clients are global; grants, codes and tokens belong to a
+-- The MCP server's OAuth 2.1 authorization server
+-- (docs/MCP.md). Clients are global; grants, codes and tokens belong to a
 -- tenant (row-level security).
 
 -- name: InsertOAuthClient :one

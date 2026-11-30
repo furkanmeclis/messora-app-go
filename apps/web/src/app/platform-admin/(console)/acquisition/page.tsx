@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Sign-ups by marketing source (Phase 18 P13): first touch, funnel, CSV. */
+/** Sign-ups by marketing source: first touch, funnel, CSV. */
 export default async function AcquisitionPage({
     searchParams,
 }: {

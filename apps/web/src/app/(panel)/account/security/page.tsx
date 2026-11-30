@@ -48,7 +48,7 @@ export default async function SecurityPage({
               api<Schemas['MobileDevice'][]>('/me/devices').then((r) => r.data),
           ]);
     const browsers = sessions.filter((s) => !s.device);
-    // Passkeys and linked GitHub/Google accounts (Phase 18 P7).
+    // Passkeys and linked GitHub/Google accounts.
     const [caps, passkeys, identities] = me.mfa_required
         ? [null, [], []]
         : await Promise.all([

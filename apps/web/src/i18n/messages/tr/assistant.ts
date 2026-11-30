@@ -1,6 +1,6 @@
 import type { Messages } from '../en';
 
-/** Panel içi yapay zekâ asistanı (Faz 18 P11). */
+/** Panel içi yapay zekâ asistanı. */
 const assistant: Messages['assistant'] = {
     title: 'AI asistanı',
     subtitle:

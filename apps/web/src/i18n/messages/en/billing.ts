@@ -1,4 +1,4 @@
-/** Subscription and billing (Phase 17 WP9, docs/BILLING.md). */
+/** Subscription and billing (docs/BILLING.md). */
 const billing = {
     tab: 'Billing',
     title: 'Billing',

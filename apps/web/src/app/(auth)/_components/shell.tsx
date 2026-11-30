@@ -154,7 +154,7 @@ async function AuthFooter() {
         getLocale(),
         getCapabilities(),
     ]);
-    // The platform admin sets the legal pages (Phase 18 P2).
+    // The platform admin sets the legal pages.
     const legal = caps.links
         ? {
               privacy: localizedSiteLink(caps.links.privacy, locale),

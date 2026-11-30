@@ -633,12 +633,12 @@ type SupportReplyData struct {
 	Status    string
 	TicketURL string
 	// Signature is the support team's signature in the recipient's
-	// language (Markdown, optional; Phase 18 P15).
+	// language (Markdown, optional).
 	Signature string
 }
 
 // SupportEmailReplyData is a support reply to the external sender of an
-// e-mail ticket (Phase 18 P15): the whole reply and the signature, sent
+// e-mail ticket: the whole reply and the signature, sent
 // from the address the mail came to, in the thread of the sender's mail.
 type SupportEmailReplyData struct {
 	Common
@@ -664,7 +664,7 @@ func (d SupportEmailReplyData) validate(v *validator) {
 }
 
 // SupportEmailReceivedData confirms an e-mail that became a ticket to its
-// sender (Phase 18 P15).
+// sender.
 type SupportEmailReceivedData struct {
 	Common
 	TicketNumber string

@@ -21,7 +21,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
-// Messora as a Meta Tech Provider (docs/PHASE-17.md §3.2, §5.9): the
+// Messora as a Meta Tech Provider: the
 // platform side. One Meta app of Messora's own business onboards companies
 // with Embedded Signup; its settings live in platform_settings.tech_provider
 // and are changed only by the platform admin. The app secret, the system

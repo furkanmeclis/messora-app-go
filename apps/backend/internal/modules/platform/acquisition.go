@@ -16,7 +16,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
-// Acquisition (docs/PHASE-18.md P13): sign-ups by marketing source, from
+// Acquisition: sign-ups by marketing source, from
 // tenant_attribution (written by the sign-up, read only here).
 
 const (

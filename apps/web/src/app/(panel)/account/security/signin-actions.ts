@@ -6,7 +6,7 @@ import { runAction } from '@/lib/server/actions';
 import type { ActionResult, Schemas } from '@/lib/types';
 import { isProvider } from '@/lib/auth/providers';
 
-// Passkeys and linked accounts of the signed-in person (Phase 18 P7). The
+// Passkeys and linked accounts of the signed-in person. The
 // admin panel uses the same actions with `platform` (its own endpoints,
 // confirmed with a TOTP code instead of the re-authentication step).
 

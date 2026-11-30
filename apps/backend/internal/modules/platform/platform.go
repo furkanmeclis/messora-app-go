@@ -47,7 +47,7 @@ type Sender struct {
 }
 
 // SenderFunc describes the platform sender in effect (the admin panel's,
-// else the environment's; Phase 17 WP8).
+// else the environment's).
 type SenderFunc func(ctx context.Context) Sender
 
 // Options configures the service.
@@ -250,8 +250,8 @@ var (
 	errSubdomainSlugReserved = &apperr.Error{Status: http.StatusUnprocessableEntity, Code: "SLUG_RESERVED", Message: "This address is reserved", Field: "slug"}
 )
 
-// SetSubdomain turns on the company's own sub-domain <slug>.<base> (Phase
-// 17 WP10), optionally under a new slug. Only a plan with own addresses
+// SetSubdomain turns on the company's own sub-domain <slug>.<base>,
+// optionally under a new slug. Only a plan with own addresses
 // (custom_domain, Kurumsal) may: every other company works at the shared
 // app host. The sub-domain becomes the main address when there is none; a
 // renamed slug moves it (the old address stops answering at once on this

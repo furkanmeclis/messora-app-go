@@ -23,7 +23,7 @@ const (
 	HostPlatform
 	// HostAdmin: admin.<base>, the platform admin panel.
 	HostAdmin
-	// HostShared: app.<base>, the shared app host (Phase 17 WP10). Without
+	// HostShared: app.<base>, the shared app host. Without
 	// credentials it is the public platform address (sign-in, sign-up,
 	// verification, password reset); a session or an API key brings its
 	// own tenant, which is authoritative there. Every plan works here; only

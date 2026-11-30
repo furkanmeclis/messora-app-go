@@ -1,5 +1,4 @@
-// Permanent redirects of retired paths (docs/PHASE-18.md P13: no public
-// address is Turkish). Every target must be a page of the build:
+// Permanent redirects of retired paths (no public address is Turkish). Every target must be a page of the build:
 // scripts/postbuild.mjs fails the build otherwise, and no source may be a
 // page itself. Keys and values are paths without a trailing slash; the
 // server matches a request with or without one and keeps the query string.
@@ -81,7 +80,7 @@ export const redirects = new Map([
   ...prefixed('/cozumler', '/solutions', solutionsTr),
   ...prefixed('/blog', '/blog', blogTr),
   ['/lp/whatsapp-toplu-mesaj', '/lp/whatsapp-bulk-messaging'],
-  // Addresses the app linked to before Phase 18 (sign-in screens, e-mail
+  // Addresses the app linked to earlier (sign-in screens, e-mail
   // footers); they never existed on the site.
   ['/gizlilik', '/legal/privacy-policy'],
   ['/kosullar', '/legal/terms'],

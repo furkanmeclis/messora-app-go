@@ -19,7 +19,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
 
-// sharedHost is the harness's shared app host (docs/PHASE-17.md §5.14).
+// sharedHost is the harness's shared app host.
 const sharedHost = "app." + testBaseDomain
 
 // sharedTenant opens a company on plan (no own addresses unless

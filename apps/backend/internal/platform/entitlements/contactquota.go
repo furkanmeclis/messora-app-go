@@ -11,7 +11,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
-// The contact quota (Phase 18 P1, docs/ENTITLEMENTS.md "Contact tiers and
+// The contact quota (docs/ENTITLEMENTS.md "Contact tiers and
 // quota"). The plan's contact limit counts the unique contacts of the
 // current billing period: those that existed when the period opened plus
 // every contact created during it, deleted or not. Deleting contacts gives

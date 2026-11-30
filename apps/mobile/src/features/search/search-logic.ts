@@ -1,5 +1,5 @@
 /**
- * Global search (P5 `GET /search`), free of React for unit tests:
+ * Global search (`GET /search`), free of React for unit tests:
  * highlight splitting, the order of groups, recent searches and where a
  * hit or quick action leads (the app's own screen or the web panel).
  */

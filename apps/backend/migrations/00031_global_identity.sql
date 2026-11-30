@@ -2,8 +2,8 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '10min';
 
--- Phase 17 WP2: global identity and the platform admin panel
--- (docs/PHASE-17.md §5.6, docs/DATABASE_DESIGN.md §1.1, docs/SECURITY.md §3a).
+-- Global identity and the platform admin panel
+-- (docs/DATABASE_DESIGN.md §1.1, docs/SECURITY.md §3a).
 --
 -- A person has one global account (users: e-mail unique across the
 -- platform, password, two-factor authentication) and a membership with a
@@ -95,7 +95,7 @@ ALTER TABLE user_sessions ADD COLUMN read_only boolean NOT NULL DEFAULT false;
 -- ── Tenants ─────────────────────────────────────────────────────────────────
 -- Subscription state is kept apart from the lifecycle status (active,
 -- suspended, deleted): a trial workspace is served like any other. Plans
--- and billing (WP8/WP9) build on these columns.
+-- and billing build on these columns.
 ALTER TABLE tenants ADD COLUMN subscription_status text NOT NULL DEFAULT 'active';
 ALTER TABLE tenants ADD CONSTRAINT tenants_subscription_status_check
     CHECK (subscription_status IN ('trial', 'active', 'past_due', 'canceled')) NOT VALID;

@@ -15,7 +15,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
-// MaxTemplateDrafts caps the drafts of one workspace (Phase 18 P4).
+// MaxTemplateDrafts caps the drafts of one workspace.
 const MaxTemplateDrafts = 200
 
 func draftToAPI(d db.TemplateDraft) api.TemplateDraft {

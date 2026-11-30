@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * Campaign analytics (Phase 16C P3): the wizard's pre-launch analysis, the
+ * Campaign analytics: the wizard's pre-launch analysis, the
  * detail page's analysis center, and the recipients table with a filtered
  * export. Needs identity.spec.ts first (the user reuses ari's password
  * hash). The channel, template and a finished campaign are seeded in the

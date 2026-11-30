@@ -12,7 +12,7 @@ interface Props { lang: Lang; kind: 'status' | '404' }
 const { lang, kind } = Astro.props;
 const u = t(lang);
 const tr = lang === 'tr';
-const STATUS_URL = 'https://status.messora.tech'; // the public status page (status/, Phase 18 P12)
+const STATUS_URL = 'https://status.messora.tech'; // the public status page (status/)
 const m = kind === 'status' ? meta.status[lang] : { title: tr ? 'Sayfa bulunamadı' : 'Page not found', description: tr ? 'Aradığınız sayfa taşınmış ya da hiç var olmamış olabilir.' : 'The page you are looking for may have moved or never existed.', eyebrow: '404' };
 const path = kind === 'status' ? r(lang, 'status') : (tr ? '/404' : '/en/404');
 ---

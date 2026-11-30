@@ -1,17 +1,17 @@
 -- +goose Up
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '1min';
--- Phase 17 WP10 — the shared app host (docs/PHASE-17.md §5.14).
+-- The shared app host.
 --
 -- app.<base> names no tenant: the tenant of a session or API key presented
 -- there is looked up first, by the token's hash, as the platform role, and
 -- the credential is then authenticated under that tenant's row-level
 -- security exactly as at the tenant's own address. user_sessions has the
--- platform role's policy since WP2; api_keys gets a read-only one (the
+-- platform role's policy since 00031; api_keys gets a read-only one (the
 -- platform role already has SELECT on it, migration 00031).
 CREATE POLICY platform_lookup ON api_keys FOR SELECT TO messora_platform USING (true);
 
--- custom.<base> is the CNAME target of custom domains (WP7), so no
+-- custom.<base> is the CNAME target of custom domains, so no
 -- workspace may take it as its sub-domain. Keep in sync with
 -- tenant.ReservedSlugs and frontend/src/lib/auth/slug.ts (tests compare
 -- all three).

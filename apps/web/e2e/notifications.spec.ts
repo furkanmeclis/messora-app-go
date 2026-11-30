@@ -5,7 +5,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { PLATFORM } from './platform';
 
 /**
- * Phase 18 P6: the inbox's live updates and the notification center.
+ * The inbox's live updates and the notification center.
  *
  * - Two agents of tenant #1 see a new conversation and its messages live,
  *   also after Centrifugo restarts (reconnect, resubscribe, recovery or

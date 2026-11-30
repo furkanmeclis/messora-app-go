@@ -1,5 +1,5 @@
 // Package resendfake is a stand-in for Resend's receiving API in the E2E
-// stack (`messora fake-meta`, Phase 18 P15): a test stores an e-mail with
+// stack (`messora fake-meta`): a test stores an e-mail with
 // POST /resend-fake/emails, then posts the signed email.received webhook
 // to Messora, which reads the e-mail back from here as from Resend.
 package resendfake

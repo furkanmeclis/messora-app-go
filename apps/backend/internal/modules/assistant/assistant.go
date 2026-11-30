@@ -1,5 +1,5 @@
-// Package assistant is the in-panel AI assistant (Phase 18 P11,
-// docs/ASSISTANT.md): a chat of a member with an AI model that works in
+// Package assistant is the in-panel AI assistant
+// (docs/ASSISTANT.md): a chat of a member with an AI model that works in
 // the workspace with the MCP server's tools, as the member.
 //
 // The model runs on Messora's AI keys (the platform settings choose its

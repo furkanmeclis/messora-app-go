@@ -1,4 +1,4 @@
-/** Passkeys and sign-in with GitHub / Google (Phase 18 P7). */
+/** Passkeys and sign-in with GitHub / Google. */
 const signin = {
     passkey: {
         button: 'Use a passkey',

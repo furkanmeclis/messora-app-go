@@ -8,7 +8,7 @@ import type { ActionResult, Schemas } from '@/lib/types';
 
 /*
  * Plans, AI keys, the platform's e-mail sender and plan change requests
- * (Phase 17 WP8) in the platform admin panel.
+ * in the platform admin panel.
  */
 
 function refresh() {

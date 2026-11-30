@@ -1,5 +1,5 @@
 /**
- * Media library helpers (Phase 18 P9, docs/LIBRARY.md): WhatsApp's media
+ * Media library helpers (docs/LIBRARY.md): WhatsApp's media
  * limits checked when a file is chosen, and the upload choice of the
  * shared picker ("save to library", "share with the team"). Pure
  * functions: unit-tested.

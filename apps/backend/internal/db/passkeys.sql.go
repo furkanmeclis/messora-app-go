@@ -205,7 +205,7 @@ const listPasskeysOfUser = `-- name: ListPasskeysOfUser :many
 SELECT id, user_id, credential_id, name, credential, created_at, last_used_at, last_used_ip FROM webauthn_credentials WHERE user_id = $1 ORDER BY created_at
 `
 
-// Passkeys and linked sign-in accounts (Phase 18 P7). Global, like users.
+// Passkeys and linked sign-in accounts. Global, like users.
 func (q *Queries) ListPasskeysOfUser(ctx context.Context, userID uuid.UUID) ([]WebauthnCredential, error) {
 	rows, err := q.db.Query(ctx, listPasskeysOfUser, userID)
 	if err != nil {

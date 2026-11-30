@@ -1,5 +1,5 @@
 /**
- * The setup wizard's steps for a workspace (Phase 18 P4): the e-mail step
+ * The setup wizard's steps for a workspace: the e-mail step
  * only when the plan includes the company's own SMTP server. Pure:
  * unit-tested.
  */

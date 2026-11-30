@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * The AI assistant as a page (Phase 18 P11): the member's chats beside
+ * The AI assistant as a page: the member's chats beside
  * the conversation. Without the assistant in the plan the feature intro
  * shows, unless earlier chats exist (they stay readable and deletable).
  */

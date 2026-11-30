@@ -104,7 +104,7 @@ func firstName(name string) string {
 // server). It reports whether the e-mail went out; failures are logged,
 // never returned: e-mail is best effort for every caller.
 //
-// TODO(WP8): a company's own SMTP server is used only with the custom_smtp
+// TODO: a company's own SMTP server is used only with the custom_smtp
 // entitlement; settings.Mail decides today.
 func (s *Service) sendTo(ctx context.Context, w workspace, to, locale string, kind templates.Kind, data templates.Data) bool {
 	mctx := tenant.WithID(ctx, w.ID)

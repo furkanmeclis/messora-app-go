@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { PLATFORM, signInAdmin, waitForMail } from './platform';
 
 /**
- * Phase 18 P13. (1) No broken links on the sign-in screens: every link on
+ * Links and attribution. (1) No broken links on the sign-in screens: every link on
  * them answers 200/30x (internal) or names an English page of the website
  * (messora.tech; scripts/check-links.mjs checks those against the built
  * site, E2E_SITE_LINKS=live requests them). (2) Attribution: the website's

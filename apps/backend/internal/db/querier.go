@@ -14,7 +14,7 @@ import (
 type Querier interface {
 	// ── Budget ──────────────────────────────────────────────────────────────────
 	// USD cost of AI requests since @since (the month's budget). Calls with the
-	// platform's keys are paid with AI credits and not counted (Phase 17 WP8).
+	// platform's keys are paid with AI credits and not counted.
 	AICostSince(ctx context.Context, since time.Time) (string, error)
 	// ── Usage metrics ───────────────────────────────────────────────────────────
 	// Usage between @from (inclusive) and @to (exclusive) grouped by @group_by
@@ -233,7 +233,7 @@ type Querier interface {
 	CreateSupportGrant(ctx context.Context, arg CreateSupportGrantParams) (SupportAccessGrant, error)
 	// Inside the tenant (app.tenant_id set for the transaction).
 	CreateSupportSession(ctx context.Context, arg CreateSupportSessionParams) (UserSession, error)
-	// Platform queries (Phase 17 WP2). Unless noted, they run as
+	// Platform queries. Unless noted, they run as
 	// messora_platform (tenant.Platform context): the tenant registry, global
 	// accounts, memberships of every tenant and the admin panel's own tables.
 	// ── Tenants ─────────────────────────────────────────────────────────────────
@@ -377,7 +377,7 @@ type Querier interface {
 	// ── Billing profile ─────────────────────────────────────────────────────────
 	GetBillingProfile(ctx context.Context) (BillingProfile, error)
 	GetCampaign(ctx context.Context, id uuid.UUID) (Campaign, error)
-	// Campaign analytics (Phase 16C P3, docs/CAMPAIGN_ANALYTICS.md).
+	// Campaign analytics (docs/CAMPAIGN_ANALYTICS.md).
 	GetCampaignCounters(ctx context.Context, campaignID uuid.UUID) (GetCampaignCountersRow, error)
 	GetCampaignExport(ctx context.Context, id uuid.UUID) (CampaignExport, error)
 	GetCampaignForecast(ctx context.Context, campaignID uuid.UUID) (CampaignForecast, error)
@@ -414,7 +414,7 @@ type Querier interface {
 	GetMessageByWAMID(ctx context.Context, wamid *string) (Message, error)
 	GetMessageCost(ctx context.Context, id uuid.UUID) (GetMessageCostRow, error)
 	GetMessageWallet(ctx context.Context) (MessageWallet, error)
-	// ── Meta connection (Phase 17 WP5) ─────────────────────────────────────────
+	// ── Meta connection ────────────────────────────────────────────────────────
 	GetMetaConnection(ctx context.Context) (MetaConnection, error)
 	GetMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaOnboarding, error)
 	GetMetaRateMarket(ctx context.Context, country string) (string, error)
@@ -466,7 +466,7 @@ type Querier interface {
 	GetSavedCard(ctx context.Context, id uuid.UUID) (SavedCard, error)
 	GetSegment(ctx context.Context, id uuid.UUID) (Segment, error)
 	GetSetting(ctx context.Context, key string) ([]byte, error)
-	// Subscriptions and billing (Phase 17 WP9, docs/BILLING.md). Billing rows
+	// Subscriptions and billing (docs/BILLING.md). Billing rows
 	// are tenant rows under row-level security, written by platform
 	// transactions scoped to the company (SetTenantLocal); the platform panel
 	// lists them across companies (platform_access policies). Transfers are a
@@ -494,12 +494,12 @@ type Querier interface {
 	GetTenantBilling(ctx context.Context, id uuid.UUID) (GetTenantBillingRow, error)
 	GetTenantDomain(ctx context.Context, id uuid.UUID) (TenantDomain, error)
 	GetTenantForUpdate(ctx context.Context, id uuid.UUID) (Tenant, error)
-	// Phase 18 P4: the setup wizard's sector and the template drafts of the
+	// The setup wizard's sector and the template drafts of the
 	// sector guide (migration 00040).
 	// The company's own sector (the application role may read the registry).
 	GetTenantIndustry(ctx context.Context, id uuid.UUID) (*string, error)
-	// Plans, usage meters, AI credits and plan change requests (Phase 17 WP8,
-	// docs/ENTITLEMENTS.md). The catalogue (plans) and the platform's AI keys
+	// Plans, usage meters, AI credits and plan change requests
+	// (docs/ENTITLEMENTS.md). The catalogue (plans) and the platform's AI keys
 	// are platform tables: the application reads them, the platform role
 	// (tenant.Platform) writes them. Usage, credits and requests are tenant
 	// rows under row-level security.
@@ -537,7 +537,7 @@ type Querier interface {
 	InsertAIUsage(ctx context.Context, arg InsertAIUsageParams) (uuid.UUID, error)
 	InsertAccountEntry(ctx context.Context, arg InsertAccountEntryParams) (BillingAccountEntry, error)
 	InsertAssistantMessage(ctx context.Context, arg InsertAssistantMessageParams) (InsertAssistantMessageRow, error)
-	// The in-panel AI assistant (Phase 18 P11, docs/ASSISTANT.md). Threads
+	// The in-panel AI assistant (docs/ASSISTANT.md). Threads
 	// belong to one member of a tenant (row-level security); every query names
 	// the member, so nobody reads another member's threads.
 	InsertAssistantThread(ctx context.Context, arg InsertAssistantThreadParams) (AssistantThread, error)
@@ -560,8 +560,8 @@ type Querier interface {
 	InsertCampaignMessage(ctx context.Context, arg InsertCampaignMessageParams) (Message, error)
 	InsertCampaignPause(ctx context.Context, arg InsertCampaignPauseParams) (CampaignPause, error)
 	// Card payments through PayTR, stored cards, refunds, PayTR callbacks, the
-	// TCMB exchange rates and the per-period contact quota (Phase 18 P1,
-	// docs/BILLING.md "Card payments", "Exchange rate", docs/ENTITLEMENTS.md
+	// TCMB exchange rates and the per-period contact quota
+	// (docs/BILLING.md "Card payments", "Exchange rate", docs/ENTITLEMENTS.md
 	// "Contact tiers and quota"). Card rows are tenant rows written by the
 	// billing service's platform transactions; callbacks and rates are
 	// platform tables.
@@ -588,7 +588,7 @@ type Querier interface {
 	InsertCreditLot(ctx context.Context, arg InsertCreditLotParams) (AiCreditLot, error)
 	// A message that came or went by e-mail; its tenant follows the ticket's.
 	InsertEmailSupportMessage(ctx context.Context, arg InsertEmailSupportMessageParams) (SupportMessage, error)
-	// ── Inbound e-mail (Phase 18 P15) ──────────────────────────────────────────
+	// ── Inbound e-mail ─────────────────────────────────────────────────────────
 	// Platform role: e-mail tickets have no company.
 	InsertEmailSupportTicket(ctx context.Context, arg InsertEmailSupportTicketParams) (SupportTicket, error)
 	// ── Feedback ───────────────────────────────────────────────────────────────
@@ -598,7 +598,7 @@ type Querier interface {
 	// ── Invoices ────────────────────────────────────────────────────────────────
 	InsertInvoice(ctx context.Context, arg InsertInvoiceParams) (Invoice, error)
 	InsertManualRate(ctx context.Context, arg InsertManualRateParams) error
-	// Media library (Phase 18 P9). Every read takes the viewer: a private
+	// Media library. Every read takes the viewer: a private
 	// asset is visible to its owner only, a team asset to the workspace.
 	InsertMediaAsset(ctx context.Context, arg InsertMediaAssetParams) (MediaAsset, error)
 	// Only existing assets of the tenant are recorded (a typo'd id is
@@ -616,13 +616,13 @@ type Querier interface {
 	InsertMetaUserPreference(ctx context.Context, arg InsertMetaUserPreferenceParams) (MetaUserPreference, error)
 	InsertNotification(ctx context.Context, arg InsertNotificationParams) (Notification, error)
 	InsertNotificationReceipt(ctx context.Context, arg InsertNotificationReceiptParams) (int64, error)
-	// The MCP server's OAuth 2.1 authorization server (Phase 18 P10,
-	// docs/MCP.md). Clients are global; grants, codes and tokens belong to a
+	// The MCP server's OAuth 2.1 authorization server
+	// (docs/MCP.md). Clients are global; grants, codes and tokens belong to a
 	// tenant (row-level security).
 	InsertOAuthClient(ctx context.Context, arg InsertOAuthClientParams) (OauthClient, error)
 	InsertOAuthCode(ctx context.Context, arg InsertOAuthCodeParams) error
 	InsertOAuthToken(ctx context.Context, arg InsertOAuthTokenParams) (uuid.UUID, error)
-	// ── Offers (Phase 16C P4) ───────────────────────────────────────────────────
+	// ── Offers ──────────────────────────────────────────────────────────────────
 	InsertOffer(ctx context.Context, arg InsertOfferParams) (Offer, error)
 	// ── Messages ────────────────────────────────────────────────────────────────
 	InsertOutboundMessage(ctx context.Context, arg InsertOutboundMessageParams) (Message, error)
@@ -658,7 +658,7 @@ type Querier interface {
 	InsertSupportInboundEmail(ctx context.Context, arg InsertSupportInboundEmailParams) (SupportInboundEmail, error)
 	// ── Messages ───────────────────────────────────────────────────────────────
 	InsertSupportMessage(ctx context.Context, arg InsertSupportMessageParams) (SupportMessage, error)
-	// Support tickets and feedback (Phase 18 P8, docs/SUPPORT.md). Workspace
+	// Support tickets and feedback (docs/SUPPORT.md). Workspace
 	// queries run as the company (row-level security; internal notes are
 	// hidden by the hide_internal policies); Platform* queries run with the
 	// platform role across companies.
@@ -667,11 +667,11 @@ type Querier interface {
 	// ── Exchange rates (platform) ───────────────────────────────────────────────
 	// One row per bulletin day and currency: a bulletin fetched again adds nothing.
 	InsertTCMBRate(ctx context.Context, arg InsertTCMBRateParams) (int64, error)
-	// ── Tech Provider / Embedded Signup (Phase 17 WP6) ─────────────────────────
+	// ── Tech Provider / Embedded Signup ────────────────────────────────────────
 	// The account of an Embedded Signup; disabled until the onboarding finishes.
 	InsertTechProviderAccount(ctx context.Context, arg InsertTechProviderAccountParams) (WhatsappAccount, error)
 	InsertTemplateDraft(ctx context.Context, arg InsertTemplateDraftParams) (TemplateDraft, error)
-	// Sign-up attribution (Phase 18 P13, migration 00038). Platform role only:
+	// Sign-up attribution (migration 00038). Platform role only:
 	// written by the sign-up, read by the platform admin panel.
 	InsertTenantAttribution(ctx context.Context, arg InsertTenantAttributionParams) error
 	InsertWebhookDelivery(ctx context.Context, arg InsertWebhookDeliveryParams) (WebhookDelivery, error)
@@ -811,7 +811,7 @@ type Querier interface {
 	ListNotifications(ctx context.Context, arg ListNotificationsParams) ([]Notification, error)
 	// Notifications created or updated since a moment (realtime re-sync).
 	ListNotificationsSince(ctx context.Context, arg ListNotificationsSinceParams) ([]Notification, error)
-	// Phase 18 P6: notifications (internal/modules/notify, migration 00038).
+	// Notifications (internal/modules/notify, migration 00038).
 	// ── Recipients ─────────────────────────────────────────────────────────────
 	// Active members of the workspace among ids (all active members with an
 	// empty list), with what preferences and rendering need. perm, when not
@@ -822,7 +822,7 @@ type Querier interface {
 	ListOAuthGrants(ctx context.Context, userID *uuid.UUID) ([]ListOAuthGrantsRow, error)
 	ListOffers(ctx context.Context, status *string) ([]Offer, error)
 	ListOpenInvitations(ctx context.Context) ([]ListOpenInvitationsRow, error)
-	// Passkeys and linked sign-in accounts (Phase 18 P7). Global, like users.
+	// Passkeys and linked sign-in accounts. Global, like users.
 	ListPasskeysOfUser(ctx context.Context, userID uuid.UUID) ([]WebauthnCredential, error)
 	ListPaytrCallbacks(ctx context.Context, arg ListPaytrCallbacksParams) ([]ListPaytrCallbacksRow, error)
 	// Recipients with e-mail waiting for their digest.
@@ -901,7 +901,7 @@ type Querier interface {
 	LockAutomationRun(ctx context.Context, id uuid.UUID) (AutomationRun, error)
 	LockCampaign(ctx context.Context, id uuid.UUID) (Campaign, error)
 	LockContact(ctx context.Context, id uuid.UUID) (Contact, error)
-	// ── Conversation ownership, AI loop, notes, handoffs, activity (16C P6) ────
+	// ── Conversation ownership, AI loop, notes, handoffs, activity ─────────────
 	LockConversation(ctx context.Context, id uuid.UUID) (Conversation, error)
 	// ── Conversations (inbox) ───────────────────────────────────────────────────
 	LockConversationByThread(ctx context.Context, arg LockConversationByThreadParams) (Conversation, error)
@@ -1160,7 +1160,7 @@ type Querier interface {
 	SearchUsers(ctx context.Context, arg SearchUsersParams) ([]SearchUsersRow, error)
 	// A new period starts with the contacts that exist now.
 	SeedContactQuota(ctx context.Context, periodStart time.Time) error
-	// ── The shared app host (Phase 17 WP10) ────────────────────────────────────
+	// ── The shared app host ────────────────────────────────────────────────────
 	// The tenant of a workspace session, for the shared app host (platform
 	// role, migration 00031's policy). Authentication follows in that tenant.
 	SessionTenantByHash(ctx context.Context, tokenHash []byte) (uuid.UUID, error)
@@ -1350,7 +1350,7 @@ type Querier interface {
 	// ── Contacts ────────────────────────────────────────────────────────────────
 	UpsertContactByPhone(ctx context.Context, arg UpsertContactByPhoneParams) (Contact, error)
 	UpsertContactFieldSource(ctx context.Context, arg UpsertContactFieldSourceParams) error
-	// Phase 16C P7: lead capture, field provenance, campaign attribution of AI
+	// Lead capture, field provenance, campaign attribution of AI
 	// usage, usage metrics, the AI budget and campaign reply classification.
 	// ── Lead capture ────────────────────────────────────────────────────────────
 	// Like UpsertContactByPhone, for the sender of an inbound message: a

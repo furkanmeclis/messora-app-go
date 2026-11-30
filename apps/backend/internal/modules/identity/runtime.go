@@ -10,7 +10,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/platformcfg"
 )
 
-// The platform's runtime settings (Phase 18 P2) the identity module reads:
+// The platform's runtime settings the identity module reads:
 // the trial of new workspaces, the brand of every e-mail and the links of
 // the sign-in screens.
 

@@ -194,7 +194,7 @@ export async function addNoteAction(
     return res;
 }
 
-// ── AI handoff (Phase 16C P6) ──────────────────────────────────────────────
+// ── AI handoff ─────────────────────────────────────────────────────────────
 
 export async function setAIModeAction(
     conversationId: string,

@@ -1,4 +1,4 @@
-/* The installable app (PWA) was removed in Phase 17. Browsers that still
+/* The installable app (PWA) was removed. Browsers that still
  * have the old service worker fetch this file on their next update check:
  * it takes over, deletes the old caches, unregisters itself and reloads the
  * open pages, so they come straight from the network again. Keep it for

@@ -2,7 +2,7 @@
 // plan: limits next to their usage, the AI credits, the plan comparison
 // and plan change requests; and the platform admin panel's side: editing
 // plans, assigning them (with a company's own limits), granting AI
-// credits and working the requests (docs/ENTITLEMENTS.md, Phase 17 WP8).
+// credits and working the requests (docs/ENTITLEMENTS.md).
 //
 // Enforcement is not here: every module checks the plan where the
 // resource is created (entitlements.Check) or the feature used.
@@ -62,7 +62,7 @@ type Service struct {
 	q    *db.Queries
 	o    Options
 	now  func() time.Time
-	// meBilling adds the billing banners' state to /me (Phase 17 WP9).
+	// meBilling adds the billing banners' state to /me.
 	meBilling func(ctx context.Context, id uuid.UUID) MeBilling
 }
 

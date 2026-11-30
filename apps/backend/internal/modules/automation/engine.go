@@ -58,7 +58,7 @@ const (
 	CodeAIError         = "ai_error"
 	// CodeAICreditsExhausted: the company's AI credits are used up (AI
 	// steps with Messora's keys stop without retries until the monthly
-	// reset or a top-up; Phase 17 WP8).
+	// reset or a top-up).
 	CodeAICreditsExhausted = "ai_credits_exhausted" //nolint:gosec // G101 false positive: an error code
 	// CodeAINotInPlan: the company's plan has no AI.
 	CodeAINotInPlan      = "ai_not_in_plan"
@@ -96,9 +96,9 @@ type Service struct {
 	inbox  Inbox
 	fields FieldWriter
 	now    func() time.Time
-	// plans caps the active flows (Phase 17 WP8).
+	// plans caps the active flows.
 	plans entitlements.Provider
-	// readOnly reports a read-only subscription (Phase 17 WP9): no
+	// readOnly reports a read-only subscription: no
 	// automation starts or continues while it is.
 	readOnly func(ctx context.Context) bool
 	// quiet reports the workspace's quiet hours (nil: none).

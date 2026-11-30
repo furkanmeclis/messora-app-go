@@ -1,5 +1,5 @@
 /*
- * Phase 18 P1: card payments (PayTR), stored cards, automatic renewal, the
+ * Card payments (PayTR), stored cards, automatic renewal, the
  * PayTR admin pages, the exchange rate page and contact tiers.
  */
 const cards = {

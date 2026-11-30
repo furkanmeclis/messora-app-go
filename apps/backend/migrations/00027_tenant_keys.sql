@@ -2,11 +2,11 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '30min';
 
--- Phase 17 WP1 step 3 of 4: keys that were unique across the database are
+-- Step 3 of 4: keys that were unique across the database are
 -- unique per tenant, so one company can never block or collide with
 -- another's names, phone numbers or Meta IDs. Routing keys stay global:
 -- whatsapp_accounts.waba_id, phone_numbers.phone_number_id and every token
--- and key hash (users.email too, until global users and memberships in WP2).
+-- and key hash (users.email too, until global users and memberships in 00031).
 -- The tables are small or freshly backfilled; plain index builds match the
 -- rest of the migrations.
 

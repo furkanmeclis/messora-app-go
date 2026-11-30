@@ -168,7 +168,7 @@ type services struct {
 	mcp *mcp.Service
 	// fairness holds the noisy-neighbour limits (platform setting).
 	fairness *fairness.Source
-	// runtime holds the admin panel's runtime settings (Phase 18 P2).
+	// runtime holds the admin panel's runtime settings.
 	runtime *platformcfg.Source
 	// plans answers each tenant's plan (docs/ENTITLEMENTS.md). Read
 	// through planOf, so tests can replace it after the API is mounted.
@@ -189,7 +189,7 @@ type services struct {
 	// notify is the per-user notification layer (docs/NOTIFICATIONS.md).
 	notify *notify.Service
 	// status is the status page's data, alerts the operations alerts,
-	// errors the error tracking (Phase 18 P12).
+	// errors the error tracking.
 	status *status.Service
 	alerts *alerts.Service
 	errors *errtrack.Recorder
@@ -265,7 +265,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	resolver := tenant.NewResolver(pool, 15*time.Second)
 	// Only tenants whose plan includes own addresses (custom_domain,
 	// Kurumsal) are served at their sub-domain and custom domains; every
-	// tenant works at the shared app host (docs/PHASE-17.md §5.14).
+	// tenant works at the shared app host.
 	resolver.SetOwnHost(func(ctx context.Context, id uuid.UUID) (bool, error) {
 		return entitlements.OwnHosts(ctx, planOf, id)
 	})
@@ -366,7 +366,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// AI field steps store values with their provenance (never over a
 	// person's or verified value).
 	auto.SetFieldWriter(inbox)
-	// Billing (Phase 17 WP9): a read-only subscription stops sending,
+	// Billing: a read-only subscription stops sending,
 	// AI replies and automations; a Tech Provider number's templates need
 	// message balance, debited when Meta prices each message.
 	bill := billing.New(pool, billing.Options{InvalidatePlan: planDB.Invalidate, Credits: credit, Notify: idsvc.NotifyBilling,
@@ -412,7 +412,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	cts.SetLimits(limits)
 	lib.SetLimits(limits)
 	camp.SetQuotaGate(cts.CampaignQuotaGate)
-	// Operations (Phase 18 P12): alerts by e-mail through the platform
+	// Operations: alerts by e-mail through the platform
 	// sender, the status page's data, error tracking.
 	alertSvc, err := alerts.New(pool, alerts.Options{Mail: mail, AdminURL: hosts.AdminURL(), Logger: log})
 	if err != nil {
@@ -425,9 +425,9 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		campaigns: camp, throttle: throttle, offers: offs, inbox: inbox, webhooks: hooks,
 		automation: auto, stores: stores, tenants: resolver, hosts: hosts, platform: plat, fairness: fair, runtime: rt, plans: planDB,
 		planDB: planDB, credits: credit, library: lib, limits: limits, quiet: quiet}
-	// Support tickets (Phase 18 P8): attachments in the private store,
+	// Support tickets: attachments in the private store,
 	// e-mails through identity, support access through the platform module.
-	// Inbound e-mail (P15): Resend's webhook on the webhook host, the
+	// Inbound e-mail: Resend's webhook on the webhook host, the
 	// secrets sealed, the API key falling back to the platform sender's.
 	out.support = support.New(pool, support.Options{Identity: idsvc, Store: stores.Private, StartSupport: plat.StartSupport,
 		AppVersion: Version, Logger: log, Sealer: sealer, BaseDomain: cfg.TenantBaseDomain, HooksURL: cfg.Meta.WebhookBaseURL,
@@ -531,7 +531,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		searchHandler:  search.NewHandler(svc.search, ratelimit.New(rdb, "messora:rl"), log),
 		quietHandler:   quiethours.NewHandler(svc.quiet, log),
 	}
-	// The MCP server (Phase 18 P10, docs/MCP.md): its tools are API
+	// The MCP server (docs/MCP.md): its tools are API
 	// operations, called in-process through the guard as the member.
 	catalogue, err := mcp.NewCatalogue(spec)
 	if err != nil {
@@ -541,7 +541,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		Limiter: ratelimit.New(rdb, "messora:rl"), Catalogue: catalogue, Version: Version, Logger: log})
 	svc.mcp = mcpSvc
 	srv.mcpHandler = mcp.NewHandler(mcpSvc, log)
-	// The in-panel AI assistant (Phase 18 P11, docs/ASSISTANT.md): the MCP
+	// The in-panel AI assistant (docs/ASSISTANT.md): the MCP
 	// catalogue's tools, run in-process as the member; Messora's AI keys.
 	svc.assistant = assistant.New(assistant.Options{Pool: pool, Model: svc.ai, Tools: mcpSvc, Plans: svc.planOf(),
 		Tenants: svc.tenants, Limiter: ratelimit.New(rdb, "messora:rl"), Logger: log})
@@ -607,7 +607,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	// platform's address allowlist), not by the API guard; any host.
 	paytrCallback := srv.CallbackHandler()
 	r.Handle(billing.PaytrCallbackPath, paytrCallback)
-	// Resend's inbound e-mail webhook (P15): authenticated by its Svix
+	// Resend's inbound e-mail webhook: authenticated by its Svix
 	// signature with the stored secret; any host (hooks.<base> in Resend).
 	r.Handle(support.InboundPath, svc.support.InboundHandler())
 	tp := svc.messaging.TechProviderWebhookHandler()

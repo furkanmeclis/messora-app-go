@@ -25,7 +25,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
-// ── Passkeys (WebAuthn, Phase 18 P7; docs/PHASE-18.md §5) ────────────────
+// ── Passkeys (WebAuthn) ──────────────────────────────────────────────────
 //
 // Relying party: the RP ID is the base domain (TENANT_BASE_DOMAIN), so one
 // passkey works at app.<base>, admin.<base> and every Kurumsal

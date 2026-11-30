@@ -2,7 +2,7 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '30min';
 
--- Phase 17 WP1 step 1 of 4: every tenant-owned table gets tenant_id.
+-- Step 1 of 4: every tenant-owned table gets tenant_id.
 -- The column is added empty, every existing row is moved to tenant #1 (the
 -- whole backfill is one transaction, so a failed migration leaves nothing
 -- half done), and NOT NULL is prepared with a NOT VALID check that 00026

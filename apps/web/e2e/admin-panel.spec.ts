@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { PLATFORM, signInAdmin } from './platform';
 
 /**
- * The admin panel's shell, lists and runtime settings (Phase 18 P2): the
+ * The admin panel's shell, lists and runtime settings: the
  * Messora logo, breadcrumbs and keyboard shortcuts from the navigation
  * config, a data table with quick filters, sorting and CSV export, the
  * Platform settings sub-navigation (old addresses redirect), and a legal

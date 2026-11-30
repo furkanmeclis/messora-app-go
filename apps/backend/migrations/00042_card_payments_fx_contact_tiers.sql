@@ -2,7 +2,7 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '5min';
 
--- Phase 18 P1 (docs/PHASE-18.md, docs/BILLING.md): card payments through
+-- Card payments (docs/BILLING.md) through
 -- PayTR (iFrame checkout, stored cards, automatic renewal, callbacks and
 -- refunds), the TCMB daily exchange rate and contact-tier pricing with a
 -- per-period unique contact quota.

@@ -24,7 +24,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
-// Phase 18 P1: card payments through PayTR (against the fake PayTR), the
+// Card payments through PayTR (against the fake PayTR), the
 // TCMB exchange rate and contact tiers with the per-period quota
 // (docs/BILLING.md, docs/ENTITLEMENTS.md).
 

@@ -22,7 +22,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer"
 )
 
-// Phase 18 P15: inbound e-mail into the platform support inbox through
+// Inbound e-mail into the platform support inbox through
 // Resend's receiving webhook (docs/SUPPORT.md "Inbound e-mail").
 
 const testWebhookSecret = "whsec_MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=" // gitleaks:allow (test fixture)

@@ -1,4 +1,4 @@
--- Media library (Phase 18 P9). Every read takes the viewer: a private
+-- Media library. Every read takes the viewer: a private
 -- asset is visible to its owner only, a team asset to the workspace.
 
 -- name: InsertMediaAsset :one

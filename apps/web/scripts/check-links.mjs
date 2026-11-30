@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Static link check of the app (docs/PHASE-18.md P13: no broken links).
+// Static link check of the app (no broken links).
 //
 //   node scripts/check-links.mjs [--site-dist ../website/dist]
 //

@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
     return { title: t('signin.admin.accountTitle') };
 }
 
-/** The platform admin's own passkeys (Phase 18 P7). */
+/** The platform admin's own passkeys. */
 export default async function PlatformAccountPage() {
     const [t, passkeys, caps] = await Promise.all([
         getT(),

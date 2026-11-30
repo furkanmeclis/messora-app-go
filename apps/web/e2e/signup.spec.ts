@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { PLATFORM, waitForMail } from './platform';
 
 /**
- * Self sign-up end to end on the shared app host (docs/PHASE-17.md §5.14):
+ * Self sign-up end to end on the shared app host:
  * the form asks for no address (the company is used at app.<base>), the
  * verification link arrives by e-mail (read from the stack's Mailpit) and
  * points at the shared host naming the workspace, and the new owner signs

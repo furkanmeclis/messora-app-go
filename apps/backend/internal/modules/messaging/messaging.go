@@ -146,7 +146,7 @@ type Service struct {
 }
 
 // ContactGate checks the plan's contact quota before a send creates a
-// contact for a new number (Phase 18 P1): 409 PLAN_LIMIT_REACHED when the
+// contact for a new number: 409 PLAN_LIMIT_REACHED when the
 // period's unique contacts are used up. Existing contacts always pass.
 type ContactGate func(ctx context.Context, tx pgx.Tx, phone string) error
 
@@ -163,7 +163,7 @@ func (s *Service) SetQuietHours(fn func(ctx context.Context) (time.Time, bool)) 
 // a contact quota refusal once its transaction rolled back.
 func (s *Service) SetLimits(l *notify.Limits) { s.limits = l }
 
-// SendGate is billing's check before a message is queued (Phase 17 WP9):
+// SendGate is billing's check before a message is queued:
 // a read-only subscription refuses every send, a used-up message balance
 // of a Tech Provider number refuses templates (402).
 type SendGate func(ctx context.Context, q *db.Queries, phoneNumberID uuid.UUID, template bool) error

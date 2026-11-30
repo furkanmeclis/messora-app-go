@@ -1,5 +1,5 @@
 // Package credits keeps a company's AI credits: the plan's monthly
-// allowance, manual grants of the platform admin and (WP9) purchased
+// allowance, manual grants of the platform admin and purchased
 // top-ups, as lots in ai_credit_lots, and the conversion of an AI call's
 // cost into credits (docs/AI.md "AI credits", docs/ENTITLEMENTS.md).
 //
@@ -139,7 +139,7 @@ func ceilMilli(credits *big.Rat) int64 {
 func Credits(milli int64) float64 { return float64(milli) / Milli }
 
 // MonthStart is the first instant of t's calendar month in UTC (the plan
-// lots' period; WP9 aligns it to billing periods).
+// lots' period).
 func MonthStart(t time.Time) time.Time {
 	t = t.UTC()
 	return time.Date(t.Year(), t.Month(), 1, 0, 0, 0, 0, time.UTC)
@@ -451,14 +451,14 @@ func (s *Service) noticeUsage(ctx context.Context, tx pgx.Tx, lots []db.AiCredit
 type Grant struct {
 	// Credits is the amount in whole credits.
 	Credits int64
-	// Source is "grant" (the platform admin) or "purchase" (WP9).
+	// Source is "grant" (the platform admin) or "purchase".
 	Source string
 	// StartsAt is when the lot becomes usable (zero = now).
 	StartsAt time.Time
 	// ExpiresAt is when it stops (nil = never).
 	ExpiresAt *time.Time
 	Note      string
-	// Reference names the purchase of a purchased lot (WP9).
+	// Reference names the purchase of a purchased lot.
 	Reference *string
 	CreatedBy *uuid.UUID
 }
@@ -468,7 +468,7 @@ const MaxGrant = 100_000_000
 
 // Grant adds a lot to the tenant q is scoped to (a platform transaction
 // with app.tenant_id set, or the tenant's own). It is the entry point for
-// manual grants now and for purchased top-ups in WP9.
+// manual grants and for purchased top-ups.
 func (s *Service) Grant(ctx context.Context, q db.Querier, g Grant) (db.AiCreditLot, error) {
 	if g.Source == "" {
 		g.Source = "grant"

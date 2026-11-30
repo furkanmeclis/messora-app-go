@@ -2,7 +2,7 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '1min';
 
--- Phase 18 P12: uptime monitoring, the public status page, alerts and error
+-- Uptime monitoring, the public status page, alerts and error
 -- tracking (docs/OPERATIONS.md "Durum sayfası, izleme ve uyarılar").
 -- Every table here is a platform table: it belongs to no company. The
 -- worker (messora_app, tenant.System) records checks and errors; the

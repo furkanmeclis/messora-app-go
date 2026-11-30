@@ -2,7 +2,7 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '5min';
 
--- Phase 16C P4: time-limited offers. See docs/WHATSAPP.md ("Offers").
+-- Time-limited offers. See docs/WHATSAPP.md ("Offers").
 --
 -- An offer is what a campaign promotes until it ends. Meta's limited-time
 -- offer (LTO) templates show a countdown to expiration_time_ms, which

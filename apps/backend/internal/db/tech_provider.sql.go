@@ -504,7 +504,7 @@ type InsertTechProviderAccountParams struct {
 	CreatedBy      *uuid.UUID
 }
 
-// ── Tech Provider / Embedded Signup (Phase 17 WP6) ─────────────────────────
+// ── Tech Provider / Embedded Signup ────────────────────────────────────────
 // The account of an Embedded Signup; disabled until the onboarding finishes.
 func (q *Queries) InsertTechProviderAccount(ctx context.Context, arg InsertTechProviderAccountParams) (WhatsappAccount, error) {
 	row := q.db.QueryRow(ctx, insertTechProviderAccount,

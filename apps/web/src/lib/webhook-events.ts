@@ -1,5 +1,5 @@
 /**
- * The webhook event catalogue as the panel shows it (Phase 18 P3): events
+ * The webhook event catalogue as the panel shows it: events
  * grouped by category, an example payload for each (docs/WEBHOOKS.md) and
  * the checks of the endpoint form. Pure functions: unit-tested.
  */

@@ -24,8 +24,8 @@ const (
 	PlanGrowth     = "growth"
 	PlanPro        = "pro"
 	PlanEnterprise = "enterprise"
-	// TrialPlan is the plan of a company during its trial (WP8 decision:
-	// the growth plan's limits). What happens at the trial's end is WP9.
+	// TrialPlan is the plan of a company during its trial (the growth
+	// plan's limits). What happens at the trial's end is billing's.
 	TrialPlan = PlanGrowth
 	// DefaultKey is the key of a tenant without a plan (the platform's
 	// default plan, Default overlaid with platform_settings.default_plan).

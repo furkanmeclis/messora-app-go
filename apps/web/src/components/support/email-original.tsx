@@ -15,7 +15,7 @@ import { useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 
 /**
- * The e-mail a message came in as (platform only, Phase 18 P15): the
+ * The e-mail a message came in as (platform only): the
  * sender, the authentication results, refused attachments and a button
  * that opens the sanitized original HTML in a sandboxed frame (srcdoc
  * without any sandbox permission: no scripts, no origin, no forms).

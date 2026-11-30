@@ -1,4 +1,4 @@
-/** The MCP server: consent screen, connected apps, admin list (P10). */
+/** The MCP server: consent screen, connected apps, admin list. */
 const mcp = {
     categories: {
         contacts: {

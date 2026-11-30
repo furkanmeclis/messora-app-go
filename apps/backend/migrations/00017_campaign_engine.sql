@@ -2,7 +2,7 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '5min';
 
--- Phase 16C P2: the campaign delivery engine. See docs/ARCHITECTURE.md §6.3
+-- The campaign delivery engine. See docs/ARCHITECTURE.md §6.3
 -- and §7.
 --
 -- Campaigns learn a priority (their weight in the per-number send

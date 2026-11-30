@@ -1,7 +1,7 @@
 -- +goose Up
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '1min';
--- Phase 18 P15 — inbound e-mail into the platform support inbox
+-- Inbound e-mail into the platform support inbox
 -- (docs/SUPPORT.md "Inbound e-mail").
 --
 -- Mail to merhaba@, kvkk@ … <base> reaches Messora through Resend's

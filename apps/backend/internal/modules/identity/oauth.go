@@ -28,7 +28,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
-// ── Sign-in with GitHub and Google (Phase 18 P7; docs/PHASE-18.md §5) ────
+// ── Sign-in with GitHub and Google ───────────────────────────────────────
 //
 // Groundwork, off by default: the platform admin turns each provider on in
 // the admin panel (client ID and secret, sealed in platform_settings.oauth)

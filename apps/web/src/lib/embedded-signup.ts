@@ -1,5 +1,5 @@
 /**
- * Meta's Embedded Signup (Messora as Tech Provider, phase 17 WP6): the parts
+ * Meta's Embedded Signup (Messora as Tech Provider): the parts
  * that do not need a browser, so they are unit-tested.
  *
  * The flow (developers.facebook.com/docs/whatsapp/embedded-signup):
@@ -28,7 +28,7 @@ export const SDK_CSP = {
     img: 'https://www.facebook.com',
 } as const;
 
-/** The setup wizard offers "Connect with Meta" too (Phase 18 P4). */
+/** The setup wizard offers "Connect with Meta" too. */
 export const WIZARD_PAGE = '/welcome';
 
 /** Whether pathname runs Embedded Signup (the relaxed CSP applies). */

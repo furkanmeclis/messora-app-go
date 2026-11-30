@@ -35,7 +35,7 @@ type Handler struct {
 	mail   *Mail
 	stores *storage.Stores
 	log    *slog.Logger
-	// plans caps the storage an upload may take (Phase 17 WP8).
+	// plans caps the storage an upload may take.
 	plans entitlements.Provider
 	// logoLimit is the platform's logo size limit.
 	logoLimit func(ctx context.Context) int64

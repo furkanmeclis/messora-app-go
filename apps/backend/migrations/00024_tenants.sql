@@ -2,7 +2,7 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '5min';
 
--- Phase 17 WP1: tenants (docs/PHASE-17.md §5, docs/DATABASE_DESIGN.md
+-- Tenants (docs/DATABASE_DESIGN.md
 -- "Kiracılar"). Every company is a tenant; its rows carry tenant_id and
 -- row-level security limits each connection to the tenant it was opened
 -- for (00025–00028).
@@ -55,7 +55,7 @@ CREATE TABLE tenant_domains (
                 CHECK (hostname = lower(hostname) AND length(hostname) <= 253
                        AND hostname ~ '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$'),
     kind        text NOT NULL CHECK (kind IN ('subdomain', 'custom')),
-    -- Custom domains answer only once their DNS is verified (WP2/WP7);
+    -- Custom domains answer only once their DNS is verified;
     -- platform sub-domains are verified when created.
     verified_at timestamptz,
     is_primary  boolean NOT NULL DEFAULT false,
@@ -67,7 +67,7 @@ CREATE INDEX tenant_domains_tenant_idx ON tenant_domains (tenant_id);
 -- squawk-ignore require-concurrent-index-creation
 CREATE UNIQUE INDEX tenant_domains_one_primary ON tenant_domains (tenant_id) WHERE is_primary;
 
--- Platform-wide settings (the platform admin panel, WP2): e-mail, default
+-- Platform-wide settings (the platform admin panel): e-mail, default
 -- AI price table, Meta connection methods.
 CREATE TABLE platform_settings (
     key        text PRIMARY KEY CHECK (key ~ '^[a-z][a-z0-9_.]{0,99}$'),

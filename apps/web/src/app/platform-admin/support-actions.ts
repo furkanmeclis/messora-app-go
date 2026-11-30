@@ -7,7 +7,7 @@ import { getT } from '@/i18n/server';
 import type { ActionResult, Schemas } from '@/lib/types';
 
 /* The support inbox, the feedback board and the support settings of the
- * platform admin panel (Phase 18 P8). */
+ * platform admin panel. */
 
 type Detail = Schemas['PlatformSupportTicketDetail'];
 type Method = 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -81,7 +81,7 @@ export async function saveSupportSettingsAction(
     );
 }
 
-/* Inbound e-mail and the signature (Phase 18 P15). */
+/* Inbound e-mail and the signature. */
 
 export async function saveInboundSecretsAction(
     body: Schemas['SupportInboundSecrets'],

@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// TestSetupIndustryAndSuggestions covers Phase 18 P4: the sector of the
+// TestSetupIndustryAndSuggestions covers the sector guide: the sector of the
 // setup wizard is stored on the tenant (and only that tenant), the sector
 // guide's queued selection lives in the settings, template drafts are
 // tenant-scoped, and presets install with a sector's starting values.

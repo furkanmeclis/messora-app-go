@@ -7,7 +7,7 @@ import { getT } from '@/i18n/server';
 import type { ActionResult, Schemas } from '@/lib/types';
 
 /*
- * The workspace's billing (Phase 17 WP9): invoice details, plan choice,
+ * The workspace's billing: invoice details, plan choice,
  * AI credit packs and message balance top-ups, cancelling a proforma.
  */
 
@@ -103,7 +103,7 @@ export async function cancelBillingProformaAction(
 }
 
 /*
- * Card payments (Phase 18 P1, PayTR): the payment page of a proforma,
+ * Card payments (PayTR): the payment page of a proforma,
  * stored cards and automatic renewal.
  */
 

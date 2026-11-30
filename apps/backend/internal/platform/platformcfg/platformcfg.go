@@ -1,11 +1,10 @@
 // Package platformcfg holds the platform's runtime settings that used to be
 // constants or environment variables but are not server secrets: sign-up
 // trial length, media limits, the brand and support links of e-mails and
-// sign-in screens, legal page addresses and feature flags
-// (docs/PHASE-18.md §P2). The platform admin panel edits them (admin.<base>
+// sign-in screens, legal page addresses and feature flags. The platform admin panel edits them (admin.<base>
 // → Platform settings); every value has a default, so an empty
 // platform_settings table behaves exactly as before. Alert recipients and
-// rules are P12's (monitoring).
+// rules belong to monitoring.
 //
 // Each section is one platform_settings row (a JSON object; missing fields
 // keep their defaults). Readers use a Source: the rows are read together
@@ -42,7 +41,7 @@ const (
 // Keys lists every section key.
 var Keys = []string{KeySignup, KeyMedia, KeyBranding, KeyLegal, KeyFlags}
 
-// Signup configures self sign-up (signup_enabled stays its own row, WP2).
+// Signup configures self sign-up (signup_enabled stays its own row).
 type Signup struct {
 	// TrialDays is the trial of new workspaces (sign-up and the admin
 	// panel's default).
@@ -89,7 +88,7 @@ type Branding struct {
 }
 
 // Legal are the addresses of the legal pages the app and e-mails link to.
-// Public addresses are in English (docs/PHASE-18.md §1).
+// Public addresses are in English.
 type Legal struct {
 	PrivacyURL     string `json:"privacy_url"`
 	TermsURL       string `json:"terms_url"`

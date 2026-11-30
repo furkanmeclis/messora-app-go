@@ -596,7 +596,7 @@ export function AISettingsCard({
 }
 
 /**
- * The in-panel assistant's key and model (Phase 18 P11). Without one the
+ * The in-panel assistant's key and model. Without one the
  * assistant uses the default model above; every call is paid with the
  * workspace's AI credits.
  */

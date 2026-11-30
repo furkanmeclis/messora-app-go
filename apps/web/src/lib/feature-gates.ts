@@ -1,5 +1,5 @@
 /**
- * Plan-gated modules (Phase 18 P3): the single mapping from a module of
+ * Plan-gated modules: the single mapping from a module of
  * the panel (a sidebar item, a settings page) to the plan feature it needs,
  * and what the feature intro shows. Data-driven: a new pack (MCP, the AI
  * assistant) adds a row here and a nav item naming it. Pure: unit-tested.

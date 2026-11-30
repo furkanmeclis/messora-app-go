@@ -1,7 +1,7 @@
 -- +goose Up
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '1min';
--- Phase 18 P13 — sign-up attribution (docs/PHASE-18.md §5).
+-- Sign-up attribution.
 --
 -- How a self sign-up reached Messora: the first and the last marketing
 -- touch the website (messora.tech, cookie msr_attr) or the sign-up page

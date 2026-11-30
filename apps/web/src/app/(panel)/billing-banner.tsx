@@ -7,7 +7,7 @@ import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 /**
- * The subscription's state on every page (Phase 17 WP9): read-only (red),
+ * The subscription's state on every page: read-only (red),
  * an unpaid renewal in its grace period (amber), a trial ending within
  * three days (info), a used-up message balance (amber).
  */

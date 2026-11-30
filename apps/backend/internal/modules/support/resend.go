@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-// Resend's receiving API (Phase 18 P15; https://resend.com/docs). The
+// Resend's receiving API (https://resend.com/docs). The
 // email.received webhook carries only metadata — "Webhooks do not include
 // the email body, headers, or attachments, only their metadata" — so the
 // whole message is fetched with GET /emails/receiving/{id} and the files

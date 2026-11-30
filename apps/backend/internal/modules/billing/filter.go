@@ -7,7 +7,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
-// ListFilter narrows a platform list (Phase 18 P2): free text and a date
+// ListFilter narrows a platform list: free text and a date
 // range (UTC days, both ends included).
 type ListFilter struct {
 	Q        *string

@@ -5,7 +5,7 @@ import { crc32, deflateSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * The company media library (phase 18 P9). A marketer uploads a campaign
+ * The company media library. A marketer uploads a campaign
  * image in the campaign form with "Save to library" and "Share with the
  * team" on; another member (the agent) finds it in /library. A file kept
  * private stays hidden from the agent. The template builder picks an

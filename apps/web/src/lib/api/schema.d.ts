@@ -5166,7 +5166,7 @@ export interface paths {
         };
         /**
          * The platform's runtime settings
-         * @description Sign-up trial, fairness, media limits, branding, legal links and feature flags, with the catalogue the admin panel lists (docs/PHASE-18.md §P2). Server secrets and infrastructure stay in the environment.
+         * @description Sign-up trial, fairness, media limits, branding, legal links and feature flags, with the catalogue the admin panel lists. Server secrets and infrastructure stay in the environment.
          */
         get: operations['getPlatformRuntimeSettings'];
         put?: never;
@@ -14485,7 +14485,7 @@ export interface components {
                 name: string;
             }[];
         };
-        /** @description Where the company is used (docs/PHASE-17.md §5.14). */
+        /** @description Where the company is used. */
         PlatformTenantHosting: {
             /** @description The plan includes own addresses (custom_domain, Kurumsal); its sub-domain and custom domains answer. */
             own_hosts: boolean;

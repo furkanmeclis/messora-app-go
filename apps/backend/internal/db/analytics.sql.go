@@ -597,7 +597,7 @@ type GetCampaignCountersRow struct {
 	UpdatedAt    time.Time
 }
 
-// Campaign analytics (Phase 16C P3, docs/CAMPAIGN_ANALYTICS.md).
+// Campaign analytics (docs/CAMPAIGN_ANALYTICS.md).
 func (q *Queries) GetCampaignCounters(ctx context.Context, campaignID uuid.UUID) (GetCampaignCountersRow, error) {
 	row := q.db.QueryRow(ctx, getCampaignCounters, campaignID)
 	var i GetCampaignCountersRow

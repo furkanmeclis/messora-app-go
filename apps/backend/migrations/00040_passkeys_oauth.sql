@@ -1,8 +1,7 @@
 -- +goose Up
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '1min';
--- Phase 18 P7 — passkeys (WebAuthn) and GitHub/Google sign-in groundwork
--- (docs/PHASE-18.md §5).
+-- Passkeys (WebAuthn) and GitHub/Google sign-in groundwork.
 --
 -- Both belong to the global account, like the password and the second
 -- factor (users, user_recovery_codes): one person signs in to every

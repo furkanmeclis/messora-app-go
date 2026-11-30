@@ -57,7 +57,7 @@ func TestAllowHandler(t *testing.T) {
 		"Panel.Acme.Example": http.StatusOK,
 		"frozen.example":     http.StatusForbidden,
 		"stranger.example":   http.StatusForbidden,
-		"api.messora.tech":   http.StatusForbidden, // no API host (PHASE-17 §2)
+		"api.messora.tech":   http.StatusForbidden, // no API host
 		"broken.example":     http.StatusServiceUnavailable,
 		"":                   http.StatusBadRequest,
 		"a.example:443":      http.StatusBadRequest,

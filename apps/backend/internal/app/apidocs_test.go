@@ -14,7 +14,7 @@ import (
 )
 
 // The published endpoint list matches the server's real routes one to one
-// (phase 16C acceptance 21): every operation in the public document is a
+// (an acceptance criterion): every operation in the public document is a
 // registered route, and every registered route an API key may call is in
 // the public document.
 func TestPublicDocumentMatchesRoutes(t *testing.T) {

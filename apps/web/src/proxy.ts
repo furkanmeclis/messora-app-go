@@ -121,7 +121,7 @@ export async function proxy(req: NextRequest) {
             });
         }
     }
-    // Pages that moved under /settings (Phase 18 P3) keep their old
+    // Pages that moved under /settings keep their old
     // addresses as permanent redirects. Only workspace hosts: the admin
     // panel has its own /users and /audit.
     const moved = admin ? null : legacySettingsRedirect(pathname);

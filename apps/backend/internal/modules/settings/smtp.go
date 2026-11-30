@@ -23,7 +23,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
 
-// E-mail (Phase 17 WP8, docs/EMAIL.md "Delivery"):
+// E-mail (docs/EMAIL.md "Delivery"):
 //
 //   - The platform sends everything through its own sender (Resend over
 //     SMTP): the sender set in the platform admin panel
@@ -176,7 +176,7 @@ func (m *Mail) Platform(ctx context.Context) mailer.Sender {
 
 // PlatformResendKey is the platform sender's password when it sends
 // through Resend (smtp.resend.com: the password is a Resend API key), the
-// fallback key for reading inbound e-mail (Phase 18 P15); "" otherwise.
+// fallback key for reading inbound e-mail; "" otherwise.
 func (m *Mail) PlatformResendKey(ctx context.Context) string {
 	if c, err := m.loadPlatform(ctx, m.q); err == nil && c.Host != "" {
 		if !strings.EqualFold(c.Host, "smtp.resend.com") || len(c.PasswordEnc) == 0 {

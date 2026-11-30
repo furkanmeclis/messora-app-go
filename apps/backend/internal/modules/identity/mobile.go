@@ -30,8 +30,8 @@ import (
 // The panel signs in through its BFF; the app talks to the API directly,
 // with its own operations (/mobile/auth/…). The rules are the panel's:
 // checkPassword (rate limits, lockout), the second factor, the new-device
-// login_alert, the workspace choice of the shared app host and P7's
-// account linking for Google.
+// login_alert, the workspace choice of the shared app host and the
+// web's account linking for Google.
 //
 // A signed-in device holds a session (user_sessions with device_id) of one
 // workspace: a one-hour access token (msa_, the session's token hash,
@@ -686,7 +686,7 @@ func (s *Service) sessionDevice(ctx context.Context, id *uuid.UUID) *api.Session
 
 // ── Google (native) ────────────────────────────────────────────────────────
 
-// mobileGoogle returns the Google provider when the app may use it: on (P7)
+// mobileGoogle returns the Google provider when the app may use it: on
 // with an Android or iOS client ID.
 func (s *Service) mobileGoogle(ctx context.Context) (oauthProviderConfig, bool) {
 	c, ok := s.oauthConfig(ctx).on(ProviderGoogle)
@@ -788,7 +788,7 @@ func (s *Service) verifyMobileGoogle(ctx context.Context, c oauthProviderConfig,
 }
 
 // mobileOAuthAccount finds (or links, by verified address on both sides)
-// the account of a provider identity, with P7's rules. Sign-up stays on
+// the account of a provider identity, with the web's rules. Sign-up stays on
 // the web: without an account the answer is OAUTH_NO_ACCOUNT.
 func (s *Service) mobileOAuthAccount(ctx context.Context, ident externalIdentity) (db.User, error) {
 	row, err := s.q.GetIdentity(ctx, db.GetIdentityParams{Provider: ident.Provider, Subject: ident.Subject})

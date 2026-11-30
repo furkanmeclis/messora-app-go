@@ -579,7 +579,7 @@ func (h *harness) installPresetWith(token, key, assigneeID string) string {
 	return id
 }
 
-// Campaign reactions (P3: quick reply mapping, AI classification, manual
+// Campaign reactions (quick reply mapping, AI classification, manual
 // label) start the reaction presets, once per recipient and polarity.
 func TestCampaignReactionsStartReactionPresetsOnce(t *testing.T) {
 	h := newHarness(t)

@@ -3,7 +3,7 @@ import type { Schemas } from '@/lib/types';
 
 /**
  * Requests and responses of the sign-up, verification and workspace
- * endpoints (phase 17 WP2), as generated from packages/openapi/openapi.yaml.
+ * endpoints, as generated from packages/openapi/openapi.yaml.
  *
  * Every endpoint uses the usual envelope: `{ data, meta }` on success and
  * `{ error: { code, message, details[] }, meta }` on failure.
@@ -63,8 +63,8 @@ export const SITE_URL = 'https://messora.tech';
 
 /**
  * A marketing-site address in the screen's language: the site's English
- * pages live under /en. The platform admin sets the legal pages once
- * (Phase 18 P2); other sites' addresses are kept as they are.
+ * pages live under /en. The platform admin sets the legal pages once;
+ * other sites' addresses are kept as they are.
  */
 export function localizedSiteLink(url: string, locale: Locale): string {
     if (locale !== 'en' || !url.startsWith(SITE_URL + '/')) return url;

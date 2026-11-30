@@ -99,7 +99,7 @@ type InsertTenantAttributionParams struct {
 	SignupAt      time.Time
 }
 
-// Sign-up attribution (Phase 18 P13, migration 00038). Platform role only:
+// Sign-up attribution (migration 00038). Platform role only:
 // written by the sign-up, read by the platform admin panel.
 func (q *Queries) InsertTenantAttribution(ctx context.Context, arg InsertTenantAttributionParams) error {
 	_, err := q.db.Exec(ctx, insertTenantAttribution,

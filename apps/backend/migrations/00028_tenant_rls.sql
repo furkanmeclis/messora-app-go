@@ -2,7 +2,7 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '30min';
 
--- Phase 17 WP1 step 4 of 4: row-level security. Every tenant-owned table
+-- Step 4 of 4: row-level security. Every tenant-owned table
 -- is limited to the connection's tenant (app_tenant_id()) for reads and
 -- writes, FORCE included so that even a connection as the owner obeys the
 -- policy unless it is a superuser. The platform tables (tenants,

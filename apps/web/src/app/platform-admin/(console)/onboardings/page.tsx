@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
     return { title: t('admin.onboardings.title') };
 }
 
-/** Tech Provider onboarding tracking (Phase 18 P2). */
+/** Tech Provider onboarding tracking. */
 export default async function OnboardingsPage({
     searchParams,
 }: {

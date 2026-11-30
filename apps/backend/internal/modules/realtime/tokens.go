@@ -41,7 +41,7 @@ func NewIssuer(hmacSecret string) (*Issuer, error) {
 }
 
 // ConnectionUser is the Centrifugo user of p's tokens: the tenant and the
-// user. A person who belongs to several tenants (WP2) has one connection
+// user. A person who belongs to several tenants has one connection
 // per tenant session, and Centrifugo accepts a subscription token only on
 // a connection of the same user, so a token issued in one tenant's session
 // cannot be used on a connection opened for another.

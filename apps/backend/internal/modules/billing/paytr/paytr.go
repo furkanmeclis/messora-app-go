@@ -1,5 +1,5 @@
 // Package paytr is the client of PayTR (www.paytr.com), the card payment
-// provider of Messora (Phase 18 P1, docs/BILLING.md "Card payments").
+// provider of Messora (docs/BILLING.md "Card payments").
 //
 // Sources: PayTR's developer documentation (dev.paytr.com: iFrame API
 // steps 1 and 2, Direkt API, Kart Saklama API, İade, Durum Sorgu) and

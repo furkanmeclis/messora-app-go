@@ -2,8 +2,7 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '5min';
 
--- Phase 17 WP5: each company connects its own Meta app (docs/PHASE-17.md
--- §3.1, §5.8). Meta's webhooks reach a tenant at its own unguessable
+-- Each company connects its own Meta app. Meta's webhooks reach a tenant at its own unguessable
 -- address, https://hooks.<base domain>/meta/<webhook key>; the GET
 -- handshake checks the tenant's verify token and every POST is signed with
 -- one of the tenant's app secrets (whatsapp_accounts.app_secret_enc).
@@ -13,7 +12,7 @@ SET LOCAL statement_timeout = '5min';
 -- tenant, created the first time the connection settings are read.
 CREATE TABLE meta_connections (
     tenant_id                 uuid PRIMARY KEY DEFAULT app_tenant_id() REFERENCES tenants (id) ON DELETE CASCADE,
-    -- own_app (WP5); tech_provider is reserved for Embedded Signup (WP6).
+    -- own_app; tech_provider is reserved for Embedded Signup.
     method                    text NOT NULL DEFAULT 'own_app' CHECK (method IN ('own_app', 'tech_provider')),
     webhook_key_enc           bytea NOT NULL,
     verify_token_enc          bytea NOT NULL,
@@ -88,9 +87,9 @@ REVOKE ALL ON FUNCTION meta_webhook_key_rotate(bytea, interval) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION meta_webhook_key_rotate(bytea, interval) TO messora_app;
 
 -- Platform switch of the second connection method, Messora as a Meta Tech
--- Provider with Embedded Signup (WP6). Off until Meta approves Messora;
+-- Provider with Embedded Signup. Off until Meta approves Messora;
 -- the platform admin panel turns it on. The other fields are placeholders
--- for WP6 (its app secret will not live here in plain text).
+-- for Embedded Signup (its app secret will not live here in plain text).
 INSERT INTO platform_settings (key, value)
 VALUES ('tech_provider', '{"enabled": false, "app_id": null, "configuration_id": null}')
 ON CONFLICT (key) DO NOTHING;

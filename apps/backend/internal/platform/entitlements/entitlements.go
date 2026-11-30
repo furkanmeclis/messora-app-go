@@ -1,12 +1,12 @@
 // Package entitlements answers what a tenant's plan allows: request
 // budgets, monthly quotas, counts of things it may create and feature
-// flags (docs/ENTITLEMENTS.md, docs/PHASE-17.md §1.5).
+// flags (docs/ENTITLEMENTS.md).
 //
 // Callers ask a Provider for the tenant's Plan and enforce it where the
 // action happens: the API guard enforces the request budgets, the monthly
 // API quota and the public_api flag; the webhook module the endpoint count,
-// the delivery rate and the webhooks flag. WP8 replaces the default provider
-// with one that reads the plan table; nothing else changes.
+// the delivery rate and the webhooks flag. The plans provider replaces the
+// default one and reads the plan table; nothing else changes.
 package entitlements
 
 import (
@@ -117,8 +117,8 @@ type Plan struct {
 	// tenant's endpoints together.
 	WebhookDeliveriesPerMinute int `json:"webhook_deliveries_per_minute"`
 
-	// Counts, enforced when the resource is created (WP8 for all but
-	// webhook endpoints).
+	// Counts, enforced when the resource is created (by plans for all
+	// but webhook endpoints).
 	Contacts int64 `json:"contacts"`
 	// ContactTier is the key of the plan's contact tier in effect (the
 	// tier sets Contacts); "" when the plan has no tiers.
@@ -167,7 +167,7 @@ func (p Plan) Count(r Resource) int64 {
 	return Unlimited
 }
 
-// Default is the built-in plan until WP8 brings plans: generous limits and
+// Default is the built-in plan used without the plan table: generous limits and
 // every feature on, so no existing workspace loses anything. The request
 // budgets are the documented defaults of the API (600 per session, 300 per
 // key per minute).
@@ -225,7 +225,7 @@ const SettingKey = "default_plan"
 const ttl = 30 * time.Second
 
 // SettingsProvider gives every tenant Default overlaid with the
-// platform setting "default_plan". It is the provider until WP8.
+// platform setting "default_plan". It is the provider without the plan table.
 type SettingsProvider struct {
 	pool *pgxpool.Pool
 	now  func() time.Time
@@ -303,8 +303,8 @@ func Overlay(base Plan, raw []byte) (Plan, error) {
 }
 
 // OwnHosts reports whether tenant id may serve hosts of its own: its
-// sub-domain <slug>.<base> and its verified custom domains (Phase 17
-// WP10). That is the custom_domain feature, which only the Kurumsal
+// sub-domain <slug>.<base> and its verified custom domains.
+// That is the custom_domain feature, which only the Kurumsal
 // (Enterprise) plan includes; every other plan and every trial works at
 // the shared app host (app.<base>). A tenant that loses the feature keeps
 // its domains, which stop answering until it gets the feature back. A nil

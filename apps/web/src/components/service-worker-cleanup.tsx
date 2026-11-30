@@ -3,11 +3,11 @@
 import { useEffect } from 'react';
 
 /**
- * The installable app (PWA) was removed in Phase 17. Browsers that
+ * The installable app (PWA) was removed. Browsers that
  * installed its service worker keep it until it is unregistered, so every
  * page removes any registration and the worker's caches. Together with the
  * self-removing public/sw.js this can go after one release. The push-only
- * worker of Phase 18 (public/push-sw.js) is kept.
+ * worker (public/push-sw.js) is kept.
  */
 export function ServiceWorkerCleanup() {
     useEffect(() => {

@@ -89,7 +89,7 @@ function useSaveSettings(settings: Settings) {
 }
 
 /**
- * Inbound e-mail (Phase 18 P15): Resend's webhook address and secrets, the
+ * Inbound e-mail: Resend's webhook address and secrets, the
  * addresses and their categories, the abuse limits and the latest mail.
  */
 export function InboundEmail({

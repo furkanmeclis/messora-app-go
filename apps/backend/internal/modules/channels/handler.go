@@ -210,7 +210,7 @@ func (h *Handler) connectionToAPI(r *http.Request, c Connection) (api.MetaConnec
 	host := h.hostCallbackURL(r)
 	if tenant.HostKindOf(r.Context()) == tenant.HostShared {
 		// The shared app host names no workspace: only the keyed address
-		// reaches this one (docs/PHASE-17.md §5.14).
+		// reaches this one.
 		host = keyed
 	}
 	return api.MetaConnection{

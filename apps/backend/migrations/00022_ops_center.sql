@@ -2,7 +2,7 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '5min';
 
--- Phase 16C P9: the operations center (GET /ops/overview, see
+-- The operations center (GET /ops/overview, see
 -- docs/ARCHITECTURE.md §12 "Operasyon merkezi").
 
 -- The overview lists the automation runs in progress and the runs that

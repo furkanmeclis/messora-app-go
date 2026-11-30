@@ -10,7 +10,7 @@ import { papi } from '@/lib/server/platform';
 import type { ActionResult, Schemas } from '@/lib/types';
 
 /*
- * Server actions of the Phase 18 P2 admin panel: the language, runtime
+ * Server actions of the admin panel: the language, runtime
  * settings, Tech Provider onboardings and the list pages' "load more".
  */
 
@@ -106,7 +106,7 @@ export async function loadPlatformPageAction<T>(
     });
 }
 
-/** Disconnects a workspace's AI client (MCP, Phase 18 P10). */
+/** Disconnects a workspace's AI client (MCP). */
 export async function revokeMcpConnectionAction(
     id: string,
 ): Promise<ActionResult> {

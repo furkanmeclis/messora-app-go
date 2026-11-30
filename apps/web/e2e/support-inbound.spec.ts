@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { PLATFORM, signInAdmin } from './platform';
 
 /**
- * Phase 18 P15: inbound e-mail into the platform support inbox. The admin
+ * Inbound e-mail into the platform support inbox. The admin
  * sets Resend's signing secret and API key and the TR signature (in the
  * rich-text editor); an e-mail to kvkk@ arrives through the signed
  * email.received webhook (the fake Resend API of the stack serves its

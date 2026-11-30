@@ -8,8 +8,8 @@ import { fromKurus, toKurus } from '@/lib/billing';
 import type { Schemas } from '@/lib/types';
 
 /*
- * Contact tiers of a plan (Phase 18 P1): ranges with a price on top of the
- * plan's. A minimal editor until the plans page is redesigned (P2).
+ * Contact tiers of a plan: ranges with a price on top of the
+ * plan's. A minimal editor until the plans page is redesigned.
  */
 
 export type TierDraft = {

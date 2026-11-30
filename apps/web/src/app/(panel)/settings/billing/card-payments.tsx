@@ -29,7 +29,7 @@ import {
 } from './actions';
 
 /*
- * Card payments (Phase 18 P1): "Pay by card" opens PayTR's secure page in
+ * Card payments: "Pay by card" opens PayTR's secure page in
  * a dialog (the billing pages' CSP allows that one frame), saved cards and
  * automatic renewal.
  */

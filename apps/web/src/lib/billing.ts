@@ -1,6 +1,6 @@
 /**
  * Billing helpers shared by the workspace panel and the platform admin
- * panel (Phase 17 WP9, docs/BILLING.md). Pure functions: unit-tested.
+ * panel (docs/BILLING.md). Pure functions: unit-tested.
  *
  * Amounts travel as TL decimal strings with two decimals ("3588.00");
  * every computation here works in integer kuruş and rounds half up, the

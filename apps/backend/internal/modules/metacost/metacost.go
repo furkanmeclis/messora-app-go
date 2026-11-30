@@ -90,7 +90,7 @@ func lookup(ctx context.Context, q *db.Queries, m db.Message, country, category 
 
 // PriceIn is the rate card's price of a message Meta charged (category)
 // in currency, whatever the account's own currency: the message balance of
-// Tech Provider workspaces is debited at Meta's USD price (Phase 17 WP9).
+// Tech Provider workspaces is debited at Meta's USD price.
 // ok is false when the card has no matching rate.
 func PriceIn(ctx context.Context, q *db.Queries, m db.Message, category, recipient, currency string) (Micros, bool, error) {
 	at := time.Now()

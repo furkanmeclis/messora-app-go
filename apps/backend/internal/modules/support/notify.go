@@ -90,7 +90,7 @@ func (s *Service) notifyCustomer(ctx context.Context, t db.SupportTicket, agent,
 	creator := *t.CreatedBy
 	number := Number(t.Number)
 	tctx := tenant.WithID(ctx, *t.TenantID)
-	// In-app and push through the notification centre (P6); the branded
+	// In-app and push through the notification centre; the branded
 	// e-mail below is the support module's own (the catalogue's e-mail
 	// channel for support.reply is off by default).
 	if excerptText != "" {

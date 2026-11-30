@@ -5,7 +5,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { PLATFORM, platformCode } from './platform';
 
 /**
- * Phase 18 P7: passkeys with Chromium's virtual authenticator (CDP
+ * Passkeys with Chromium's virtual authenticator (CDP
  * WebAuthn.addVirtualAuthenticator: a platform authenticator with resident
  * keys and user verification). A person adds a passkey under Account →
  * Security on the shared app host and signs in with it, no password and no

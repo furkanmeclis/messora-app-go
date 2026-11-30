@@ -29,8 +29,8 @@ export function isAdminHost(host: string | null | undefined, base: string) {
 }
 
 /**
- * What host is (docs/PHASE-17.md §5.14): the admin panel, the shared app
- * host `app.<base>` (every workspace; the public sign-in and sign-up
+ * What host is: the admin panel, the shared app host
+ * `app.<base>` (every workspace; the public sign-in and sign-up
  * address), the bare domain and `www.` (the marketing site in front of
  * the app), the webhook host, or a workspace's own address (a Kurumsal
  * sub-domain or custom domain). Without a base domain every host is a

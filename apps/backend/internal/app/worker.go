@@ -100,7 +100,7 @@ func RunWorker(ctx context.Context) error {
 	limiter.Register(reg)
 	mux.Use(taskMetrics.Middleware, tracing.TaskMiddleware, svc.errors.TaskMiddleware, queue.TenantMiddleware, limiter.Middleware)
 	alerts.SetDefault(svc.alerts)
-	// The uptime monitor and the status page (Phase 18 P12).
+	// The uptime monitor and the status page.
 	mux.Handle(status.TypeMonitor, monitorHandler(newMonitor(svc, pool, rdb, insp, cf, log), log))
 	// Periodic jobs run once per active tenant: the scheduler enqueues one
 	// fan-out per slot, which lists the tenants on the system pool.
@@ -450,7 +450,7 @@ func registerWebhooks(mux *asynq.ServeMux, w *webhooks.Service, log *slog.Logger
 	})
 }
 
-// registerSearch wires the search indexing tasks (docs/PHASE-18.md §P5).
+// registerSearch wires the search indexing tasks.
 // Without an engine they finish at once: there is nothing to index into.
 func registerSearch(mux *asynq.ServeMux, x *search.Indexer, sysPool *pgxpool.Pool, log *slog.Logger) {
 	enabled := x.Engine() != nil

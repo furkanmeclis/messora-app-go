@@ -1,4 +1,4 @@
--- Phase 18 P4: the setup wizard's sector and the template drafts of the
+-- The setup wizard's sector and the template drafts of the
 -- sector guide (migration 00040).
 
 -- name: GetTenantIndustry :one

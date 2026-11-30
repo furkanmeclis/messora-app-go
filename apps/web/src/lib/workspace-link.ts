@@ -1,7 +1,7 @@
 /**
  * Links into the shared app host (`app.<base>`) name their workspace with
  * `?workspace=<id>`, since that host serves every workspace without a
- * Kurumsal address of its own (docs/PHASE-17.md §5.14).
+ * Kurumsal address of its own.
  */
 
 /** The query parameter of links into the shared host. */

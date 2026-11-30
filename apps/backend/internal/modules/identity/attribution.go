@@ -12,7 +12,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 )
 
-// Sign-up attribution (docs/PHASE-18.md §5): the first and last marketing
+// Sign-up attribution: the first and last marketing
 // touch the website or the sign-up page saw, stored on the new workspace
 // (tenant_attribution, read by the platform admin panel only).
 

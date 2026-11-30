@@ -53,7 +53,7 @@ type Service struct {
 	ai       *ai.Service // nil: no AI reply loop
 	debounce time.Duration
 	log      *slog.Logger
-	// readOnly reports a read-only subscription (Phase 17 WP9): the AI
+	// readOnly reports a read-only subscription: the AI
 	// does not answer while it is.
 	readOnly func(ctx context.Context) bool
 }

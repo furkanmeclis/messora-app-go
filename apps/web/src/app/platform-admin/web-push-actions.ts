@@ -6,7 +6,7 @@ import { papi } from '@/lib/server/platform';
 import { getT } from '@/i18n/server';
 import type { ActionResult, Schemas } from '@/lib/types';
 
-/** Saves the web push (VAPID) settings (Phase 18 P6). */
+/** Saves the web push (VAPID) settings. */
 export async function updateWebPushAction(
     body: Schemas['PlatformWebPushInput'],
 ): Promise<ActionResult<Schemas['PlatformWebPush']>> {

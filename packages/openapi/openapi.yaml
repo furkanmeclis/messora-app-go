@@ -3459,7 +3459,7 @@ paths:
         "204": { description: Deleted }
         default: { $ref: "#/components/responses/Error" }
 
-  # ── Realtime (Phase 6) ────────────────────────────────────────────────────
+  # ── Realtime ──────────────────────────────────────────────────────────────
   /realtime/connection-token:
     post:
       operationId: createRealtimeConnectionToken
@@ -3544,7 +3544,7 @@ paths:
               schema: { $ref: "#/components/schemas/RealtimeSyncResponse" }
         default: { $ref: "#/components/responses/Error" }
 
-  # ── Campaigns (Phase 5) ──────────────────────────────────────────────────
+  # ── Campaigns ────────────────────────────────────────────────────────────
   /campaigns:
     get:
       operationId: listCampaigns
@@ -4374,7 +4374,7 @@ paths:
               schema: { $ref: "#/components/schemas/CampaignProtectionSettingsResponse" }
         default: { $ref: "#/components/responses/Error" }
 
-  # ── Inbox (Phase 7) ─────────────────────────────────────────────────────────
+  # ── Inbox ───────────────────────────────────────────────────────────────────
   # Visibility: conversations.read_all sees every conversation; with only
   # conversations.read, a caller sees conversations assigned to them or to
   # nobody. Invisible conversations answer 404 on every operation.
@@ -4684,7 +4684,7 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
-  # ── Conversation intelligence and AI handoff (Phase 16C P6) ───────────────
+  # ── Conversation intelligence and AI handoff ──────────────────────────────
   # Ownership: owner_type none | human | ai with ai_mode off | suggest (a
   # person or nobody owns the conversation) or auto_reply |
   # awaiting_approval (the AI owns it). See docs/AI.md, "Sohbet devri".
@@ -5063,7 +5063,7 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
-  # ── Automations (Phase 8) ────────────────────────────────────────────────
+  # ── Automations ──────────────────────────────────────────────────────────
   /automations:
     get:
       operationId: listAutomations
@@ -5247,7 +5247,7 @@ paths:
               schema: { $ref: "#/components/schemas/AutomationResponse" }
         default: { $ref: "#/components/responses/Error" }
 
-  # ── Outgoing webhooks (Phase 8) ─────────────────────────────────────────────
+  # ── Outgoing webhooks ───────────────────────────────────────────────────────
   # Receivers integrators register. Payloads, signatures and the retry policy
   # are documented in docs/WEBHOOKS.md.
   /webhook-event-types:
@@ -5700,7 +5700,7 @@ paths:
         "202": { description: "Confirmation e-mail sent to the new address" }
         default: { $ref: "#/components/responses/Error" }
 
-  # ── Passkeys and external sign-in (Phase 18 P7) ─────────────────────────
+  # ── Passkeys and external sign-in ───────────────────────────────────────
   /auth/passkey/options:
     post:
       operationId: startPasskeyLogin
@@ -6224,7 +6224,7 @@ paths:
               schema: { $ref: "#/components/schemas/AIPlatformProviderListResponse" }
         default: { $ref: "#/components/responses/Error" }
 
-  # ── Notifications (Phase 18 P6, docs/NOTIFICATIONS.md) ───────────────────
+  # ── Notifications (docs/NOTIFICATIONS.md) ────────────────────────────────
   /notifications:
     get:
       operationId: listNotifications
@@ -7388,7 +7388,7 @@ paths:
               schema: { $ref: "#/components/schemas/AIPriceImportResponse" }
         default: { $ref: "#/components/responses/Error" }
 
-  # Messora as Tech Provider (WP6): platform admin panel only.
+  # Messora as Tech Provider: platform admin panel only.
   /platform/meta/tech-provider:
     get:
       operationId: getPlatformTechProvider
@@ -7456,9 +7456,8 @@ paths:
       summary: The platform's runtime settings
       description: >-
         Sign-up trial, fairness, media limits, branding, legal links and
-        feature flags, with the catalogue the admin panel lists
-        (docs/PHASE-18.md §P2). Server secrets and infrastructure stay in
-        the environment.
+        feature flags, with the catalogue the admin panel lists. Server
+        secrets and infrastructure stay in the environment.
       security: [{ platform: [] }]
       x-messora-host: platform
       responses:
@@ -9180,7 +9179,7 @@ paths:
               schema: { $ref: "#/components/schemas/FXOverviewResponse" }
         default: { $ref: "#/components/responses/Error" }
 
-  # ── Support tickets and feedback (Phase 18 P8, docs/SUPPORT.md) ──────────
+  # ── Support tickets and feedback (docs/SUPPORT.md) ───────────────────────
   /support/options:
     get:
       operationId: getSupportOptions
@@ -9825,7 +9824,7 @@ paths:
               schema: { $ref: "#/components/schemas/PlatformSupportTicketDetailResponse" }
         default: { $ref: "#/components/responses/Error" }
 
-  # ── MCP server and connected apps (Phase 18 P10, docs/MCP.md) ─────────
+  # ── MCP server and connected apps (docs/MCP.md) ───────────────────────
   /oauth/consent/preview:
     post:
       operationId: previewOAuthConsent
@@ -9973,7 +9972,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         default: { $ref: "#/components/responses/Error" }
 
-  # ── AI assistant (Phase 18 P11, docs/ASSISTANT.md) ────────────────────
+  # ── AI assistant (docs/ASSISTANT.md) ──────────────────────────────────
   /assistant/info:
     get:
       operationId: getAssistantInfo
@@ -11175,7 +11174,7 @@ components:
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/ContactBulkResult" }, meta: { $ref: "#/components/schemas/Meta" } }
 
-    # ── MCP server and connected apps (Phase 18 P10) ─────────────────────
+    # ── MCP server and connected apps ────────────────────────────────────
     MCPCategory:
       type: string
       enum: [contacts, inbox, messaging, templates, campaigns, automations, webhooks, library, insights]
@@ -11346,7 +11345,7 @@ components:
         tool_calls: { type: integer, format: int64 }
         revoked_at: { type: [string, "null"], format: date-time }
         revoked_by: { type: [string, "null"] }
-    # ── AI assistant (Phase 18 P11) ──────────────────────────────────────
+    # ── AI assistant ─────────────────────────────────────────────────────
     AssistantInfo:
       type: object
       required: [available, reason, in_plan, model, tools, limits]
@@ -13976,7 +13975,7 @@ components:
         data: { type: array, items: { $ref: "#/components/schemas/ContactImport" } }
         meta: { $ref: "#/components/schemas/Meta" }
 
-    # ── Inbox (Phase 7) ─────────────────────────────────────────────────────
+    # ── Inbox ───────────────────────────────────────────────────────────────
     ConversationContact:
       type: object
       required: [id, phone, name, profile_name, opted_out, ai_disabled]
@@ -14324,7 +14323,7 @@ components:
         data: { type: array, items: { $ref: "#/components/schemas/ConversationEvent" } }
         meta: { $ref: "#/components/schemas/Meta" }
 
-    # ── Conversation intelligence and AI handoff (Phase 16C P6) ────────────
+    # ── Conversation intelligence and AI handoff ───────────────────────────
     ConversationOwnerType:
       type: string
       enum: [none, human, ai]
@@ -14574,7 +14573,7 @@ components:
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/ContactAISetting" }, meta: { $ref: "#/components/schemas/Meta" } }
 
-    # ── Realtime (Phase 6) ──────────────────────────────────────────────────
+    # ── Realtime ────────────────────────────────────────────────────────────
     RealtimeSubscriptionRequest:
       type: object
       additionalProperties: false
@@ -14621,7 +14620,7 @@ components:
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/RealtimeSync" }, meta: { $ref: "#/components/schemas/Meta" } }
 
-    # ── Campaigns (Phase 5) ────────────────────────────────────────────────
+    # ── Campaigns ──────────────────────────────────────────────────────────
     CampaignStatus:
       type: string
       enum: [draft, scheduled, preparing, running, paused, paused_limit, completed, cancelled, failed]
@@ -15202,7 +15201,7 @@ components:
         data: { type: array, items: { $ref: "#/components/schemas/CampaignRecipient" } }
         meta: { $ref: "#/components/schemas/Meta" }
 
-    # ── Campaign analytics (Phase 16C P3) ───────────────────────────────────
+    # ── Campaign analytics ──────────────────────────────────────────────────
     ReactionMap:
       type: object
       description: Quick reply button payload or text → positive | negative | neutral.
@@ -15805,7 +15804,7 @@ components:
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/CampaignProtectionSettings" }, meta: { $ref: "#/components/schemas/Meta" } }
 
-    # ── Automations (Phase 8) ──────────────────────────────────────────────
+    # ── Automations ────────────────────────────────────────────────────────
     AutomationTriggerType:
       type: string
       enum: [message_received, new_contact, tag_added, message_status, conversation_closed, subscription_request,
@@ -16445,7 +16444,7 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/UploadedMedia" }, meta: { $ref: "#/components/schemas/Meta" } }
-    # ── Phase 17 WP2: sign-up, workspaces, platform admin ────────────────
+    # ── Sign-up, workspaces, platform admin ──────────────────────────────
     WorkspaceSlug:
       type: string
       minLength: 3
@@ -16638,7 +16637,7 @@ components:
         trial or the grace ended: reading and exports only), canceled (no
         renewal; read-only once the period ends).
 
-    # ── Passkeys and external sign-in (Phase 18 P7) ───────────────────────
+    # ── Passkeys and external sign-in ─────────────────────────────────────
     PasskeyOptions:
       type: object
       required: [ceremony_token, options]
@@ -17013,7 +17012,7 @@ components:
 
     PlatformTenantHosting:
       type: object
-      description: Where the company is used (docs/PHASE-17.md §5.14).
+      description: Where the company is used.
       required: [own_hosts, shared_url, links_url, subdomain]
       properties:
         own_hosts:
@@ -17301,7 +17300,7 @@ components:
         data: { type: array, items: { $ref: "#/components/schemas/PlatformFailedJob" } }
         meta: { $ref: "#/components/schemas/Meta" }
 
-    # ── Plans and entitlements (Phase 17 WP8) ──────────────────────────────
+    # ── Plans and entitlements ─────────────────────────────────────────────
     PlanFeature:
       type: string
       enum: [custom_smtp, byo_ai_keys, custom_domain, public_api, webhooks, ai_agents, mcp_server, mcp_contacts, mcp_inbox,
@@ -18145,7 +18144,7 @@ components:
         note: { type: string, maxLength: 1000 }
         apply: { type: boolean, default: false, description: "With done: assign the requested plan now." }
 
-    # ── Billing (Phase 17 WP9, docs/BILLING.md) ───────────────────────────
+    # ── Billing (docs/BILLING.md) ─────────────────────────────────────────
     Amount:
       type: string
       pattern: '^-?[0-9]{1,13}\.[0-9]{2}$'
@@ -18920,7 +18919,7 @@ components:
         access_token: { type: string, minLength: 20, maxLength: 200 }
         clear_access_token: { type: boolean }
 
-    # ── Notifications (Phase 18 P6) ──────────────────────────────────────────
+    # ── Notifications ────────────────────────────────────────────────────────
     NotificationChannels:
       type: object
       additionalProperties: false
@@ -19130,7 +19129,7 @@ components:
         enabled: { type: boolean }
         subject: { type: string, minLength: 8, maxLength: 200 }
         regenerate_keys: { type: boolean }
-    # ── Status page, monitor, alerts, error tracking (Phase 18 P12) ───────
+    # ── Status page, monitor, alerts, error tracking ──────────────────────
     StatusLevel:
       type: string
       description: >-
@@ -19889,7 +19888,7 @@ components:
       required: [usd_try]
       properties:
         usd_try: { type: string, pattern: '^[0-9]{1,6}(\.[0-9]{1,6})?$' }
-    # ── Support (Phase 18 P8) ────────────────────────────────────────────────
+    # ── Support ──────────────────────────────────────────────────────────────
     SupportStatus:
       type: string
       enum: [open, pending, resolved, closed]

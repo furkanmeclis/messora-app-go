@@ -1,4 +1,4 @@
--- Support tickets and feedback (Phase 18 P8, docs/SUPPORT.md). Workspace
+-- Support tickets and feedback (docs/SUPPORT.md). Workspace
 -- queries run as the company (row-level security; internal notes are
 -- hidden by the hide_internal policies); Platform* queries run with the
 -- platform role across companies.
@@ -254,7 +254,7 @@ SELECT id, email, name, locale FROM users WHERE id = @id AND is_platform_admin A
 -- name: GetFeedbackIDByTicket :one
 SELECT id FROM feedback_items WHERE ticket_id = @ticket_id ORDER BY created_at LIMIT 1;
 
--- ── Inbound e-mail (Phase 18 P15) ──────────────────────────────────────────
+-- ── Inbound e-mail ─────────────────────────────────────────────────────────
 -- Platform role: e-mail tickets have no company.
 
 -- name: InsertEmailSupportTicket :one

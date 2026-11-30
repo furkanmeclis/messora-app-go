@@ -11,7 +11,7 @@
 // call and never returned, logged or audited.
 //
 // All AI configuration is read through Service, so scoping it per tenant
-// (Phase 17) changes one place.
+// changes one place.
 package ai
 
 import (

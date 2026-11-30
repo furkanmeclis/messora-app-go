@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// FakeScript answers a request of the fake provider. Tests (P6–P8) install
+// FakeScript answers a request of the fake provider. Tests install
 // one with Service.SetFakeScript to drive conversations deterministically.
 type FakeScript func(ctx context.Context, req Request) (Response, error)
 

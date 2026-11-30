@@ -17,8 +17,8 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
-// Spam protection (Phase 16C 5.1). Meta reports no individual spam
-// complaints (docs/PHASE-16C.md §1.3); what it gives are aggregate signals:
+// Spam protection. Meta reports no individual spam
+// complaints; what it gives are aggregate signals:
 // error 131048 (spam rate limit), 131049 (ecosystem limit) and 131050
 // (the user stopped marketing), the number's quality rating, template
 // pauses and quality, and account restrictions. Running campaigns are

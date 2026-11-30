@@ -3,7 +3,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { PLATFORM, signInAdmin, workspaceUrl } from './platform';
 
 /**
- * Phase 17 WP8: plans and entitlements. The workspace's Plan & usage page
+ * Plans and entitlements. The workspace's Plan & usage page
  * shows its plan, usage and the plan comparison; the e-mail and AI pages
  * hide the company's own SMTP server and AI keys unless the plan is
  * Enterprise (the second company "beta" is moved between plans in the
@@ -62,8 +62,7 @@ async function assignPlan(page: Page, name: string) {
 
 /**
  * Opens beta's panel through read-only support access: at its own address
- * on Enterprise, at the shared app host on other plans (docs/PHASE-17.md
- * §5.14). Paths are opened at the origin the panel opened on.
+ * on Enterprise, at the shared app host on other plans. Paths are opened at the origin the panel opened on.
  */
 async function supportPanel(
     page: Page,

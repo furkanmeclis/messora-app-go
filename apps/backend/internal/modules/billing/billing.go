@@ -1,5 +1,5 @@
-// Package billing is subscriptions and billing (Phase 17 WP9,
-// docs/BILLING.md): the subscription state machine (trial, active,
+// Package billing is subscriptions and billing
+// (docs/BILLING.md): the subscription state machine (trial, active,
 // past_due, read_only, canceled) driven by a per-tenant scheduled job,
 // proformas paid by bank transfer with a unique reference, the platform
 // admin's payments inbox that matches incoming transfers, invoice records
@@ -36,7 +36,7 @@ import (
 )
 
 // Subscription statuses (tenants.subscription_status). Trial is the
-// "trialing" state: the stored value predates billing (WP2).
+// "trialing" state: the stored value predates billing.
 const (
 	StatusTrial    = "trial"
 	StatusActive   = "active"

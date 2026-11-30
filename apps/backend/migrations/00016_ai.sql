@@ -2,9 +2,9 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '5min';
 
--- Phase 16C P5: AI providers, model catalogue, prices, usage and AI
+-- AI providers, model catalogue, prices, usage and AI
 -- profiles. See docs/AI.md. Everything AI reads its configuration through
--- internal/modules/ai, so per-tenant scoping (Phase 17) is added there.
+-- internal/modules/ai, so per-tenant scoping is added there.
 
 -- Connections to model providers. The API key is sealed with the
 -- installation's encryption key (associated data "ai_provider.key:<id>") and
@@ -81,7 +81,7 @@ CREATE TABLE ai_model_prices (
 -- Token columns follow internal/modules/ai.Usage: input excludes cached
 -- reads and cache writes; output includes reasoning. cost is computed with
 -- the price valid at request time and never recomputed. campaign_id is
--- filled by campaign attribution (P7); a request belongs to at most one
+-- filled by campaign attribution; a request belongs to at most one
 -- campaign.
 --   purpose reply | suggest | classify | extract | summarize | automation | test
 --   status  ok | error

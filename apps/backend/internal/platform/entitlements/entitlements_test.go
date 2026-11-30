@@ -11,7 +11,7 @@ import (
 )
 
 // The default plan keeps every feature on and the documented API budgets,
-// so no workspace loses anything before WP8.
+// so no workspace loses anything without the plan table.
 func TestDefaultPlan(t *testing.T) {
 	p := Default()
 	for _, f := range AllFeatures {

@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// Phase 18 P2: the admin panel's lists (filters, sorting, numbered pages),
+// The admin panel's lists (filters, sorting, numbered pages),
 // runtime settings, the entitlement catalogue and Tech Provider onboarding
 // tracking. Platform scope only: a company's session never reaches them.
 
@@ -184,8 +184,8 @@ func TestPlatformEntitlementCatalogue(t *testing.T) {
 	h := newHarness(t)
 	r := h.adminDo(call{method: "GET", path: "/entitlements/catalogue"})
 	h.expect(r, 200, "")
-	// Every Phase 18 package shipped: nothing is "planned" any more (the
-	// status stays for later packages).
+	// Every feature has shipped: nothing is "planned" any more (the
+	// status stays for later features).
 	planned := 0
 	for _, f := range r.data()["features"].([]any) {
 		if f.(map[string]any)["status"] == "planned" {

@@ -30,7 +30,7 @@ import (
 func PeriodicJobs() []scheduler.Job {
 	return []scheduler.Job{
 		{Name: "outbox_cleanup", Every: time.Hour, TaskType: queue.TypeOutboxCleanup, Platform: true},
-		// The uptime monitor and the status page (Phase 18 P12).
+		// The uptime monitor and the status page.
 		{Name: "status_monitor", Every: time.Minute, TaskType: queue.TypeStatusMonitor, Platform: true},
 		{Name: "identity_cleanup", Every: time.Hour, TaskType: queue.TypeIdentityCleanup},
 		{Name: "campaigns_due", Every: time.Minute, TaskType: campaigns.TypeStartDue},

@@ -1,5 +1,5 @@
 /**
- * The in-panel AI assistant's logic (Phase 18 P11, docs/ASSISTANT.md),
+ * The in-panel AI assistant's logic (docs/ASSISTANT.md),
  * free of React and Next so it can be unit tested with node:test: reading
  * the run's server-sent events, folding them into the message being
  * streamed, the tool cards' summaries, and which links of an answer the

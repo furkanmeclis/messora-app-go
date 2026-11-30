@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * Phase 17 WP4: every workspace has its own API address and its own
+ * Every workspace has its own API address and its own
  * outgoing webhooks. The API keys page shows the workspace's base URL, the
  * reference at /docs/api names it as the server, and a test event reaches
  * a receiver running next to the tests, signed with the endpoint's secret.

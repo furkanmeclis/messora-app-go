@@ -69,7 +69,7 @@ type Service struct {
 	// sched is the per-number send scheduler (nil: Meta's default
 	// throughput, no shares stored).
 	sched *messaging.Throttle
-	// classifier labels free-text replies (P7; nil: none).
+	// classifier labels free-text replies (nil: none).
 	classifier ReplyClassifier
 	// exports keeps generated export files (nil: exports unavailable).
 	exports *ExportStore
@@ -93,7 +93,7 @@ type QuietHours func(ctx context.Context) (until time.Time, quiet bool)
 // window's start (reason quiet_hours) and resumes by itself at its end.
 func (s *Service) SetQuietHours(q QuietHours) { s.quiet = q }
 
-// Pause reasons set by billing (Phase 17 WP9).
+// Pause reasons set by billing.
 const (
 	PauseReasonReadOnly       = "subscription_read_only"
 	PauseReasonMessageBalance = "message_balance"
@@ -111,8 +111,8 @@ type SendGate func(ctx context.Context, q *db.Queries, c db.Campaign) (reason st
 // message balance of a Tech Provider number).
 func (s *Service) SetSendGate(g SendGate) { s.sendGate = g }
 
-// SetQuotaGate installs the contact quota check of a campaign start
-// (Phase 18 P1): over the plan's contact quota a campaign cannot start,
+// SetQuotaGate installs the contact quota check of a campaign start:
+// over the plan's contact quota a campaign cannot start,
 // since its audience would reach contacts beyond the quota.
 func (s *Service) SetQuotaGate(g func(ctx context.Context, q *db.Queries) error) { s.quotaGate = g }
 

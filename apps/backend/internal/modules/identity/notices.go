@@ -75,7 +75,7 @@ func userLocation(name string) *time.Location {
 }
 
 // PlanChangeNotice is a workspace's plan change request for the platform
-// admins (Phase 17 WP8).
+// admins.
 type PlanChangeNotice struct {
 	// CurrentPlan and RequestedPlan name the plans in Turkish and English.
 	CurrentPlan, RequestedPlan [2]string
@@ -139,7 +139,7 @@ func (s *Service) NotifyPlanChangeRequest(ctx context.Context, n PlanChangeNotic
 	return sent
 }
 
-// BillingNotice is a billing e-mail of the context's workspace (WP9): it
+// BillingNotice is a billing e-mail of the context's workspace: it
 // goes to the active owners and to the billing contact address of the
 // invoice details (in the workspace's default language when it is not an
 // owner's address).
