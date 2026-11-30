@@ -194,7 +194,7 @@ func discountOf(ctx context.Context, q *db.Queries, st api.ReferralSettings, now
 		out.Percent = &p
 	}
 	if c.AmountKurus != nil {
-		a := api.Amount(billing.FormatKurus(*c.AmountKurus))
+		a := billing.FormatKurus(*c.AmountKurus)
 		out.Amount = &a
 	}
 	if c.DurationPeriods != nil {

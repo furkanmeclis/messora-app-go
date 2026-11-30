@@ -289,7 +289,7 @@ func RewardOf(r api.ReferralReward) (rewards.Reward, error) {
 		if r.Balance == nil {
 			return out, fmt.Errorf("%w: a balance", rewards.ErrInvalid)
 		}
-		k, err := billing.ParseKurus(string(*r.Balance))
+		k, err := billing.ParseKurus(*r.Balance)
 		if err != nil {
 			return out, fmt.Errorf("%w: a balance like 250.00", rewards.ErrInvalid)
 		}

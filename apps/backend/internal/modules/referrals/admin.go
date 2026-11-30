@@ -45,7 +45,7 @@ func searchOf(p *api.PlatformSearch) *string {
 	if p == nil {
 		return nil
 	}
-	s := strings.TrimSpace(string(*p))
+	s := strings.TrimSpace(*p)
 	if s == "" {
 		return nil
 	}
