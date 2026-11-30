@@ -1,0 +1,58 @@
+<!doctype html>
+<html>
+  <head><meta charset="UTF-8" /></head>
+  <body>
+    <template>
+      <!--
+        Claim: the site's own line ("Bir konuşmanın bütün yolculuğu, aynı ekranda." / "A conversation’s whole journey, on one screen."),
+        word by word from shadow to ink; then the light comes back from the right toward the mark (continues in the end card).
+        Scene clock: film 39.00 = 0; bar at local 2.0.
+      -->
+      <style>
+        #root { position: absolute; inset: 0; overflow: hidden; background: var(--night); }
+        #cl-ground { position: absolute; inset: 0; background: radial-gradient(1200px 700px at 40% 45%, #141c2f 0%, rgba(20,28,47,0) 70%); }
+        #cl-line { position: absolute; left: 160px; top: 330px; width: 1560px; font-family: var(--font-display); font-weight: 800; font-size: 108px;
+          letter-spacing: -0.03em; line-height: 1.06; color: var(--color-ink, #f4f6fb); text-wrap: balance; }
+        #cl-line .w { display: inline-block; margin-right: 0.22em; }
+        #cl-line .ap { margin: 0 -0.07em 0 -0.05em; }
+        #cl-svg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+        .ln-wash { stroke: var(--indigo); stroke-width: 22; opacity: 0.2; filter: url(#cl-blur-l); }
+        .ln-halo { stroke: var(--color-line, #5b6bf0); stroke-width: 8; opacity: 0.65; filter: url(#cl-blur-s); }
+        .ln-core { stroke: var(--line-core); stroke-width: 2.5; }
+      </style>
+      <div id="root" data-composition-id="claim" data-width="1920" data-height="1080">
+        <div id="cl-ground"></div>
+        <div id="cl-line"></div>
+        <svg id="cl-svg" viewBox="0 0 1920 1080" data-layout-ignore>
+          <defs>
+            <filter id="cl-blur-s" filterUnits="userSpaceOnUse" x="-500" y="-500" width="3000" height="2200"><feGaussianBlur stdDeviation="3.5" /></filter>
+            <filter id="cl-blur-l" filterUnits="userSpaceOnUse" x="-500" y="-500" width="3000" height="2200"><feGaussianBlur stdDeviation="9" /></filter>
+          </defs>
+          <g id="cl-ln" class="ln" data-d="M1990,466.9 L1500,466.9"></g>
+        </svg>
+      </div>
+      <script>
+        (function () {
+          const P = window.PROMO;
+          const el = document.getElementById("cl-line");
+          el.innerHTML = "";
+          P.t("claim").split(" ").forEach((w) => {
+            const s = document.createElement("span"); s.className = "w";
+            w.split("’").forEach((part, i) => {
+              if (i) { const ap = document.createElement("span"); ap.className = "ap"; ap.textContent = "’"; s.appendChild(ap); }
+              s.appendChild(document.createTextNode(part));
+            });
+            el.appendChild(s);
+          });
+          const ln = P.buildLine(document.getElementById("cl-ln"));
+          const tl = gsap.timeline({ paused: true });
+          tl.fromTo("#cl-line .w", { color: "#29324d" }, { color: "#f4f6fb", duration: 0.14, stagger: 0.09, ease: "none" }, 0.2);
+          tl.to("#cl-line .w", { opacity: 0, filter: "blur(8px)", duration: 0.18, stagger: 0.03, ease: "power2.in" }, 3.0);
+          // the light returns from the right (continues into the end card at x 1500)
+          P.comet(tl, ln, 3.1, 0.4, 0, 1, 300, "power1.in");
+          window.__timelines["claim"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>

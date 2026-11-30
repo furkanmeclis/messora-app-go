@@ -1,0 +1,338 @@
+<!doctype html>
+<html
+  lang="tr"
+  data-composition-variables='[
+    {"id":"lang","type":"enum","label":"Language","default":"tr","options":[{"value":"tr","label":"Türkçe"},{"value":"en","label":"English"}]},
+    {"id":"loop","type":"boolean","label":"Website loop (proof scene resets at its end)","default":false},
+    {"id":"color-ground","type":"color","label":"Night (ground)","default":"#0B1220"},
+    {"id":"color-ink","type":"color","label":"Fog (titles)","default":"#F4F6FB"},
+    {"id":"color-line","type":"color","label":"Indigo bright (line)","default":"#5B6BF0"},
+    {"id":"color-mint","type":"color","label":"Mint (AI dot)","default":"#2DD4A7"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Messora — One question, one line</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Plus Jakarta Sans"; src: url("assets/fonts/PlusJakartaSans-800.woff2") format("woff2"); font-weight: 800; font-display: block; }
+      @font-face { font-family: "Plus Jakarta Sans"; src: url("assets/fonts/PlusJakartaSans-700.woff2") format("woff2"); font-weight: 700; font-display: block; }
+      @font-face { font-family: "Messora Inter"; src: url("assets/fonts/Inter-400.woff2") format("woff2"); font-weight: 400; font-display: block; }
+      @font-face { font-family: "Messora Inter"; src: url("assets/fonts/Inter-600.woff2") format("woff2"); font-weight: 600; font-display: block; }
+      :root {
+        --night: #0b1220;
+        --night-raised: #141c2f;
+        --night-line: #25304a;
+        --night-muted: #c5ccdd;
+        --night-subtle: #8b95ad;
+        --indigo: #3b4cca;
+        --indigo-bright: #5b6bf0;
+        --line-core: #c9ceff;
+        --mint: #2dd4a7;
+        --fog: #f4f6fb;
+        /* The panel's dark theme (apps/web/src/app/globals.css .dark) */
+        --p-bg: oklch(0.155 0.011 277);
+        --p-fg: oklch(0.965 0.004 277);
+        --p-card: oklch(0.195 0.012 277);
+        --p-popover: oklch(0.215 0.012 277);
+        --p-primary: oklch(0.67 0.174 277);
+        --p-primary-fg: oklch(0.17 0.03 277);
+        --p-secondary: oklch(0.26 0.012 277);
+        --p-muted: oklch(0.245 0.012 277);
+        --p-muted-fg: oklch(0.7 0.012 277);
+        --p-accent: oklch(0.29 0.07 277);
+        --p-border: rgb(255 255 255 / 10%);
+        --p-success: oklch(0.7 0.14 155);
+        --font-display: "Plus Jakarta Sans", sans-serif;
+        --font-ui: "Messora Inter", sans-serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--color-ground, #0b1220); }
+      #root { position: relative; width: 100%; height: 100%; background: var(--color-ground, #0b1220); font-family: var(--font-ui); color: var(--fog); }
+    </style>
+    <script>
+      /* Language + copy. Every on-screen string of the film lives here (TR and EN).
+         Product labels are the panel's own (apps/web/src/i18n/messages), demo data is the
+         seeded demo of the help screenshots (apps/web/e2e-content/lib.ts). */
+      window.PROMO = (function () {
+        const STR = {
+          tr: {
+            lockDate: "29 Kasım Pazar",
+            lockTime: "16:54",
+            notifApp: "WHATSAPP",
+            notifWhen: "şimdi",
+            customer: "Zeynep Kaya",
+            customerFirst: "Zeynep",
+            customerInitials: "ZK",
+            question: "Merhaba, siparişim ne zaman kargoya verilir?",
+            inbox: "Gelen kutusu",
+            chipsStatus: ["Açık", "Kapalı", "Tümü", "Okunmamış"],
+            chipsOwner: ["Herkes", "Bana atananlar", "Atanmamış"],
+            others: [
+              ["MA", "Mehmet Arslan", "Nemlendirici kremin 50 ml boyu var mı?", "16:55"],
+              ["AÇ", "Ayşe Çelik", "Kampanya kodum çalışmıyor, yardımcı olur musunuz?", "16:55"],
+              ["CÖ", "Can Öztürk", "İade sürecini başlatmak istiyorum.", "16:56"],
+              ["SA", "Selin Aydın", "Mağazanız cumartesi kaçta açılıyor?", "16:56"],
+              ["EŞ", "Emre Şahin", "Faturamı e-postayla alabilir miyim?", "16:57"],
+              ["DK", "Deniz Koç", "Teşekkürler, ürün elime ulaştı!", "16:57"],
+              ["GY", "Gizem Yıldız", "Hassas cilt için hangi serumu önerirsiniz?", "16:58"]
+            ],
+            tension1: "Herkes aynı anda yazıyor",
+            tension2: "Zeynep’in sorusu aşağıda kaldı",
+            reveal: "Her konuşmanın bir sahibi olsun.",
+            /* stage 2 */
+            phone: "+905550001101", via: "+905550001101 · Lale Kozmetik üzerinden",
+            unassigned: "Atanmamış", close: "Kapat",
+            placeholder: "Yanıtınızı yazın… (göndermek için Ctrl+Enter)",
+            notePlaceholder: "Dahili not, müşteriye asla gönderilmez", addNote: "Not ekle", noteAuthor: "Elif Yılmaz · 16:58",
+            templateMeta: "Şablon · siparis_kargoda · tr", quickReply: "Teşekkürler",
+            filled: (n) => "Merhaba " + n + ", 1042 numaralı siparişiniz kargoya verildi.",
+            statusSending: "Gönderiliyor", statusDone: "Tamamlandı",
+            cRecipients: "Alıcı", cSent: "Gönderildi", cDelivered: "İletildi", cRead: "Okundu",
+            wall: [["Zeynep Kaya","Zeynep"],["Mehmet Arslan","Mehmet"],["Ayşe Çelik","Ayşe"],["Can Öztürk","Can"],["Selin Aydın","Selin"],["Emre Şahin","Emre"],
+                   ["Deniz Koç","Deniz"],["Gizem Yıldız","Gizem"],["Hakan Polat","Hakan"],["Ebru Kılıç","Ebru"],["Oğuz Erdem","Oğuz"],["Nazlı Güneş","Nazlı"]],
+            kTrigger: "TETİKLEYİCİ", kMessage: "MESAJ", kData: "KİŞİ VE GELEN KUTUSU",
+            nodeTriggerDesc: "Yeni bir kişi ilk kez yazdığında",
+            nodeReplyText: "Merhaba {{first_name}}, bize yazdığınız için teşekkürler! Size nasıl yardımcı olabiliriz?",
+            nodeTagText: "#yeni-musteri", automations: "Otomasyonlar", active: "Etkin",
+            noCard: "Kart gerekmez",
+            agent: "Elif Yılmaz", agentInitials: "EY", me: "Ben", teammate: "Burak Demir",
+            company: "Lale Kozmetik",
+            reply: "Merhaba Zeynep Hanım, siparişiniz bugün kargoya verilecek. Takip numarasını birazdan iletiyoruz.",
+            note: "Müşteri hızlı teslimat istiyor, kargoya öncelik verildi.",
+            noteLabel: "DAHİLİ NOT", tabMessage: "Mesaj", tabTemplate: "Şablon", tabNote: "Not",
+            aiSuggestion: "AI önerisi", accept: "Kabul et", edit: "Düzenle", reject: "Reddet",
+            assigned: "Atandı", verbAssign: "Ata", verbNote: "Not bırak", verbAI: "AI taslak yazar", verbSend: "Gönder",
+            read: "Okundu", today: "Bugün",
+            template: "siparis_kargoda", templateHeader: "Siparişiniz yolda",
+            templateBody: "Merhaba {{1}}, {{2}} numaralı siparişiniz kargoya verildi.",
+            campaign: "Kargo bilgilendirmesi", audience: "Tüm kişiler", progress: "Kampanya ilerlemesi",
+            payoff: "Aynı şablon, tüm müşterilere",
+            automation: "Yeni müşteri karşılama", nodeTrigger: "Yeni kişi", nodeReply: "Yanıtla", nodeTag: "Etiket ekle",
+            claim: "Bir konuşmanın bütün yolculuğu, aynı ekranda.",
+            cta: "14 gün ücretsiz deneyin", url: "messora.tech"
+          },
+          en: {
+            lockDate: "Sunday, 29 November",
+            lockTime: "16:54",
+            notifApp: "WHATSAPP",
+            notifWhen: "now",
+            customer: "Olivia Bennett",
+            customerFirst: "Olivia",
+            customerInitials: "OB",
+            question: "Hi, when will my order be shipped?",
+            inbox: "Inbox",
+            chipsStatus: ["Open", "Closed", "All", "Unread"],
+            chipsOwner: ["Everyone", "Mine", "Unassigned"],
+            others: [
+              ["NH", "Noah Hughes", "Do you have the desk lamp in black?", "16:55"],
+              ["AM", "Ava Mitchell", "My discount code does not work, can you help?", "16:55"],
+              ["JW", "James Walker", "I would like to return an item.", "16:56"],
+              ["SW", "Sophie Wright", "What time does your studio open on Saturday?", "16:56"],
+              ["LE", "Lucas Evans", "Can I get my invoice by e-mail?", "16:57"],
+              ["MR", "Mia Roberts", "Thanks, the parcel arrived!", "16:57"],
+              ["EG", "Ethan Green", "Which chair would you recommend for a small office?", "16:58"]
+            ],
+            tension1: "Everyone writes at once",
+            tension2: "Olivia’s question sinks",
+            reveal: "Every conversation has an owner.",
+            phone: "+905550002101", via: "+905550002101 · via Northwind Studio",
+            unassigned: "Unassigned", close: "Close",
+            placeholder: "Write a reply… (Ctrl+Enter to send)",
+            notePlaceholder: "Internal note, never sent to the customer", addNote: "Add note", noteAuthor: "Emma Clarke · 16:58",
+            templateMeta: "Template · order_shipped · en", quickReply: "Thank you",
+            filled: (n) => "Hi " + n + ", your order 1042 has been shipped.",
+            statusSending: "Sending", statusDone: "Completed",
+            cRecipients: "Recipients", cSent: "Sent", cDelivered: "Delivered", cRead: "Read",
+            wall: [["Olivia Bennett","Olivia"],["Noah Hughes","Noah"],["Ava Mitchell","Ava"],["James Walker","James"],["Sophie Wright","Sophie"],["Lucas Evans","Lucas"],
+                   ["Mia Roberts","Mia"],["Ethan Green","Ethan"],["Grace Hall","Grace"],["Henry Scott","Henry"],["Chloe Adams","Chloe"],["Jack Baker","Jack"]],
+            kTrigger: "TRIGGER", kMessage: "MESSAGE", kData: "CONTACT & INBOX",
+            nodeTriggerDesc: "When a new contact writes for the first time",
+            nodeReplyText: "Hi {{first_name}}, thanks for writing to us! How can we help?",
+            nodeTagText: "#new-customer", automations: "Automations", active: "Active",
+            noCard: "No card needed",
+            agent: "Emma Clarke", agentInitials: "EC", me: "Me", teammate: "Liam Turner",
+            company: "Northwind Studio",
+            reply: "Hi Olivia, your order ships today. We will send the tracking number shortly.",
+            note: "The customer asked for fast delivery; shipping prioritised.",
+            noteLabel: "INTERNAL NOTE", tabMessage: "Message", tabTemplate: "Template", tabNote: "Note",
+            aiSuggestion: "AI suggestion", accept: "Accept", edit: "Edit", reject: "Reject",
+            assigned: "Assigned", verbAssign: "Assign", verbNote: "Leave a note", verbAI: "AI drafts", verbSend: "Send",
+            read: "Read", today: "Today",
+            template: "order_shipped", templateHeader: "Your order is on its way",
+            templateBody: "Hi {{1}}, your order {{2}} has been shipped.",
+            campaign: "Shipping update", audience: "All contacts", progress: "Campaign progress",
+            payoff: "One template, every customer",
+            automation: "Welcome new customers", nodeTrigger: "New contact", nodeReply: "Reply", nodeTag: "Add tag",
+            claim: "A conversation’s whole journey, on one screen.",
+            cta: "Try free for 14 days", url: "messora.tech"
+          }
+        };
+        function lang() {
+          let v = null;
+          try { v = window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables().lang; } catch (e) {}
+          if (v !== "tr" && v !== "en") {
+            try {
+              const decl = JSON.parse(document.documentElement.getAttribute("data-composition-variables") || "[]");
+              const d = decl.find((x) => x.id === "lang");
+              v = d ? d.default : "tr";
+            } catch (e) { v = "tr"; }
+          }
+          return v === "en" ? "en" : "tr";
+        }
+        function t(key) { return STR[lang()][key]; }
+        function flag(id) {
+          try { const v = window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()[id]; if (typeof v === "boolean") return v; if (v === "true") return true; } catch (e) {}
+          return false;
+        }
+        /* Fill every [data-t] inside a scene root before its timeline is built. */
+        function fill(root) {
+          root.querySelectorAll("[data-t]").forEach((el) => { el.textContent = t(el.getAttribute("data-t")); });
+          return lang();
+        }
+        /* The light line: one <g class="ln" data-d="…"> becomes wash + halo + core paths sharing one dash. */
+        function buildLine(g) {
+          const d = g.getAttribute("data-d");
+          const mk = (cls) => {
+            const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            p.setAttribute("d", d);
+            p.setAttribute("class", cls);
+            p.setAttribute("fill", "none");
+            p.setAttribute("stroke-linecap", "round");
+            p.setAttribute("stroke-linejoin", "round");
+            g.appendChild(p);
+            return p;
+          };
+          const paths = [mk("ln-wash"), mk("ln-halo"), mk("ln-core")];
+          const len = paths[2].getTotalLength();
+          return { g, paths, len };
+        }
+        /* Hide a line until its first move so a round cap never shows as a stray dot. */
+        function gate(tl, line, at) {
+          if (line._gated || at <= 0) return;
+          line._gated = true;
+          gsap.set(line.g, { opacity: 0 });                 // hidden from the first frame (not a set at 0, which a seek to 0 may skip)
+          tl.fromTo(line.g, { opacity: 0 }, { opacity: 1, duration: 0.001, immediateRender: false }, at);
+        }
+        /* A comet: a lit head of `head` px travelling from `from` to `to` (0–1 of the path). */
+        function comet(tl, line, at, dur, from, to, head, ease) {
+          const L = line.len;
+          gate(tl, line, at);
+          line.paths.forEach((p) => p.setAttribute("stroke-dasharray", head + " " + (L * 2 + head)));
+          const o = { u: from };
+          const apply = () => line.paths.forEach((p) => p.setAttribute("stroke-dashoffset", String(-(o.u * L - head))));
+          apply();
+          tl.to(o, { u: to, duration: dur, ease: ease || "power1.inOut", onUpdate: apply }, at);
+        }
+        /* A draw: the path is drawn from `from` to `to` (0–1) and stays. */
+        function draw(tl, line, at, dur, from, to, ease) {
+          const L = line.len;
+          gate(tl, line, at);
+          line.paths.forEach((p) => p.setAttribute("stroke-dasharray", L + " " + L));
+          const o = { u: from };
+          const apply = () => line.paths.forEach((p) => p.setAttribute("stroke-dashoffset", String(L - o.u * L)));
+          apply();
+          tl.to(o, { u: to, duration: dur, ease: ease || "power2.inOut", onUpdate: apply }, at);
+        }
+        /* Rounded-rect paths in an element's own box (w × h, corner r), on a line `i` px inside its edge
+           (i = 0 puts the stroke centre exactly on the edge). */
+        function rr(w, h, r, i) {
+          const R = r - i, a = Math.SQRT1_2 * R, f = (n) => Math.round(n * 100) / 100;
+          const L = i, T = i, Rt = w - i, B = h - i;
+          return {
+            R, L, T, Rt, B,
+            midTR: [f(Rt - R + a), f(T + R - a)],
+            midBL: [f(L + R - a), f(B - R + a)],
+            loopFromTL: `M${f(L + R)},${f(T)} L${f(Rt - R)},${f(T)} A${f(R)} ${f(R)} 0 0 1 ${f(Rt)},${f(T + R)} L${f(Rt)},${f(B - R)} A${f(R)} ${f(R)} 0 0 1 ${f(Rt - R)},${f(B)} L${f(L + R)},${f(B)} A${f(R)} ${f(R)} 0 0 1 ${f(L)},${f(B - R)} L${f(L)},${f(T + R)} A${f(R)} ${f(R)} 0 0 1 ${f(L + R)},${f(T)}`,
+            cwHalfFromTR: `M${f(Rt - R + a)},${f(T + R - a)} A${f(R)} ${f(R)} 0 0 1 ${f(Rt)},${f(T + R)} L${f(Rt)},${f(B - R)} A${f(R)} ${f(R)} 0 0 1 ${f(Rt - R)},${f(B)} L${f(L + R)},${f(B)} A${f(R)} ${f(R)} 0 0 1 ${f(L + R - a)},${f(B - R + a)}`,
+            ccwHalfFromTR: `M${f(Rt - R + a)},${f(T + R - a)} A${f(R)} ${f(R)} 0 0 0 ${f(Rt - R)},${f(T)} L${f(L + R)},${f(T)} A${f(R)} ${f(R)} 0 0 0 ${f(L)},${f(T + R)} L${f(L)},${f(B - R)} A${f(R)} ${f(R)} 0 0 0 ${f(L + R - a)},${f(B - R + a)}`
+          };
+        }
+        return { STR, lang, t, flag, fill, buildLine, comet, draw, rr };
+      })();
+    </script>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="47.5"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- Scenes, back to back on one lane -->
+      <div id="hook" data-composition-id="hook" data-composition-src="compositions/hook.html"
+        data-start="0" data-duration="4" data-track-index="0" data-track-kind="graphics"
+        data-width="1920" data-height="1080"></div>
+      <div id="tension" data-composition-id="tension" data-composition-src="compositions/tension.html"
+        data-start="4" data-duration="5.5" data-track-index="0" data-track-kind="graphics"
+        data-width="1920" data-height="1080"></div>
+      <div id="reveal" data-composition-id="reveal" data-composition-src="compositions/reveal.html"
+        data-start="9.5" data-duration="4" data-track-index="0" data-track-kind="graphics"
+        data-width="1920" data-height="1080"></div>
+      <div id="proof" data-composition-id="proof" data-composition-src="compositions/proof.html"
+        data-start="13.5" data-duration="11" data-track-index="0" data-track-kind="graphics"
+        data-width="1920" data-height="1080"></div>
+      <div id="payoff" data-composition-id="payoff" data-composition-src="compositions/payoff.html"
+        data-start="24.5" data-duration="9" data-track-index="0" data-track-kind="graphics"
+        data-width="1920" data-height="1080"></div>
+      <div id="flow" data-composition-id="flow" data-composition-src="compositions/flow.html"
+        data-start="33.5" data-duration="5.5" data-track-index="0" data-track-kind="graphics"
+        data-width="1920" data-height="1080"></div>
+      <div id="claim" data-composition-id="claim" data-composition-src="compositions/claim.html"
+        data-start="39" data-duration="3.5" data-track-index="0" data-track-kind="graphics"
+        data-width="1920" data-height="1080"></div>
+      <div id="endcard" data-composition-id="endcard" data-composition-src="compositions/endcard.html"
+        data-start="42.5" data-duration="5" data-track-index="0" data-track-kind="graphics"
+        data-width="1920" data-height="1080"></div>
+
+      <!-- Music: HeyGen catalog track 23bd1a98 (120 BPM, filtered intro, bass drop at track 16.00 s; see CREDITS.md).
+           Entered at 5.0 s: the beat grid falls on whole and half film seconds, bars on odd seconds, and the drop lands
+           on film 11.00 s, the frame the wordmark's last letter lands. -->
+      <audio id="bed" src="assets/music/bed.wav" data-start="0" data-duration="47.5" data-media-start="5"
+        data-track-index="3" data-volume="0.85" data-fade-in="0.05" data-fade-out="1.5"></audio>
+
+      <!-- Effects (one lane, each one frame after its picture). Marimba notes for arriving messages vary in pitch
+           and get quieter as the pile speeds up; whooshes only where the camera really moves. -->
+      <audio id="sfx-notify" src="assets/sfx/notify.mp3" data-start="1.03" data-duration="0.8" data-track-index="2" data-volume="0.4"></audio>
+      <audio id="sfx-push" src="assets/sfx/whoosh-2.mp3" data-start="1.6" data-duration="0.19" data-track-index="4" data-volume="0.22"></audio>
+      <audio id="sfx-carry" src="assets/sfx/whoosh-1.mp3" data-start="3.82" data-duration="0.16" data-track-index="2" data-volume="0.3"></audio>
+      <audio id="sfx-msg-0" src="assets/sfx/msg-1.mp3" data-start="4.52" data-duration="0.68" data-track-index="2" data-volume="0.34"></audio>
+      <audio id="sfx-msg-1" src="assets/sfx/msg-2.mp3" data-start="5.03" data-duration="0.48" data-track-index="4" data-volume="0.32"></audio>
+      <audio id="sfx-msg-2" src="assets/sfx/msg-4.mp3" data-start="5.53" data-duration="0.48" data-track-index="2" data-volume="0.3"></audio>
+      <audio id="sfx-msg-3" src="assets/sfx/msg-3.mp3" data-start="6.03" data-duration="0.48" data-track-index="4" data-volume="0.27"></audio>
+      <audio id="sfx-msg-4" src="assets/sfx/msg-5.mp3" data-start="6.53" data-duration="0.48" data-track-index="2" data-volume="0.24"></audio>
+      <audio id="sfx-msg-5" src="assets/sfx/msg-2.mp3" data-start="7.03" data-duration="0.24" data-track-index="4" data-volume="0.2"></audio>
+      <audio id="sfx-msg-6" src="assets/sfx/msg-3.mp3" data-start="7.28" data-duration="0.24" data-track-index="2" data-volume="0.17"></audio>
+      <audio id="sfx-msg-7" src="assets/sfx/msg-1.mp3" data-start="7.53" data-duration="0.6" data-track-index="4" data-volume="0.15"></audio>
+      <audio id="sfx-whip" src="assets/sfx/whoosh-3.mp3" data-start="9.3" data-duration="0.14" data-track-index="2" data-volume="0.3"></audio>
+      <!-- proof (film 13.5 + local) -->
+      <audio id="sfx-pf-click-1" src="assets/sfx/click.mp3" data-start="15.0" data-duration="0.4" data-track-index="2" data-volume="0.4"></audio>
+      <audio id="sfx-pf-click-2" src="assets/sfx/click.mp3" data-start="16.0" data-duration="0.4" data-track-index="2" data-volume="0.35"></audio>
+      <audio id="sfx-pf-click-3" src="assets/sfx/click.mp3" data-start="17.0" data-duration="0.4" data-track-index="2" data-volume="0.38"></audio>
+      <audio id="sfx-pf-click-4" src="assets/sfx/click.mp3" data-start="18.5" data-duration="0.4" data-track-index="2" data-volume="0.38"></audio>
+      <audio id="sfx-pf-ai" src="assets/sfx/msg-5.mp3" data-start="19.03" data-duration="0.68" data-track-index="2" data-volume="0.22"></audio>
+      <audio id="sfx-pf-click-5" src="assets/sfx/click.mp3" data-start="20.5" data-duration="0.4" data-track-index="4" data-volume="0.4"></audio>
+      <audio id="sfx-pf-sent" src="assets/sfx/tick.mp3" data-start="20.62" data-duration="0.33" data-track-index="2" data-volume="0.3"></audio>
+      <audio id="sfx-pf-deliv" src="assets/sfx/tick-2.mp3" data-start="21.12" data-duration="0.29" data-track-index="2" data-volume="0.22"></audio>
+      <audio id="sfx-pf-phone" src="assets/sfx/whoosh-2.mp3" data-start="21.47" data-duration="0.19" data-track-index="2" data-volume="0.25"></audio>
+      <audio id="sfx-pf-notify" src="assets/sfx/notify-2.mp3" data-start="21.93" data-duration="0.81" data-track-index="2" data-volume="0.36"></audio>
+      <audio id="sfx-pf-read" src="assets/sfx/tick-3.mp3" data-start="23.28" data-duration="0.36" data-track-index="2" data-volume="0.3"></audio>
+      <audio id="sfx-pf-out" src="assets/sfx/whoosh-1.mp3" data-start="24.15" data-duration="0.16" data-track-index="2" data-volume="0.28"></audio>
+      <!-- payoff (film 24.5 + local) -->
+      <audio id="sfx-po-fly" src="assets/sfx/whoosh-3.mp3" data-start="26.05" data-duration="0.14" data-track-index="2" data-volume="0.28"></audio>
+      <audio id="sfx-po-t1" src="assets/sfx/tick.mp3" data-start="27.53" data-duration="0.33" data-track-index="2" data-volume="0.2"></audio>
+      <audio id="sfx-po-t2" src="assets/sfx/tick-2.mp3" data-start="29.03" data-duration="0.29" data-track-index="2" data-volume="0.24"></audio>
+      <audio id="sfx-po-t3" src="assets/sfx/tick-3.mp3" data-start="29.83" data-duration="0.36" data-track-index="2" data-volume="0.2"></audio>
+      <audio id="sfx-po-t4" src="assets/sfx/tick-2.mp3" data-start="30.63" data-duration="0.29" data-track-index="2" data-volume="0.16"></audio>
+      <!-- end card: the mint dot is born -->
+      <audio id="sfx-fl-switch" src="assets/sfx/tick.mp3" data-start="34.53" data-duration="0.33" data-track-index="2" data-volume="0.32"></audio>
+      <audio id="sfx-ec-dot" src="assets/sfx/msg-5.mp3" data-start="42.98" data-duration="0.68" data-track-index="2" data-volume="0.26"></audio>
+    </div>
+    <script>
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

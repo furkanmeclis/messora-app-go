@@ -1,0 +1,187 @@
+<!doctype html>
+<html>
+  <head><meta charset="UTF-8" /></head>
+  <body>
+    <template>
+      <!--
+        The phone is an iPhone lock screen laid out in iOS points: the 528 px screen is 393 pt wide, so 1 pt = 1.3435 px.
+        Notification (iOS 17/18 lock screen): 8 pt side inset, 23 pt corner, 14 pt padding, 38 pt app icon,
+        title 15 pt semibold, body 15 pt / 20 pt leading, time 13 pt secondary. SF Pro is not available here:
+        Inter (the closest bundled grotesk) stands in, Inter 700 for the clock.
+        Every light line is an SVG inside the element it traces, drawn from that element's own box,
+        so it inherits every camera transform and stays on the edge.
+      -->
+      <style>
+        #root { position: absolute; inset: 0; overflow: hidden; background: var(--night); }
+        #hk-ground { position: absolute; inset: 0; background: radial-gradient(900px 700px at 52% 55%, #141c2f 0%, rgba(20,28,47,0.0) 70%); }
+        #hk-cam { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+        #hk-phone { position: absolute; left: 680px; top: -35px; width: 560px; height: 1150px; border-radius: 92px;
+          background: #05070d; border: 3px solid #2b3246; box-shadow: 0 40px 120px rgba(0,0,0,0.6); }
+        /* screen: 16 px from the outer edge (13 px inside the 3 px rim) */
+        #hk-screen { position: absolute; left: 13px; top: 13px; width: 528px; height: 1118px; border-radius: 76px; overflow: hidden;
+          background: radial-gradient(560px 820px at 50% 22%, #2a3576 0%, #172056 38%, #0d1433 72%, #080c1f 100%); }
+        #hk-island { position: absolute; left: 179.5px; top: 15px; width: 169px; height: 50px; border-radius: 25px; background: #000; }
+        #hk-status { position: absolute; right: 34px; top: 26px; width: 120px; height: 22px; }
+        #hk-lock { position: absolute; left: 0; right: 0; top: 104px; text-align: center; color: rgba(255,255,255,0.92); }
+        #hk-date { font-family: var(--font-ui); font-weight: 600; font-size: 28px; letter-spacing: 0.005em; }
+        #hk-time { font-family: "Inter", sans-serif; font-weight: 700; font-size: 132px; line-height: 1; letter-spacing: -0.035em; margin-top: 2px; }
+        .hk-qbtn { position: absolute; top: 950px; width: 67px; height: 67px; border-radius: 50%; background: rgba(20, 24, 40, 0.55);
+          box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06); }
+        #hk-torch { left: 61px; }
+        #hk-camera { right: 61px; }
+        .hk-qbtn svg { position: absolute; left: 0; top: 0; width: 67px; height: 67px; }
+        #hk-home { position: absolute; left: 170px; bottom: 11px; width: 188px; height: 7px; border-radius: 4px; background: rgba(255,255,255,0.88); }
+        /* the notification */
+        #hk-notif { position: absolute; left: 11px; top: 690px; width: 506px; height: 124px; border-radius: 31px;
+          background: rgba(58, 62, 84, 0.78); color: #fff; }
+        #hk-notif .ic { position: absolute; left: 19px; top: 19px; width: 51px; height: 51px; border-radius: 11.5px; overflow: hidden; }
+        #hk-notif .ic img { width: 51px; height: 51px; display: block; }
+        #hk-notif .tt { position: absolute; left: 83px; top: 17px; right: 92px; font-family: var(--font-ui); font-weight: 600; font-size: 20px; line-height: 27px;
+          white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #hk-notif .tm { position: absolute; right: 19px; top: 19px; font-family: var(--font-ui); font-weight: 400; font-size: 17.5px; line-height: 24px; color: rgba(255,255,255,0.55); }
+        #hk-notif .bd { position: absolute; left: 83px; top: 44px; right: 19px; font-family: var(--font-ui); font-weight: 400; font-size: 20px; line-height: 27px; color: rgba(255,255,255,0.94); }
+        .hk-trace { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+        .ln-wash { stroke: var(--indigo); stroke-width: 22; opacity: 0.2; filter: url(#hk-blur-l); }
+        .ln-halo { stroke: var(--color-line, #5b6bf0); stroke-width: 8; opacity: 0.65; filter: url(#hk-blur-s); }
+        .ln-core { stroke: var(--line-core); stroke-width: 2.5; }
+      </style>
+
+      <div id="root" data-composition-id="hook" data-width="1920" data-height="1080">
+        <div id="hk-ground"></div>
+        <svg width="0" height="0" style="position:absolute" data-layout-ignore>
+          <defs>
+            <filter id="hk-blur-s" filterUnits="userSpaceOnUse" x="-400" y="-400" width="2000" height="2200"><feGaussianBlur stdDeviation="3.5" /></filter>
+            <filter id="hk-blur-l" filterUnits="userSpaceOnUse" x="-400" y="-400" width="2000" height="2200"><feGaussianBlur stdDeviation="9" /></filter>
+            <filter id="hk-blur-dot" filterUnits="userSpaceOnUse" x="-400" y="-400" width="2000" height="2200"><feGaussianBlur stdDeviation="7" /></filter>
+          </defs>
+        </svg>
+        <div id="hk-cam">
+          <div id="hk-phone">
+            <div id="hk-screen">
+              <div id="hk-island"></div>
+              <svg id="hk-status" viewBox="0 0 120 22" data-layout-ignore>
+                <g fill="#fff">
+                  <rect x="0" y="14" width="4.5" height="7" rx="1.2" /><rect x="7" y="10.5" width="4.5" height="10.5" rx="1.2" />
+                  <rect x="14" y="7" width="4.5" height="14" rx="1.2" /><rect x="21" y="3.5" width="4.5" height="17.5" rx="1.2" />
+                </g>
+                <g fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round">
+                  <path d="M38 9.5 a15 15 0 0 1 21 0" /><path d="M42 13.6 a9.2 9.2 0 0 1 13 0" />
+                </g>
+                <circle cx="48.5" cy="18.3" r="2.4" fill="#fff" />
+                <rect x="72" y="4" width="38" height="17" rx="5" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.6" />
+                <rect x="75" y="7" width="26" height="11" rx="2.6" fill="#fff" />
+                <path d="M112.5 10 v5 a2.6 2.6 0 0 0 0 -5 z" fill="rgba(255,255,255,0.45)" />
+              </svg>
+              <div id="hk-lock">
+                <div id="hk-date" data-t="lockDate">29 Kasım Pazar</div>
+                <div id="hk-time" data-t="lockTime">16:54</div>
+              </div>
+              <div id="hk-torch" class="hk-qbtn"><svg viewBox="0 0 67 67" data-layout-ignore>
+                <path d="M27 20 h13 v6 l-3 5 v17 a3 3 0 0 1 -3 3 h-1 a3 3 0 0 1 -3 -3 v-17 l-3 -5 z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" />
+                <path d="M27 26 h13" stroke="#fff" stroke-width="2.2" /></svg></div>
+              <div id="hk-camera" class="hk-qbtn"><svg viewBox="0 0 67 67" data-layout-ignore>
+                <path d="M20 26 a3 3 0 0 1 3 -3 h5 l3 -4 h7 l3 4 h4 a3 3 0 0 1 3 3 v16 a3 3 0 0 1 -3 3 h-22 a3 3 0 0 1 -3 -3 z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" />
+                <circle cx="33.5" cy="33.5" r="5.8" fill="none" stroke="#fff" stroke-width="2.2" /></svg></div>
+              <div id="hk-home"></div>
+              <div id="hk-notif">
+                <div class="ic"><img src="assets/thirdparty/whatsapp-business-icon.png" alt="" /></div>
+                <div class="tt" data-t="customer">Zeynep Kaya</div>
+                <div class="tm" data-t="notifWhen">şimdi</div>
+                <div class="bd" data-t="question">Merhaba, siparişim ne zaman kargoya verilir?</div>
+                <svg id="hk-tr-card" class="hk-trace" data-layout-ignore><g id="hk-ln-card" class="ln"></g></svg>
+              </div>
+            </div>
+            <!-- phone outline: the stroke sits on the centre of the 3 px rim (1.5 px inside the outer edge) -->
+            <svg id="hk-tr-phone" class="hk-trace" data-layout-ignore style="left:-3px;top:-3px">
+              <g id="hk-ln-a" class="ln"></g>
+              <g id="hk-ln-b" class="ln"></g>
+              <g id="hk-ln-full" class="ln"></g>
+              <circle id="hk-dot-glow" r="13" fill="#2dd4a7" opacity="0.55" filter="url(#hk-blur-dot)" />
+              <circle id="hk-dot" r="9" fill="#2dd4a7" />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <script>
+        (function () {
+          const P = window.PROMO;
+          const lang = P.fill(document.getElementById("hk-cam"));
+
+          // Notification height follows its body: 2 lines (tr), 1 line (en), as iOS does.
+          const lines = lang === "en" ? 1 : 2;
+          const NH = 19 + 27 + lines * 27 + 17;
+          const notif = document.getElementById("hk-notif");
+          notif.style.height = NH + "px";
+
+          // Lines from the elements' own boxes.
+          const PW = 560, PH = 1150;
+          const ph = P.rr(PW, PH, 92, 1.5);
+          const svgP = document.getElementById("hk-tr-phone");
+          svgP.setAttribute("width", PW); svgP.setAttribute("height", PH);
+          svgP.setAttribute("viewBox", `0 0 ${PW} ${PH}`);
+          document.getElementById("hk-ln-a").setAttribute("data-d", ph.cwHalfFromTR);
+          document.getElementById("hk-ln-b").setAttribute("data-d", ph.ccwHalfFromTR);
+          document.getElementById("hk-ln-full").setAttribute("data-d", ph.loopFromTL + " Z");
+          ["hk-dot", "hk-dot-glow"].forEach((id) => { const c = document.getElementById(id); c.setAttribute("cx", ph.midTR[0]); c.setAttribute("cy", ph.midTR[1]); });
+          const cd = P.rr(506, NH, 31, 0);
+          const svgC = document.getElementById("hk-tr-card");
+          svgC.setAttribute("width", 506); svgC.setAttribute("height", NH);
+          svgC.setAttribute("viewBox", `0 0 506 ${NH}`);
+          document.getElementById("hk-ln-card").setAttribute("data-d", cd.loopFromTL);
+          const lnA = P.buildLine(document.getElementById("hk-ln-a"));
+          const lnB = P.buildLine(document.getElementById("hk-ln-b"));
+          P.buildLine(document.getElementById("hk-ln-full"));
+          const lnC = P.buildLine(document.getElementById("hk-ln-card"));
+
+          // The camera pivots on the card's centre (stage coordinates).
+          const cx = 680 + 16 + 11 + 253;               // 960
+          const cy = -35 + 16 + 690 + NH / 2;
+          const cam = document.getElementById("hk-cam");
+          cam.style.transformOrigin = cx + "px " + cy + "px";
+
+          const tl = gsap.timeline({ paused: true });
+
+          // Frame 0: phone silhouette, lock screen faint, the mint dot on the phone's corner.
+          tl.fromTo("#hk-cam", { scale: 0.86, y: 0 }, { scale: 0.86, y: 0, duration: 0.01 }, 0);
+          tl.fromTo("#hk-phone", { opacity: 0.6 }, { opacity: 1, duration: 0.7, ease: "power2.inOut" }, 0.2);
+          tl.fromTo("#hk-lock", { opacity: 0.25, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.45, ease: "power2.out" }, 0.5);
+          tl.fromTo("#hk-screen", { filter: "brightness(0.5)" }, { filter: "brightness(1)", duration: 0.6, ease: "power2.out" }, 0.45);
+
+          // The dot gives birth to the line: two heads leave it and run the rim both ways.
+          tl.fromTo("#hk-dot", { attr: { r: 9 }, fill: "#2dd4a7" }, { attr: { r: 2 }, fill: "#c9ceff", duration: 0.3, ease: "power2.in" }, 0.12);
+          tl.fromTo("#hk-dot-glow", { opacity: 0.55 }, { opacity: 0, duration: 0.3, ease: "power2.in" }, 0.12);
+          tl.to("#hk-dot", { opacity: 0, duration: 0.12 }, 0.4);
+          P.draw(tl, lnA, 0.2, 0.75, 0, 1, "power2.inOut");
+          P.draw(tl, lnB, 0.2, 0.75, 0, 1, "power2.inOut");
+          // When the two heads meet, one closed outline takes over (no seam where the halves join).
+          gsap.set("#hk-ln-full", { opacity: 0 });
+          tl.set("#hk-ln-full", { opacity: 1 }, 0.95);
+          tl.set(["#hk-ln-a", "#hk-ln-b"], { opacity: 0 }, 0.95);
+          tl.to("#hk-ln-full", { opacity: 0.25, duration: 0.45, ease: "power1.out" }, 1.0);
+
+          // The notification lands on the downbeat (film 1.00 s).
+          tl.fromTo("#hk-notif", { opacity: 0, y: -34, scale: 0.95, filter: "blur(8px)" },
+            { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.55, ease: "expo.out" }, 1.0);
+          tl.fromTo("#hk-phone", { x: 0 }, { keyframes: { x: [0, 3, -3, 2, -1, 0] }, duration: 0.28, ease: "none" }, 1.0);
+
+          // Camera pushes onto the card (1.5 → 2.05), the rim trace falls away.
+          tl.to("#hk-cam", { scale: 1.6, y: 540 - cy, duration: 0.55, ease: "power2.inOut" }, 1.5);
+          tl.to("#hk-ln-full", { opacity: 0, duration: 0.35 }, 1.5);
+          tl.to(["#hk-lock", ".hk-qbtn", "#hk-status"], { opacity: 0.35, filter: "blur(5px)", duration: 0.55, ease: "power2.inOut" }, 1.5);
+
+          // The line circles the card once while it is read.
+          P.comet(tl, lnC, 2.1, 1.35, 0, 1.0, 300, "power1.inOut");
+
+          // Carry: the card lifts off and flies up-right; the cut (4.00) is its fastest frame.
+          tl.to("#hk-notif", { x: 300, y: -150, scale: 0.86, duration: 0.45, ease: "power3.in" }, 3.55);
+          tl.to("#hk-notif", { filter: "blur(12px)", duration: 0.45, ease: "power3.in" }, 3.55);
+          tl.to("#hk-ln-card", { opacity: 0, duration: 0.15 }, 3.5);
+          tl.to("#hk-phone", { filter: "blur(14px)", opacity: 0.4, duration: 0.45, ease: "power2.in" }, 3.55);
+
+          window.__timelines["hook"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>

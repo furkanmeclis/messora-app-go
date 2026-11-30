@@ -1,0 +1,179 @@
+<!doctype html>
+<html>
+  <head><meta charset="UTF-8" /></head>
+  <body>
+    <template>
+      <style>
+        #root { position: absolute; inset: 0; overflow: hidden; background: var(--night); }
+        #tn-ground { position: absolute; inset: 0; background: radial-gradient(1100px 900px at 28% 60%, #141c2f 0%, rgba(20,28,47,0) 70%); }
+        #tn-cam { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+        #tn-pane { position: absolute; left: 110px; top: 60px; width: 800px; height: 1500px; border-radius: 30px;
+          background: var(--p-card); box-shadow: 0 0 0 1px var(--p-border), 0 40px 100px rgba(0,0,0,0.5); color: var(--p-fg); overflow: hidden; }
+        #tn-head { position: absolute; left: 40px; top: 38px; right: 40px; display: flex; align-items: center; justify-content: space-between; }
+        #tn-title { font-family: var(--font-ui); font-weight: 600; font-size: 42px; letter-spacing: -0.01em; }
+        #tn-badge { position: relative; width: 52px; height: 52px; border-radius: 26px; background: var(--p-primary); color: var(--p-primary-fg);
+          font-family: var(--font-ui); font-weight: 600; font-size: 28px; }
+        #tn-badge span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; }
+        #tn-badge span:first-child { opacity: 1; }
+        .tn-chips { position: absolute; left: 40px; display: flex; gap: 10px; font-family: var(--font-ui); font-size: 26px; color: var(--p-muted-fg); }
+        .tn-chips span { padding: 8px 18px; border-radius: 999px; }
+        .tn-chips span.on { background: var(--p-primary); color: var(--p-primary-fg); font-weight: 600; }
+        #tn-chips-1 { top: 118px; }
+        #tn-chips-2 { top: 176px; }
+        #tn-sep { position: absolute; left: 0; right: 0; top: 249px; height: 1px; background: var(--p-border); }
+        .tn-row { position: absolute; left: 0; top: 250px; width: 800px; height: 118px; border-bottom: 1px solid var(--p-border); background: var(--p-card); }
+        .tn-row .bar { position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--p-primary); }
+        .tn-row .av { position: absolute; left: 34px; top: 26px; width: 66px; height: 66px; border-radius: 33px; display: flex; align-items: center; justify-content: center;
+          font-family: var(--font-ui); font-weight: 600; font-size: 24px; background: var(--p-accent); color: oklch(0.86 0.08 277); }
+        .tn-row .nm { position: absolute; left: 124px; top: 22px; font-family: var(--font-ui); font-weight: 600; font-size: 30px; }
+        .tn-row .tm { position: absolute; right: 36px; top: 22px; font-family: var(--font-ui); font-size: 26px; color: var(--p-primary); }
+        .tn-row .msg { position: absolute; left: 124px; top: 64px; width: 560px; font-family: var(--font-ui); font-size: 27px; color: rgba(245,246,252,0.86);
+          white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .tn-row .un { position: absolute; right: 36px; top: 62px; width: 40px; height: 40px; border-radius: 20px; background: var(--p-primary); color: var(--p-primary-fg);
+          font-family: var(--font-ui); font-weight: 600; font-size: 24px; display: flex; align-items: center; justify-content: center; }
+        #tn-row-0 .av { background: oklch(0.32 0.06 165); color: oklch(0.88 0.09 165); }
+        /* The notification arriving from the phone, morphing into row 0 */
+        #tn-carry { position: absolute; left: 110px; top: 310px; width: 800px; height: 118px; }
+        #tn-carry-box { position: absolute; inset: 0; border-radius: 30px; background: rgba(58, 62, 84, 0.96); }
+        #tn-carry-txt { position: absolute; left: 124px; top: 22px; width: 640px; color: #fff; font-family: var(--font-ui); }
+        #tn-carry-txt .nm { font-weight: 600; font-size: 30px; line-height: 36px; }
+        #tn-carry-txt .msg { font-size: 27px; line-height: 1.3; color: #e6e9f2; margin-top: 4px; line-height: 36px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .tn-line { position: absolute; left: 1010px; top: 380px; width: 820px; font-family: var(--font-display); font-weight: 800; font-size: 86px;
+          line-height: 1.04; letter-spacing: -0.03em; color: var(--color-ink, #f4f6fb); text-wrap: balance; }
+        .tn-line .w { display: inline-block; margin-right: 0.22em; }
+        .tn-line .ap { margin: 0 -0.07em 0 -0.05em; }
+        #tn-svg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+        #tn-svg-cam { position: absolute; left: 0; top: 0; width: 1920px; height: 1500px; overflow: visible; }
+        .ln-wash { stroke: var(--indigo); stroke-width: 28; opacity: 0.18; filter: url(#tn-blur-l); }
+        .ln-halo { stroke: var(--color-line, #5b6bf0); stroke-width: 9; opacity: 0.6; filter: url(#tn-blur-s); }
+        .ln-core { stroke: var(--line-core); stroke-width: 2.5; }
+      </style>
+
+      <div id="root" data-composition-id="tension" data-width="1920" data-height="1080">
+        <div id="tn-ground"></div>
+        <div id="tn-cam">
+          <div id="tn-pane" data-layout-allow-overflow>
+            <div id="tn-head">
+              <div id="tn-title" data-t="inbox">Gelen kutusu</div>
+              <div id="tn-badge"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+            </div>
+            <div id="tn-chips-1" class="tn-chips"><span class="on">Açık</span><span>Kapalı</span><span>Tümü</span><span>Okunmamış</span></div>
+            <div id="tn-chips-2" class="tn-chips"><span class="on">Herkes</span><span>Bana atananlar</span><span>Atanmamış</span></div>
+            <div id="tn-sep"></div>
+            <div id="tn-row-0" class="tn-row" data-layout-allow-overlap><div class="bar"></div><div class="av" data-t="customerInitials">ZK</div><div class="nm" data-t="customer">Zeynep Kaya</div><div class="tm">16:54</div><div class="msg" data-t="question">Merhaba, siparişim ne zaman kargoya verilir?</div><div class="un">1</div></div>
+            <div id="tn-row-1" class="tn-row" data-layout-allow-overlap><div class="bar"></div><div class="av"></div><div class="nm"></div><div class="tm"></div><div class="msg"></div><div class="un">1</div></div>
+            <div id="tn-row-2" class="tn-row" data-layout-allow-overlap><div class="bar"></div><div class="av"></div><div class="nm"></div><div class="tm"></div><div class="msg"></div><div class="un">1</div></div>
+            <div id="tn-row-3" class="tn-row" data-layout-allow-overlap><div class="bar"></div><div class="av"></div><div class="nm"></div><div class="tm"></div><div class="msg"></div><div class="un">1</div></div>
+            <div id="tn-row-4" class="tn-row" data-layout-allow-overlap><div class="bar"></div><div class="av"></div><div class="nm"></div><div class="tm"></div><div class="msg"></div><div class="un">1</div></div>
+            <div id="tn-row-5" class="tn-row" data-layout-allow-overlap><div class="bar"></div><div class="av"></div><div class="nm"></div><div class="tm"></div><div class="msg"></div><div class="un">1</div></div>
+            <div id="tn-row-6" class="tn-row" data-layout-allow-overlap><div class="bar"></div><div class="av"></div><div class="nm"></div><div class="tm"></div><div class="msg"></div><div class="un">1</div></div>
+            <div id="tn-row-7" class="tn-row" data-layout-allow-overlap><div class="bar"></div><div class="av"></div><div class="nm"></div><div class="tm"></div><div class="msg"></div><div class="un">1</div></div>
+          </div>
+          <!-- inside the camera: down the unread bars (x 110–115 → centre 112.5) to her row (slot 7: y 1136–1254), then along its bottom border -->
+          <svg id="tn-svg-cam" viewBox="0 0 1920 1500" data-layout-ignore>
+            <g id="tn-ln-v" class="ln" data-d="M112.5,310 L112.5,1253.5 L910,1253.5"></g>
+          </svg>
+          <div id="tn-carry">
+            <div id="tn-carry-box"></div>
+            <div id="tn-carry-txt"><div class="nm" data-t="customer">Zeynep Kaya</div><div class="msg" data-t="question">Merhaba, siparişim ne zaman kargoya verilir?</div></div>
+          </div>
+        </div>
+        <div id="tn-line-1" class="tn-line" data-layout-allow-overlap></div>
+        <div id="tn-line-2" class="tn-line" data-layout-allow-overlap></div>
+        <svg id="tn-svg" viewBox="0 0 1920 1080" data-layout-ignore>
+          <defs>
+            <filter id="tn-blur-s" filterUnits="userSpaceOnUse" x="-500" y="-500" width="3200" height="2600"><feGaussianBlur stdDeviation="3.5" /></filter>
+            <filter id="tn-blur-l" filterUnits="userSpaceOnUse" x="-500" y="-500" width="3200" height="2600"><feGaussianBlur stdDeviation="9" /></filter>
+          </defs>
+          <!-- the whip, on the stage: along her row's bottom border (y 1253.5 in the camera = 993.5 after the 260 px pan) and out -->
+          <g id="tn-ln-h" class="ln" data-d="M910,993.5 L2300,993.5"></g>
+        </svg>
+      </div>
+
+      <script>
+        (function () {
+          const P = window.PROMO;
+          P.fill(document.getElementById("tn-cam"));
+          const lang = P.lang();
+          const S = P.STR[lang];
+          // chips
+          document.querySelectorAll("#tn-chips-1 span").forEach((el, i) => (el.textContent = S.chipsStatus[i]));
+          document.querySelectorAll("#tn-chips-2 span").forEach((el, i) => (el.textContent = S.chipsOwner[i]));
+          // the seven other customers
+          S.others.forEach((o, i) => {
+            const r = document.getElementById("tn-row-" + (i + 1));
+            r.querySelector(".av").textContent = o[0];
+            r.querySelector(".nm").textContent = o[1];
+            r.querySelector(".msg").textContent = o[2];
+            r.querySelector(".tm").textContent = o[3];
+          });
+          // the tension lines, split in words
+          const words = (id, text) => {
+            const el = document.getElementById(id);
+            el.innerHTML = "";
+            text.split(" ").forEach((w) => {
+              const s = document.createElement("span"); s.className = "w";
+              // Plus Jakarta Sans sets the right single quote with wide side-bearings: pull it in.
+              w.split("’").forEach((part, i) => {
+                if (i) { const ap = document.createElement("span"); ap.className = "ap"; ap.textContent = "’"; s.appendChild(ap); }
+                s.appendChild(document.createTextNode(part));
+              });
+              el.appendChild(s);
+            });
+            return el.querySelectorAll(".w");
+          };
+          const w1 = words("tn-line-1", S.tension1);
+          const w2 = words("tn-line-2", S.tension2);
+          const lnV = P.buildLine(document.getElementById("tn-ln-v"));
+          const lnH = P.buildLine(document.getElementById("tn-ln-h"));
+
+          const ROW = 118;
+          const tl = gsap.timeline({ paused: true });
+          // Scene clock: film 4.00 = 0. Beats every 0.5 s, bars on odd film seconds (local 1, 3, 5).
+
+          // The card arrives from the bottom-left (continuing the carry) and becomes row 0: only its corners morph.
+          tl.fromTo("#tn-carry", { x: -560, y: 640 }, { x: 0, y: 0, duration: 0.6, ease: "expo.out" }, 0);
+          tl.fromTo("#tn-carry", { filter: "blur(12px)" }, { filter: "blur(0px)", duration: 0.35, ease: "power2.out" }, 0);
+          tl.fromTo("#tn-carry-box", { borderRadius: 30, backgroundColor: "rgba(58, 62, 84, 0.96)" }, { borderRadius: 0, backgroundColor: "rgba(19, 20, 26, 1)", duration: 0.4, ease: "power2.inOut" }, 0.25);
+          tl.fromTo("#tn-carry-txt", { opacity: 1 }, { opacity: 0, duration: 0.2, ease: "power1.in" }, 0.45);
+          tl.fromTo("#tn-carry", { opacity: 1 }, { opacity: 0, duration: 0.12, ease: "none" }, 0.62);
+          // the inbox builds around it
+          tl.fromTo("#tn-pane", { opacity: 0, scale: 1.03, filter: "blur(12px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.5, ease: "power2.out" }, 0.1);
+          tl.fromTo("#tn-row-0", { opacity: 0 }, { opacity: 1, duration: 0.18, ease: "none" }, 0.48);
+          
+
+          // The pile, on the beat, then on eighths: seven rows land on top; older rows slide down.
+          const inserts = [1.0, 1.5, 2.0, 2.5, 3.0, 3.25, 3.5];
+          for (let r = 1; r <= 7; r++) gsap.set("#tn-row-" + r, { opacity: 0 });
+          inserts.forEach((t, k) => {
+            const r = k + 1;
+            tl.fromTo("#tn-row-" + r, { opacity: 0, x: -26, filter: "blur(6px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.32, ease: "expo.out" }, t);
+            for (let older = 0; older < r; older++) {
+              tl.to("#tn-row-" + older, { y: (r - older) * ROW, duration: 0.32, ease: "expo.out" }, t);
+            }
+            tl.set("#tn-badge span:nth-child(" + r + ")", { opacity: 0 }, t);
+            tl.set("#tn-badge span:nth-child(" + (r + 1) + ")", { opacity: 1 }, t);
+          });
+
+          // The lines: one on screen at a time, per-word blur in, blur out.
+          tl.fromTo(w1, { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.14, ease: "power2.out", stagger: 0.07 }, 0.8);
+          tl.to(w1, { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power2.in", stagger: 0.03 }, 2.6);
+          tl.fromTo(w2, { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.14, ease: "power2.out", stagger: 0.07 }, 2.9);
+
+          // The camera pans down to her row (the pile has settled by 3.82); the line runs down the unread bars to it.
+          tl.to("#tn-cam", { y: -260, duration: 0.65, ease: "power2.inOut" }, 3.85);
+          P.draw(tl, lnV, 3.95, 0.8, 0, 1, "power2.inOut");
+          tl.fromTo("#tn-row-0", { backgroundColor: "rgba(19, 20, 26, 1)" }, { backgroundColor: "rgba(26, 29, 50, 1)", duration: 0.3, ease: "power1.out" }, 4.55);
+
+          // The whip: the line leaves her row to the right, the inbox goes with it (cut at 5.50 = film 9.50, on the beat).
+          tl.to("#tn-ln-v", { opacity: 0, duration: 0.2 }, 5.1);
+          P.comet(tl, lnH, 5.0, 0.5, 0, 1, 620, "power3.in");
+          tl.to("#tn-cam", { x: -160, filter: "blur(14px)", opacity: 0, duration: 0.42, ease: "power3.in" }, 5.08);
+          tl.to(w2, { opacity: 0, filter: "blur(10px)", duration: 0.25, ease: "power2.in" }, 5.12);
+
+          window.__timelines["tension"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>

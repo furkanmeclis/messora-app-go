@@ -1,0 +1,143 @@
+<!doctype html>
+<html>
+  <head><meta charset="UTF-8" /></head>
+  <body>
+    <template>
+      <!--
+        Flow: the automation canvas with the "welcome" preset as the seed installs it
+        (Yeni kişi → Yanıtla → Etiket ekle / New contact → Reply → Add tag), at 1.25× the canvas size.
+        The cursor switches it on ("Etkin" / "Active", the panel's own toggle), and the light runs the path a run takes.
+        Caption: the site's own line ("Tekrarlayan işi tuvale çizin" / "Draw the repetitive work on a canvas").
+        Scene clock: film 33.50 = 0; bars at local 1.5, 3.5, 5.5 (cut at 5.5 = film 39.0).
+      -->
+      <style>
+        #root { position: absolute; inset: 0; overflow: hidden; background: var(--night); font-family: var(--font-ui); color: var(--p-fg); }
+        #fl-canvas { position: absolute; left: 700px; top: 0; width: 1220px; height: 1080px; background-color: var(--p-bg);
+          background-image: radial-gradient(circle, rgba(255,255,255,0.16) 1.8px, rgba(255,255,255,0) 2.3px); background-size: 34px 34px; background-position: 17px 17px;
+          box-shadow: -1px 0 0 var(--p-border); }
+        #fl-cap { position: absolute; left: 100px; top: 380px; width: 560px; font-family: var(--font-display); font-weight: 800; font-size: 84px;
+          letter-spacing: -0.03em; line-height: 1.05; color: var(--color-ink, #f4f6fb); text-wrap: balance; }
+        #fl-cap .w { display: inline-block; margin-right: 0.22em; }
+        #fl-title { position: absolute; left: 800px; top: 64px; display: flex; align-items: center; gap: 18px; font-weight: 600; font-size: 40px; }
+        #fl-title .ic { width: 64px; height: 64px; border-radius: 16px; background: var(--p-accent); display: flex; align-items: center; justify-content: center; }
+        #fl-active { position: absolute; right: 232px; top: 70px; height: 52px; display: flex; align-items: center; gap: 16px; font-size: 30px; font-weight: 600; }
+        #fl-sw { position: relative; width: 84px; height: 48px; border-radius: 24px; background: var(--p-secondary); box-shadow: inset 0 0 0 1px var(--p-border); }
+        #fl-knob { position: absolute; left: 5px; top: 5px; width: 38px; height: 38px; border-radius: 19px; background: #f4f6fb; }
+        .fl-node { position: absolute; left: 800px; width: 900px; height: 190px; border-radius: 22px; background: var(--p-card); box-shadow: 0 0 0 1px var(--p-border), 0 24px 60px rgba(0,0,0,0.4); }
+        .fl-node .ac { position: absolute; left: 0; top: 0; bottom: 0; width: 7px; border-radius: 22px 0 0 22px; }
+        .fl-node .ic { position: absolute; left: 36px; top: 38px; width: 70px; height: 70px; border-radius: 18px; display: flex; align-items: center; justify-content: center; }
+        .fl-node .k { position: absolute; left: 134px; top: 30px; font-size: 24px; font-weight: 600; letter-spacing: 0.08em; color: var(--p-muted-fg); }
+        .fl-node .t { position: absolute; left: 134px; top: 62px; font-size: 42px; font-weight: 600; }
+        .fl-node .d { position: absolute; left: 134px; top: 122px; width: 730px; font-size: 28px; color: var(--p-muted-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #fl-n1 { top: 190px; } #fl-n2 { top: 450px; } #fl-n3 { top: 710px; }
+        #fl-n1 .ac { background: #7d87fe; } #fl-n1 .ic { background: rgba(125,135,254,0.18); }
+        #fl-n2 .ac { background: #38bdf8; } #fl-n2 .ic { background: rgba(56,189,248,0.16); }
+        #fl-n3 .ac { background: #a78bfa; } #fl-n3 .ic { background: rgba(167,139,250,0.18); }
+        .fl-h { position: absolute; left: 1241px; width: 18px; height: 18px; border-radius: 9px; background: #8b92a8; box-shadow: 0 0 0 4px var(--p-bg); }
+        #fl-wires { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+        .fl-trace { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+        #fl-cursor { position: absolute; left: 0; top: 0; width: 44px; height: 62px; z-index: 20; transform-origin: 3px 2px; }
+        .ln-wash { stroke: var(--indigo); stroke-width: 22; opacity: 0.2; filter: url(#fl-blur-l); }
+        .ln-halo { stroke: var(--color-line, #5b6bf0); stroke-width: 8; opacity: 0.65; filter: url(#fl-blur-s); }
+        .ln-core { stroke: var(--line-core); stroke-width: 2.5; }
+      </style>
+
+      <div id="root" data-composition-id="flow" data-width="1920" data-height="1080">
+        <div id="fl-world">
+          <div id="fl-canvas"></div>
+          <svg width="0" height="0" style="position:absolute" data-layout-ignore>
+            <defs>
+              <filter id="fl-blur-s" filterUnits="userSpaceOnUse" x="-500" y="-500" width="3000" height="2200"><feGaussianBlur stdDeviation="3.5" /></filter>
+              <filter id="fl-blur-l" filterUnits="userSpaceOnUse" x="-500" y="-500" width="3000" height="2200"><feGaussianBlur stdDeviation="9" /></filter>
+            </defs>
+          </svg>
+          <div id="fl-title"><div class="ic"><svg width="34" height="34" viewBox="0 0 30 30" data-layout-ignore><path d="M17 3 L6 17 h8 l-2 10 l11 -14 h-8 z" fill="none" stroke="#c7cbff" stroke-width="2.2" stroke-linejoin="round" /></svg></div><span data-t="automation">Yeni müşteri karşılama</span></div>
+          <div id="fl-active"><span data-t="active">Etkin</span><div id="fl-sw"><div id="fl-knob"></div></div></div>
+          <svg id="fl-wires" viewBox="0 0 1920 1080" data-layout-ignore>
+            <path d="M1250,380 L1250,450 M1250,640 L1250,710" stroke="#5a6078" stroke-width="3" fill="none" />
+            <g id="fl-ln-in" class="ln" data-d="M1250,-60 L1250,190"></g>
+            <g id="fl-ln-c1" class="ln" data-d="M1250,380 L1250,450"></g>
+            <g id="fl-ln-c2" class="ln" data-d="M1250,640 L1250,710"></g>
+            <g id="fl-ln-out" class="ln" data-d="M1250,900 L1250,1200"></g>
+          </svg>
+          <div id="fl-n1" class="fl-node"><div class="ac"></div><div class="ic"><svg width="36" height="36" viewBox="0 0 30 30" data-layout-ignore><path d="M17 3 L6 17 h8 l-2 10 l11 -14 h-8 z" fill="none" stroke="#a9b0ff" stroke-width="2.2" stroke-linejoin="round" /></svg></div>
+            <div class="k" data-t="kTrigger">TETİKLEYİCİ</div><div class="t" data-t="nodeTrigger">Yeni kişi</div><div class="d" data-t="nodeTriggerDesc">…</div>
+            <svg class="fl-trace" width="900" height="190" viewBox="0 0 900 190" data-layout-ignore><g id="fl-ln-n1" class="ln"></g></svg></div>
+          <div id="fl-n2" class="fl-node"><div class="ac"></div><div class="ic"><svg width="36" height="36" viewBox="0 0 30 30" data-layout-ignore><path d="M5 7 a3 3 0 0 1 3 -3 h14 a3 3 0 0 1 3 3 v10 a3 3 0 0 1 -3 3 h-9 l-6 5 v-5 a3 3 0 0 1 -2 -3 z" fill="none" stroke="#7dd3fc" stroke-width="2.2" stroke-linejoin="round" /></svg></div>
+            <div class="k" data-t="kMessage">MESAJ</div><div class="t" data-t="nodeReply">Yanıtla</div><div class="d" data-t="nodeReplyText">…</div>
+            <svg class="fl-trace" width="900" height="190" viewBox="0 0 900 190" data-layout-ignore><g id="fl-ln-n2" class="ln"></g></svg></div>
+          <div id="fl-n3" class="fl-node"><div class="ac"></div><div class="ic"><svg width="36" height="36" viewBox="0 0 30 30" data-layout-ignore><path d="M4 5 h10 l12 12 l-9 9 l-12 -12 z" fill="none" stroke="#c4b5fd" stroke-width="2.2" stroke-linejoin="round" /><circle cx="9.5" cy="10.5" r="2" fill="#c4b5fd" /></svg></div>
+            <div class="k" data-t="kData">KİŞİ VE GELEN KUTUSU</div><div class="t" data-t="nodeTag">Etiket ekle</div><div class="d" data-t="nodeTagText">#yeni-musteri</div>
+            <svg class="fl-trace" width="900" height="190" viewBox="0 0 900 190" data-layout-ignore><g id="fl-ln-n3" class="ln"></g></svg></div>
+          <div class="fl-h" style="top:181px"></div><div class="fl-h" style="top:371px"></div>
+          <div class="fl-h" style="top:441px"></div><div class="fl-h" style="top:631px"></div>
+          <div class="fl-h" style="top:701px"></div><div class="fl-h" style="top:891px"></div>
+          <svg id="fl-cursor" viewBox="0 0 44 62" data-layout-ignore>
+            <path d="M3 2 L3 50 L14.5 39.5 L22.5 58 L31 54.5 L23 36.5 L39 36 Z" fill="#fff" stroke="#0b1220" stroke-width="2.6" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div id="fl-cap"></div>
+      </div>
+
+      <script>
+        (function () {
+          const P = window.PROMO;
+          const lang = P.fill(document.getElementById("fl-world"));
+          const capText = lang === "en" ? "Draw the repetitive work on a canvas" : "Tekrarlayan işi tuvale çizin";
+          const cap = document.getElementById("fl-cap");
+          cap.innerHTML = "";
+          capText.split(" ").forEach((w) => { const s = document.createElement("span"); s.className = "w"; s.textContent = w; cap.appendChild(s); });
+
+          // each node is traced both ways from its top handle to its bottom handle (the path a run takes)
+          const W = 900, H = 190, R = 22;
+          const right = `M${W / 2},0 L${W - R},0 A${R} ${R} 0 0 1 ${W},${R} L${W},${H - R} A${R} ${R} 0 0 1 ${W - R},${H} L${W / 2},${H}`;
+          const left = `M${W / 2},0 L${R},0 A${R} ${R} 0 0 0 0,${R} L0,${H - R} A${R} ${R} 0 0 0 ${R},${H} L${W / 2},${H}`;
+          const node = (n) => {
+            const g = document.getElementById("fl-ln-n" + n);
+            const svg = g.parentNode;
+            const gl = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            gl.setAttribute("id", "fl-ln-n" + n + "b"); gl.setAttribute("class", "ln"); svg.appendChild(gl);
+            g.setAttribute("data-d", right); gl.setAttribute("data-d", left);
+            return [P.buildLine(g), P.buildLine(gl)];
+          };
+          const n1 = node(1), n2 = node(2), n3 = node(3);
+          const lin = P.buildLine(document.getElementById("fl-ln-in"));
+          const c1 = P.buildLine(document.getElementById("fl-ln-c1"));
+          const c2 = P.buildLine(document.getElementById("fl-ln-c2"));
+          const lout = P.buildLine(document.getElementById("fl-ln-out"));
+
+          const tl = gsap.timeline({ paused: true });
+          tl.fromTo("#fl-world", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.35, ease: "power2.out" }, 0);
+          tl.fromTo("#fl-cap .w", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.14, ease: "power2.out", stagger: 0.07 }, 0.4);
+
+          // the cursor switches the automation on (switch at stage 1604–1688, 72–120)
+          tl.fromTo("#fl-cursor", { x: 1960, y: 600 }, { x: 1646 - 3, y: 94 - 2, duration: 0.6, ease: "power3.out" }, 0.3);
+          tl.to("#fl-cursor", { scale: 0.88, duration: 0.07, ease: "power2.out" }, 0.97);
+          tl.to("#fl-cursor", { scale: 1, duration: 0.12, ease: "power2.out" }, 1.06);
+          tl.to("#fl-knob", { x: 36, duration: 0.25, ease: "power3.out" }, 1.0);
+          tl.to("#fl-sw", { backgroundColor: "rgba(125, 135, 254, 1)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0)", duration: 0.2, ease: "power2.out" }, 1.0);
+          tl.to("#fl-cursor", { x: 1960, y: 300, duration: 0.6, ease: "power3.in" }, 1.25);
+
+          // the run: in from the top → trigger → reply → tag → out at the bottom
+          P.comet(tl, lin, 1.05, 0.45, 0, 1 + 260 / lin.len, 260, "power2.in");
+          n1.forEach((l) => P.comet(tl, l, 1.48, 0.75, 0, 1 + 380 / l.len, 380, "power1.inOut"));
+          P.draw(tl, c1, 2.15, 0.35, 0, 1, "power2.inOut");
+          n2.forEach((l) => P.comet(tl, l, 2.48, 0.75, 0, 1 + 380 / l.len, 380, "power1.inOut"));
+          P.draw(tl, c2, 3.15, 0.35, 0, 1, "power2.inOut");
+          n3.forEach((l) => P.comet(tl, l, 3.48, 0.75, 0, 1 + 380 / l.len, 380, "power1.inOut"));
+          // each step lights up while the run passes through it (the canvas shows the path a run took)
+          [["#fl-n1", 1.5], ["#fl-n2", 2.5], ["#fl-n3", 3.5]].forEach(([n, t]) => {
+            tl.fromTo(n, { backgroundColor: "rgba(19, 20, 26, 1)" }, { backgroundColor: "rgba(30, 33, 58, 1)", duration: 0.3, ease: "power2.out" }, t);
+          });
+          tl.to(["#fl-ln-c1", "#fl-ln-c2"], { opacity: 0.45, duration: 0.4 }, 4.1);
+          P.comet(tl, lout, 4.2, 0.5, 0, 1, 300, "power3.in");
+
+          tl.to("#fl-cap .w", { opacity: 0, filter: "blur(8px)", duration: 0.16, stagger: 0.03, ease: "power2.in" }, 4.95);
+          tl.to("#fl-world", { opacity: 0, filter: "blur(12px)", y: -40, duration: 0.45, ease: "power3.in" }, 5.05);
+
+          window.__timelines["flow"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>
