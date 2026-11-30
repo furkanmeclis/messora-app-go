@@ -27,6 +27,23 @@ func (q *Queries) APIKeyTenantByHash(ctx context.Context, keyHash []byte) (uuid.
 	return tenant_id, err
 }
 
+const clearPrimaryDomain = `-- name: ClearPrimaryDomain :exec
+UPDATE tenant_domains SET is_primary = false WHERE tenant_id = $1 AND is_primary AND id <> $2
+`
+
+type ClearPrimaryDomainParams struct {
+	TenantID uuid.UUID
+	ID       uuid.UUID
+}
+
+// Step one of switching the main address: the unique index allows one
+// primary per company and is checked row by row, so the old one is
+// cleared before the new one is set (one UPDATE flipping both can fail).
+func (q *Queries) ClearPrimaryDomain(ctx context.Context, arg ClearPrimaryDomainParams) error {
+	_, err := q.db.Exec(ctx, clearPrimaryDomain, arg.TenantID, arg.ID)
+	return err
+}
+
 const countPlatformAdmins = `-- name: CountPlatformAdmins :one
 SELECT count(*) FROM users WHERE is_platform_admin AND status = 'active'
 `
@@ -1345,7 +1362,7 @@ func (q *Queries) SetPlatformAdmin(ctx context.Context, arg SetPlatformAdminPara
 }
 
 const setPrimaryDomain = `-- name: SetPrimaryDomain :exec
-UPDATE tenant_domains SET is_primary = (id = $1) WHERE tenant_id = $2
+UPDATE tenant_domains SET is_primary = true WHERE id = $1 AND tenant_id = $2
 `
 
 type SetPrimaryDomainParams struct {

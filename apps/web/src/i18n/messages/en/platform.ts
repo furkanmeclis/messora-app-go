@@ -160,6 +160,24 @@ const platform = {
         ownHostsPaused:
             'The plan no longer includes own addresses: they are kept but do not answer, and come back with the Kurumsal plan.',
         custom: 'Custom',
+        dns: {
+            intro: 'Add these two records in the domain’s DNS panel (Spaceship, GoDaddy, Cloudflare, …).',
+            routing: '1. Routing',
+            routingHint: 'Sends visitors to Messora.',
+            verification: '2. Ownership check',
+            verificationHint:
+                'Proves the domain is yours. Once added, press “Verify now”.',
+            type: 'Type',
+            host: 'Name (Host)',
+            value: 'Value',
+            fullName: 'Full name: {name}',
+            hostWarning:
+                'Type only the short name. Most panels add {zone} themselves; the full name would create the record under the wrong name.',
+            apex: 'This is a root domain: most panels refuse a CNAME at @. Use an ALIAS/ANAME record if your provider has one, or add a sub-address such as www.',
+            lastCheck: 'Last check {time}: {error}',
+            verified:
+                'Ownership verified. The address works as long as the routing record stays in place.',
+        },
         txtHint:
             'Add this TXT record at the domain’s DNS provider, then press "Verify now":',
         support: 'Support access',

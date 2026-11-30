@@ -14467,6 +14467,13 @@ export interface components {
                 name: string;
                 value: string;
             } | null;
+            /** @description The DNS record that sends the custom domain's visitors to Messora: a CNAME to custom.<base domain>. Null for sub-domains and when no base domain is configured. */
+            routing?: {
+                /** @enum {string} */
+                type: 'CNAME';
+                name: string;
+                value: string;
+            } | null;
         };
         PlatformTenantDetail: components['schemas']['PlatformTenant'] & {
             hosting: components['schemas']['PlatformTenantHosting'];

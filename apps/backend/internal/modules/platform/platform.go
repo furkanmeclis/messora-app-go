@@ -29,6 +29,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/identity"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/dnscheck"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/platformcfg"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
@@ -59,7 +60,7 @@ type Options struct {
 	CurrentSender SenderFunc
 	// Plans gives a company's plan (custom_domain); nil = every feature.
 	Plans entitlements.Provider
-	// LookupTXT resolves TXT records (net.DefaultResolver.LookupTXT when nil).
+	// LookupTXT resolves TXT records (the zone's own servers, dnscheck, when nil).
 	LookupTXT func(ctx context.Context, name string) ([]string, error)
 	Logger    *slog.Logger
 	// Runtime caches the runtime settings (dropped after a change).
@@ -83,7 +84,9 @@ type Service struct {
 // New builds the service.
 func New(pool *pgxpool.Pool, id *identity.Service, o Options) *Service {
 	if o.LookupTXT == nil {
-		o.LookupTXT = net.DefaultResolver.LookupTXT
+		// Ask the zone's own servers: a cloud resolver that answered "no
+		// record" a minute ago would keep failing a correct record.
+		o.LookupTXT = dnscheck.Resolver{}.LookupTXT
 	}
 	if o.Invalidate == nil {
 		o.Invalidate = func(...string) {}
@@ -160,6 +163,15 @@ func (s *Service) domainView(ctx context.Context, d db.TenantDomain) api.Platfor
 			Type  api.PlatformDomainVerificationType `json:"type"`
 			Value string                             `json:"value"`
 		}{Name: "_messora." + d.Hostname, Type: api.TXT, Value: *d.VerificationToken}
+	}
+	// Visitors reach a custom domain through custom.<base>, which the
+	// platform's wildcard record already points at the edge.
+	if d.Kind == "custom" && s.o.Hosts.Base != "" {
+		v.Routing = &struct {
+			Name  string                        `json:"name"`
+			Type  api.PlatformDomainRoutingType `json:"type"`
+			Value string                        `json:"value"`
+		}{Name: d.Hostname, Type: api.CNAME, Value: "custom." + s.o.Hosts.Base}
 	}
 	return v
 }
@@ -628,6 +640,9 @@ func (s *Service) SetPrimaryDomain(ctx context.Context, id uuid.UUID) (api.Platf
 		return api.PlatformDomain{}, apperr.Conflict("DOMAIN_NOT_VERIFIED", "Verify the domain first")
 	}
 	err = s.inTenant(ctx, d.TenantID, func(q *db.Queries) error {
+		if err := q.ClearPrimaryDomain(pctx(ctx), db.ClearPrimaryDomainParams{ID: id, TenantID: d.TenantID}); err != nil {
+			return err
+		}
 		if err := q.SetPrimaryDomain(pctx(ctx), db.SetPrimaryDomainParams{ID: id, TenantID: d.TenantID}); err != nil {
 			return err
 		}

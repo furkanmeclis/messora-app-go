@@ -68,6 +68,7 @@ import {
 } from '../../../actions';
 import { SubscriptionBadge, TenantStatusBadge } from '../../badges';
 import { CopyField } from '../../copy-field';
+import { DomainDns } from './domain-dns';
 
 type Tenant = Schemas['PlatformTenantDetail'];
 
@@ -646,25 +647,8 @@ function Domains({ tenant }: { tenant: Tenant }) {
                             : t('platform.tenant.pending')
                     }
                 >
-                    {open?.verification && !open.verified_at ? (
-                        <div className="grid gap-2 text-sm">
-                            <p className="text-muted-foreground">
-                                {t('platform.tenant.txtHint')}
-                            </p>
-                            <span className="font-mono text-xs">TXT</span>
-                            <CopyField value={open.verification.name} />
-                            <CopyField
-                                value={open.verification.value}
-                                testId="txt-value"
-                            />
-                            {open.last_check_error && (
-                                <p className="text-xs text-destructive">
-                                    {open.last_check_error}
-                                    {open.last_checked_at &&
-                                        ` · ${fmt(open.last_checked_at)}`}
-                                </p>
-                            )}
-                        </div>
+                    {open && (open.routing || open.verification) ? (
+                        <DomainDns domain={open} when={fmt} />
                     ) : (
                         <p className="text-sm text-muted-foreground">
                             {t('admin.domains.noAction')}

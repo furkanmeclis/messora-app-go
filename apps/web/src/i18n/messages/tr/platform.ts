@@ -163,6 +163,24 @@ const platform: Messages['platform'] = {
         ownHostsPaused:
             'Plan artık kendi adreslerini içermiyor: adresler saklanır ama yanıt vermez, Kurumsal planla geri gelir.',
         custom: 'Özel',
+        dns: {
+            intro: 'Alan adının DNS panelinde (Spaceship, GoDaddy, Cloudflare, Natro…) şu iki kaydı ekleyin.',
+            routing: '1. Yönlendirme',
+            routingHint: 'Ziyaretçileri Messora’ya gönderir.',
+            verification: '2. Sahiplik doğrulaması',
+            verificationHint:
+                'Alan adının size ait olduğunu kanıtlar. Ekledikten sonra “Şimdi doğrula”ya basın.',
+            type: 'Tür',
+            host: 'Ad (Host)',
+            value: 'Değer',
+            fullName: 'Tam adı: {name}',
+            hostWarning:
+                'Ad alanına yalnızca kısa adı yazın. Panellerin çoğu {zone} kısmını kendisi ekler; tam adı yazarsanız kayıt yanlış adda oluşur.',
+            apex: 'Bu bir kök alan adı: çoğu panel @ adında CNAME kabul etmez. Sağlayıcınız destekliyorsa ALIAS/ANAME kaydı kullanın ya da www gibi bir alt adres ekleyin.',
+            lastCheck: 'Son kontrol {time}: {error}',
+            verified:
+                'Sahiplik doğrulandı. Yönlendirme kaydı yerinde kaldıkça adres çalışır.',
+        },
         txtHint:
             'Bu TXT kaydını alan adının DNS sağlayıcısına ekleyin, ardından "Şimdi doğrula"ya basın:',
         support: 'Destek erişimi',

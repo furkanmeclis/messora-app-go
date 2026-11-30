@@ -646,8 +646,30 @@ func TestPlatformTenantsDomainsAndSuspension(t *testing.T) {
 	if code, _ := h.rawAt("panel.kappa-example.com", "GET", "/api/v1/me", "", true); code != 401 {
 		t.Fatalf("verified custom domain: %d", code)
 	}
+	if rt, _ := dom["routing"].(map[string]any); rt["type"] != "CNAME" || rt["name"] != "panel.kappa-example.com" || !strings.HasPrefix(fmt.Sprint(rt["value"]), "custom.") {
+		t.Fatalf("routing record %s", r.raw)
+	}
 	h.expect(h.admin(admin, "POST", "/domains/"+dom["id"].(string)+"/primary", nil), 200, "")
 	h.expect(h.admin(admin, "DELETE", "/domains/"+dom["id"].(string), nil), 409, "DOMAIN_PRIMARY")
+
+	// Switching the main address back and forth between two verified
+	// domains (the one-primary index is checked row by row).
+	r = h.admin(admin, "POST", "/tenants/"+id+"/domains", map[string]any{"hostname": "www.kappa-example.com"})
+	h.expect(r, 201, "")
+	dom2 := r.data()
+	txt["_messora.www.kappa-example.com"] = []string{dom2["verification"].(map[string]any)["value"].(string)}
+	h.expect(h.admin(admin, "POST", "/domains/"+dom2["id"].(string)+"/verify", nil), 200, "")
+	for _, d := range []map[string]any{dom2, dom, dom2} {
+		r = h.admin(admin, "POST", "/domains/"+d["id"].(string)+"/primary", nil)
+		h.expect(r, 200, "")
+		if r.data()["is_primary"] != true {
+			t.Fatalf("not primary: %s", r.raw)
+		}
+	}
+	var primaries int
+	if err := h.owner.QueryRow(context.Background(), `SELECT count(*) FROM tenant_domains WHERE tenant_id = $1 AND is_primary`, id).Scan(&primaries); err != nil || primaries != 1 {
+		t.Fatalf("primaries = %d, %v", primaries, err)
+	}
 }
 
 func contains(list []string, v string) bool {
