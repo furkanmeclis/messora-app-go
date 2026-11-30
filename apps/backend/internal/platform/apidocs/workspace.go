@@ -68,8 +68,8 @@ func (o Options) genericServers() []any {
 // that differ are replaced.
 func ForWorkspace(pub Doc, o Options, w Workspace) Doc {
 	out := maps.Clone(pub)
-	// The address the reader opened comes first: Scalar sends "try it"
-	// requests to the first server, and the panel's CSP allows only its own
+	// The address the reader opened comes first: the reference's samples
+	// and playground use the first server, and its CSP allows only its own
 	// origin. Another address of the same workspace follows.
 	base := w.APIBase()
 	servers := []any{map[string]any{"url": base, "description": fmt.Sprintf("The API of %s", w.Name)}}
