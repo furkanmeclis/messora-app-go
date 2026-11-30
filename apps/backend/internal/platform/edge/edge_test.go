@@ -83,12 +83,26 @@ func TestAllowHandlerRateLimit(t *testing.T) {
 	}
 }
 
+func TestTraefikUpstreamDefaultsToTheAskedHost(t *testing.T) {
+	for host, want := range map[string]string{
+		"messora-staging-edge:8081": "http://messora-staging-edge:80",
+		"messora-edge:8081":         "http://messora-edge:80",
+		"":                          "http://messora-edge:80",
+		"bad host:8081":             "http://messora-edge:80",
+	} {
+		o, err := parseTraefikOptions(url.Values{}, host)
+		if err != nil || o.Upstream != want {
+			t.Errorf("%q: %q, %v; want %q", host, o.Upstream, err, want)
+		}
+	}
+}
+
 func TestParseTraefikOptions(t *testing.T) {
-	o, err := parseTraefikOptions(url.Values{})
+	o, err := parseTraefikOptions(url.Values{}, "")
 	if err != nil || o.Upstream != "http://messora-edge:80" || o.Resolver != "letsencrypt" || o.Web != "web" || o.WebSecure != "websecure" {
 		t.Fatalf("defaults = %+v, %v", o, err)
 	}
-	o, err = parseTraefikOptions(url.Values{"upstream": {"http://staging-edge:80"}, "resolver": {"le-http"}})
+	o, err = parseTraefikOptions(url.Values{"upstream": {"http://staging-edge:80"}, "resolver": {"le-http"}}, "messora-staging-edge:8081")
 	if err != nil || o.Upstream != "http://staging-edge:80" || o.Resolver != "le-http" {
 		t.Fatalf("custom = %+v, %v", o, err)
 	}
@@ -100,7 +114,7 @@ func TestParseTraefikOptions(t *testing.T) {
 		{"resolver": {"le`) || Host(`x"}},
 		{"web": {"a b"}},
 	} {
-		if _, err := parseTraefikOptions(bad); err == nil {
+		if _, err := parseTraefikOptions(bad, ""); err == nil {
 			t.Errorf("accepted %v", bad)
 		}
 	}
@@ -110,7 +124,7 @@ func TestTraefikConfig(t *testing.T) {
 	if got := TraefikConfig(nil, TraefikOptions{}); len(got) != 0 {
 		t.Fatalf("no hosts = %v", got)
 	}
-	o, _ := parseTraefikOptions(url.Values{})
+	o, _ := parseTraefikOptions(url.Values{}, "")
 	raw, err := json.Marshal(TraefikConfig([]string{"panel.acme.example", "chat.beta.example"}, o))
 	if err != nil {
 		t.Fatal(err)

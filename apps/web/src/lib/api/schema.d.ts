@@ -15312,8 +15312,6 @@ export interface components {
             catalogue: {
                 flags: {
                     key: string;
-                    /** @description The Phase 18 package that brings it. */
-                    phase: string;
                 }[];
             };
         };
@@ -15347,7 +15345,6 @@ export interface components {
                  * @enum {string}
                  */
                 status: 'available' | 'planned';
-                phase: string | null;
             }[];
             limits: {
                 /** @description A PlanLimits field. */

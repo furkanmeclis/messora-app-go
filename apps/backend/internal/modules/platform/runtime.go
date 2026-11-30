@@ -78,9 +78,8 @@ func (s *Service) RuntimeSettings(ctx context.Context) (api.PlatformRuntimeSetti
 	}
 	for _, f := range platformcfg.Flags {
 		out.Catalogue.Flags = append(out.Catalogue.Flags, struct {
-			Key   string `json:"key"`
-			Phase string `json:"phase"`
-		}{Key: f.Key, Phase: f.Phase})
+			Key string `json:"key"`
+		}{Key: f.Key})
 	}
 	return out, nil
 }
@@ -189,17 +188,11 @@ func (s *Service) EntitlementCatalogue() api.PlatformEntitlementCatalogue {
 		if f.Planned {
 			st = api.Planned
 		}
-		var phase *string
-		if f.Phase != "" {
-			p := f.Phase
-			phase = &p
-		}
 		out.Features = append(out.Features, struct {
 			Group  api.PlatformEntitlementCatalogueFeaturesGroup  `json:"group"`
 			Key    string                                         `json:"key"`
-			Phase  *string                                        `json:"phase"`
 			Status api.PlatformEntitlementCatalogueFeaturesStatus `json:"status"`
-		}{Group: api.PlatformEntitlementCatalogueFeaturesGroup(f.Group), Key: string(f.Key), Phase: phase, Status: st})
+		}{Group: api.PlatformEntitlementCatalogueFeaturesGroup(f.Group), Key: string(f.Key), Status: st})
 	}
 	for _, l := range entitlements.LimitCatalogue {
 		out.Limits = append(out.Limits, struct {

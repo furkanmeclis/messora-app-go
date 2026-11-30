@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { isNetworkNoise } from '@/lib/client-error';
 
 /*
  * Unhandled browser errors go to Messora's own error tracking (platform
@@ -36,6 +37,8 @@ function describe(reason: unknown): { message: string; stack: string } {
 export function reportClientError(kind: ClientErrorKind, reason: unknown) {
     try {
         if (typeof window === 'undefined' || sent >= MAX_REPORTS) return;
+        // A request the network dropped is not a bug (see isNetworkNoise).
+        if (isNetworkNoise(reason)) return;
         const { message, stack } = describe(reason);
         const msg = (message || 'Unknown error').slice(0, 1000);
         const key = `${kind}|${msg}|${stack.slice(0, 200)}`;

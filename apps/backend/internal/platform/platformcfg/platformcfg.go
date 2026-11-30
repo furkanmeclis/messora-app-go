@@ -110,23 +110,21 @@ type Settings struct {
 // feature: plans decide who gets it, the flag whether it exists at all).
 type Flag struct {
 	Key string
-	// Phase is the Phase 18 package that brings it.
-	Phase string
 }
 
 // Flags is the catalogue of feature flags; every flag is off by default.
 // A new capability adds its flag here and the admin panel shows it.
 var Flags = []Flag{
-	{"oauth_github", "P7"},
-	{"oauth_google", "P7"},
-	{"passkeys", "P7"},
-	{"global_search", "P5"},
-	{"web_push", "P6"},
-	{"support_tickets", "P8"},
-	{"media_library", "P9"},
-	{"mcp_server", "P10"},
-	{"ai_assistant", "P11"},
-	{"status_page", "P12"},
+	{"oauth_github"},
+	{"oauth_google"},
+	{"passkeys"},
+	{"global_search"},
+	{"web_push"},
+	{"support_tickets"},
+	{"media_library"},
+	{"mcp_server"},
+	{"ai_assistant"},
+	{"status_page"},
 }
 
 // Defaults is every value before the admin changes anything.
