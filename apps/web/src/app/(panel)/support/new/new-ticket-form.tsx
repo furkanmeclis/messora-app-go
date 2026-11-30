@@ -150,8 +150,8 @@ export function NewTicketForm({
             className="grid max-w-3xl gap-5"
             data-testid="support-new-form"
         >
-            <div className="grid gap-4 sm:grid-cols-2">
-                <div className="grid gap-2">
+            <div className="grid items-start gap-4 sm:grid-cols-2">
+                <div className="grid content-start gap-2">
                     <Label htmlFor="support-category">
                         {t('support.form.category')}
                     </Label>
@@ -159,6 +159,7 @@ export function NewTicketForm({
                         <SelectTrigger
                             id="support-category"
                             data-testid="support-category"
+                            className="w-full data-[size=default]:h-10"
                         >
                             <SelectValue />
                         </SelectTrigger>
@@ -171,9 +172,11 @@ export function NewTicketForm({
                         </SelectContent>
                     </Select>
                 </div>
-                <div className="grid gap-2">
+                <div className="grid content-start gap-2">
                     <Label>{t('support.form.priority')}</Label>
                     <Segmented
+                        fill
+                        aria-label={t('support.form.priority')}
                         value={priority}
                         onValueChange={setPriority}
                         options={options.priorities.map((p) => ({
