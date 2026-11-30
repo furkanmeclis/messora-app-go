@@ -121,6 +121,22 @@ func TestS3Backend(t *testing.T) {
 		}
 	})
 
+	t.Run("list a tenant's objects", func(t *testing.T) {
+		a, b := MustKey("lister", "media", "jpg"), MustKey("lister", "imports", "csv")
+		for _, k := range []string{a, b, MustKey("other", "media", "jpg")} {
+			if err := st.Private.Put(ctx, k, strings.NewReader("abc"), 3, "", PutOptions{}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		got := map[string]int64{}
+		if err := List(ctx, st.Private, TenantPrefix("lister"), func(in Info) error { got[in.Key] = in.Size; return nil }); err != nil {
+			t.Fatal(err)
+		}
+		if len(got) != 2 || got[a] != 3 || got[b] != 3 {
+			t.Fatalf("listed %v", got)
+		}
+	})
+
 	t.Run("multipart of unknown size", func(t *testing.T) {
 		key := MustKey("acme", "exports", "bin")
 		data := make([]byte, 12<<20+123) // three parts of 5 MiB
