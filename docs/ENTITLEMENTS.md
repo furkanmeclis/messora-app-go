@@ -261,8 +261,10 @@ served by the next request; a browser or CDN shows it within the cache
 lifetime (at most 5 minutes, 15 with stale-while-revalidate).
 
 It is the spec operation `listPublicPlans` (`security: []`,
-`x-messora-public: true`, `x-messora-host: any`), published in the API
-reference as needing no authentication. The API guard accepts such marked
+`x-messora-public: true`, `x-messora-host: any`,
+`x-messora-unlisted: true`): anonymous and documented in the spec, but left
+out of the public API document, the reference at `/docs/api` and
+docs/API.md, since integrations have no use for it. The API guard accepts such marked
 operations in the spec but never serves them; `apps/backend/internal/app` serves the
 route outside the guard like the Meta rate card.
 

@@ -33,8 +33,6 @@ const PUBLIC = [
     // Sign-in with GitHub / Google (start, callback, TOTP hand-over).
     '/auth/oauth',
     '/logout',
-    // The public API reference and the document it renders.
-    '/docs/api',
     '/api/health',
     // The organisation logo appears on the sign-in page.
     '/bff/logo',

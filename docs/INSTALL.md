@@ -183,12 +183,14 @@ local CA, for tests only.
 ## 5. Published images
 
 The release workflow publishes signed images to GHCR:
-`ghcr.io/<owner>/messora`, `messora-web`, `messora-caddy` (the edge) and
-`messora-backup`. To run them instead of building:
+`ghcr.io/<owner>/messora`, `messora-web`, `messora-docs` (the API
+reference), `messora-caddy` (the edge) and `messora-backup`. To run them
+instead of building:
 
 ```sh
 MESSORA_IMAGE=ghcr.io/<owner>/messora
 MESSORA_WEB_IMAGE=ghcr.io/<owner>/messora-web
+MESSORA_DOCS_IMAGE=ghcr.io/<owner>/messora-docs
 MESSORA_CADDY_IMAGE=ghcr.io/<owner>/messora-caddy
 MESSORA_BACKUP_IMAGE=ghcr.io/<owner>/messora-backup
 MESSORA_VERSION=0.12.0

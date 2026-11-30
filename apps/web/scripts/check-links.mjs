@@ -86,8 +86,15 @@ for (const f of sources) {
         let p = m[2];
         if (m[1] === '`') p = p.replace(/\$\{[^}]*\}/g, '*');
         p = p.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
-        // Protocol-relative URLs leave the app; /api/v1 is the Go API.
-        if (p.startsWith('//') || p.startsWith('/api/v1')) continue;
+        // Protocol-relative URLs leave the app; /api/v1 is the Go API and
+        // /docs/api the API reference (apps/docs), both behind the same edge.
+        if (
+            p.startsWith('//') ||
+            p.startsWith('/api/v1') ||
+            p === '/docs/api' ||
+            p.startsWith('/docs/api/')
+        )
+            continue;
         const inAdmin = f.startsWith(join(appDir, 'platform-admin'));
         const ok = inAdmin
             ? exists(admin, p) || exists(main, p)

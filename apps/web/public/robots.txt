@@ -1,2 +1,7 @@
+# The panel is not for search engines. The public API reference's home page
+# (/docs/api, apps/docs) is; its sub-pages are crawlable so their
+# "noindex" is read, and its search endpoint is not.
 User-agent: *
+Allow: /docs/api
+Disallow: /docs/api/api/
 Disallow: /

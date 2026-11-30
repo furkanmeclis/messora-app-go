@@ -8,6 +8,8 @@ paths = [
   '''^reference/''',
   '''^apps/web/node_modules/''',
   '''^apps/web/\.next/''',
+  '''^apps/docs/node_modules/''',
+  '''^apps/docs/\.next/''',
   '''^apps/mobile/node_modules/''',
   '''^apps/mobile/\.expo/''',
   # Local git worktrees of parallel work (never committed).

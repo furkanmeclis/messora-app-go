@@ -9,7 +9,7 @@ import (
 )
 
 // Each workspace's document names the workspace's own API address as the
-// server (Scalar builds every code sample from it) and speaks about the
+// server (the reference builds every code sample from it) and speaks about the
 // workspace's keys; the platform panel stays out.
 func TestDocumentPerWorkspace(t *testing.T) {
 	p, err := apidocs.NewPublished(embedded(t), opts)
@@ -26,7 +26,7 @@ func TestDocumentPerWorkspace(t *testing.T) {
 		t.Fatal(err)
 	}
 	servers := d["servers"].([]any)
-	// The address the reader opened first (Scalar's "try it" target, same
+	// The address the reader opened first (the playground's target, same
 	// origin), the primary address second.
 	if len(servers) != 2 || servers[0].(map[string]any)["url"] != "https://api.acmegida.com.tr/api/v1" ||
 		servers[1].(map[string]any)["url"] != "https://acme.messora.tech/api/v1" {

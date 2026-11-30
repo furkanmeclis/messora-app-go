@@ -113,8 +113,8 @@ test("the API keys page and the reference show the workspace's own address", asy
         `curl ${base}/api-keys/whoami`,
     );
 
-    // The document served at this address names it first (Scalar's
-    // samples and "try it" use the first server).
+    // The document served at this address names it first (the reference's
+    // samples and playground use the first server).
     const origin = new URL(baseURL!).origin;
     const doc = await (await request.get('/api/v1/openapi.json')).json();
     expect(doc.servers[0].url).toBe(`${origin}/api/v1`);
@@ -132,11 +132,21 @@ test("the API keys page and the reference show the workspace's own address", asy
         expect(generic.servers[0].url).toBe(`${platform}/api/v1`);
     }
 
+    // The reference at this address is built from that document: its
+    // introduction shows this address.
     await page.goto('/docs/api');
     await expect(
         page.getByRole('heading', { name: 'Messora API' }).first(),
     ).toBeVisible();
-    await expect(page.getByText('Your API address').first()).toBeVisible();
+    await expect(
+        page.getByRole('heading', { name: 'Your API address' }),
+    ).toBeVisible();
+    await expect(
+        page
+            .locator('pre')
+            .filter({ hasText: `curl ${origin}/api/v1/api-keys/whoami` })
+            .first(),
+    ).toBeVisible();
 });
 
 test('a test event reaches a local receiver, signed', async ({ page }) => {

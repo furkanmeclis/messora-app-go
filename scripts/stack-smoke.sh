@@ -14,6 +14,10 @@ case "$final" in
   *) fail "unexpected landing page: $final" ;;
 esac
 
+echo "→ API reference responds anonymously (apps/docs behind the edge)"
+[ "$(code "$BASE/docs/api")" = 200 ] || fail "API reference not served at /docs/api"
+[ "$(code "$BASE/docs/api/messaging/messages/send-message")" = 200 ] || fail "API reference operation page missing"
+
 echo "→ API rejects callers without credentials"
 [ "$(code "$BASE/api/v1/system/failed-jobs")" = 401 ] || fail "failed jobs reachable anonymously"
 [ "$(code -X POST -H 'Content-Type: application/json' -d '{"email":"a@b.co","password":"x"}' "$BASE/api/v1/auth/login")" = 403 ] \

@@ -65,6 +65,7 @@ and Traefik take about 1.5 GB):
 | messora-worker | `1g` | `WORKER_CONCURRENCY=20` |
 | messora-scheduler | `128m` | |
 | messora-web | `768m` | |
+| messora-docs | `384m` | the API reference (`/docs/api`) |
 | centrifugo | `256m` | |
 | meilisearch | `1g` | search engine; indexing memory capped at 256 MiB in its config |
 | caddy | `128m` | |

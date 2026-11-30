@@ -89,6 +89,17 @@
 		}
 	}
 
+	# The public API reference (apps/docs, served under its base path) on
+	# every app host; it reads the API's document for the Host it is asked
+	# for, so a Kurumsal workspace's own address shows its own API address.
+	@docs path /docs/api /docs/api/*
+	handle @docs {
+		reverse_proxy messora-docs:3000 {
+			header_up X-Forwarded-For {client_ip}
+			header_up X-Forwarded-Host {hostport}
+		}
+	}
+
 	# Everything else is the panel (Next.js BFF). X-Forwarded-Host is always
 	# the Host this edge received (Traefik in front passes the browser's
 	# Host through), never a value a client sent.
