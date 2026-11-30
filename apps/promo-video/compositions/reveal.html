@@ -1,0 +1,71 @@
+<!doctype html>
+<html>
+  <head><meta charset="UTF-8" /></head>
+  <body>
+    <template>
+      <style>
+        #root { position: absolute; inset: 0; overflow: hidden; background: var(--night); }
+        #rv-ground { position: absolute; inset: 0; background: radial-gradient(1000px 520px at 50% 56%, #141c2f 0%, rgba(20,28,47,0) 72%); }
+        /* The wordmark rises from behind the line: its box ends exactly at the line (y 650). */
+        #rv-mask { position: absolute; left: 0; right: 0; top: 330px; height: 320px; overflow: hidden; }
+        #rv-word { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; font-family: var(--font-display); font-weight: 800;
+          font-size: 230px; line-height: 1; letter-spacing: -0.03em; color: var(--color-ink, #f4f6fb); white-space: nowrap; }
+        #rv-word span { display: inline-block; }
+        #rv-sub { position: absolute; left: 0; right: 0; top: 700px; text-align: center; font-family: var(--font-display); font-weight: 700;
+          font-size: 60px; letter-spacing: -0.02em; color: var(--night-muted); }
+        #rv-sub .w { display: inline-block; margin: 0 0.12em; }
+        #rv-svg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+        .ln-wash { stroke: var(--indigo); stroke-width: 28; opacity: 0.18; filter: url(#rv-blur-l); }
+        .ln-halo { stroke: var(--color-line, #5b6bf0); stroke-width: 9; opacity: 0.6; filter: url(#rv-blur-s); }
+        .ln-core { stroke: var(--line-core); stroke-width: 2.5; }
+      </style>
+
+      <div id="root" data-composition-id="reveal" data-width="1920" data-height="1080">
+        <div id="rv-ground"></div>
+        <div id="rv-mask" data-layout-allow-overflow><div id="rv-word"><span>m</span><span>e</span><span>s</span><span>s</span><span>o</span><span>r</span><span>a</span></div></div>
+        <div id="rv-sub"></div>
+        <svg id="rv-svg" viewBox="0 0 1920 1080" data-layout-ignore>
+          <defs>
+            <filter id="rv-blur-s" filterUnits="userSpaceOnUse" x="-600" y="-300" width="3200" height="1700"><feGaussianBlur stdDeviation="3.5" /></filter>
+            <filter id="rv-blur-l" filterUnits="userSpaceOnUse" x="-600" y="-300" width="3200" height="1700"><feGaussianBlur stdDeviation="9" /></filter>
+          </defs>
+          <!-- enters from the left (continuing the whip) and settles as the horizon of the wordmark -->
+          <g id="rv-ln" class="ln" data-d="M-400,650 L1640,650"></g>
+        </svg>
+      </div>
+
+      <script>
+        (function () {
+          const P = window.PROMO;
+          const S = P.STR[P.lang()];
+          const sub = document.getElementById("rv-sub");
+          sub.innerHTML = "";
+          S.reveal.split(" ").forEach((w) => { const s = document.createElement("span"); s.className = "w"; s.textContent = w; sub.appendChild(s); });
+          const subW = sub.querySelectorAll(".w");
+          const ln = P.buildLine(document.getElementById("rv-ln"));
+          const letters = document.querySelectorAll("#rv-word span");
+
+          const tl = gsap.timeline({ paused: true });
+
+          // The line arrives fast from the left and brakes into a hairline (x 420 → 1500).
+          // Drawn from u 0.21 (x 0) so the head enters at frame speed and the tail stays.
+          P.comet(tl, ln, 0, 0.6, 0.0, 1, 1360, "expo.out");
+          tl.fromTo("#rv-ln", { opacity: 1 }, { opacity: 1, duration: 0.01 }, 0);
+
+          // Letters rise from behind the line; the last lands on the bass drop (local 1.50 = film 11.00).
+          tl.fromTo(letters, { yPercent: 105, filter: "blur(4px)" }, { yPercent: 0, filter: "blur(0px)", duration: 0.55, ease: "power3.out", stagger: 0.035 }, 0.95);
+
+          // The promise, word by word.
+          tl.fromTo(subW, { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.14, ease: "power2.out", stagger: 0.07 }, 2.0);
+
+          // Exit into the thread: words blur out, the line shrinks to its right end and drops away.
+          tl.to(subW, { opacity: 0, filter: "blur(8px)", duration: 0.16, ease: "power2.in", stagger: 0.02 }, 3.78);
+          tl.to(letters, { yPercent: 105, duration: 0.3, ease: "power3.in", stagger: 0.02 }, 3.76);
+          tl.to("#rv-ln", { opacity: 0, duration: 0.2, ease: "power2.in" }, 3.8);
+
+          window.__timelines["reveal"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>

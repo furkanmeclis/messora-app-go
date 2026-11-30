@@ -1,0 +1,13 @@
+# Renders, snapshots, check reports and the media ledger/cache
+renders/
+.hyperframes/
+.media/
+snapshots/
+*.mp4
+*.webm
+*.mov
+
+# Licensed media that may not be redistributed as standalone files (see CREDITS.md)
+assets/music/*.wav
+assets/music/*.mp3
+assets/sfx/impact.mp3

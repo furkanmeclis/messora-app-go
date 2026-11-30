@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+  <head><meta charset="UTF-8" /></head>
+  <body>
+    <template>
+      <!--
+        End card: the light arrives from the right and collapses into the mint dot; the "m" draws and runs into the dot,
+        the bubble fills, the mark moves left as the wordmark wipes in; then messora.tech and the site's CTA.
+        Mark geometry: the brand's own SVG (apps/web/src/components/messora-logo.tsx), 64-unit viewBox at 120 px.
+        Scene clock: film 40.90 = 0; bars at local 0.1, 2.1, 4.1.
+      -->
+      <style>
+        #root { position: absolute; inset: 0; overflow: hidden; background: var(--night); font-family: var(--font-ui); }
+        #ec-ground { position: absolute; inset: 0; background: radial-gradient(900px 600px at 50% 50%, #141c2f 0%, rgba(20,28,47,0) 70%); }
+        #ec-mark { position: absolute; left: 900px; top: 480px; width: 120px; height: 120px; overflow: visible; }
+        #ec-wmask { position: absolute; left: 818px; top: 468px; width: 520px; height: 150px; overflow: hidden; }
+        #ec-word { position: absolute; left: 0; top: 8px; font-family: var(--font-display); font-weight: 800; font-size: 104px; line-height: 1;
+          letter-spacing: -0.03em; color: var(--color-ink, #f4f6fb); white-space: nowrap; }
+        #ec-url { position: absolute; left: 0; right: 0; top: 672px; text-align: center; font-weight: 600; font-size: 46px; color: var(--color-ink, #f4f6fb); }
+        #ec-cta { position: absolute; left: 0; right: 0; top: 740px; text-align: center; font-size: 32px; color: var(--night-muted); }
+        #ec-svg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+        .ln-wash { stroke: var(--indigo); stroke-width: 22; opacity: 0.2; filter: url(#ec-blur-l); }
+        .ln-halo { stroke: var(--color-line, #5b6bf0); stroke-width: 8; opacity: 0.65; filter: url(#ec-blur-s); }
+        .ln-core { stroke: var(--line-core); stroke-width: 2.5; }
+      </style>
+      <div id="root" data-composition-id="endcard" data-width="1920" data-height="1080">
+        <div id="ec-ground"></div>
+        <svg id="ec-svg" viewBox="0 0 1920 1080" data-layout-ignore>
+          <defs>
+            <filter id="ec-blur-s" filterUnits="userSpaceOnUse" x="-500" y="-500" width="3000" height="2200"><feGaussianBlur stdDeviation="3.5" /></filter>
+            <filter id="ec-blur-l" filterUnits="userSpaceOnUse" x="-500" y="-500" width="3000" height="2200"><feGaussianBlur stdDeviation="9" /></filter>
+            <filter id="ec-blur-dot" filterUnits="userSpaceOnUse" x="-500" y="-500" width="3000" height="2200"><feGaussianBlur stdDeviation="8" /></filter>
+          </defs>
+          <!-- from where the claim's light left off (x 1500) into the dot: (988.1, 511.9) scaled ×2.6 about the mark centre (960, 540) = (1033.1, 466.9) -->
+          <g id="ec-ln" class="ln" data-d="M1500,466.9 L1033.1,466.9"></g>
+        </svg>
+        <svg id="ec-mark" viewBox="0 0 64 64" data-layout-ignore>
+          <path id="ec-bubble" d="M14 6h36a10 10 0 0 1 10 10v24a10 10 0 0 1-10 10H26l-12 9v-9a10 10 0 0 1-10-10V16A10 10 0 0 1 14 6z" fill="#5b6bf0" />
+          <path id="ec-m" d="M19 39V24a5 5 0 0 1 10 0v15M29 24a5 5 0 0 1 10 0v15M39 24a5 5 0 0 1 6-4.9" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" />
+          <circle id="ec-dot-glow" cx="47" cy="17" r="6" fill="#2dd4a7" opacity="0" style="filter: blur(3px)" />
+          <circle id="ec-dot" cx="47" cy="17" r="4" fill="#2dd4a7" />
+        </svg>
+        <div id="ec-wmask" data-layout-allow-overflow><div id="ec-word">messora</div></div>
+        <div id="ec-url" data-t="url">messora.tech</div>
+        <div id="ec-cta"><span data-t="cta">14 gün ücretsiz deneyin</span> · <span data-t="noCard">Kart gerekmez</span></div>
+      </div>
+      <script>
+        (function () {
+          const P = window.PROMO;
+          P.fill(document.getElementById("ec-cta").parentNode);
+          const ln = P.buildLine(document.getElementById("ec-ln"));
+          const m = document.getElementById("ec-m");
+          const L = m.getTotalLength();
+          const tl = gsap.timeline({ paused: true });
+
+          // the light brakes into the dot's place and is gone; the mint dot is born there
+          P.comet(tl, ln, 0, 0.6, 0, 1 + 300 / ln.len, 300, "power3.out");
+          tl.fromTo("#ec-dot", { attr: { r: 0 } }, { attr: { r: 4 }, duration: 0.35, ease: "expo.out" }, 0.45);
+          tl.fromTo("#ec-dot-glow", { opacity: 0 }, { opacity: 0.9, duration: 0.2, ease: "power2.out" }, 0.45);
+          tl.to("#ec-dot-glow", { opacity: 0, duration: 0.6, ease: "power2.in" }, 0.75);
+          // the m draws and its last stroke runs into the dot
+          gsap.set(m, { opacity: 0, attr: { "stroke-dasharray": L + " " + (L + 2), "stroke-dashoffset": L } });
+          tl.fromTo(m, { opacity: 0 }, { opacity: 1, duration: 0.001, immediateRender: false }, 0.7);
+          tl.fromTo(m, { attr: { "stroke-dashoffset": L } }, { attr: { "stroke-dashoffset": 0 }, duration: 0.8, ease: "power2.inOut", immediateRender: false }, 0.7);
+          // the bubble fills under it, landing on the bar (2.1)
+          tl.fromTo("#ec-bubble", { opacity: 0, scale: 0.86, transformOrigin: "32px 32px" }, { opacity: 1, scale: 1, duration: 0.6, ease: "expo.out" }, 1.45);
+          // lockup: the mark slides left, the wordmark wipes in from behind it
+          tl.fromTo("#ec-mark", { scale: 2.6, x: 0, transformOrigin: "50% 50%" }, { scale: 1, x: -234, duration: 0.45, ease: "power3.inOut" }, 2.1);
+          tl.fromTo("#ec-word", { xPercent: -104 }, { xPercent: 0, duration: 0.6, ease: "expo.out" }, 2.5);
+          tl.fromTo("#ec-url", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out" }, 2.8);
+          tl.fromTo("#ec-cta", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out" }, 2.95);
+          window.__timelines["endcard"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>

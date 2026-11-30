@@ -1,0 +1,209 @@
+<!doctype html>
+<html>
+  <head><meta charset="UTF-8" /></head>
+  <body>
+    <template>
+      <!--
+        Payoff: the same order template (siparis_kargoda / order_shipped, from the seed) goes out as the campaign
+        "Kargo bilgilendirmesi" / "Shipping update" to all contacts. A wall of 12 seeded contacts receives it and the
+        read ticks cascade. The counters count only the 12 chats on screen (illustrative, tied to what is shown).
+        Scene clock: film 24.50 = 0; bars at local 0.5, 2.5, 4.5, 6.5, 8.5.
+      -->
+      <style>
+        #root { position: absolute; inset: 0; overflow: hidden; background: var(--night); font-family: var(--font-ui); color: var(--p-fg); }
+        #po-ground { position: absolute; inset: 0; background: radial-gradient(1300px 900px at 50% 60%, #141c2f 0%, rgba(20,28,47,0) 70%); }
+        #po-cap { position: absolute; left: 100px; top: 64px; font-family: var(--font-display); font-weight: 800; font-size: 84px; letter-spacing: -0.03em;
+          line-height: 1.05; color: var(--color-ink, #f4f6fb); white-space: nowrap; }
+        #po-cap .w { display: inline-block; margin-right: 0.22em; }
+        /* the template, as WhatsApp shows it */
+        #po-tplw { position: absolute; left: 560px; top: 330px; width: 800px; }
+        #po-meta { font-size: 28px; color: var(--p-muted-fg); margin-bottom: 14px; text-align: center; }
+        #po-tpl { position: relative; width: 800px; border-radius: 18px; border-top-right-radius: 0; background: #005c4b; color: #e9edef; padding: 22px 28px 0; }
+        #po-tpl .h { font-weight: 600; font-size: 34px; line-height: 44px; }
+        #po-tpl .b { font-size: 31px; line-height: 42px; margin-top: 6px; }
+        #po-tpl .f { font-size: 25px; color: rgba(233,237,239,0.62); margin-top: 8px; }
+        #po-tpl .ts { position: absolute; right: 20px; top: 172px; font-size: 22px; color: rgba(233,237,239,0.6); }
+        #po-tpl .qr { margin: 18px -28px 0; height: 66px; border-top: 1px solid rgba(255,255,255,0.14); display: flex; align-items: center; justify-content: center;
+          font-size: 29px; color: #53bdeb; font-weight: 600; }
+        /* the campaign */
+        #po-camp { position: absolute; left: 100px; top: 196px; width: 1720px; height: 132px; border-radius: 22px; background: var(--p-card); box-shadow: 0 0 0 1px var(--p-border); }
+        #po-camp .nm { position: absolute; left: 34px; top: 24px; font-weight: 600; font-size: 34px; }
+        #po-camp .mt { position: absolute; left: 34px; top: 76px; font-size: 26px; color: var(--p-muted-fg); }
+        #po-status { position: absolute; left: 520px; top: 26px; height: 40px; }
+        #po-status span { position: absolute; left: 0; top: 0; height: 40px; padding: 0 16px; border-radius: 10px; font-size: 24px; font-weight: 600; white-space: nowrap;
+          display: flex; align-items: center; }
+        #po-st-run { background: rgba(91,107,240,0.18); color: #b9c0ff; }
+        #po-st-done { background: rgba(45,212,167,0.16); color: #7eeacb; }
+        #po-pl { position: absolute; left: 860px; top: 22px; font-size: 26px; color: var(--p-muted-fg); }
+        #po-bar { position: absolute; left: 860px; top: 66px; width: 824px; height: 14px; border-radius: 7px; background: var(--p-secondary); }
+        #po-fill { position: absolute; left: 0; top: 0; width: 824px; height: 14px; border-radius: 7px; background: var(--p-primary); transform-origin: 0 50%; }
+        #po-counts { position: absolute; left: 860px; top: 92px; font-size: 26px; color: var(--p-muted-fg); display: flex; gap: 34px; }
+        #po-counts b { color: var(--p-fg); font-weight: 600; position: relative; display: inline-block; min-width: 34px; height: 30px; vertical-align: top; }
+        #po-counts b span { position: absolute; left: 0; top: 0; opacity: 0; }
+        /* the wall of chats */
+        #po-cam { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 307px 460px; }
+        #po-wall { position: absolute; left: 100px; top: 352px; width: 1720px; height: 690px; }
+        .po-chat { position: absolute; width: 415px; height: 216px; border-radius: 18px; background: #0b141a; box-shadow: 0 0 0 1px var(--p-border); overflow: hidden; }
+        .po-chat .hd { position: absolute; left: 0; top: 0; right: 0; height: 64px; background: var(--p-card); }
+        .po-chat .av { position: absolute; left: 16px; top: 12px; width: 40px; height: 40px; border-radius: 20px; background: var(--p-accent); color: oklch(0.86 0.08 277);
+          font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+        .po-chat .nm { position: absolute; left: 68px; top: 16px; font-size: 25px; font-weight: 600; }
+        .po-chat .bb { position: absolute; right: 16px; top: 80px; width: 340px; height: 120px; border-radius: 12px; border-top-right-radius: 0; background: #005c4b; padding: 10px 14px; color: #e9edef; }
+        .po-chat .bb .h { font-size: 21px; font-weight: 600; line-height: 28px; }
+        .po-chat .bb .b { font-size: 19px; line-height: 25px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .po-chat .tk { position: absolute; right: 26px; bottom: 22px; width: 26px; height: 16px; color: rgba(233,237,239,0.6); }
+        .pf-trace, .po-trace { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+        .ln-wash { stroke: var(--indigo); stroke-width: 22; opacity: 0.2; filter: url(#po-blur-l); }
+        .ln-halo { stroke: var(--color-line, #5b6bf0); stroke-width: 8; opacity: 0.65; filter: url(#po-blur-s); }
+        .ln-core { stroke: var(--line-core); stroke-width: 2.5; }
+      </style>
+
+      <div id="root" data-composition-id="payoff" data-width="1920" data-height="1080">
+        <div id="po-ground"></div>
+        <svg width="0" height="0" style="position:absolute" data-layout-ignore>
+          <defs>
+            <filter id="po-blur-s" filterUnits="userSpaceOnUse" x="-400" y="-400" width="2600" height="1800"><feGaussianBlur stdDeviation="3.5" /></filter>
+            <filter id="po-blur-l" filterUnits="userSpaceOnUse" x="-400" y="-400" width="2600" height="1800"><feGaussianBlur stdDeviation="9" /></filter>
+          </defs>
+        </svg>
+        <div id="po-cap"></div>
+        <div id="po-cam">
+        <div id="po-camp">
+          <div class="nm" data-t="campaign">Kargo bilgilendirmesi</div>
+          <div class="mt"><span data-t="template">siparis_kargoda</span> · <span data-t="audience">Tüm kişiler</span></div>
+          <div id="po-status"><span id="po-st-run" data-t="statusSending">Gönderiliyor</span><span id="po-st-done" data-t="statusDone">Tamamlandı</span></div>
+          <div id="po-pl" data-t="progress">Kampanya ilerlemesi</div>
+          <div id="po-bar"><div id="po-fill"></div>
+            <svg id="po-tr-bar" class="po-trace" width="824" height="14" viewBox="0 0 824 14" data-layout-ignore><g id="po-ln-bar" class="ln" data-d="M0,7 L824,7"></g></svg></div>
+          <div id="po-counts">
+            <div><span data-t="cSent">Gönderildi</span> <b id="po-n-sent"></b></div>
+            <div><span data-t="cDelivered">İletildi</span> <b id="po-n-del"></b></div>
+            <div><span data-t="cRead">Okundu</span> <b id="po-n-read"></b></div>
+          </div>
+        </div>
+        <div id="po-wall" data-layout-ignore></div>
+        </div>
+        <div id="po-tplw">
+          <div id="po-meta" data-t="templateMeta">Şablon · siparis_kargoda · tr</div>
+          <div id="po-tpl">
+            <div class="h" data-t="templateHeader">Siparişiniz yolda</div>
+            <div class="b" id="po-tpl-b"></div>
+            <div class="f" data-t="company">Lale Kozmetik</div>
+            <div class="qr" data-t="quickReply">Teşekkürler</div>
+            <svg id="po-tr-tpl" class="po-trace" data-layout-ignore><g id="po-ln-tpl" class="ln"></g></svg>
+          </div>
+        </div>
+      </div>
+
+      <script>
+        (function () {
+          const P = window.PROMO;
+          const lang = P.fill(document.getElementById("po-cam"));
+          P.fill(document.getElementById("po-tplw"));
+          const S = P.STR[lang];
+          document.getElementById("po-tpl-b").textContent = S.filled(S.wall[0][1]);
+          const cap = document.getElementById("po-cap");
+          cap.innerHTML = "";
+          S.payoff.split(" ").forEach((w) => { const s = document.createElement("span"); s.className = "w"; s.textContent = w; cap.appendChild(s); });
+
+          // counters: stacked digits, one visible at a time (seekable)
+          const counter = (id, max) => { const b = document.getElementById(id); b.innerHTML = ""; for (let i = 0; i <= max; i++) { const s = document.createElement("span"); s.textContent = i; b.appendChild(s); } return b.children; };
+          const nSent = counter("po-n-sent", 12), nDel = counter("po-n-del", 12), nRead = counter("po-n-read", 12);
+
+          // the wall: 12 seeded contacts, 4 × 3
+          const wall = document.getElementById("po-wall");
+          wall.innerHTML = "";
+          const tiles = [];
+          S.wall.forEach((c, i) => {
+            const col = i % 4, row = Math.floor(i / 4);
+            const d = document.createElement("div");
+            d.className = "po-chat"; d.id = "po-c" + i;
+            d.style.left = col * 435 + "px"; d.style.top = row * 237 + "px";
+            const ini = c[0].split(" ").map((x) => x[0]).join("");
+            d.innerHTML = '<div class="hd"><div class="av"></div><div class="nm"></div></div><div class="bb"><div class="h"></div><div class="b"></div></div>' +
+              '<svg class="tk" viewBox="0 0 26 16"><path class="t1" d="M1.5 8.5 l4 4 l8 -10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+              '<path class="t2" d="M9 12.5 l1 0 l8 -10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+            d.querySelector(".av").textContent = ini;
+            d.querySelector(".nm").textContent = c[0];
+            d.querySelector(".h").textContent = S.templateHeader;
+            d.querySelector(".b").textContent = S.filled(c[1]);
+            wall.appendChild(d);
+            tiles.push({ el: d, col, row });
+          });
+
+          // traces
+          const tpl = document.getElementById("po-tpl");
+          const TH = lang === "en" ? 236 : 278;          // template card height per language (1 vs 2 body lines)
+          tpl.style.height = TH + "px";
+          tpl.querySelector(".ts") && (tpl.querySelector(".ts").style.top = "auto");
+          const svgT = document.getElementById("po-tr-tpl");
+          svgT.setAttribute("width", 800); svgT.setAttribute("height", TH); svgT.setAttribute("viewBox", `0 0 800 ${TH}`);
+          (function () {
+            const w = 800, h = TH, r = 18;
+            document.getElementById("po-ln-tpl").setAttribute("data-d", `M${r},0 L${w},0 L${w},${h - r} A${r} ${r} 0 0 1 ${w - r},${h} L${r},${h} A${r} ${r} 0 0 1 0,${h - r} L0,${r} A${r} ${r} 0 0 1 ${r},0`);
+          })();
+          const lnTpl = P.buildLine(document.getElementById("po-ln-tpl"));
+          const lnBar = P.buildLine(document.getElementById("po-ln-bar"));
+          const t0 = document.getElementById("po-c0");
+          const svg0 = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          svg0.setAttribute("class", "po-trace"); svg0.setAttribute("width", 415); svg0.setAttribute("height", 216); svg0.setAttribute("viewBox", "0 0 415 216");
+          svg0.setAttribute("data-layout-ignore", "");
+          const g0 = document.createElementNS("http://www.w3.org/2000/svg", "g");
+          g0.setAttribute("id", "po-ln-t0"); g0.setAttribute("class", "ln"); g0.setAttribute("data-d", P.rr(415, 216, 18, 0).loopFromTL);
+          svg0.appendChild(g0); t0.appendChild(svg0); t0.style.overflow = "visible";
+          const lnT0 = P.buildLine(g0);
+
+          const tl = gsap.timeline({ paused: true });
+
+          // 0 — the reply arrives at the centre as the approved template it came from (continuing proof's lift)
+          tl.fromTo("#po-tplw", { scale: 1.12, x: 0, y: 0, filter: "blur(6px)", opacity: 0.6 }, { scale: 1, filter: "blur(0px)", opacity: 1, duration: 0.5, ease: "expo.out" }, 0);
+          tl.fromTo("#po-meta", { opacity: 0 }, { opacity: 1, duration: 0.25 }, 0.3);
+          P.comet(tl, lnTpl, 0.5, 1.0, 0, 1, 380, "power1.inOut");
+          tl.fromTo("#po-cap .w", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.14, ease: "power2.out", stagger: 0.07 }, 0.55);
+
+          // 1.5 — the template becomes many: it flies into the first chat; the campaign and the wall build around it
+          tl.to("#po-meta", { opacity: 0, duration: 0.15 }, 1.6);
+          tl.to("#po-tplw", { x: -653, y: -40, scale: 0.4, opacity: 0, duration: 0.5, ease: "power3.in" }, 1.5);
+          tl.to("#po-tplw", { filter: "blur(4px)", duration: 0.5, ease: "power3.in" }, 1.5);
+          tl.fromTo("#po-camp", { opacity: 0, y: -14 }, { opacity: 1, y: 0, duration: 0.5, ease: "expo.out" }, 1.9);
+          gsap.set("#po-st-done", { opacity: 0 });
+          tiles.forEach((t, i) => {
+            const d = (t.col + t.row) * 0.06;
+            tl.fromTo(t.el, { opacity: 0, scale: 0.94 }, { opacity: 1, scale: 1, duration: 0.45, ease: "expo.out" }, 1.95 + d);
+            gsap.set(t.el.querySelector(".t2"), { opacity: 0 });
+          });
+
+          // 2.5 → 4.4 — sending: the fill runs, the light leads it; sent counts up with the chats as they land
+          gsap.set([nSent[0], nDel[0], nRead[0]], { opacity: 1 });
+          tl.fromTo("#po-fill", { scaleX: 0 }, { scaleX: 1, duration: 1.9, ease: "power1.inOut" }, 2.5);
+          P.draw(tl, lnBar, 2.5, 1.9, 0, 1, "power1.inOut");
+          tl.to("#po-ln-bar", { opacity: 0.35, duration: 0.4 }, 4.5);
+          const order = tiles.slice().sort((a, b) => (a.col + a.row) - (b.col + b.row) || a.row - b.row);
+          order.forEach((t, k) => {
+            const ts = 2.55 + k * 0.15;                // sent (one grey tick), counted
+            tl.set(nSent[k], { opacity: 0 }, ts); tl.set(nSent[k + 1], { opacity: 1 }, ts);
+            const td = 3.0 + k * 0.1;                  // delivered (two grey ticks)
+            tl.set(t.el.querySelector(".t2"), { opacity: 1 }, td);
+            tl.set(nDel[k], { opacity: 0 }, td); tl.set(nDel[k + 1], { opacity: 1 }, td);
+            const tr = 4.5 + k * 0.16;                 // read (blue)
+            tl.to(t.el.querySelector(".tk"), { color: "#53bdeb", duration: 0.1 }, tr);
+            tl.set(nRead[k], { opacity: 0 }, tr); tl.set(nRead[k + 1], { opacity: 1 }, tr);
+          });
+          tl.set("#po-st-run", { opacity: 0 }, 4.45);
+          tl.set("#po-st-done", { opacity: 1 }, 4.45);
+          // 6.5 — punch-in on the first chat (the customer from the start of the film): her copy, read
+          tl.to("#po-camp", { opacity: 0, duration: 0.3, ease: "power2.in" }, 6.45);
+          tl.to("#po-cam", { scale: 1.75, x: 960 - 307, y: 590 - 460, duration: 0.65, ease: "power2.inOut" }, 6.5);
+          tiles.slice(1).forEach((t) => tl.to(t.el, { opacity: 0.35, filter: "blur(3px)", duration: 0.5, ease: "power2.inOut" }, 6.55));
+          P.comet(tl, lnT0, 7.15, 0.85, 0, 1 + 360 / lnT0.len, 360, "power1.inOut");
+          tl.to("#po-cap .w", { opacity: 0, filter: "blur(8px)", duration: 0.18, stagger: 0.03, ease: "power2.in" }, 7.9);
+
+          // 8.5 — exit: the wall falls back and blurs, the bar's light drops away (cut at 9.0)
+          tl.to("#po-cam", { opacity: 0, filter: "blur(12px)", y: 590 - 460 - 60, duration: 0.45, ease: "power3.in" }, 8.55);
+
+          window.__timelines["payoff"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>
