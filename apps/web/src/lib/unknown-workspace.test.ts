@@ -17,6 +17,7 @@ test('the page names the problem, links the shared host and is not indexed', () 
 });
 
 test('the link is escaped', () => {
-    const html = unknownWorkspacePage('en', 'https://x"><script>');
-    assert.doesNotMatch(html, /<script>/);
+    const html = unknownWorkspacePage('en', 'https://x"><b>');
+    assert.equal(html.includes('"><b>'), false);
+    assert.equal(html.includes('&quot;&gt;&lt;b&gt;'), true);
 });
