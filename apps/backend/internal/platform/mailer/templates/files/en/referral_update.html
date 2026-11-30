@@ -1,0 +1,10 @@
+{{define "reward"}}{{if eq .D.RewardKind "ai_credits"}}{{num .D.Credits}} AI credits{{else if eq .D.RewardKind "message_balance"}}{{money .D.Balance}} message balance{{else if eq .D.RewardKind "trial_days"}}{{.D.Days}} extra trial days{{else if eq .D.RewardKind "feature"}}{{.D.Feature}} for {{.D.Days}} days{{else if gt .D.Months 0}}{{.D.Months}} {{if eq .D.Months 1}}month{{else}}months{{end}} free{{else}}{{.D.Days}} days free{{end}}{{end}}
+{{define "content"}}
+{{if eq .D.Stage "joined"}}<p {{ui "p"}}>Good news: a company signed up with {{with .C.TenantName}}the <strong>{{.}}</strong> workspace's{{else}}your workspace's{{end}} invitation link.</p>
+<p {{ui "p"}}>It counts towards your rewards once it pays for its first period{{if gt .D.HoldDays 0}} and {{.D.HoldDays}} days have passed since then{{end}}.</p>
+{{template "rows" (rows "Invited company" .D.Company)}}
+{{else}}<p {{ui "p"}}>Thank you for recommending Messora. {{.D.Referrals}} {{if eq .D.Referrals 1}}company{{else}}companies{{end}} you invited now {{if eq .D.Referrals 1}}pays{{else}}pay{{end}} for Messora, and {{with .C.TenantName}}the <strong>{{.}}</strong> workspace{{else}}your workspace{{end}} earned a reward: <strong>{{template "reward" .}}</strong>.</p>
+{{template "rows" (rows "Paying referrals" (printf "%d" .D.Referrals) "Credits valid until" (opt (eq .D.RewardKind "ai_credits") (date .D.Until)) "Feature on until" (opt (eq .D.RewardKind "feature") (date .D.Until)) "Your period now ends" (opt (eq .D.RewardKind "period_extension") (date .D.Until)))}}
+{{end}}
+{{template "button" (dict "URL" .D.PanelURL "Label" "Open referrals")}}
+{{end}}

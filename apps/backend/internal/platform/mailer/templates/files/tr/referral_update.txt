@@ -1,0 +1,13 @@
+{{define "reward"}}{{if eq .D.RewardKind "ai_credits"}}{{num .D.Credits}} AI kredisi{{else if eq .D.RewardKind "message_balance"}}{{money .D.Balance}} mesaj bakiyesi{{else if eq .D.RewardKind "trial_days"}}{{.D.Days}} gün ek deneme süresi{{else if eq .D.RewardKind "feature"}}{{.D.Days}} gün boyunca {{.D.Feature}}{{else if gt .D.Months 0}}{{.D.Months}} ay ücretsiz kullanım{{else}}{{.D.Days}} gün ücretsiz kullanım{{end}}{{end}}
+{{define "subject"}}{{if eq .D.Stage "joined"}}Davet ettiğiniz bir firma Messora'ya katıldı{{else}}Davet ödülü kazandınız{{end}}{{end}}
+{{define "preheader"}}{{if eq .D.Stage "joined"}}İlk ödemesinden sonra ödüllerinize sayılır.{{else}}{{.D.Referrals}} ödeme yapan davet için {{template "reward" .}}.{{end}}{{end}}
+{{define "title"}}{{template "subject" .}}{{end}}
+{{define "reason"}}Bu e-postayı Messora'da{{with .C.TenantName}} {{.}}{{end}} çalışma alanının sahibi olduğunuz ve bağlantısıyla firma davet ettiğiniz için alıyorsunuz.{{end}}
+{{define "content"}}{{if eq .D.Stage "joined"}}Güzel haber: bir firma {{with .C.TenantName}}{{.}} çalışma alanının{{else}}çalışma alanınızın{{end}} davet bağlantısıyla kaydoldu.
+Firma ilk dönemini ödediğinde{{if gt .D.HoldDays 0}} ve ödemenin üzerinden {{.D.HoldDays}} gün geçtiğinde{{end}} ödüllerinize sayılır.
+{{template "rows" (rows "Davet edilen firma" .D.Company)}}
+{{else}}Messora'yı önerdiğiniz için teşekkür ederiz. Davet ettiğiniz {{.D.Referrals}} firma artık Messora'yı ücretli kullanıyor ve {{with .C.TenantName}}{{.}} çalışma alanı{{else}}çalışma alanınız{{end}} bir ödül kazandı: {{template "reward" .}}.
+{{template "rows" (rows "Ödeme yapan davetler" (printf "%d" .D.Referrals) "Kredilerin son kullanma tarihi" (opt (eq .D.RewardKind "ai_credits") (date .D.Until)) "Özelliğin açık kalacağı tarih" (opt (eq .D.RewardKind "feature") (date .D.Until)) "Döneminizin yeni bitişi" (opt (eq .D.RewardKind "period_extension") (date .D.Until)))}}
+{{end}}Davetleri açın:
+{{.D.PanelURL}}
+{{end}}

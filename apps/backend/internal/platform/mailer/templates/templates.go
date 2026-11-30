@@ -89,6 +89,9 @@ const (
 	// DataRequestReview asks the platform admins to approve one.
 	DataRequestUpdate Kind = "data_request_update"
 	DataRequestReview Kind = "data_request_review"
+	// ReferralUpdate tells a workspace's owners that a company it invited
+	// signed up, or that a referral reward was granted.
+	ReferralUpdate Kind = "referral_update"
 )
 
 // kinds lists every kind in a stable order (preview gallery, tests).
@@ -100,7 +103,7 @@ var kinds = []Kind{
 	SupportTicketReceived, SupportReply, SupportNewTicket, SupportEmailReply, SupportEmailReceived,
 	WebhookDisabled, PlanChangeRequest, ChannelAttention, SMTPTest, CardPaymentFailed,
 	OpsAlert, OpsRecovered, Notification, NotificationDigest,
-	DataRequestUpdate, DataRequestReview,
+	DataRequestUpdate, DataRequestReview, ReferralUpdate,
 }
 
 // unsubscribable kinds are notifications the recipient may opt out of; only

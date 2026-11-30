@@ -1,0 +1,13 @@
+{{define "reward"}}{{if eq .D.RewardKind "ai_credits"}}{{num .D.Credits}} AI credits{{else if eq .D.RewardKind "message_balance"}}{{money .D.Balance}} message balance{{else if eq .D.RewardKind "trial_days"}}{{.D.Days}} extra trial days{{else if eq .D.RewardKind "feature"}}{{.D.Feature}} for {{.D.Days}} days{{else if gt .D.Months 0}}{{.D.Months}} {{if eq .D.Months 1}}month{{else}}months{{end}} free{{else}}{{.D.Days}} days free{{end}}{{end}}
+{{define "subject"}}{{if eq .D.Stage "joined"}}A company you invited joined Messora{{else}}You earned a referral reward{{end}}{{end}}
+{{define "preheader"}}{{if eq .D.Stage "joined"}}It counts towards your rewards after its first payment.{{else}}{{template "reward" .}} for {{.D.Referrals}} paying {{if eq .D.Referrals 1}}referral{{else}}referrals{{end}}.{{end}}{{end}}
+{{define "title"}}{{template "subject" .}}{{end}}
+{{define "reason"}}You're receiving this because you own{{with .C.TenantName}} the {{.}}{{else}} a{{end}} workspace on Messora and invited companies with its link.{{end}}
+{{define "content"}}{{if eq .D.Stage "joined"}}Good news: a company signed up with {{with .C.TenantName}}the {{.}} workspace's{{else}}your workspace's{{end}} invitation link.
+It counts towards your rewards once it pays for its first period{{if gt .D.HoldDays 0}} and {{.D.HoldDays}} days have passed since then{{end}}.
+{{template "rows" (rows "Invited company" .D.Company)}}
+{{else}}Thank you for recommending Messora. {{.D.Referrals}} {{if eq .D.Referrals 1}}company{{else}}companies{{end}} you invited now {{if eq .D.Referrals 1}}pays{{else}}pay{{end}} for Messora, and {{with .C.TenantName}}the {{.}} workspace{{else}}your workspace{{end}} earned a reward: {{template "reward" .}}.
+{{template "rows" (rows "Paying referrals" (printf "%d" .D.Referrals) "Credits valid until" (opt (eq .D.RewardKind "ai_credits") (date .D.Until)) "Feature on until" (opt (eq .D.RewardKind "feature") (date .D.Until)) "Your period now ends" (opt (eq .D.RewardKind "period_extension") (date .D.Until)))}}
+{{end}}Open referrals:
+{{.D.PanelURL}}
+{{end}}
