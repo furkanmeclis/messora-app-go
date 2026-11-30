@@ -93,6 +93,7 @@ const billing: Messages['billing'] = {
         number: 'Proforma {number}',
         due: 'Son ödeme {date}',
         net: 'Ara toplam',
+        beforeDiscount: 'İndirim öncesi tutar',
         vat: 'KDV %{rate}',
         total: 'KDV dahil toplam',
         paid: 'Ödenen',

@@ -39,6 +39,12 @@ func (f *fakePlans) GetTenantPlan(_ context.Context, id uuid.UUID) (db.GetTenant
 	return r, nil
 }
 
+// ListActiveFeatureGrants answers no granted features (the grants are
+// tested against PostgreSQL in the billing suite).
+func (f *fakePlans) ListActiveFeatureGrants(context.Context, time.Time) ([]db.ListActiveFeatureGrantsRow, error) {
+	return nil, nil
+}
+
 func (f *fakePlans) set(id uuid.UUID, r db.GetTenantPlanRow) {
 	f.mu.Lock()
 	f.rows[id] = r

@@ -937,6 +937,7 @@ type Invoice struct {
 	IssuedBy       *uuid.UUID
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
+	DiscountKurus  int64
 }
 
 type MediaAsset struct {
@@ -1560,6 +1561,67 @@ type Proforma struct {
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
 	ContactTier        *string
+	DiscountKurus      int64
+	PromoRedemptionID  *uuid.UUID
+}
+
+type PromoBatch struct {
+	ID        uuid.UUID
+	Name      string
+	Prefix    string
+	CodeCount int64
+	Active    bool
+	Note      string
+	CreatedBy *uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type PromoCode struct {
+	ID                uuid.UUID
+	Code              string
+	BatchID           *uuid.UUID
+	Kind              string
+	PercentBp         *int64
+	AmountKurus       *int64
+	Credits           *int64
+	Days              *int64
+	Feature           *string
+	Duration          *string
+	DurationPeriods   *int64
+	PlanKeys          []string
+	Cycles            []string
+	StartsAt          *time.Time
+	EndsAt            *time.Time
+	MaxRedemptions    *int64
+	PerCompanyLimit   int64
+	FirstPurchaseOnly bool
+	MinAmountKurus    *int64
+	RedemptionCount   int64
+	Active            bool
+	Note              string
+	CreatedBy         *uuid.UUID
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+}
+
+type PromoRedemption struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	CodeID        uuid.UUID
+	Code          string
+	Kind          string
+	Status        string
+	PeriodsTotal  *int64
+	PeriodsUsed   int64
+	DiscountKurus int64
+	ProformaID    *uuid.UUID
+	Reward        []byte
+	RedeemedBy    *uuid.UUID
+	ReleasedAt    *time.Time
+	ReleaseReason string
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
 }
 
 type PushSubscription struct {
@@ -1907,6 +1969,18 @@ type TenantDomain struct {
 	VerificationToken *string
 	LastCheckedAt     *time.Time
 	LastCheckError    *string
+}
+
+type TenantFeatureGrant struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	Feature   string
+	StartsAt  time.Time
+	ExpiresAt time.Time
+	Source    string
+	SourceID  *uuid.UUID
+	Note      string
+	CreatedAt time.Time
 }
 
 type TenantMembership struct {

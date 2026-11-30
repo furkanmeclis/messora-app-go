@@ -935,6 +935,7 @@ type Invoice struct {
 	IssuedBy       pgtype.UUID
 	CreatedAt      pgtype.Timestamptz
 	UpdatedAt      pgtype.Timestamptz
+	DiscountKurus  int64
 }
 
 type MediaAsset struct {
@@ -1558,6 +1559,67 @@ type Proforma struct {
 	CreatedAt          pgtype.Timestamptz
 	UpdatedAt          pgtype.Timestamptz
 	ContactTier        *string
+	DiscountKurus      int64
+	PromoRedemptionID  pgtype.UUID
+}
+
+type PromoBatch struct {
+	ID        pgtype.UUID
+	Name      string
+	Prefix    string
+	CodeCount int64
+	Active    bool
+	Note      string
+	CreatedBy pgtype.UUID
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
+type PromoCode struct {
+	ID                pgtype.UUID
+	Code              string
+	BatchID           pgtype.UUID
+	Kind              string
+	PercentBp         *int64
+	AmountKurus       *int64
+	Credits           *int64
+	Days              *int64
+	Feature           *string
+	Duration          *string
+	DurationPeriods   *int64
+	PlanKeys          []string
+	Cycles            []string
+	StartsAt          pgtype.Timestamptz
+	EndsAt            pgtype.Timestamptz
+	MaxRedemptions    *int64
+	PerCompanyLimit   int64
+	FirstPurchaseOnly bool
+	MinAmountKurus    *int64
+	RedemptionCount   int64
+	Active            bool
+	Note              string
+	CreatedBy         pgtype.UUID
+	CreatedAt         pgtype.Timestamptz
+	UpdatedAt         pgtype.Timestamptz
+}
+
+type PromoRedemption struct {
+	ID            pgtype.UUID
+	TenantID      pgtype.UUID
+	CodeID        pgtype.UUID
+	Code          string
+	Kind          string
+	Status        string
+	PeriodsTotal  *int64
+	PeriodsUsed   int64
+	DiscountKurus int64
+	ProformaID    pgtype.UUID
+	Reward        []byte
+	RedeemedBy    pgtype.UUID
+	ReleasedAt    pgtype.Timestamptz
+	ReleaseReason string
+	CreatedAt     pgtype.Timestamptz
+	UpdatedAt     pgtype.Timestamptz
 }
 
 type PushSubscription struct {
@@ -1905,6 +1967,18 @@ type TenantDomain struct {
 	VerificationToken *string
 	LastCheckedAt     pgtype.Timestamptz
 	LastCheckError    *string
+}
+
+type TenantFeatureGrant struct {
+	ID        pgtype.UUID
+	TenantID  pgtype.UUID
+	Feature   string
+	StartsAt  pgtype.Timestamptz
+	ExpiresAt pgtype.Timestamptz
+	Source    string
+	SourceID  pgtype.UUID
+	Note      string
+	CreatedAt pgtype.Timestamptz
 }
 
 type TenantMembership struct {

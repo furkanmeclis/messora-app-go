@@ -121,6 +121,18 @@ const errors: Messages['errors'] = {
     PLAN_NOT_SELF_SERVE:
         'Bu plan teklifle fiyatlandırılır; Messora’dan teklif isteyin.',
     RENEWAL_DUE: 'Önce açık yenilemeyi ödeyin; plan sonra değiştirilebilir.',
+    CODE_NOT_FOUND: 'Böyle bir kod yok. Yazımı kontrol edin.',
+    CODE_INACTIVE: 'Bu kod artık geçerli değil.',
+    CODE_NOT_STARTED: 'Bu kod henüz geçerli değil.',
+    CODE_EXPIRED: 'Bu kodun süresi doldu.',
+    CODE_LIMIT_REACHED: 'Bu kodun kullanım hakkı doldu.',
+    CODE_ALREADY_USED: 'Bu çalışma alanı bu kodu zaten kullandı.',
+    CODE_NOT_APPLICABLE:
+        'Bu kod burada geçerli değil (plan, ödeme dönemi, ilk satın alma veya deneme süresi kuralları).',
+    CODE_NOT_STACKABLE:
+        'Bu çalışma alanında zaten geçerli bir indirim var; indirimler birleştirilmez.',
+    CODE_EXISTS: 'Bu kod zaten var.',
+    REDEMPTION_RELEASED: 'Bu kullanım zaten serbest bırakıldı.',
     PROFORMA_OPEN:
         'Üzerinde ödeme olan açık bir proforma var; önce tamamını ödeyin.',
     PROFORMA_NOT_OPEN:

@@ -50,12 +50,16 @@ func ProformaToAPI(f db.Proforma) api.Proforma {
 		Paid: FormatKurus(f.PaidKurus), Due: FormatKurus(f.TotalKurus - f.PaidKurus), Currency: f.Currency, PlanKey: f.PlanKey,
 		BillingCycle: cyclePtr(f.BillingCycle), PeriodStart: f.PeriodStart, PeriodEnd: f.PeriodEnd, AiCredits: f.AiCredits,
 		MessageAmount: amountPtr(f.MessageAmountKurus), Buyer: map[string]any{}, Seller: map[string]any{}, DueAt: f.DueAt, PaidAt: f.PaidAt,
-		VoidedAt: f.VoidedAt, VoidReason: f.VoidReason, CreatedAt: f.CreatedAt, ContactTier: f.ContactTier}
+		VoidedAt: f.VoidedAt, VoidReason: f.VoidReason, CreatedAt: f.CreatedAt, ContactTier: f.ContactTier, Discount: FormatKurus(f.DiscountKurus)}
 	if f.Status == "void" || f.Status == "paid" {
 		out.Due = FormatKurus(0)
 	}
 	for i, l := range lines {
-		out.Lines[i] = api.ProformaLine{DescriptionTr: l.DescriptionTR, DescriptionEn: l.DescriptionEN, Quantity: l.Quantity,
+		kind := api.Item
+		if l.Kind == lineDiscount {
+			kind = api.Discount
+		}
+		out.Lines[i] = api.ProformaLine{Kind: kind, DescriptionTr: l.DescriptionTR, DescriptionEn: l.DescriptionEN, Quantity: l.Quantity,
 			UnitPrice: FormatKurus(l.UnitKurus), Net: FormatKurus(l.NetKurus)}
 	}
 	_ = json.Unmarshal(f.Buyer, &out.Buyer)
@@ -66,7 +70,8 @@ func ProformaToAPI(f db.Proforma) api.Proforma {
 func invoiceToAPI(i db.Invoice, number, kind string) api.Invoice {
 	return api.Invoice{Id: i.ID, ProformaId: i.ProformaID, ProformaNumber: number, ProformaKind: kind, Issuer: i.Issuer,
 		Status: api.InvoiceStatus(i.Status), OfficialNumber: i.OfficialNumber, IssuedOn: datePtr(i.IssuedOn), HasPdf: i.PdfKey != nil,
-		Net: FormatKurus(i.NetKurus), Vat: FormatKurus(i.VatKurus), Total: FormatKurus(i.TotalKurus), CreatedAt: i.CreatedAt}
+		Net: FormatKurus(i.NetKurus), Vat: FormatKurus(i.VatKurus), Total: FormatKurus(i.TotalKurus), CreatedAt: i.CreatedAt,
+		Discount: FormatKurus(i.DiscountKurus)}
 }
 
 func profileToAPI(p db.BillingProfile) api.BillingProfile {
@@ -260,7 +265,7 @@ func (s *Service) Invoices(ctx context.Context) ([]api.Invoice, error) {
 	for i, r := range rows {
 		out[i] = invoiceToAPI(db.Invoice{ID: r.ID, TenantID: r.TenantID, ProformaID: r.ProformaID, Issuer: r.Issuer, Status: r.Status,
 			OfficialNumber: r.OfficialNumber, IssuedOn: r.IssuedOn, PdfKey: r.PdfKey, NetKurus: r.NetKurus, VatKurus: r.VatKurus,
-			TotalKurus: r.TotalKurus, CreatedAt: r.CreatedAt}, r.ProformaNumber, r.ProformaKind)
+			TotalKurus: r.TotalKurus, CreatedAt: r.CreatedAt, DiscountKurus: r.DiscountKurus}, r.ProformaNumber, r.ProformaKind)
 	}
 	return out, nil
 }

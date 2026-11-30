@@ -60,6 +60,10 @@ var platformTables = []string{
 	// OAuth clients of the MCP server: registered before any
 	// company, like an account; grants and tokens are the company's.
 	"oauth_clients",
+	// Discount and bonus codes and their batches: the platform admin's
+	// catalogue, shared by every company (a company's use of a code is
+	// promo_redemptions, tenant-scoped).
+	"promo_codes", "promo_batches",
 }
 
 // routingTables are platform tables whose tenant_id names the tenant a

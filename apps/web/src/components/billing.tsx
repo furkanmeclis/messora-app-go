@@ -178,12 +178,34 @@ export function ProformaPayCard({
             </header>
             <div className="grid gap-6 px-5 py-4 md:grid-cols-2">
                 <div>
-                    {f.lines.map((l, i) => (
-                        <p key={i} className="mb-2 text-sm">
-                            {l.description_tr}
-                        </p>
-                    ))}
+                    {f.lines
+                        .filter((l) => l.kind !== 'discount')
+                        .map((l, i) => (
+                            <p key={i} className="mb-2 text-sm">
+                                {l.description_tr}
+                            </p>
+                        ))}
                     <div className="divide-y">
+                        {Number(f.discount) > 0 && (
+                            <Line
+                                label={t('billing.proforma.beforeDiscount')}
+                                value={money(
+                                    (
+                                        Number(f.net) + Number(f.discount)
+                                    ).toFixed(2),
+                                )}
+                            />
+                        )}
+                        {f.lines
+                            .filter((l) => l.kind === 'discount')
+                            .map((l, i) => (
+                                <Line
+                                    key={i}
+                                    label={l.description_tr}
+                                    value={money(l.net)}
+                                    testId="proforma-discount"
+                                />
+                            ))}
                         <Line
                             label={t('billing.proforma.net')}
                             value={money(f.net)}

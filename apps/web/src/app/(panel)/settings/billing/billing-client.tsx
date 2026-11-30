@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
     AlertTriangle,
@@ -46,11 +46,13 @@ import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Row, Section } from '../section';
 import { PayByCard, SavedCards, useTierRange } from './card-payments';
+import { type AppliedCode, CheckoutCode, RedeemCodes } from './codes';
 import {
     cancelBillingChangeAction,
     cancelBillingProformaAction,
     changeBillingPlanAction,
     createBillingProformaAction,
+    previewCodeAction,
     saveBillingProfileAction,
 } from './actions';
 
@@ -64,11 +66,13 @@ export function BillingPage({
     overview: o,
     proformas,
     invoices,
+    redemptions,
     canManage,
 }: {
     overview: Overview;
     proformas: Schemas['Proforma'][];
     invoices: Schemas['Invoice'][];
+    redemptions: Schemas['PromoRedemption'][];
     canManage: boolean;
 }) {
     const t = useT();
@@ -138,6 +142,7 @@ export function BillingPage({
             )}
             {canManage && <PlanChooser overview={o} />}
             {canManage && <Purchases overview={o} />}
+            <RedeemCodes redemptions={redemptions} canManage={canManage} />
             <Documents proformas={proformas} invoices={invoices} />
             {o.profile && (
                 <ProfileForm profile={o.profile} canManage={canManage} />
@@ -388,12 +393,48 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
                 ]),
         ),
     );
+    // Without a paid period (trial, read-only) the current plan is bought
+    // like any other, and a discount code applies to the new period.
+    const paid =
+        o.subscription.period_end !== null &&
+        (o.subscription.status === 'active' ||
+            o.subscription.status === 'past_due');
+    const [promo, setPromo] = useState<AppliedCode | null>(null);
+    const quoteCode = (code: string) =>
+        previewCodeAction({
+            code,
+            billing_cycle: cycle,
+            plans: o.offer.plans
+                .filter((p) => !p.custom_pricing)
+                .map((p) => ({
+                    plan_key: p.key,
+                    ...(tiers[p.key] ? { contact_tier: tiers[p.key] } : {}),
+                })),
+        });
+    // A new cycle or tier asks for the applied code's quotes again.
+    const quoted = useRef(`${cycle}|${JSON.stringify(tiers)}`);
+    useEffect(() => {
+        const key = `${cycle}|${JSON.stringify(tiers)}`;
+        if (!promo || quoted.current === key) return;
+        quoted.current = key;
+        void quoteCode(promo.code).then((r) => {
+            if (r.ok) setPromo({ code: r.data.code, preview: r.data });
+            else setPromo(null);
+        });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [cycle, tiers, promo]);
+    const quoteOf = (key: string) =>
+        promo?.preview.quotes.find((q) => q.plan_key === key);
     const choose = (key: string) =>
         start(async () => {
+            const q = quoteOf(key);
             const r = await changeBillingPlanAction({
                 plan_key: key,
                 billing_cycle: cycle,
                 ...(tiers[key] ? { contact_tier: tiers[key] } : {}),
+                ...(promo && q?.applicable
+                    ? { discount_code: promo.code }
+                    : {}),
             });
             if (!notify(r)) return;
             const f = r.data.proforma;
@@ -426,6 +467,20 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
                     {t('billing.choose.yearlyHint')}
                 </span>
             </div>
+            {paid ? (
+                <p className="text-sm text-muted-foreground">
+                    {t('codes.checkout.paidPeriod')}
+                </p>
+            ) : (
+                <CheckoutCode
+                    applied={promo}
+                    onApplied={(a) => {
+                        quoted.current = `${cycle}|${JSON.stringify(tiers)}`;
+                        setPromo(a);
+                    }}
+                    quote={quoteCode}
+                />
+            )}
             {result && (
                 <p
                     className="rounded-lg bg-accent/50 px-3 py-2 text-sm"
@@ -450,13 +505,13 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
                               (toKurus(base) ?? 0) + (toKurus(tierPrice) ?? 0),
                           )
                         : null;
-                    const gross = price ? withVAT(price, vat) : null;
-                    // Without a paid period (trial, read-only) the
-                    // current plan is bought like any other.
-                    const paid =
-                        o.subscription.period_end !== null &&
-                        (o.subscription.status === 'active' ||
-                            o.subscription.status === 'past_due');
+                    const q = paid ? undefined : quoteOf(p.key);
+                    const discounted = q?.applicable ? q : undefined;
+                    const gross = discounted
+                        ? { total: discounted.total }
+                        : price
+                          ? withVAT(price, vat)
+                          : null;
                     const current =
                         paid &&
                         p.current &&
@@ -532,15 +587,35 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
                                 </p>
                             ) : (
                                 <>
-                                    <div className="text-lg font-semibold">
+                                    <div
+                                        className="text-lg font-semibold"
+                                        data-testid="plan-price"
+                                    >
                                         {t('billing.choose.net', {
-                                            price: money(price),
+                                            price: money(
+                                                discounted
+                                                    ? discounted.net
+                                                    : price,
+                                            ),
                                         })}
                                         <span className="text-sm font-normal text-muted-foreground">
                                             {' / '}
                                             {t(`billing.per.${cycle}`)}
                                         </span>
                                     </div>
+                                    {discounted && (
+                                        <div
+                                            className="text-xs text-muted-foreground"
+                                            data-testid="plan-price-before"
+                                        >
+                                            <s>{money(price)}</s>
+                                        </div>
+                                    )}
+                                    {promo && q && !q.applicable && (
+                                        <div className="text-xs text-muted-foreground">
+                                            {t('codes.checkout.notForPlan')}
+                                        </div>
+                                    )}
                                     {gross && (
                                         <div className="text-xs text-muted-foreground">
                                             {t('billing.choose.gross', {

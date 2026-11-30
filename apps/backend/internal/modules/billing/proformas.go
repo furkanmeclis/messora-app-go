@@ -26,8 +26,16 @@ import (
 
 func ratOf(a, b int64) *big.Rat { return big.NewRat(a, b) }
 
+// Line kinds: a discount line has a negative net.
+const (
+	lineItem     = "item"
+	lineDiscount = "discount"
+)
+
 // line is a proforma line (stored in proformas.lines).
 type line struct {
+	// Kind is lineDiscount for a code's discount ("" = an item).
+	Kind          string `json:"kind,omitempty"`
 	DescriptionTR string `json:"description_tr"`
 	DescriptionEN string `json:"description_en"`
 	Quantity      int64  `json:"quantity"`
@@ -116,6 +124,11 @@ type draft struct {
 	due                    *time.Time
 	createdBy              *uuid.UUID
 	contactTier            *string
+	// promo is a discount code reserved for this proforma; discount and
+	// redemption what discountDraft took off and from which redemption.
+	promo      *codeUse
+	discount   int64
+	redemption *uuid.UUID
 }
 
 func buyerOf(p db.BillingProfile) party {
@@ -166,6 +179,9 @@ func (s *Service) issue(ctx context.Context, q *db.Queries, sub *db.Subscription
 	if err != nil {
 		return db.Proforma{}, err
 	}
+	if err := s.discountDraft(ctx, q, &d); err != nil {
+		return db.Proforma{}, err
+	}
 	now := s.now()
 	due := now.AddDate(0, 0, pricing.API.DueDays)
 	if d.due != nil {
@@ -179,9 +195,14 @@ func (s *Service) issue(ctx context.Context, q *db.Queries, sub *db.Subscription
 		Kind: d.kind, Renewal: d.renewal, Lines: lines, NetKurus: tot.Net, VatRateBp: tot.RateBP, VatKurus: tot.VAT, TotalKurus: tot.Total,
 		PlanKey: d.planKey, BillingCycle: d.cycle, PeriodStart: d.periodStart, PeriodEnd: d.periodEnd, AiCredits: d.aiCredits,
 		PackKey: d.packKey, MessageAmountKurus: d.messageAmount, Buyer: buyer, Seller: sel, DueAt: due, CreatedBy: d.createdBy,
-		ContactTier: d.contactTier})
+		ContactTier: d.contactTier, DiscountKurus: d.discount, PromoRedemptionID: d.redemption})
 	if err != nil {
 		return db.Proforma{}, err
+	}
+	if d.promo != nil && d.redemption != nil {
+		if err := q.SetPromoRedemptionProforma(ctx, db.SetPromoRedemptionProformaParams{ID: d.promo.red.ID, ProformaID: &f.ID}); err != nil {
+			return db.Proforma{}, err
+		}
 	}
 	if err := audit.RecordInTenant(ctx, q, audit.Entry{Action: "billing.proforma_issue", EntityType: "proforma", EntityID: &f.ID,
 		Changes: map[string]any{"number": f.Number, "kind": f.Kind, "total": FormatKurus(f.TotalKurus), "renewal": f.Renewal}}); err != nil {
@@ -263,7 +284,7 @@ func (s *Service) Cancel(ctx context.Context, id uuid.UUID) (db.Proforma, error)
 		if f.Renewal {
 			return apperr.Conflict("PROFORMA_NOT_OPEN", "A renewal cannot be cancelled; change the plan or ask Messora.")
 		}
-		out, err = q.VoidProforma(ctx, db.VoidProformaParams{ID: id, Reason: "cancelled by the workspace"})
+		out, err = s.voidProforma(ctx, q, id, "cancelled by the workspace")
 		if errors.Is(err, pgx.ErrNoRows) {
 			return apperr.Conflict("PROFORMA_NOT_OPEN", "Only an open proforma with nothing paid can be cancelled.")
 		}
@@ -287,7 +308,7 @@ func (s *Service) Void(ctx context.Context, id uuid.UUID, reason string) (db.Pro
 	}
 	var out db.Proforma
 	err = s.tenantTx(ctx, f.TenantID, func(ctx context.Context, q *db.Queries, _ *effects) error {
-		out, err = q.VoidProforma(ctx, db.VoidProformaParams{ID: id, Reason: strings.TrimSpace(reason)})
+		out, err = s.voidProforma(ctx, q, id, strings.TrimSpace(reason))
 		if errors.Is(err, pgx.ErrNoRows) {
 			return apperr.Conflict("PROFORMA_NOT_OPEN", "Only an open proforma with nothing paid can be voided.")
 		}
@@ -413,16 +434,17 @@ func (s *Service) invoice(ctx context.Context, q *db.Queries, f db.Proforma) err
 	var lines []line
 	_ = json.Unmarshal(f.Lines, &lines)
 	req := invoicing.Request{ProformaNumber: f.Number, Reference: f.Reference, Buyer: partyOf(f.Buyer), Seller: partyOf(f.Seller),
-		NetKurus: f.NetKurus, VATRateBP: f.VatRateBp, VATKurus: f.VatKurus, TotalKurus: f.TotalKurus, PaidAt: s.now()}
+		NetKurus: f.NetKurus, VATRateBP: f.VatRateBp, VATKurus: f.VatKurus, TotalKurus: f.TotalKurus, DiscountKurus: f.DiscountKurus, PaidAt: s.now()}
 	for _, l := range lines {
-		req.Lines = append(req.Lines, invoicing.Line{Description: l.DescriptionTR, Quantity: l.Quantity, UnitKurus: l.UnitKurus, NetKurus: l.NetKurus})
+		req.Lines = append(req.Lines, invoicing.Line{Description: l.DescriptionTR, Quantity: l.Quantity, UnitKurus: l.UnitKurus, NetKurus: l.NetKurus,
+			Discount: l.Kind == lineDiscount})
 	}
 	res, err := s.o.Issuer.Issue(ctx, req)
 	if err != nil {
 		return fmt.Errorf("billing: issue the invoice: %w", err)
 	}
 	p := db.InsertInvoiceParams{ProformaID: f.ID, Issuer: s.o.Issuer.Name(), Status: "pending", NetKurus: f.NetKurus, VatKurus: f.VatKurus,
-		TotalKurus: f.TotalKurus, Buyer: f.Buyer, Seller: f.Seller}
+		TotalKurus: f.TotalKurus, Buyer: f.Buyer, Seller: f.Seller, DiscountKurus: f.DiscountKurus}
 	if res.Issued && res.Number != "" {
 		p.Status, p.OfficialNumber, p.IssuedOn = "issued", &res.Number, pgDate(res.IssuedOn)
 	}

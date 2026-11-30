@@ -102,24 +102,28 @@ func (p *DBProvider) Limits(ctx context.Context, id uuid.UUID) (Plan, error) {
 // A failed read keeps the last known plan (stale) and, without one, fails:
 // a database hiccup never loosens or tightens anyone's limits silently.
 func (p *DBProvider) Describe(ctx context.Context, id uuid.UUID) (Plan, Info, error) {
-	now := p.now()
 	p.mu.Lock()
+	now := p.now()
 	e, ok := p.cache[id]
 	gen := p.gen
 	p.mu.Unlock()
 	if ok && now.Before(e.expires) {
 		return e.plan, e.info, nil
 	}
-	pl, info, err := p.read(ctx, id)
+	pl, info, until, err := p.read(ctx, id, now)
 	if err != nil {
 		if ok {
 			return e.plan, e.info, nil
 		}
 		return Plan{}, Info{}, err
 	}
+	exp := now.Add(p.ttl)
+	if until != nil && until.Before(exp) {
+		exp = *until // a granted feature ends sooner
+	}
 	p.mu.Lock()
 	if p.gen == gen {
-		p.cache[id] = dbEntry{plan: pl, info: info, expires: now.Add(p.ttl)}
+		p.cache[id] = dbEntry{plan: pl, info: info, expires: exp}
 	}
 	p.mu.Unlock()
 	return pl, info, nil
@@ -146,7 +150,52 @@ func (p *DBProvider) InvalidateAll() {
 // ErrUnknownTenant is returned for a tenant id that does not exist.
 var ErrUnknownTenant = errors.New("entitlements: unknown tenant")
 
-func (p *DBProvider) read(ctx context.Context, id uuid.UUID) (Plan, Info, error) {
+// SetClock replaces the clock (tests: granted features end with it).
+func (p *DBProvider) SetClock(now func() time.Time) {
+	p.mu.Lock()
+	p.now = now
+	p.mu.Unlock()
+	p.InvalidateAll()
+}
+
+// read builds the tenant's plan at now; until is when the first of its
+// granted features ends (nil without grants).
+func (p *DBProvider) read(ctx context.Context, id uuid.UUID, now time.Time) (Plan, Info, *time.Time, error) {
+	pl, info, err := p.readPlan(ctx, id)
+	if err != nil {
+		return pl, info, nil, err
+	}
+	pl, until, err := p.withGrants(ctx, id, pl, now)
+	return pl, info, until, err
+}
+
+// withGrants switches on the features granted to the tenant at now
+// (rewards: tenant_feature_grants) on top of its plan and overrides.
+func (p *DBProvider) withGrants(ctx context.Context, id uuid.UUID, pl Plan, now time.Time) (Plan, *time.Time, error) {
+	rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+	defer cancel()
+	grants, err := p.q.ListActiveFeatureGrants(tenant.WithID(rctx, id), now)
+	if err != nil || len(grants) == 0 {
+		return pl, nil, err
+	}
+	// The plan's map may be shared (the default plan): copy it.
+	f := make(map[Feature]bool, len(pl.Features)+len(grants))
+	for k, v := range pl.Features {
+		f[k] = v
+	}
+	var until *time.Time
+	for _, g := range grants {
+		f[Feature(g.Feature)] = true
+		if until == nil || g.ExpiresAt.Before(*until) {
+			t := g.ExpiresAt
+			until = &t
+		}
+	}
+	pl.Features = f
+	return pl, until, nil
+}
+
+func (p *DBProvider) readPlan(ctx context.Context, id uuid.UUID) (Plan, Info, error) {
 	rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
 	defer cancel()
 	row, err := p.q.GetTenantPlan(tenant.System(rctx), id)

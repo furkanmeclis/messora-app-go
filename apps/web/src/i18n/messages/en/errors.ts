@@ -91,6 +91,18 @@ const errors = {
     PLAN_NOT_SELF_SERVE:
         'This plan is priced per offer; ask Messora for an offer.',
     RENEWAL_DUE: 'Pay the open renewal first; then change the plan.',
+    CODE_NOT_FOUND: 'There is no such code. Check the spelling.',
+    CODE_INACTIVE: 'This code is no longer valid.',
+    CODE_NOT_STARTED: 'This code is not valid yet.',
+    CODE_EXPIRED: 'This code has expired.',
+    CODE_LIMIT_REACHED: 'This code has been used up.',
+    CODE_ALREADY_USED: 'This workspace has already used this code.',
+    CODE_NOT_APPLICABLE:
+        'This code does not apply here (plan, billing cycle, first purchase or trial rules).',
+    CODE_NOT_STACKABLE:
+        'A discount is already in effect for this workspace; discounts do not combine.',
+    CODE_EXISTS: 'This code exists already.',
+    REDEMPTION_RELEASED: 'This redemption is released already.',
     PROFORMA_OPEN:
         'A proforma with a payment on it is open; pay it in full first.',
     PROFORMA_NOT_OPEN:

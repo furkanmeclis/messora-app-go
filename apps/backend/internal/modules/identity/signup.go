@@ -85,7 +85,7 @@ func (s *Service) SlugAvailability(ctx context.Context, raw string) (api.SlugAva
 	out := api.SlugAvailability{Slug: slug}
 	if err := validateNewSlug(slug); err != nil {
 		if errors.Is(err, errSlugReserved) {
-			r := api.Reserved
+			r := api.SlugAvailabilityReasonReserved
 			out.Reason = &r
 			return out, nil
 		}
@@ -102,7 +102,7 @@ func (s *Service) SlugAvailability(ctx context.Context, raw string) (api.SlugAva
 	}
 	out.Available = !taken
 	if taken {
-		r := api.Taken
+		r := api.SlugAvailabilityReasonTaken
 		out.Reason = &r
 	}
 	return out, nil

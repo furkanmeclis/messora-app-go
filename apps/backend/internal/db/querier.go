@@ -42,6 +42,7 @@ type Querier interface {
 	// Concurrent debits and top-ups queue on the wallet row: no update is lost.
 	AddMessageWalletBalance(ctx context.Context, amount int64) (MessageWallet, error)
 	AddProformaPayment(ctx context.Context, arg AddProformaPaymentParams) (Proforma, error)
+	AddPromoRedemptionCount(ctx context.Context, arg AddPromoRedemptionCountParams) (int64, error)
 	AdvanceAutomationRun(ctx context.Context, arg AdvanceAutomationRunParams) error
 	AdvanceMetaOnboarding(ctx context.Context, arg AdvanceMetaOnboardingParams) (MetaOnboarding, error)
 	// Run trace: the step a run just executed.
@@ -205,6 +206,8 @@ type Querier interface {
 	// Mail of @from_email since @since that became a ticket or a reply.
 	CountSupportInboundFromSender(ctx context.Context, arg CountSupportInboundFromSenderParams) (int64, error)
 	CountTemplateDrafts(ctx context.Context) (int64, error)
+	// ── Redemptions ─────────────────────────────────────────────────────────────
+	CountTenantCodeRedemptions(ctx context.Context, codeID uuid.UUID) (int64, error)
 	CountTenantMembers(ctx context.Context, tenantID uuid.UUID) (int64, error)
 	CountTenants(ctx context.Context, arg CountTenantsParams) (int64, error)
 	CountUnmatchedTransfers(ctx context.Context) (int64, error)
@@ -414,6 +417,8 @@ type Querier interface {
 	GetFeedbackItem(ctx context.Context, id uuid.UUID) (FeedbackItem, error)
 	GetIdentity(ctx context.Context, arg GetIdentityParams) (UserIdentity, error)
 	GetInvoice(ctx context.Context, id uuid.UUID) (Invoice, error)
+	// The company's reserved or active discount (at most one), locked.
+	GetLiveDiscount(ctx context.Context) (PromoRedemption, error)
 	GetLiveOAuthGrant(ctx context.Context, arg GetLiveOAuthGrantParams) (OauthGrant, error)
 	GetMediaAsset(ctx context.Context, arg GetMediaAssetParams) (MediaAsset, error)
 	// An asset regardless of the viewer: sends from campaigns and automations
@@ -469,6 +474,7 @@ type Querier interface {
 	GetPlatformInvoice(ctx context.Context, id uuid.UUID) (Invoice, error)
 	// Any company's proforma (platform panel).
 	GetPlatformProforma(ctx context.Context, id uuid.UUID) (Proforma, error)
+	GetPlatformPromoRedemption(ctx context.Context, id uuid.UUID) (PromoRedemption, error)
 	// ── Platform settings and audit ─────────────────────────────────────────────
 	GetPlatformSetting(ctx context.Context, key string) ([]byte, error)
 	// Tenant-scoped queries name the tenant explicitly: the platform role also
@@ -476,6 +482,10 @@ type Querier interface {
 	GetProforma(ctx context.Context, id uuid.UUID) (Proforma, error)
 	GetProformaByReference(ctx context.Context, reference string) (Proforma, error)
 	GetProformaForUpdate(ctx context.Context, id uuid.UUID) (Proforma, error)
+	GetPromoBatch(ctx context.Context, id uuid.UUID) (PromoBatch, error)
+	GetPromoCode(ctx context.Context, id uuid.UUID) (PromoCode, error)
+	GetPromoCodeByCode(ctx context.Context, code string) (GetPromoCodeByCodeRow, error)
+	GetPromoRedemptionForUpdate(ctx context.Context, id uuid.UUID) (PromoRedemption, error)
 	GetRenewalProforma(ctx context.Context, periodStart *time.Time) (Proforma, error)
 	GetReplyClassification(ctx context.Context, id uuid.UUID) (CampaignReplyClassification, error)
 	GetRoleByKey(ctx context.Context, key string) (Role, error)
@@ -535,6 +545,8 @@ type Querier interface {
 	GetWhatsAppAccountByWABA(ctx context.Context, wabaID string) (WhatsappAccount, error)
 	HasActiveAutomation(ctx context.Context, triggerType string) (bool, error)
 	HasContactQuotaPeriod(ctx context.Context, periodStart time.Time) (bool, error)
+	// Whether the company ever paid a plan period (first-purchase codes).
+	HasPaidSubscription(ctx context.Context) (bool, error)
 	// Called before a campaign message is claimed: a paused campaign holds it,
 	// a cancelled or failed one cancels it.
 	// Every pause holds (paused, and later pause kinds such as an expired
@@ -613,6 +625,8 @@ type Querier interface {
 	// ── Inbound e-mail ─────────────────────────────────────────────────────────
 	// Platform role: e-mail tickets have no company.
 	InsertEmailSupportTicket(ctx context.Context, arg InsertEmailSupportTicketParams) (SupportTicket, error)
+	// ── Rewards ─────────────────────────────────────────────────────────────────
+	InsertFeatureGrant(ctx context.Context, arg InsertFeatureGrantParams) (TenantFeatureGrant, error)
 	// ── Feedback ───────────────────────────────────────────────────────────────
 	InsertFeedbackItem(ctx context.Context, arg InsertFeedbackItemParams) (FeedbackItem, error)
 	// Duplicate deliveries of the same wamid insert nothing (no row returned).
@@ -660,6 +674,20 @@ type Querier interface {
 	InsertPlatformAuditLog(ctx context.Context, arg InsertPlatformAuditLogParams) error
 	InsertPlatformSettingIfAbsent(ctx context.Context, arg InsertPlatformSettingIfAbsentParams) (int64, error)
 	InsertProforma(ctx context.Context, arg InsertProformaParams) (Proforma, error)
+	// ── Batches ─────────────────────────────────────────────────────────────────
+	InsertPromoBatch(ctx context.Context, arg InsertPromoBatchParams) (PromoBatch, error)
+	// One code per element of codes with the batch's rules; taken codes
+	// insert nothing (the caller generates others for them).
+	InsertPromoBatchCodes(ctx context.Context, arg InsertPromoBatchCodesParams) ([]string, error)
+	// Discount and bonus codes (docs/BILLING.md "Discount and bonus codes").
+	// Codes and batches are platform tables; redemptions are tenant rows
+	// written by the billing service's platform transactions scoped to the
+	// company (the platform role also sees every company's rows, so tenant
+	// queries name app_tenant_id() explicitly).
+	// ── Codes ───────────────────────────────────────────────────────────────────
+	// A taken code inserts nothing.
+	InsertPromoCode(ctx context.Context, arg InsertPromoCodeParams) (PromoCode, error)
+	InsertPromoRedemption(ctx context.Context, arg InsertPromoRedemptionParams) (PromoRedemption, error)
 	InsertRecipient(ctx context.Context, arg InsertRecipientParams) (int64, error)
 	InsertRecoveryCode(ctx context.Context, arg InsertRecoveryCodeParams) error
 	// ── Campaign reply classification ───────────────────────────────────────────
@@ -718,6 +746,9 @@ type Querier interface {
 	// before @at (accepted by Meta, not failed). Attribution then applies the
 	// window (internal/modules/ai/attribution.go).
 	LatestCampaignSend(ctx context.Context, arg LatestCampaignSendParams) (LatestCampaignSendRow, error)
+	// When the company's grants of a feature end (to extend rather than
+	// overlap a running one); no row without a running grant.
+	LatestFeatureGrantEnd(ctx context.Context, arg LatestFeatureGrantEndParams) (time.Time, error)
 	// The customer's latest message in a thread (debounce: only the newest one
 	// of a burst is answered).
 	LatestInboundMessage(ctx context.Context, arg LatestInboundMessageParams) (Message, error)
@@ -748,6 +779,9 @@ type Querier interface {
 	// workspaces the platform admin opened (no attribution row) too. A company
 	// pays once a payment was applied to one of its proformas.
 	ListAcquisition(ctx context.Context, arg ListAcquisitionParams) ([]ListAcquisitionRow, error)
+	// The features granted to the context tenant at @now and when each ends
+	// (the entitlements provider; the application role).
+	ListActiveFeatureGrants(ctx context.Context, now time.Time) ([]ListActiveFeatureGrantsRow, error)
 	ListActiveWhatsAppAccounts(ctx context.Context) ([]WhatsappAccount, error)
 	ListApiKeys(ctx context.Context) ([]ListApiKeysRow, error)
 	// The app secrets the tenant's own webhook address accepts: those of its
@@ -865,7 +899,13 @@ type Querier interface {
 	ListPlatformCardPayments(ctx context.Context, arg ListPlatformCardPaymentsParams) ([]ListPlatformCardPaymentsRow, error)
 	ListPlatformInvoices(ctx context.Context, arg ListPlatformInvoicesParams) ([]ListPlatformInvoicesRow, error)
 	ListPlatformProformas(ctx context.Context, arg ListPlatformProformasParams) ([]ListPlatformProformasRow, error)
+	ListPlatformPromoRedemptions(ctx context.Context, arg ListPlatformPromoRedemptionsParams) ([]ListPlatformPromoRedemptionsRow, error)
 	ListProformas(ctx context.Context, lim int32) ([]Proforma, error)
+	ListPromoBatches(ctx context.Context, lim int32) ([]ListPromoBatchesRow, error)
+	// Codes with their batch and the discount given with them (platform
+	// panel), newest first.
+	ListPromoCodes(ctx context.Context, arg ListPromoCodesParams) ([]ListPromoCodesRow, error)
+	ListPromoCodesForExport(ctx context.Context, batchID *uuid.UUID) ([]ListPromoCodesForExportRow, error)
 	ListPublicPlans(ctx context.Context) ([]Plan, error)
 	ListPushSubscriptions(ctx context.Context, userID uuid.UUID) ([]PushSubscription, error)
 	ListRecipients(ctx context.Context, arg ListRecipientsParams) ([]ListRecipientsRow, error)
@@ -899,6 +939,7 @@ type Querier interface {
 	ListTemplateDrafts(ctx context.Context) ([]TemplateDraft, error)
 	ListTemplates(ctx context.Context, arg ListTemplatesParams) ([]ListTemplatesRow, error)
 	ListTenantDomains(ctx context.Context, tenantID uuid.UUID) ([]TenantDomain, error)
+	ListTenantPromoRedemptions(ctx context.Context, lim int32) ([]ListTenantPromoRedemptionsRow, error)
 	ListTenants(ctx context.Context, arg ListTenantsParams) ([]ListTenantsRow, error)
 	// A conversation's messages, newest first, before the cursor message.
 	ListThreadMessages(ctx context.Context, arg ListThreadMessagesParams) ([]Message, error)
@@ -941,6 +982,9 @@ type Querier interface {
 	// Serialises the limit checks of campaigns sharing an account. Advisory
 	// locks are database-wide, so the key names the tenant too.
 	LockPortfolio(ctx context.Context, accountID uuid.UUID) error
+	// Redeeming takes the code's lock first: concurrent redemptions of one
+	// code count one after the other.
+	LockPromoCode(ctx context.Context, id uuid.UUID) (PromoCode, error)
 	// Serialises the creating transactions of one counted resource of the
 	// tenant (count-then-insert under the same lock).
 	LockTenantPlanCounter(ctx context.Context, resource string) error
@@ -1104,6 +1148,8 @@ type Querier interface {
 	// Counters are absolute (the worker keeps the totals), so a retried batch
 	// cannot double-count. Returns whether a cancel was requested.
 	ProgressContactImport(ctx context.Context, arg ProgressContactImportParams) (bool, error)
+	PromoStats(ctx context.Context) (PromoStatsRow, error)
+	PromoStatsByCode(ctx context.Context, lim int32) ([]PromoStatsByCodeRow, error)
 	// After the default card is deleted the newest card becomes the default.
 	PromoteNewestCard(ctx context.Context) error
 	QueueContactImport(ctx context.Context, arg QueueContactImportParams) (ContactImport, error)
@@ -1246,6 +1292,8 @@ type Querier interface {
 	SetPlatformAIProviderStatus(ctx context.Context, arg SetPlatformAIProviderStatusParams) (PlatformAiProvider, error)
 	SetPlatformAdmin(ctx context.Context, arg SetPlatformAdminParams) error
 	SetPrimaryDomain(ctx context.Context, arg SetPrimaryDomainParams) error
+	SetPromoBatchActive(ctx context.Context, arg SetPromoBatchActiveParams) (PromoBatch, error)
+	SetPromoRedemptionProforma(ctx context.Context, arg SetPromoRedemptionProformaParams) error
 	SetRecipientOptedOut(ctx context.Context, arg SetRecipientOptedOutParams) (int64, error)
 	// A manual label is never overwritten by the system (quick reply mapping
 	// or AI); a manual label replaces anything. An AI label never replaces a
@@ -1273,6 +1321,8 @@ type Querier interface {
 	SetTenantSlug(ctx context.Context, arg SetTenantSlugParams) (Tenant, error)
 	// The platform role (the tenant registry).
 	SetTenantSubscriptionStatus(ctx context.Context, arg SetTenantSubscriptionStatusParams) (Tenant, error)
+	// The platform role (the tenant registry).
+	SetTenantTrialEnd(ctx context.Context, arg SetTenantTrialEndParams) (Tenant, error)
 	SetTotpSecret(ctx context.Context, arg SetTotpSecretParams) error
 	SetUserStatus(ctx context.Context, arg SetUserStatusParams) error
 	SetWalletEntryBalance(ctx context.Context, arg SetWalletEntryBalanceParams) error
@@ -1363,6 +1413,8 @@ type Querier interface {
 	UpdatePlan(ctx context.Context, arg UpdatePlanParams) (Plan, error)
 	UpdatePlatformAIProvider(ctx context.Context, arg UpdatePlatformAIProviderParams) (PlatformAiProvider, error)
 	UpdateProfile(ctx context.Context, arg UpdateProfileParams) (User, error)
+	UpdatePromoCode(ctx context.Context, arg UpdatePromoCodeParams) (PromoCode, error)
+	UpdatePromoRedemption(ctx context.Context, arg UpdatePromoRedemptionParams) (PromoRedemption, error)
 	UpdateSegment(ctx context.Context, arg UpdateSegmentParams) (Segment, error)
 	UpdateSubscription(ctx context.Context, arg UpdateSubscriptionParams) (Subscription, error)
 	UpdateSupportCannedResponse(ctx context.Context, arg UpdateSupportCannedResponseParams) (SupportCannedResponse, error)

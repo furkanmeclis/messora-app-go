@@ -175,3 +175,38 @@ export async function setAutoRenewAction(
     refresh();
     return r;
 }
+
+/*
+ * Discount and bonus codes: a discount's quote before the plan choice,
+ * redeeming a bonus code (or a discount for the renewals).
+ */
+
+export async function previewCodeAction(
+    body: Schemas['PromoCodePreviewRequest'],
+): Promise<ActionResult<Schemas['PromoCodePreview']>> {
+    return runAction(
+        async () =>
+            (
+                await api<Schemas['PromoCodePreview']>(
+                    '/billing/codes/preview',
+                    { method: 'POST', body },
+                )
+            ).data,
+    );
+}
+
+export async function redeemCodeAction(
+    code: string,
+): Promise<ActionResult<Schemas['PromoRedemption']>> {
+    const r = await runAction(
+        async () =>
+            (
+                await api<Schemas['PromoRedemption']>('/billing/codes/redeem', {
+                    method: 'POST',
+                    body: { code },
+                })
+            ).data,
+    );
+    refresh();
+    return r;
+}

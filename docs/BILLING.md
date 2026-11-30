@@ -379,6 +379,85 @@ field) and applies a **new** bulletin's USD rate.
 - `billing.TCMBSource` implements `FXSource`: the newest stored bulletin
   on or before a day.
 
+## Discount and bonus codes
+
+Codes are the platform's (`promo_codes`, `promo_batches`; Platform → Codes,
+`/platform/billing/codes…`); a company's use of one is a tenant row
+(`promo_redemptions`). Codes are stored upper-case: entering one is
+case-insensitive (`A–Z 0–9 - _`, 3–40 characters).
+
+**Kinds.** `percent` (basis points of the period's net price, half up) and
+`fixed` (TL off per period) are discounts; `ai_credits`, `message_balance`,
+`trial_days` and `feature` are bonus codes that grant a right.
+
+**Rules.** Plans (empty = all) and cycles (empty = both) — discounts only;
+validity window (`starts_at`, `ends_at`); total limit (`max_redemptions`,
+all companies) and per-company limit (default 1); first purchase only (the
+company never paid a plan period); minimum price (discounts, VAT excluded);
+an admin may switch a code or a whole batch off. Discounts do not stack:
+one reserved or active discount per company (unique index). Bonus codes
+may be redeemed next to a discount.
+
+**Where a discount applies.** Only to period proformas (`kind =
+subscription`): a first purchase or a returning company enters the code
+with the plan choice (`POST /billing/plan-change`, `discount_code`; quoted
+first by `POST /billing/codes/preview`); a company in a paid period redeems
+it (`POST /billing/codes/redeem`) for its renewals, and an unpaid renewal is
+issued again with it. Prorated upgrades, AI credit packs and top-ups get no
+discount. The discount is a proforma line of its own (`kind: discount`,
+negative net) before VAT; VAT is computed once on the discounted net, so the
+total, the PayTR basket and the invoice record (`discount_kurus`) follow it.
+A discount never leaves less than 1 TL (VAT excluded) to pay.
+
+**Duration.** `once` = 1 period, `repeating` = `duration_periods` periods,
+`forever` = every period. A period counts when its proforma is paid. Every
+later period proforma of a plan and cycle the code covers carries it (manual
+and automatic card renewals alike); a period it does not cover gets no
+discount and uses no period. When its periods are used it is `completed`.
+
+**Life of a redemption.** discount: `reserved` (with the unpaid proforma
+it was entered on) → `active` (first period paid) → `completed`; bonus:
+`completed` at once. `released` frees the redemption's place in the limits.
+
+**Release rule.**
+
+- Voiding the proforma a discount was reserved on releases it: replaced by
+  another plan choice, cancelled by the company, expired, voided by an admin.
+- A card refund does not release anything (as a refund does not undo the
+  period, credits or balance it paid for).
+- A platform admin may release any redemption (with a reason, both audit
+  logs): a discount stops for later periods (an unpaid proforma that
+  already carries it keeps its price until voided); what a bonus granted is
+  not taken back automatically — adjust it with the company's billing
+  actions. Deactivating a code stops new redemptions only; discounts in
+  effect continue.
+
+**Concurrency.** Redeeming takes the code row's lock (`SELECT … FOR UPDATE`)
+before checking its limits, so concurrent redemptions of one code count one
+after the other; `promo_codes` checks `redemption_count <= max_redemptions`
+and `promo_redemptions_one_discount` keeps one live discount per company.
+
+**Errors.** 404 `CODE_NOT_FOUND`; 409 `CODE_INACTIVE`, `CODE_NOT_STARTED`,
+`CODE_EXPIRED`, `CODE_LIMIT_REACHED`, `CODE_ALREADY_USED`,
+`CODE_NOT_APPLICABLE` (plan, cycle, minimum, first purchase, a bonus that
+does not fit, a code with the plan choice during a paid period),
+`CODE_NOT_STACKABLE`.
+
+**Batches.** `count` codes `PREFIX-XXXXXXXX` (8 random characters without
+0/O/1/I/L/U) with the same rules; a collision is simply generated again.
+`GET /platform/billing/codes/export[?batch_id=]` is the CSV.
+
+**Rewards.** Rights are granted by `internal/modules/rewards` (its package
+comment is the API): `Reward{Kind, Credits, BalanceKurus, Days, Feature}`,
+`Service.Check` / `Service.Grant(ctx, q, tenantID, reward, source)` in the
+caller's transaction, and `billing.Service.GrantReward` in a transaction
+of its own (the referral programme's entry point). AI credits become a lot
+(source `grant`) valid for the AI credit validity months; message balance an
+`adjustment` wallet entry; trial days extend a trial (or restart one that
+ended unpaid, never for a paying company); a feature is a
+`tenant_feature_grants` row the entitlements provider switches on until it
+ends (a running grant of the same feature is extended).
+
 ## Not yet
 
 - e-Fatura / e-Arşiv integration (an integrator `invoicing.Issuer`).
