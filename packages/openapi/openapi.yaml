@@ -17723,10 +17723,9 @@ components:
               type: array
               items:
                 type: object
-                required: [key, phase]
+                required: [key]
                 properties:
                   key: { type: string }
-                  phase: { type: string, description: The Phase 18 package that brings it. }
     PlatformRuntimeSettingsResponse:
       type: object
       required: [data, meta]
@@ -17751,12 +17750,11 @@ components:
           type: array
           items:
             type: object
-            required: [key, group, status, phase]
+            required: [key, group, status]
             properties:
               key: { type: string }
               group: { type: string, enum: [messaging, ai, integrations, workspace, automation, mcp] }
               status: { type: string, enum: [available, planned], description: "planned: shown for later, not switchable yet." }
-              phase: { type: [string, "null"] }
         limits:
           type: array
           items:

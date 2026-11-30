@@ -180,7 +180,7 @@ const admin: Messages['admin'] = {
             '“Teklifle” olarak gösterilir; aşağıdaki fiyatlar referans olarak kalır.',
         yearlyHint: 'Yıllık fiyat yoksa bir yıl on ay fiyatına.',
         yearlyWarning: 'Yıllık fiyat on iki aylık ödemeden fazla.',
-        planned: '{phase} ile gelecek',
+        planned: 'Yakında',
         previewHint: 'Planın herkese açık fiyatlar sayfasında görünüşü.',
         previewHidden: 'Herkese açık değil: fiyatlar sayfasında gizli',
         previewStart: 'Ücretsiz denemeyi başlat',
@@ -245,7 +245,7 @@ const admin: Messages['admin'] = {
         tiers: {
             title: 'Kişi aralıkları',
             placeholder:
-                'Kişi aralıkları ve fiyat çarpanları, kartla ödeme ve kişi aralıkları (Faz 18 P1) geldiğinde buradan yönetilir.',
+                'Kişi aralıkları ve fiyat çarpanları kartla ödeme açıldığında buradan yönetilir.',
         },
     },
     settings: {
@@ -342,47 +342,47 @@ const admin: Messages['admin'] = {
                 'Kademeli açılan yeteneklerin platform genelindeki anahtarları. Özelliği kimin alacağına plan, var olup olmayacağına anahtar karar verir.',
             title: 'Anahtarlar',
             description:
-                'Her anahtar, paketi tamamlanıp hazır olana kadar kapalıdır.',
+                'Kapalı bir anahtar özelliği bütün platformda gizler; açıldığında planı uygun olan çalışma alanlarında görünür.',
             items: {
                 oauth_github: {
                     name: 'GitHub ile giriş',
-                    hint: 'GitHub OAuth uygulaması gerekir (P7).',
+                    hint: 'GitHub OAuth uygulaması gerekir.',
                 },
                 oauth_google: {
                     name: 'Google ile giriş',
-                    hint: 'Google OAuth istemcisi gerekir (P7).',
+                    hint: 'Google OAuth istemcisi gerekir.',
                 },
                 passkeys: {
                     name: 'Passkey',
-                    hint: 'WebAuthn ile parolasız giriş (P7).',
+                    hint: 'WebAuthn ile parolasız giriş.',
                 },
                 global_search: {
                     name: 'Genel arama',
-                    hint: 'Kişi, konuşma ve daha fazlasında komut paleti (P5).',
+                    hint: 'Kişi, konuşma ve daha fazlasında komut paleti.',
                 },
                 web_push: {
                     name: 'Web push bildirimleri',
-                    hint: 'E-posta ve uygulama içinin yanında tarayıcı bildirimleri (P6).',
+                    hint: 'E-posta ve uygulama içinin yanında tarayıcı bildirimleri.',
                 },
                 support_tickets: {
                     name: 'Destek talepleri',
-                    hint: 'Panelden geri bildirim ve destek talebi (P8).',
+                    hint: 'Panelden geri bildirim ve destek talebi.',
                 },
                 media_library: {
                     name: 'Medya kütüphanesi',
-                    hint: 'Firmanın ortak dosya kütüphanesi (P9).',
+                    hint: 'Firmanın ortak dosya kütüphanesi.',
                 },
                 mcp_server: {
                     name: 'MCP sunucusu',
-                    hint: 'AI istemcileri için OAuth’lu tek MCP uç noktası (P10).',
+                    hint: 'AI istemcileri için OAuth’lu tek MCP uç noktası.',
                 },
                 ai_assistant: {
                     name: 'AI asistanı',
-                    hint: 'Panel içi asistan (P11).',
+                    hint: 'Panel içi asistan.',
                 },
                 status_page: {
                     name: 'Durum sayfası',
-                    hint: 'Herkese açık özetiyle status.messora.tech (P12).',
+                    hint: 'Herkese açık özetiyle status.messora.tech.',
                 },
             },
         },

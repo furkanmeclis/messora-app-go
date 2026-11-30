@@ -476,12 +476,6 @@ export function FlagsForm({ settings }: { settings: Runtime }) {
                             >
                                 <span className="flex flex-wrap items-center gap-2 font-medium">
                                     {name.startsWith('admin.') ? f.key : name}
-                                    <Badge
-                                        variant="outline"
-                                        className="font-mono text-[10px]"
-                                    >
-                                        {f.phase}
-                                    </Badge>
                                 </span>
                                 {!hint.startsWith('admin.') && (
                                     <span className="text-xs text-muted-foreground">
