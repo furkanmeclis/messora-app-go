@@ -41,6 +41,9 @@ regexes = [
   '''sk-proj-AbCdEf0123456789xyz''',
   # Made-up API key secret of the mobile developer-screen tests (in history).
   '''msk_live_SECRET123''',
+  # The character set of generated export ZIP passwords (an alphabet, not a
+  # secret; in history before its inline allow comment).
+  '''ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789''',
   # Sign-up E2E password (test only).
   '''Sunny-meadow-lantern-58''',
   # Custom-domain TXT verification prefix: the random part is generated at

@@ -27,6 +27,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/offers"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/privacy"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/search"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/status"
@@ -192,6 +193,7 @@ func RunWorker(ctx context.Context) error {
 		}
 		return err
 	})
+	registerPrivacy(mux, svc.privacy, sysPool, client, log)
 	mux.HandleFunc(support.TypeInboxTick, func(ctx context.Context, _ *asynq.Task) error {
 		closed, alerted, err := svc.support.InboxTick(ctx)
 		if closed+alerted > 0 {
@@ -588,5 +590,38 @@ func registerNotify(mux *asynq.ServeMux, n *notify.Service, log *slog.Logger) {
 			log.InfoContext(ctx, "old notifications removed", "count", removed)
 		}
 		return err
+	})
+}
+
+// registerPrivacy registers the company data request jobs: the platform
+// tick and the run of one request (an export or an erasure, on the system
+// pool). A run is one task per attempt; a lost one is found by the tick.
+func registerPrivacy(mux *asynq.ServeMux, svc *privacy.Service, sysPool *pgxpool.Pool, client *asynq.Client, log *slog.Logger) {
+	svc.SetSystemPool(sysPool)
+	svc.SetEnqueue(func(ctx context.Context, id uuid.UUID, attempt int32) error {
+		payload, _ := json.Marshal(map[string]string{"request_id": id.String()})
+		err := queue.Enqueue(ctx, client, privacy.TypeRun, payload, asynq.TaskID(fmt.Sprintf("privacy:run:%s:%d", id, attempt)),
+			asynq.Timeout(privacy.StaleAfter-30*time.Minute), asynq.Retention(24*time.Hour))
+		if errors.Is(err, queue.ErrDuplicate) {
+			return nil
+		}
+		return err
+	})
+	mux.HandleFunc(privacy.TypeTick, func(ctx context.Context, _ *asynq.Task) error {
+		res, err := svc.Tick(ctx)
+		if res != (privacy.TickResult{}) {
+			log.InfoContext(ctx, "data requests", "started", res.Started, "retried", res.Retried, "failed", res.Failed,
+				"expired", res.Expired, "deadline_alerts", res.Alerted)
+		}
+		return err
+	})
+	mux.HandleFunc(privacy.TypeRun, func(ctx context.Context, t *asynq.Task) error {
+		var p struct {
+			RequestID uuid.UUID `json:"request_id"`
+		}
+		if err := json.Unmarshal(t.Payload(), &p); err != nil {
+			return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
+		}
+		return svc.Run(ctx, p.RequestID)
 	})
 }

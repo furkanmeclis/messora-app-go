@@ -47,15 +47,15 @@ func TestTenantMiddleware(t *testing.T) {
 	if err := h.ProcessTask(context.Background(), bad); ran || !errors.Is(err, ErrNoTaskTenant) {
 		t.Fatalf("malformed header: ran=%v err=%v", ran, err)
 	}
-	for _, typ := range []string{TypeOutboxCleanup, TypeTenantFanOut, TypeStatusMonitor, TypeSearchMaintenance, TypeDomainVerify} {
+	for _, typ := range []string{TypeOutboxCleanup, TypeTenantFanOut, TypeStatusMonitor, TypeSearchMaintenance, TypeDomainVerify, TypePrivacyTick, TypePrivacyRun} {
 		reset()
 		if err := h.ProcessTask(context.Background(), taskOf(uuid.Nil, typ)); err != nil || !ran || !gotSystem || gotTenant != uuid.Nil {
 			t.Fatalf("platform task %s: %v ran=%v system=%v", typ, err, ran, gotSystem)
 		}
 	}
 
-	// The allowlist is exactly the seven platform tasks.
-	if len(PlatformTasks()) != 7 {
+	// The allowlist is exactly the nine platform tasks.
+	if len(PlatformTasks()) != 9 {
 		t.Fatalf("platform tasks %v: keep the list short and documented", PlatformTasks())
 	}
 }

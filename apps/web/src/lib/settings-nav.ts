@@ -189,6 +189,12 @@ export const SETTINGS_ITEMS: SettingsItem[] = [
         permission: 'audit.read',
     },
     {
+        id: 'privacy',
+        group: 'security',
+        href: '/settings/privacy',
+        permission: 'privacy.manage',
+    },
+    {
         id: 'notifications',
         group: 'notifications',
         href: '/settings/notifications',

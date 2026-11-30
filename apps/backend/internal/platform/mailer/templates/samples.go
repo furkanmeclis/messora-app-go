@@ -82,6 +82,14 @@ func Sample(kind Kind, locale string) Data {
 			ManageURL: app + "/settings/meta"}
 	case SMTPTest:
 		return SMTPTestData{Common: tenant, Server: "smtp.acmegida.com.tr:465", SentAt: at, SettingsURL: app + "/settings/email"}
+	case DataRequestUpdate:
+		return DataRequestUpdateData{Common: tenant, Stage: DataRequestCoolingOff, Kind: DataDelete, RequestedAt: at.AddDate(0, 0, -2),
+			RunAfter: at.AddDate(0, 0, 30), PanelURL: app + "/settings/privacy"}
+	case DataRequestReview:
+		return DataRequestReviewData{Common: Common{Name: "Deniz"}, Workspace: "Acme Gıda", Kind: DataExport,
+			RequestedBy: "Ayşe Yılmaz <ayse@acmegida.com.tr>", RequestedAt: at, DueAt: at.AddDate(0, 0, 30),
+			Note:      pick("Muhasebe arşivimiz için tüm verilerin bir kopyası.", "A copy of all data for our accounting archive."),
+			ReviewURL: "https://admin.messora.tech/data-requests"}
 	case SupportTicketReceived:
 		return SupportTicketReceivedData{Common: tenant, TicketNumber: "MSR-T-000123",
 			Subject:  pick("Kampanya raporu açılmıyor", "The campaign report does not open"),

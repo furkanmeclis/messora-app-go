@@ -13,6 +13,7 @@ import {
     Webhook,
     Coins,
     Cpu,
+    DatabaseZap,
     CreditCard,
     FileText,
     Flag,
@@ -108,6 +109,11 @@ export const NAV: NavGroup[] = [
                 href: '/feedback',
                 label: 'support.admin.nav.feedback',
                 icon: MessageSquareHeart,
+            },
+            {
+                href: '/data-requests',
+                label: 'privacy.admin.nav',
+                icon: DatabaseZap,
             },
             {
                 href: '/support',

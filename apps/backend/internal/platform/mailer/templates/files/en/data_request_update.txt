@@ -1,0 +1,18 @@
+{{define "kindname"}}{{index (dict "export" "data export" "anonymize" "anonymization" "delete" "deletion") .D.Kind}}{{end}}
+{{define "subject"}}{{if eq .D.Stage "received"}}We received your {{template "kindname" .}} request{{else if eq .D.Stage "approved"}}Your data export was approved{{else if eq .D.Stage "rejected"}}Your {{template "kindname" .}} request was not approved{{else if eq .D.Stage "export_ready"}}Your data export is ready{{else if eq .D.Stage "cooling_off"}}Your {{template "kindname" .}} request was approved{{else if eq .D.Stage "cancelled"}}Your {{template "kindname" .}} request was cancelled{{else if eq .D.Stage "completed"}}Your {{template "kindname" .}} request is complete{{else}}Your {{template "kindname" .}} request could not be completed{{end}}{{end}}
+{{define "preheader"}}{{if eq .D.Stage "export_ready"}}Download it and see its password in the panel.{{else if eq .D.Stage "cooling_off"}}You can still cancel it until {{date .D.RunAfter}}.{{else}}Your company's data request has a new status.{{end}}{{end}}
+{{define "title"}}{{template "subject" .}}{{end}}
+{{define "reason"}}You're receiving this because you made a data request{{with .C.TenantName}} for the {{.}} workspace{{end}} on Messora.{{end}}
+{{define "content"}}{{if eq .D.Stage "received"}}Your request reached us. {{if eq .D.Kind "export"}}Once it is approved we prepare the export and let you know.{{else}}The platform team reviews it; after the approval a cooling-off period starts during which you can cancel it.{{end}}
+{{else if eq .D.Stage "approved"}}We are preparing your export now. We will e-mail you when it is ready.
+{{else if eq .D.Stage "rejected"}}Our team did not approve the request.
+{{else if eq .D.Stage "export_ready"}}Your export is ready: an encrypted ZIP file (AES-256). For your security the file's password is not e-mailed; open the panel, confirm your account password and see it there.
+{{else if eq .D.Stage "cooling_off"}}The request was approved. It runs after the cooling-off period; until then you can cancel it in the panel. After that it cannot be undone. Invoices are kept, anonymized, as tax law requires.
+{{else if eq .D.Stage "cancelled"}}The request was cancelled; nothing was changed.
+{{else if eq .D.Stage "completed"}}{{if eq .D.Kind "export"}}Your export was prepared.{{else if eq .D.Kind "anonymize"}}Your company's personal data was anonymized. Invoices are kept, anonymized, as tax law requires.{{else}}Your company's data was deleted. Invoices are kept, anonymized, as tax law requires; deleted data stays in backups until they rotate (30 days).{{end}}
+{{else}}Something went wrong while running the request. Our team was notified and will get back to you.
+{{end}}
+{{template "rows" (rows "Request" (index (dict "export" "Data export" "anonymize" "Anonymization" "delete" "Deletion") .D.Kind) "Requested" (datetime .D.RequestedAt) "Answer due by" (opt (eq .D.Stage "received") (date .D.DueAt)) "Can be cancelled until" (opt (eq .D.Stage "cooling_off") (datetime .D.RunAfter)) "Download link valid until" (opt (eq .D.Stage "export_ready") (datetime .D.ExpiresAt)) "Reason" .D.Reason)}}
+{{with .D.PanelURL}}Open the panel:
+{{.}}
+{{end}}{{end}}

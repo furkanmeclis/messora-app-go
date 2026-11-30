@@ -1,0 +1,6 @@
+{{define "content"}}
+<p {{ui "p"}}><strong>{{.D.Workspace}}</strong> çalışma alanı {{datetime .D.RequestedAt}} tarihinde bir veri talebinde bulundu. Yasal yanıt süresi {{date .D.DueAt}} tarihinde doluyor.</p>
+{{template "rows" (rows "Çalışma alanı" .D.Workspace "Talep" (index (dict "export" "Veri dışa aktarma" "anonymize" "Anonimleştirme" "delete" "Silme") .D.Kind) "Talep eden" .D.RequestedBy "Son gün" (date .D.DueAt) "Not" .D.Note)}}
+<p {{ui "p"}}>Platform yönetim panelinden onaylayın ya da reddedin.</p>
+{{template "button" (dict "URL" .D.ReviewURL "Label" "Veri taleplerini aç")}}
+{{end}}

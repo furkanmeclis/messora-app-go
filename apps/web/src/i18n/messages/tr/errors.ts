@@ -14,6 +14,7 @@ const errors: Messages['errors'] = {
     CONFLICT:
         'Bu işlem mevcut durumla çakışıyor. Sayfayı yenileyip tekrar deneyin.',
     CONTACT_EXISTS: 'Bu telefon numarasına sahip bir kişi zaten var.',
+    DATA_REQUEST_OPEN: 'Bu türden açık bir veri talebiniz zaten var.',
     DELIVERY_IN_PROGRESS: 'Bir gönderim sürüyor. Birazdan tekrar deneyin.',
     EMAIL_NOT_CONFIGURED: 'E-posta yapılandırılmamış.',
     FORBIDDEN: 'Bunu yapma yetkiniz yok.',

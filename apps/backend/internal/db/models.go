@@ -804,6 +804,54 @@ type ConversationNote struct {
 	TenantID       uuid.UUID
 }
 
+type DataRequest struct {
+	ID                 uuid.UUID
+	TenantID           uuid.UUID
+	Kind               string
+	Status             string
+	Note               string
+	RequestedBy        *uuid.UUID
+	RequesterEmail     string
+	RequesterName      string
+	RequesterLocale    string
+	Declarations       []byte
+	DeclarationVersion string
+	DeclaredAt         time.Time
+	DeclaredIp         *netip.Addr
+	DeclaredUserAgent  string
+	AutoApproved       bool
+	DecidedBy          *uuid.UUID
+	DecidedAt          *time.Time
+	DecisionReason     string
+	DueAt              time.Time
+	AlertedAt          *time.Time
+	RunAfter           *time.Time
+	StartedAt          *time.Time
+	CompletedAt        *time.Time
+	CancelledAt        *time.Time
+	Attempts           int32
+	Error              string
+	FileKey            *string
+	FileSize           *int64
+	PasswordEnc        []byte
+	ExpiresAt          *time.Time
+	DownloadCount      int32
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+}
+
+type DataRequestEvent struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	RequestID uuid.UUID
+	Event     string
+	ActorKind string
+	ActorID   *uuid.UUID
+	ActorName string
+	Note      string
+	CreatedAt time.Time
+}
+
 type EmailVerificationToken struct {
 	ID        uuid.UUID
 	UserID    uuid.UUID

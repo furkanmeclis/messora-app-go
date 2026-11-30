@@ -38,7 +38,21 @@ var platformTasks = map[string]bool{
 	TypeSupportInboxTick: true,
 	// Pending custom domains are re-checked (platform tables only).
 	TypeDomainVerify: true,
+	// Company data requests (privacy module): the tick reads every
+	// company's requests with the platform role; a run scopes itself to
+	// the request's company (row-level security, or the system pool for
+	// an erasure).
+	TypePrivacyTick: true,
+	TypePrivacyRun:  true,
 }
+
+// TypePrivacyTick and TypePrivacyRun are the data request jobs
+// (privacy.TypeTick, privacy.TypeRun; named here so the allowlist does
+// not import privacy).
+const (
+	TypePrivacyTick = "privacy:tick"
+	TypePrivacyRun  = "privacy:run"
+)
 
 // TypeDomainVerify re-checks the DNS of custom domains added in the last
 // week and not verified yet (platform.Service.RecheckPendingDomains).
