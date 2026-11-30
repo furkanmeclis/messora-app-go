@@ -1,7 +1,7 @@
 /**
  * Workspace hosts. Every workspace is reached at its own host: the shared
- * `app.<base>` host, a Kurumsal `<slug>.<base>` host or a custom domain
- * (docs/PHASE-17.md §5). The app talks to `https://<host>/api/v1`.
+ * `app.<base>` host, a Kurumsal `<slug>.<base>` host or a custom domain.
+ * The app talks to `https://<host>/api/v1`.
  */
 
 const LABEL = /^(?!-)[a-z0-9-]{1,63}(?<!-)$/;
