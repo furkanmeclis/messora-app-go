@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// Slug limits of new workspaces (frontend/src/lib/auth/slug.ts has the same).
+// Slug limits of new workspaces (apps/web/src/lib/auth/slug.ts has the same).
 const (
 	SlugMin = 3
 	SlugMax = 30
@@ -15,7 +15,7 @@ const (
 
 // ReservedSlugs are sub-domain labels the platform keeps for itself. Keep
 // in sync with tenant_reserved_slugs() (migration 00037) and RESERVED_SLUGS
-// in frontend/src/lib/auth/slug.ts; tests compare all three.
+// in apps/web/src/lib/auth/slug.ts; tests compare all three.
 var ReservedSlugs = []string{
 	"www", "admin", "api", "app", "hooks", "dokploy", "cdn", "mail", "docs", "status", "help", "support", "custom",
 }

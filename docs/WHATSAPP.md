@@ -249,7 +249,7 @@ customer with error `131050`.
 Messages are grouped into **conversations**, one per customer and business
 number. A conversation is never stored separately from its messages: every
 inbound or outbound message write updates it in the same transaction
-(`internal/modules/messaging/conversation.go`).
+(`apps/backend/internal/modules/messaging/conversation.go`).
 
 - **Window.** `last_inbound_at` is the last window-opening customer message;
   `window_open` / `window_expires_at` (= `last_inbound_at` + 24 h) tell the
@@ -295,14 +295,14 @@ media ID or by HTTPS link.
 
 ## Testing without Meta
 
-- `internal/modules/whatsapp/whatsapptest` is a programmable Graph API mock:
+- `apps/backend/internal/modules/whatsapp/whatsapptest` is a programmable Graph API mock:
   it scripts Meta error codes, slow answers, dropped connections and gateway
   errors, and builds signed webhook payloads (statuses with a `pricing`
   object, `user_preferences`, quality, capability, account and template
   quality updates). It also answers `GET /{waba}?fields=currency` and a
   scriptable `pricing_analytics`. The integration tests in
-  `internal/app/whatsapp_integration_test.go` and
-  `internal/app/metacost_integration_test.go` drive the whole flow with it.
+  `apps/backend/internal/app/whatsapp_integration_test.go` and
+  `apps/backend/internal/app/metacost_integration_test.go` drive the whole flow with it.
 - `META_DRY_RUN=true` refuses every request to Meta's hosts; it is forced on
   when `APP_ENV=test`, so tests can never message real customers.
 - `META_GRAPH_BASE_URL` points the client at another host (the mock).
@@ -366,7 +366,7 @@ Upload API, which needs the account's App ID).
 
 `POST /api/v1/templates` checks the components against the limits Meta
 documents before anything is submitted
-(`internal/modules/channels/components.go`); a violation is a
+(`apps/backend/internal/modules/channels/components.go`); a violation is a
 `VALIDATION_ERROR` whose `field` names the component, e.g.
 `components.2.buttons.1.text`. The panel's builder (`/templates/new`)
 checks the same limits as you type.
@@ -391,7 +391,7 @@ carry a copy code button.
 
 A template message is stored with a **snapshot** of what the customer saw
 (`messages.template_snapshot`, migration 00038,
-`internal/modules/messaging/template_snapshot.go`). It is taken in the same
+`apps/backend/internal/modules/messaging/template_snapshot.go`). It is taken in the same
 transaction that queues the message, on every path (inbox composer,
 `POST /messages`, campaigns, automations, AI steps), from the approved
 definition and the parameters actually sent:

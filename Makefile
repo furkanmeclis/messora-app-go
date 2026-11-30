@@ -1,7 +1,15 @@
 # Messora developer tasks. Everything that needs a pinned tool runs it in
 # Docker, so only Go (any version with GOTOOLCHAIN=auto), Node and Docker are
-# required locally.
+# required locally. Run every target from the repository root: the Go module
+# is apps/backend (Go targets change into it), the panel apps/web, the site
+# apps/website, the mobile app apps/mobile and the API spec packages/openapi.
 
+BACKEND         := apps/backend
+WEB             := apps/web
+WEBSITE         := apps/website
+MOBILE          := apps/mobile
+SPEC            := packages/openapi/openapi.yaml
+# Go packages, relative to $(BACKEND).
 GO_PKGS         := ./cmd/... ./internal/... ./migrations/... ./status/...
 GOLANGCI_IMAGE  := golangci/golangci-lint:v2.15.0
 SQLC_IMAGE      := sqlc/sqlc:1.31.1
@@ -29,15 +37,15 @@ help: ## Show this help
 ## ── Backend ──────────────────────────────────────────────────────────────────
 .PHONY: build
 build: ## Build the messora binary into ./bin
-	CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X github.com/furkanmeclis/messora-app-go/internal/app.Version=$(VERSION)" -o bin/messora ./cmd/messora
+	cd $(BACKEND) && CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X github.com/furkanmeclis/messora-app-go/internal/app.Version=$(VERSION)" -o $(CURDIR)/bin/messora ./cmd/messora
 
 .PHONY: test
 test: ## Run unit tests
-	go test -race -count=1 $(GO_PKGS)
+	cd $(BACKEND) && go test -race -count=1 $(GO_PKGS)
 
 .PHONY: test-integration
 test-integration: ## Run unit + integration tests against real PostgreSQL/Redis containers (needs Docker)
-	go test -race -count=1 -tags=integration -timeout 30m $(GO_PKGS)
+	cd $(BACKEND) && go test -race -count=1 -tags=integration -timeout 30m $(GO_PKGS)
 
 .PHONY: cover
 # The race/coverage run sends the campaign load test a smaller audience; the
@@ -52,9 +60,11 @@ COVER_LOAD_RECIPIENTS ?= 10000
 # -coverpkg=./internal/... and a manifest of the tests it ran; cover-gate
 # checks that the app shards ran every test exactly once, merges the profiles
 # (go tool cover sums the counts of identical blocks) and checks the total.
+# The profiles and manifests are written to $(BACKEND) (go tool cover reads
+# them inside the module).
 # CI runs the shards as parallel jobs; `make cover` runs them here, one after
 # the other.
-COVER_REST_PKGS   = $(shell go list $(GO_PKGS) | grep -v '/internal/app$$')
+COVER_REST_PKGS   = $(shell cd $(BACKEND) && go list $(GO_PKGS) | grep -v '/internal/app$$')
 # CI runs 4 app shards; locally one shard is the whole suite. APP_JOBS runs
 # that many shards at once (separate processes, each with its own
 # containers), e.g. make cover APP_SHARDS=4 APP_JOBS=2.
@@ -62,7 +72,7 @@ APP_SHARDS      ?= 1
 APP_JOBS        ?= 1
 
 cover: ## Integration tests with race detector + coverage gate (COVERAGE_MIN)
-	rm -f coverage-app-*.out shard-app-*.manifest
+	rm -f $(BACKEND)/coverage-app-*.out $(BACKEND)/shard-app-*.manifest
 	$(MAKE) cover-shard SHARD=rest
 	seq 1 $(APP_SHARDS) | xargs -P $(APP_JOBS) -I{} $(MAKE) --no-print-directory cover-shard SHARD=app INDEX={} TOTAL=$(APP_SHARDS)
 	$(MAKE) cover-gate
@@ -71,18 +81,18 @@ cover: ## Integration tests with race detector + coverage gate (COVERAGE_MIN)
 cover-shard: ## One coverage shard: SHARD=rest (all but ./internal/app) or SHARD=app INDEX=i TOTAL=n
 	@case "$(SHARD)" in \
 	  app) MESSORA_LOAD_RECIPIENTS=$(COVER_LOAD_RECIPIENTS) ./scripts/go-shard.sh run $(or $(INDEX),1) $(or $(TOTAL),1);; \
-	  rest) MESSORA_LOAD_RECIPIENTS=$(COVER_LOAD_RECIPIENTS) go test -race -count=1 -tags=integration -timeout 40m -coverpkg=./internal/... -coverprofile=coverage-rest.out $(COVER_REST_PKGS);; \
+	  rest) cd $(BACKEND) && MESSORA_LOAD_RECIPIENTS=$(COVER_LOAD_RECIPIENTS) go test -race -count=1 -tags=integration -timeout 40m -coverpkg=./internal/... -coverprofile=coverage-rest.out $(COVER_REST_PKGS);; \
 	  *) echo "SHARD must be app or rest"; exit 2;; \
 	esac
 
 .PHONY: cover-gate
-cover-gate: ## Check the app shards ran every test once, merge coverage-rest.out + coverage-app-*.out, enforce COVERAGE_MIN
-	@test -f coverage-rest.out || { echo "coverage-rest.out is required"; exit 1; }
-	@./scripts/go-shard.sh check .
-	@for f in shard-app-*.manifest; do p="coverage-app-$${f#shard-app-}"; p="$${p%.manifest}.out"; \
+cover-gate: ## Check the app shards ran every test once, merge coverage-rest.out + coverage-app-*.out (in apps/backend), enforce COVERAGE_MIN
+	@test -f $(BACKEND)/coverage-rest.out || { echo "$(BACKEND)/coverage-rest.out is required"; exit 1; }
+	@./scripts/go-shard.sh check $(BACKEND)
+	@cd $(BACKEND) && for f in shard-app-*.manifest; do p="coverage-app-$${f#shard-app-}"; p="$${p%.manifest}.out"; \
 	  test -f "$$p" || { echo "$$f has no $$p"; exit 1; }; done
-	@{ head -n 1 coverage-rest.out; tail -q -n +2 coverage-rest.out coverage-app-*.out; } > coverage.out
-	@total=$$(go tool cover -func=coverage.out | awk '/^total:/{sub("%","",$$3); print $$3}'); \
+	@cd $(BACKEND) && { head -n 1 coverage-rest.out; tail -q -n +2 coverage-rest.out coverage-app-*.out; } > coverage.out
+	@total=$$(cd $(BACKEND) && go tool cover -func=coverage.out | awk '/^total:/{sub("%","",$$3); print $$3}'); \
 	echo "total coverage: $$total% (minimum $(COVERAGE_MIN)%)"; \
 	awk -v t="$$total" -v m="$(COVERAGE_MIN)" 'BEGIN{exit (t+0 < m+0)}' || { echo "coverage below minimum"; exit 1; }
 
@@ -90,27 +100,27 @@ cover-gate: ## Check the app shards ran every test once, merge coverage-rest.out
 # CI runs it nightly, on release tags and on demand (.github/workflows/load.yml).
 LOAD_RECIPIENTS ?= 100000
 load-test: ## Campaign load criterion: LOAD_RECIPIENTS (100,000) recipients, no duplicate, no loss (no race detector)
-	MESSORA_LOAD_RECIPIENTS=$(LOAD_RECIPIENTS) go test -count=1 -tags=integration -timeout 25m -run '^TestCampaignLoadHundredThousand$$' ./internal/app/
+	cd $(BACKEND) && MESSORA_LOAD_RECIPIENTS=$(LOAD_RECIPIENTS) go test -count=1 -tags=integration -timeout 25m -run '^TestCampaignLoadHundredThousand$$' ./internal/app/
 
 .PHONY: tidy-check
 tidy-check: ## Fail if go.mod/go.sum are not tidy
-	go mod tidy -diff
+	cd $(BACKEND) && go mod tidy -diff
 
 .PHONY: licenses
 licenses: ## Fail on dependencies with forbidden or restricted licenses
 	# github.com/segmentio/asm (via the MCP Go SDK) is MIT-0 upstream, but its
 	# v1.2.1 module ships without a LICENSE file, so go-licenses cannot see it.
-	go run $(GO_LICENSES) check ./cmd/... ./internal/... --disallowed_types=forbidden,restricted --ignore github.com/furkanmeclis/messora-app-go --ignore github.com/segmentio/asm
-	cd frontend && npx -y $(NPM_LICENSES) --production --excludePrivatePackages \
+	cd $(BACKEND) && go run $(GO_LICENSES) check ./cmd/... ./internal/... --disallowed_types=forbidden,restricted --ignore github.com/furkanmeclis/messora-app-go --ignore github.com/segmentio/asm
+	cd $(WEB) && npx -y $(NPM_LICENSES) --production --excludePrivatePackages \
 	  --excludePackagesStartingWith "@img/sharp-libvips" --onlyAllow "$(NPM_ALLOWED_LICENSES)" >/dev/null
 
 .PHONY: migrations-lint
 migrations-lint: ## Lint SQL migrations for unsafe operations (squawk)
-	npx -y $(SQUAWK) migrations/*.sql
+	npx -y $(SQUAWK) $(BACKEND)/migrations/*.sql
 
 .PHONY: docker-lint
 docker-lint: ## Lint Dockerfiles (hadolint)
-	@for f in Dockerfile frontend/Dockerfile deployments/caddy/Dockerfile deployments/backup/Dockerfile; do echo "hadolint $$f"; docker run --rm -i $(HADOLINT_IMAGE) hadolint --failure-threshold warning - < $$f || exit 1; done
+	@for f in $(BACKEND)/Dockerfile $(WEB)/Dockerfile deployments/caddy/Dockerfile deployments/backup/Dockerfile; do echo "hadolint $$f"; docker run --rm -i $(HADOLINT_IMAGE) hadolint --failure-threshold warning - < $$f || exit 1; done
 
 .PHONY: actions-lint
 actions-lint: ## Lint GitHub Actions workflows (actionlint)
@@ -125,7 +135,7 @@ image-scan: ## Scan built images for HIGH/CRITICAL vulnerabilities with a fix av
 .PHONY: config-scan
 config-scan: ## Scan Dockerfiles and Compose for misconfigurations
 	docker run --rm -v "$(CURDIR)":/src $(TRIVY_IMAGE) config --quiet --severity HIGH,CRITICAL --exit-code 1 \
-	  --skip-dirs /src/reference --skip-dirs /src/frontend/node_modules /src
+	  --skip-dirs /src/reference --skip-dirs /src/$(WEB)/node_modules --skip-dirs /src/$(WEBSITE)/node_modules --skip-dirs /src/$(MOBILE)/node_modules /src
 
 .PHONY: lint
 lint: ## Run golangci-lint (pinned, in Docker)
@@ -134,76 +144,76 @@ lint: ## Run golangci-lint (pinned, in Docker)
 	@# The build and analysis caches persist in LINT_CACHE, so a second run
 	@# only re-checks what changed.
 	@mkdir -p "$$(go env GOMODCACHE)" "$(LINT_CACHE)/go-build" "$(LINT_CACHE)/golangci"
-	docker run --rm -u "$$(id -u):$$(id -g)" -v "$(CURDIR)":/src -v "$$(go env GOMODCACHE)":/go/pkg/mod -w /src \
+	docker run --rm -u "$$(id -u):$$(id -g)" -v "$(CURDIR)":/src -v "$$(go env GOMODCACHE)":/go/pkg/mod -w /src/$(BACKEND) \
 	  -v "$(LINT_CACHE)/go-build":/cache/go-build -v "$(LINT_CACHE)/golangci":/cache/golangci \
 	  -e HOME=/tmp -e GOPATH=/tmp/gopath -e GOMODCACHE=/go/pkg/mod -e GOCACHE=/cache/go-build -e GOLANGCI_LINT_CACHE=/cache/golangci -e GOTOOLCHAIN=auto -e GOFLAGS=-buildvcs=false \
 	  $(GOLANGCI_IMAGE) golangci-lint run ./...
 
 .PHONY: vuln
 vuln: ## Scan Go dependencies for known vulnerabilities
-	go run $(GOVULNCHECK) $(GO_PKGS)
+	cd $(BACKEND) && go run $(GOVULNCHECK) $(GO_PKGS)
 
 .PHONY: sqlc
-sqlc: ## Regenerate type-safe query code from queries/ and migrations/
-	docker run --rm -u "$$(id -u):$$(id -g)" -v "$(CURDIR)":/src -w /src $(SQLC_IMAGE) generate
+sqlc: ## Regenerate type-safe query code from apps/backend/queries and migrations
+	docker run --rm -u "$$(id -u):$$(id -g)" -v "$(CURDIR)/$(BACKEND)":/src -w /src $(SQLC_IMAGE) generate
 
 .PHONY: sqlc-check
 sqlc-check: ## Fail if generated sqlc code is out of date
-	docker run --rm -u "$$(id -u):$$(id -g)" -v "$(CURDIR)":/src -w /src $(SQLC_IMAGE) diff
+	docker run --rm -u "$$(id -u):$$(id -g)" -v "$(CURDIR)/$(BACKEND)":/src -w /src $(SQLC_IMAGE) diff
 
 .PHONY: api
-api: ## Regenerate internal/api from api/openapi.yaml
-	go tool oapi-codegen -config api/oapi-codegen.yaml api/openapi.yaml
+api: ## Regenerate apps/backend/internal/api from packages/openapi/openapi.yaml
+	cd $(BACKEND) && go tool oapi-codegen -config oapi-codegen.yaml $(CURDIR)/$(SPEC)
 
 .PHONY: api-check
 api-check: ## Fail if generated API code is out of date with the spec
-	@sed 's#^output: .*#output: /tmp/messora-api.gen.go#' api/oapi-codegen.yaml > /tmp/messora-oapi.yaml
-	@go tool oapi-codegen -config /tmp/messora-oapi.yaml api/openapi.yaml
-	@cmp -s /tmp/messora-api.gen.go internal/api/api.gen.go || { echo "internal/api is stale: run make api"; exit 1; }
+	@sed 's#^output: .*#output: /tmp/messora-api.gen.go#' $(BACKEND)/oapi-codegen.yaml > /tmp/messora-oapi.yaml
+	@cd $(BACKEND) && go tool oapi-codegen -config /tmp/messora-oapi.yaml $(CURDIR)/$(SPEC)
+	@cmp -s /tmp/messora-api.gen.go $(BACKEND)/internal/api/api.gen.go || { echo "$(BACKEND)/internal/api is stale: run make api"; exit 1; }
 
 .PHONY: api-docs
 api-docs: ## Regenerate docs/API.md (public endpoint inventory) and bin/openapi.public.json
-	go run ./cmd/apidocs -md docs/API.md -json bin/openapi.public.json -version $(VERSION)
+	cd $(BACKEND) && go run ./cmd/apidocs -spec $(CURDIR)/$(SPEC) -md $(CURDIR)/docs/API.md -json $(CURDIR)/bin/openapi.public.json -version $(VERSION)
 
 .PHONY: api-docs-check
 api-docs-check: ## Fail if a public operation is undocumented or docs/API.md is stale
-	go run ./cmd/apidocs -md docs/API.md -check
+	cd $(BACKEND) && go run ./cmd/apidocs -spec $(CURDIR)/$(SPEC) -md $(CURDIR)/docs/API.md -check
 
 .PHONY: mobile-api
-mobile-api: ## Regenerate mobile/openapi.yaml (the x-mobile operations of api/openapi.yaml)
-	go run ./cmd/mobileapi -out mobile/openapi.yaml
+mobile-api: ## Regenerate apps/mobile/openapi.yaml (the x-mobile operations of packages/openapi/openapi.yaml)
+	cd $(BACKEND) && go run ./cmd/mobileapi -spec $(CURDIR)/$(SPEC) -out $(CURDIR)/$(MOBILE)/openapi.yaml
 
 .PHONY: mobile-api-check
-mobile-api-check: ## Fail if mobile/openapi.yaml is stale or an x-mobile operation breaks the subset's rules
-	go run ./cmd/mobileapi -out mobile/openapi.yaml -check
+mobile-api-check: ## Fail if apps/mobile/openapi.yaml is stale or an x-mobile operation breaks the subset's rules
+	cd $(BACKEND) && go run ./cmd/mobileapi -spec $(CURDIR)/$(SPEC) -out $(CURDIR)/$(MOBILE)/openapi.yaml -check
 
 .PHONY: mail-preview
 mail-preview: ## Render every e-mail template (TR/EN) into tmp/mail-preview with an index.html gallery
-	go run ./cmd/mailpreview -out tmp/mail-preview
+	cd $(BACKEND) && go run ./cmd/mailpreview -out $(CURDIR)/tmp/mail-preview
 
 .PHONY: fmt
 fmt: ## Format Go and frontend code
-	gofmt -w cmd internal migrations
-	cd frontend && npm run format
+	cd $(BACKEND) && gofmt -w cmd internal migrations status
+	cd $(WEB) && npm run format
 
 ## ── Frontend ─────────────────────────────────────────────────────────────────
 .PHONY: web-install web-lint web-build
 web-install: ## Install frontend dependencies from the lockfile
-	cd frontend && npm ci --no-audit --no-fund
+	cd $(WEB) && npm ci --no-audit --no-fund
 web-lint: ## Lint and type-check the frontend
-	cd frontend && npm run lint && npm run typecheck
+	cd $(WEB) && npm run lint && npm run typecheck
 web-build: ## Production build of the frontend
-	cd frontend && npm run build
+	cd $(WEB) && npm run build
 
 ## ── Links ────────────────────────────────────────────────────────────────────
 .PHONY: links-check
 links-check: ## No broken links: build + crawl the website (links, anchors, hreflang, 301s), then the app's links to its routes and the site
-	cd website && npm ci --no-audit --no-fund && PLANS_API_URL=file:src/data/plans-fallback.json npm run build && npm run linkcheck:serve
-	node frontend/scripts/check-links.mjs --site-dist website/dist
+	cd $(WEBSITE) && npm ci --no-audit --no-fund && PLANS_API_URL=file:src/data/plans-fallback.json npm run build && npm run linkcheck:serve
+	node $(WEB)/scripts/check-links.mjs --site-dist $(WEBSITE)/dist
 
 ## ── Content (screenshots, screencasts) ───────────────────────────────────────
 .PHONY: help-screenshots meta-review-videos
-help-screenshots: ## Help center screenshots (TR/EN) from the real panel on a throw-away stack → website/src/assets/help
+help-screenshots: ## Help center screenshots (TR/EN) from the real panel on a throw-away stack → apps/website/src/assets/help
 	scripts/content.sh help-screenshots.spec.ts
 meta-review-videos: ## Meta App Review screencasts (TR/EN, MP4) on a throw-away stack with the fake Meta → META_REVIEW_OUT (not committed)
 	scripts/content.sh meta-review.spec.ts

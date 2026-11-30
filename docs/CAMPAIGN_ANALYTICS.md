@@ -1,8 +1,8 @@
 # Campaign analytics, forecasts, reports and spam protection
 
-> Phase 16C P3. Code: `internal/modules/campaigns` (`analytics.go`,
+> Phase 16C P3. Code: `apps/backend/internal/modules/campaigns` (`analytics.go`,
 > `forecast.go`, `protection.go`, `recipients.go`, `exports.go`,
-> `report.go`, `analysis.go`), `internal/modules/metacost/rules.go`
+> `report.go`, `analysis.go`), `apps/backend/internal/modules/metacost/rules.go`
 > (charging rules), migration `00019_campaign_analytics.sql`. UI: campaign
 > detail → **Analysis center**, wizard review step → **Pre-launch analysis**,
 > **Settings → Campaign protection**.

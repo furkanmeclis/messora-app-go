@@ -1,6 +1,6 @@
 /**
  * Sector guide content, copied from the website's solution pages
- * (website/src/data/solutions.{tr,en}.ts) so the panel never fetches the
+ * (apps/website/src/data/solutions.{tr,en}.ts) so the panel never fetches the
  * site. Regenerate by hand when those pages change. Authentication
  * templates are left out (Meta fixes their text).
  */

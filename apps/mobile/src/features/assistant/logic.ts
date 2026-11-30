@@ -4,7 +4,7 @@ import type { Schemas } from '@/api/client';
  * The AI assistant's logic, free of React so it can be unit tested: reading
  * the run's server-sent events, folding them into the message being
  * streamed, and the tool cards' summaries. Mirrors the panel's
- * frontend/src/lib/assistant.ts.
+ * apps/web/src/lib/assistant.ts.
  */
 
 export type AssistantMessage = Schemas['AssistantMessage'];

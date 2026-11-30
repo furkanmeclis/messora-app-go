@@ -104,7 +104,7 @@ export function decode(raw: string | undefined | null): Attribution | null {
 /** Query parameters for a sign-up link: the last touch as the standard
  * names (utm_*, click identifiers, lp, ref, at) and the first touch with an
  * ft_ prefix, left out while both are the same touch. The app
- * (frontend/src/lib/attribution.ts) reads the same names. */
+ * (apps/web/src/lib/attribution.ts) reads the same names. */
 export function signupParams(a: Attribution): Record<string, string> {
   const out: Record<string, string> = {};
   const put = (t: Touch, prefix: string) => {

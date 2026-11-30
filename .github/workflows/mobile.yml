@@ -1,17 +1,18 @@
 name: Mobile
 
-# Only the app's own files start this workflow: mobile/** (which includes the
-# committed API subset mobile/openapi.yaml) and this file. Backend, web and
-# api/openapi.yaml changes never run a mobile job, and ci.yml has none.
+# Only the app's own files start this workflow: apps/mobile/** (which
+# includes the committed API subset apps/mobile/openapi.yaml) and this file.
+# Backend, web and packages/openapi/openapi.yaml changes never run a mobile
+# job, and ci.yml has none.
 on:
   push:
     branches: [main, mobile]
     paths:
-      - "mobile/**"
+      - "apps/mobile/**"
       - ".github/workflows/mobile.yml"
   pull_request:
     paths:
-      - "mobile/**"
+      - "apps/mobile/**"
       - ".github/workflows/mobile.yml"
   workflow_dispatch:
 
@@ -29,7 +30,7 @@ env:
 
 defaults:
   run:
-    working-directory: mobile
+    working-directory: apps/mobile
 
 jobs:
   check:
@@ -44,7 +45,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: mobile/package-lock.json
+          cache-dependency-path: apps/mobile/package-lock.json
       - name: Install (fails if package-lock.json is out of sync)
         run: npm ci --no-audit --no-fund
       - run: npm run lint
@@ -56,7 +57,7 @@ jobs:
         run: npm run test:scripts
       - name: expo-doctor
         run: npm run doctor
-      - name: mobile/openapi.yaml and the generated types are up to date
+      - name: apps/mobile/openapi.yaml and the generated types are up to date
         run: npm run api:check
       - name: Release plan (dry run, no EAS access)
         run: |
@@ -87,7 +88,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: mobile/package-lock.json
+          cache-dependency-path: apps/mobile/package-lock.json
       - run: npm ci --no-audit --no-fund
 
       - name: Fingerprints and released binaries
@@ -109,7 +110,7 @@ jobs:
           npx --yes "$EAS_CLI" build:list --platform android --channel "$channel" \
             --runtime-version "$android" --limit 10 --json --non-interactive > "$RUNNER_TEMP/android-builds.json"
           # iOS: `eas upload` cannot set a channel, so Xcode Cloud records the
-          # fingerprints it shipped per channel (ios/ci_scripts/ios-binaries.sh).
+          # fingerprints it shipped per channel (apps/mobile/ios/ci_scripts/ios-binaries.sh).
           if [ "$IOS_RELEASES_ENABLED" = "true" ]; then
             binaries=$(npx --yes "$EAS_CLI" env:get --variable-environment "$channel" \
               --variable-name IOS_BINARY_FINGERPRINTS --scope project --format short \

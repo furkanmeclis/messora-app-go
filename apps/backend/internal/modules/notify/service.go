@@ -311,7 +311,7 @@ func nonNil(m map[string]string) map[string]string {
 	return m
 }
 
-// pushMessage is what the service worker shows (frontend/public/push-sw.js).
+// pushMessage is what the service worker shows (apps/web/public/push-sw.js).
 type pushMessage struct {
 	Title          string    `json:"title"`
 	Body           string    `json:"body,omitempty"`

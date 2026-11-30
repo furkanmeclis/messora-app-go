@@ -2,7 +2,7 @@ import type { Schemas } from './types';
 
 /**
  * Consent vocabulary shared by contacts, campaigns, inbox and settings.
- * Mirrors internal/modules/consent (docs/CONSENT.md); pure, so it can be
+ * Mirrors apps/backend/internal/modules/consent (docs/CONSENT.md); pure, so it can be
  * unit tested.
  */
 

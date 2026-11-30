@@ -36,7 +36,7 @@ function sql(query: string): string {
             '-c',
             'psql -v ON_ERROR_STOP=1 -qtA -U "$POSTGRES_USER" -d "$POSTGRES_DB"',
         ],
-        { cwd: '..', input: query, encoding: 'utf8' },
+        { cwd: '../..', input: query, encoding: 'utf8' },
     ).trim();
 }
 

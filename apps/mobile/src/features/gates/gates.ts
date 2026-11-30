@@ -1,6 +1,6 @@
 /**
  * Plan features that lock a module or a part of one, as in the panel
- * (frontend/src/lib/feature-gates.ts). The app shows the same locked state
+ * (apps/web/src/lib/feature-gates.ts). The app shows the same locked state
  * with an explanation, and never an upgrade, a price or a link to billing.
  */
 export type GatedFeature =

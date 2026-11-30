@@ -10,7 +10,7 @@ import { expect, test, type Page } from '@playwright/test';
  * validation is refused with "This WhatsApp account is disabled." instead
  * of reaching Meta. That refusal is what proves the builder's JSON passed
  * the server's checks; the exact JSON Meta receives is covered by the
- * integration tests (internal/app/offers_integration_test.go).
+ * integration tests (apps/backend/internal/app/offers_integration_test.go).
  */
 
 const PROJECT = process.env.E2E_PROJECT ?? 'messora-e2e';
@@ -40,7 +40,7 @@ function sql(query: string): string {
             // (the tenant_id column defaults to the session's app.tenant_id).
             'PGOPTIONS="-c app.tenant_id=00000000-0000-0000-0000-000000000001" psql -v ON_ERROR_STOP=1 -qtA -U "$POSTGRES_USER" -d "$POSTGRES_DB"',
         ],
-        { cwd: '..', input: query, encoding: 'utf8' },
+        { cwd: '../..', input: query, encoding: 'utf8' },
     ).trim();
 }
 

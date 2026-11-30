@@ -21,7 +21,7 @@ const APP_SECRET = process.env.E2E_TP_APP_SECRET ?? '';
 
 export function compose(args: string[], input?: string): string {
     return execFileSync('docker', ['compose', '-p', PROJECT, ...args], {
-        cwd: '..',
+        cwd: '../..',
         input,
         encoding: 'utf8',
         maxBuffer: 64 << 20,

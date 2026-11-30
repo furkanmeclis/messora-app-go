@@ -1,7 +1,7 @@
 # AI providers, prices and AI profiles
 
 Messora connects to large language model providers through one internal
-interface (`internal/modules/ai`). Every AI feature — replies and
+interface (`apps/backend/internal/modules/ai`). Every AI feature — replies and
 suggestions in the inbox, classification, data extraction, automation
 steps — goes through `ai.Service.Generate`, which:
 
@@ -145,7 +145,7 @@ editing or deleting a price never changes recorded costs.
 Where prices come from:
 
 1. **Seed** — the list prices read from the providers' pricing pages on
-   2026-11-25 (`internal/modules/ai/seed_prices.json`), stored once per
+   2026-11-25 (`apps/backend/internal/modules/ai/seed_prices.json`), stored once per
    installation, **unconfirmed**. Rates the pages did not state (cache
    writes, long-context prices) are not seeded; the notes say what to add.
 2. **LiteLLM import** — an admin uploads LiteLLM's
@@ -278,10 +278,10 @@ sent to a customer; the request is recorded with purpose `test`.
 
 ## Sohbet devri (conversation intelligence and AI handoff)
 
-> Phase 16C P6. Code: `internal/modules/conversations` (`ownership.go`
+> Phase 16C P6. Code: `apps/backend/internal/modules/conversations` (`ownership.go`
 > state machine, `escalation.go` handoff rules, `aicontext.go` context
 > builder, `aireply.go` reply loop, `handoff.go` agent actions),
-> `internal/modules/activity` (timeline). Migration `00018_conversation_ai.sql`.
+> `apps/backend/internal/modules/activity` (timeline). Migration `00018_conversation_ai.sql`.
 
 ### Who answers a conversation
 
@@ -427,9 +427,9 @@ announced as `automation.run.updated` on every start, step and end.
 
 ## Müşteri bilgisi toplama (customer information collection)
 
-> Phase 16C P7. Code: `internal/modules/conversations/leadcapture.go`
-> (storing and profile progress), `internal/modules/ai/fields.go` (types,
-> provenance rule, sensitive categories), `internal/modules/contacts/provenance.go`
+> Phase 16C P7. Code: `apps/backend/internal/modules/conversations/leadcapture.go`
+> (storing and profile progress), `apps/backend/internal/modules/ai/fields.go` (types,
+> provenance rule, sensitive categories), `apps/backend/internal/modules/contacts/provenance.go`
 > (edits by people, verification). Migration `00020_ai_customer_intelligence.sql`.
 
 ### Unknown numbers
@@ -498,7 +498,7 @@ filters **AI tarafından oluşturulan** (`ai_profile=true`: status
 
 ## Maliyet ve kullanım (cost and usage)
 
-> Phase 16C P7. Code: `internal/modules/ai/attribution.go`, `budget.go`,
+> Phase 16C P7. Code: `apps/backend/internal/modules/ai/attribution.go`, `budget.go`,
 > `usage.go`, `classify.go`.
 
 ### Campaign attribution
@@ -589,7 +589,7 @@ job is retried and only the write is repeated.
 provider kind `fake`: it answers deterministically ("Fake reply to: …",
 structured output built from the schema), fails on demand when the last
 customer message is `fake:error:<kind>`, and can be scripted in Go tests
-with `Service.SetFakeScript`. `internal/modules/ai/aitest` emulates the
+with `Service.SetFakeScript`. `apps/backend/internal/modules/ai/aitest` emulates the
 four providers' HTTP APIs with their documented JSON shapes for tests.
 `scripts/e2e.sh` runs its stack with `APP_ENV=development` and the fake
 provider. Offered tools and a last user message

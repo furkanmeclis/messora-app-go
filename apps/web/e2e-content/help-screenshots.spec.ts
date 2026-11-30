@@ -29,12 +29,12 @@ import {
 import { enableAssistant } from './platform-setup';
 
 /**
- * Help center screenshots (website/src/assets/help/<lang>/<name>.webp):
+ * Help center screenshots (apps/website/src/assets/help/<lang>/<name>.webp):
  * a demo company per language, signed up through the real sign-up, set up
  * with the wizard, connected to WhatsApp with Embedded Signup (fake Meta)
  * and filled with invented demo data; then every page the articles show.
  * `make help-screenshots`. Names are referenced by the articles as
- * {{shot:<name>|caption}} (website/src/lib/help.ts).
+ * {{shot:<name>|caption}} (apps/website/src/lib/help.ts).
  */
 
 const HERE = dirname(fileURLToPath(import.meta.url));

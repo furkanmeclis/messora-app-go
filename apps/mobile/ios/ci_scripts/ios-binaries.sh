@@ -25,7 +25,7 @@ release_channel() {
 }
 
 # Prints the recorded fingerprints of $1 (a channel), space separated.
-# Empty when the variable does not exist yet. Run from mobile/.
+# Empty when the variable does not exist yet. Run from apps/mobile/.
 ios_binaries() {
   npx --yes "$EAS_CLI" env:get --variable-environment "$1" \
     --variable-name "$IOS_BINARIES_VAR" --scope project --format short \

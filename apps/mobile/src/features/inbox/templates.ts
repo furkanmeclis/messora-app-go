@@ -4,7 +4,7 @@ type Template = Schemas['Template'];
 
 /**
  * Helpers for Meta's template `components` JSON, ported from the panel
- * (frontend/src/lib/templates.ts) so the app renders templates the same way.
+ * (apps/web/src/lib/templates.ts) so the app renders templates the same way.
  * Templates come from Meta, so every field is treated as untrusted input.
  */
 

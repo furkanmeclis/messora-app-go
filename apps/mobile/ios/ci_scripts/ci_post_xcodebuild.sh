@@ -21,7 +21,7 @@ if [ -z "$IPA" ]; then
   exit 0
 fi
 
-APP="$CI_PRIMARY_REPOSITORY_PATH/mobile"
+APP="$CI_PRIMARY_REPOSITORY_PATH/apps/mobile"
 # shellcheck source=ios-binaries.sh
 . "$APP/ios/ci_scripts/ios-binaries.sh"
 PATH="$(brew --prefix node@24)/bin:$PATH"

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Xcode Cloud: runs after the clone, before Xcode resolves the workspace.
 # The iOS project is generated (Continuous Native Generation), so this
-# installs Node, generates mobile/ios with `expo prebuild`, points the build
+# installs Node, generates apps/mobile/ios with `expo prebuild`, points the build
 # at its EAS Update channel and installs the pods. docs/MOBILE.md "iOS".
 #
 # A release build (main or mobile) whose iOS fingerprint already shipped on
@@ -12,8 +12,8 @@ set -eu
 
 REPO="${CI_PRIMARY_REPOSITORY_PATH:?not running in Xcode Cloud}"
 # shellcheck source=ios-binaries.sh
-. "$REPO/mobile/ios/ci_scripts/ios-binaries.sh"
-APP="$REPO/mobile"
+. "$REPO/apps/mobile/ios/ci_scripts/ios-binaries.sh"
+APP="$REPO/apps/mobile"
 NODE_FORMULA="node@24"
 
 echo "› Node ($NODE_FORMULA)"
@@ -27,7 +27,7 @@ cd "$APP"
 npm ci --no-audit --no-fund
 
 # The release fingerprint is taken before prebuild, exactly as CI computes
-# it (mobile/ios is ignored, so the project counts as managed).
+# it (apps/mobile/ios is ignored, so the project counts as managed).
 mkdir -p .xcode-cloud
 npx expo-updates fingerprint:generate --platform ios > .xcode-cloud/fingerprint.json
 node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(".xcode-cloud/fingerprint.json","utf8")).hash)' > .xcode-cloud/fingerprint

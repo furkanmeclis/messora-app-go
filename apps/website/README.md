@@ -61,7 +61,7 @@ pairs link back, canonicals are pages, redirects point at pages, paths are Engli
 from `/`, `/en`, the sitemaps and the ad landing pages: every internal answer must be 200,
 every retired path must answer 301 to its new address. Add `--external` to request links
 to other sites (one request per host at a time, 4xx/5xx are warnings; `--strict-external`
-makes them errors). CI runs the crawl on every change of `website/`; after a deploy run it
+makes them errors). CI runs the crawl on every change of `apps/website/`; after a deploy run it
 against `https://messora.tech`.
 
 ## Attribution
@@ -112,12 +112,12 @@ Panel labels are written in **bold** as the panel shows them.
   missing file fails the build (`HELP_MISSING_SHOTS=1` shows a placeholder while
   writing). The images are real panel screenshots taken against the E2E stack with
   invented demo data: `make help-screenshots` regenerates all of them
-  (`frontend/e2e-content/help-screenshots.spec.ts`, not part of the E2E suite).
+  (`apps/web/e2e-content/help-screenshots.spec.ts`, not part of the E2E suite).
 - **Search:** `/help/search-index.json` and `/en/help/search-index.json` are built
   from the articles; `src/scripts/help-search.ts` matches in the browser
   (`help-match.ts`, every word as a word prefix, Turkish letters folded). `/` focuses it.
 - **The panel** links the help center from its help menu and empty states
-  (`frontend/src/lib/help.ts`; the link check fails if an article it names is gone).
+  (`apps/web/src/lib/help.ts`; the link check fails if an article it names is gone).
   E-mails link `/help` in their footer.
 
 ## Plans and prices
@@ -187,7 +187,7 @@ only type, reference and status — no personal data.
 ## Deploy
 
 Dokploy compose app **website** (project Messora, production) builds
-`website/docker-compose.yml` from branch `website` of the repo. Domains
+`apps/website/docker-compose.yml` from branch `website` of the repo. Domains
 `messora.tech` and `www.messora.tech` (Let's Encrypt) point to service
 `website`, port 3000; the server answers `www` with a 301 to the apex. Push to
 the branch and redeploy from Dokploy (API `compose.deploy`).

@@ -4,7 +4,7 @@ export type Offer = Schemas['Offer'];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** The offer form, as the panel's (frontend/…/templates/offers/actions.ts). */
+/** The offer form, as the panel's (apps/web/…/templates/offers/actions.ts). */
 export type OfferForm = {
     title: string;
     description: string;

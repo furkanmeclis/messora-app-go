@@ -8,7 +8,7 @@ import { Text } from './text';
 
 /**
  * The Messora mark (concept A, "m in a speech bubble"), as in
- * frontend/src/components/messora-logo.tsx: indigo bubble, white arches,
+ * apps/web/src/components/messora-logo.tsx: indigo bubble, white arches,
  * mint dot for the AI. Dark surfaces use the brighter indigo.
  */
 export function MessoraMark({

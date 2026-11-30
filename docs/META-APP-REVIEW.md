@@ -28,9 +28,9 @@ make meta-review-videos     # scripts/content.sh meta-review.spec.ts
 ```
 
 It builds a throw-away stack (`docker-compose.e2e.yml`, Compose project
-`messora-e2e-p14`, port 8590), runs `frontend/e2e-content/meta-review.spec.ts`
+`messora-e2e-p14`, port 8590), runs `apps/web/e2e-content/meta-review.spec.ts`
 and removes the stack and its images again (`KEEP_STACK=1` keeps them).
-Output: `META_REVIEW_OUT` (default `frontend/e2e-content/out/meta-review/`,
+Output: `META_REVIEW_OUT` (default `apps/web/e2e-content/out/meta-review/`,
 ignored by git): the MP4s and `meta-review-<lang>.json` with the
 start and end second of every part. ffmpeg must be installed (`FFMPEG=` names
 another binary); `META_REVIEW_LANG=tr|en` records one language only.

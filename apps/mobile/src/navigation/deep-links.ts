@@ -123,7 +123,7 @@ export function routeForPath(path: string | null | undefined): AppRoute {
     }
 }
 
-/** What a push message carries (internal/modules/notify/mobilepush.go). */
+/** What a push message carries (apps/backend/internal/modules/notify/mobilepush.go). */
 export type PushData = {
     notification_id?: string;
     kind?: string;

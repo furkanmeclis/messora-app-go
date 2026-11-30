@@ -2,7 +2,7 @@ import type { Schemas } from '@/lib/types';
 
 /**
  * Sign-up attribution (docs/PHASE-18.md §5). The website (messora.tech,
- * website/src/scripts/attribution.ts) appends the visitor's last marketing
+ * apps/website/src/scripts/attribution.ts) appends the visitor's last marketing
  * touch to every sign-up link as utm_*, gclid/gbraid/wbraid/fbclid, lp, ref
  * and at, and the first touch with an ft_ prefix when it differs. An ad may
  * also point straight at /signup?utm_…; then the sign-up page is the

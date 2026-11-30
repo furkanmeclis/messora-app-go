@@ -1,12 +1,12 @@
 import type { Locale } from '@/i18n/config';
 import { localizedSiteLink, SITE_URL } from './auth/contracts.ts';
 
-/** Messora's help center (website/src/pages/help, Phase 18 P14). */
+/** Messora's help center (apps/website/src/pages/help, Phase 18 P14). */
 export const HELP_CENTER_URL = `${SITE_URL}/help`;
 
 /**
  * Articles of messora.tech/help the panel links to; the same English slug
- * in both languages (website/src/content/help/<lang>/<slug>.md).
+ * in both languages (apps/website/src/content/help/<lang>/<slug>.md).
  * scripts/check-links.mjs checks every one against the built site.
  */
 export const HELP_ARTICLES = [

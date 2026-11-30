@@ -2,7 +2,7 @@ import type { Schemas } from '@/api/client';
 
 /**
  * The read-only flow of an automation, as the panel's canvas draws it
- * (frontend/src/app/(panel)/automations/graph.ts): a tree hanging from the
+ * (apps/web/src/app/(panel)/automations/graph.ts): a tree hanging from the
  * trigger. Plain steps have one output ("out"); conditions have "yes"
  * (then), "no" (else) and "next" (what runs after either branch).
  * Positions come from the stored layout; nodes it does not place follow the

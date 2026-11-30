@@ -1,4 +1,4 @@
-// Same locales and helpers as the panel (frontend/src/i18n/config.ts).
+// Same locales and helpers as the panel (apps/web/src/i18n/config.ts).
 export const locales = ['en', 'tr'] as const;
 export type Locale = (typeof locales)[number];
 export const defaultLocale: Locale = 'en';

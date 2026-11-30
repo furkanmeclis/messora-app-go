@@ -12,7 +12,7 @@ splits them.
 | `make cover` | the CI run: integration tests with the race detector and coverage, then the coverage gate (`COVERAGE_MIN`) |
 | `make load-test` | the campaign load criterion at full size (`LOAD_RECIPIENTS`, default 100,000), no race detector |
 
-### The integration harness (`internal/testutil`)
+### The integration harness (`apps/backend/internal/testutil`)
 
 One PostgreSQL and one Redis container serve a whole test binary. They start
 on the first test that needs them and stop when the binary exits
@@ -67,7 +67,7 @@ from that file count as the default weight. The split is therefore
 deterministic for a given list of tests. Before running, the script checks
 that its `-test.run` pattern selects exactly its own tests. It writes
 `coverage-app-INDEX.out` and `shard-app-INDEX.manifest` (the suite plus the
-tests this shard ran).
+tests this shard ran) into `apps/backend`, where `go tool cover` reads them.
 
 `make cover-gate` (the `go-coverage` job) runs `scripts/go-shard.sh check`.
 The check fails unless every shard 1..TOTAL is present and every test ran in
@@ -87,7 +87,7 @@ When the shards drift out of balance, refresh the weights from a verbose
 run. Paste the `--- PASS: TestX (12.34s)` lines through:
 
 ```bash
-go test -race -tags=integration -v ./internal/app/ | awk '/^--- (PASS|FAIL): /{gsub(/[()s]/,"",$4); print $3, int($4+0.5)}' | sort > scripts/go-shard-weights.txt
+cd apps/backend && go test -race -tags=integration -v ./internal/app/ | awk '/^--- (PASS|FAIL): /{gsub(/[()s]/,"",$4); print $3, int($4+0.5)}' | sort > ../../scripts/go-shard-weights.txt
 ```
 
 ### The load test

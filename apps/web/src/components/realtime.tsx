@@ -22,7 +22,7 @@ import {
 import type { Schemas } from '@/lib/types';
 
 /**
- * An event published by the API; see internal/modules/realtime/events.go.
+ * An event published by the API; see apps/backend/internal/modules/realtime/events.go.
  * Every event has `type` (`<area>.<event>`), `v`, a unique `id` and `ts`.
  */
 export type RealtimeEvent = {

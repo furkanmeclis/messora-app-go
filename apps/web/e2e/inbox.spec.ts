@@ -12,7 +12,7 @@ import { expect, test } from '@playwright/test';
  * the database, together with the realtime outbox event the webhook
  * processor would write in the same transaction; the worker relays it
  * through Centrifugo like any other event. Webhook processing itself is
- * covered by internal/app/inbox_integration_test.go.
+ * covered by apps/backend/internal/app/inbox_integration_test.go.
  */
 
 const AGENT = { email: 'ari@example.com', password: 'Another-strong-pass-73' };
@@ -34,7 +34,7 @@ function sql(query: string): string {
             // (the tenant_id column defaults to the session's app.tenant_id).
             'PGOPTIONS="-c app.tenant_id=00000000-0000-0000-0000-000000000001" psql -v ON_ERROR_STOP=1 -qtA -U "$POSTGRES_USER" -d "$POSTGRES_DB"',
         ],
-        { cwd: '..', input: query, encoding: 'utf8' },
+        { cwd: '../..', input: query, encoding: 'utf8' },
     ).trim();
 }
 

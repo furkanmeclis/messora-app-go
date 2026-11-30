@@ -88,52 +88,57 @@ Frontend **Next.js 16 (App Router, `output: 'standalone'`)** ile yazılır ve BF
 
 ```text
 messora-app-go/
-├── cmd/messora/main.go          # alt komutlar: api | worker | scheduler | migrate | init | setup | version
-├── internal/
-│   ├── app/                     # bağımlılıkları kuran composition root (process başına)
-│   ├── config/                  # env + secrets dosyası yükleme, doğrulama
-│   ├── platform/
-│   │   ├── database/            # pgxpool, tx helper, goose embed
-│   │   ├── redis/
-│   │   ├── queue/               # asynq client/server sarmalayıcı, task tipleri, retry politikası
-│   │   ├── outbox/              # transactional outbox yazıcı + relay
-│   │   ├── centrifugo/          # gocent HTTP API istemcisi (publish, info)
-│   │   ├── crypto/              # AES-256-GCM (anahtar sürümlü), argon2id, token üretimi
-│   │   ├── httpx/               # chi middleware: request id, recover, log, auth, rate limit, idempotency
-│   │   ├── logger/              # slog JSON, hassas alan redaction
-│   │   ├── metrics/             # prometheus registry
-│   │   ├── ratelimit/           # Redis GCRA (Lua)
-│   │   ├── lock/                # Redis lease lock (scheduler leader)
-│   │   ├── mailer/              # SMTP
-│   │   ├── netguard/            # SSRF korumalı HTTP client
-│   │   └── storage/             # local disk (varsayılan) | S3 uyumlu
-│   ├── api/                     # OpenAPI'den üretilen tipler + chi sunucu arayüzü
-│   ├── db/                      # sqlc ile üretilen uygulama sorguları
-│   ├── modules/
-│   │   ├── identity/            # kurulum, login, oturum, 2FA, parola, kullanıcı, davet, rol, API key
-│   │   ├── settings/
-│   │   ├── audit/
-│   │   ├── system/              # kurulum durumu
-│   │   ├── whatsapp/            # Meta Graph client (DB'siz adaptör) + inbound webhook alımı + imza doğrulama
-│   │   ├── channels/            # whatsapp_accounts / phone_numbers kayıtları, token şifreleme
-│   │   ├── templates/
-│   │   ├── media/
-│   │   ├── contacts/            # contacts, tags, groups, notes, custom fields, import/export
-│   │   ├── segments/            # kural AST + güvenli SQL derleyici
-│   │   ├── messaging/           # giden mesaj durum makinesi, dispatcher, rate limit, uzlaştırma
-│   │   ├── campaigns/
-│   │   ├── conversations/       # inbox, atama, 24h pencere
-│   │   ├── automation/
-│   │   ├── webhooks/            # giden webhook abonelikleri + teslimat
-│   │   ├── notifications/
-│   │   └── realtime/            # kanal yetkilendirme, token endpoint'leri, event yayınlama
-│   └── shared/                  # ortak tipler (ID, sayfalama, hata), phone (E.164)
-├── api/openapi.yaml             # OpenAPI 3.1 — tek kaynak (spec-first)
-├── migrations/                  # goose SQL migration'ları
-├── queries/<module>/*.sql       # sqlc sorguları
-├── frontend/                    # Next.js uygulaması
-├── deployments/{caddy,centrifugo,docker}/
-├── tests/{integration,e2e,load}/
+├── apps/
+│   ├── backend/                 # Go modülü (go.mod, sqlc.yaml, oapi-codegen.yaml, Dockerfile)
+│   │   ├── cmd/messora/main.go  # alt komutlar: api | worker | scheduler | migrate | init | setup | version
+│   │   ├── internal/
+│   │   │   ├── app/                     # bağımlılıkları kuran composition root (process başına)
+│   │   │   ├── config/                  # env + secrets dosyası yükleme, doğrulama
+│   │   │   ├── platform/
+│   │   │   │   ├── database/            # pgxpool, tx helper, goose embed
+│   │   │   │   ├── redis/
+│   │   │   │   ├── queue/               # asynq client/server sarmalayıcı, task tipleri, retry politikası
+│   │   │   │   ├── outbox/              # transactional outbox yazıcı + relay
+│   │   │   │   ├── centrifugo/          # gocent HTTP API istemcisi (publish, info)
+│   │   │   │   ├── crypto/              # AES-256-GCM (anahtar sürümlü), argon2id, token üretimi
+│   │   │   │   ├── httpx/               # chi middleware: request id, recover, log, auth, rate limit, idempotency
+│   │   │   │   ├── logger/              # slog JSON, hassas alan redaction
+│   │   │   │   ├── metrics/             # prometheus registry
+│   │   │   │   ├── ratelimit/           # Redis GCRA (Lua)
+│   │   │   │   ├── lock/                # Redis lease lock (scheduler leader)
+│   │   │   │   ├── mailer/              # SMTP
+│   │   │   │   ├── netguard/            # SSRF korumalı HTTP client
+│   │   │   │   └── storage/             # local disk (varsayılan) | S3 uyumlu
+│   │   │   ├── api/                     # OpenAPI'den üretilen tipler + chi sunucu arayüzü
+│   │   │   ├── db/                      # sqlc ile üretilen uygulama sorguları
+│   │   │   ├── modules/
+│   │   │   │   ├── identity/            # kurulum, login, oturum, 2FA, parola, kullanıcı, davet, rol, API key
+│   │   │   │   ├── settings/
+│   │   │   │   ├── audit/
+│   │   │   │   ├── system/              # kurulum durumu
+│   │   │   │   ├── whatsapp/            # Meta Graph client (DB'siz adaptör) + inbound webhook alımı + imza doğrulama
+│   │   │   │   ├── channels/            # whatsapp_accounts / phone_numbers kayıtları, token şifreleme
+│   │   │   │   ├── templates/
+│   │   │   │   ├── media/
+│   │   │   │   ├── contacts/            # contacts, tags, groups, notes, custom fields, import/export
+│   │   │   │   ├── segments/            # kural AST + güvenli SQL derleyici
+│   │   │   │   ├── messaging/           # giden mesaj durum makinesi, dispatcher, rate limit, uzlaştırma
+│   │   │   │   ├── campaigns/
+│   │   │   │   ├── conversations/       # inbox, atama, 24h pencere
+│   │   │   │   ├── automation/
+│   │   │   │   ├── webhooks/            # giden webhook abonelikleri + teslimat
+│   │   │   │   ├── notifications/
+│   │   │   │   └── realtime/            # kanal yetkilendirme, token endpoint'leri, event yayınlama
+│   │   │   └── shared/                  # ortak tipler (ID, sayfalama, hata), phone (E.164)
+│   │   ├── migrations/          # goose SQL migration'ları
+│   │   ├── queries/<module>/*.sql # sqlc sorguları
+│   │   └── status/              # durum sayfası (status.messora.tech)
+│   ├── web/                     # Next.js panel + BFF + platform admin
+│   ├── website/                 # Astro pazarlama sitesi (messora.tech)
+│   └── mobile/                  # Expo uygulaması (Android, iOS)
+├── packages/openapi/openapi.yaml # OpenAPI 3.1 — tek kaynak (spec-first)
+├── deployments/{caddy,backup,dokploy}/
+├── scripts/                     # e2e, içerik, yedek, test shard'ları
 └── docs/
 ```
 
@@ -143,7 +148,7 @@ messora-app-go/
 - İstek gövdeleri spec'e göre doğrulanır (kin-openapi). Integration testleri her yanıtı spec'e karşı doğrular (contract test).
 - `channels` modülü eklendi. Böylece `whatsapp` saf bir Meta adaptörü kalır (DB'ye dokunmaz, mock'lanması kolay), hesap ve numara kayıtları ayrı bir modülde durur.
 - `media`, `notifications`, `realtime` eklendi.
-- `api/openapi.yaml` eklendi.
+- `packages/openapi/openapi.yaml` eklendi.
 
 **Modül içi düzen:** `handler.go` (HTTP), `service.go` (iş kuralları), `store/` (sqlc üretimi), `tasks.go` (asynq handler'ları), `*_test.go`. Modüller birbirinin `store`'una dokunmaz, yalnızca servis arayüzlerini çağırır.
 
@@ -291,7 +296,7 @@ worker webhook:process (idempotent):
 | `ai` | 2 | Henüz task yok; Phase 16C'deki AI işleri için ayrıldı |
 | `bulk` | 1 | `contacts:import`, `campaign:export` |
 
-- **Yönlendirme** `internal/platform/queue` içindeki tablodadır (`PolicyFor`). `whatsapp:send` payload'ı `campaign_id` taşıyorsa (`messaging.SendPayload`) `campaigns` kuyruğuna, taşımıyorsa `critical`'a gider (`RouteTask`). Böylece inbox yanıtları kampanya yükünün arkasında beklemez. İki kuyruk da aynı numara başı hız sınırlayıcısını paylaşır.
+- **Yönlendirme** `apps/backend/internal/platform/queue` içindeki tablodadır (`PolicyFor`). `whatsapp:send` payload'ı `campaign_id` taşıyorsa (`messaging.SendPayload`) `campaigns` kuyruğuna, taşımıyorsa `critical`'a gider (`RouteTask`). Böylece inbox yanıtları kampanya yükünün arkasında beklemez. İki kuyruk da aynı numara başı hız sınırlayıcısını paylaşır.
 - **Ertelemeler kuyruğu değiştirmez:** hız sınırı (`RetryAfterError`) asynq'in aynı task'i aynı kuyrukta yeniden planlamasıyla yapılır ve deneme hakkından düşmez (`IsFailure`).
 - Tek worker process'i tüm kuyrukları dinler. Öncelikler `WORKER_QUEUES` ile değiştirilir (varsayılan `critical=6,campaigns=3,default=3,ai=2,bulk=1`, eşzamanlılık `WORKER_CONCURRENCY=20`). Ölçeklemek için aynı imaj farklı `WORKER_QUEUES` değerleriyle çoğaltılır. `WORKER_QUEUES`'tan çıkarılan kuyruk hiç işlenmez.
 - **Retry:** exponential backoff (2 sn taban, ×2, ±%20 jitter, en fazla 10 dk). `RetryAfterError` istenen gecikmeyi kullanır. Kalıcı hatalar `asynq.SkipRetry` ile hemen arşivlenir. Deneme bütçesi task tipine göre aşağıdaki tablodadır (`queue.PolicyFor`; tabloda olmayan tipler `default` kuyruğu ve 10 deneme alır). Değer, ilk denemeden sonraki *başarısız* tekrar sayısıdır.
@@ -320,7 +325,7 @@ worker webhook:process (idempotent):
 - **Ölü mektup (dead letter):** Bütçesi biten veya `SkipRetry` dönen task asynq "archived" kümesine geçer (asynq kuyruk başına en fazla 10.000 kaydı 90 gün tutar). Kuyruklar bütün kiracılarındır; panel yalnızca **isteğin kiracısının** task'lerini gösterir (task başlığındaki `messora-tenant`, `system.TenantScope`): liste, sayılar, tekrar deneme ve silme. Başka kiracının task'i `404`'tür. Bütün kiracıları ve kiracısız task'leri gösteren görünüm platform yönetici paneli içindir (`system.PlatformScope`, WP2). Kiracı sayısı kuyruk başına en yeni ~1000 arşiv kaydından sayılır. Panelde **Sistem → Başarısız işler** (`GET /system/failed-jobs`, `settings.read`) bu kayıtları en yeniden eskiye listeler: tip, kuyruk, son hata (kimlik bilgileri maskelenir), başarısızlık zamanı, deneme sayısı ve payload'dan yalnızca `_id` ile biten alanlar. Payload'ın kendisi asla döndürülmez. `POST /system/failed-jobs/{queue}/{id}/retry` task'i tekrar kuyruğa alır (bütçesi bittiği için yeniden başarısız olursa hemen arşive döner), `DELETE …/{queue}/{id}` siler. İkisi `settings.update` ister ve audit log'a yazılır (`failed_job.retry`, `failed_job.delete`). Toplam sayı `/system/status` yanıtındaki `failed_jobs` alanında ve genel bakış sayfasında uyarı olarak görünür. Mesajlar için asıl kayıt yine DB'deki `failed` durumudur.
 - **Kiracı bağlamı (Phase 17):** her task kiracısını `messora-tenant` başlığında taşır (outbox satırından ya da zamanlayıcının dağıtımından). Worker ara katmanı (`queue.TenantMiddleware`) işleyiciyi o kiracı olarak çalıştırır. Başlığı olmayan task yalnızca kısa bir platform listesindeyse (`queue.IsPlatformTask`: `platform:tenant_fanout`, `maintenance:outbox_cleanup`, `search:maintenance`) `tenant.System` olarak çalışır; diğerleri çalıştırılmadan `SkipRetry` ile ölü mektuba düşer (`ErrNoTaskTenant`).
 - **Kiracı bağlamı (Phase 17):** her task kiracısını `messora-tenant` başlığında taşır (outbox satırından ya da zamanlayıcının dağıtımından). Worker ara katmanı (`queue.TenantMiddleware`) işleyiciyi o kiracı olarak çalıştırır. Başlığı olmayan task yalnızca kısa bir platform listesindeyse (`queue.IsPlatformTask`: `platform:tenant_fanout`, `maintenance:outbox_cleanup`, `platform:status_monitor`) `tenant.System` olarak çalışır; diğerleri çalıştırılmadan `SkipRetry` ile ölü mektuba düşer (`ErrNoTaskTenant`).
-- **Asynq notu:** v0.26 (1.0 öncesi). Sürüm `go.mod`'da sabit, asynq'e özgü kod `internal/platform/queue` arkasında. Böylece gerekirse değiştirilebilir. Asynq Redis'te `noeviction` gerektirir.
+- **Asynq notu:** v0.26 (1.0 öncesi). Sürüm `go.mod`'da sabit, asynq'e özgü kod `apps/backend/internal/platform/queue` arkasında. Böylece gerekirse değiştirilebilir. Asynq Redis'te `noeviction` gerektirir.
 
 ### 10.1 Kiracılar arası adillik (Phase 17 WP3)
 
@@ -330,7 +335,7 @@ Bir kiracının yükü (10.000 mesajlık kampanya, binlerce durum webhook'u, yav
 2. **Kiracı başına worker payı** (`queue.TenantLimiter`): bir worker process'inde tek kiracı eşzamanlılığın `fairness.tenant_share` kadarını (varsayılan 0,5; `WORKER_CONCURRENCY=20` ile 10 slot) her zaman kullanabilir. Payın üstüne, worker'da **boşta pay dışı slotların yarısı (headroom, 20'de 5) kaldığı sürece** yine çalışır: sakin bir worker'da yalnız çalışan kiracı hiç yavaşlamaz, testler ve düşük yük hiçbir erteleme gecikmesi ödemez. Worker o kadar doluysa payın üstündeki task çalıştırılmaz, ~1 sn (0,5–1,5 sn, jitter'lı) sonrasına ertelenir (`RetryAfterError`: deneme hakkı harcanmaz, ölü mektuba gitmez; son denemedeki task ertelenmez çünkü asynq onu arşivlerdi). Boşalan slot sıradaki task'i, genelde başka kiracınınkini alır; yeni gelen kiracı headroom'daki boş slotu hemen bulur. Sınır process başınadır; bellekte sayıldığı için Redis turu eklemez ve ölen process slot sızdırmaz. Platform task'leri sınırlanmaz. **Sınır:** B'nin işi, A'nın kuyrukta önde bekleyen task'lerinin headroom slotlarınca atlanması kadar bekler (task başına bir dequeue + erteleme, ~1–2 ms), A'nın kampanyasının gönderilmesi kadar değil. Deterministik model testi (`TestFairShareBoundsTheWaitBehindANoisyTenant`, sahte saat): 10.000 × 100 ms'lik A kuyruğunun arkasındaki B mesajı sınırsız 50 sn, sınırla ~4 sn bekler; gerçek asynq testi (`TestFairShareOnARealWorker`) 400 task'lik backlog'da B'nin 3 sn içinde çalıştığını ve A'nın 4 slotun en fazla 3'ünü (pay 2 + headroom dışı 1) tuttuğunu doğrular.
 3. **Kiracı başına kampanya hızı** (§6.3): kiracının bütün kampanya gönderimleri ortak bir GCRA kovasından geçer (`fairness.tenant_campaign_mps`, varsayılan 200/sn).
 
-Ayarlar `platform_settings` tablosunda `fairness` anahtarındadır (`{"tenant_share": 0.5, "tenant_campaign_mps": 200}`; eksik alan varsayılanı korur, aralık dışı değer varsayılana döner), 30 sn önbelleklenir (`internal/platform/fairness`). Platform paneli (WP2) gelene kadar SQL ile değiştirilir. Plan bazlı farklı sınırlar WP8'de.
+Ayarlar `platform_settings` tablosunda `fairness` anahtarındadır (`{"tenant_share": 0.5, "tenant_campaign_mps": 200}`; eksik alan varsayılanı korur, aralık dışı değer varsayılana döner), 30 sn önbelleklenir (`apps/backend/internal/platform/fairness`). Platform paneli (WP2) gelene kadar SQL ile değiştirilir. Plan bazlı farklı sınırlar WP8'de.
 
 ### 10.2 Redis anahtarları (Phase 17 WP3)
 
@@ -348,7 +353,7 @@ Ayarlar `platform_settings` tablosunda `fairness` anahtarındadır (`{"tenant_sh
 - Üçüncü katman: işler DB'de atomik claim ile yapılır.
 - **Kiracı başına dağıtım (Phase 17 WP3):** platform işi dışındaki her iş aktif her kiracı için ayrı çalışır. Zamanlayıcı veritabanına bağlanmaz: dilimi tek bir `platform:tenant_fanout` task'i olarak kuyruğa alır (`sched:<iş>:<dilim>`). Worker bu task'te aktif kiracıları sistem havuzundan (`messora_system`, `tenant.ListActive`; askıdaki ve silinen kiracılar hariç) okur ve işi her kiracı için `messora-tenant` başlığıyla, `sched:<iş>:<dilim>:<kiracı>` task ID'siyle kuyruğa alır; tekrar çalışan dağıtım kimseyi iki kez kuyruğa almaz. Kiracı işleri RLS altında yalnızca kendi verisini görür, böylece eski "bütün veriyi tara" işleri değişmeden kiracı başına çalışır. Platform işleri (`Platform: true`: `maintenance:outbox_cleanup` ve Faz 18 P12 uptime izleyicisi `platform:status_monitor`) bir kez, kiracısız çalışır; `scheduler.New` platform bayrağıyla task tipinin platform listesinde olmasının uyuştuğunu denetler. Maliyet: dakikalık 6 iş × N kiracı task/dk; 1000 kiracıda ~100 task/sn, kısa ve çoğu boş.
 
-| İş (`internal/app/scheduler.go`) | Task | Periyot |
+| İş (`apps/backend/internal/app/scheduler.go`) | Task | Periyot |
 |---|---|---|
 | Vadesi gelmiş planlı kampanyaları başlat | `campaign:start_due` | 1 dk |
 | Kampanya sayaçlarının uzlaştırılması, kampanya koruması (spam eşikleri) ve süresi dolan dışa aktarma dosyalarının silinmesi | `campaign:analytics_reconcile` | 5 dk |
@@ -376,7 +381,7 @@ Ayarlar `platform_settings` tablosunda `fairness` anahtarındadır (`{"tenant_sh
 - Centrifugo config'ini `messora init` üretir (`provision.CentrifugoConfig`): token ve subscription token HMAC secret'ı, `allowed_origins` = `PUBLIC_APP_URL`, kapalı admin UI, tek namespace `tenant`. Client publish yoktur; token'sız abonelik yoktur (`allow_subscribe_for_client` kapalı), kullanıcıya sınırlı (`#`) kanal da yoktur: kanal adı tek başına hiçbir şey açmaz.
 - **Kiracı öneki (Phase 17 WP3):** her kanal bir kiracınındır. Kod aşağıdaki mantıksal adlarla yayınlar ve yetki verir; Centrifugo'da, token'larda ve `/realtime/sync`'te ad kiracı önekini taşır: `tenant:<tenant_id>:<mantıksal ad>` (ör. `tenant:0191…:inbox:all`; `realtime.TenantChannel`). Centrifugo namespace adı en az iki karakter istediği için önek `t:` değil `tenant:`'dır. Yayıncı öneki her zaman outbox satırının kiracısından alır (topic'ten değil); kiracısız olay yayınlanmaz. Token'lar yalnızca oturumun kiracısının kanalları için verilir, istek alan adının kiracısı da oturumunkiyle aynı olmalıdır. Centrifugo kullanıcısı `<tenant_id>:<user_id>`'dir (`realtime.ConnectionUser`): bir kişinin bir kiracıdaki oturumuyla aldığı abonelik token'ı, başka kiracı için açılmış bağlantıda geçmez. Bağlantı token'ı yanıtı `channel_prefix` alanını taşır.
 - **Token'lar:** `POST /api/v1/realtime/connection-token` ve `POST /api/v1/realtime/subscription-token` (yalnızca `session` şeması, API key'ler reddedilir). Go, gocent'in `token` paketiyle HS256 JWT üretir, ömür 10 dakika. SDK süresi dolmadan yenisini ister; devre dışı bırakılan kullanıcı veya geri alınan yetki en geç bu sürede erişimini kaybeder.
-- **Kanallar ve izinler** (`internal/modules/realtime/channels.go`, tek kaynak):
+- **Kanallar ve izinler** (`apps/backend/internal/modules/realtime/channels.go`, tek kaynak):
   - `personal:#<user_id>`, `user:<user_id>` (bildirim merkezi, Phase 18 P6; abonelik token'ı ve yeniden senkron yalnızca o kullanıcıya, bkz. docs/NOTIFICATIONS.md) ve `system:notifications`: connection token'ın `subs` claim'i ile sunucu tarafı abonelik.
   - `inbox:all`: yalnızca `conversations.read_all` (tüm konuşmaların kimliklerini taşır).
   - `inbox:unassigned`: `conversations.read` veya `conversations.read_all`; atanmamış konuşmaların olayları.
@@ -401,8 +406,8 @@ Ayarlar `platform_settings` tablosunda `fairness` anahtarındadır (`{"tenant_sh
   - `notification.created`: kişiye özel bildirim (`kind`, `conversation_id`, `contact_id`) `personal:#<id>` kanalında. Türler: `consent.opt_out_requested`, `conversation.escalated` (AI insana devretti), `conversation.handed_over` (bir kişi sohbeti devretti). Atanmamış sohbet için konuşmaları okuyabilen herkese, atanmış sohbet için yalnızca atanana gider.
 - Event'ler kalıcı veri değildir. `tenant` namespace'inde history 200 kayıt / 10 dk, `force_recovery` açık (Phase 17'den önce kanal türü başına namespace vardı; `messora init` yapılandırmayı her çalışmada yeniden yazar, yükseltmede Centrifugo yeniden başlatılmalıdır).
 - **Yeniden senkron:** `GET /api/v1/realtime/sync?channel=<kanal>&since=<RFC3339>` (yalnızca `session`, kanal yetkisi abonelik token'ıyla aynı) kanalın `since`'ten beri duyuracağı şeylerin güncel halini, o kanalın event'leri biçiminde döner: inbox/personal/conversation kanalları için `since`'ten beri değişen ve çağıranın görebildiği konuşmalar (`conversation.updated`, en çok 200), kampanya kanalları için değişen ve aktif kampanyalar (`campaign.updated`, en çok 50). Fazlası varsa `has_more: true`.
-- **Frontend:** `RealtimeProvider` (`frontend/src/components/realtime.tsx`) panel layout'unda tek bağlantı açar: `wss://<origin>/connection/websocket` (Caddy `/connection/*` → centrifugo). Sayfalar mantıksal kanal adlarıyla çalışır; sağlayıcı ilk bağlantı token'ını aboneliklerden önce alır, `channel_prefix`'i abone olurken ekler, gelen olaylardan ve konumlardan siler. Token'lar Server Action'larla BFF üzerinden alınır, session token ve secret'lar tarayıcıya ulaşmaz. SDK kopmada backoff ile kendiliğinden yeniden bağlanır. Client her event'i `id` ile tekrar eler (sınırlı LRU, `lib/realtime-sync.ts`), kanal başına son offset/epoch'u ve kanalın en son güncel olduğu anı tutar (bağlıyken 30 sn'de bir işaretlenir; cihaz uyurken zamanlayıcı durduğundan boşluğu doğru sınırlar). Abonelik `wasRecovering && !recovered` ile gelirse (history dolmuş, Centrifugo yeniden başlamış) önce `/realtime/sync` çağrılır; dönen anlık görüntüler normal event olarak (`synced: true`) dinleyicilere verilir, ardından client tarafı `realtime.resynced` event'i gelir. Boşluk 1 saatten uzunsa, an bilinmiyorsa ya da `has_more` ise `router.refresh()` yapılır. Gelen kutusu sayfası (`inbox-realtime.tsx`) konuşma ve yeni mesaj olaylarında yenilenir; `message.status` olaylarını yalnızca açık konuşmaya aitse dikkate alır. `<RealtimeRefresh channel types>` sayfalara polling'siz yenileme sağlar. CSP `connect-src` yalnızca aynı origin'in `ws(s)://` adresine izin verir.
-- **Operasyon merkezi (16C P9):** genel bakış sayfası (`/`) `GET /api/v1/ops/overview` (yalnızca `session`) ile tek çağrıda ilgilenilmesi gerekenleri okur; sistem sağlığı `/?tab=system` sekmesinde (`settings.read`). Bölümler yetkiye göre süzülür (`internal/modules/ops`, `ops.Resolve`): `campaigns` (`campaigns.read`: duruma göre sayılar — bugün tamamlanan/başarısız `tz`'ye göre —, gönderen/duran/zamanlanmış en çok 30 kampanya ilerleme sayaçları, ölçülen hız, ETA, `a_cost_micros` gerçekleşen maliyet ve hesap para birimi, 131048/131049/131050 toplamı, ayrıca P2 gönderim sırası), `conversations` (`conversations.read` veya `read_all`, `ListConversations` görünürlük kuralıyla: kabul edilmemiş escalation'lar sebep ve yaşla, atanmamış ve AI'da olmayan bekleyenler, son mesajı müşteriden olan açık sohbetler, AI'daki açık sohbet sayısı, son 24 saatin gelen/giden son 20 mesajı — konuşması olmayan mesajlar yalnızca `read_all` ile, gerçek zamanlı olaylarıyla aynı), `activity` (`read_all`: son 24 saatin saatlik gelen/giden sayısı), `automations` (`automations.read`: çalışan koşular ve son 24 saatte hata verenler `error_code`/`attempt` ile; sohbet bağlantısı yalnızca kullanıcı o sohbeti açabiliyorsa), `alerts` (`settings.read`: ölü iş sayısı, hata/devre dışı ya da token uyarılı hesaplar, RED/YELLOW numaralar, son 7 günün Meta hesap olayları, aşılmış AI bütçesi). `sections=` ile yalnızca istenen bölümler döner; bölümler paralel okunur. Listeler sınırlıdır, `*_total` hepsini sayar. Mesaj sorguları UUIDv7 birincil anahtarı üzerinden zamana göre sınırlanır (`ops.SinceID`), yeni indeks gerekmez; koşu listeleri için kısmi indeksler (00022).
+- **Frontend:** `RealtimeProvider` (`apps/web/src/components/realtime.tsx`) panel layout'unda tek bağlantı açar: `wss://<origin>/connection/websocket` (Caddy `/connection/*` → centrifugo). Sayfalar mantıksal kanal adlarıyla çalışır; sağlayıcı ilk bağlantı token'ını aboneliklerden önce alır, `channel_prefix`'i abone olurken ekler, gelen olaylardan ve konumlardan siler. Token'lar Server Action'larla BFF üzerinden alınır, session token ve secret'lar tarayıcıya ulaşmaz. SDK kopmada backoff ile kendiliğinden yeniden bağlanır. Client her event'i `id` ile tekrar eler (sınırlı LRU, `lib/realtime-sync.ts`), kanal başına son offset/epoch'u ve kanalın en son güncel olduğu anı tutar (bağlıyken 30 sn'de bir işaretlenir; cihaz uyurken zamanlayıcı durduğundan boşluğu doğru sınırlar). Abonelik `wasRecovering && !recovered` ile gelirse (history dolmuş, Centrifugo yeniden başlamış) önce `/realtime/sync` çağrılır; dönen anlık görüntüler normal event olarak (`synced: true`) dinleyicilere verilir, ardından client tarafı `realtime.resynced` event'i gelir. Boşluk 1 saatten uzunsa, an bilinmiyorsa ya da `has_more` ise `router.refresh()` yapılır. Gelen kutusu sayfası (`inbox-realtime.tsx`) konuşma ve yeni mesaj olaylarında yenilenir; `message.status` olaylarını yalnızca açık konuşmaya aitse dikkate alır. `<RealtimeRefresh channel types>` sayfalara polling'siz yenileme sağlar. CSP `connect-src` yalnızca aynı origin'in `ws(s)://` adresine izin verir.
+- **Operasyon merkezi (16C P9):** genel bakış sayfası (`/`) `GET /api/v1/ops/overview` (yalnızca `session`) ile tek çağrıda ilgilenilmesi gerekenleri okur; sistem sağlığı `/?tab=system` sekmesinde (`settings.read`). Bölümler yetkiye göre süzülür (`apps/backend/internal/modules/ops`, `ops.Resolve`): `campaigns` (`campaigns.read`: duruma göre sayılar — bugün tamamlanan/başarısız `tz`'ye göre —, gönderen/duran/zamanlanmış en çok 30 kampanya ilerleme sayaçları, ölçülen hız, ETA, `a_cost_micros` gerçekleşen maliyet ve hesap para birimi, 131048/131049/131050 toplamı, ayrıca P2 gönderim sırası), `conversations` (`conversations.read` veya `read_all`, `ListConversations` görünürlük kuralıyla: kabul edilmemiş escalation'lar sebep ve yaşla, atanmamış ve AI'da olmayan bekleyenler, son mesajı müşteriden olan açık sohbetler, AI'daki açık sohbet sayısı, son 24 saatin gelen/giden son 20 mesajı — konuşması olmayan mesajlar yalnızca `read_all` ile, gerçek zamanlı olaylarıyla aynı), `activity` (`read_all`: son 24 saatin saatlik gelen/giden sayısı), `automations` (`automations.read`: çalışan koşular ve son 24 saatte hata verenler `error_code`/`attempt` ile; sohbet bağlantısı yalnızca kullanıcı o sohbeti açabiliyorsa), `alerts` (`settings.read`: ölü iş sayısı, hata/devre dışı ya da token uyarılı hesaplar, RED/YELLOW numaralar, son 7 günün Meta hesap olayları, aşılmış AI bütçesi). `sections=` ile yalnızca istenen bölümler döner; bölümler paralel okunur. Listeler sınırlıdır, `*_total` hepsini sayar. Mesaj sorguları UUIDv7 birincil anahtarı üzerinden zamana göre sınırlanır (`ops.SinceID`), yeni indeks gerekmez; koşu listeleri için kısmi indeksler (00022).
   - **Canlılık, polling yok:** sayfa mevcut olayları dinler — `campaign:all` üzerindeki `campaign.updated`/`campaign.progress` satırı yerinde günceller (durum değişince bölümü yeniden okur), gelen kutusu kanallarındaki (`inbox:all`, `inbox:unassigned`, `personal:#<id>`) `conversation.updated`, `conversation.handoff`, `message.created`, `notification.created` konuşma bölümünü yeniden okutur. Sayaçların istemcide türetilemediği yerler için `ops.updated` ipucu: `automation_runs` ekleme ve bitiş durumuna geçiş, `whatsapp_account_events` eklemesi (numara kalite değişimi dahil, 00019 tetikleyicisi) ve hesabın durum/token uyarısı değişimi veritabanı tetikleyicileriyle (`ops_hint()`, değişiklikle aynı transaction'da outbox'a) yazılır — böylece P8 dahil her kod yolu kapsanır; ölü mektuba düşen iş worker'ın asynq hata işleyicisinden (`queue.ServerOptions.OnArchived`) yazılır. İstemci ipuçlarını 800 ms'de gruplayıp yalnızca ilgili bölümleri ister; `system:ops` geri kazanılamazsa `realtime.resynced` ile tüm bölümleri yeniden okur. Hızlı aksiyonlar mevcut uçlarla: durdur, devam (P2 devam önizleme penceresi), devral (P6 takeover), bana ata, ilgili sayfalara bağlantılar. Açık: AI bütçesinin aşılması ipucu üretmez (uyarılar bölümü bir sonraki ipucu ya da yeniden senkronda güncellenir).
 - Centrifugo memory engine ile tek node çalışır. Çok node gerekirse Redis engine'e geçilir (roadmap).
 
@@ -424,7 +429,7 @@ Ayarlar `platform_settings` tablosunda `fairness` anahtarındadır (`{"tenant_sh
 
 - **Unit:** Servisler; dış bağımlılıklar arayüzlerle soyutlanır.
 - **Integration:** testcontainers-go ile gerçek Postgres 18 ve Redis 8 kullanılır.
-- **Meta mock:** `internal/modules/whatsapp/whatsapptest` paketi. Programlanabilir yanıtlar (başarı, hata kodları, gecikme ve timeout, imzalı webhook üretimi) içerir. `META_GRAPH_BASE_URL` ile yönlendirilir. `APP_ENV=test` veya `MESSAGING_DRY_RUN=true` iken gerçek Graph host'una istek **kod seviyesinde engellenir**.
+- **Meta mock:** `apps/backend/internal/modules/whatsapp/whatsapptest` paketi. Programlanabilir yanıtlar (başarı, hata kodları, gecikme ve timeout, imzalı webhook üretimi) içerir. `META_GRAPH_BASE_URL` ile yönlendirilir. `APP_ENV=test` veya `MESSAGING_DRY_RUN=true` iken gerçek Graph host'una istek **kod seviyesinde engellenir**.
 - **E2E:** Compose stack + Playwright (ilk kurulum, login, contact ekleme, CSV import, segment, template sync, kampanya oluşturma/başlatma, webhook ile durum, pause/resume).
 - **Yük testi:** 100k alıcılı kampanya mock Meta'ya karşı çalıştırılır. Ölçülenler: duplicate sayısı (hedef 0), kayıp sayısı (hedef 0), worker kill/restart sırasında belirsiz kalan mesaj sayısı.
 

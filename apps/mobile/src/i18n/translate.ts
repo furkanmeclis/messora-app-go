@@ -1,4 +1,4 @@
-// Port of the panel's translator (frontend/src/i18n/translate.ts): dotted
+// Port of the panel's translator (apps/web/src/i18n/translate.ts): dotted
 // keys, {name} interpolation, "one|other" plurals from vars.count.
 import type { Locale } from './config';
 import type { Messages } from './messages/en';

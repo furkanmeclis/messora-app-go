@@ -34,7 +34,7 @@ export type Segment = { text: string; match: boolean };
 /**
  * Splits text into plain and matched segments. Ranges are UTF-16 offsets;
  * overlapping, unsorted or out-of-bounds ranges are tolerated (as in the
- * panel's frontend/src/lib/search-palette.ts).
+ * panel's apps/web/src/lib/search-palette.ts).
  */
 export function splitHighlights(text: string, ranges: Range[] = []): Segment[] {
     const clamp = (n: number) => Math.max(0, Math.min(text.length, n));

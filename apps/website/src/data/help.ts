@@ -68,5 +68,5 @@ export const helpText = {
   },
 } as const;
 
-/** Opening a support ticket in the panel (frontend/src/app/(panel)/support/new). */
+/** Opening a support ticket in the panel (apps/web/src/app/(panel)/support/new). */
 export const supportTicketUrl = 'https://app.messora.tech/support/new';

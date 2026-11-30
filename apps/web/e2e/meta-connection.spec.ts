@@ -7,7 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
  * password hash).
  *
  * The E2E stack has no Meta mock, so the connection test against Graph is
- * covered by the integration tests (internal/app/meta_connection_
+ * covered by the integration tests (apps/backend/internal/app/meta_connection_
  * integration_test.go). Here: the page renders the guided steps, the
  * callback URL and verify token copy, the Tech Provider card is disabled,
  * and the copied address answers Meta's verification through the edge
@@ -32,7 +32,7 @@ function sql(query: string): string {
             '-c',
             'PGOPTIONS="-c app.tenant_id=00000000-0000-0000-0000-000000000001" psql -v ON_ERROR_STOP=1 -qtA -U "$POSTGRES_USER" -d "$POSTGRES_DB"',
         ],
-        { cwd: '..', input: query, encoding: 'utf8' },
+        { cwd: '../..', input: query, encoding: 'utf8' },
     ).trim();
 }
 

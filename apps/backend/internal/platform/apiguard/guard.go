@@ -52,7 +52,7 @@ const (
 )
 
 // MobileExtension ("x-mobile: true") marks the operations of the mobile
-// app's subset (mobile/openapi.yaml, internal/platform/mobileapi). A
+// app's subset (apps/mobile/openapi.yaml, internal/platform/mobileapi). A
 // mobile session may call these and nothing else.
 const MobileExtension = mobileapi.Extension
 

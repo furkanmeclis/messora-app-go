@@ -3,8 +3,8 @@
 Every workspace has a shared media library (Phase 18 P9): campaign
 images, product videos, catalogues and voice notes are uploaded once and
 reused in campaigns, template examples, inbox replies, automation template
-steps and offers. Code: `internal/modules/library`, page `/library`, the
-shared picker `frontend/src/components/media-library/`.
+steps and offers. Code: `apps/backend/internal/modules/library`, page `/library`, the
+shared picker `apps/web/src/components/media-library/`.
 
 ## Model
 
@@ -150,7 +150,7 @@ files by `asset_id` (team files).
 
 ## Tests
 
-`internal/app/library_integration_test.go`: upload, preview and dedupe;
+`apps/backend/internal/app/library_integration_test.go`: upload, preview and dedupe;
 private vs team (another member cannot list, open, download or choose a
 private file); editing rights and filters; inbox sends reusing the Meta id
 per number and renewing it near expiry; WhatsApp limit refusals; campaigns

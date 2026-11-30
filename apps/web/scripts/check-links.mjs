@@ -11,7 +11,7 @@
 //    /campaigns/[id].
 // 2. Every link to the marketing site (https://messora.tech/…, literal or
 //    from legalLinks() in src/lib/auth/contracts.ts) is a page of the built
-//    website (website/dist, `npm run build` there) and its #anchor exists.
+//    website (apps/website/dist, `npm run build` there) and its #anchor exists.
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -106,7 +106,7 @@ for (const f of sources) {
 // The Go side links to the site too (e-mail footers, docs for Meta's app
 // settings): the same check for its sources and the docs.
 const SITE_URL_RE = /https:\/\/messora\.tech(\/[^'"`\s)<>|,]*)?/g;
-for (const dir of ['../internal', '../docs', '../cmd']) {
+for (const dir of ['../backend/internal', '../../docs', '../backend/cmd']) {
     let list = [];
     try {
         list = await walk(join(root, dir));

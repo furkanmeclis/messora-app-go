@@ -2,7 +2,7 @@
 
 Phase 18 P8: workspaces talk to Messora's support team from the panel
 (`app.<base>`), the team works every company's tickets in the platform admin
-panel (`admin.<base>`). Code: `internal/modules/support`, migration
+panel (`admin.<base>`). Code: `apps/backend/internal/modules/support`, migration
 `00047_support.sql`, panel routes `/support*`, admin routes `/tickets*` and
 `/feedback`.
 
@@ -136,7 +136,7 @@ There are no mailboxes: `merhaba@`, `kvkk@` … `<base domain>` are only
 addresses. Resend receives the domain's mail (MX → Resend) and posts its
 `email.received` webhook to **`https://hooks.<base>/webhooks/resend/inbound`**
 (Caddy sends `/webhooks/*` of every host to the API). Code:
-`internal/modules/support/inbound.go`, `resend.go`, `mailtext.go`,
+`apps/backend/internal/modules/support/inbound.go`, `resend.go`, `mailtext.go`,
 `emailreply.go`, `inbox_tick.go`; migration `00050_support_inbound_email.sql`.
 
 **Set up in Resend** (once): Webhooks → Add endpoint → the address above,
@@ -286,12 +286,12 @@ only).
 
 ## Tests
 
-- Unit: `internal/modules/support` (numbers, due dates and SLA states,
+- Unit: `apps/backend/internal/modules/support` (numbers, due dates and SLA states,
   settings validation, type sniffing and allow-list, file names, user agents,
   excerpts); e-mail golden files for the three kinds (TR/EN); panel
   `src/lib/support.test.ts` (types, user agents, sizes, context, safe
   Markdown subset).
-- Integration: `TestSupportTickets` (`internal/app`): ticket with a
+- Integration: `TestSupportTickets` (`apps/backend/internal/app`): ticket with a
   screenshot and context, HTML disguised as PNG refused, confirmation and
   team e-mails, inbox with SLA and search, assignment, internal note with a
   file, reply → tenant sees it + e-mail, internal note and file invisible to

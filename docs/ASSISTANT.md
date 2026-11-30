@@ -6,12 +6,12 @@ change runs only after the member approves it. It works with the **same
 tools as the MCP server** (docs/MCP.md), as the member, with exactly the
 member's role. Phase 18 P11; decisions in docs/PHASE-18.md §14.
 
-Code: `internal/modules/assistant` (threads, the tool-calling loop, the
-event stream), `internal/modules/ai/assist.go` (the model call),
-`internal/modules/mcp/invoke.go` (running a catalogue tool in-process),
-migration 00051, panel `frontend/src/components/assistant`,
-`frontend/src/app/(panel)/assistant`, `frontend/src/app/bff/assistant`,
-admin `frontend/src/app/platform-admin/(console)/assistant-usage` and the
+Code: `apps/backend/internal/modules/assistant` (threads, the tool-calling loop, the
+event stream), `apps/backend/internal/modules/ai/assist.go` (the model call),
+`apps/backend/internal/modules/mcp/invoke.go` (running a catalogue tool in-process),
+migration 00051, panel `apps/web/src/components/assistant`,
+`apps/web/src/app/(panel)/assistant`, `apps/web/src/app/bff/assistant`,
+admin `apps/web/src/app/platform-admin/(console)/assistant-usage` and the
 assistant card of Platform settings → AI keys.
 
 ## Where it is
@@ -67,7 +67,7 @@ Chat Completions `tool_calls`/`tool` messages).
 ## Tools: the MCP catalogue, the member's role
 
 There are no tool definitions of the assistant's own: the tools are the
-MCP catalogue's (`internal/modules/mcp/tools.go`, 61 tools in nine packs).
+MCP catalogue's (`apps/backend/internal/modules/mcp/tools.go`, 61 tools in nine packs).
 A tool is offered when the plan has the tool's **pack** (`mcp_contacts` …
 `mcp_insights`) and the operation's own feature, and the member's role
 satisfies the operation's session permissions (`mcp.Tool.Usable`). The
@@ -116,7 +116,7 @@ A tool the model names that the member does not have is refused
 
 ## Safety
 
-- **System prompt** (`internal/modules/assistant/parts.go`): the workspace's
+- **System prompt** (`apps/backend/internal/modules/assistant/parts.go`): the workspace's
   name, the member's name and role, the date, the panel's language and the
   page the member is on — quoted as data (JSON strings, one line, cut to
   120 characters). No keys, tokens, ids of other people or settings.
@@ -180,7 +180,7 @@ Panel only (session), not in the public API reference.
 
 ## Tests
 
-- Unit (`internal/modules/assistant`): the loop with a scripted model —
+- Unit (`apps/backend/internal/modules/assistant`): the loop with a scripted model —
   read tools run as the member and feed the next step, write tools wait,
   unknown tools are refused, step budget, cancellation, provider errors
   keep their kind but not their message; the turns given back to the model

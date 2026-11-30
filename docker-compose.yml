@@ -58,7 +58,7 @@ services:
     <<: *messora-app
     pull_policy: ${MESSORA_INIT_PULL:-build}
     build:
-      context: .
+      context: ./apps/backend
       args:
         VERSION: ${MESSORA_VERSION:-dev}
     command: ["init"]
@@ -324,7 +324,7 @@ services:
     image: ${MESSORA_WEB_IMAGE:-messora/messora-web}:${MESSORA_VERSION:-dev}
     pull_policy: ${MESSORA_INIT_PULL:-build}
     build:
-      context: ./frontend
+      context: ./apps/web
     # No env_file: the web container only gets what it needs, never database
     # or Meta credentials.
     environment:

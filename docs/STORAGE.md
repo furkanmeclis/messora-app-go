@@ -2,7 +2,7 @@
 
 Messora keeps every file it stores — inbound WhatsApp media, contact import
 files and their error reports, campaign export files and the organisation
-logo — in an object store (`internal/platform/storage`). Two drivers exist:
+logo — in an object store (`apps/backend/internal/platform/storage`). Two drivers exist:
 
 | Driver | Use | Where files live |
 |---|---|---|
@@ -199,7 +199,7 @@ at least 2, or the containers cannot reach the role's credentials.
 
 ## Tests
 
-- Unit (`go test ./internal/platform/storage/`): keys and traversal, the
+- Unit (`go test ./internal/platform/storage/` in `apps/backend`): keys and traversal, the
   local backend (put/get/stat/delete, failed writes, legacy layout), signed
   URLs (expiry, tampering, foreign keys), the `/media` handler, ranges,
   `Serve` for local and remote stores.

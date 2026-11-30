@@ -91,7 +91,7 @@ Dokploy/AWS: aynı komut uygulama konteynerinde çalıştırılır (Dokploy → 
 
 ## 7. Açtıktan sonra kontrol listesi (gerçek uçtan uca test)
 
-Sahte Meta ile yazılmış testler (`internal/app/tech_provider_integration_test.go`, `frontend/e2e/tech-provider.spec.ts`) bütün adımları kapsar; onaydan sonra gerçek Meta ile bir kez:
+Sahte Meta ile yazılmış testler (`apps/backend/internal/app/tech_provider_integration_test.go`, `apps/web/e2e/tech-provider.spec.ts`) bütün adımları kapsar; onaydan sonra gerçek Meta ile bir kez:
 
 1. `messora tech-provider test` → bütün satırlar OK.
 2. Bir test firmasında Ayarlar → WhatsApp / Meta → **Meta ile bağlan**; Meta penceresinde test işletmesi, WABA ve numara; PIN Messora'ya bırakılsın.

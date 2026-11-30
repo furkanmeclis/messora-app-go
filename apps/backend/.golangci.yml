@@ -40,9 +40,6 @@ linters:
         - os.Remove
   exclusions:
     generated: lax
-    paths:
-      - reference
-      - frontend
     rules:
       - path: _test\.go
         linters: [gosec, noctx, revive]
@@ -52,5 +49,3 @@ formatters:
   settings:
     goimports:
       local-prefixes: [github.com/furkanmeclis/messora-app-go]
-  exclusions:
-    paths: [reference, frontend]

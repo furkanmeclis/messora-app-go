@@ -15,7 +15,7 @@ import { totp } from './totp';
  * the platform admin sees the usage. Runs after identity.spec.ts.
  *
  * The fake provider calls a tool for a message "fake:tool:<name> <json>"
- * and quotes the tool's answer afterwards (internal/modules/ai/fake.go).
+ * and quotes the tool's answer afterwards (apps/backend/internal/modules/ai/fake.go).
  * With E2E_SHOTS=<dir> it saves light/dark, desktop/mobile screenshots.
  */
 
@@ -46,7 +46,7 @@ function sql(query: string): string {
             '-c',
             'PGOPTIONS="-c app.tenant_id=00000000-0000-0000-0000-000000000001" psql -v ON_ERROR_STOP=1 -qtA -U "$POSTGRES_USER" -d "$POSTGRES_DB"',
         ],
-        { cwd: '..', input: query, encoding: 'utf8' },
+        { cwd: '../..', input: query, encoding: 'utf8' },
     ).trim();
 }
 

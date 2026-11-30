@@ -1,6 +1,6 @@
 /**
  * Pure helpers of the realtime client (src/realtime/realtime.tsx), ported
- * from the panel (frontend/src/lib/realtime-sync.ts): duplicate
+ * from the panel (apps/web/src/lib/realtime-sync.ts): duplicate
  * elimination and per-channel stream positions, kept free of React and the
  * Centrifugo SDK so they can be unit-tested.
  */

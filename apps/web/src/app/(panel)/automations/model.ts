@@ -1,7 +1,7 @@
 /**
  * Pure helpers for the automation screens: step and trigger shapes, the
  * conversion of single steps to and from the API, limits, plain-language
- * summaries and durations. Mirrors internal/modules/automation/program.go.
+ * summaries and durations. Mirrors apps/backend/internal/modules/automation/program.go.
  * The step tree itself lives in graph.ts (the canvas).
  */
 import type { MessageKey, Translate } from '@/i18n/translate';

@@ -18,7 +18,7 @@ platform built as a Go modular monolith with a Next.js panel.
 ## Development setup
 
 Requirements: Docker, Go (any version — `GOTOOLCHAIN=auto` fetches the one in
-`go.mod`), Node.js 26.
+`apps/backend/go.mod`), Node.js 26.
 
 ```bash
 cp .env.example .env
@@ -33,12 +33,12 @@ make help               # everything else
 container per test binary, a template copy per test), the CI shards and the
 coverage gate, and how `scripts/e2e.sh` reuses its images.
 
-After changing SQL in `queries/` or `migrations/`, run `make sqlc` and commit
+After changing SQL in `apps/backend/queries/` or `apps/backend/migrations/`, run `make sqlc` and commit
 the generated code.
 
 ### Database migrations
 
-- Add a new file `migrations/NNNNN_description.sql`; never edit a migration
+- Add a new file `apps/backend/migrations/NNNNN_description.sql`; never edit a migration
   that has been released.
 - Provide a working `-- +goose Down` section; the integration tests run
   up → down → up.
@@ -63,10 +63,10 @@ tested it. Keep PRs focused; open an issue first for large changes.
 
 ## UI components
 
-Components in `frontend/src/components/ui` are generated with the shadcn CLI
-(`npx shadcn@4.23.0 add <name>` inside `frontend/`). Prefer adding components
+Components in `apps/web/src/components/ui` are generated with the shadcn CLI
+(`npx shadcn@4.23.0 add <name>` inside `apps/web/`). Prefer adding components
 that way over hand-writing new primitives, and keep styling on the theme
-tokens in `frontend/src/app/globals.css`.
+tokens in `apps/web/src/app/globals.css`.
 
 ## Code of conduct
 

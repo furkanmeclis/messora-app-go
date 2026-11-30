@@ -26,7 +26,7 @@ import {
 } from './sync';
 
 /**
- * An event published by the API (internal/modules/realtime/events.go):
+ * An event published by the API (apps/backend/internal/modules/realtime/events.go):
  * `type` (`<area>.<event>`), `v`, a unique `id` and `ts`.
  */
 export type RealtimeEvent = {
@@ -118,7 +118,7 @@ function api(client: ApiClient) {
 
 /**
  * One Centrifugo connection for the active workspace, like the panel's
- * (frontend/src/components/realtime.tsx): channels are named without the
+ * (apps/web/src/components/realtime.tsx): channels are named without the
  * workspace prefix (`inbox:all`), copies of an event arrive once, and gaps
  * are closed through GET /realtime/sync. Where the panel re-renders the
  * page, the app invalidates the workspace's queries. The connection sleeps

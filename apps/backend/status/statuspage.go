@@ -86,7 +86,7 @@ func (c Config) withDefaults() Config {
 	return c
 }
 
-// ── The public documents (api/openapi.yaml PublicStatus, PublicStatusHistory) ──
+// ── The public documents (packages/openapi/openapi.yaml PublicStatus, PublicStatusHistory) ──
 
 // Localized is a text in Turkish and English.
 type Localized struct {

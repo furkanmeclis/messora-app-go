@@ -1,6 +1,6 @@
 // Renders the app icon, Android adaptive icon and splash image from the
-// Messora mark. The mark is the one in frontend/src/components/messora-logo.tsx
-// and website/src/components/Logo.astro (concept A, "m in a speech bubble");
+// Messora mark. The mark is the one in apps/web/src/components/messora-logo.tsx
+// and apps/website/src/components/Logo.astro (concept A, "m in a speech bubble");
 // colours are the brand palette (docs/design/faz17-kanvas).
 //
 //   npm run brand:assets

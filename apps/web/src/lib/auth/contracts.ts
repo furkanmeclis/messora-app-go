@@ -3,7 +3,7 @@ import type { Schemas } from '@/lib/types';
 
 /**
  * Requests and responses of the sign-up, verification and workspace
- * endpoints (phase 17 WP2), as generated from api/openapi.yaml.
+ * endpoints (phase 17 WP2), as generated from packages/openapi/openapi.yaml.
  *
  * Every endpoint uses the usual envelope: `{ data, meta }` on success and
  * `{ error: { code, message, details[] }, meta }` on failure.
@@ -58,7 +58,7 @@ export const AUTH_ERROR_CODES = {
 } as const;
 
 /** The marketing site; its paths are English in both languages, the
- * English pages under /en (website/src/data/routes.ts). */
+ * English pages under /en (apps/website/src/data/routes.ts). */
 export const SITE_URL = 'https://messora.tech';
 
 /**

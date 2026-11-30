@@ -1,4 +1,4 @@
-# Generates internal/api from api/openapi.yaml: `make api` (runs `go tool oapi-codegen`).
+# Generates internal/api from packages/openapi/openapi.yaml: `make api` (runs `go tool oapi-codegen`).
 package: api
 output: internal/api/api.gen.go
 generate:

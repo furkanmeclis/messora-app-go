@@ -1,9 +1,11 @@
-// Command apidocs derives the public API documentation from api/openapi.yaml:
-// the public OpenAPI document (openapi.public.json) and the endpoint
-// inventory (docs/API.md). With -check it fails when the inventory is stale.
+// Command apidocs derives the public API documentation from
+// packages/openapi/openapi.yaml: the public OpenAPI document
+// (openapi.public.json) and the endpoint inventory (docs/API.md). With -check
+// it fails when the inventory is stale. Paths below are relative to
+// apps/backend (`make api-docs` runs it there).
 //
-//	go run ./cmd/apidocs -md docs/API.md -json bin/openapi.public.json -version v0.12.0
-//	go run ./cmd/apidocs -md docs/API.md -check
+//	go run ./cmd/apidocs -md ../../docs/API.md -json ../../bin/openapi.public.json -version v0.12.0
+//	go run ./cmd/apidocs -md ../../docs/API.md -check
 package main
 
 import (
@@ -25,7 +27,7 @@ func main() {
 }
 
 func run() error {
-	spec := flag.String("spec", "api/openapi.yaml", "full OpenAPI spec")
+	spec := flag.String("spec", "../../packages/openapi/openapi.yaml", "full OpenAPI spec")
 	md := flag.String("md", "", "write (or with -check, compare) the inventory markdown here")
 	out := flag.String("json", "", "write the public OpenAPI document here")
 	version := flag.String("version", "dev", "application version for info.version")

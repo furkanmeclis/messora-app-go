@@ -237,7 +237,7 @@ func TestInventoryIsUpToDate(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := apidocs.Inventory(pub)
-	got, err := os.ReadFile("../../../docs/API.md")
+	got, err := os.ReadFile("../../../../../docs/API.md")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -8,8 +8,8 @@ the per-company overrides, the AI credits and wired every remaining hook
 (§5.12). Billing (subscriptions, payments, the trial's end, read-only mode)
 is WP9: docs/BILLING.md.
 
-Code: `internal/platform/entitlements` (plans, checks), `internal/modules/plans`
-(plan pages, platform panel), `internal/modules/credits` (AI credits).
+Code: `apps/backend/internal/platform/entitlements` (plans, checks), `apps/backend/internal/modules/plans`
+(plan pages, platform panel), `apps/backend/internal/modules/credits` (AI credits).
 
 ## The interface
 
@@ -263,7 +263,7 @@ lifetime (at most 5 minutes, 15 with stale-while-revalidate).
 It is the spec operation `listPublicPlans` (`security: []`,
 `x-messora-public: true`, `x-messora-host: any`), published in the API
 reference as needing no authentication. The API guard accepts such marked
-operations in the spec but never serves them; `internal/app` serves the
+operations in the spec but never serves them; `apps/backend/internal/app` serves the
 route outside the guard like the Meta rate card.
 
 ## Downgrades: nothing is deleted
@@ -300,7 +300,7 @@ read-only mode (docs/BILLING.md).
 | AI agents | `ai.CreateProfile` (also needs `ai_agents`) | 409 `ai_agents` / 403 |
 | active flows | creating a flow switched on, switching a flow on (`PATCH active: true`); presets install switched off | 409 `automation_flows` |
 | storage | contact import upload, logo upload, media library upload (Phase 18 P9; content already stored is not counted again); the meter is `StorageBytesUsed` (stored media, import files, finished exports, library files once per stored object with their previews). Inbound customer media is always stored (never lose a customer's message) and counts | 409 `storage_bytes` |
-| campaign msg/s | `campaignCap` in `internal/app/server.go`: the lower of `platform_settings.fairness.tenant_campaign_mps` and the plan's `campaign_messages_per_second` | paced |
+| campaign msg/s | `campaignCap` in `apps/backend/internal/app/server.go`: the lower of `platform_settings.fairness.tenant_campaign_mps` and the plan's `campaign_messages_per_second` | paced |
 | API calls / month | API guard; every API key call is now counted (the plan page shows it), only a plan with a quota refuses | 429 `QUOTA_EXCEEDED` |
 | `custom_smtp` | `PUT /settings/smtp`, `POST /settings/smtp/test` (`x-messora-feature`), `settings.Mail` | 403 |
 | `byo_ai_keys` | create/update/check/sync of AI providers (`x-messora-feature`); `ai.Service.resolve` | 403 |
@@ -348,11 +348,11 @@ deliveries.
 
 ## Tests
 
-`internal/platform/entitlements` (unit: overlay, catalogue composition,
-cache and invalidation, stale-on-failure, `AllowAdd`), `internal/platform/apiguard`
-(`TestPlanFeatures`), `internal/modules/credits` (credit math),
-`internal/app/wp4_integration_test.go` (`TestPlanEnforcement` with a fake
-provider per tenant) and `internal/app/wp8_integration_test.go`
+`apps/backend/internal/platform/entitlements` (unit: overlay, catalogue composition,
+cache and invalidation, stale-on-failure, `AllowAdd`), `apps/backend/internal/platform/apiguard`
+(`TestPlanFeatures`), `apps/backend/internal/modules/credits` (credit math),
+`apps/backend/internal/app/wp4_integration_test.go` (`TestPlanEnforcement` with a fake
+provider per tenant) and `apps/backend/internal/app/wp8_integration_test.go`
 (`TestPlansAndEntitlements`: catalogue, trial → growth, every count and
 feature, downgrade, numbers, campaign cap, plan edit audit, change requests,
 public rate card, isolation; `TestAICreditsAndKeys`; `TestEmailSendersByPlan`).

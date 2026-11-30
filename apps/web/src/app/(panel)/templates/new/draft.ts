@@ -3,7 +3,7 @@ import { variablesOf } from '../../../../lib/templates.ts';
 
 /**
  * The template builder's draft and the Meta components JSON built from it.
- * The limits mirror internal/modules/channels/components.go (Meta's
+ * The limits mirror apps/backend/internal/modules/channels/components.go (Meta's
  * documented limits); the server checks again before submitting.
  */
 

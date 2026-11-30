@@ -5,7 +5,7 @@
 // Simulates a customer's WhatsApp message: posts a Meta webhook (the same
 // payload Meta sends) to the workspace's /webhooks/meta, signed with the
 // workspace's Meta app secret (X-Hub-Signature-256), exactly as
-// frontend/e2e/tech-provider.spec.ts does. The API stores it as an inbound
+// apps/web/e2e/tech-provider.spec.ts does. The API stores it as an inbound
 // message and publishes message.created, which the app must show live.
 //
 // Env (maestro test … -e NAME=value):

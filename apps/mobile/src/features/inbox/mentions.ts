@@ -1,6 +1,6 @@
 /**
  * @mentions in internal notes. The API finds who a note mentions with the
- * same handles (internal/modules/notify/mentions.go): the e-mail's local
+ * same handles (apps/backend/internal/modules/notify/mentions.go): the e-mail's local
  * part, the first name and the whole name without spaces (or with dots),
  * compared case-insensitively. The app inserts the whole-name handle,
  * which is unique more often than a first name.

@@ -4,7 +4,7 @@ import type { Translate } from '@/i18n/translate';
 
 /**
  * The template builder's draft and the Meta components JSON built from it,
- * ported from the panel (frontend/src/app/(panel)/templates/new/draft.ts)
+ * ported from the panel (apps/web/src/app/(panel)/templates/new/draft.ts)
  * for standard templates. Carousels, limited-time offers, authentication
  * templates, location headers, Flow and call buttons stay in the web panel.
  * The server checks Meta's limits again before submitting.

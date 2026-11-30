@@ -1,5 +1,5 @@
 // Package apidocs derives the public developer documentation from the full
-// OpenAPI contract (api/openapi.yaml).
+// OpenAPI contract (packages/openapi/openapi.yaml).
 //
 // The public API is exactly the set of operations whose security requirement
 // accepts the apiKey scheme; everything else (panel sign-in flows, panel-only

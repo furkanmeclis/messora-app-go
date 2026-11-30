@@ -41,7 +41,7 @@ const welcome = (tr: string, en: string): PresetSuggestion => ({
     values: [{ step_id: 'welcome_reply', field: 'text', value: { tr, en } }],
 });
 
-/** Automation presets per sector (keys of internal/modules/automation/presets). */
+/** Automation presets per sector (keys of apps/backend/internal/modules/automation/presets). */
 const PRESETS: Record<Industry, PresetSuggestion[]> = {
     ecommerce: [
         welcome(

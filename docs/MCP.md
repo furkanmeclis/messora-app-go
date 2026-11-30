@@ -6,11 +6,11 @@ or VS Code connect to it, a member allows them on a consent screen, and the
 client then works in the workspace **as that member, with exactly the
 member's role**. Phase 18 P10; decisions in docs/PHASE-18.md §13.
 
-Code: `internal/modules/mcp` (server, OAuth, tool catalogue),
-`internal/platform/apiguard` (`WithDelegate`), migration 00049, panel pages
-`frontend/src/app/oauth/authorize` (consent),
-`frontend/src/app/(panel)/settings/connected-apps`,
-`frontend/src/app/platform-admin/(console)/mcp`.
+Code: `apps/backend/internal/modules/mcp` (server, OAuth, tool catalogue),
+`apps/backend/internal/platform/apiguard` (`WithDelegate`), migration 00049, panel pages
+`apps/web/src/app/oauth/authorize` (consent),
+`apps/web/src/app/(panel)/settings/connected-apps`,
+`apps/web/src/app/platform-admin/(console)/mcp`.
 
 ## Connecting a client
 
@@ -84,7 +84,7 @@ true`. The URL serves the client's metadata as JSON:
 - **URL rules:** https, a host and a path; no user info, query, fragment or
   dot segments; at most 500 characters. Registered clients keep their
   generated `mcp_` IDs, so the two never collide.
-- **Fetching** (`internal/modules/mcp/metadata.go`): through the SSRF-safe
+- **Fetching** (`apps/backend/internal/modules/mcp/metadata.go`): through the SSRF-safe
   client (`safehttp`: https only, public addresses only, checked again on
   the dialled address after DNS resolution), 5 s timeout, 16 KiB cap,
   `application/json` only, **no redirects** (a 3xx is an error).
@@ -136,7 +136,7 @@ true`. The URL serves the client's metadata as JSON:
 
 ## Tools
 
-Every tool is an API operation (`internal/modules/mcp/tools.go`). The tool
+Every tool is an API operation (`apps/backend/internal/modules/mcp/tools.go`). The tool
 calls it in-process **through the API guard as the member**
 (`apiguard.WithDelegate`): the operation's session permissions, plan
 features (`x-messora-feature`), schema validation, read-only subscriptions,

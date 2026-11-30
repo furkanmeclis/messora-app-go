@@ -11,6 +11,7 @@
 
 # Go
 /bin/
+/apps/backend/bin/
 /dist/
 *.test
 *.out
@@ -19,15 +20,15 @@ coverage.out
 shard-app-*.manifest
 
 # Frontend
-/frontend/node_modules/
-/frontend/.next/
-/frontend/next-env.d.ts
-/frontend/*.tsbuildinfo
-/frontend/playwright-report/
-/frontend/test-results/
-/frontend/blob-report/
-/frontend/all-blob-reports/
-/frontend/e2e-content/out/
+/apps/web/node_modules/
+/apps/web/.next/
+/apps/web/next-env.d.ts
+/apps/web/*.tsbuildinfo
+/apps/web/playwright-report/
+/apps/web/test-results/
+/apps/web/blob-report/
+/apps/web/all-blob-reports/
+/apps/web/e2e-content/out/
 
 # Editors / OS
 .DS_Store
@@ -38,5 +39,5 @@ shard-app-*.manifest
 # Repository secrets, pushed with `gh secret set -f secrets.env`
 secrets.env
 
-# Mobile (mobile/.gitignore has the rest)
-/mobile/node_modules/
+# Mobile (apps/mobile/.gitignore has the rest)
+/apps/mobile/node_modules/

@@ -96,6 +96,25 @@ One Go binary serves every backend role. PostgreSQL is the source of truth;
 Redis carries the job queue (Asynq), locks and rate limits; Centrifugo pushes
 realtime updates. Details: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Repository layout
+
+```text
+apps/backend/       Go module: cmd/ (the messora binary and generators), internal/,
+                    migrations/, queries/ (sqlc), status/ (status page), Dockerfile
+apps/web/           Next.js panel, BFF and platform admin (Dockerfile, Playwright E2E)
+apps/website/       Astro marketing site, messora.tech (own Dockerfile and compose)
+apps/mobile/        Expo app (Android, iOS); openapi.yaml is its generated API subset
+packages/openapi/   openapi.yaml, the single API spec (spec-first)
+deployments/        edge (Caddy), backup image, Dokploy env templates
+scripts/            E2E, content, backup/restore, test shards
+docs/               design and operations documents
+```
+
+Everything is driven from the repository root: `make …` (Go targets change into
+`apps/backend`), `docker compose …` and `scripts/*.sh`. The Go module path stays
+`github.com/furkanmeclis/messora-app-go`. Each app keeps its own
+`package-lock.json`; there is no npm workspace.
+
 ## Operations
 
 ```bash
@@ -133,7 +152,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 | [docs/AUTOMATIONS.md](docs/AUTOMATIONS.md) | Automation triggers, steps and guarantees |
 | [docs/WEBHOOKS.md](docs/WEBHOOKS.md) | Outgoing webhooks for integrators |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Phases and exit criteria |
-| `api/openapi.yaml` | Developer API (OpenAPI 3.1) |
+| `packages/openapi/openapi.yaml` | Developer API (OpenAPI 3.1) |
 
 The design documents are currently written in Turkish.
 

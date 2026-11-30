@@ -2,7 +2,7 @@ import { Bot, ShieldAlert } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
- * AI clients Messora recognises (internal/modules/mcp Brands): their
+ * AI clients Messora recognises (apps/backend/internal/modules/mcp Brands): their
  * name and logo (public/mcp-clients/<key>.svg, white on the brand's
  * colour). Unknown clients get a generic icon.
  */

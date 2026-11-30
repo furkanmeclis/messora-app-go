@@ -1,6 +1,6 @@
 import type { components } from './api/schema';
 
-/** Shapes generated from api/openapi.yaml (`npm run api:types`). */
+/** Shapes generated from packages/openapi/openapi.yaml (`npm run api:types`). */
 export type Schemas = components['schemas'];
 
 export type ApiErrorBody = Schemas['ErrorBody'];

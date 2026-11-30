@@ -3,7 +3,7 @@ import type { Translate } from '@/i18n/translate';
 /**
  * The segment rule tree as the editor holds it, and its conversion to and
  * from the API's definition. Fields, operators and value shapes mirror
- * internal/modules/contacts/segment/segment.go exactly.
+ * apps/backend/internal/modules/contacts/segment/segment.go exactly.
  */
 
 export const MAX_DEPTH = 5; // root group = level 1; rules may sit at level 5

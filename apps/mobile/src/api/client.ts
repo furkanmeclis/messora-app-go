@@ -26,7 +26,7 @@ export type ClientOptions = {
 };
 
 /**
- * A typed client for one workspace, generated from mobile/openapi.yaml.
+ * A typed client for one workspace, generated from apps/mobile/openapi.yaml.
  * Adds the workspace's bearer token to every request (refreshing it first
  * when it is about to expire) and retries once after a refresh when the
  * API answers 401 ACCESS_TOKEN_EXPIRED.

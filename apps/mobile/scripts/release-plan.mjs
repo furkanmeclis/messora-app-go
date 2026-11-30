@@ -11,7 +11,7 @@
 //
 // Android builds come from `eas build:list --json`. iOS binaries are the
 // fingerprints Xcode Cloud recorded on the channel (IOS_BINARY_FINGERPRINTS,
-// mobile/ios/ci_scripts/ios-binaries.sh): `eas upload` cannot set a channel,
+// apps/mobile/ios/ci_scripts/ios-binaries.sh): `eas upload` cannot set a channel,
 // so EAS builds alone cannot tell a preview binary from a production one.
 //
 // The decision is a pure function (planRelease) so it is unit tested

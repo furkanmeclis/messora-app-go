@@ -27,8 +27,8 @@ jobs:
     strategy:
       matrix:
         image:
-          - { name: messora, context: . }
-          - { name: messora-web, context: ./frontend }
+          - { name: messora, context: ./apps/backend }
+          - { name: messora-web, context: ./apps/web }
           - { name: messora-caddy, context: ./deployments/caddy }
           - { name: messora-backup, context: ./deployments/backup }
     steps:

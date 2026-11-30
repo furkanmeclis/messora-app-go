@@ -120,7 +120,7 @@ KDV: Fatura Google Ireland'dan gelirse KDV, sorumlu sıfatıyla 2 No.lu beyannam
 | TR \| Search \| Sektör | E-ticaret · Sağlık ve Klinik · Turizm ve Otel · Eğitim · Emlak | `/solutions/ecommerce`, `/solutions/healthcare-and-clinics`, `/solutions/travel-and-hotels`, `/solutions/education`, `/solutions/real-estate` |
 | TR \| Search \| Rakip Alternatif (opsiyonel, **Paused**) | Rakip - Global Alternatif | `/pricing` (ileride ayrı bir karşılaştırma sayfası) |
 
-Yollar sitenin `website/src/data/routes.ts` dosyasındaki rotalarla eşleşiyor. **Site yayına girmeden reklam açılmamalı.** Google'ın hedef sayfa gereksinimleri çalışmayan veya "yapım aşamasında" sayfaları reddeder.
+Yollar sitenin `apps/website/src/data/routes.ts` dosyasındaki rotalarla eşleşiyor. **Site yayına girmeden reklam açılmamalı.** Google'ın hedef sayfa gereksinimleri çalışmayan veya "yapım aşamasında" sayfaları reddeder.
 
 ### 4.2 Eşleme türleri
 

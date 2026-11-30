@@ -49,7 +49,7 @@ test('the panel reconnects after Centrifugo restarts', async ({ page }) => {
         'docker',
         ['compose', '-p', PROJECT, 'restart', 'centrifugo'],
         {
-            cwd: '..',
+            cwd: '../..',
             stdio: 'inherit',
         },
     );

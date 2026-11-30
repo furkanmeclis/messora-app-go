@@ -66,5 +66,5 @@ Tüm kaynaklar 28 Kasım 2026'da kontrol edildi. Etiketlerin anlamı: **[resmi]*
 ## İç kaynaklar
 
 - Rakip ve fiyat analizi: `docs/design/rakip-fiyat-analizi.md`. Plan fiyatları, deneme koşulları ve rakip listesi buradan alındı.
-- Site rotaları: `website/src/data/routes.ts`. Açılış sayfası ve özellik yolları bu dosyadan alındı.
+- Site rotaları: `apps/website/src/data/routes.ts`. Açılış sayfası ve özellik yolları bu dosyadan alındı.
 - Meta Tech Provider durumu: `docs/TECH_PROVIDER.md` (özellik kapalı, başvuru aşamasında).

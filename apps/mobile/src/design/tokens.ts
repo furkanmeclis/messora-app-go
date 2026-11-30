@@ -1,6 +1,6 @@
 /**
  * Messora design tokens for the app. Colours are the panel's theme
- * (frontend/src/app/globals.css, converted from OKLCH) and the brand palette
+ * (apps/web/src/app/globals.css, converted from OKLCH) and the brand palette
  * (Night, Indigo, Mint, Coral, Fog; docs/design/faz17-kanvas). Keep the two in
  * step when the panel's palette changes.
  */

@@ -19,7 +19,7 @@ export async function helpArticles(lang: Lang): Promise<HelpEntry[]> {
 export const helpPath = (lang: Lang, slug: string) => `${helpBase[lang]}/${slug}`;
 
 // Screenshots: src/assets/help/<lang>/<name>.webp, taken by
-// frontend/e2e-content/help-screenshots.spec.ts (`make help-screenshots`).
+// apps/web/e2e-content/help-screenshots.spec.ts (`make help-screenshots`).
 const shots = import.meta.glob<ImageMetadata>('../assets/help/*/*.webp', { eager: true, import: 'default' });
 
 export function shotFor(lang: Lang, name: string): ImageMetadata | undefined {

@@ -8,7 +8,7 @@ import (
 )
 
 // Brand is an AI client Messora recognises: the consent screen and the
-// connected apps list show its name and logo (frontend/public/mcp-clients).
+// connected apps list show its name and logo (apps/web/public/mcp-clients).
 type Brand struct {
 	Key  string
 	Name string

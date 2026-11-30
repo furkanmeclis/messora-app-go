@@ -32,7 +32,7 @@ function techProvider(flag: '-enable' | '-disable') {
                 'set',
                 flag,
             ],
-            { cwd: '..', stdio: 'ignore' },
+            { cwd: '../..', stdio: 'ignore' },
         );
     } catch {
         // Not configured on this stack: the page shows its "off" state.

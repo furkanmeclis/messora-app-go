@@ -1,10 +1,12 @@
 // Command mobileapi writes the mobile app's OpenAPI subset
-// (mobile/openapi.yaml) from api/openapi.yaml: the operations marked
-// x-mobile: true and the components they reach (internal/platform/mobileapi).
-// With -check it fails when the committed file is stale.
+// (apps/mobile/openapi.yaml) from packages/openapi/openapi.yaml: the
+// operations marked x-mobile: true and the components they reach
+// (internal/platform/mobileapi). With -check it fails when the committed file
+// is stale. The default paths are relative to apps/backend (`make mobile-api`
+// runs it there).
 //
-//	go run ./cmd/mobileapi -out mobile/openapi.yaml
-//	go run ./cmd/mobileapi -out mobile/openapi.yaml -check
+//	go run ./cmd/mobileapi
+//	go run ./cmd/mobileapi -check
 package main
 
 import (
@@ -25,8 +27,8 @@ func main() {
 }
 
 func run() error {
-	spec := flag.String("spec", "api/openapi.yaml", "full OpenAPI spec")
-	out := flag.String("out", "mobile/openapi.yaml", "the mobile subset")
+	spec := flag.String("spec", "../../packages/openapi/openapi.yaml", "full OpenAPI spec")
+	out := flag.String("out", "../mobile/openapi.yaml", "the mobile subset")
 	check := flag.Bool("check", false, "fail if -out is out of date instead of writing it")
 	flag.Parse()
 	raw, err := os.ReadFile(*spec)

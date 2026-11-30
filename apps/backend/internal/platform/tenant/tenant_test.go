@@ -86,7 +86,7 @@ func TestValidateSlug(t *testing.T) {
 
 // The sign-up form refuses the same addresses as the API.
 func TestReservedSlugsMatchTheFrontend(t *testing.T) {
-	src, err := os.ReadFile("../../../frontend/src/lib/auth/slug.ts")
+	src, err := os.ReadFile("../../../../web/src/lib/auth/slug.ts")
 	if err != nil {
 		t.Skip("frontend sources not present:", err)
 	}
