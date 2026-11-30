@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-11-30
+
+The repository becomes a monorepo: apps/backend (Go), apps/web (panel and
+admin), apps/website, apps/mobile and packages/openapi. Build contexts, CI
+path filters and generators follow; images and behaviour are unchanged.
+
 ## [0.16.0] - 2026-11-30
 
 Workspace quiet hours that hold campaign and automation sends until the
