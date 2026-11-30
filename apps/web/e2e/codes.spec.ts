@@ -99,12 +99,17 @@ test('the admin creates a discount code', async ({ page }) => {
 
 test('a company applies the code at checkout', async ({ page }) => {
     await signIn(page);
-    await page.goto(APP + '/settings/billing');
+    // The API keeps the billing settings for 30 s: the seller inserted in
+    // beforeAll may not be seen at once.
+    await expect(async () => {
+        await page.goto(APP + '/settings/billing');
+        await expect(
+            page.getByText('Payments are not set up yet.'),
+        ).toHaveCount(0);
+    }).toPass({ timeout: 45_000, intervals: [2_000, 5_000] });
     await page.getByTestId('checkout-code').fill(CODE.toLowerCase());
     await page.getByTestId('checkout-code-apply').click();
-    await expect(page.getByTestId('checkout-code-applied')).toContainText(
-        CODE,
-    );
+    await expect(page.getByTestId('checkout-code-applied')).toContainText(CODE);
     const growth = page.locator(
         '[data-testid="billing-plan-option"][data-plan="growth"]',
     );
