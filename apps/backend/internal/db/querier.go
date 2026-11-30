@@ -124,6 +124,10 @@ type Querier interface {
 	ClearMediaAssetUses(ctx context.Context, arg ClearMediaAssetUsesParams) error
 	// Expo said the token is gone (DeviceNotRegistered); only if unchanged.
 	ClearMobilePushToken(ctx context.Context, arg ClearMobilePushTokenParams) error
+	// Step one of switching the main address: the unique index allows one
+	// primary per company and is checked row by row, so the old one is
+	// cleared before the new one is set (one UPDATE flipping both can fail).
+	ClearPrimaryDomain(ctx context.Context, arg ClearPrimaryDomainParams) error
 	// A push token belongs to one installation: another person's device row
 	// of this workspace that still holds it (a handed-over phone) lets go.
 	ClearPushTokenElsewhere(ctx context.Context, arg ClearPushTokenElsewhereParams) error

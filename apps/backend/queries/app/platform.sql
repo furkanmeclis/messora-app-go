@@ -112,8 +112,14 @@ RETURNING *;
 -- name: DeleteTenantDomain :execrows
 DELETE FROM tenant_domains WHERE id = @id AND kind = 'custom';
 
+-- name: ClearPrimaryDomain :exec
+-- Step one of switching the main address: the unique index allows one
+-- primary per company and is checked row by row, so the old one is
+-- cleared before the new one is set (one UPDATE flipping both can fail).
+UPDATE tenant_domains SET is_primary = false WHERE tenant_id = @tenant_id AND is_primary AND id <> @id;
+
 -- name: SetPrimaryDomain :exec
-UPDATE tenant_domains SET is_primary = (id = @id) WHERE tenant_id = @tenant_id;
+UPDATE tenant_domains SET is_primary = true WHERE id = @id AND tenant_id = @tenant_id;
 
 -- ── Accounts ────────────────────────────────────────────────────────────────
 

@@ -16977,6 +16977,19 @@ components:
                 name: { type: string }
                 value: { type: string }
             - { type: "null" }
+        routing:
+          description: >-
+            The DNS record that sends the custom domain's visitors to Messora:
+            a CNAME to custom.<base domain>. Null for sub-domains and when no
+            base domain is configured.
+          oneOf:
+            - type: object
+              required: [type, name, value]
+              properties:
+                type: { type: string, enum: [CNAME] }
+                name: { type: string }
+                value: { type: string }
+            - { type: "null" }
 
     PlatformTenantDetail:
       allOf:
