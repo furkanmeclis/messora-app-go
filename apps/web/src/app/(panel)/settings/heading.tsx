@@ -18,7 +18,8 @@ export type SettingsPageKey =
     | 'mcp'
     | 'ai'
     | 'email'
-    | 'notifications';
+    | 'notifications'
+    | 'privacy';
 
 /** The title and description of a settings page (settingsNav.pages.*). */
 export async function SettingsHeading({

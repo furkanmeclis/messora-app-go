@@ -9,6 +9,7 @@ import {
     ChartColumn,
     Cpu,
     CreditCard,
+    DatabaseZap,
     ExternalLink,
     FileCog,
     Gem,
@@ -73,6 +74,7 @@ const ICONS: Record<string, LucideIcon> = {
     email: Mail,
     security: ShieldCheck,
     'audit-log': ScrollText,
+    privacy: DatabaseZap,
     notifications: Bell,
 };
 

@@ -37,6 +37,7 @@ const settingsNav = {
         email: 'E-mail server',
         security: 'Two-factor and sessions',
         'audit-log': 'Audit log',
+        privacy: 'Data and privacy',
         notifications: 'Notification defaults',
     },
     pages: {
@@ -112,6 +113,11 @@ const settingsNav = {
             title: 'E-mail',
             description:
                 'The sender of your workspace’s e-mails and your own SMTP server.',
+        },
+        privacy: {
+            title: 'Data and privacy',
+            description:
+                'Requests to export, anonymize or delete all of your company’s data.',
         },
         notifications: {
             title: 'Notification defaults',

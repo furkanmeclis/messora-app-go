@@ -43,6 +43,7 @@ import library from './library';
 import mcp from './mcp';
 import assistant from './assistant';
 import support from './support';
+import privacy from './privacy';
 import editor from './editor';
 import guide from './guide';
 import gates from './gates';
@@ -92,6 +93,7 @@ export const en = {
     mcp,
     assistant,
     support,
+    privacy,
     editor,
     guide,
     gates,

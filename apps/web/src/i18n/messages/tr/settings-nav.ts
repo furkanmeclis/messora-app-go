@@ -39,6 +39,7 @@ const settingsNav: Messages['settingsNav'] = {
         email: 'E-posta sunucusu',
         security: 'İki adımlı doğrulama ve oturumlar',
         'audit-log': 'Denetim kaydı',
+        privacy: 'Veri ve gizlilik',
         notifications: 'Bildirim varsayılanları',
     },
     pages: {
@@ -114,6 +115,11 @@ const settingsNav: Messages['settingsNav'] = {
             title: 'E-posta',
             description:
                 'Çalışma alanınızın e-postalarının göndereni ve kendi SMTP sunucunuz.',
+        },
+        privacy: {
+            title: 'Veri ve gizlilik',
+            description:
+                'Firmanızın tüm verilerini dışa aktarma, anonimleştirme veya silme talepleri.',
         },
         notifications: {
             title: 'Bildirim varsayılanları',

@@ -67,6 +67,7 @@ const users = {
         segments: 'Segments',
         settings: 'Settings',
         support: 'Support',
+        privacy: 'Data and privacy',
         templates: 'Templates',
         users: 'Users',
         webhooks: 'Webhooks',
