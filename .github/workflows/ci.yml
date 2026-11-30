@@ -49,7 +49,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: go.mod
+          go-version-file: apps/backend/go.mod
           cache: false # per-job build caches below
       # The race-instrumented test build of the shard. Saved by main (and
       # manual runs); every branch starts from main's.
@@ -60,9 +60,9 @@ jobs:
           path: |
             ~/go/pkg/mod
             ~/.cache/go-build
-          key: go-test-${{ matrix.shard }}-${{ runner.os }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+          key: go-test-${{ matrix.shard }}-${{ runner.os }}-${{ hashFiles('apps/backend/go.sum') }}-${{ github.sha }}
           restore-keys: |
-            go-test-${{ matrix.shard }}-${{ runner.os }}-${{ hashFiles('go.sum') }}-
+            go-test-${{ matrix.shard }}-${{ runner.os }}-${{ hashFiles('apps/backend/go.sum') }}-
             go-test-${{ matrix.shard }}-${{ runner.os }}-
       - name: go.mod / go.sum are tidy
         if: matrix.shard == 'rest'
@@ -76,13 +76,14 @@ jobs:
           path: |
             ~/go/pkg/mod
             ~/.cache/go-build
-          key: go-test-${{ matrix.shard }}-${{ runner.os }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+          key: go-test-${{ matrix.shard }}-${{ runner.os }}-${{ hashFiles('apps/backend/go.sum') }}-${{ github.sha }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-${{ matrix.shard }}${{ matrix.index && format('-{0}', matrix.index) || '' }}
+          # Stored relative to apps/backend (the common parent).
           path: |
-            coverage-*.out
-            shard-app-*.manifest
+            apps/backend/coverage-*.out
+            apps/backend/shard-app-*.manifest
           retention-days: 14
 
   go-coverage:
@@ -96,22 +97,24 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: go.mod
+          go-version-file: apps/backend/go.mod
           cache: false # only go tool cover runs here
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: coverage-*
+          path: apps/backend
           merge-multiple: true
       - name: Every app test ran in exactly one shard
         run: |
-          ./scripts/go-shard.sh check .
-          n=$(find . -maxdepth 1 -name 'shard-app-*.manifest' | wc -l)
+          ./scripts/go-shard.sh check apps/backend
+          n=$(find apps/backend -maxdepth 1 -name 'shard-app-*.manifest' | wc -l)
           [ "$n" -eq "$APP_SHARDS" ] || { echo "expected $APP_SHARDS app shards, found $n"; exit 1; }
       - name: Merge the shards and enforce the coverage minimum
         run: make cover-gate
       - name: Coverage summary
         if: always()
         run: |
+          cd apps/backend
           if [ -f coverage.out ]; then
             { echo '### Coverage'; echo '```'; go tool cover -func=coverage.out | tail -25; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -131,7 +134,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: go.mod
+          go-version-file: apps/backend/go.mod
           cache: false # per-job build caches below
       # Modules, the host build cache (vuln, licenses, code generators) and
       # golangci-lint's own caches (make lint mounts LINT_CACHE).
@@ -143,9 +146,9 @@ jobs:
             ~/go/pkg/mod
             ~/.cache/go-build
             ~/.cache/messora-lint
-          key: go-static-${{ runner.os }}-${{ hashFiles('go.sum', '.golangci.yml') }}-${{ github.sha }}
+          key: go-static-${{ runner.os }}-${{ hashFiles('apps/backend/go.sum', 'apps/backend/.golangci.yml') }}-${{ github.sha }}
           restore-keys: |
-            go-static-${{ runner.os }}-${{ hashFiles('go.sum', '.golangci.yml') }}-
+            go-static-${{ runner.os }}-${{ hashFiles('apps/backend/go.sum', 'apps/backend/.golangci.yml') }}-
             go-static-${{ runner.os }}-
       - run: make lint
       - name: sqlc output matches queries and migrations
@@ -154,10 +157,11 @@ jobs:
         run: make api-check
       - name: Public API documentation is complete and docs/API.md is current
         run: make api-docs-check
-      - name: Mobile OpenAPI subset (mobile/openapi.yaml) is current
+      - name: Mobile OpenAPI subset (apps/mobile/openapi.yaml) is current
         run: make mobile-api-check
       - run: make vuln
       - name: Go dependency licenses
+        working-directory: apps/backend
         run: go run github.com/google/go-licenses/v2@v2.0.1 check ./cmd/... ./internal/... --disallowed_types=forbidden,restricted --ignore github.com/furkanmeclis/messora-app-go --ignore github.com/segmentio/asm
       - name: Save the Go and lint caches
         if: always() && steps.go-cache.outputs.cache-hit != 'true' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
@@ -167,7 +171,7 @@ jobs:
             ~/go/pkg/mod
             ~/.cache/go-build
             ~/.cache/messora-lint
-          key: go-static-${{ runner.os }}-${{ hashFiles('go.sum', '.golangci.yml') }}-${{ github.sha }}
+          key: go-static-${{ runner.os }}-${{ hashFiles('apps/backend/go.sum', 'apps/backend/.golangci.yml') }}-${{ github.sha }}
 
   migrations:
     name: SQL migrations · safety lint
@@ -194,35 +198,35 @@ jobs:
         with:
           node-version: 26
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: apps/web/package-lock.json
       # Next.js reuses unchanged compilation from .next/cache.
       - name: Next.js build cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: frontend/.next/cache
-          key: next-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}-${{ hashFiles('frontend/src/**', 'frontend/public/**', 'frontend/*.ts', 'frontend/*.mjs', 'frontend/*.json') }}
+          path: apps/web/.next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('apps/web/package-lock.json') }}-${{ hashFiles('apps/web/src/**', 'apps/web/public/**', 'apps/web/*.ts', 'apps/web/*.mjs', 'apps/web/*.json') }}
           restore-keys: |
-            next-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}-
+            next-${{ runner.os }}-${{ hashFiles('apps/web/package-lock.json') }}-
       - name: Install (fails if package-lock.json is out of sync)
-        working-directory: frontend
+        working-directory: apps/web
         run: npm ci --no-audit --no-fund
-      - working-directory: frontend
+      - working-directory: apps/web
         run: npm run lint
-      - working-directory: frontend
+      - working-directory: apps/web
         run: npm run typecheck
       - name: Unit tests
-        working-directory: frontend
+        working-directory: apps/web
         run: npm run test:unit
-      - working-directory: frontend
+      - working-directory: apps/web
         run: npm run format:check
-      - working-directory: frontend
+      - working-directory: apps/web
         run: npm run build
       - name: Production dependency audit
-        working-directory: frontend
+        working-directory: apps/web
         run: npm audit --omit=dev --audit-level=high
       - name: Dependency licenses
         run: |
-          cd frontend
+          cd apps/web
           npx -y license-checker-rseidelsohn@5.0.1 --production --excludePrivatePackages \
             --excludePackagesStartingWith "@img/sharp-libvips" \
             --onlyAllow "MIT;Apache-2.0;ISC;BSD-2-Clause;BSD-3-Clause;0BSD;CC-BY-4.0;BlueOak-1.0.0;OFL-1.1" >/dev/null
@@ -239,26 +243,26 @@ jobs:
         with:
           node-version: 26
           cache: npm
-          cache-dependency-path: website/package-lock.json
+          cache-dependency-path: apps/website/package-lock.json
       - name: Install (fails if package-lock.json is out of sync)
-        working-directory: website
+        working-directory: apps/website
         run: npm ci --no-audit --no-fund
       - name: Unit tests
-        working-directory: website
+        working-directory: apps/website
         run: npm test
       - name: Build and check dist (links, anchors, hreflang, redirects, English paths)
-        working-directory: website
+        working-directory: apps/website
         # The plans fixture keeps the build independent of the live API.
         env:
           PLANS_API_URL: file:src/data/plans-fallback.json
         run: npm run build
       - name: Crawl the built site behind its server (200s and 301s)
-        working-directory: website
+        working-directory: apps/website
         run: npm run linkcheck:serve
       - name: App links to its routes and to the website
-        run: node frontend/scripts/check-links.mjs --site-dist website/dist
+        run: node apps/web/scripts/check-links.mjs --site-dist apps/website/dist
       - name: External links (warnings only; third-party sites rate-limit robots)
-        working-directory: website
+        working-directory: apps/website
         continue-on-error: true
         run: node scripts/linkcheck.mjs --serve --external
 
@@ -310,7 +314,7 @@ jobs:
       - name: Build backend image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: .
+          context: ./apps/backend
           load: true
           tags: messora/messora:dev
           build-args: VERSION=dev
@@ -319,7 +323,7 @@ jobs:
       - name: Build web image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: ./frontend
+          context: ./apps/web
           load: true
           tags: messora/messora-web:dev
           cache-from: type=gha,scope=web
@@ -428,23 +432,23 @@ jobs:
         with:
           node-version: 26
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: apps/web/package-lock.json
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: images
       - name: Load the images
         run: gunzip -c images.tar.gz | docker load && rm images.tar.gz
       - name: Install the test runner
-        working-directory: frontend
+        working-directory: apps/web
         run: npm ci --no-audit --no-fund
       - name: Playwright browser cache
         id: browsers
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+          key: playwright-${{ runner.os }}-${{ hashFiles('apps/web/package-lock.json') }}
       - name: Install the browser
-        working-directory: frontend
+        working-directory: apps/web
         run: |
           if [ "${{ steps.browsers.outputs.cache-hit }}" = true ]; then
             npx playwright install-deps chromium
@@ -460,7 +464,7 @@ jobs:
       - name: Show failure context
         if: failure()
         run: |
-          for f in frontend/test-results/*/error-context.md; do
+          for f in apps/web/test-results/*/error-context.md; do
             [ -f "$f" ] && { echo "::group::$f"; cat "$f"; echo "::endgroup::"; }
           done
           docker compose -p messora-e2e logs --no-color --tail 200 messora-api messora-web || true
@@ -468,14 +472,14 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: blob-report-${{ matrix.shard }}
-          path: frontend/blob-report
+          path: apps/web/blob-report
           retention-days: 7
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         continue-on-error: true
         with:
           name: playwright-test-results-${{ matrix.shard }}
-          path: frontend/test-results
+          path: apps/web/test-results
           retention-days: 7
 
   e2e-report:
@@ -492,19 +496,19 @@ jobs:
         with:
           node-version: 26
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - working-directory: frontend
+          cache-dependency-path: apps/web/package-lock.json
+      - working-directory: apps/web
         run: npm ci --no-audit --no-fund
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: blob-report-*
-          path: frontend/all-blob-reports
+          path: apps/web/all-blob-reports
           merge-multiple: true
       - name: Merge the shard reports
-        working-directory: frontend
+        working-directory: apps/web
         run: npx playwright merge-reports --reporter html ./all-blob-reports
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report
-          path: frontend/playwright-report
+          path: apps/web/playwright-report
           retention-days: 7

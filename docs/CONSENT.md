@@ -1,8 +1,8 @@
 # Subscription, consent and send blocking
 
-> Phase 16C P1. Code: `internal/modules/consent` (rules, keywords, settings),
-> `internal/modules/messaging` (send path, keywords on inbound messages,
-> Meta signals), `internal/modules/campaigns/consent.go` (materialisation and
+> Phase 16C P1. Code: `apps/backend/internal/modules/consent` (rules, keywords, settings),
+> `apps/backend/internal/modules/messaging` (send path, keywords on inbound messages,
+> Meta signals), `apps/backend/internal/modules/campaigns/consent.go` (materialisation and
 > preflight).
 
 ## Consent per category

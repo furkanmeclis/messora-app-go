@@ -1,6 +1,6 @@
 # Notifications
 
-Per-user notifications of a workspace (Phase 18 P6): `internal/modules/notify`,
+Per-user notifications of a workspace (Phase 18 P6): `apps/backend/internal/modules/notify`,
 migration 00044, the panel's bell (`components/notification-center.tsx`),
 Account → Notifications, Settings → Notifications and the admin panel's
 Web push page.
@@ -112,7 +112,7 @@ tenant transaction of its own (best effort, like the billing e-mails).
 
 Settings → Messaging → Quiet hours (`GET/PUT /settings/quiet-hours`,
 `settings.read` / `settings.update`, audited `settings.quiet_hours_update`;
-`internal/modules/quiethours`). Not to be confused with a person's quiet
+`apps/backend/internal/modules/quiethours`). Not to be confused with a person's quiet
 hours below, which only hold their own push and e-mail.
 
 - **Window:** enabled, start and end (`HH:MM`), days of the week, in the
@@ -187,7 +187,7 @@ settings → Mobile push; the Expo access token is sealed and write-only).
   there, so it never controls or caches a page; the PWA clean-up keeps it),
   `PushManager.subscribe` with the public key, `POST /me/push-subscriptions`.
   Devices are listed and removed per person and workspace.
-- `internal/platform/webpush`: RFC 8291 `aes128gcm` encryption (verified
+- `apps/backend/internal/platform/webpush`: RFC 8291 `aes128gcm` encryption (verified
   against the RFC's test vector), RFC 8292 VAPID (ES256), TTL 12 h,
   `Urgency: high`, `Topic` = hash of kind + group (one pending message
   per conversation). Endpoints go through the SSRF-safe client (https,

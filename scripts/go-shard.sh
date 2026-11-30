@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
-# Splits the ./internal/app integration suite into shards, runs one, and
+# Splits the ./internal/app integration suite (of the Go module in
+# apps/backend) into shards, runs one, and
 # checks that the shards together ran every test exactly once.
 #
 #   scripts/go-shard.sh run INDEX TOTAL   # shard INDEX of TOTAL (1-based), with -race and coverage
-#   scripts/go-shard.sh check [DIR]       # the manifests in DIR (default .) cover the suite exactly once
+#   scripts/go-shard.sh check [DIR]       # the manifests in DIR (default apps/backend) cover the suite exactly once
 #
 # `run` builds the test binary once (race detector, -coverpkg=./internal/...),
 # lists its tests (-test.list) and keeps those of its shard: a greedy split by
 # the durations in scripts/go-shard-weights.txt (tests not in the file count
 # as the default weight), so the split is deterministic for a given list of
 # tests. It then checks that its -test.run pattern selects exactly those
-# tests (the same matcher runs them), runs them and writes:
+# tests (the same matcher runs them), runs them and writes, in apps/backend:
 #
 #   coverage-app-INDEX.out      coverage profile (merged by make cover-gate)
 #   shard-app-INDEX.manifest    "total TOTAL", then "all NAME" for every test of the
@@ -26,8 +27,9 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+MOD="$ROOT/apps/backend"
 PKG=./internal/app
-PKG_DIR="$ROOT/internal/app"
+PKG_DIR="$MOD/internal/app"
 WEIGHTS="$ROOT/scripts/go-shard-weights.txt"
 DEFAULT_WEIGHT=10
 
@@ -73,11 +75,11 @@ run() {
   local index="$1" total="$2"
   [[ "$index" =~ ^[0-9]+$ && "$total" =~ ^[0-9]+$ && "$index" -ge 1 && "$index" -le "$total" ]] || usage
   # One binary per shard, so shards can run side by side (make cover APP_JOBS=n).
-  local bin="$ROOT/bin/app-shard-$index.test"
-  local out="$ROOT/coverage-app-$index.out" manifest="$ROOT/shard-app-$index.manifest"
-  mkdir -p "$ROOT/bin"
+  local bin="$MOD/bin/app-shard-$index.test"
+  local out="$MOD/coverage-app-$index.out" manifest="$MOD/shard-app-$index.manifest"
+  mkdir -p "$MOD/bin"
   rm -f "$out" "$manifest"
-  (cd "$ROOT" && go test -c -race -tags=integration -coverpkg=./internal/... -o "$bin" "$PKG")
+  (cd "$MOD" && go test -c -race -tags=integration -coverpkg=./internal/... -o "$bin" "$PKG")
 
   # Every test, example and fuzz target `go test` would run (not benchmarks).
   local all mine
@@ -116,7 +118,7 @@ run() {
 }
 
 check() {
-  local dir="${1:-.}"
+  local dir="${1:-$MOD}"
   shopt -s nullglob
   local manifests=("$dir"/shard-app-*.manifest)
   [ "${#manifests[@]}" -gt 0 ] || { echo "go-shard: no shard-app-*.manifest in $dir" >&2; exit 1; }
@@ -142,6 +144,6 @@ check() {
 
 case "${1:-}" in
   run) [ $# -eq 3 ] || usage; run "$2" "$3" ;;
-  check) check "${2:-.}" ;;
+  check) check "${2:-$MOD}" ;;
   *) usage ;;
 esac

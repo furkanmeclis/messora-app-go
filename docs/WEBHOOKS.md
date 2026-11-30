@@ -6,7 +6,7 @@ choose the events, and Messora sends a signed `POST` for each event.
 
 Endpoints are managed in the panel (**Settings → Webhooks**, permission
 `webhooks.manage`) or through the API (`/api/v1/webhook-endpoints`, same
-scope for API keys). See [`api/openapi.yaml`](../api/openapi.yaml) for the
+scope for API keys). See [`packages/openapi/openapi.yaml`](../packages/openapi/openapi.yaml) for the
 exact operations.
 
 Every workspace has its **own** endpoints, signing secrets and delivery log:
@@ -139,7 +139,7 @@ def verify(secret: str, header: str, raw_body: bytes, tolerance: int = 300) -> b
 ```
 
 Go receivers can use `webhooks.Verify` from
-`internal/modules/webhooks/signature.go` as a reference.
+`apps/backend/internal/modules/webhooks/signature.go` as a reference.
 
 ## Responses, retries and the delivery log
 
@@ -307,7 +307,7 @@ Sent by "send test event"; cannot be subscribed to.
 
 - Delivery runs in the worker (`webhook:fanout` and `webhook:deliver` on the
   `default` queue); the API never calls receivers.
-- The SSRF guard lives in `internal/platform/safehttp`. Its only way to reach
+- The SSRF guard lives in `apps/backend/internal/platform/safehttp`. Its only way to reach
   every private address, `Options.AllowPrivate`, panics outside Go test
   binaries, so no setting can turn the protection off.
   `WEBHOOK_ALLOWED_CIDRS` (comma-separated, e.g. `10.20.0.0/16`) is an

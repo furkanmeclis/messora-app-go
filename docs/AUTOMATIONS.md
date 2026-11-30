@@ -185,7 +185,7 @@ fields, handoffs) commit exactly once, together with the run's progress.
 ## Preset library
 
 `GET /api/v1/automations/presets` lists the built-in presets
-(`internal/modules/automation/presets/*.json`, embedded and versioned);
+(`apps/backend/internal/modules/automation/presets/*.json`, embedded and versioned);
 `POST /api/v1/automations/presets/{key}/install?lang=tr|en` creates a normal,
 freely editable automation from one — **disabled**, named in the chosen
 language, remembering `preset: {key, version}`. Both are panel-only
@@ -216,7 +216,7 @@ opens the new automation on the canvas.
 ## The canvas editor
 
 The panel edits an automation as a graph of nodes on a canvas (React Flow,
-`frontend/src/app/(panel)/automations/`): a trigger node, one node per step
+`apps/web/src/app/(panel)/automations/`): a trigger node, one node per step
 (coloured by category: message, contact & inbox, flow, integration) and
 edges drawn by dragging from a node's bottom handle to another node's top
 handle. A palette adds nodes (drag onto the canvas, or click to add after

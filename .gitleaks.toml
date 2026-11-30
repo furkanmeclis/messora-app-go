@@ -6,15 +6,17 @@ useDefault = true
 description = "Local-only directories, generated code and test fixtures"
 paths = [
   '''^reference/''',
-  '''^frontend/node_modules/''',
-  '''^frontend/\.next/''',
-  '''^mobile/node_modules/''',
-  '''^mobile/\.expo/''',
+  '''^apps/web/node_modules/''',
+  '''^apps/web/\.next/''',
+  '''^apps/mobile/node_modules/''',
+  '''^apps/mobile/\.expo/''',
   # Local git worktrees of parallel work (never committed).
   '''^\.claude/''',
   # Repository secrets on the maintainer's machine (git-ignored).
   '''^secrets\.env$''',
   # oapi-codegen embeds the gzipped spec as base64; random-looking by design.
+  '''^apps/backend/internal/api/api\.gen\.go$''',
+  # Its path before the apps/ layout (the history scan reads old commits).
   '''^internal/api/api\.gen\.go$''',
 ]
 # Passwords used only by tests (also present in earlier commits, so the

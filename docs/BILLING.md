@@ -4,7 +4,7 @@ Phase 17 WP9, card payments Phase 18 P1. Messora sells plans (with
 contact tiers), AI credit packs and message balance to its companies in TL,
 VAT (KDV, 20 %) shown apart, paid **by bank transfer (havale/EFT) or by
 card through PayTR** (stored cards and automatic renewal included). Code:
-`internal/modules/billing` (`invoicing/`, `payments/`, `paytr/` with the
+`apps/backend/internal/modules/billing` (`invoicing/`, `payments/`, `paytr/` with the
 fake `paytr/paytrfake`, `tcmb/`), migrations `00035` and `00042`, API tags
 `billing` (workspace) and `platform` (`/platform/billing/*`).
 

@@ -47,9 +47,10 @@ ADMIN_PASSWORD="Platform-keeper-$PROJECT-x" # gitleaks:allow (throw-away test st
 # their images and a changed tree never tests a stale build.
 source_hash() {
   git -C "$ROOT" ls-files -z -c -o --exclude-standard -- \
-    go.mod go.sum Dockerfile .dockerignore cmd internal migrations status \
-    frontend deployments/caddy deployments/backup \
-    ':(exclude)*_test.go' ':(exclude)internal/testutil' |
+    apps/backend/go.mod apps/backend/go.sum apps/backend/Dockerfile apps/backend/.dockerignore \
+    apps/backend/cmd apps/backend/internal apps/backend/migrations apps/backend/status \
+    apps/web deployments/caddy deployments/backup \
+    ':(exclude)*_test.go' ':(exclude)apps/backend/internal/testutil' |
     while IFS= read -r -d '' f; do [ -f "$ROOT/$f" ] && printf '%s\n' "$f"; done |
     LC_ALL=C sort -u > "$HASH_LIST"
   # shellcheck disable=SC2094 # both read the list
@@ -74,7 +75,7 @@ export MESSORA_INIT_PULL=never
 # production (see docs/AI.md).
 export APP_ENV="${E2E_APP_ENV:-development}" AI_FAKE_PROVIDER=true
 # docker-compose.e2e.yml adds the fake Meta Graph API (Embedded Signup specs).
-# The paths are absolute: the script changes into frontend/ before
+# The paths are absolute: the script changes into apps/web/ before
 # Playwright, and the cleanup trap runs from there.
 compose() {
   docker compose -p "$PROJECT" --project-directory "$ROOT" \
@@ -164,7 +165,7 @@ ON CONFLICT (hostname) DO NOTHING;
 SQL
 echo "second company opened at beta.$TENANT_BASE_DOMAIN"
 
-cd frontend
+cd apps/web
 export E2E_BASE_URL="http://localhost:$PORT" E2E_PROJECT="$PROJECT" E2E_BASE_DOMAIN="$TENANT_BASE_DOMAIN" \
   E2E_ADMIN_URL="http://admin.$TENANT_BASE_DOMAIN:$PORT" E2E_PLATFORM_URL="http://app.$TENANT_BASE_DOMAIN:$PORT" \
   E2E_PAYTR_URL="http://localhost:$FAKE_PAYTR_PORT" E2E_MAILPIT_URL="http://127.0.0.1:$MAILPIT_HTTP_PORT" E2E_ADMIN_EMAIL="$ADMIN_EMAIL" E2E_ADMIN_PASSWORD="$ADMIN_PASSWORD"

@@ -1,8 +1,8 @@
 # Transactional e-mail
 
 Messora's own e-mails (verification, password reset, invitations, billing and
-security notices) are rendered by `internal/platform/mailer/templates` and sent
-by `internal/platform/mailer` as `multipart/alternative` (plain text first,
+security notices) are rendered by `apps/backend/internal/platform/mailer/templates` and sent
+by `apps/backend/internal/platform/mailer` as `multipart/alternative` (plain text first,
 then HTML). Campaign and automation messages are not covered here.
 
 ## Sending
@@ -32,7 +32,7 @@ returns the preheader and the unsubscribe URL.
 
 ### Who sends what (identity)
 
-`internal/modules/identity` sends every identity e-mail through the
+`apps/backend/internal/modules/identity` sends every identity e-mail through the
 templates, in the recipient's language (`users.locale`; an invitation to a
 new address uses the workspace's default language), branded with the
 workspace's name and logo (`TenantName`, `TenantLogoURL` =
@@ -90,7 +90,7 @@ on the transport. `settings.Mail` decides per message (Phase 17 WP8):
 
 ### Billing (Phase 17 WP9)
 
-`internal/modules/billing` sends the billing kinds through
+`apps/backend/internal/modules/billing` sends the billing kinds through
 `identity.NotifyBilling`: to the workspace's active owners and to the
 billing e-mail of its invoice details (in the workspace's default language
 when that address is not an owner's), branded, after the transaction that
@@ -110,7 +110,7 @@ WP9 needed no new kind; Phase 18 P1 added `card_payment_failed`.
 
 ### Support (Phase 18 P8)
 
-`internal/modules/support` sends three kinds (docs/SUPPORT.md). They come
+`apps/backend/internal/modules/support` sends three kinds (docs/SUPPORT.md). They come
 from Messora, so they always go through the platform sender with the
 platform's reply-to (`identity.NotifySupportCustomer`,
 `identity.NotifySupportTeam`), even when they are about a workspace; the
@@ -162,7 +162,7 @@ and `Attachments` (multipart/mixed, at most 15 MB together).
 | `support_new_ticket` | Platform support team: a new or high-priority ticket (company, number, subject, category, priority, who, excerpt) | no |
 | `support_email_reply` | The support team's reply to an e-mail ticket's sender: the whole reply, ticket number, attachments, signature (no button) | no |
 | `support_email_received` | "We received your request" to the sender of an e-mail ticket: number, category, answer period (no button) | no |
-| `notification` | One notification at once (Phase 18 P6, `internal/modules/notify`): title, text, time, button to the object, link to the notification settings; in the recipient's language | yes |
+| `notification` | One notification at once (Phase 18 P6, `apps/backend/internal/modules/notify`): title, text, time, button to the object, link to the notification settings; in the recipient's language | yes |
 | `notification_digest` | The hourly or daily summary of a person's notifications (20 listed, "and N more"), and immediate e-mails held back by quiet hours | yes |
 | `smtp_test` | The test e-mail of a workspace's own SMTP server (button to `/settings/email`) or of the platform sender (button to the admin panel's `/email`), in the asker's language (`identity.SMTPTestMessage`) | no |
 
@@ -248,7 +248,7 @@ always says what to do if it wasn't you; codes never go into a subject.
 3. Write `files/tr/<kind>.html` and `files/en/<kind>.html` defining `content`
    from the partials above, in the order above.
 4. Add realistic data to `Sample` in `samples.go`, run
-   `go test ./internal/platform/mailer/templates -update`, review the new
+   `go test ./internal/platform/mailer/templates -update` (in `apps/backend`), review the new
    `testdata/*.golden` files and `make mail-preview`.
 
 ## Brand and client rules

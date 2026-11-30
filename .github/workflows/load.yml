@@ -35,7 +35,8 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: go.mod
+          go-version-file: apps/backend/go.mod
+          cache-dependency-path: apps/backend/go.sum
       - name: Recipients against the mock, no duplicate and no loss
         run: make load-test LOAD_RECIPIENTS="$RECIPIENTS"
         env:

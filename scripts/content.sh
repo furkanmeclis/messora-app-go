@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Generates content from the real panel on a throw-away E2E stack: the help
-# center screenshots (website/src/assets/help/<lang>/*.webp) and the Meta
+# center screenshots (apps/website/src/assets/help/<lang>/*.webp) and the Meta
 # App Review screencasts (MP4, not committed).
 #
 # The stack is scripts/e2e.sh's (docker-compose.e2e.yml: fake Meta Graph
 # API, Mailpit), in a Compose project of its own. Messora is set up as a
 # Meta Tech Provider with the fake's app, so "Connect with Meta" (Embedded
-# Signup) works without Facebook. The specs live in frontend/e2e-content
+# Signup) works without Facebook. The specs live in apps/web/e2e-content
 # and never run in the normal E2E suite.
 #
 #   scripts/content.sh help-screenshots.spec.ts   # make help-screenshots
@@ -14,7 +14,7 @@
 #   KEEP_STACK=1 scripts/content.sh …             # keep the stack (and images)
 #
 # META_REVIEW_OUT names the directory of the videos (default
-# frontend/e2e-content/out/meta-review); ffmpeg converts them to MP4 (FFMPEG=
+# apps/web/e2e-content/out/meta-review); ffmpeg converts them to MP4 (FFMPEG=
 # another binary). REUSE_STACK=1 runs against a kept stack.
 set -euo pipefail
 
@@ -35,7 +35,7 @@ compose() { docker compose -p "$PROJECT" -f docker-compose.yml -f docker-compose
 
 cleanup() {
   if [ "${KEEP_STACK:-0}" = 1 ]; then return; fi
-  cd "$ROOT" # the specs run in frontend/
+  cd "$ROOT" # the specs run in apps/web/
   compose down -v --remove-orphans >/dev/null 2>&1 || true
   # The images this project built (tagged with the project name).
   docker images --format '{{.Repository}}:{{.Tag}}' | grep ":$PROJECT\$" | xargs -r docker rmi >/dev/null 2>&1 || true
@@ -55,8 +55,8 @@ if [ "${REUSE_STACK:-0}" != 1 ]; then
       -configuration-id 555000111 -app-secret-stdin
 fi
 
-[ -d website/node_modules ] || (cd website && npm ci --no-audit --no-fund) # sharp, for the WebP files
-cd frontend
+[ -d apps/website/node_modules ] || (cd apps/website && npm ci --no-audit --no-fund) # sharp, for the WebP files
+cd apps/web
 export E2E_BASE_URL="http://app.$TENANT_BASE_DOMAIN:$PORT" E2E_PROJECT="$PROJECT" E2E_BASE_DOMAIN="$TENANT_BASE_DOMAIN" \
   E2E_PLATFORM_URL="http://app.$TENANT_BASE_DOMAIN:$PORT" E2E_MAILPIT_URL="http://127.0.0.1:$MAILPIT_HTTP_PORT" \
   E2E_ADMIN_URL="http://admin.$TENANT_BASE_DOMAIN:$PORT" E2E_ADMIN_EMAIL="$ADMIN_EMAIL" E2E_ADMIN_PASSWORD="$ADMIN_PASSWORD" \

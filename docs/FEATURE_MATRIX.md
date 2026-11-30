@@ -14,7 +14,7 @@
 | Özellik | Phase | Durum | Doğrulama |
 |---|---|---|---|
 | Tek binary: api / worker / scheduler / migrate / init | 1 | Implemented | Compose smoke testi |
-| Config + otomatik secret üretimi (servis başına dosya) | 1 | Implemented | `internal/config`, `internal/provision` testleri |
+| Config + otomatik secret üretimi (servis başına dosya) | 1 | Implemented | `apps/backend/internal/config`, `apps/backend/internal/provision` testleri |
 | Yapılandırılmış log + redaction + request ID | 1 | Implemented | `logger`, `httpx` testleri |
 | PostgreSQL bağlantısı, migration (up/down/eşzamanlı) | 1 | Implemented | `database` integration testi |
 | Redis (AOF, noeviction, parola) | 1 | Implemented | Compose doğrulaması |
@@ -91,14 +91,14 @@
 | Centrifugo config'i (`messora init`), connection / subscription token endpoint'leri | 6 | Implemented |
 | Kanal izinleri (yetkisiz kanal reddi, gerçek Centrifugo ile test edildi) | 6 | Implemented |
 | Outbox → Centrifugo publish (idempotent), yeni mesaj ve durum event'leri | 6 | Implemented |
-| Frontend Centrifuge client: yeniden bağlanma, recovery, kurtarılamayan kopmada yeniden çekme | 6 | Implemented (`frontend/e2e/realtime.spec.ts`: Centrifugo restart sonrası kendiliğinden toparlanır) |
+| Frontend Centrifuge client: yeniden bağlanma, recovery, kurtarılamayan kopmada yeniden çekme | 6 | Implemented (`apps/web/e2e/realtime.spec.ts`: Centrifugo restart sonrası kendiliğinden toparlanır) |
 | Kampanya ilerlemesinin realtime yayını | 6 | Implemented (durum değişimi, dispatcher tikleri ve teslim webhook'ları; webhook kaynaklı yayın kampanya başına 2 sn'de bir) |
 | Konuşma kanalı (`conversation:<id>`) agent ataması | 7 | Implemented (agent kendisine atanmış veya atanmamış konuşmalara abone olabilir; tablo + integration testleri) |
-| Inbox: liste, geçmiş, gönderim, medya, okundu | 7 | Implemented (API + panel; görünürlük, 24h ve opt-out kuralları integration testlerinde; 10k konuşma listesi p95 < 200 ms testi; Playwright `frontend/e2e/inbox.spec.ts`, Meta mock'u olmadığı için gelen mesaj ve teslim bilgisi DB'ye yazılarak simüle edilir) |
+| Inbox: liste, geçmiş, gönderim, medya, okundu | 7 | Implemented (API + panel; görünürlük, 24h ve opt-out kuralları integration testlerinde; 10k konuşma listesi p95 < 200 ms testi; Playwright `apps/web/e2e/inbox.spec.ts`, Meta mock'u olmadığı için gelen mesaj ve teslim bilgisi DB'ye yazılarak simüle edilir) |
 | Konuşma atama, kapatma, müşteri paneli | 7 | Implemented (atama ve durum geçmişi, audit; müşteri paneli: consent, etiketler, notlar. Atanacak kullanıcı listesi yalnızca `users.manage` ile gelir, diğerleri kendine/atanmamışa atar) |
 | Otomasyon: tetikleyiciler, aksiyonlar, görsel editör | 8, 14 | Implemented (5 tetikleyici, 12 adım; n8n tarzı düğüm tuvali: palet, denetçi, otomatik yerleşim, geri al/yinele, mini harita — Phase 14) |
 | Döngü / duplicate koruması, çalıştırma geçmişi | 8, 14 | Implemented (olay başına tek çalışma, otomasyon etkileri tetiklemez, adım günlüğü; çalışmanın izlediği yol tuvalde gösterilir) |
-| Giden webhook'lar (imzalı, retry, teslimat logu, SSRF korumalı) | 8 | Implemented (API + panel sayfası; event'ler değişiklikle aynı transaction'da outbox üzerinden; HMAC-SHA256 imza, ~24 saatte 10 deneme, 410'da devre dışı, yeniden gönder ve test event'i; `internal/platform/safehttp` hem kayıtta hem bağlantı anında IP denetler. Unit + integration testleri; entegrasyon rehberi `docs/WEBHOOKS.md`) |
+| Giden webhook'lar (imzalı, retry, teslimat logu, SSRF korumalı) | 8 | Implemented (API + panel sayfası; event'ler değişiklikle aynı transaction'da outbox üzerinden; HMAC-SHA256 imza, ~24 saatte 10 deneme, 410'da devre dışı, yeniden gönder ve test event'i; `apps/backend/internal/platform/safehttp` hem kayıtta hem bağlantı anında IP denetler. Unit + integration testleri; entegrasyon rehberi `docs/WEBHOOKS.md`) |
 
 ## Operasyon (Phase 10)
 

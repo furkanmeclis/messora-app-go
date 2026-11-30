@@ -17,7 +17,7 @@
 | JSONB | Yalnızca gerçekten yapısı değişken olan alanlarda: Meta payload'ları, template component'leri, otomasyon grafı, segment kural ağacı, custom field değerleri. Her biri aşağıda gerekçelendirildi. |
 | FK | Tüm ilişkiler FK ile tanımlanır. `ON DELETE` davranışı tablo bazında açıkça belirtilir. FK kolonlarının hepsi indekslenir. |
 | Soft delete | Varsayılan olarak **yok**. Kullanıcılar `disabled` olur (audit bütünlüğü için). Contact'lar gizlilik gereği hard delete edilir (KVKK/GDPR silme hakkı), audit log'da iz kalır. Kampanyalar başlatıldıktan sonra silinemez, yalnızca `archived` olur. |
-| Migration | goose, `migrations/NNNNN_<ad>.sql`, `-- +goose Up/Down`. Büyük tablolarda `CREATE INDEX CONCURRENTLY` (`-- +goose NO TRANSACTION`). Kolon silme iki adımda yapılır (önce kullanmayı bırak, sonraki sürümde düş). |
+| Migration | goose, `apps/backend/migrations/NNNNN_<ad>.sql`, `-- +goose Up/Down`. Büyük tablolarda `CREATE INDEX CONCURRENTLY` (`-- +goose NO TRANSACTION`). Kolon silme iki adımda yapılır (önce kullanmayı bırak, sonraki sürümde düş). |
 | Extension | `citext`, `pg_trgm` (contact arama). |
 
 ### 1.1 Kiracılar (Phase 17 WP1)
