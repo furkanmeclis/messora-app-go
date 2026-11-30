@@ -76,6 +76,12 @@ export const SETTINGS_ITEMS: SettingsItem[] = [
         permission: 'settings.read',
     },
     {
+        id: 'referrals',
+        group: 'workspace',
+        href: '/settings/referrals',
+        permission: 'settings.read',
+    },
+    {
         id: 'meta',
         group: 'channels',
         href: '/settings/meta',

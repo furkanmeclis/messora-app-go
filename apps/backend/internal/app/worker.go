@@ -29,6 +29,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/offers"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/privacy"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/referrals"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/search"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/status"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/support"
@@ -194,6 +195,14 @@ func RunWorker(ctx context.Context) error {
 		return err
 	})
 	registerPrivacy(mux, svc.privacy, sysPool, client, log)
+	mux.HandleFunc(referrals.TypeTick, func(ctx context.Context, _ *asynq.Task) error {
+		res, err := svc.referrals.Tick(ctx)
+		if res != (referrals.TickResult{}) {
+			log.InfoContext(ctx, "referrals", "qualified", res.Qualified, "review", res.Review, "cancelled", res.Cancelled,
+				"rejected", res.Rejected, "granted", res.Granted, "waiting", res.Waiting)
+		}
+		return err
+	})
 	mux.HandleFunc(support.TypeInboxTick, func(ctx context.Context, _ *asynq.Task) error {
 		closed, alerted, err := svc.support.InboxTick(ctx)
 		if closed+alerted > 0 {

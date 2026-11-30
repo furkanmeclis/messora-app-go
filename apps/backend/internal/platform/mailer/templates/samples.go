@@ -85,6 +85,9 @@ func Sample(kind Kind, locale string) Data {
 	case DataRequestUpdate:
 		return DataRequestUpdateData{Common: tenant, Stage: DataRequestCoolingOff, Kind: DataDelete, RequestedAt: at.AddDate(0, 0, -2),
 			RunAfter: at.AddDate(0, 0, 30), PanelURL: app + "/settings/privacy"}
+	case ReferralUpdate:
+		return ReferralUpdateData{Common: tenant, Stage: ReferralRewarded, Referrals: 10, RewardKind: RewardPeriodExtension, Months: 1,
+			Until: at.AddDate(0, 2, 0), PanelURL: app + "/settings/referrals"}
 	case DataRequestReview:
 		return DataRequestReviewData{Common: Common{Name: "Deniz"}, Workspace: "Acme Gıda", Kind: DataExport,
 			RequestedBy: "Ayşe Yılmaz <ayse@acmegida.com.tr>", RequestedAt: at, DueAt: at.AddDate(0, 0, 30),

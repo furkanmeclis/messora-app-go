@@ -3635,6 +3635,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/auth/signup/invite': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What an invitation code gives a new company
+         * @description For the sign-up page: whether code is a working invitation and what the new company gets (extra trial days, a discount on its first purchase). Never names the inviting company. Unknown codes answer valid false. Rate-limited per address.
+         */
+        get: operations['getSignupInvite'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/auth/verify-email': {
         parameters: {
             query?: never;
@@ -6799,6 +6819,228 @@ export interface paths {
          * @description Frees the redemption's place in the code's limits and stops a discount on later periods (an unpaid proforma carrying it keeps its price; void it to drop the discount). What a bonus already granted is not taken back: adjust it with the company's billing actions. Recorded in both audit logs.
          */
         post: operations['releasePlatformPromoRedemption'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/referrals': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Referrals of every company, newest first
+         * @description Both companies, the code, the status, the anti-abuse rules that matched (flags) and the dates. status=review is the review queue.
+         */
+        get: operations['listPlatformReferrals'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/referrals/{referralId}/approve': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                referralId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a referral waiting for review
+         * @description The referral counts towards the inviting company's tiers at once (the monthly limit does not apply to an approved one) and a tier it reaches is granted. 409 REFERRAL_NOT_IN_REVIEW.
+         */
+        post: operations['approvePlatformReferral'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/referrals/{referralId}/reject': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                referralId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject a referral before it counts
+         * @description A referral that signed up, is on hold or waits for review never counts. 409 REFERRAL_DECIDED for one that counts already (revoke it).
+         */
+        post: operations['rejectPlatformReferral'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/referrals/{referralId}/revoke': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                referralId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke a referral that counts
+         * @description The referral stops counting; rewards of tiers the company no longer reaches that were not granted yet are revoked. Rewards already granted are not taken back (revoke them one by one to record it). 409 REFERRAL_NOT_QUALIFIED.
+         */
+        post: operations['revokePlatformReferral'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/referrals/rewards': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Referral rewards of every company, newest first */
+        get: operations['listPlatformReferralRewards'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/referrals/rewards/{rewardId}/revoke': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rewardId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke a referral reward
+         * @description A pending reward is never granted; a granted one is marked revoked (what it gave is not taken back; adjust it with the company's billing actions). 409 REWARD_REVOKED.
+         */
+        post: operations['revokePlatformReferralReward'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/referrals/settings': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The referral programme's settings */
+        get: operations['getPlatformReferralSettings'];
+        /**
+         * Change the referral programme's settings
+         * @description Tiers take effect for referrals that count from now on; a tier already granted is not granted again. The invited company's discount names an active discount code (percent or fixed).
+         */
+        put: operations['updatePlatformReferralSettings'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/referrals/stats': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sign-ups, conversions and rewards of the referral programme */
+        get: operations['getPlatformReferralStats'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/referrals/codes': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Invitation codes of the companies, most referrals first */
+        get: operations['listPlatformReferralCodes'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/referrals/codes/{tenantId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Switch a company's invitation code on or off
+         * @description A switched-off code invites nobody (sign-ups with it are ordinary sign-ups); referrals made before go on.
+         */
+        put: operations['updatePlatformReferralCode'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/referrals': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The workspace's invitation code, its referrals and rewards
+         * @description The workspace's invitation code and sign-up link (created on first use), how the programme works (the invited company's advantage, the hold period, the reward tiers), the companies that signed up with the code (names masked) with their status, the rewards earned and the progress to the next tier. When the workspace itself was invited, what it got. A paused programme still shows the history.
+         */
+        get: operations['getReferrals'];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -14728,6 +14970,8 @@ export interface components {
             /** @description From a GitHub or Google sign-in without an account (signup_required): the provider's verified address becomes the account's (email must match), and it is linked; no verification e-mail follows. */
             oauth_ticket?: string;
             attribution?: components['schemas']['SignupAttribution'];
+            /** @description An invitation code (the sign-up link's invite parameter). A working code makes the new company a referral of the inviting one and gives it the programme's advantage; an unknown or switched-off code is ignored (the sign-up goes on). */
+            referral_code?: string;
         };
         TenantRef: {
             /** Format: uuid */
@@ -16938,6 +17182,275 @@ export interface components {
         };
         PromoStatsResponse: {
             data: components['schemas']['PromoStats'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @description What a reward tier gives: AI credits, message balance (TL, VAT excluded), trial days, a plan feature for some days, or a free extension of the current paid period (days or months; the next renewal moves by as much).
+         * @enum {string}
+         */
+        ReferralRewardKind:
+            | 'ai_credits'
+            | 'message_balance'
+            | 'trial_days'
+            | 'feature'
+            | 'period_extension';
+        /** @description A reward as the programme defines it (the fields of its kind). */
+        ReferralReward: {
+            kind: components['schemas']['ReferralRewardKind'];
+            /** Format: int64 */
+            credits?: number | null;
+            balance?: components['schemas']['Amount'] | null;
+            days?: number | null;
+            /** @description period_extension: months instead of days. */
+            months?: number | null;
+            feature?: string | null;
+        };
+        ReferralTier: {
+            /** @description The paying referrals that reach the tier. */
+            referrals: number;
+            reward: components['schemas']['ReferralReward'];
+        };
+        /** @description The discount an invited company's first purchase gets. */
+        ReferralDiscount: {
+            percent: string | null;
+            amount: components['schemas']['Amount'] | null;
+            duration: components['schemas']['PromoDuration'];
+            duration_periods: number | null;
+        };
+        ReferralSettings: {
+            /** @description Sign-ups with a code are referrals; off, codes invite nobody (history stays). */
+            enabled: boolean;
+            /** @description Extra trial days of an invited company. */
+            referee_trial_days: number;
+            /** @description A discount code (percent or fixed) applied on its own to the invited company's first plan proforma when it enters no code; its own rules (plans, limits) apply. */
+            referee_discount_code: string | null;
+            /** @description Days after the first payment before a referral counts (refund risk). */
+            hold_days: number;
+            /** @description Referrals of one company that count in a calendar month; more wait for review. */
+            monthly_cap: number;
+            tiers: components['schemas']['ReferralTier'][];
+            /** @description How far back sign-up and session addresses are compared. */
+            ip_window_days: number;
+            /** @description More sign-ups with one code within a day than this wait for review. */
+            daily_signup_threshold: number;
+        };
+        ReferralSettingsResponse: {
+            data: components['schemas']['ReferralSettings'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @description signed_up (no payment yet), on_hold (paid; counts when the hold ends), review (a platform admin decides), qualified (counts towards the tiers), rejected, cancelled (refunded or closed during the hold), revoked.
+         * @enum {string}
+         */
+        ReferralStatus:
+            | 'signed_up'
+            | 'on_hold'
+            | 'review'
+            | 'qualified'
+            | 'rejected'
+            | 'cancelled'
+            | 'revoked';
+        /**
+         * @description pending (granted when the company can get it, e.g. once a period runs), granted, revoked.
+         * @enum {string}
+         */
+        ReferralRewardStatus: 'pending' | 'granted' | 'revoked';
+        /** @description What a granted reward gave. */
+        ReferralGranted: {
+            /** Format: int64 */
+            credits?: number;
+            /** Format: date-time */
+            credits_expire_at?: string;
+            balance?: components['schemas']['Amount'];
+            /** Format: date-time */
+            trial_ends_at?: string;
+            feature?: string;
+            /** Format: date-time */
+            feature_expires_at?: string;
+            /** Format: date-time */
+            period_ends_at?: string;
+        };
+        ReferralRewardItem: {
+            /** Format: uuid */
+            id: string;
+            tier: number;
+            reward: components['schemas']['ReferralReward'];
+            status: components['schemas']['ReferralRewardStatus'];
+            granted: components['schemas']['ReferralGranted'];
+            /** Format: date-time */
+            granted_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ReferralItem: {
+            /** Format: uuid */
+            id: string;
+            /** @description The invited company's name, masked. */
+            company: string;
+            status: components['schemas']['ReferralStatus'];
+            /** Format: date-time */
+            signed_up_at: string;
+            /** Format: date-time */
+            paid_at: string | null;
+            /** Format: date-time */
+            hold_until: string | null;
+            /** Format: date-time */
+            qualified_at: string | null;
+        };
+        ReferralOverview: {
+            enabled: boolean;
+            code: string;
+            /** @description False when the platform switched this workspace's code off. */
+            code_active: boolean;
+            /** @description The sign-up link with the code. */
+            link: string;
+            hold_days: number;
+            monthly_cap: number;
+            referee_trial_days: number;
+            referee_discount: components['schemas']['ReferralDiscount'] | null;
+            tiers: components['schemas']['ReferralTier'][];
+            /** @description Referrals that count towards the tiers. */
+            qualified: number;
+            next_tier: {
+                referrals: number;
+                remaining: number;
+                reward: components['schemas']['ReferralReward'];
+            } | null;
+            referrals: components['schemas']['ReferralItem'][];
+            rewards: components['schemas']['ReferralRewardItem'][];
+            /** @description This workspace signed up with an invitation; what it got. */
+            invited: {
+                trial_days: number;
+                discount: components['schemas']['ReferralDiscount'] | null;
+            } | null;
+        };
+        ReferralOverviewResponse: {
+            data: components['schemas']['ReferralOverview'];
+            meta: components['schemas']['Meta'];
+        };
+        ReferralDecisionRequest: {
+            reason?: string;
+        };
+        PlatformReferral: {
+            /** Format: uuid */
+            id: string;
+            referrer: components['schemas']['TenantRef'];
+            referee: components['schemas']['TenantRef'];
+            code: string;
+            status: components['schemas']['ReferralStatus'];
+            /** @description Anti-abuse rules that matched: same_email, same_domain, same_ip, same_card (blocked), repeat_ip, velocity, monthly_cap (review). */
+            flags: string[];
+            reason: string;
+            signup_ip: string | null;
+            email_domain: string;
+            referee_trial_days: number;
+            /** Format: date-time */
+            first_paid_at: string | null;
+            /** Format: date-time */
+            hold_until: string | null;
+            /** Format: date-time */
+            qualified_at: string | null;
+            /** Format: date-time */
+            decided_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        PlatformReferralResponse: {
+            data: components['schemas']['PlatformReferral'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformReferralListResponse: {
+            data: components['schemas']['PlatformReferral'][];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformReferralReward: components['schemas']['ReferralRewardItem'] & {
+            tenant: components['schemas']['TenantRef'];
+            /** Format: uuid */
+            referral_id: string | null;
+            /** Format: int64 */
+            attempts: number;
+            last_error: string;
+            /** Format: date-time */
+            revoked_at: string | null;
+            revoke_reason: string;
+        };
+        PlatformReferralRewardResponse: {
+            data: components['schemas']['PlatformReferralReward'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformReferralRewardListResponse: {
+            data: components['schemas']['PlatformReferralReward'][];
+            meta: components['schemas']['Meta'];
+        };
+        ReferralStats: {
+            /**
+             * Format: int64
+             * @description Companies that signed up with a code.
+             */
+            signups: number;
+            /**
+             * Format: int64
+             * @description Of them, those that paid (on hold, in review, qualified or revoked).
+             */
+            paying: number;
+            /** Format: int64 */
+            qualified: number;
+            /** Format: int64 */
+            review: number;
+            /** Format: int64 */
+            rejected: number;
+            /** Format: int64 */
+            cancelled: number;
+            /** Format: int64 */
+            revoked: number;
+            /** Format: int64 */
+            rewards_granted: number;
+            /** Format: int64 */
+            rewards_pending: number;
+            /** Format: int64 */
+            credits_granted: number;
+            by_kind: {
+                kind: components['schemas']['ReferralRewardKind'];
+                /** Format: int64 */
+                granted: number;
+            }[];
+        };
+        ReferralStatsResponse: {
+            data: components['schemas']['ReferralStats'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformReferralCode: {
+            tenant: components['schemas']['TenantRef'];
+            code: string;
+            active: boolean;
+            disabled_reason: string;
+            /** Format: int64 */
+            referrals: number;
+            /** Format: int64 */
+            qualified: number;
+            /** Format: date-time */
+            created_at: string;
+        };
+        PlatformReferralCodeResponse: {
+            data: components['schemas']['PlatformReferralCode'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformReferralCodeListResponse: {
+            data: components['schemas']['PlatformReferralCode'][];
+            meta: components['schemas']['Meta'];
+        };
+        ReferralCodeUpdate: {
+            active: boolean;
+            reason?: string;
+        };
+        SignupInvite: {
+            valid: boolean;
+            /** @description Extra trial days the new company gets. */
+            trial_days: number;
+            discount: components['schemas']['ReferralDiscount'] | null;
+        };
+        SignupInviteResponse: {
+            data: components['schemas']['SignupInvite'];
             meta: components['schemas']['Meta'];
         };
         BillingReasonRequest: {
@@ -25239,6 +25752,29 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    getSignupInvite: {
+        parameters: {
+            query: {
+                code: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The invitation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SignupInviteResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
     verifyEmail: {
         parameters: {
             query?: never;
@@ -30106,6 +30642,312 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PromoRedemptionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformReferrals: {
+        parameters: {
+            query?: {
+                /** @description Free-text search (company name or address, numbers, references, e-mail addresses). */
+                q?: components['parameters']['PlatformSearch'];
+                status?: components['schemas']['ReferralStatus'];
+                /** @description The inviting or the invited company. */
+                tenant_id?: string;
+                /** @description Only referrals an anti-abuse rule matched. */
+                flagged?: boolean;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Referrals */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformReferralListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    approvePlatformReferral: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                referralId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ReferralDecisionRequest'];
+            };
+        };
+        responses: {
+            /** @description Approved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformReferralResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    rejectPlatformReferral: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                referralId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['BillingReasonRequest'];
+            };
+        };
+        responses: {
+            /** @description Rejected */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformReferralResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    revokePlatformReferral: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                referralId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['BillingReasonRequest'];
+            };
+        };
+        responses: {
+            /** @description Revoked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformReferralResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformReferralRewards: {
+        parameters: {
+            query?: {
+                status?: components['schemas']['ReferralRewardStatus'];
+                tenant_id?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rewards */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformReferralRewardListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    revokePlatformReferralReward: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rewardId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['BillingReasonRequest'];
+            };
+        };
+        responses: {
+            /** @description Revoked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformReferralRewardResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformReferralSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ReferralSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformReferralSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ReferralSettings'];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ReferralSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformReferralStats: {
+        parameters: {
+            query?: {
+                /** @description The last days counted (by sign-up date; default all time). */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Totals */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ReferralStatsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformReferralCodes: {
+        parameters: {
+            query?: {
+                /** @description Free-text search (company name or address, numbers, references, e-mail addresses). */
+                q?: components['parameters']['PlatformSearch'];
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Codes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformReferralCodeListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformReferralCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ReferralCodeUpdate'];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformReferralCodeResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getReferrals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The referral overview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ReferralOverviewResponse'];
                 };
             };
             default: components['responses']['Error'];

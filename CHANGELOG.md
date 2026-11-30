@@ -59,6 +59,31 @@ All notable changes to this project are documented here. The format follows
   Rights are granted by a reusable rewards service (also for the referral
   programme); a feature granted for some days is switched on by the
   entitlements provider and ends by itself. Migrations 00065–00066.
+- **Referral programme:** every workspace gets an invitation code and a
+  sign-up link (`/signup?invite=CODE`; the website keeps `?invite=` for the
+  visit and adds it to its sign-up links, and GitHub/Google sign-ups keep
+  it). A company that signs up with it gets extra trial days and an
+  automatic first-purchase discount (a discount code the platform admin
+  chooses); the inviting company is rewarded only after the invited
+  company's first payment and a hold period (14 days; a refund within it
+  cancels the referral). Rewards are tiers granted once through the
+  rewards service (e.g. 1 paying referral → AI credits, 10 → one month
+  free); a reward the company cannot get yet waits and is retried.
+  Anti-abuse: the same owner (aliases folded), company e-mail domain
+  (public providers excepted), the inviting company's own address or the
+  same stored card block a referral; a repeated address, a burst of
+  sign-ups or the monthly limit (10) send it to a review queue. Settings →
+  Referrals shows the code, link, terms, progress to the next tier, the
+  invited companies (masked) with their status and the rewards. The
+  platform admin panel gets Referrals: review queue (approve, reject,
+  revoke), every referral with filters, rewards (revoke), companies' codes
+  (switch off), statistics and the programme's settings (off by default).
+  E-mails (TR/EN) to the inviting owners: a company joined, a reward was
+  granted. Help center article "Referral programme". Migration 00070.
+- **Period extension reward:** the rewards service can move a company's
+  running paid period (and its next renewal) by days or months for free;
+  an unpaid renewal is issued again for the new end and automatic card
+  renewal charges that one; a trial is extended instead.
 
 ### Changed
 

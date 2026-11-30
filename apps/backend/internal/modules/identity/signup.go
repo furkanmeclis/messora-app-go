@@ -273,6 +273,9 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 	var (
 		t db.Tenant
 		u db.User
+		// referralDone runs after the commit (the referral programme's
+		// e-mail).
+		referralDone func(ctx context.Context)
 	)
 	pctx := tenant.Platform(ctx)
 	signup := func(q *db.Queries) error {
@@ -330,6 +333,16 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 				return err
 			}
 		}
+		// An invitation code: the referral programme records it.
+		referralDone = nil
+		if req.ReferralCode != nil && strings.TrimSpace(*req.ReferralCode) != "" && s.o.Referral != nil {
+			code := strings.TrimSpace(*req.ReferralCode)
+			after, err := s.o.Referral(pctx, q, ReferralSignup{Code: code, TenantID: t.ID, UserID: u.ID, Email: email, IP: principal.Meta(ctx).IP})
+			if err != nil {
+				return err
+			}
+			referralDone = after
+		}
 		actor := &principal.Principal{Kind: principal.KindUser, ID: u.ID, Name: u.Name, Email: u.Email}
 		if err := audit.RecordInTenant(pctx, q, audit.Entry{Action: "tenant.signup", EntityType: "tenant", EntityID: &t.ID, Actor: actor,
 			Changes: map[string]any{"slug": t.Slug, "name": t.Name, "email": email}}); err != nil {
@@ -349,6 +362,9 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 		return api.Signup{}, err
 	}
 	s.opened(ctx, t)
+	if referralDone != nil {
+		referralDone(context.WithoutCancel(ctx))
+	}
 	if ticket != nil {
 		_ = s.rdb.Del(ctx, oauthTicketKey(*req.OauthTicket)).Err()
 		return api.Signup{Email: email, Tenant: api.TenantRef{Id: t.ID, Slug: t.Slug, Name: t.Name}}, nil

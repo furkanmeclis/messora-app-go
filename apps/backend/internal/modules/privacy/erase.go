@@ -99,6 +99,13 @@ var billingStatements = []string{
 	`UPDATE invoices SET buyer = buyer || '{"email": "", "phone": ""}'::jsonb WHERE tenant_id = $1 AND jsonb_typeof(buyer) = 'object'`,
 }
 
+// invitedStatements clear what another company's rows keep about this one
+// (the referral programme: the invited company's sign-up address and
+// e-mail domain, kept on the inviting company's referral).
+var invitedStatements = []string{
+	`UPDATE referrals SET signup_ip = NULL, email_domain = '', updated_at = now() WHERE referee_tenant_id = $1`,
+}
+
 // erase anonymizes or deletes r's company.
 func (s *Service) erase(ctx context.Context, r db.DataRequest) error {
 	tid := r.TenantID
@@ -150,6 +157,11 @@ func (s *Service) erase(ctx context.Context, r db.DataRequest) error {
 	for _, q := range billingStatements {
 		if _, err := tx.Exec(sctx, q, tid); err != nil {
 			return fmt.Errorf("billing: %w", err)
+		}
+	}
+	for _, q := range invitedStatements {
+		if _, err := tx.Exec(sctx, q, tid); err != nil {
+			return fmt.Errorf("referrals: %w", err)
 		}
 	}
 	if err := anonymizeAccounts(sctx, tx, sole); err != nil {

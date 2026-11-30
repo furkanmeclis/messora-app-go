@@ -99,6 +99,8 @@ type Options struct {
 	// TCMBURL is the TCMB bulletin (tcmb.TodayURL), TCMBHTTP its client.
 	TCMBURL  string
 	TCMBHTTP *http.Client
+	// Referrals is the referral programme (SetReferrals; nil without it).
+	Referrals ReferralHooks
 }
 
 // Sealer seals and opens secrets with associated data (crypto.Sealer).

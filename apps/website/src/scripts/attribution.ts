@@ -131,3 +131,15 @@ export function formSummary(a: Attribution | null): Record<string, string> {
   if (a.ft.lp) out.first_landing = a.ft.lp;
   return out;
 }
+
+/** The invitation code of a referral link (?invite=CODE), as the app takes
+ * it: letters and digits, upper-cased, 6 to 16 characters. It is the
+ * visitor's own intent, not a marketing touch: the site keeps it for the
+ * visit (sessionStorage) and adds it to the sign-up links, consent or not. */
+export const INVITE = 'invite';
+export function inviteFrom(search: string): string | undefined {
+  const raw = new URLSearchParams(search).get(INVITE);
+  if (!raw) return undefined;
+  const c = raw.replace(/[\s-]/g, '').toUpperCase();
+  return /^[A-Z0-9]{6,16}$/.test(c) ? c : undefined;
+}

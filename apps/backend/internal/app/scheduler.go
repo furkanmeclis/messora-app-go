@@ -60,6 +60,9 @@ func PeriodicJobs() []scheduler.Job {
 		// Company data requests: due exports and erasures start, expired
 		// export links are removed, the KVKK deadline alerts.
 		{Name: "privacy_tick", Every: time.Minute, TaskType: queue.TypePrivacyTick, Platform: true},
+		// The referral programme: holds that ended are decided, pending
+		// rewards granted.
+		{Name: "referrals_tick", Every: time.Hour, TaskType: queue.TypeReferralsTick, Platform: true},
 		// Notification e-mail digests (hourly/daily, and what quiet hours
 		// held back) and the notification retention.
 		{Name: "notification_digest", Every: 15 * time.Minute, TaskType: notify.TypeDigest},

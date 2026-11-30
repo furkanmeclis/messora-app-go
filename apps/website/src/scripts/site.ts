@@ -1,5 +1,5 @@
 import './ui';
-import { COOKIE, WINDOW_DAYS, decode, encode, formSummary, signupParams, update, withoutClickIds, type Attribution } from './attribution';
+import { COOKIE, INVITE, WINDOW_DAYS, decode, encode, formSummary, inviteFrom, signupParams, update, withoutClickIds, type Attribution } from './attribution';
 // Site behaviour (interface motion lives in ui.ts): consent + Google tag, signup link
 // attribution (first/last touch, see attribution.ts), cross-domain linker and forms.
 type Cfg = { gtag?: string; ads?: string; leadLabel?: string; signupLabel?: string; mode?: 'basic' | 'advanced' };
@@ -93,9 +93,19 @@ function writeAttr(a: Attribution | null) {
 const visitNow = Date.now();
 let attrib: Attribution | null = null;
 /** Recompute after a page view or a consent decision. */
+/** A referral link's invitation code, kept for the visit (sessionStorage):
+ * the visitor's own choice, carried to the sign-up whatever the consent. */
+const INVITE_KEY = 'msr_invite';
+const invite = (() => {
+  const fresh = inviteFrom(location.search);
+  try {
+    if (fresh) sessionStorage.setItem(INVITE_KEY, fresh);
+    return fresh ?? inviteFrom(`?${INVITE}=${sessionStorage.getItem(INVITE_KEY) ?? ''}`);
+  } catch { return fresh; } // storage blocked
+})();
 function track() {
   const c = readConsent();
-  if (c && !c.a && !c.m) { attrib = null; writeAttr(null); return; } // rejected: keep nothing
+  if (c && !c.a && !c.m) { attrib = null; writeAttr(null); decorateSignupLinks(); return; } // rejected: keep nothing
   const clickIds = !!c?.m;
   const prev = readAttr();
   attrib = update(prev && !clickIds ? withoutClickIds(prev) : prev, {
@@ -110,6 +120,7 @@ function decorateSignupLinks() {
   for (const a of signupLinks) {
     const u = new URL(signupBase.get(a)!);
     if (attrib) for (const [k, v] of Object.entries(signupParams(attrib))) u.searchParams.set(k, v);
+    if (invite) u.searchParams.set(INVITE, invite);
     if (!u.searchParams.has('lang')) u.searchParams.set('lang', lang);
     a.href = u.toString();
   }

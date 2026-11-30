@@ -110,6 +110,9 @@ var policies = map[string]Policy{
 	// tick, so a retry only covers infrastructure errors).
 	TypePrivacyTick: {Default, periodicMaxRetry},
 	TypePrivacyRun:  {Bulk, 2},
+	// The referral programme's hourly tick (idempotent: every decision
+	// and grant re-checks its row under a lock).
+	TypeReferralsTick: {Default, periodicMaxRetry},
 }
 
 // campaignAware task types move to the Campaigns queue when their payload

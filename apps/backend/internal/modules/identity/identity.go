@@ -17,6 +17,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net/netip"
 	"time"
 
 	"github.com/google/uuid"
@@ -87,6 +88,28 @@ type Options struct {
 	// panel) with ctx scoped to it, e.g. to create its Meta connection so
 	// its webhook address exists from the start. Errors are logged.
 	TenantOpened func(ctx context.Context) error
+	// Referral records a sign-up that came with an invitation code (the
+	// referral programme), inside the sign-up's platform transaction (q is
+	// scoped to the new tenant; it must stay so). It fails the sign-up only
+	// on a database error: a code that does not work is ignored. after, if
+	// set, runs once the sign-up committed (e-mails).
+	Referral func(ctx context.Context, q *db.Queries, in ReferralSignup) (after func(ctx context.Context), err error)
+}
+
+// ReferralSignup is a sign-up with an invitation code.
+type ReferralSignup struct {
+	Code     string
+	TenantID uuid.UUID
+	UserID   uuid.UUID
+	Email    string
+	// IP is the address the sign-up came from (invalid when unknown).
+	IP netip.Addr
+}
+
+// SetReferral installs Options.Referral (wired after the referral
+// programme exists).
+func (s *Service) SetReferral(fn func(ctx context.Context, q *db.Queries, in ReferralSignup) (func(ctx context.Context), error)) {
+	s.o.Referral = fn
 }
 
 // Service implements identity use cases.

@@ -16,6 +16,12 @@ Durum: planlandı (2026-11-30). Temel: `main` (Faz 18 ve takip düzeltmeleri dah
   - Fatura ve proformalar yasal fatura kimliğini (unvan, VKN/TCKN, adres) vergi mevzuatı gereği korur; yalnızca e-posta ve telefon maskelenir.
   - Anonimleştirmede denetim kaydı (`audit_logs`) silinir, yalnızca `data_request.*` kayıtları kalır (kayıtlar yerinde değiştirilemez).
   - API sürecinin kuyruk istemcisi yok: onaylanan dışa aktarma en geç ~1 dakika içinde (`privacy:tick`) başlar.
+- **P3 uygulama kararları (2026-11-30):**
+  - Davet bağlantısının parametresi `?invite=KOD`; `ref` zaten kayıt atıfında yönlendiren sitenin adı olarak kullanılıyor.
+  - Program varsayılan olarak kapalı; platform yöneticisi koşulları belirleyip açar.
+  - "Aynı kart" kuralı son dört hane, son kullanma tarihi ve banka eşleşmesine dayanır (PayTR firmalar arası kart parmak izi vermez).
+  - İncelemedeki davet, davet eden firmaya "ödedi, beklemede" olarak görünür; kural adları gösterilmez.
+  - Verilmiş ödül geri alındığında yalnızca kayıt işaretlenir; verdikleri (kredi, uzatma) kendiliğinden geri alınmaz.
 
 ## 2. Varsayılanlar (admin panelinden değiştirilebilir)
 

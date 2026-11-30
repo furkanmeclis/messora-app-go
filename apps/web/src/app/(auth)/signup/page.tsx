@@ -13,7 +13,12 @@ import {
     oauthErrorCode,
     PROVIDER_LABELS,
 } from '@/lib/auth/providers';
-import { AlertCircle, BadgeCheck } from 'lucide-react';
+import { AlertCircle, BadgeCheck, Gift } from 'lucide-react';
+import { api } from '@/lib/server/api';
+import { getInviteCookie } from '@/lib/server/invite';
+import { cleanInvite, INVITE_PARAM } from '@/lib/referrals';
+import type { Schemas } from '@/lib/types';
+import { InviteNote } from './invite-note';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -43,6 +48,18 @@ export default async function SignupPage({
     );
     // The website's utm_*/ft_* parameters (or an ad's), sent with the sign-up.
     const attribution = attributionFromRequest(query, h.get('referer'));
+    // An invitation link (?invite=CODE), or one kept through GitHub/Google.
+    const invite =
+        cleanInvite(query[INVITE_PARAM]) ?? (await getInviteCookie());
+    const invitation =
+        invite && caps.signup_enabled
+            ? await api<Schemas['SignupInvite']>(
+                  `/auth/signup/invite?code=${encodeURIComponent(invite)}`,
+                  { auth: 'none' },
+              )
+                  .then((r) => r.data)
+                  .catch(() => null)
+            : null;
     return (
         <AuthCard
             title={t('auth.signup.title')}
@@ -80,9 +97,19 @@ export default async function SignupPage({
                         </span>
                     </FormAlert>
                 )}
+                {invitation?.valid && (
+                    <FormAlert tone="success">
+                        <Gift className="mt-0.5 size-4 shrink-0" aria-hidden />
+                        <InviteNote invitation={invitation} />
+                    </FormAlert>
+                )}
                 {!oauth && caps.signup_enabled && providers.length > 0 && (
                     <>
-                        <OAuthButtons providers={providers} intent="signup" />
+                        <OAuthButtons
+                            providers={providers}
+                            intent="signup"
+                            invite={invite}
+                        />
                         <OrDivider />
                     </>
                 )}
@@ -91,6 +118,7 @@ export default async function SignupPage({
                     closed={!caps.signup_enabled}
                     legal={caps.links}
                     attribution={attribution}
+                    invite={invitation?.valid ? invite : undefined}
                     oauth={
                         oauth
                             ? { email: oauth.email, name: oauth.name }

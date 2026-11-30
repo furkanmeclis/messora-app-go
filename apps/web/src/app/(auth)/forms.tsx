@@ -500,9 +500,12 @@ export function SignupForm({
     closed = false,
     legal: adminLegal,
     attribution,
+    invite,
     oauth,
 }: {
     contactUrl: string;
+    /** The invitation code of the sign-up link (?invite=), sent with it. */
+    invite?: string;
     /** A sign-up that started with GitHub or Google: its verified address. */
     oauth?: { email: string; name: string };
     /** The platform setting signup_enabled is off. */
@@ -595,6 +598,9 @@ export function SignupForm({
                     name="attribution"
                     value={JSON.stringify(attribution)}
                 />
+            )}
+            {invite && (
+                <input type="hidden" name="referral_code" value={invite} />
             )}
             <ErrorSummary
                 title={t('auth.validation.summary', {

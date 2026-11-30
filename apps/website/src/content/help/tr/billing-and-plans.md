@@ -52,7 +52,7 @@ Bir plan kişi sayısı aralıklarıyla satılabilir; aralık yükseldikçe plan
 
 Üst plana geçiş, kalan süreye göre hesaplanan proforma ödendiğinde hemen geçerli olur. Alt plan ya da dönem değişikliği bir sonraki yenilemede uygulanır; planlanan değişikliği **Mevcut planda kal** ile geri alabilirsiniz. Fiyatlar KDV hariç gösterilir; proformada KDV dahil tutar yer alır.
 
-İndirim kodunuz varsa planı seçmeden önce planların üstündeki **İndirim kodu** alanına girin; bkz. [İndirim ve bonus kodları](/help/discount-and-bonus-codes).
+İndirim kodunuz varsa planı seçmeden önce planların üstündeki **İndirim kodu** alanına girin; bkz. [İndirim ve bonus kodları](/help/discount-and-bonus-codes). Başka bir Messora müşterisinin davetiyle mi geldiniz? Davetin ilk alım indirimi kendiliğinden uygulanır; bkz. [Davet programı](/help/referral-programme).
 
 ## Ödeme yöntemleri
 

@@ -1,0 +1,10 @@
+{{define "reward"}}{{if eq .D.RewardKind "ai_credits"}}{{num .D.Credits}} AI kredisi{{else if eq .D.RewardKind "message_balance"}}{{money .D.Balance}} mesaj bakiyesi{{else if eq .D.RewardKind "trial_days"}}{{.D.Days}} gün ek deneme süresi{{else if eq .D.RewardKind "feature"}}{{.D.Days}} gün boyunca {{.D.Feature}}{{else if gt .D.Months 0}}{{.D.Months}} ay ücretsiz kullanım{{else}}{{.D.Days}} gün ücretsiz kullanım{{end}}{{end}}
+{{define "content"}}
+{{if eq .D.Stage "joined"}}<p {{ui "p"}}>Güzel haber: bir firma {{with .C.TenantName}}<strong>{{.}}</strong> çalışma alanının{{else}}çalışma alanınızın{{end}} davet bağlantısıyla kaydoldu.</p>
+<p {{ui "p"}}>Firma ilk dönemini ödediğinde{{if gt .D.HoldDays 0}} ve ödemenin üzerinden {{.D.HoldDays}} gün geçtiğinde{{end}} ödüllerinize sayılır.</p>
+{{template "rows" (rows "Davet edilen firma" .D.Company)}}
+{{else}}<p {{ui "p"}}>Messora'yı önerdiğiniz için teşekkür ederiz. Davet ettiğiniz {{.D.Referrals}} firma artık Messora'yı ücretli kullanıyor ve {{with .C.TenantName}}<strong>{{.}}</strong> çalışma alanı{{else}}çalışma alanınız{{end}} bir ödül kazandı: <strong>{{template "reward" .}}</strong>.</p>
+{{template "rows" (rows "Ödeme yapan davetler" (printf "%d" .D.Referrals) "Kredilerin son kullanma tarihi" (opt (eq .D.RewardKind "ai_credits") (date .D.Until)) "Özelliğin açık kalacağı tarih" (opt (eq .D.RewardKind "feature") (date .D.Until)) "Döneminizin yeni bitişi" (opt (eq .D.RewardKind "period_extension") (date .D.Until)))}}
+{{end}}
+{{template "button" (dict "URL" .D.PanelURL "Label" "Davetleri aç")}}
+{{end}}
