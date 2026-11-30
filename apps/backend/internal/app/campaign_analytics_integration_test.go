@@ -210,6 +210,13 @@ func TestCampaignAnalyticsCountersMatchRecompute(t *testing.T) {
 		t.Fatal("no hourly series")
 	}
 
+	// A priced category whose messages have no cost yet (Meta's price not
+	// known): no currency is an empty string, not a failed scan (500).
+	if _, err := h.pool.Exec(ctx, "UPDATE messages SET cost_amount = NULL, cost_currency = NULL WHERE campaign_id = $1", id); err != nil {
+		t.Fatal(err)
+	}
+	h.expect(h.do(call{method: "GET", path: "/api/v1/campaigns/" + id + "/analytics", token: token}), 200, "")
+
 	// Reconciler: nothing to repair; a damaged counter is repaired.
 	if _, err := h.pool.Exec(ctx, "UPDATE campaign_counters SET delivered = 999 WHERE campaign_id = $1", id); err != nil {
 		t.Fatal(err)

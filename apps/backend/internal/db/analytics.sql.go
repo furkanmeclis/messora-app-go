@@ -186,7 +186,8 @@ const campaignCostByCategory = `-- name: CampaignCostByCategory :many
 SELECT coalesce(pricing_category, '')::text AS category, coalesce(pricing_type, '')::text AS type,
     count(*)::bigint AS messages, coalesce(sum(cost_amount), 0)::text AS cost,
     count(*) FILTER (WHERE pricing_type = 'regular' AND cost_amount IS NULL)::bigint AS unpriced,
-    max(cost_currency)::text AS currency
+    -- Unpriced messages have no currency yet: empty, not NULL.
+    coalesce(max(cost_currency), '')::text AS currency
 FROM messages WHERE campaign_id = $1 AND (pricing_type IS NOT NULL OR pricing_category IS NOT NULL)
 GROUP BY 1, 2 ORDER BY 1, 2
 `
@@ -229,7 +230,7 @@ func (q *Queries) CampaignCostByCategory(ctx context.Context, campaignID *uuid.U
 }
 
 const campaignCostDaily = `-- name: CampaignCostDaily :many
-SELECT d.day, d.pricing_category, sum(d.volume)::bigint AS volume, sum(d.cost)::text AS cost, max(d.currency)::text AS currency
+SELECT d.day, d.pricing_category, sum(d.volume)::bigint AS volume, coalesce(sum(d.cost), 0)::text AS cost, coalesce(max(d.currency), '')::text AS currency
 FROM meta_cost_daily d JOIN phone_numbers p ON p.account_id = d.account_id
 WHERE p.id = $1 AND d.day BETWEEN $2 AND $3
   AND (d.phone_number = '' OR regexp_replace(d.phone_number, '[^0-9]', '', 'g') = regexp_replace(p.display_phone_number, '[^0-9]', '', 'g'))
