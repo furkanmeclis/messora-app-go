@@ -7,7 +7,7 @@ import { getT } from '@/i18n/server';
 import type { ActionResult, Schemas } from '@/lib/types';
 
 /*
- * Messora as Meta Tech Provider (phase 17 WP6): the platform admin's
+ * Messora as Meta Tech Provider: the platform admin's
  * settings. Secrets are write-only; the API answers whether each is set.
  */
 

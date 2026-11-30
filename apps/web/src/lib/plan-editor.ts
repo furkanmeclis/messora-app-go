@@ -1,5 +1,5 @@
 /**
- * The platform admin's plan editor model (Phase 18 P2): a draft of a plan,
+ * The platform admin's plan editor model: a draft of a plan,
  * its validation and the PATCH that saves only what changed. Kept free of
  * React so it is unit tested.
  */

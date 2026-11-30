@@ -1,5 +1,5 @@
 /**
- * The settings area's own navigation (Phase 18 P3): groups and pages,
+ * The settings area's own navigation: groups and pages,
  * who sees each (permission, plan feature), and the old addresses that
  * now live under /settings. Pure: unit-tested. Texts: settingsNav.*.
  */
@@ -167,7 +167,7 @@ export const SETTINGS_ITEMS: SettingsItem[] = [
         href: '/settings/webhooks',
         permission: 'webhooks.manage',
     },
-    // Connected AI clients (MCP, Phase 18 P10): every member sees their own.
+    // Connected AI clients (MCP): every member sees their own.
     { id: 'mcp', group: 'developer', href: '/settings/connected-apps' },
     { id: 'api-docs', group: 'developer', href: '/docs/api', external: true },
     {
@@ -236,7 +236,7 @@ export function activeSettingsItem(
         .sort((a, b) => b.href.length - a.href.length)[0];
 }
 
-/** Old addresses (before Phase 18 P3) → their place under /settings. */
+/** Old addresses (before the settings area) → their place under /settings. */
 export const LEGACY_SETTINGS_PATHS: [from: string, to: string][] = [
     ['/users', '/settings/team'],
     ['/api-keys', '/settings/api-keys'],

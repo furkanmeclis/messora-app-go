@@ -6,7 +6,7 @@ import { runAction } from '@/lib/server/actions';
 import { getT } from '@/i18n/server';
 import type { ActionResult, Schemas } from '@/lib/types';
 
-/** Asks Messora for another plan (WP9 brings self-service). */
+/** Asks Messora for another plan. */
 export async function requestPlanChangeAction(
     body: Schemas['CreatePlanChangeRequest'],
 ): Promise<ActionResult<Schemas['PlanChangeRequest']>> {

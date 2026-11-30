@@ -119,7 +119,7 @@ test('the owner joins, runs the wizard and enrols two-factor authentication', as
         page.getByRole('button', { name: 'Continue', exact: true }).click();
     await page.getByLabel('Organisation name').fill(OWNER.org);
     await next(); // organisation
-    // Phase 18 P4: the sector, with a guide for it. Without WhatsApp the
+    // The sector, with a guide for it. Without WhatsApp the
     // guide's "Create these" waits; the choice is saved with the step.
     await expect(
         page.getByRole('heading', { name: 'Your sector' }),

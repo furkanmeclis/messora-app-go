@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { PLATFORM, signInAdmin, waitForMail } from './platform';
 
 /**
- * Phase 18 P8: support tickets and feedback. A member opens a ticket with
+ * Support tickets and feedback. A member opens a ticket with
  * a screenshot (uploaded; the context is shown before sending), the
  * platform admin answers it in the support inbox and adds an internal
  * note, the member sees the reply (never the note) and gets the e-mail,

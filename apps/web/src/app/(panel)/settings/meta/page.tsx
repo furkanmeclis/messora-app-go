@@ -16,9 +16,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Settings → WhatsApp / Meta: the company's own Meta app (phase 17 WP5)
+ * Settings → WhatsApp / Meta: the company's own Meta app
  * and, when the platform turned it on, "Connect with Meta" through
- * Messora's app (WP6).
+ * Messora's app.
  */
 export default async function MetaConnectionPage() {
     await requirePermission('channels.manage');

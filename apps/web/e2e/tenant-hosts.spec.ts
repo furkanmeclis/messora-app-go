@@ -170,8 +170,7 @@ test('realtime connections are accepted only from their own origin', async () =>
 });
 
 test('the platform admin host is served', async ({ page }) => {
-    // The platform admin panel arrives with Phase 17 WP2, whose e2e.sh sets
-    // E2E_ADMIN_URL.
+    // The platform admin panel needs E2E_ADMIN_URL, which e2e.sh sets.
     const admin = process.env.E2E_ADMIN_URL;
     test.skip(!admin, 'no platform admin host on this stack');
     const res = await page.goto(admin + '/login');

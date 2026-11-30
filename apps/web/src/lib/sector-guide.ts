@@ -1,5 +1,5 @@
 /**
- * The setup wizard's sector step and the sector guide (Phase 18 P4): the
+ * The setup wizard's sector step and the sector guide: the
  * sectors (the website's solution pages plus "other"), and for each one
  * the template examples, automation presets with the sector's starting
  * values and quick tips the guide recommends. Pure: unit-tested.

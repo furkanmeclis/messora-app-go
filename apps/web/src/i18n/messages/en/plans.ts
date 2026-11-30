@@ -1,4 +1,4 @@
-/** Plans, usage and gated features (Phase 17 WP8). */
+/** Plans, usage and gated features. */
 const plans = {
     tab: 'Plan & usage',
     title: 'Plan & usage',

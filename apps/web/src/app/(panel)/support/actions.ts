@@ -6,7 +6,7 @@ import { runAction } from '@/lib/server/actions';
 import type { ActionResult, Schemas } from '@/lib/types';
 import { getT } from '@/i18n/server';
 
-/* Support tickets and feedback of the workspace (Phase 18 P8). */
+/* Support tickets and feedback of the workspace. */
 
 type Detail = Schemas['SupportTicketDetail'];
 

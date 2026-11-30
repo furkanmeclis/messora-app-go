@@ -7,7 +7,7 @@ import { getT } from '@/i18n/server';
 import type { ActionResult, Schemas } from '@/lib/types';
 
 /*
- * Operations of the platform admin panel (Phase 18 P12): the status page's
+ * Operations of the platform admin panel: the status page's
  * incidents, alert settings and error triage. They run on the admin host
  * with the platform session.
  */

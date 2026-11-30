@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * Settings → WhatsApp / Meta (phase 17 WP5): the company's own Meta app.
+ * Settings → WhatsApp / Meta: the company's own Meta app.
  * Needs identity.spec.ts to have run first (the user below reuses its
  * password hash).
  *

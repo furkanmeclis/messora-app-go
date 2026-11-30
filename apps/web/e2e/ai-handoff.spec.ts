@@ -4,7 +4,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { totp } from './totp';
 
 /**
- * Conversation handoff between the AI and a person (Phase 16C P6), with the
+ * Conversation handoff between the AI and a person, with the
  * fake AI provider (the E2E stack runs AI_FAKE_PROVIDER, see
  * scripts/e2e.sh). Runs after identity.spec.ts; the admin is invited
  * directly.

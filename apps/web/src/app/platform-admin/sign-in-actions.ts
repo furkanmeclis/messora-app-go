@@ -7,7 +7,7 @@ import { getT } from '@/i18n/server';
 import type { ActionResult, Schemas } from '@/lib/types';
 
 /*
- * GitHub and Google sign-in (Phase 18 P7): the platform admin's settings.
+ * GitHub and Google sign-in: the platform admin's settings.
  * Client secrets are write-only; the API answers whether each is set.
  */
 

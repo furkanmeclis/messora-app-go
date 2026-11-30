@@ -102,7 +102,7 @@ export const NAV: NavItem[] = [
         group: 'workspace',
     },
     {
-        // The in-panel AI assistant (Phase 18 P11); locked without
+        // The in-panel AI assistant; locked without
         // ai_assistant (lib/feature-gates.ts).
         id: 'ai-assistant',
         goKey: 'j',

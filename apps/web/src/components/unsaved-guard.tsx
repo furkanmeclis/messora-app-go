@@ -9,7 +9,7 @@ type Registry = { set: (id: string, dirty: boolean) => void };
 const UnsavedContext = React.createContext<Registry | null>(null);
 
 /**
- * Guards a page with unsaved changes (Phase 18 P3, settings): closing or
+ * Guards a page with unsaved changes (settings): closing or
  * reloading the tab asks the browser's question, and following a link
  * inside the panel asks the panel's own.
  */

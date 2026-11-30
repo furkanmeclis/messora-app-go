@@ -1,4 +1,4 @@
-/** The in-panel AI assistant (Phase 18 P11). */
+/** The in-panel AI assistant. */
 const assistant = {
     title: 'AI assistant',
     subtitle:

@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const QUEUES = ['critical', 'campaigns', 'ai', 'default', 'bulk'] as const;
 
-/** Failed background jobs of every company (Phase 17 WP3 platform scope). */
+/** Failed background jobs of every company (platform scope). */
 export default async function FailedJobsPage({
     searchParams,
 }: {

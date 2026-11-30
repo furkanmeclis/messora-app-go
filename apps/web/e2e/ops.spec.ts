@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * The operations center on the overview (Phase 16C P9). Needs
+ * The operations center on the overview. Needs
  * identity.spec.ts to have run first: the user below reuses the agent's
  * password hash. Like campaigns.spec.ts, the account is seeded disabled, so
  * the real engine fails each send at once and the campaign still completes,

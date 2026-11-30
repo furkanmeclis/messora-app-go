@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { PLATFORM, signInAdmin } from './platform';
 
 /**
- * The operations pages of the platform admin panel (Phase 18 P12): system
+ * The operations pages of the platform admin panel: system
  * health, the status page's incidents (a published incident reaches the
  * public GET /api/v1/status), alert settings with a test alert, and the
  * grouped errors. Runs after identity.spec.ts (the admin's second factor).

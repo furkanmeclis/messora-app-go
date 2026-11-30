@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { PLATFORM, signInAdmin } from './platform';
 
 /**
- * The platform admin's plan editor (Phase 18 P2): a new plan is validated,
+ * The platform admin's plan editor: a new plan is validated,
  * filled in over the tabs (limits with units and "unlimited", features from
  * the entitlement catalogue with the planned ones locked), previewed as on
  * the pricing page, saved, and its history shows the creation. Leaving with
@@ -60,12 +60,12 @@ test('a plan is created, validated and previewed in the editor', async ({
     await expect(page.getByTestId('limit-storage_bytes')).toContainText('GiB');
 
     // Features come from the catalogue (no planned features are left: the
-    // MCP server and the AI assistant shipped in Phase 18).
+    // MCP server and the AI assistant have shipped).
     await page.getByTestId('plan-tab-features').click();
     await page.getByTestId('plan-feature-webhooks').click();
     await expect(page.getByTestId('plan-feature-ai_assistant')).toBeEnabled();
 
-    // Contact tiers (P1) are edited in their own tab.
+    // Contact tiers are edited in their own tab.
     await page.getByTestId('plan-tab-tiers').click();
     await expect(page.getByTestId('contact-tiers-editor')).toBeVisible();
 

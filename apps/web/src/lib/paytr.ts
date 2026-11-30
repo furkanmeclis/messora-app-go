@@ -1,5 +1,5 @@
 /*
- * The panel's side of card payments (Phase 18 P1): PayTR's payment page is
+ * The panel's side of card payments: PayTR's payment page is
  * framed only on the billing pages, and PayTR may open the return pages
  * inside that frame.
  */

@@ -1,6 +1,6 @@
-/* Messora web push (Phase 18 P6). Push only: this worker is registered
+/* Messora web push. Push only: this worker is registered
  * with the scope /push/, which no page lives under, so it never controls a
- * page and caches nothing (the installable app was removed in Phase 17).
+ * page and caches nothing (the installable app was removed).
  * It shows the notifications the API sends (apps/backend/internal/modules/notify) and
  * opens their link on click. */
 self.addEventListener('install', () => self.skipWaiting());

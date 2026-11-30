@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { PLATFORM, signInAdmin } from './platform';
 
 /**
- * Phase 18 P1: card payments through PayTR in test mode, against the fake
+ * Card payments through PayTR in test mode, against the fake
  * PayTR of the E2E stack (`messora fake-meta`, docker-compose.e2e.yml).
  * The platform admin enters the merchant (id, key, salt, test mode); a
  * company on trial ("delta", a fixture) chooses a plan, pays the proforma

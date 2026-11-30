@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { PLATFORM } from './platform';
 
 /**
- * Phase 18 P3/P4: the settings area's own navigation (rail, mobile
+ * The settings area's own navigation (rail, mobile
  * select), the old addresses that moved under /settings, the unsaved
  * changes guard, the sector guide page, and a module outside the plan:
  * a lock in the sidebar, the feature intro with the plans that include

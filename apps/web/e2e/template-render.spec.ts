@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * Sent templates in the conversation view look like what the customer
- * received on WhatsApp (phase 18 P0): header, body with its values and
+ * received on WhatsApp: header, body with its values and
  * formatting, footer, buttons (links open in a new tab, copy code and the
  * one-time code copy), carousel, offer countdown, and a neat card when the
  * template no longer exists. Needs identity.spec.ts (the agent).

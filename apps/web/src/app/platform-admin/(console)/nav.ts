@@ -246,8 +246,8 @@ export const NAV: NavGroup[] = [
 ];
 
 /**
- * Platform settings ("Platform ayarları"): its own sub-navigation. P1 adds
- * PayTR and exchange rates here, P12 alerts (the `alerts` slot).
+ * Platform settings ("Platform ayarları"): its own sub-navigation,
+ * PayTR and exchange rates and alerts (the `alerts` slot) included.
  */
 export type SettingsGroup = { id: string; label: MessageKey; items: NavItem[] };
 

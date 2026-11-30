@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { PLATFORM, signInAdmin } from './platform';
 
 /**
- * Phase 17 WP9: subscriptions and billing by bank transfer. A company on
+ * Subscriptions and billing by bank transfer. A company on
  * trial ("gamma", opened here as a fixture) fills its invoice details,
  * chooses a plan and gets a proforma with the payment reference and
  * Messora's IBAN; the platform admin enters the seller, records the

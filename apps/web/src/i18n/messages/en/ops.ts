@@ -1,4 +1,4 @@
-/** Operations of the platform admin panel (Phase 18 P12) and the status banner. */
+/** Operations of the platform admin panel and the status banner. */
 const ops = {
     nav: {
         system: 'System health',

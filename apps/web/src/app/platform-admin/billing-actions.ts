@@ -7,7 +7,7 @@ import { getT } from '@/i18n/server';
 import type { ActionResult, Schemas } from '@/lib/types';
 
 /*
- * Billing in the platform admin panel (Phase 17 WP9): the payments inbox,
+ * Billing in the platform admin panel: the payments inbox,
  * proformas, invoices, settings and a company's billing actions.
  */
 

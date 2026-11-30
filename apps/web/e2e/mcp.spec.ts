@@ -11,7 +11,7 @@ import {
 import { PLATFORM, signInAdmin } from './platform';
 
 /**
- * The MCP server (Phase 18 P10): an AI client registers itself, a member
+ * The MCP server: an AI client registers itself, a member
  * allows it on the consent screen (recognised logo, workspace, tool
  * packs), the client exchanges the code with PKCE and calls tools as the
  * member; the call shows in the audit log "via Claude", the member sees

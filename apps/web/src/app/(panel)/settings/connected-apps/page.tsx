@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Connected apps (Phase 18 P10): the workspace's MCP address, how to
+ * Connected apps: the workspace's MCP address, how to
  * connect Claude, ChatGPT, Cursor or VS Code, the plan's tool packs and
  * the AI clients connected as the member (every member's for admins).
  */

@@ -5,7 +5,7 @@ import { platformHostKind } from '@/lib/platform-host';
  * Whether a workspace's own address (its sub-domain or custom domain) is
  * served. Only Kurumsal workspaces have own addresses; every other
  * workspace works at the shared app host, and its old address sends the
- * browser there (docs/PHASE-17.md §5.14). The Go API decides: at such an
+ * browser there. The Go API decides: at such an
  * address it answers every API call with 404 TENANT_HOST_NOT_IN_PLAN and
  * the shared address. The answer is kept per host for 30 seconds.
  */

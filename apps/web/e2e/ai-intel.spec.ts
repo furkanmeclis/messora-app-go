@@ -4,7 +4,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { totp } from './totp';
 
 /**
- * AI customer intelligence and AI usage (Phase 16C P7). Runs after
+ * AI customer intelligence and AI usage. Runs after
  * identity.spec.ts; the admin is invited directly. The contact the AI built
  * from an unknown number and the AI usage rows are seeded in the database
  * (the AI turns that produce them are covered by the integration tests).

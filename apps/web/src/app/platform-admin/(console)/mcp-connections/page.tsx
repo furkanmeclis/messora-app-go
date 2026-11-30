@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
     return { title: t('mcp.admin.title') };
 }
 
-/** Every workspace's MCP connections (Phase 18 P10). */
+/** Every workspace's MCP connections. */
 export default async function McpConnectionsPage({
     searchParams,
 }: {

@@ -298,7 +298,7 @@ export function PlanEditor({
     const [pending, start] = useTransition();
     const [tried, setTried] = useState(false);
     const isNew = plan === null;
-    // Contact tiers (Phase 18 P1) are saved with the plan, as a whole.
+    // Contact tiers are saved with the plan, as a whole.
     const [baseTiers, setBaseTiers] = useState<TierDraft[]>(() =>
         tierDrafts(plan?.contact_tiers),
     );

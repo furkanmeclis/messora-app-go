@@ -69,7 +69,7 @@ export type CampaignEventItem = Schemas['CampaignEventItem'];
 export type CampaignRecipient = Schemas['CampaignRecipient'];
 export type Offer = Schemas['Offer'];
 
-// ── Media library (Phase 18 P9) ──────────────────────────────────────────────
+// ── Media library ────────────────────────────────────────────────────────────
 export type MediaAsset = Schemas['MediaAsset'];
 export type MediaAssetDetail = Schemas['MediaAssetDetail'];
 export type MediaAssetUse = Schemas['MediaAssetUse'];

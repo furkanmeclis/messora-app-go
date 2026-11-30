@@ -7,7 +7,7 @@ import { getT } from '@/i18n/server';
 import type { ActionResult, Schemas } from '@/lib/types';
 
 /*
- * Card payments in the platform admin panel (Phase 18 P1): PayTR settings,
+ * Card payments in the platform admin panel: PayTR settings,
  * the callback log, refunds, the exchange rate and contact tiers.
  */
 

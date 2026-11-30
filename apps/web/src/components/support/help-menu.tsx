@@ -195,7 +195,7 @@ export function HelpMenu() {
         window.addEventListener('messora:feedback-open', open);
         return () => window.removeEventListener('messora:feedback-open', open);
     }, []);
-    // The notification centre (P6) shows the notice itself; the badge
+    // The notification centre shows the notice itself; the badge
     // follows support replies.
     useRealtimeEvents((_c, e) => {
         if (e.type === 'notification.created' && e.kind === 'support.reply') {

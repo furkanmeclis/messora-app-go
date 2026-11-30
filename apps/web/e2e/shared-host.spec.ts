@@ -3,7 +3,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { PLATFORM, workspaceUrl } from './platform';
 
 /**
- * Phase 17 WP10: the shared app host (docs/PHASE-17.md §5.14). Two
+ * The shared app host. Two
  * companies without own addresses (Growth) are both used at
  * app.<E2E_BASE_DOMAIN>: each session sees its own company only, a session
  * cookie stays on the host that set it, a person in both switches between

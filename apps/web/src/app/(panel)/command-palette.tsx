@@ -373,7 +373,7 @@ export function CommandPalette({
                 },
             },
         ];
-        // The AI assistant (Phase 18 P11): with a query, it is asked right
+        // The AI assistant: with a query, it is asked right
         // away in the side panel.
         const assistant: { id: string; payload: Payload }[] = restricted
             ? []

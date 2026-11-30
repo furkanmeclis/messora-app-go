@@ -32,7 +32,7 @@ import { csvName, download, toCsv, type CsvValue } from '@/lib/csv';
 import { cn } from '@/lib/utils';
 
 /*
- * The admin panel's list toolkit (Phase 18 P2): every list is the tenant
+ * The admin panel's list toolkit: every list is the tenant
  * panel's DataTable (or ClientDataTable for short lists) with filters kept
  * in the URL, so the server renders the right page and a link shares it.
  */

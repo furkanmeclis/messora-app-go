@@ -1,5 +1,5 @@
 /**
- * Support tickets and feedback (Phase 18 P8, docs/SUPPORT.md): helpers
+ * Support tickets and feedback (docs/SUPPORT.md): helpers
  * shared by the workspace panel and the platform admin panel. Pure
  * functions; the unit tests run them under node --test.
  */

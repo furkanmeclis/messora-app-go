@@ -1,4 +1,4 @@
-/** The platform admin panel's shell, lists and settings (Phase 18 P2). */
+/** The platform admin panel's shell, lists and settings. */
 const admin = {
     shell: {
         home: 'Platform admin home',

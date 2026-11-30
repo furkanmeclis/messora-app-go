@@ -36,7 +36,7 @@ export default async function WelcomePage() {
             .then((r) => r.data)
             .catch(() => [] as Schemas['AutomationPreset'][]),
     ]);
-    // "Connect with Meta" only while the platform offers it (WP6).
+    // "Connect with Meta" only while the platform offers it.
     const techProvider = connection?.tech_provider_enabled
         ? await api<TechProvider>('/channels/tech-provider')
               .then((r) => r.data)

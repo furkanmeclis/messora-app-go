@@ -1,6 +1,6 @@
 /**
  * Plan helpers shared by the workspace panel and the platform admin panel
- * (Phase 17 WP8, docs/ENTITLEMENTS.md). Pure functions: unit-tested.
+ * (docs/ENTITLEMENTS.md). Pure functions: unit-tested.
  */
 
 export const PLAN_FEATURES = [

@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const PERIODS = [7, 30, 90] as const;
 
-/** The in-panel assistant's use per workspace (Phase 18 P11). */
+/** The in-panel assistant's use per workspace. */
 export default async function AssistantUsagePage({
     searchParams,
 }: {

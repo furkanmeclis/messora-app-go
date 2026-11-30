@@ -212,7 +212,7 @@ export function emptyDraft(
 }
 
 /**
- * A saved template draft (the sector guide's examples, Phase 18 P4) as
+ * A saved template draft (the sector guide's examples) as
  * the builder's starting state: body with its samples and quick replies.
  */
 export function draftFromSaved(

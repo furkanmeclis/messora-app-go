@@ -7,7 +7,7 @@ import { PLATFORM, signInAdmin } from './platform';
 import { totp } from './totp';
 
 /**
- * The in-panel AI assistant (Phase 18 P11): the platform admin chooses
+ * The in-panel AI assistant: the platform admin chooses
  * the assistant's model (the fake provider of the E2E stack), a member asks
  * in the side panel and the assistant answers with a read tool, a write
  * tool waits on an approval card and runs only after Approve (audited via

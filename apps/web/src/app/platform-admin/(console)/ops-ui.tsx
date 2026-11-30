@@ -5,7 +5,7 @@ import { useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
-/* Badges shared by the operations pages (Phase 18 P12). */
+/* Badges shared by the operations pages. */
 
 const GOOD = 'border-success/40 bg-success/10 text-success';
 const WARN = 'border-warning/40 bg-warning/10 text-warning';
