@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-11-30
+
+Workspace quiet hours that hold campaign and automation sends until the
+window ends; billing (payment due, payment failed) and plan-limit
+notifications for contacts, storage, AI credits and API calls; and MCP
+Client ID Metadata Documents with brand recognition limited to the brand's
+own redirect domains.
+
 ## [0.15.0] - 2026-11-30
 
 The Messora mobile app (Expo, Android and iOS, phone and tablet) with its
