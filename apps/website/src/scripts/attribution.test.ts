@@ -1,7 +1,7 @@
 // node --test src/scripts/attribution.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decode, encode, formSummary, signupParams, touchOf, update, withoutClickIds, type Attribution } from './attribution.ts';
+import { decode, encode, formSummary, inviteFrom, signupParams, touchOf, update, withoutClickIds, type Attribution } from './attribution.ts';
 
 const day = 86_400_000;
 const T0 = Date.UTC(2026, 10, 1);
@@ -78,4 +78,11 @@ test('a single touch is sent once (no ft_ copy)', () => {
   const p = signupParams(update(null, visit({ search: '?utm_source=google' })));
   assert.equal(p.utm_source, 'google');
   assert.equal(Object.keys(p).some((k) => k.startsWith('ft_')), false);
+});
+
+test('an invitation code is read from the link and cleaned', () => {
+  assert.equal(inviteFrom('?invite=k7m2-qx9p&utm_source=x'), 'K7M2QX9P');
+  assert.equal(inviteFrom('?invite=ab'), undefined);
+  assert.equal(inviteFrom('?invite=%3Cb%3E'), undefined);
+  assert.equal(inviteFrom('?utm_source=x'), undefined);
 });
