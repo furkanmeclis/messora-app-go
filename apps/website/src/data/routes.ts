@@ -1,5 +1,5 @@
 // Every static page with its Turkish and English path. Every public path is
-// English (owner decision, docs/PHASE-18.md §1): Turkish pages live at the
+// English (owner decision): Turkish pages live at the
 // root and English ones under /en with the same slug. Old Turkish paths
 // answer 301 (server/redirects.mjs). Keys pair the
 // languages for hreflang and the language switcher. Feature, solution,

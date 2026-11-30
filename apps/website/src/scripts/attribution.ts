@@ -1,4 +1,4 @@
-// Marketing attribution (docs/PHASE-18.md P13): how a visitor reached the
+// Marketing attribution: how a visitor reached the
 // site, first and last touch, carried to app.messora.tech/signup.
 //
 // Kept in one first-party cookie (msr_attr, 90 days). It holds campaign
