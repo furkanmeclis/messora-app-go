@@ -1154,6 +1154,12 @@ func (s *Service) Refund(ctx context.Context, admin *principal.Principal, id uui
 			if _, err := q.AddCardRefund(ctx, db.AddCardRefundParams{ID: cp.ID, Amount: kurus}); err != nil {
 				return err
 			}
+			// A refund during a referral's hold cancels its reward.
+			if s.o.Referrals != nil {
+				if err := s.o.Referrals.Refunded(ctx, q, cp.TenantID, s.now()); err != nil {
+					return err
+				}
+			}
 		}
 		if _, err := q.InsertCardRefund(ctx, db.InsertCardRefundParams{CardPaymentID: cp.ID, AmountKurus: kurus, Reason: truncate(reason, 500),
 			Status: status, ReferenceNo: ref, Error: msg, CreatedBy: actorID(admin)}); err != nil {

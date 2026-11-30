@@ -469,6 +469,7 @@ func (s *Service) release(ctx context.Context, q *db.Queries, red db.PromoRedemp
 // trial changes report to fx).
 func (s *Service) rewardsFor(fx *effects) *rewards.Service {
 	r := rewards.New(rewards.Options{Credits: s.o.Credits, Wallet: walletAdapter{s}, Trial: trialAdapter{s: s, fx: fx},
+		Period: periodAdapter{s: s, fx: fx},
 		CreditValidityMonths: func(ctx context.Context) int {
 			_, pricing, err := s.settings(ctx)
 			if err != nil || pricing.API.AiCreditValidityMonths < 1 {

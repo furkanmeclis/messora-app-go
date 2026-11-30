@@ -6,6 +6,7 @@
 // # API
 //
 //	r := rewards.Reward{Kind: rewards.AICredits, Credits: 500}
+//	r := rewards.Reward{Kind: rewards.PeriodExtension, Months: 1}  // "1 month free"
 //	if err := r.Validate(); err != nil { … }             // shape only
 //	err := svc.Check(ctx, q, tenantID, r)                  // can this company get it now?
 //	g, err := svc.Grant(ctx, q, tenantID, r, rewards.Source{Kind: rewards.SourcePromoCode, ID: redemptionID, Label: "code SPRING25"})
@@ -52,10 +53,13 @@ const (
 	MessageBalance = "message_balance"
 	TrialDays      = "trial_days"
 	Feature        = "feature"
+	// PeriodExtension moves the end of the current period (and so the
+	// next renewal) by Days or Months without a payment.
+	PeriodExtension = "period_extension"
 )
 
 // Kinds lists every reward kind.
-var Kinds = []string{AICredits, MessageBalance, TrialDays, Feature}
+var Kinds = []string{AICredits, MessageBalance, TrialDays, Feature, PeriodExtension}
 
 // Sources of grants (tenant_feature_grants.source).
 const (
@@ -67,6 +71,7 @@ const (
 // Bounds of one reward.
 const (
 	MaxDays    = 366
+	MaxMonths  = 12
 	MaxBalance = 1_000_000_00 // 1,000,000 TL in kuruş
 )
 
@@ -78,8 +83,11 @@ type Reward struct {
 	// BalanceKurus is the message balance (VAT excluded) of a
 	// message_balance reward.
 	BalanceKurus int64
-	// Days is the length of a trial_days or feature reward.
+	// Days is the length of a trial_days, feature or period_extension
+	// reward.
 	Days int
+	// Months is the length of a period_extension reward (instead of Days).
+	Months int
 	// Feature is the plan feature of a feature reward.
 	Feature entitlements.Feature
 }
@@ -101,6 +109,10 @@ type Granted struct {
 	TrialEndsAt      *time.Time `json:"trial_ends_at,omitempty"`
 	Feature          string     `json:"feature,omitempty"`
 	FeatureExpiresAt *time.Time `json:"feature_expires_at,omitempty"`
+	// PeriodEndsAt is the new end of the extended period (or trial).
+	PeriodEndsAt *time.Time `json:"period_ends_at,omitempty"`
+	Days         int        `json:"days,omitempty"`
+	Months       int        `json:"months,omitempty"`
 	// PlanChanged: the caller drops the company's cached plan after the
 	// commit.
 	PlanChanged bool `json:"-"`
@@ -141,6 +153,15 @@ func (r Reward) Validate() error {
 		if !entitlements.Known(r.Feature) {
 			return fmt.Errorf("%w: unknown feature %q", ErrInvalid, r.Feature)
 		}
+	case PeriodExtension:
+		switch {
+		case r.Days > 0 && r.Months > 0:
+			return fmt.Errorf("%w: days or months, not both", ErrInvalid)
+		case r.Months != 0 && (r.Months < 1 || r.Months > MaxMonths):
+			return fmt.Errorf("%w: between 1 and %d months", ErrInvalid, MaxMonths)
+		case r.Months == 0 && (r.Days < 1 || r.Days > MaxDays):
+			return fmt.Errorf("%w: between 1 and %d days, or 1 to %d months", ErrInvalid, MaxDays, MaxMonths)
+		}
 	default:
 		return fmt.Errorf("%w: unknown kind %q", ErrInvalid, r.Kind)
 	}
@@ -164,11 +185,23 @@ type Trial interface {
 	ExtendTrial(ctx context.Context, q *db.Queries, id uuid.UUID, days int, reason string) (time.Time, error)
 }
 
+// Period extends a company's paid period or trial (billing's subscription
+// state).
+type Period interface {
+	// CanExtendPeriod reports whether tenant id has a running paid period
+	// or trial that can be extended now.
+	CanExtendPeriod(ctx context.Context, q *db.Queries, id uuid.UUID) (bool, error)
+	// ExtendPeriod moves the end of the running period (or trial) by days
+	// or months and returns the new end.
+	ExtendPeriod(ctx context.Context, q *db.Queries, id uuid.UUID, days, months int, reason string) (time.Time, error)
+}
+
 // Options wires the service.
 type Options struct {
 	Credits *credits.Service
 	Wallet  Wallet
 	Trial   Trial
+	Period  Period
 	// CreditValidityMonths is how long granted AI credits stay usable.
 	CreditValidityMonths func(ctx context.Context) int
 }
@@ -215,6 +248,17 @@ func (s *Service) Check(ctx context.Context, q *db.Queries, id uuid.UUID, r Rewa
 		}
 		if !ok {
 			return fmt.Errorf("%w: only a trial (or one that ended unpaid) can be extended", ErrNotApplicable)
+		}
+	case PeriodExtension:
+		if s.o.Period == nil {
+			return fmt.Errorf("%w: periods cannot be extended", ErrNotApplicable)
+		}
+		ok, err := s.o.Period.CanExtendPeriod(ctx, q, id)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return fmt.Errorf("%w: no running period or trial to extend now", ErrNotApplicable)
 		}
 	}
 	return nil
@@ -270,6 +314,12 @@ func (s *Service) Grant(ctx context.Context, q *db.Queries, id uuid.UUID, r Rewa
 			return Granted{}, err
 		}
 		g.Feature, g.FeatureExpiresAt, g.PlanChanged = string(r.Feature), &end, true
+	case PeriodExtension:
+		end, err := s.o.Period.ExtendPeriod(ctx, q, id, r.Days, r.Months, note)
+		if err != nil {
+			return Granted{}, err
+		}
+		g.PeriodEndsAt, g.Days, g.Months, g.PlanChanged = &end, r.Days, r.Months, true
 	}
 	return g, nil
 }

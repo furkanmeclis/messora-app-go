@@ -279,6 +279,9 @@ func (s *Service) ChangePlanWithCode(ctx context.Context, actor *principal.Princ
 				if promo, err = s.reserveDiscount(ctx, q, actor, code, want.Key, cycle, price); err != nil {
 					return err
 				}
+			} else if promo, err = s.autoDiscount(ctx, q, id, want.Key, cycle, price); err != nil {
+				// A referred company's first purchase: the programme's code.
+				return err
 			}
 			f, err := s.issue(ctx, q, &sub, fx, draft{kind: KindSubscription, planKey: &want.Key, cycle: &cycle, contactTier: tierKey(wantTier),
 				lines: termsLines(want, wantTier, cycle, planPrice, tierPrice, nil, nil), net: price, createdBy: actorID(actor), promo: promo})
@@ -550,6 +553,11 @@ func (s *Service) fulfil(ctx context.Context, q *db.Queries, sub *db.Subscriptio
 		}
 		if err := s.discountPaid(ctx, q, f); err != nil {
 			return err
+		}
+		if s.o.Referrals != nil {
+			if err := s.o.Referrals.Paid(ctx, q, f, now); err != nil {
+				return err
+			}
 		}
 		fx.invalidate = append(fx.invalidate, id)
 	case KindUpgrade:
