@@ -12,10 +12,18 @@ import { platformHostKind } from '@/lib/platform-host';
 
 const TTL_MS = 30_000;
 const MAX_HOSTS = 2_000;
-const cache = new Map<string, { shared: string | null; expires: number }>();
+type HostStatus = {
+    /** The shared app host's origin: the plan has no own addresses. */
+    shared: string | null;
+    /** No workspace has this address at all. */
+    unknown: boolean;
+};
+const cache = new Map<string, HostStatus & { expires: number }>();
 
 /** Code of the API's answer at an address the plan does not include. */
 export const HOST_NOT_IN_PLAN = 'TENANT_HOST_NOT_IN_PLAN';
+/** Code of the API's answer at an address no workspace has. */
+export const TENANT_NOT_FOUND = 'TENANT_NOT_FOUND';
 
 /**
  * The shared app host's origin when host is a workspace address whose
@@ -25,11 +33,26 @@ export async function sharedOriginFor(
     host: string,
     base: string,
 ): Promise<string | null> {
-    if (!base || platformHostKind(host, base) !== 'workspace') return null;
+    return (await hostStatus(host, base)).shared;
+}
+
+/**
+ * What the API says about a workspace address: served, moved to the shared
+ * app host, or unknown (no workspace has it: a made-up sub-domain). When
+ * the API cannot tell, the address counts as served.
+ */
+export async function hostStatus(
+    host: string,
+    base: string,
+): Promise<HostStatus> {
+    const served: HostStatus = { shared: null, unknown: false };
+    if (!base || platformHostKind(host, base) !== 'workspace') return served;
     const key = host.toLowerCase();
     const hit = cache.get(key);
-    if (hit && hit.expires > Date.now()) return hit.shared;
+    if (hit && hit.expires > Date.now())
+        return { shared: hit.shared, unknown: hit.unknown };
     let shared: string | null = null;
+    let unknown = false;
     try {
         const { apiInternalUrl, bffSharedSecret } = serverConfig();
         const res = await fetch(`${apiInternalUrl}/api/v1/auth/capabilities`, {
@@ -48,6 +71,7 @@ export async function sharedOriginFor(
                     details?: { field?: string; message?: string }[];
                 };
             } | null;
+            if (body?.error?.code === TENANT_NOT_FOUND) unknown = true;
             if (body?.error?.code === HOST_NOT_IN_PLAN) {
                 const url = body.error.details?.find(
                     (d) => d.field === 'shared_url',
@@ -61,11 +85,14 @@ export async function sharedOriginFor(
     } catch {
         // Unknown (the API is unreachable or slow): let the page answer, and
         // do not ask again for a few seconds.
-        const last = hit?.shared ?? null;
-        cache.set(key, { shared: last, expires: Date.now() + 5_000 });
+        const last: HostStatus = {
+            shared: hit?.shared ?? null,
+            unknown: hit?.unknown ?? false,
+        };
+        cache.set(key, { ...last, expires: Date.now() + 5_000 });
         return last;
     }
     if (cache.size >= MAX_HOSTS) cache.clear();
-    cache.set(key, { shared, expires: Date.now() + TTL_MS });
-    return shared;
+    cache.set(key, { shared, unknown, expires: Date.now() + TTL_MS });
+    return { shared, unknown };
 }

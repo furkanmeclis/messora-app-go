@@ -14,7 +14,8 @@ import {
     isPaymentReturnPage,
     paytrFrameOrigin,
 } from '@/lib/paytr';
-import { sharedOriginFor } from '@/lib/server/host-status';
+import { hostStatus } from '@/lib/server/host-status';
+import { preferredLang, unknownWorkspacePage } from '@/lib/unknown-workspace';
 import { WORKSPACE_PARAM, workspaceId } from '@/lib/workspace-link';
 
 /** Where the browser reports unhandled errors (components/error-reporter). */
@@ -88,11 +89,36 @@ export async function proxy(req: NextRequest) {
     // A workspace address whose plan has no own addresses (only Kurumsal
     // has them) sends the browser to the same page at the shared app host.
     if (!admin && pathname !== '/api/health' && pathname !== CLIENT_ERRORS) {
-        const target = await sharedOriginFor(host, base);
-        if (target) {
-            const res = NextResponse.redirect(target + pathname + search, 308);
+        const status = await hostStatus(host, base);
+        if (status.shared) {
+            const res = NextResponse.redirect(
+                status.shared + pathname + search,
+                308,
+            );
             res.headers.set('Cache-Control', 'no-store');
             return res;
+        }
+        // No workspace has this address (a made-up sub-domain): a plain
+        // 404 pointing to the shared app host, never a sign-in form under
+        // a name that belongs to nobody.
+        if (status.unknown) {
+            const proto =
+                req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() ||
+                req.nextUrl.protocol.replace(/:$/, '');
+            const page = unknownWorkspacePage(
+                preferredLang(req.headers.get('accept-language')),
+                `${proto === 'http' ? 'http' : 'https'}://app.${base}${/:\d+$/.exec(host)?.[0] ?? ''}/login`,
+            );
+            return new NextResponse(page, {
+                status: 404,
+                headers: {
+                    'Content-Type': 'text/html; charset=utf-8',
+                    'Cache-Control': 'no-store',
+                    'X-Robots-Tag': 'noindex',
+                    'Content-Security-Policy':
+                        "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+                },
+            });
         }
     }
     // Pages that moved under /settings (Phase 18 P3) keep their old
