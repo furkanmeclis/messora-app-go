@@ -8,7 +8,7 @@ export type SolutionKey = 'ecommerce' | 'retail' | 'health' | 'education' | 'tra
 export type IconName =
   | 'inbox' | 'megaphone' | 'sparkle' | 'flow' | 'template' | 'chart' | 'code'
   | 'shield' | 'lock' | 'key' | 'globe' | 'server' | 'database' | 'users' | 'user'
-  | 'tag' | 'clock' | 'calendar' | 'check' | 'check-circle' | 'arrow-right' | 'phone'
+  | 'tag' | 'clock' | 'calendar' | 'check' | 'check-circle' | 'play' | 'arrow-right' | 'phone'
   | 'cart' | 'store' | 'health' | 'education' | 'plane' | 'home' | 'wrench'
   | 'message' | 'send' | 'filter' | 'bell' | 'receipt' | 'coin' | 'download'
   | 'link' | 'webhook' | 'handoff' | 'note' | 'bolt' | 'eye' | 'mail' | 'building'

@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import Mock from '../components/Mock.astro';
 import HeroVisual from '../components/HeroVisual.astro';
+import PromoFilm from '../components/PromoFilm.astro';
 import CtaBand from '../components/CtaBand.astro';
 import FaqList from '../components/FaqList.astro';
 import type { Lang, Faq } from '../data/types';
@@ -101,6 +102,8 @@ const faqs: Faq[] = tr ? [
       </div>
     </div>
   </section>
+
+  <PromoFilm lang={lang} />
 
   <section class="sec story" data-story>
     <div class="wrap">

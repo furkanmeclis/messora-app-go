@@ -35,11 +35,14 @@ const TYPES = {
 
 const G = 'https://*.googletagmanager.com https://www.googletagmanager.com';
 const GA = 'https://*.google-analytics.com https://*.analytics.google.com https://*.g.doubleclick.net https://www.google.com https://*.google.com https://*.google.com.tr';
+// The media CDN (src/data/media.ts MEDIA_BASE): the product film and posters.
+const MEDIA = process.env.MEDIA_ORIGIN || 'https://messora-media.b-cdn.net';
 const CSP = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' ${G}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: ${G} ${GA}`,
+  `img-src 'self' data: ${MEDIA} ${G} ${GA}`,
+  `media-src 'self' ${MEDIA}`,
   "font-src 'self'",
   `connect-src 'self' ${G} ${GA}`,
   `frame-src ${G} https://td.doubleclick.net`,
