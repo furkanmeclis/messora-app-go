@@ -5,9 +5,9 @@
     <template>
       <!--
         End card: the light arrives from the right and collapses into the mint dot; the "m" draws and runs into the dot,
-        the bubble fills, the mark moves left as the wordmark wipes in; then messora.tech and the site's CTA.
+        the bubble fills, the mark moves left as the wordmark rises in; then messora.tech and the site's CTA.
         Mark geometry: the brand's own SVG (apps/web/src/components/messora-logo.tsx), 64-unit viewBox at 120 px.
-        Scene clock: film 40.90 = 0; bars at local 0.1, 2.1, 4.1.
+        Scene clock: film 42.50 = 0; bars at local 0.5, 2.5, 4.5.
       -->
       <style>
         #root { position: absolute; inset: 0; overflow: hidden; background: var(--night); font-family: var(--font-ui); }
@@ -16,6 +16,7 @@
         #ec-wmask { position: absolute; left: 818px; top: 468px; width: 520px; height: 150px; overflow: hidden; }
         #ec-word { position: absolute; left: 0; top: 8px; font-family: var(--font-display); font-weight: 800; font-size: 104px; line-height: 1;
           letter-spacing: -0.03em; color: var(--color-ink, #f4f6fb); white-space: nowrap; }
+        #ec-word span { display: inline-block; }
         #ec-url { position: absolute; left: 0; right: 0; top: 672px; text-align: center; font-weight: 600; font-size: 46px; color: var(--color-ink, #f4f6fb); }
         #ec-cta { position: absolute; left: 0; right: 0; top: 740px; text-align: center; font-size: 32px; color: var(--night-muted); }
         #ec-svg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
@@ -40,7 +41,7 @@
           <circle id="ec-dot-glow" cx="47" cy="17" r="6" fill="#2dd4a7" opacity="0" style="filter: blur(3px)" />
           <circle id="ec-dot" cx="47" cy="17" r="4" fill="#2dd4a7" />
         </svg>
-        <div id="ec-wmask" data-layout-allow-overflow><div id="ec-word">messora</div></div>
+        <div id="ec-wmask" data-layout-allow-overflow><div id="ec-word"><span>m</span><span>e</span><span>s</span><span>s</span><span>o</span><span>r</span><span>a</span></div></div>
         <div id="ec-url" data-t="url">messora.tech</div>
         <div id="ec-cta"><span data-t="cta">14 gün ücretsiz deneyin</span> · <span data-t="noCard">Kart gerekmez</span></div>
       </div>
@@ -64,9 +65,10 @@
           tl.fromTo(m, { attr: { "stroke-dashoffset": L } }, { attr: { "stroke-dashoffset": 0 }, duration: 0.8, ease: "power2.inOut", immediateRender: false }, 0.7);
           // the bubble fills under it, landing on the bar (2.1)
           tl.fromTo("#ec-bubble", { opacity: 0, scale: 0.86, transformOrigin: "32px 32px" }, { opacity: 1, scale: 1, duration: 0.6, ease: "expo.out" }, 1.45);
-          // lockup: the mark slides left, the wordmark wipes in from behind it
+          // lockup: the mark slides left
           tl.fromTo("#ec-mark", { scale: 2.6, x: 0, transformOrigin: "50% 50%" }, { scale: 1, x: -234, duration: 0.45, ease: "power3.inOut" }, 2.1);
-          tl.fromTo("#ec-word", { xPercent: -104 }, { xPercent: 0, duration: 0.6, ease: "expo.out" }, 2.5);
+          // the wordmark rises letter by letter beside the mark (whole letters, nothing clipped sideways)
+          tl.fromTo("#ec-word span", { yPercent: 140 }, { yPercent: 0, duration: 0.5, ease: "power3.out", stagger: 0.035 }, 2.45);
           tl.fromTo("#ec-url", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out" }, 2.8);
           tl.fromTo("#ec-cta", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out" }, 2.95);
           window.__timelines["endcard"] = tl;

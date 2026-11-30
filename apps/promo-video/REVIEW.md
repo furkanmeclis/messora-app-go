@@ -1,4 +1,4 @@
-# Review — Messora brand film (TR / EN, 46 s)
+# Review — Messora brand film (TR / EN, 47.5 s, v3)
 
 ## Creative calls
 
@@ -37,6 +37,20 @@
 - The reveal → proof seam (13.4–13.6) is a short dip through the empty ground; a match cut from the wordmark's underline into the composer's input border would carry the line better.
 - The automation scene is short (3.6 s); with more time the canvas would build node by node as the run passes.
 - The wordmark wipe shows a clipped "m" for ~3 frames by design of the wipe.
+
+## v3 polish pass
+
+- Proof: the conversation now sits in a viewport to the right of the caption column (left edge fades into the ground) and a camera frames what the cursor touches: header 1.7×, composer 1.5× with a pan to "Not ekle", AI card 1.12×, bubble 1.35×. Product text is 31–51 px on screen in the pushed shots.
+- Reveal → proof: the horizon under the wordmark slides up and becomes the pane's top edge; the conversation opens down from it (no dip through an empty frame).
+- Payoff: 6 chats (3 × 2) at 1.4× the panel size instead of 12 small ones; chat text 26–30 px; counters count the 6.
+- Flow: 5.5 s instead of 3.6 s, canvas at 1.25×; the cursor switches the automation on ("Etkin" / "Active"), each node lights as the run passes; cut on the bar at 39.0.
+- End card: the wordmark rises letter by letter beside the mark (the clipped "m" of the wipe is gone). Claim 39.0–42.5, end card 42.5–47.5.
+- Delivered at 60 fps; loops (13.5–24.5, `loop` = true) at 30 fps.
+
+Remaining after v3:
+- `text_below_floor` stays on the wide/establishing frames of the panel (times, sublabels) and on the lock-screen notification before the push; the read text in each beat is ≥ 28 px.
+- Reply sentence on screen in three places (AI card, phone, bubble) — each read under its floor, together over 5 s.
+- The film's music ends with the track's natural outro around 46 s; the last ~1 s of the end card sits on the decay.
 
 ## Credits that must travel with the film
 

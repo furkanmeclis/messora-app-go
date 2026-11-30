@@ -6,7 +6,7 @@
       <!--
         Claim: the site's own line ("Bir konuşmanın bütün yolculuğu, aynı ekranda." / "A conversation’s whole journey, on one screen."),
         word by word from shadow to ink; then the light comes back from the right toward the mark (continues in the end card).
-        Scene clock: film 37.10 = 0; bar at local 1.9.
+        Scene clock: film 39.00 = 0; bar at local 2.0.
       -->
       <style>
         #root { position: absolute; inset: 0; overflow: hidden; background: var(--night); }
@@ -47,9 +47,9 @@
           const ln = P.buildLine(document.getElementById("cl-ln"));
           const tl = gsap.timeline({ paused: true });
           tl.fromTo("#cl-line .w", { color: "#29324d" }, { color: "#f4f6fb", duration: 0.14, stagger: 0.09, ease: "none" }, 0.2);
-          tl.to("#cl-line .w", { opacity: 0, filter: "blur(8px)", duration: 0.18, stagger: 0.03, ease: "power2.in" }, 3.3);
+          tl.to("#cl-line .w", { opacity: 0, filter: "blur(8px)", duration: 0.18, stagger: 0.03, ease: "power2.in" }, 3.0);
           // the light returns from the right (continues into the end card at x 1500)
-          P.comet(tl, ln, 3.4, 0.4, 0, 1, 300, "power1.in");
+          P.comet(tl, ln, 3.1, 0.4, 0, 1, 300, "power1.in");
           window.__timelines["claim"] = tl;
         })();
       </script>

@@ -95,7 +95,7 @@
             kTrigger: "TETİKLEYİCİ", kMessage: "MESAJ", kData: "KİŞİ VE GELEN KUTUSU",
             nodeTriggerDesc: "Yeni bir kişi ilk kez yazdığında",
             nodeReplyText: "Merhaba {{first_name}}, bize yazdığınız için teşekkürler! Size nasıl yardımcı olabiliriz?",
-            nodeTagText: "#yeni-musteri", automations: "Otomasyonlar",
+            nodeTagText: "#yeni-musteri", automations: "Otomasyonlar", active: "Etkin",
             noCard: "Kart gerekmez",
             agent: "Elif Yılmaz", agentInitials: "EY", me: "Ben", teammate: "Burak Demir",
             company: "Lale Kozmetik",
@@ -150,7 +150,7 @@
             kTrigger: "TRIGGER", kMessage: "MESSAGE", kData: "CONTACT & INBOX",
             nodeTriggerDesc: "When a new contact writes for the first time",
             nodeReplyText: "Hi {{first_name}}, thanks for writing to us! How can we help?",
-            nodeTagText: "#new-customer", automations: "Automations",
+            nodeTagText: "#new-customer", automations: "Automations", active: "Active",
             noCard: "No card needed",
             agent: "Emma Clarke", agentInitials: "EC", me: "Me", teammate: "Liam Turner",
             company: "Northwind Studio",
@@ -258,7 +258,7 @@
       id="root"
       data-composition-id="main"
       data-start="0"
-      data-duration="46"
+      data-duration="47.5"
       data-width="1920"
       data-height="1080"
     >
@@ -279,20 +279,20 @@
         data-start="24.5" data-duration="9" data-track-index="0" data-track-kind="graphics"
         data-width="1920" data-height="1080"></div>
       <div id="flow" data-composition-id="flow" data-composition-src="compositions/flow.html"
-        data-start="33.5" data-duration="3.6" data-track-index="0" data-track-kind="graphics"
+        data-start="33.5" data-duration="5.5" data-track-index="0" data-track-kind="graphics"
         data-width="1920" data-height="1080"></div>
       <div id="claim" data-composition-id="claim" data-composition-src="compositions/claim.html"
-        data-start="37.1" data-duration="3.8" data-track-index="0" data-track-kind="graphics"
+        data-start="39" data-duration="3.5" data-track-index="0" data-track-kind="graphics"
         data-width="1920" data-height="1080"></div>
       <div id="endcard" data-composition-id="endcard" data-composition-src="compositions/endcard.html"
-        data-start="40.9" data-duration="5.1" data-track-index="0" data-track-kind="graphics"
+        data-start="42.5" data-duration="5" data-track-index="0" data-track-kind="graphics"
         data-width="1920" data-height="1080"></div>
 
       <!-- Music: HeyGen catalog track 23bd1a98 (120 BPM, filtered intro, bass drop at track 16.00 s; see CREDITS.md).
            Entered at 5.0 s: the beat grid falls on whole and half film seconds, bars on odd seconds, and the drop lands
            on film 11.00 s, the frame the wordmark's last letter lands. -->
-      <audio id="bed" src="assets/music/bed.wav" data-start="0" data-duration="46" data-media-start="5"
-        data-track-index="3" data-volume="0.85" data-fade-in="0.05" data-fade-out="1.2"></audio>
+      <audio id="bed" src="assets/music/bed.wav" data-start="0" data-duration="47.5" data-media-start="5"
+        data-track-index="3" data-volume="0.85" data-fade-in="0.05" data-fade-out="1.5"></audio>
 
       <!-- Effects (one lane, each one frame after its picture). Marimba notes for arriving messages vary in pitch
            and get quieter as the pile speeds up; whooshes only where the camera really moves. -->
@@ -328,7 +328,8 @@
       <audio id="sfx-po-t3" src="assets/sfx/tick-3.mp3" data-start="29.83" data-duration="0.36" data-track-index="2" data-volume="0.2"></audio>
       <audio id="sfx-po-t4" src="assets/sfx/tick-2.mp3" data-start="30.63" data-duration="0.29" data-track-index="2" data-volume="0.16"></audio>
       <!-- end card: the mint dot is born -->
-      <audio id="sfx-ec-dot" src="assets/sfx/msg-5.mp3" data-start="41.38" data-duration="0.68" data-track-index="2" data-volume="0.26"></audio>
+      <audio id="sfx-fl-switch" src="assets/sfx/tick.mp3" data-start="34.53" data-duration="0.33" data-track-index="2" data-volume="0.32"></audio>
+      <audio id="sfx-ec-dot" src="assets/sfx/msg-5.mp3" data-start="42.98" data-duration="0.68" data-track-index="2" data-volume="0.26"></audio>
     </div>
     <script>
       window.__timelines["main"] = gsap.timeline({ paused: true });

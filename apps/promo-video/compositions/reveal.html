@@ -56,12 +56,13 @@
           tl.fromTo(letters, { yPercent: 105, filter: "blur(4px)" }, { yPercent: 0, filter: "blur(0px)", duration: 0.55, ease: "power3.out", stagger: 0.035 }, 0.95);
 
           // The promise, word by word.
-          tl.fromTo(subW, { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.14, ease: "power2.out", stagger: 0.07 }, 2.0);
+          tl.fromTo(subW, { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.14, ease: "power2.out", stagger: 0.07 }, 1.75);
 
           // Exit into the thread: words blur out, the line shrinks to its right end and drops away.
-          tl.to(subW, { opacity: 0, filter: "blur(8px)", duration: 0.16, ease: "power2.in", stagger: 0.02 }, 3.78);
-          tl.to(letters, { yPercent: 105, duration: 0.3, ease: "power3.in", stagger: 0.02 }, 3.76);
-          tl.to("#rv-ln", { opacity: 0, duration: 0.2, ease: "power2.in" }, 3.8);
+          tl.to(subW, { opacity: 0, filter: "blur(8px)", duration: 0.16, ease: "power2.in", stagger: 0.02 }, 3.42);
+          tl.to(letters, { yPercent: 105, duration: 0.3, ease: "power3.in", stagger: 0.02 }, 3.4);
+          // the horizon becomes the conversation's top edge (stage x 710–1910, y 90) where the proof scene opens
+          tl.to("#rv-ln", { x: 470, y: -560, scaleX: 1200 / 1400, svgOrigin: "240 650", duration: 0.4, ease: "power2.inOut" }, 3.6);
 
           window.__timelines["reveal"] = tl;
         })();
