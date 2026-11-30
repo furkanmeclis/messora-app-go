@@ -93,6 +93,16 @@ SELECT * FROM tenant_domains WHERE tenant_id = @tenant_id ORDER BY is_primary DE
 -- name: GetTenantDomain :one
 SELECT * FROM tenant_domains WHERE id = @id;
 
+-- name: ListDomainsToRecheck :many
+-- Custom domains added in the last week and still unverified, not checked
+-- in the last few minutes: the periodic check verifies them once their
+-- TXT record is in place, without the admin pressing "Verify".
+SELECT id FROM tenant_domains
+WHERE kind = 'custom' AND verified_at IS NULL AND verification_token IS NOT NULL
+  AND created_at > now() - interval '7 days'
+  AND (last_checked_at IS NULL OR last_checked_at < now() - interval '5 minutes')
+ORDER BY last_checked_at NULLS FIRST LIMIT 50;
+
 -- name: PrimaryHost :one
 -- The address a tenant's links point at: its primary domain, or its
 -- oldest verified one.

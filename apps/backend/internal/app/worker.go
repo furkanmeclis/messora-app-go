@@ -199,6 +199,13 @@ func RunWorker(ctx context.Context) error {
 		}
 		return err
 	})
+	mux.HandleFunc(queue.TypeDomainVerify, func(ctx context.Context, _ *asynq.Task) error {
+		n, err := svc.platform.RecheckPendingDomains(ctx)
+		if n > 0 {
+			log.InfoContext(ctx, "custom domains verified", "count", n)
+		}
+		return err
+	})
 	mux.HandleFunc(billing.TypeFXFetch, func(ctx context.Context, _ *asynq.Task) error {
 		applied, err := svc.billing.FetchFX(ctx)
 		if err != nil {

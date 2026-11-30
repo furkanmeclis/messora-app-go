@@ -627,6 +627,27 @@ func (s *Service) VerifyDomain(ctx context.Context, id uuid.UUID) (api.PlatformD
 	return s.domainView(ctx, d), nil
 }
 
+// RecheckPendingDomains runs VerifyDomain on the custom domains added in
+// the last week that are still unverified, and returns how many it
+// verified. A domain that fails stays pending with its check error.
+func (s *Service) RecheckPendingDomains(ctx context.Context) (int, error) {
+	ids, err := s.q.ListDomainsToRecheck(pctx(ctx))
+	if err != nil {
+		return 0, err
+	}
+	verified := 0
+	for _, id := range ids {
+		d, err := s.VerifyDomain(ctx, id)
+		if err != nil {
+			return verified, err
+		}
+		if d.VerifiedAt != nil {
+			verified++
+		}
+	}
+	return verified, nil
+}
+
 // SetPrimaryDomain makes a verified domain the company's main address.
 func (s *Service) SetPrimaryDomain(ctx context.Context, id uuid.UUID) (api.PlatformDomain, error) {
 	d, err := s.q.GetTenantDomain(pctx(ctx), id)

@@ -36,7 +36,13 @@ var platformTasks = map[string]bool{
 	// The support inbox's e-mail tickets (no company) and KVKK deadline
 	// alerts (support.TypeInboxTick; platform role).
 	TypeSupportInboxTick: true,
+	// Pending custom domains are re-checked (platform tables only).
+	TypeDomainVerify: true,
 }
+
+// TypeDomainVerify re-checks the DNS of custom domains added in the last
+// week and not verified yet (platform.Service.RecheckPendingDomains).
+const TypeDomainVerify = "platform:domain_verify"
 
 // TypeSupportInboxTick is the support inbox's platform job
 // (support.TypeInboxTick; named here so the allowlist does not import

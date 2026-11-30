@@ -658,7 +658,13 @@ func TestPlatformTenantsDomainsAndSuspension(t *testing.T) {
 	h.expect(r, 201, "")
 	dom2 := r.data()
 	txt["_messora.www.kappa-example.com"] = []string{dom2["verification"].(map[string]any)["value"].(string)}
-	h.expect(h.admin(admin, "POST", "/domains/"+dom2["id"].(string)+"/verify", nil), 200, "")
+	// The periodic re-check verifies it without the admin pressing Verify.
+	if n, err := h.svc.platform.RecheckPendingDomains(context.Background()); err != nil || n != 1 {
+		t.Fatalf("recheck verified %d, %v", n, err)
+	}
+	if n, _ := h.svc.platform.RecheckPendingDomains(context.Background()); n != 0 {
+		t.Fatalf("recheck verified %d again", n)
+	}
 	for _, d := range []map[string]any{dom2, dom, dom2} {
 		r = h.admin(admin, "POST", "/domains/"+d["id"].(string)+"/primary", nil)
 		h.expect(r, 200, "")

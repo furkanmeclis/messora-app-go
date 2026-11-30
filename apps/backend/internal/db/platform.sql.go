@@ -706,6 +706,37 @@ func (q *Queries) LatestVerificationTenant(ctx context.Context, userID uuid.UUID
 	return tenant_id, err
 }
 
+const listDomainsToRecheck = `-- name: ListDomainsToRecheck :many
+SELECT id FROM tenant_domains
+WHERE kind = 'custom' AND verified_at IS NULL AND verification_token IS NOT NULL
+  AND created_at > now() - interval '7 days'
+  AND (last_checked_at IS NULL OR last_checked_at < now() - interval '5 minutes')
+ORDER BY last_checked_at NULLS FIRST LIMIT 50
+`
+
+// Custom domains added in the last week and still unverified, not checked
+// in the last few minutes: the periodic check verifies them once their
+// TXT record is in place, without the admin pressing "Verify".
+func (q *Queries) ListDomainsToRecheck(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listDomainsToRecheck)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listMembershipsOfUser = `-- name: ListMembershipsOfUser :many
 SELECT t.id AS tenant_id, t.slug, t.name AS tenant_name, t.status AS tenant_status,
        m.status, m.created_at, r.key AS role_key, r.name AS role_name,
