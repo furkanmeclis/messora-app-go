@@ -24,7 +24,7 @@ import (
 )
 
 // passwordAlphabet leaves out look-alike characters (0/O, 1/l/I).
-const passwordAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"
+const passwordAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789" // gitleaks:allow (an alphabet, not a secret)
 
 // NewPassword returns a random ZIP password: 24 characters of a 57-letter
 // alphabet (about 140 bits) in groups of four, e.g. "Hq7d-...".
