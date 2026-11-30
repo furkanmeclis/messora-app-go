@@ -194,8 +194,12 @@ type Querier interface {
 	CountPendingRecipients(ctx context.Context, campaignID uuid.UUID) (int64, error)
 	CountPhoneNumbersForPlan(ctx context.Context) (int64, error)
 	CountPlatformAdmins(ctx context.Context) (int64, error)
+	CountQualifiedReferrals(ctx context.Context, tenantID uuid.UUID) (int64, error)
+	CountQualifiedReferralsSince(ctx context.Context, arg CountQualifiedReferralsSinceParams) (int64, error)
 	CountRecentPasswordResets(ctx context.Context, userID uuid.UUID) (int64, error)
 	CountRecurringPayments(ctx context.Context, proformaID uuid.UUID) (int64, error)
+	CountReferralsFromIP(ctx context.Context, arg CountReferralsFromIPParams) (int64, error)
+	CountReferralsSince(ctx context.Context, arg CountReferralsSinceParams) (int64, error)
 	CountRetries(ctx context.Context, campaignID uuid.UUID) (CountRetriesRow, error)
 	// Seats taken: active members and open invitations (an invitation holds a
 	// seat until it is accepted, revoked or expires).
@@ -209,6 +213,9 @@ type Querier interface {
 	// ── Redemptions ─────────────────────────────────────────────────────────────
 	CountTenantCodeRedemptions(ctx context.Context, codeID uuid.UUID) (int64, error)
 	CountTenantMembers(ctx context.Context, tenantID uuid.UUID) (int64, error)
+	// Sessions of a company's members from ip since since (the inviting
+	// company's own address).
+	CountTenantSessionsFromIP(ctx context.Context, arg CountTenantSessionsFromIPParams) (int64, error)
 	CountTenants(ctx context.Context, arg CountTenantsParams) (int64, error)
 	CountUnmatchedTransfers(ctx context.Context) (int64, error)
 	CountUnreadNotifications(ctx context.Context, userID uuid.UUID) (int64, error)
@@ -486,6 +493,17 @@ type Querier interface {
 	GetPromoCode(ctx context.Context, id uuid.UUID) (PromoCode, error)
 	GetPromoCodeByCode(ctx context.Context, code string) (GetPromoCodeByCodeRow, error)
 	GetPromoRedemptionForUpdate(ctx context.Context, id uuid.UUID) (PromoRedemption, error)
+	GetReferralByReferee(ctx context.Context, refereeTenantID uuid.UUID) (Referral, error)
+	GetReferralByRefereeForUpdate(ctx context.Context, refereeTenantID uuid.UUID) (Referral, error)
+	// The referral programme (migration 00070, docs/BILLING.md "Referral
+	// programme"). Written by the referral service's platform transactions,
+	// which reach across the inviting and the invited company: every query
+	// names the company it is about.
+	// ── Codes ───────────────────────────────────────────────────────────────────
+	GetReferralCode(ctx context.Context, tenantID uuid.UUID) (ReferralCode, error)
+	GetReferralCodeByCode(ctx context.Context, code string) (GetReferralCodeByCodeRow, error)
+	GetReferralForUpdate(ctx context.Context, id uuid.UUID) (Referral, error)
+	GetReferralRewardForUpdate(ctx context.Context, id uuid.UUID) (ReferralReward, error)
 	GetRenewalProforma(ctx context.Context, periodStart *time.Time) (Proforma, error)
 	GetReplyClassification(ctx context.Context, id uuid.UUID) (CampaignReplyClassification, error)
 	GetRoleByKey(ctx context.Context, key string) (Role, error)
@@ -544,6 +562,7 @@ type Querier interface {
 	GetWhatsAppAccount(ctx context.Context, id uuid.UUID) (WhatsappAccount, error)
 	GetWhatsAppAccountByWABA(ctx context.Context, wabaID string) (WhatsappAccount, error)
 	HasActiveAutomation(ctx context.Context, triggerType string) (bool, error)
+	HasCardRefundSince(ctx context.Context, arg HasCardRefundSinceParams) (bool, error)
 	HasContactQuotaPeriod(ctx context.Context, periodStart time.Time) (bool, error)
 	// Whether the company ever paid a plan period (first-purchase codes).
 	HasPaidSubscription(ctx context.Context) (bool, error)
@@ -690,6 +709,13 @@ type Querier interface {
 	InsertPromoRedemption(ctx context.Context, arg InsertPromoRedemptionParams) (PromoRedemption, error)
 	InsertRecipient(ctx context.Context, arg InsertRecipientParams) (int64, error)
 	InsertRecoveryCode(ctx context.Context, arg InsertRecoveryCodeParams) error
+	// ── Referrals ───────────────────────────────────────────────────────────────
+	InsertReferral(ctx context.Context, arg InsertReferralParams) (Referral, error)
+	// A taken code (or a company that has one) inserts nothing.
+	InsertReferralCode(ctx context.Context, arg InsertReferralCodeParams) (ReferralCode, error)
+	// ── Rewards ─────────────────────────────────────────────────────────────────
+	// A tier is rewarded once: a reached tier inserts nothing again.
+	InsertReferralReward(ctx context.Context, arg InsertReferralRewardParams) (ReferralReward, error)
 	// ── Campaign reply classification ───────────────────────────────────────────
 	// The first reply of a contact to a campaign; later replies insert nothing.
 	InsertReplyClassification(ctx context.Context, arg InsertReplyClassificationParams) (uuid.UUID, error)
@@ -810,6 +836,12 @@ type Querier interface {
 	// Realtime re-sync after missed events: campaigns changed at or after since,
 	// and every active one (their counters change without touching the row).
 	ListCampaignsChangedSince(ctx context.Context, arg ListCampaignsChangedSinceParams) ([]Campaign, error)
+	// The stored cards of the company the transaction is scoped to, as last
+	// digits, expiry and issuing bank: PayTR gives no card fingerprint that
+	// holds across customers, so two companies with the same marks are
+	// treated as paying with the same card (saved_cards is read under
+	// row-level security, one company at a time).
+	ListCardMarks(ctx context.Context) ([]ListCardMarksRow, error)
 	ListCardPayments(ctx context.Context, lim int32) ([]CardPayment, error)
 	ListCardRefunds(ctx context.Context, cardPaymentID uuid.UUID) ([]CardRefund, error)
 	ListConsentEvents(ctx context.Context, contactID uuid.UUID) ([]ListConsentEventsRow, error)
@@ -844,6 +876,8 @@ type Querier interface {
 	// in the last few minutes: the periodic check verifies them once their
 	// TXT record is in place, without the admin pressing "Verify".
 	ListDomainsToRecheck(ctx context.Context) ([]uuid.UUID, error)
+	// Referrals whose hold ended.
+	ListDueReferrals(ctx context.Context, arg ListDueReferralsParams) ([]uuid.UUID, error)
 	ListFXRates(ctx context.Context, arg ListFXRatesParams) ([]ListFXRatesRow, error)
 	ListFeedbackAttachments(ctx context.Context, ids []uuid.UUID) ([]SupportAttachment, error)
 	ListIdentitiesOfUser(ctx context.Context, userID uuid.UUID) ([]UserIdentity, error)
@@ -885,6 +919,7 @@ type Querier interface {
 	ListPaytrCallbacks(ctx context.Context, arg ListPaytrCallbacksParams) ([]ListPaytrCallbacksRow, error)
 	// Recipients with e-mail waiting for their digest.
 	ListPendingEmailUsers(ctx context.Context) ([]uuid.UUID, error)
+	ListPendingReferralRewards(ctx context.Context, arg ListPendingReferralRewardsParams) ([]ListPendingReferralRewardsRow, error)
 	ListPermissions(ctx context.Context) ([]Permission, error)
 	ListPhoneNumbers(ctx context.Context) ([]ListPhoneNumbersRow, error)
 	// Every tenant's requests (platform role), newest first.
@@ -939,7 +974,12 @@ type Querier interface {
 	ListTemplateDrafts(ctx context.Context) ([]TemplateDraft, error)
 	ListTemplates(ctx context.Context, arg ListTemplatesParams) ([]ListTemplatesRow, error)
 	ListTenantDomains(ctx context.Context, tenantID uuid.UUID) ([]TenantDomain, error)
+	// ── Anti-abuse inputs ──────────────────────────────────────────────────────
+	// The e-mail addresses of a company's members (self-referral checks).
+	ListTenantMemberEmails(ctx context.Context, tenantID uuid.UUID) ([]string, error)
 	ListTenantPromoRedemptions(ctx context.Context, lim int32) ([]ListTenantPromoRedemptionsRow, error)
+	ListTenantReferralRewards(ctx context.Context, tenantID uuid.UUID) ([]ReferralReward, error)
+	ListTenantReferrals(ctx context.Context, arg ListTenantReferralsParams) ([]ListTenantReferralsRow, error)
 	ListTenants(ctx context.Context, arg ListTenantsParams) ([]ListTenantsRow, error)
 	// A conversation's messages, newest first, before the cursor message.
 	ListThreadMessages(ctx context.Context, arg ListThreadMessagesParams) ([]Message, error)
@@ -1120,12 +1160,17 @@ type Querier interface {
 	PlatformCountOAuthGrants(ctx context.Context, arg PlatformCountOAuthGrantsParams) (PlatformCountOAuthGrantsRow, error)
 	PlatformCounts(ctx context.Context) (PlatformCountsRow, error)
 	PlatformGetDataRequest(ctx context.Context, id uuid.UUID) (PlatformGetDataRequestRow, error)
+	PlatformGetReferral(ctx context.Context, id uuid.UUID) (PlatformGetReferralRow, error)
 	PlatformGetSupportTicket(ctx context.Context, id uuid.UUID) (PlatformGetSupportTicketRow, error)
 	PlatformListDataRequests(ctx context.Context, arg PlatformListDataRequestsParams) ([]PlatformListDataRequestsRow, error)
 	PlatformListFeedback(ctx context.Context, arg PlatformListFeedbackParams) ([]PlatformListFeedbackRow, error)
 	// Every workspace's connected apps for the platform admin panel (platform
 	// role, platform_access policy).
 	PlatformListOAuthGrants(ctx context.Context, arg PlatformListOAuthGrantsParams) ([]PlatformListOAuthGrantsRow, error)
+	// Every company's code with its referrals, most referrals first.
+	PlatformListReferralCodes(ctx context.Context, arg PlatformListReferralCodesParams) ([]PlatformListReferralCodesRow, error)
+	PlatformListReferralRewards(ctx context.Context, arg PlatformListReferralRewardsParams) ([]PlatformListReferralRewardsRow, error)
+	PlatformListReferrals(ctx context.Context, arg PlatformListReferralsParams) ([]PlatformListReferralsRow, error)
 	// Unsent uploads of the support team for e-mail tickets (no company).
 	PlatformListStaleEmailAttachments(ctx context.Context, arg PlatformListStaleEmailAttachmentsParams) ([]SupportAttachment, error)
 	// ── Platform ───────────────────────────────────────────────────────────────
@@ -1186,6 +1231,8 @@ type Querier interface {
 	// failures it belongs to.
 	RecordWebhookFailure(ctx context.Context, id uuid.UUID) (RecordWebhookFailureRow, error)
 	RecordWebhookSuccess(ctx context.Context, id uuid.UUID) error
+	ReferralRewardCounts(ctx context.Context, since time.Time) ([]ReferralRewardCountsRow, error)
+	ReferralStatusCounts(ctx context.Context, since time.Time) ([]ReferralStatusCountsRow, error)
 	ReleaseHeldMessages(ctx context.Context, campaignID *uuid.UUID) ([]uuid.UUID, error)
 	ReleaseIdempotencyKey(ctx context.Context, arg ReleaseIdempotencyKeyParams) error
 	ReleaseMessageForRetry(ctx context.Context, arg ReleaseMessageForRetryParams) error
@@ -1302,6 +1349,7 @@ type Querier interface {
 	SetRecipientReaction(ctx context.Context, arg SetRecipientReactionParams) (int64, error)
 	SetRecipientReplied(ctx context.Context, arg SetRecipientRepliedParams) (int64, error)
 	SetRecipientReplyPayload(ctx context.Context, arg SetRecipientReplyPayloadParams) error
+	SetReferralCodeActive(ctx context.Context, arg SetReferralCodeActiveParams) (ReferralCode, error)
 	SetSubscriptionAutoRenew(ctx context.Context, autoRenew bool) (Subscription, error)
 	SetSubscriptionUToken(ctx context.Context, paytrUtokenEnc []byte) error
 	SetSupportMessageEmailID(ctx context.Context, arg SetSupportMessageEmailIDParams) error
@@ -1415,6 +1463,8 @@ type Querier interface {
 	UpdateProfile(ctx context.Context, arg UpdateProfileParams) (User, error)
 	UpdatePromoCode(ctx context.Context, arg UpdatePromoCodeParams) (PromoCode, error)
 	UpdatePromoRedemption(ctx context.Context, arg UpdatePromoRedemptionParams) (PromoRedemption, error)
+	UpdateReferral(ctx context.Context, arg UpdateReferralParams) (Referral, error)
+	UpdateReferralReward(ctx context.Context, arg UpdateReferralRewardParams) (ReferralReward, error)
 	UpdateSegment(ctx context.Context, arg UpdateSegmentParams) (Segment, error)
 	UpdateSubscription(ctx context.Context, arg UpdateSubscriptionParams) (Subscription, error)
 	UpdateSupportCannedResponse(ctx context.Context, arg UpdateSupportCannedResponseParams) (SupportCannedResponse, error)

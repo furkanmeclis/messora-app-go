@@ -44,6 +44,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/privacy"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/quiethours"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/referrals"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/search"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/settings"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/status"
@@ -99,6 +100,7 @@ type (
 	assistantHandler  = assistant.Handler
 	quietHandler      = quiethours.Handler
 	privacyHandler    = privacy.Handler
+	referralsHandler  = referrals.Handler
 )
 
 // apiServer composes every module handler into api.ServerInterface; the
@@ -134,6 +136,7 @@ type apiServer struct {
 	*assistantHandler
 	*quietHandler
 	*privacyHandler
+	*referralsHandler
 }
 
 var _ api.ServerInterface = apiServer{}
@@ -192,6 +195,9 @@ type services struct {
 	// privacy is the company data requests (export, anonymization,
 	// deletion; docs/PHASE-19.md P1).
 	privacy *privacy.Service
+	// referrals is the referral programme (docs/BILLING.md "Referral
+	// programme").
+	referrals *referrals.Service
 	// notify is the per-user notification layer (docs/NOTIFICATIONS.md).
 	notify *notify.Service
 	// status is the status page's data, alerts the operations alerts,
@@ -454,6 +460,12 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		privOpts.Search = engine
 	}
 	out.privacy = privacy.New(pool, privOpts)
+	// The referral programme: sign-ups with an invitation code, the first
+	// payment and refunds of invited companies (billing hooks), rewards
+	// through billing's rewards service.
+	out.referrals = referrals.New(pool, referrals.Options{Billing: bill, Identity: idsvc, Limiter: ratelimit.New(rdb, "messora:rl"), Logger: log})
+	bill.SetReferrals(out.referrals)
+	idsvc.SetReferral(out.referrals.Signup)
 	out.plansSvc = plans.New(pool, plans.Options{Plans: func() entitlements.Provider { return out.plans },
 		Invalidate: planDB.Invalidate, InvalidateAll: planDB.InvalidateAll, Credits: credit, AI: aiSvc, Identity: idsvc, Redis: rdb, Logger: log})
 	// /me tells the panel the plan's features, whether AI credits ran out
@@ -536,17 +548,18 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		platformHandler:   platform.NewHandler(svc.platform, ch.ListMetaRates, aih.ListAIPrices, sys.FailedJobs(), log),
 		opsHandler: ops.NewHandler(ops.New(pool, ops.Deps{Campaigns: svc.campaigns, FailedJobs: sys.FailedJobsTotal,
 			Budget: svc.ai.BudgetStatus}), log),
-		plansHandler:   plans.NewHandler(svc.plansSvc, svc.mail, log),
-		billingHandler: billing.NewHandler(svc.billing, log),
-		libraryHandler: library.NewHandler(svc.library, svc.channels, log),
-		supportHandler: support.NewHandler(svc.support, log),
-		notifyHandler:  nh,
-		statusHandler:  status.NewHandler(svc.status, log),
-		alertsHandler:  alerts.NewHandler(svc.alerts, func() alerts.Monitor { return svc.monitorDefaults() }, log),
-		errorsHandler:  errtrack.NewHandler(svc.errors, log),
-		searchHandler:  search.NewHandler(svc.search, ratelimit.New(rdb, "messora:rl"), log),
-		quietHandler:   quiethours.NewHandler(svc.quiet, log),
-		privacyHandler: privacy.NewHandler(svc.privacy, log),
+		plansHandler:     plans.NewHandler(svc.plansSvc, svc.mail, log),
+		billingHandler:   billing.NewHandler(svc.billing, log),
+		libraryHandler:   library.NewHandler(svc.library, svc.channels, log),
+		supportHandler:   support.NewHandler(svc.support, log),
+		notifyHandler:    nh,
+		statusHandler:    status.NewHandler(svc.status, log),
+		alertsHandler:    alerts.NewHandler(svc.alerts, func() alerts.Monitor { return svc.monitorDefaults() }, log),
+		errorsHandler:    errtrack.NewHandler(svc.errors, log),
+		searchHandler:    search.NewHandler(svc.search, ratelimit.New(rdb, "messora:rl"), log),
+		quietHandler:     quiethours.NewHandler(svc.quiet, log),
+		privacyHandler:   privacy.NewHandler(svc.privacy, log),
+		referralsHandler: referrals.NewHandler(svc.referrals, log),
 	}
 	// The MCP server (docs/MCP.md): its tools are API
 	// operations, called in-process through the guard as the member.

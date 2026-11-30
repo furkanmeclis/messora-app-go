@@ -44,7 +44,14 @@ var platformTasks = map[string]bool{
 	// an erasure).
 	TypePrivacyTick: true,
 	TypePrivacyRun:  true,
+	// The referral programme (referrals module): holds that ended are
+	// decided and pending rewards granted, each in a transaction scoped to
+	// the inviting company.
+	TypeReferralsTick: true,
 }
+
+// TypeReferralsTick is the referral programme's job (referrals.TypeTick).
+const TypeReferralsTick = "referrals:tick"
 
 // TypePrivacyTick and TypePrivacyRun are the data request jobs
 // (privacy.TypeTick, privacy.TypeRun; named here so the allowlist does

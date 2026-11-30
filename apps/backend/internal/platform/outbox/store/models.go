@@ -1635,6 +1635,54 @@ type PushSubscription struct {
 	CreatedAt  pgtype.Timestamptz
 }
 
+type Referral struct {
+	ID               pgtype.UUID
+	TenantID         pgtype.UUID
+	RefereeTenantID  pgtype.UUID
+	Code             string
+	Status           string
+	Flags            []string
+	Reason           string
+	SignupIp         *netip.Addr
+	EmailDomain      string
+	RefereeTrialDays int64
+	FirstPaidAt      pgtype.Timestamptz
+	FirstProformaID  pgtype.UUID
+	HoldUntil        pgtype.Timestamptz
+	QualifiedAt      pgtype.Timestamptz
+	DecidedAt        pgtype.Timestamptz
+	DecidedBy        pgtype.UUID
+	CreatedAt        pgtype.Timestamptz
+	UpdatedAt        pgtype.Timestamptz
+}
+
+type ReferralCode struct {
+	TenantID       pgtype.UUID
+	Code           string
+	Active         bool
+	DisabledReason string
+	CreatedAt      pgtype.Timestamptz
+	UpdatedAt      pgtype.Timestamptz
+}
+
+type ReferralReward struct {
+	ID           pgtype.UUID
+	TenantID     pgtype.UUID
+	Tier         int64
+	ReferralID   pgtype.UUID
+	Kind         string
+	Spec         []byte
+	Status       string
+	Granted      []byte
+	Attempts     int64
+	LastError    string
+	GrantedAt    pgtype.Timestamptz
+	RevokedAt    pgtype.Timestamptz
+	RevokeReason string
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+}
+
 type Role struct {
 	ID        pgtype.UUID
 	Key       string
