@@ -60,6 +60,7 @@ func TestClientDocumentValidation(t *testing.T) {
 		"client_secret_basic":   func(d *clientDocument) { d.TokenEndpointAuthMethod = "client_secret_basic" },
 		"client credentials":    func(d *clientDocument) { d.GrantTypes = []string{"client_credentials"} },
 		"implicit response":     func(d *clientDocument) { d.ResponseTypes = []string{"token"} },
+		"refresh only":          func(d *clientDocument) { d.GrantTypes = []string{"refresh_token"} },
 		"eleven redirect addrs": func(d *clientDocument) { d.RedirectURIs = slicesRepeat("https://app.example.com/cb", 11) },
 	}
 	for name, mutate := range cases {
@@ -73,6 +74,15 @@ func TestClientDocumentValidation(t *testing.T) {
 	d.TokenEndpointAuthMethod = "none"
 	if err := d.validate(id); err != nil {
 		t.Errorf("auth method none: %v", err)
+	}
+	// claude.ai's document also lists the jwt-bearer grant; the grants
+	// Messora serves are there, so the extra one is ignored.
+	d = good()
+	d.TokenEndpointAuthMethod = "none"
+	d.GrantTypes = []string{"authorization_code", "refresh_token", "urn:ietf:params:oauth:grant-type:jwt-bearer"}
+	d.ResponseTypes = []string{"code"}
+	if err := d.validate(id); err != nil {
+		t.Errorf("extra grant type: %v", err)
 	}
 }
 
