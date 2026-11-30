@@ -1,0 +1,18 @@
+{{define "kindtitle"}}{{index (dict "export" "Veri dışa aktarma" "anonymize" "Anonimleştirme" "delete" "Silme") .D.Kind}}{{end}}
+{{define "subject"}}{{if eq .D.Stage "received"}}{{template "kindtitle" .}} talebiniz alındı{{else if eq .D.Stage "approved"}}Veri dışa aktarma talebiniz onaylandı{{else if eq .D.Stage "rejected"}}{{template "kindtitle" .}} talebiniz onaylanmadı{{else if eq .D.Stage "export_ready"}}Veri dışa aktarmanız hazır{{else if eq .D.Stage "cooling_off"}}{{template "kindtitle" .}} talebiniz onaylandı{{else if eq .D.Stage "cancelled"}}{{template "kindtitle" .}} talebiniz iptal edildi{{else if eq .D.Stage "completed"}}{{template "kindtitle" .}} talebiniz tamamlandı{{else}}{{template "kindtitle" .}} talebiniz tamamlanamadı{{end}}{{end}}
+{{define "preheader"}}{{if eq .D.Stage "export_ready"}}Dosyayı panelden indirip şifresini orada görebilirsiniz.{{else if eq .D.Stage "cooling_off"}}{{date .D.RunAfter}} tarihine kadar iptal edebilirsiniz.{{else}}Firmanızın veri talebinin durumu değişti.{{end}}{{end}}
+{{define "title"}}{{template "subject" .}}{{end}}
+{{define "reason"}}Bu e-postayı, Messora'da {{with .C.TenantName}}{{.}} çalışma alanı için {{end}}bir veri talebinde bulunduğunuz için aldınız.{{end}}
+{{define "content"}}{{if eq .D.Stage "received"}}Talebiniz bize ulaştı. {{if eq .D.Kind "export"}}Onaylandığında dışa aktarmayı hazırlar, size haber veririz.{{else}}Platform ekibi talebi inceler; onaydan sonra talebi iptal edebileceğiniz bir cayma süresi başlar.{{end}}
+{{else if eq .D.Stage "approved"}}Dışa aktarmanızı hazırlıyoruz. Hazır olduğunda size e-postayla haber vereceğiz.
+{{else if eq .D.Stage "rejected"}}Ekibimiz talebi onaylamadı.
+{{else if eq .D.Stage "export_ready"}}Dışa aktarmanız hazır: şifreli bir ZIP dosyası (AES-256). Güvenliğiniz için dosyanın şifresi e-postayla gönderilmez; paneli açın, hesap şifrenizi doğrulayın ve şifreyi orada görün.
+{{else if eq .D.Stage "cooling_off"}}Talep onaylandı. Cayma süresi bittiğinde uygulanır; o zamana kadar panelden iptal edebilirsiniz. Sonrasında geri alınamaz. Faturalar, vergi mevzuatı gereği anonimleştirilerek saklanır.
+{{else if eq .D.Stage "cancelled"}}Talep iptal edildi; hiçbir şey değiştirilmedi.
+{{else if eq .D.Stage "completed"}}{{if eq .D.Kind "export"}}Dışa aktarmanız hazırlandı.{{else if eq .D.Kind "anonymize"}}Firmanızın kişisel verileri anonimleştirildi. Faturalar, vergi mevzuatı gereği anonimleştirilerek saklanır.{{else}}Firmanızın verileri silindi. Faturalar, vergi mevzuatı gereği anonimleştirilerek saklanır; silinen veriler yedek döngüsü (30 gün) bitene kadar yedeklerde kalır.{{end}}
+{{else}}Talep uygulanırken bir sorun oluştu. Ekibimiz bilgilendirildi, size dönüş yapacak.
+{{end}}
+{{template "rows" (rows "Talep" (index (dict "export" "Veri dışa aktarma" "anonymize" "Anonimleştirme" "delete" "Silme") .D.Kind) "Talep tarihi" (datetime .D.RequestedAt) "Yanıt için son gün" (opt (eq .D.Stage "received") (date .D.DueAt)) "İptal için son an" (opt (eq .D.Stage "cooling_off") (datetime .D.RunAfter)) "İndirme bağlantısının son günü" (opt (eq .D.Stage "export_ready") (datetime .D.ExpiresAt)) "Gerekçe" .D.Reason)}}
+{{with .D.PanelURL}}Paneli açın:
+{{.}}
+{{end}}{{end}}

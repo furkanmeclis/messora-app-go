@@ -1,0 +1,15 @@
+{{define "content"}}
+{{if eq .D.Stage "received"}}<p {{ui "p"}}>Your request reached us. {{if eq .D.Kind "export"}}Once it is approved we prepare the export and let you know.{{else}}The platform team reviews it; after the approval a cooling-off period starts during which you can cancel it.{{end}}</p>
+{{else if eq .D.Stage "approved"}}<p {{ui "p"}}>We are preparing your export now. We will e-mail you when it is ready.</p>
+{{else if eq .D.Stage "rejected"}}<p {{ui "p"}}>Our team did not approve the request.</p>
+{{else if eq .D.Stage "export_ready"}}<p {{ui "p"}}>Your export is ready: an encrypted ZIP file (AES-256).</p>
+{{template "notice" (notice "info" "Where is the password?" "For your security the file's password is not e-mailed. Open the panel, confirm your account password and see it there.")}}
+{{else if eq .D.Stage "cooling_off"}}<p {{ui "p"}}>The request was approved. It runs after the cooling-off period; until then you can cancel it in the panel.</p>
+{{template "notice" (notice "warning" "This cannot be undone." "Once the cooling-off period ends the request runs. Invoices are kept, anonymized, as tax law requires.")}}
+{{else if eq .D.Stage "cancelled"}}<p {{ui "p"}}>The request was cancelled; nothing was changed.</p>
+{{else if eq .D.Stage "completed"}}<p {{ui "p"}}>{{if eq .D.Kind "export"}}Your export was prepared.{{else if eq .D.Kind "anonymize"}}Your company's personal data was anonymized. Invoices are kept, anonymized, as tax law requires.{{else}}Your company's data was deleted. Invoices are kept, anonymized, as tax law requires; deleted data stays in backups until they rotate (30 days).{{end}}</p>
+{{else}}<p {{ui "p"}}>Something went wrong while running the request. Our team was notified and will get back to you.</p>
+{{end}}
+{{template "rows" (rows "Request" (index (dict "export" "Data export" "anonymize" "Anonymization" "delete" "Deletion") .D.Kind) "Requested" (datetime .D.RequestedAt) "Answer due by" (opt (eq .D.Stage "received") (date .D.DueAt)) "Can be cancelled until" (opt (eq .D.Stage "cooling_off") (datetime .D.RunAfter)) "Download link valid until" (opt (eq .D.Stage "export_ready") (datetime .D.ExpiresAt)) "Reason" .D.Reason)}}
+{{with .D.PanelURL}}{{template "button" (dict "URL" . "Label" "Open data requests")}}{{end}}
+{{end}}
