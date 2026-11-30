@@ -190,6 +190,8 @@ Dokploy compose app **website** (project Messora, production) builds
 `apps/website/docker-compose.yml` from branch `website` of the repo. Domains
 `messora.tech` and `www.messora.tech` (Let's Encrypt) point to service
 `website`, port 3000; the server answers `www` with a 301 to the apex. Push to
-the branch and redeploy from Dokploy (API `compose.deploy`).
+the branch and redeploy from Dokploy (API `compose.deploy`). The compose path
+is `apps/website/docker-compose.yml` once the branch carries the `apps/` layout
+(before that it was `website/docker-compose.yml`): change both together.
 
 Ad landing pages (`/lp/*`) are `noindex` and excluded from the sitemap.
