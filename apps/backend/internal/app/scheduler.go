@@ -63,6 +63,8 @@ func PeriodicJobs() []scheduler.Job {
 		{Name: "notification_retention", Every: 24 * time.Hour, TaskType: notify.TypeRetention},
 		// The TCMB exchange rate: once per bulletin, checked hourly.
 		{Name: "billing_fx_fetch", Every: time.Hour, TaskType: billing.TypeFXFetch, Platform: true},
+		// Custom domains waiting for their TXT record are re-checked.
+		{Name: "domain_verify", Every: 10 * time.Minute, TaskType: queue.TypeDomainVerify, Platform: true},
 	}
 }
 

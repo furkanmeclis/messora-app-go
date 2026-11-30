@@ -782,6 +782,10 @@ type Querier interface {
 	// ListConversations) and to one channel's audience.
 	ListConversationsChangedSince(ctx context.Context, arg ListConversationsChangedSinceParams) ([]Conversation, error)
 	ListCreditLots(ctx context.Context, lim int32) ([]AiCreditLot, error)
+	// Custom domains added in the last week and still unverified, not checked
+	// in the last few minutes: the periodic check verifies them once their
+	// TXT record is in place, without the admin pressing "Verify".
+	ListDomainsToRecheck(ctx context.Context) ([]uuid.UUID, error)
 	ListFXRates(ctx context.Context, arg ListFXRatesParams) ([]ListFXRatesRow, error)
 	ListFeedbackAttachments(ctx context.Context, ids []uuid.UUID) ([]SupportAttachment, error)
 	ListIdentitiesOfUser(ctx context.Context, userID uuid.UUID) ([]UserIdentity, error)
