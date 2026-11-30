@@ -1,11 +1,13 @@
 # Messora developer tasks. Everything that needs a pinned tool runs it in
 # Docker, so only Go (any version with GOTOOLCHAIN=auto), Node and Docker are
 # required locally. Run every target from the repository root: the Go module
-# is apps/backend (Go targets change into it), the panel apps/web, the site
-# apps/website, the mobile app apps/mobile and the API spec packages/openapi.
+# is apps/backend (Go targets change into it), the panel apps/web, the API
+# reference apps/docs, the site apps/website, the mobile app apps/mobile and
+# the API spec packages/openapi.
 
 BACKEND         := apps/backend
 WEB             := apps/web
+DOCS            := apps/docs
 WEBSITE         := apps/website
 MOBILE          := apps/mobile
 SPEC            := packages/openapi/openapi.yaml
@@ -113,6 +115,8 @@ licenses: ## Fail on dependencies with forbidden or restricted licenses
 	cd $(BACKEND) && go run $(GO_LICENSES) check ./cmd/... ./internal/... --disallowed_types=forbidden,restricted --ignore github.com/furkanmeclis/messora-app-go --ignore github.com/segmentio/asm
 	cd $(WEB) && npx -y $(NPM_LICENSES) --production --excludePrivatePackages \
 	  --excludePackagesStartingWith "@img/sharp-libvips" --onlyAllow "$(NPM_ALLOWED_LICENSES)" >/dev/null
+	cd $(DOCS) && npx -y $(NPM_LICENSES) --production --excludePrivatePackages \
+	  --excludePackagesStartingWith "@img/sharp-libvips" --onlyAllow "$(NPM_ALLOWED_LICENSES)" >/dev/null
 
 .PHONY: migrations-lint
 migrations-lint: ## Lint SQL migrations for unsafe operations (squawk)
@@ -120,7 +124,7 @@ migrations-lint: ## Lint SQL migrations for unsafe operations (squawk)
 
 .PHONY: docker-lint
 docker-lint: ## Lint Dockerfiles (hadolint)
-	@for f in $(BACKEND)/Dockerfile $(WEB)/Dockerfile deployments/caddy/Dockerfile deployments/backup/Dockerfile; do echo "hadolint $$f"; docker run --rm -i $(HADOLINT_IMAGE) hadolint --failure-threshold warning - < $$f || exit 1; done
+	@for f in $(BACKEND)/Dockerfile $(WEB)/Dockerfile $(DOCS)/Dockerfile deployments/caddy/Dockerfile deployments/backup/Dockerfile; do echo "hadolint $$f"; docker run --rm -i $(HADOLINT_IMAGE) hadolint --failure-threshold warning - < $$f || exit 1; done
 
 .PHONY: actions-lint
 actions-lint: ## Lint GitHub Actions workflows (actionlint)
@@ -128,14 +132,14 @@ actions-lint: ## Lint GitHub Actions workflows (actionlint)
 
 .PHONY: image-scan
 image-scan: ## Scan built images for HIGH/CRITICAL vulnerabilities with a fix available
-	@for img in messora/messora:$${MESSORA_VERSION:-dev} messora/messora-web:$${MESSORA_VERSION:-dev}; do \
+	@for img in messora/messora:$${MESSORA_VERSION:-dev} messora/messora-web:$${MESSORA_VERSION:-dev} messora/messora-docs:$${MESSORA_VERSION:-dev}; do \
 	  echo "trivy $$img"; docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$(CURDIR)/.trivyignore.yaml:/.trivyignore.yaml:ro" $(TRIVY_IMAGE) image --quiet --scanners vuln --ignorefile /.trivyignore.yaml \
 	    --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 $$img || exit 1; done
 
 .PHONY: config-scan
 config-scan: ## Scan Dockerfiles and Compose for misconfigurations
 	docker run --rm -v "$(CURDIR)":/src $(TRIVY_IMAGE) config --quiet --severity HIGH,CRITICAL --exit-code 1 \
-	  --skip-dirs /src/reference --skip-dirs /src/$(WEB)/node_modules --skip-dirs /src/$(WEBSITE)/node_modules --skip-dirs /src/$(MOBILE)/node_modules /src
+	  --skip-dirs /src/reference --skip-dirs /src/$(WEB)/node_modules --skip-dirs /src/$(DOCS)/node_modules --skip-dirs /src/$(WEBSITE)/node_modules --skip-dirs /src/$(MOBILE)/node_modules /src
 
 .PHONY: lint
 lint: ## Run golangci-lint (pinned, in Docker)
@@ -205,6 +209,15 @@ web-lint: ## Lint and type-check the frontend
 web-build: ## Production build of the frontend
 	cd $(WEB) && npm run build
 
+## ── API reference (apps/docs) ────────────────────────────────────────────────
+.PHONY: docs-install docs-lint docs-build
+docs-install: ## Install the API reference's dependencies from the lockfile
+	cd $(DOCS) && npm ci --no-audit --no-fund
+docs-lint: ## Lint and type-check the API reference
+	cd $(DOCS) && npm run lint && npm run typecheck
+docs-build: ## Production build of the API reference
+	cd $(DOCS) && npm run build
+
 ## ── Links ────────────────────────────────────────────────────────────────────
 .PHONY: links-check
 links-check: ## No broken links: build + crawl the website (links, anchors, hreflang, 301s), then the app's links to its routes and the site
@@ -224,7 +237,7 @@ secrets-scan: ## Scan the working tree for committed secrets
 	docker run --rm -v "$(CURDIR)":/repo -w /repo $(GITLEAKS_IMAGE) dir . --no-banner --redact -c /repo/.gitleaks.toml
 
 .PHONY: check
-check: tidy-check api-check api-docs-check mobile-api-check lint test web-lint vuln licenses migrations-lint docker-lint actions-lint secrets-scan sqlc-check ## Fast local gate (no containers started)
+check: tidy-check api-check api-docs-check mobile-api-check lint test web-lint docs-lint vuln licenses migrations-lint docker-lint actions-lint secrets-scan sqlc-check ## Fast local gate (no containers started)
 
 ## ── Stack ────────────────────────────────────────────────────────────────────
 .PHONY: up down logs ps

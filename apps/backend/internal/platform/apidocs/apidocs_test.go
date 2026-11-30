@@ -3,6 +3,7 @@ package apidocs_test
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"os"
 	"slices"
 	"strings"
@@ -98,7 +99,7 @@ func TestPublicKeepsOnlyAPIKeyOperations(t *testing.T) {
 	var wantPublic, internal []string
 	for _, o := range apidocs.Operations(full) {
 		id := o.Method + " " + o.Path
-		if apidocs.IsPublic(o.Op) {
+		if apidocs.IsPublished(o.Op) {
 			wantPublic = append(wantPublic, id)
 		} else {
 			internal = append(internal, id)
@@ -249,11 +250,11 @@ func TestInventoryIsUpToDate(t *testing.T) {
 	}
 }
 
-// An anonymous operation (the plan catalogue) is published without any
-// security requirement, with its own per-address budget, and linted for
+// An anonymous operation (the public service status) is published without
+// any security requirement, with its own per-address budget, and linted for
 // its 429 and budget instead of 401/403 and a scope.
 func TestAnonymousOperations(t *testing.T) {
-	op := publicDoc(t)["paths"].(map[string]any)["/plans"].(map[string]any)["get"].(map[string]any)
+	op := publicDoc(t)["paths"].(map[string]any)["/status"].(map[string]any)["get"].(map[string]any)
 	if sec, ok := op["security"].([]any); !ok || len(sec) != 0 {
 		t.Fatalf("security = %v", op["security"])
 	}
@@ -286,5 +287,84 @@ paths:
 	if !strings.Contains(got, "missing 429 response") || !strings.Contains(got, "without x-rate-limit") ||
 		strings.Contains(got, "401") || strings.Contains(got, "scopes") {
 		t.Fatalf("lint: %s", got)
+	}
+}
+
+// An unlisted operation (the plan catalogue, read by the marketing site)
+// stays public and linted but is left out of the published document; a tag
+// and a tag group left without operations disappear with it.
+func TestUnlistedOperations(t *testing.T) {
+	full, err := apidocs.Load(embedded(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	plans := full["paths"].(map[string]any)["/plans"].(map[string]any)["get"].(map[string]any)
+	if !apidocs.IsPublic(plans) || !apidocs.IsUnlisted(plans) || apidocs.IsPublished(plans) {
+		t.Fatalf("GET /plans: public %v, unlisted %v", apidocs.IsPublic(plans), apidocs.IsUnlisted(plans))
+	}
+	pub := publicDoc(t)
+	if _, ok := pub["paths"].(map[string]any)["/plans"]; ok {
+		t.Fatal("GET /plans is published")
+	}
+	for _, tag := range pub["tags"].([]any) {
+		if tag.(map[string]any)["name"] == "catalog" {
+			t.Fatal("the catalog tag is published without operations")
+		}
+	}
+	for _, g := range pub["x-tagGroups"].([]any) {
+		if g.(map[string]any)["name"] == "Plans" {
+			t.Fatal("the Plans group is published without operations")
+		}
+	}
+
+	d, err := apidocs.Load([]byte(`
+openapi: 3.1.0
+info: { title: t, version: "1" }
+tags: [{ name: listed }, { name: hidden }]
+paths:
+  /listed:
+    get:
+      operationId: listed
+      summary: s
+      description: d
+      tags: [listed]
+      security: [{ apiKey: [] }]
+      responses: { "204": { description: ok } }
+  /hidden:
+    get:
+      operationId: hidden
+      summary: s
+      description: d
+      tags: [hidden]
+      security: [{ apiKey: [] }]
+      x-messora-unlisted: true
+      responses: { "204": { description: ok } }
+    post:
+      operationId: hiddenToo
+      summary: s
+      description: d
+      tags: [hidden]
+      security: [{ panel: [] }]
+      responses: { "204": { description: ok } }
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := apidocs.Public(d, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	paths := out["paths"].(map[string]any)
+	if _, ok := paths["/hidden"]; ok || paths["/listed"] == nil {
+		t.Fatalf("paths: %v", slices.Collect(maps.Keys(paths)))
+	}
+	if tags := out["tags"].([]any); len(tags) != 1 || tags[0].(map[string]any)["name"] != "listed" {
+		t.Fatalf("tags: %v", tags)
+	}
+	if inv := string(apidocs.Inventory(out)); strings.Contains(inv, "/hidden") {
+		t.Fatalf("inventory lists the unlisted operation:\n%s", inv)
+	}
+	if lint := apidocs.Lint(d); !slices.ContainsFunc(lint, func(l string) bool { return strings.HasPrefix(l, "GET /hidden:") }) {
+		t.Fatalf("lint skips the unlisted operation: %v", lint)
 	}
 }

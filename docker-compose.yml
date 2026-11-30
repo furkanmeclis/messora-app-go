@@ -12,7 +12,7 @@ name: messora
 x-messora-app: &messora-app
   # Built locally by default. To run published images instead set, in .env,
   # MESSORA_IMAGE=ghcr.io/<owner>/messora, MESSORA_WEB_IMAGE=ghcr.io/<owner>/messora-web,
-  # MESSORA_VERSION=0.9.0 and MESSORA_PULL=missing, then `docker compose pull`
+  # MESSORA_DOCS_IMAGE=ghcr.io/<owner>/messora-docs, MESSORA_VERSION=0.9.0 and MESSORA_PULL=missing, then `docker compose pull`
   # and `docker compose up -d --no-build`.
   image: ${MESSORA_IMAGE:-messora/messora}:${MESSORA_VERSION:-dev}
   pull_policy: ${MESSORA_PULL:-never} # built once by messora-init below, reused by every backend service
@@ -359,6 +359,38 @@ services:
     restart: unless-stopped
     logging: *logging
 
+  # The public API reference at /docs/api on every app host (apps/docs;
+  # Caddy routes the path here). It holds no secrets and reads only the
+  # API's public OpenAPI document, keeping the last one it read while the
+  # API is down (so nothing here waits for the API).
+  messora-docs:
+    deploy:
+      resources:
+        limits:
+          memory: "${MEM_MESSORA_DOCS:-384m}"
+          cpus: "0.5"
+    image: ${MESSORA_DOCS_IMAGE:-messora/messora-docs}:${MESSORA_VERSION:-dev}
+    pull_policy: ${MESSORA_INIT_PULL:-build}
+    build:
+      context: ./apps/docs
+    environment:
+      MESSORA_API_INTERNAL_URL: http://messora-api:8080
+    tmpfs:
+      - /tmp
+      - /app/.next/cache:uid=65532,gid=65532
+    healthcheck:
+      test: ["CMD", "/nodejs/bin/node", "-e", "fetch('http://127.0.0.1:3000/docs/api/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    networks: [internal, edge]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    logging: *logging
+
   # The public status page (status.<TENANT_BASE_DOMAIN>, docs/OPERATIONS.md
   # "Durum sayfası"): the same image, `messora status-page`. It holds no
   # secrets and reads only the API's public status documents, and keeps
@@ -434,8 +466,11 @@ services:
         condition: service_healthy
       messora-api:
         condition: service_healthy
-      # Started, not healthy: the status page never holds up the edge.
+      # Started, not healthy: the status page and the API reference never
+      # hold up the edge.
       messora-status:
+        condition: service_started
+      messora-docs:
         condition: service_started
     networks: [edge]
     # Caddy runs as UID 1000; it may bind ports 80 and 443 without root.

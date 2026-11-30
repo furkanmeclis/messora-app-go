@@ -6,6 +6,30 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **API reference on Fumadocs:** `/docs/api` is a separate small Next.js app
+  (`apps/docs`, image `messora-docs`, Compose service `messora-docs`; Caddy
+  routes `/docs/api` and below to it on every app host) instead of Scalar
+  inside the panel. It reads the public OpenAPI document from the API at
+  run time for the host it is opened at (a Kurumsal workspace's own address
+  shows its own API address), keeps it for five minutes and keeps serving
+  the last one while the API is down. The introduction is the document's
+  own; the navigation follows its tag groups; search, curl and other code
+  samples with a `msk_live_YOUR_KEY` placeholder, a request playground, light
+  and dark themes, an "API v1" badge and a system health popover (the
+  public `/api/v1/status`). Fonts and highlighting are bundled; nothing
+  loads from other origins and nothing links out of the reference. Only
+  its home page is indexed (canonical URL, Open Graph and Twitter card);
+  every page below it is `noindex, follow`, and the panel's robots.txt now
+  allows `/docs/api`.
+  `@scalar/api-reference-react` is removed from the panel.
+- **Plan catalogue left out of the reference:** `GET /plans` is marked
+  `x-messora-unlisted` and no longer appears in the public document, the
+  reference or docs/API.md (the "Plans" group goes with it). The endpoint
+  itself is unchanged: anonymous, any host, CORS `*`, read by the
+  marketing site's pricing.
+
 ## [0.16.1] - 2026-11-30
 
 The repository becomes a monorepo: apps/backend (Go), apps/web (panel and

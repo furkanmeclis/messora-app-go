@@ -34,7 +34,6 @@
         "@platejs/markdown": "53.5.3",
         "@platejs/slash-command": "53.0.0",
         "@platejs/table": "53.0.9",
-        "@scalar/api-reference-react": "0.9.82",
         "@xyflow/react": "13.0.2",
         "centrifuge": "5.8.0",
         "class-variance-authority": "0.7.1",

@@ -52,7 +52,7 @@ func TestPublicDocumentMatchesRoutes(t *testing.T) {
 			t.Errorf("route %s is not in the OpenAPI spec", id)
 			return nil
 		}
-		if apidocs.IsPublic(op) {
+		if apidocs.IsPublished(op) {
 			publicRoutes = append(publicRoutes, id)
 		}
 		return nil

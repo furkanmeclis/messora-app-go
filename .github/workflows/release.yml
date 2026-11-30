@@ -29,6 +29,7 @@ jobs:
         image:
           - { name: messora, context: ./apps/backend }
           - { name: messora-web, context: ./apps/web }
+          - { name: messora-docs, context: ./apps/docs }
           - { name: messora-caddy, context: ./deployments/caddy }
           - { name: messora-backup, context: ./deployments/backup }
     steps:

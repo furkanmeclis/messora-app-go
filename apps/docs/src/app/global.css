@@ -1,0 +1,60 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/plus-jakarta-sans/wght.css';
+@import 'fumadocs-ui/css/neutral.css';
+@import 'fumadocs-ui/css/preset.css';
+@import 'fumadocs-openapi/css/preset.css';
+
+/* The sidebar sits flush left on wide screens. */
+:root {
+  --fd-layout-width: 100vw;
+}
+
+/* Messora brand: the panel's palette (apps/web/src/app/globals.css); the
+   fonts are bundled (no font service). */
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Plus Jakarta Sans Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+}
+:root {
+  --color-fd-background: oklch(0.992 0.002 277);
+  --color-fd-foreground: oklch(0.19 0.012 277);
+  --color-fd-card: oklch(1 0 0);
+  --color-fd-card-foreground: oklch(0.19 0.012 277);
+  --color-fd-popover: oklch(1 0 0);
+  --color-fd-popover-foreground: oklch(0.19 0.012 277);
+  --color-fd-primary: oklch(0.52 0.205 277);
+  --color-fd-primary-foreground: oklch(0.985 0.012 277);
+  --color-fd-secondary: oklch(0.958 0.008 277);
+  --color-fd-secondary-foreground: oklch(0.25 0.012 277);
+  --color-fd-muted: oklch(0.962 0.007 277);
+  --color-fd-muted-foreground: oklch(0.5 0.015 277);
+  --color-fd-accent: oklch(0.95 0.035 277);
+  --color-fd-accent-foreground: oklch(0.36 0.154 277);
+  --color-fd-border: oklch(0.912 0.008 277);
+  --color-fd-ring: oklch(0.58 0.205 277);
+}
+.dark {
+  --color-fd-background: oklch(0.155 0.011 277);
+  --color-fd-foreground: oklch(0.965 0.004 277);
+  --color-fd-card: oklch(0.195 0.012 277);
+  --color-fd-card-foreground: oklch(0.965 0.004 277);
+  --color-fd-popover: oklch(0.215 0.012 277);
+  --color-fd-popover-foreground: oklch(0.965 0.004 277);
+  --color-fd-primary: oklch(0.67 0.174 277);
+  --color-fd-primary-foreground: oklch(0.17 0.03 277);
+  --color-fd-secondary: oklch(0.26 0.012 277);
+  --color-fd-secondary-foreground: oklch(0.95 0.006 277);
+  --color-fd-muted: oklch(0.245 0.012 277);
+  --color-fd-muted-foreground: oklch(0.7 0.012 277);
+  --color-fd-accent: oklch(0.29 0.07 277);
+  --color-fd-accent-foreground: oklch(0.92 0.04 277);
+  --color-fd-border: oklch(1 0 0 / 10%);
+  --color-fd-ring: oklch(0.67 0.174 277);
+}
+/* Headings in the brand display face, as on messora.tech. */
+#nd-page h1,
+.prose :where(h1, h2, h3) {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}

@@ -40,8 +40,9 @@
 
 | Servis | İmaj | Görev |
 |---|---|---|
-| `caddy` | `caddy:2.11.9` | TLS, yönlendirme. Panel → web, `/api/v1` ve `/webhooks` → api, `/connection` → centrifugo |
+| `caddy` | `caddy:2.11.9` | TLS, yönlendirme. Panel → web, `/api/v1` ve `/webhooks` → api, `/connection` → centrifugo, `/docs/api` → docs |
 | `messora-web` | Node 26 LTS + Next.js 16.4 standalone | Panel UI ve BFF. Browser oturum cookie'sinin sahibi |
+| `messora-docs` | Node 26 LTS + Next.js 16.4 standalone (Fumadocs) | Public API başvurusu (`/docs/api`, her uygulama host'unda). Secret tutmaz; API'nin `/api/v1/openapi.json` belgesini host'a göre okur, birkaç dakika önbellekler |
 | `messora-api` | distroless, non-root | REST API, Meta webhook alımı |
 | `messora-worker` | aynı binary | Asynq kuyrukları, outbox relay |
 | `messora-scheduler` | aynı binary | Periyodik işler (leader lock ile) |

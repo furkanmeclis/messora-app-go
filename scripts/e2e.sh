@@ -49,7 +49,7 @@ source_hash() {
   git -C "$ROOT" ls-files -z -c -o --exclude-standard -- \
     apps/backend/go.mod apps/backend/go.sum apps/backend/Dockerfile apps/backend/.dockerignore \
     apps/backend/cmd apps/backend/internal apps/backend/migrations apps/backend/status \
-    apps/web deployments/caddy deployments/backup \
+    apps/web apps/docs deployments/caddy deployments/backup \
     ':(exclude)*_test.go' ':(exclude)apps/backend/internal/testutil' |
     while IFS= read -r -d '' f; do [ -f "$ROOT/$f" ] && printf '%s\n' "$f"; done |
     LC_ALL=C sort -u > "$HASH_LIST"

@@ -29,6 +29,10 @@ shard-app-*.manifest
 /apps/web/blob-report/
 /apps/web/all-blob-reports/
 /apps/web/e2e-content/out/
+/apps/docs/node_modules/
+/apps/docs/.next/
+/apps/docs/next-env.d.ts
+/apps/docs/*.tsbuildinfo
 
 # Editors / OS
 .DS_Store
