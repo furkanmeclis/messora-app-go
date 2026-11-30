@@ -802,6 +802,54 @@ type ConversationNote struct {
 	TenantID       pgtype.UUID
 }
 
+type DataRequest struct {
+	ID                 pgtype.UUID
+	TenantID           pgtype.UUID
+	Kind               string
+	Status             string
+	Note               string
+	RequestedBy        pgtype.UUID
+	RequesterEmail     string
+	RequesterName      string
+	RequesterLocale    string
+	Declarations       []byte
+	DeclarationVersion string
+	DeclaredAt         pgtype.Timestamptz
+	DeclaredIp         *netip.Addr
+	DeclaredUserAgent  string
+	AutoApproved       bool
+	DecidedBy          pgtype.UUID
+	DecidedAt          pgtype.Timestamptz
+	DecisionReason     string
+	DueAt              pgtype.Timestamptz
+	AlertedAt          pgtype.Timestamptz
+	RunAfter           pgtype.Timestamptz
+	StartedAt          pgtype.Timestamptz
+	CompletedAt        pgtype.Timestamptz
+	CancelledAt        pgtype.Timestamptz
+	Attempts           int32
+	Error              string
+	FileKey            *string
+	FileSize           *int64
+	PasswordEnc        []byte
+	ExpiresAt          pgtype.Timestamptz
+	DownloadCount      int32
+	CreatedAt          pgtype.Timestamptz
+	UpdatedAt          pgtype.Timestamptz
+}
+
+type DataRequestEvent struct {
+	ID        pgtype.UUID
+	TenantID  pgtype.UUID
+	RequestID pgtype.UUID
+	Event     string
+	ActorKind string
+	ActorID   pgtype.UUID
+	ActorName string
+	Note      string
+	CreatedAt pgtype.Timestamptz
+}
+
 type EmailVerificationToken struct {
 	ID        pgtype.UUID
 	UserID    pgtype.UUID

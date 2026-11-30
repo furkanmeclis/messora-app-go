@@ -57,6 +57,9 @@ func PeriodicJobs() []scheduler.Job {
 		{Name: "support_tick", Every: time.Hour, TaskType: support.TypeTick},
 		// The platform's inbox: e-mail tickets close, KVKK deadlines alert.
 		{Name: "support_inbox_tick", Every: time.Hour, TaskType: queue.TypeSupportInboxTick, Platform: true},
+		// Company data requests: due exports and erasures start, expired
+		// export links are removed, the KVKK deadline alerts.
+		{Name: "privacy_tick", Every: time.Minute, TaskType: queue.TypePrivacyTick, Platform: true},
 		// Notification e-mail digests (hourly/daily, and what quiet hours
 		// held back) and the notification retention.
 		{Name: "notification_digest", Every: 15 * time.Minute, TaskType: notify.TypeDigest},

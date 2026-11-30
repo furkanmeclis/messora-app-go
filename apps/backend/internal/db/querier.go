@@ -89,6 +89,7 @@ type Querier interface {
 	// (replies and opt-outs still arrive).
 	CampaignsToReconcile(ctx context.Context, horizonDays int32) ([]uuid.UUID, error)
 	CampaignsUsingOffer(ctx context.Context, offerID *uuid.UUID) ([]CampaignsUsingOfferRow, error)
+	CancelDataRequest(ctx context.Context, id uuid.UUID) (DataRequest, error)
 	CancelMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaOnboarding, error)
 	CancelPendingRecipients(ctx context.Context, campaignID uuid.UUID) (int64, error)
 	CancelRunsOfAutomation(ctx context.Context, automationID uuid.UUID) (int64, error)
@@ -97,6 +98,7 @@ type Querier interface {
 	// Returns the campaign when its progress may be published now; otherwise
 	// marks it dirty for the reaper and returns no row.
 	ClaimCampaignProgress(ctx context.Context, id uuid.UUID) (ClaimCampaignProgressRow, error)
+	ClaimDataRequest(ctx context.Context, arg ClaimDataRequestParams) (DataRequest, error)
 	// Recipients whose withheld (131049) message may be sent again: a new
 	// message replaces message_id.
 	ClaimDueRetries(ctx context.Context, arg ClaimDueRetriesParams) ([]ClaimDueRetriesRow, error)
@@ -139,6 +141,7 @@ type Querier interface {
 	CloseSupersededMetaRates(ctx context.Context) error
 	// Money received by transfer across companies in [from, to) (platform).
 	CollectedBetween(ctx context.Context, arg CollectedBetweenParams) (int64, error)
+	CompleteDataRequest(ctx context.Context, id uuid.UUID) (DataRequest, error)
 	CompleteIdempotencyKey(ctx context.Context, arg CompleteIdempotencyKeyParams) error
 	// Done: the business token now lives in the account. The PIN (the
 	// number's two-step verification PIN) stays sealed for the owner to read.
@@ -177,6 +180,7 @@ type Querier interface {
 	CountConversationAIRequests(ctx context.Context, conversationID *uuid.UUID) (int64, error)
 	// Classification requests of a conversation in the last hour.
 	CountConversationClassifications(ctx context.Context, conversationID *uuid.UUID) (int64, error)
+	CountDataRequestDownload(ctx context.Context, id uuid.UUID) error
 	CountDeferred(ctx context.Context, campaignID *uuid.UUID) (int64, error)
 	CountHeld(ctx context.Context, campaignID *uuid.UUID) (int64, error)
 	CountInFlight(ctx context.Context, campaignID *uuid.UUID) (int64, error)
@@ -244,7 +248,11 @@ type Querier interface {
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	// Millicredits charged to AI calls with the platform's keys since @since.
 	CreditsUsedSince(ctx context.Context, since time.Time) (int64, error)
+	// Open requests close to (or past) the legal deadline, not alerted yet.
+	DataRequestsToAlert(ctx context.Context, before time.Time) ([]DataRequestsToAlertRow, error)
 	DecideAIDraft(ctx context.Context, arg DecideAIDraftParams) (ConversationAiDraft, error)
+	// The platform's approval (status queued or cooling_off) or rejection.
+	DecideDataRequest(ctx context.Context, arg DecideDataRequestParams) (DataRequest, error)
 	// Meta withheld the message for ecosystem health (131049): it waits outside
 	// any campaign window until next_attempt_at.
 	DeferMessage(ctx context.Context, arg DeferMessageParams) error
@@ -307,6 +315,9 @@ type Querier interface {
 	DisableWhatsAppAccount(ctx context.Context, arg DisableWhatsAppAccountParams) (WhatsappAccount, error)
 	// Only the current period is kept (the trigger adds to the newest one).
 	DropOtherContactQuotaPeriods(ctx context.Context, keep time.Time) error
+	// Requests whose job may start: approved exports and anonymizations or
+	// deletions whose cooling-off period is over.
+	DueDataRequests(ctx context.Context, now *time.Time) ([]DataRequest, error)
 	// Deferred messages whose retry time passed a while ago: their send task
 	// may have been lost.
 	DueDeferredMessages(ctx context.Context, olderThanSeconds float64) ([]DueDeferredMessagesRow, error)
@@ -321,6 +332,7 @@ type Querier interface {
 	// ── AI credits (tenant context; amounts in millicredits) ───────────────────
 	EnsurePlanCreditLot(ctx context.Context, arg EnsurePlanCreditLotParams) error
 	ExistingContactPhones(ctx context.Context, phones []string) ([]string, error)
+	ExpireDataExport(ctx context.Context, id uuid.UUID) (DataRequest, error)
 	// scheduled or active → expired once ends_at passed.
 	ExpireDueOffers(ctx context.Context) ([]Offer, error)
 	// Frees the address of an expired, unaccepted invitation so it can be re-invited.
@@ -330,7 +342,9 @@ type Querier interface {
 	// started), oldest first; their files and the rows are removed
 	// (contacts.ExpireImports). Running and queued imports are left alone.
 	ExpiredContactImports(ctx context.Context, arg ExpiredContactImportsParams) ([]ExpiredContactImportsRow, error)
+	ExpiredDataExports(ctx context.Context, now *time.Time) ([]DataRequest, error)
 	FailCampaignExport(ctx context.Context, arg FailCampaignExportParams) error
+	FailDataRequest(ctx context.Context, arg FailDataRequestParams) (DataRequest, error)
 	FailMetaOnboarding(ctx context.Context, arg FailMetaOnboardingParams) (MetaOnboarding, error)
 	// One delivery per subscribed active endpoint; running it again for the
 	// same event inserts nothing.
@@ -347,6 +361,7 @@ type Querier interface {
 	FinishAutomationRun(ctx context.Context, arg FinishAutomationRunParams) error
 	FinishCampaignExport(ctx context.Context, arg FinishCampaignExportParams) error
 	FinishContactImport(ctx context.Context, arg FinishContactImportParams) error
+	FinishDataExport(ctx context.Context, arg FinishDataExportParams) (DataRequest, error)
 	FinishReplyClassification(ctx context.Context, arg FinishReplyClassificationParams) error
 	FinishSupportInboundEmail(ctx context.Context, arg FinishSupportInboundEmailParams) error
 	FinishWebhookDelivery(ctx context.Context, arg FinishWebhookDeliveryParams) (int64, error)
@@ -391,6 +406,7 @@ type Querier interface {
 	GetConversation(ctx context.Context, id uuid.UUID) (Conversation, error)
 	GetConversationByThread(ctx context.Context, arg GetConversationByThreadParams) (Conversation, error)
 	GetConversationRow(ctx context.Context, id uuid.UUID) (GetConversationRowRow, error)
+	GetDataRequest(ctx context.Context, id uuid.UUID) (DataRequest, error)
 	GetDefaultCard(ctx context.Context) (SavedCard, error)
 	GetDefaultPhoneNumber(ctx context.Context) (PhoneNumber, error)
 	GetEmailVerification(ctx context.Context, tokenHash []byte) (GetEmailVerificationRow, error)
@@ -586,6 +602,12 @@ type Querier interface {
 	// ── Notes ──────────────────────────────────────────────────────────────────
 	InsertConversationNote(ctx context.Context, arg InsertConversationNoteParams) (ConversationNote, error)
 	InsertCreditLot(ctx context.Context, arg InsertCreditLotParams) (AiCreditLot, error)
+	// Company data requests (internal/modules/privacy). The company reads and
+	// writes its own requests (row-level security); the platform panel and the
+	// scheduler read across companies with the platform role and scope their
+	// writes to the request's company (SetTenantLocal).
+	InsertDataRequest(ctx context.Context, arg InsertDataRequestParams) (DataRequest, error)
+	InsertDataRequestEvent(ctx context.Context, arg InsertDataRequestEventParams) error
 	// A message that came or went by e-mail; its tenant follows the ticket's.
 	InsertEmailSupportMessage(ctx context.Context, arg InsertEmailSupportMessageParams) (SupportMessage, error)
 	// ── Inbound e-mail ─────────────────────────────────────────────────────────
@@ -782,6 +804,8 @@ type Querier interface {
 	// ListConversations) and to one channel's audience.
 	ListConversationsChangedSince(ctx context.Context, arg ListConversationsChangedSinceParams) ([]Conversation, error)
 	ListCreditLots(ctx context.Context, lim int32) ([]AiCreditLot, error)
+	ListDataRequestEvents(ctx context.Context, ids []uuid.UUID) ([]DataRequestEvent, error)
+	ListDataRequests(ctx context.Context) ([]DataRequest, error)
 	// Custom domains added in the last week and still unverified, not checked
 	// in the last few minutes: the periodic check verifies them once their
 	// TXT record is in place, without the admin pressing "Verify".
@@ -926,6 +950,7 @@ type Querier interface {
 	MarkCardPaymentPaid(ctx context.Context, arg MarkCardPaymentPaidParams) (CardPayment, error)
 	MarkConversationAIDisclosed(ctx context.Context, id uuid.UUID) error
 	MarkConversationRead(ctx context.Context, id uuid.UUID) (Conversation, error)
+	MarkDataRequestAlerted(ctx context.Context, id uuid.UUID) error
 	MarkEmailVerified(ctx context.Context, id uuid.UUID) (int64, error)
 	MarkMediaAssetUsed(ctx context.Context, id uuid.UUID) error
 	MarkMediaFailed(ctx context.Context, arg MarkMediaFailedParams) error
@@ -1050,7 +1075,9 @@ type Querier interface {
 	PlatformAutoCloseEmailTickets(ctx context.Context, before time.Time) ([]SupportTicket, error)
 	PlatformCountOAuthGrants(ctx context.Context, arg PlatformCountOAuthGrantsParams) (PlatformCountOAuthGrantsRow, error)
 	PlatformCounts(ctx context.Context) (PlatformCountsRow, error)
+	PlatformGetDataRequest(ctx context.Context, id uuid.UUID) (PlatformGetDataRequestRow, error)
 	PlatformGetSupportTicket(ctx context.Context, id uuid.UUID) (PlatformGetSupportTicketRow, error)
+	PlatformListDataRequests(ctx context.Context, arg PlatformListDataRequestsParams) ([]PlatformListDataRequestsRow, error)
 	PlatformListFeedback(ctx context.Context, arg PlatformListFeedbackParams) ([]PlatformListFeedbackRow, error)
 	// Every workspace's connected apps for the platform admin panel (platform
 	// role, platform_access policy).
@@ -1264,6 +1291,8 @@ type Querier interface {
 	SpamWindow(ctx context.Context, arg SpamWindowParams) (SpamWindowRow, error)
 	// Exports whose job was lost (queued or running for long).
 	StaleCampaignExports(ctx context.Context) ([]uuid.UUID, error)
+	// Jobs that did not finish (a worker stopped): retried or failed.
+	StaleDataRequests(ctx context.Context, before *time.Time) ([]DataRequest, error)
 	// Pending for longer than expected: its send task may have been lost.
 	StalePendingMessages(ctx context.Context, olderThanSeconds float64) ([]StalePendingMessagesRow, error)
 	StalePreparingCampaigns(ctx context.Context, olderThanSeconds float64) ([]uuid.UUID, error)
