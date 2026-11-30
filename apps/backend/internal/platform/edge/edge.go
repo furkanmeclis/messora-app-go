@@ -20,6 +20,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -198,7 +199,9 @@ func CustomDomains(ctx context.Context, pool *pgxpool.Pool, baseDomain string, o
 
 // TraefikOptions are the names of the proxy's own objects, given as query
 // parameters of the provider URL so the Traefik static configuration holds
-// them: upstream (default http://messora-edge:80), web and websecure
+// them: upstream (by default port 80 of the host Traefik asked, i.e. the
+// stack's edge under the name the provider URL uses, such as
+// <PROXY_ROUTER>-edge; http://messora-edge:80 without one), web and websecure
 // (entry points), resolver (the HTTP-01 certificate resolver, default
 // letsencrypt, Dokploy's name).
 type TraefikOptions struct {
@@ -210,9 +213,29 @@ type TraefikOptions struct {
 
 var traefikName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.@-]{0,62}$`)
 
-// parseTraefikOptions reads and validates the query parameters.
-func parseTraefikOptions(q url.Values) (TraefikOptions, error) {
-	o := TraefikOptions{Upstream: "http://messora-edge:80", Web: "web", WebSecure: "websecure", Resolver: "letsencrypt"}
+// edgeName is a host name the provider may be asked under (a container
+// name or network alias).
+var edgeName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$`)
+
+// defaultUpstream is port 80 of the host the provider was asked under: the
+// edge Traefik reaches the provider through (its :8081) is the same
+// container that serves the custom domains on :80, so the provider URL
+// already names it and no upstream parameter is needed.
+func defaultUpstream(host string) string {
+	name := host
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		name = h
+	}
+	if !edgeName.MatchString(name) {
+		return "http://messora-edge:80"
+	}
+	return "http://" + name + ":80"
+}
+
+// parseTraefikOptions reads and validates the query parameters; host is the
+// Host the provider was asked under.
+func parseTraefikOptions(q url.Values, host string) (TraefikOptions, error) {
+	o := TraefikOptions{Upstream: defaultUpstream(host), Web: "web", WebSecure: "websecure", Resolver: "letsencrypt"}
 	for key, dst := range map[string]*string{"upstream": &o.Upstream, "web": &o.Web, "websecure": &o.WebSecure, "resolver": &o.Resolver} {
 		if v := strings.TrimSpace(q.Get(key)); v != "" {
 			*dst = v
@@ -274,7 +297,7 @@ func TraefikHandler(o Options) http.HandlerFunc {
 		log = slog.New(slog.DiscardHandler)
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
-		opts, err := parseTraefikOptions(r.URL.Query())
+		opts, err := parseTraefikOptions(r.URL.Query(), r.Host)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
