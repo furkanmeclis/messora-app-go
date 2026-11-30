@@ -6015,6 +6015,9 @@ paths:
       security: []
       x-messora-public: true
       x-messora-host: any
+      # The marketing site's pricing reads it; integrations have no use for
+      # it, so the API reference leaves it out.
+      x-messora-unlisted: true
       x-rate-limit: { limit: 60, window: 1m, per: client address }
       responses:
         "200":

@@ -2,11 +2,12 @@
 // OpenAPI contract (packages/openapi/openapi.yaml).
 //
 // The public API is exactly the set of operations whose security requirement
-// accepts the apiKey scheme; everything else (panel sign-in flows, panel-only
-// administration) is internal and never published. The same derivation feeds
-// GET /api/v1/openapi.json, the Scalar reference at /docs/api and the
-// endpoint inventory in docs/API.md, and Lint keeps the documentation of every
-// public operation complete.
+// accepts the apiKey scheme (plus anonymous ones); everything else (panel
+// sign-in flows, panel-only administration) is internal and never published.
+// A public operation marked x-messora-unlisted is left out as well. The same
+// derivation feeds GET /api/v1/openapi.json, the API reference at /docs/api
+// (apps/docs) and the endpoint inventory in docs/API.md, and Lint keeps the
+// documentation of every public operation complete.
 package apidocs
 
 import (
@@ -141,8 +142,26 @@ func IsAnonymous(op map[string]any) bool {
 	return v && len(requirements(op)) == 0
 }
 
-// IsPublic reports whether the operation is published: an API key may call
-// it, or it needs no credentials at all.
+// UnlistedExtension ("x-messora-unlisted: true") keeps a public operation
+// out of the published document, the API reference and docs/API.md: it
+// stays callable as declared (e.g. the plan catalogue, which the marketing
+// site reads anonymously) but is of no use to integrations. Lint still
+// checks it like every other public operation.
+const UnlistedExtension = "x-messora-unlisted"
+
+// IsUnlisted reports whether the operation is marked UnlistedExtension.
+func IsUnlisted(op map[string]any) bool {
+	v, _ := op[UnlistedExtension].(bool)
+	return v
+}
+
+// IsPublished reports whether the operation appears in the public document:
+// it is public and not unlisted.
+func IsPublished(op map[string]any) bool { return IsPublic(op) && !IsUnlisted(op) }
+
+// IsPublic reports whether the operation is public: an API key may call
+// it, or it needs no credentials at all. Whether it is published as well
+// is IsPublished.
 func IsPublic(op map[string]any) bool {
 	if IsAnonymous(op) {
 		return true
@@ -224,7 +243,7 @@ func Public(full Doc, o Options) (Doc, error) {
 			if !ok {
 				continue
 			}
-			if !IsPublic(op) {
+			if !IsPublished(op) {
 				delete(item, m)
 				continue
 			}
