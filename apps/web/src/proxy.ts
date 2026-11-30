@@ -7,6 +7,7 @@ import {
     workspaceImageSource,
 } from '@/lib/platform-host';
 import { isSignupPage, SDK_CSP } from '@/lib/embedded-signup';
+import { allowsRemoteImages } from '@/lib/remote-images';
 import { legacySettingsRedirect } from '@/lib/settings-nav';
 import {
     isBillingPage,
@@ -158,11 +159,13 @@ export async function proxy(req: NextRequest) {
         ? paytrFrameOrigin(process.env.PAYTR_FRAME_ORIGIN)
         : '';
     const framedBySelf = isPaymentReturnPage(pathname);
+    // Template previews may show a header image from any https host.
+    const remoteImages = allowsRemoteImages(pathname);
     const csp = [
         `default-src 'self'`,
         `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${meta ? ' ' + SDK_CSP.script : ''}${dev ? " 'unsafe-eval'" : ''}`,
         `style-src 'self' 'unsafe-inline'`,
-        `img-src 'self' data: blob:${logos ? ' ' + logos : ''}${meta ? ' ' + SDK_CSP.img : ''}`,
+        `img-src 'self' data: blob:${remoteImages ? ' https:' : ''}${logos ? ' ' + logos : ''}${meta ? ' ' + SDK_CSP.img : ''}`,
         `font-src 'self'`,
         `connect-src 'self'${socket ? ' ' + socket : ''}${meta ? ' ' + SDK_CSP.connect : ''}${dev ? ' ws: wss:' : ''}`,
         // The push-only service worker (public/push-sw.js).
