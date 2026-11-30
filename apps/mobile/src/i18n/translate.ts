@@ -24,17 +24,24 @@ function lookup(messages: Messages, key: string): string | undefined {
     return typeof node === 'string' ? node : undefined;
 }
 
+/**
+ * Whether count takes the "one" form. Hermes (the app's JavaScript engine)
+ * lacks the plural-rules part of Intl, so the rule is written out: in both Turkish and
+ * English (CLDR) only exactly 1 is "one".
+ */
+export function isOne(count: number, _locale: Locale): boolean {
+    return count === 1;
+}
+
 export function createTranslator(
     messages: Messages,
     locale: Locale,
 ): Translate {
-    const plural = new Intl.PluralRules(locale);
     return (key, vars) => {
         let msg = lookup(messages, key) ?? key;
         if (vars && typeof vars.count === 'number' && msg.includes('|')) {
             const forms = msg.split('|');
-            const form =
-                plural.select(vars.count) === 'one' ? forms[0] : forms[1];
+            const form = isOne(vars.count, locale) ? forms[0] : forms[1];
             msg = form ?? forms[0] ?? msg;
         }
         if (!vars) return msg;
