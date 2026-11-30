@@ -21,6 +21,7 @@ function Segmented<T extends string>({
     name,
     className,
     disabled,
+    fill = false,
     'aria-label': ariaLabel,
 }: {
     options: SegmentedOption<T>[];
@@ -30,6 +31,8 @@ function Segmented<T extends string>({
     name?: string;
     className?: string;
     disabled?: boolean;
+    /** Spread the options evenly over the full width (form fields). */
+    fill?: boolean;
     'aria-label'?: string;
 }) {
     return (
@@ -43,6 +46,7 @@ function Segmented<T extends string>({
             orientation="horizontal"
             className={cn(
                 'inline-flex flex-wrap gap-1 rounded-xl bg-muted p-1',
+                fill && 'flex w-full flex-nowrap',
                 className,
             )}
         >
@@ -52,7 +56,10 @@ function Segmented<T extends string>({
                     value={o.value}
                     aria-label={o.title}
                     title={o.title}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-all outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 data-[state=checked]:bg-background data-[state=checked]:text-foreground data-[state=checked]:shadow-sm [&_svg]:size-4"
+                    className={cn(
+                        'inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-all outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 data-[state=checked]:bg-background data-[state=checked]:text-foreground data-[state=checked]:shadow-sm [&_svg]:size-4',
+                        fill && 'flex-1 justify-center',
+                    )}
                 >
                     {o.icon}
                     {o.label}
