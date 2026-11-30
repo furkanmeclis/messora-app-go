@@ -231,18 +231,18 @@ func (s *Service) register(ctx context.Context, m registration) (db.OauthClient,
 	return c, secret, err
 }
 
-// unsupportedGrant says which listed grant or response type Messora does
-// not serve, or "" (none listed means the defaults, which it serves).
+// unsupportedGrant says why the listed grant or response types leave
+// nothing Messora serves, or "" (none listed means the defaults, which it
+// serves). Extra types the client also lists are ignored rather than
+// refused (RFC 7591 §2 lets the server serve a subset): claude.ai's
+// metadata document, for one, adds the jwt-bearer grant. The token
+// endpoint still answers only authorization_code and refresh_token.
 func (m registration) unsupportedGrant() string {
-	for _, g := range m.GrantTypes {
-		if g != "authorization_code" && g != "refresh_token" {
-			return "Only the authorization_code and refresh_token grants are supported"
-		}
+	if len(m.GrantTypes) > 0 && !slices.Contains(m.GrantTypes, "authorization_code") {
+		return "The authorization_code grant must be listed: Messora serves only authorization_code and refresh_token"
 	}
-	for _, rt := range m.ResponseTypes {
-		if rt != "code" {
-			return "Only the code response type is supported"
-		}
+	if len(m.ResponseTypes) > 0 && !slices.Contains(m.ResponseTypes, "code") {
+		return "The code response type must be listed: Messora serves only code"
 	}
 	return ""
 }
