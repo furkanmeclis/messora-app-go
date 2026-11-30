@@ -8097,7 +8097,9 @@ paths:
         prorated upgrade proforma (the plan changes when it is paid); a
         lower plan or another cycle is scheduled for the next renewal
         (effect "scheduled"). 409 BILLING_PROFILE_REQUIRED without invoice
-        details.
+        details. A discount_code applies to the period proforma only (409
+        CODE_NOT_APPLICABLE during a paid period: redeem it for the
+        renewals instead).
       security: [{ session: [settings.update] }]
       x-messora-read-only: allow
       requestBody:
@@ -8375,6 +8377,77 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/BillingSubscriptionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /billing/codes:
+    get:
+      operationId: listBillingCodes
+      tags: [billing]
+      summary: The workspace's discount and bonus codes
+      description: >-
+        Every code the workspace entered, newest first: the discount in
+        effect (reserved on an unpaid proforma, active on paid periods,
+        completed or released) and the bonus codes with what they granted.
+      security: [{ session: [settings.read] }]
+      responses:
+        "200":
+          description: Redemptions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PromoRedemptionListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /billing/codes/preview:
+    post:
+      operationId: previewBillingCode
+      tags: [billing]
+      summary: Check a code and show what it would take off
+      description: >-
+        Checks a code for the workspace without using it. For a discount
+        code each listed plan gets a quote (price, discount before VAT,
+        VAT and total, or why the code does not apply to it); a bonus code
+        is only checked. 404 CODE_NOT_FOUND; 409 CODE_INACTIVE,
+        CODE_NOT_STARTED, CODE_EXPIRED, CODE_LIMIT_REACHED, CODE_ALREADY_USED,
+        CODE_NOT_APPLICABLE or CODE_NOT_STACKABLE.
+      security: [{ session: [settings.update] }]
+      x-messora-read-only: allow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PromoCodePreviewRequest" }
+      responses:
+        "200":
+          description: The code and its quotes
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PromoCodePreviewResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /billing/codes/redeem:
+    post:
+      operationId: redeemBillingCode
+      tags: [billing]
+      summary: Redeem a bonus code (or a discount for the renewals)
+      description: >-
+        A bonus code grants its right at once (AI credits, message balance,
+        trial days or a plan feature for some days). A discount code entered
+        here during a paid period applies to the next renewals; without a
+        paid period it is entered with the plan choice (POST
+        /billing/plan-change, discount_code). Errors as for the preview.
+      security: [{ session: [settings.update] }]
+      x-messora-read-only: allow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PromoCodeRedeemRequest" }
+      responses:
+        "201":
+          description: Redeemed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PromoRedemptionResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   /platform/billing/overview:
@@ -9177,6 +9250,210 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/FXOverviewResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/billing/codes:
+    get:
+      operationId: listPlatformPromoCodes
+      tags: [platform]
+      summary: Discount and bonus codes, newest first
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { $ref: "#/components/parameters/PlatformSearch" }
+        - { name: batch_id, in: query, schema: { type: string, format: uuid } }
+        - { name: kind, in: query, schema: { $ref: "#/components/schemas/PromoCodeKind" } }
+        - { name: active, in: query, schema: { type: boolean } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 1000, default: 200 } }
+      responses:
+        "200":
+          description: Codes with their use
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PromoCodeListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createPlatformPromoCode
+      tags: [platform]
+      summary: Create a discount or bonus code
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PromoCodeInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PromoCodeResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/billing/codes/export:
+    get:
+      operationId: exportPlatformPromoCodes
+      tags: [platform]
+      summary: Download codes as CSV
+      description: Every code (or one batch's) with its rules and use, as UTF-8 CSV with a header row.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: batch_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: CSV (UTF-8 with header row)
+          content:
+            text/csv:
+              schema: { type: string }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/billing/codes/stats:
+    get:
+      operationId: getPlatformPromoStats
+      tags: [platform]
+      summary: What the codes gave away
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Totals and the codes used most
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PromoStatsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/billing/codes/{codeId}:
+    parameters:
+      - { name: codeId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      operationId: updatePlatformPromoCode
+      tags: [platform]
+      summary: Change a code's rules or switch it off
+      description: >-
+        The kind and value of a code never change (create another code).
+        Switching a code off stops new redemptions; discounts already in
+        effect continue (release one to stop it).
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PromoCodeUpdate" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PromoCodeResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/billing/code-batches:
+    get:
+      operationId: listPlatformPromoBatches
+      tags: [platform]
+      summary: Code batches, newest first
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Batches
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PromoBatchListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createPlatformPromoBatch
+      tags: [platform]
+      summary: Generate a batch of unique codes
+      description: >-
+        count codes PREFIX-XXXXXXXX (8 random characters without 0/O/1/I/L/U),
+        all with the same rules. Download them as CSV afterwards.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PromoBatchInput" }
+      responses:
+        "201":
+          description: Generated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PromoBatchResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/billing/code-batches/{batchId}:
+    parameters:
+      - { name: batchId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      operationId: updatePlatformPromoBatch
+      tags: [platform]
+      summary: Switch a batch on or off
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PromoBatchUpdate" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PromoBatchResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/billing/code-redemptions:
+    get:
+      operationId: listPlatformPromoRedemptions
+      tags: [platform]
+      summary: Code redemptions of every company, newest first
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: code_id, in: query, schema: { type: string, format: uuid } }
+        - { name: tenant_id, in: query, schema: { type: string, format: uuid } }
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/PromoRedemptionStatus" } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 1000, default: 200 } }
+      responses:
+        "200":
+          description: Redemptions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PromoRedemptionListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/billing/code-redemptions/{redemptionId}/release:
+    parameters:
+      - { name: redemptionId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: releasePlatformPromoRedemption
+      tags: [platform]
+      summary: Release a redemption
+      description: >-
+        Frees the redemption's place in the code's limits and stops a
+        discount on later periods (an unpaid proforma carrying it keeps
+        its price; void it to drop the discount). What a bonus already
+        granted is not taken back: adjust it with the company's billing
+        actions. Recorded in both audit logs.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BillingReasonRequest" }
+      responses:
+        "200":
+          description: Released
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PromoRedemptionResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   # ── Support tickets and feedback (docs/SUPPORT.md) ───────────────────────
@@ -18302,8 +18579,9 @@ components:
         pricing: { $ref: "#/components/schemas/BillingPricing" }
     ProformaLine:
       type: object
-      required: [description_tr, description_en, quantity, unit_price, net]
+      required: [kind, description_tr, description_en, quantity, unit_price, net]
       properties:
+        kind: { type: string, enum: [item, discount], description: "A discount line has a negative net." }
         description_tr: { type: string }
         description_en: { type: string }
         quantity: { type: integer, format: int64 }
@@ -18313,8 +18591,9 @@ components:
       type: object
       required: [id, number, reference, reference_display, kind, status, renewal, lines, net, vat_rate_percent, vat, total, paid, due, currency,
                  plan_key, billing_cycle, period_start, period_end, ai_credits, message_amount, buyer, seller, due_at, paid_at, voided_at,
-                 void_reason, created_at, contact_tier]
+                 void_reason, created_at, contact_tier, discount]
       properties:
+        discount: { $ref: "#/components/schemas/Amount", description: "The code discount taken off before VAT (0.00 without one)." }
         id: { type: string, format: uuid }
         number: { type: string, description: "Document number, e.g. PF-2026-000112." }
         reference: { type: string, description: The payment reference to write in the transfer description. }
@@ -18363,8 +18642,10 @@ components:
         meta: { $ref: "#/components/schemas/Meta" }
     Invoice:
       type: object
-      required: [id, proforma_id, proforma_number, proforma_kind, issuer, status, official_number, issued_on, has_pdf, net, vat, total, created_at]
+      required: [id, proforma_id, proforma_number, proforma_kind, issuer, status, official_number, issued_on, has_pdf, net, vat, total, created_at,
+                 discount]
       properties:
+        discount: { $ref: "#/components/schemas/Amount", description: "The code discount included in net (0.00 without one)." }
         id: { type: string, format: uuid }
         proforma_id: { type: string, format: uuid }
         proforma_number: { type: string }
@@ -18491,6 +18772,13 @@ components:
           type: string
           maxLength: 30
           description: A contact tier of the plan (default the current tier on the same plan, else the smallest tier that fits the current one).
+        discount_code:
+          type: string
+          maxLength: 60
+          description: >-
+            A discount code for the new period's proforma (only without a paid
+            period: a first purchase or a returning company). Its discount is a
+            line of its own before VAT. Errors as for POST /billing/codes/preview.
     BillingPlanChangeResult:
       type: object
       required: [effect, proforma, subscription]
@@ -18513,6 +18801,310 @@ components:
         kind: { type: string, enum: [ai_credits, message_balance] }
         pack_key: { type: string, maxLength: 30, description: An AI credit pack of the catalogue. }
         amount: { $ref: "#/components/schemas/Amount" }
+    PromoCodeKind:
+      type: string
+      enum: [percent, fixed, ai_credits, message_balance, trial_days, feature]
+      description: >-
+        percent and fixed are discounts on a plan period (before VAT);
+        the others are bonus codes that grant a right.
+    PromoDuration:
+      type: string
+      enum: [once, repeating, forever]
+      description: How many billing periods a discount applies to (repeating = duration_periods).
+    PromoRedemptionStatus:
+      type: string
+      enum: [reserved, active, completed, released]
+    PromoRules:
+      type: object
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind: { $ref: "#/components/schemas/PromoCodeKind" }
+        percent: { type: string, pattern: '^[0-9]{1,3}(\.[0-9]{1,2})?$', description: "percent: 0.01–100." }
+        amount: { $ref: "#/components/schemas/Amount" }
+        credits: { type: integer, format: int64, minimum: 1, maximum: 100000000 }
+        days: { type: integer, minimum: 1, maximum: 366 }
+        feature: { type: string, maxLength: 60, description: "feature: a plan feature key (FEATURE catalogue)." }
+        duration: { $ref: "#/components/schemas/PromoDuration" }
+        duration_periods: { type: integer, minimum: 1, maximum: 120 }
+        plan_keys: { type: array, maxItems: 50, items: { type: string, maxLength: 40 }, description: Empty or absent = every plan. }
+        cycles: { type: array, maxItems: 2, items: { $ref: "#/components/schemas/BillingCycle" }, description: Empty or absent = both. }
+        starts_at: { type: [string, "null"], format: date-time }
+        ends_at: { type: [string, "null"], format: date-time }
+        max_redemptions: { type: [integer, "null"], minimum: 1, maximum: 10000000, description: All companies together; null = no limit. }
+        per_company_limit: { type: integer, minimum: 1, maximum: 1000, default: 1 }
+        first_purchase_only: { type: boolean, default: false, description: Only companies that never paid a plan period. }
+        min_amount:
+          oneOf:
+            - { $ref: "#/components/schemas/Amount" }
+            - { type: "null" }
+        note: { type: string, maxLength: 500 }
+    PromoCodeInput:
+      type: object
+      additionalProperties: false
+      required: [code, rules]
+      properties:
+        code: { type: string, minLength: 3, maxLength: 40, description: "Letters, digits, - and _; case-insensitive." }
+        rules: { $ref: "#/components/schemas/PromoRules" }
+    PromoCodeUpdate:
+      type: object
+      additionalProperties: false
+      required: [active, plan_keys, cycles, starts_at, ends_at, max_redemptions, per_company_limit, first_purchase_only, min_amount, note]
+      properties:
+        active: { type: boolean }
+        plan_keys: { type: array, maxItems: 50, items: { type: string, maxLength: 40 } }
+        cycles: { type: array, maxItems: 2, items: { $ref: "#/components/schemas/BillingCycle" } }
+        starts_at: { type: [string, "null"], format: date-time }
+        ends_at: { type: [string, "null"], format: date-time }
+        max_redemptions: { type: [integer, "null"], minimum: 1, maximum: 10000000 }
+        per_company_limit: { type: integer, minimum: 1, maximum: 1000 }
+        first_purchase_only: { type: boolean }
+        min_amount:
+          oneOf:
+            - { $ref: "#/components/schemas/Amount" }
+            - { type: "null" }
+        note: { type: string, maxLength: 500 }
+    PromoCode:
+      type: object
+      required: [id, code, batch, kind, percent, amount, credits, days, feature, duration, duration_periods, plan_keys, cycles,
+                 starts_at, ends_at, max_redemptions, per_company_limit, first_purchase_only, min_amount, redemption_count,
+                 discount_total, active, state, note, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        batch:
+          oneOf:
+            - { $ref: "#/components/schemas/PromoBatchRef" }
+            - { type: "null" }
+        kind: { $ref: "#/components/schemas/PromoCodeKind" }
+        percent: { type: [string, "null"] }
+        amount:
+          oneOf:
+            - { $ref: "#/components/schemas/Amount" }
+            - { type: "null" }
+        credits: { type: [integer, "null"], format: int64 }
+        days: { type: [integer, "null"] }
+        feature: { type: [string, "null"] }
+        duration:
+          oneOf:
+            - { $ref: "#/components/schemas/PromoDuration" }
+            - { type: "null" }
+        duration_periods: { type: [integer, "null"] }
+        plan_keys: { type: array, items: { type: string } }
+        cycles: { type: array, items: { $ref: "#/components/schemas/BillingCycle" } }
+        starts_at: { type: [string, "null"], format: date-time }
+        ends_at: { type: [string, "null"], format: date-time }
+        max_redemptions: { type: [integer, "null"], format: int64 }
+        per_company_limit: { type: integer, format: int64 }
+        first_purchase_only: { type: boolean }
+        min_amount:
+          oneOf:
+            - { $ref: "#/components/schemas/Amount" }
+            - { type: "null" }
+        redemption_count: { type: integer, format: int64 }
+        discount_total: { $ref: "#/components/schemas/Amount" }
+        active: { type: boolean }
+        state:
+          type: string
+          enum: [active, inactive, scheduled, expired, exhausted]
+          description: Whether the code can be redeemed now (inactive covers a switched-off batch).
+        note: { type: string }
+        created_at: { type: string, format: date-time }
+    PromoBatchRef:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    PromoCodeResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PromoCode" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PromoCodeListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PromoCode" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    PromoBatchInput:
+      type: object
+      additionalProperties: false
+      required: [name, prefix, count, rules]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 120 }
+        prefix: { type: string, pattern: '^[A-Za-z0-9]{2,12}$' }
+        count: { type: integer, minimum: 1, maximum: 10000 }
+        rules: { $ref: "#/components/schemas/PromoRules" }
+    PromoBatchUpdate:
+      type: object
+      additionalProperties: false
+      required: [active]
+      properties:
+        active: { type: boolean }
+    PromoBatch:
+      type: object
+      required: [id, name, prefix, code_count, codes, redemptions, active, note, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        prefix: { type: string }
+        code_count: { type: integer, format: int64 }
+        codes: { type: integer, format: int64 }
+        redemptions: { type: integer, format: int64 }
+        active: { type: boolean }
+        note: { type: string }
+        created_at: { type: string, format: date-time }
+    PromoBatchResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PromoBatch" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PromoBatchListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PromoBatch" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    PromoReward:
+      type: object
+      description: What a bonus code granted.
+      properties:
+        credits: { type: integer, format: int64 }
+        credits_expire_at: { type: string, format: date-time }
+        balance: { $ref: "#/components/schemas/Amount" }
+        trial_ends_at: { type: string, format: date-time }
+        feature: { type: string }
+        feature_expires_at: { type: string, format: date-time }
+    PromoRedemption:
+      type: object
+      required: [id, code, kind, status, percent, amount, credits, days, feature, duration, periods_total, periods_used,
+                 discount_total, proforma_id, reward, created_at, released_at, release_reason]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        kind: { $ref: "#/components/schemas/PromoCodeKind" }
+        status: { $ref: "#/components/schemas/PromoRedemptionStatus" }
+        percent: { type: [string, "null"] }
+        amount:
+          oneOf:
+            - { $ref: "#/components/schemas/Amount" }
+            - { type: "null" }
+        credits: { type: [integer, "null"], format: int64 }
+        days: { type: [integer, "null"] }
+        feature: { type: [string, "null"] }
+        duration:
+          oneOf:
+            - { $ref: "#/components/schemas/PromoDuration" }
+            - { type: "null" }
+        periods_total: { type: [integer, "null"], format: int64, description: "Discounts: the periods it applies to (null: forever)." }
+        periods_used: { type: integer, format: int64 }
+        discount_total: { $ref: "#/components/schemas/Amount" }
+        proforma_id: { type: [string, "null"], format: uuid }
+        proforma_number: { type: [string, "null"] }
+        reward: { $ref: "#/components/schemas/PromoReward" }
+        created_at: { type: string, format: date-time }
+        released_at: { type: [string, "null"], format: date-time }
+        release_reason: { type: string }
+        tenant: { $ref: "#/components/schemas/TenantRef" }
+        redeemed_by_email: { type: [string, "null"] }
+    PromoRedemptionResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PromoRedemption" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PromoRedemptionListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PromoRedemption" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    PromoCodeRedeemRequest:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code: { type: string, minLength: 1, maxLength: 60 }
+    PromoCodePreviewRequest:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code: { type: string, minLength: 1, maxLength: 60 }
+        billing_cycle: { $ref: "#/components/schemas/BillingCycle" }
+        plans:
+          type: array
+          maxItems: 20
+          description: The plans (and contact tiers) to quote; empty = only check the code.
+          items:
+            type: object
+            additionalProperties: false
+            required: [plan_key]
+            properties:
+              plan_key: { type: string, minLength: 1, maxLength: 40 }
+              contact_tier: { type: string, maxLength: 30 }
+    PromoQuote:
+      type: object
+      required: [plan_key, contact_tier, billing_cycle, applicable, reason, price, discount, net, vat, total]
+      properties:
+        plan_key: { type: string }
+        contact_tier: { type: [string, "null"] }
+        billing_cycle: { $ref: "#/components/schemas/BillingCycle" }
+        applicable: { type: boolean }
+        reason: { type: [string, "null"], description: "Why not (an error code such as CODE_NOT_APPLICABLE)." }
+        price: { $ref: "#/components/schemas/Amount" }
+        discount: { $ref: "#/components/schemas/Amount" }
+        net: { $ref: "#/components/schemas/Amount" }
+        vat: { $ref: "#/components/schemas/Amount" }
+        total: { $ref: "#/components/schemas/Amount" }
+    PromoCodePreview:
+      type: object
+      required: [code, kind, percent, amount, credits, days, feature, duration, duration_periods, quotes]
+      properties:
+        code: { type: string }
+        kind: { $ref: "#/components/schemas/PromoCodeKind" }
+        percent: { type: [string, "null"] }
+        amount:
+          oneOf:
+            - { $ref: "#/components/schemas/Amount" }
+            - { type: "null" }
+        credits: { type: [integer, "null"], format: int64 }
+        days: { type: [integer, "null"] }
+        feature: { type: [string, "null"] }
+        duration:
+          oneOf:
+            - { $ref: "#/components/schemas/PromoDuration" }
+            - { type: "null" }
+        duration_periods: { type: [integer, "null"] }
+        quotes: { type: array, items: { $ref: "#/components/schemas/PromoQuote" } }
+    PromoCodePreviewResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PromoCodePreview" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PromoStats:
+      type: object
+      required: [redemptions, released, live_discounts, discount_total, credits_total, balance_total, trial_extensions, feature_unlocks, by_code]
+      properties:
+        redemptions: { type: integer, format: int64 }
+        released: { type: integer, format: int64 }
+        live_discounts: { type: integer, format: int64 }
+        discount_total: { $ref: "#/components/schemas/Amount" }
+        credits_total: { type: integer, format: int64 }
+        balance_total: { $ref: "#/components/schemas/Amount" }
+        trial_extensions: { type: integer, format: int64 }
+        feature_unlocks: { type: integer, format: int64 }
+        by_code:
+          type: array
+          items:
+            type: object
+            required: [code_id, code, kind, redemptions, discount_total]
+            properties:
+              code_id: { type: string, format: uuid }
+              code: { type: string }
+              kind: { $ref: "#/components/schemas/PromoCodeKind" }
+              redemptions: { type: integer, format: int64 }
+              discount_total: { $ref: "#/components/schemas/Amount" }
+    PromoStatsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PromoStats" }, meta: { $ref: "#/components/schemas/Meta" } }
     BillingReasonRequest:
       type: object
       additionalProperties: false

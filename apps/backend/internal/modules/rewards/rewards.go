@@ -1,0 +1,283 @@
+// Package rewards grants a company rights instead of money: AI credits,
+// message balance, trial days or a plan feature for some days. Bonus
+// codes (billing, docs/BILLING.md "Discount and bonus codes") use it, and
+// the referral programme grants its rewards through the same API.
+//
+// # API
+//
+//	r := rewards.Reward{Kind: rewards.AICredits, Credits: 500}
+//	if err := r.Validate(); err != nil { … }             // shape only
+//	err := svc.Check(ctx, q, tenantID, r)                  // can this company get it now?
+//	g, err := svc.Grant(ctx, q, tenantID, r, rewards.Source{Kind: rewards.SourcePromoCode, ID: redemptionID, Label: "code SPRING25"})
+//
+// Check and Grant run inside the caller's platform transaction scoped to
+// the company (q with app.tenant_id set to tenantID): the grant commits or
+// rolls back with whatever the caller records next to it (a redemption,
+// a referral reward). Granted describes what was given; when
+// Granted.PlanChanged is true the caller drops the company's cached plan
+// after the commit (a trial or a feature changed). Outside a transaction,
+// billing.Service.GrantReward opens one.
+//
+// What each kind does:
+//
+//   - ai_credits: a lot of Credits AI credits (source "grant") that
+//     expires after CreditValidityMonths (the billing pricing setting);
+//   - message_balance: BalanceKurus (VAT excluded) added to the message
+//     wallet as an adjustment entry;
+//   - trial_days: Days added to a running trial; a trial that ended
+//     without a payment (read-only, never paid) starts again for Days;
+//     any other company gets ErrNotApplicable;
+//   - feature: Feature switched on for Days on top of the plan (a running
+//     grant of the same feature is extended), whatever the plan includes.
+package rewards
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/credits"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
+)
+
+// Kinds of rewards.
+const (
+	AICredits      = "ai_credits"
+	MessageBalance = "message_balance"
+	TrialDays      = "trial_days"
+	Feature        = "feature"
+)
+
+// Kinds lists every reward kind.
+var Kinds = []string{AICredits, MessageBalance, TrialDays, Feature}
+
+// Sources of grants (tenant_feature_grants.source).
+const (
+	SourcePromoCode = "promo_code"
+	SourceReferral  = "referral"
+	SourceAdmin     = "admin"
+)
+
+// Bounds of one reward.
+const (
+	MaxDays    = 366
+	MaxBalance = 1_000_000_00 // 1,000,000 TL in kuruş
+)
+
+// Reward is a right to grant.
+type Reward struct {
+	Kind string
+	// Credits is the AI credits of an ai_credits reward.
+	Credits int64
+	// BalanceKurus is the message balance (VAT excluded) of a
+	// message_balance reward.
+	BalanceKurus int64
+	// Days is the length of a trial_days or feature reward.
+	Days int
+	// Feature is the plan feature of a feature reward.
+	Feature entitlements.Feature
+}
+
+// Source names what grants a reward (audit, notes, feature grants).
+type Source struct {
+	Kind  string // SourcePromoCode, SourceReferral, SourceAdmin
+	ID    *uuid.UUID
+	Label string // e.g. "code SPRING25"
+	By    *uuid.UUID
+}
+
+// Granted is what a reward gave (stored with the redemption as JSON).
+type Granted struct {
+	Kind             string     `json:"kind"`
+	Credits          int64      `json:"credits,omitempty"`
+	CreditsExpireAt  *time.Time `json:"credits_expire_at,omitempty"`
+	BalanceKurus     int64      `json:"balance_kurus,omitempty"`
+	TrialEndsAt      *time.Time `json:"trial_ends_at,omitempty"`
+	Feature          string     `json:"feature,omitempty"`
+	FeatureExpiresAt *time.Time `json:"feature_expires_at,omitempty"`
+	// PlanChanged: the caller drops the company's cached plan after the
+	// commit.
+	PlanChanged bool `json:"-"`
+}
+
+// JSON renders g for storage.
+func (g Granted) JSON() []byte {
+	b, _ := json.Marshal(g)
+	return b
+}
+
+// ErrInvalid is a reward that cannot exist (a programming or input error).
+var ErrInvalid = errors.New("rewards: invalid reward")
+
+// ErrNotApplicable is a reward the company cannot get now (e.g. trial days
+// for a paying company).
+var ErrNotApplicable = errors.New("rewards: not applicable to this company now")
+
+// Validate checks the reward's shape.
+func (r Reward) Validate() error {
+	switch r.Kind {
+	case AICredits:
+		if r.Credits <= 0 || r.Credits > credits.MaxGrant {
+			return fmt.Errorf("%w: credits between 1 and %d", ErrInvalid, credits.MaxGrant)
+		}
+	case MessageBalance:
+		if r.BalanceKurus <= 0 || r.BalanceKurus > MaxBalance {
+			return fmt.Errorf("%w: a balance between 0.01 and 1,000,000 TL", ErrInvalid)
+		}
+	case TrialDays:
+		if r.Days < 1 || r.Days > MaxDays {
+			return fmt.Errorf("%w: between 1 and %d days", ErrInvalid, MaxDays)
+		}
+	case Feature:
+		if r.Days < 1 || r.Days > MaxDays {
+			return fmt.Errorf("%w: between 1 and %d days", ErrInvalid, MaxDays)
+		}
+		if !entitlements.Known(r.Feature) {
+			return fmt.Errorf("%w: unknown feature %q", ErrInvalid, r.Feature)
+		}
+	default:
+		return fmt.Errorf("%w: unknown kind %q", ErrInvalid, r.Kind)
+	}
+	return nil
+}
+
+// Wallet adds message balance (billing's message wallet).
+type Wallet interface {
+	// AddBalance adds kurus (VAT excluded) to the wallet of the tenant q
+	// is scoped to, with a note on the wallet's entry.
+	AddBalance(ctx context.Context, q *db.Queries, kurus int64, note string, by *uuid.UUID) error
+}
+
+// Trial moves a company's trial (billing's subscription state).
+type Trial interface {
+	// CanExtendTrial reports whether tenant id is in a trial or in a
+	// trial that ended unpaid.
+	CanExtendTrial(ctx context.Context, q *db.Queries, id uuid.UUID) (bool, error)
+	// ExtendTrial adds days to the trial (restarting an ended one) and
+	// returns its new end.
+	ExtendTrial(ctx context.Context, q *db.Queries, id uuid.UUID, days int, reason string) (time.Time, error)
+}
+
+// Options wires the service.
+type Options struct {
+	Credits *credits.Service
+	Wallet  Wallet
+	Trial   Trial
+	// CreditValidityMonths is how long granted AI credits stay usable.
+	CreditValidityMonths func(ctx context.Context) int
+}
+
+// Service grants rewards.
+type Service struct {
+	o   Options
+	now func() time.Time
+}
+
+// New returns the service.
+func New(o Options) *Service {
+	if o.CreditValidityMonths == nil {
+		o.CreditValidityMonths = func(context.Context) int { return 12 }
+	}
+	return &Service{o: o, now: time.Now}
+}
+
+// SetClock replaces the clock (tests; billing passes its own).
+func (s *Service) SetClock(now func() time.Time) { s.now = now }
+
+// Check reports whether the company q is scoped to (tenant id) can get r
+// now: ErrInvalid or ErrNotApplicable when not.
+func (s *Service) Check(ctx context.Context, q *db.Queries, id uuid.UUID, r Reward) error {
+	if err := r.Validate(); err != nil {
+		return err
+	}
+	switch r.Kind {
+	case AICredits:
+		if s.o.Credits == nil {
+			return fmt.Errorf("%w: AI credits are not available", ErrNotApplicable)
+		}
+	case MessageBalance:
+		if s.o.Wallet == nil {
+			return fmt.Errorf("%w: the message balance is not available", ErrNotApplicable)
+		}
+	case TrialDays:
+		if s.o.Trial == nil {
+			return fmt.Errorf("%w: trials are not available", ErrNotApplicable)
+		}
+		ok, err := s.o.Trial.CanExtendTrial(ctx, q, id)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return fmt.Errorf("%w: only a trial (or one that ended unpaid) can be extended", ErrNotApplicable)
+		}
+	}
+	return nil
+}
+
+// Grant gives r to the company q is scoped to (tenant id), in the caller's
+// transaction.
+func (s *Service) Grant(ctx context.Context, q *db.Queries, id uuid.UUID, r Reward, src Source) (Granted, error) {
+	if err := s.Check(ctx, q, id, r); err != nil {
+		return Granted{}, err
+	}
+	now := s.now()
+	note := "Reward"
+	if src.Label != "" {
+		note = "Reward: " + src.Label
+	}
+	g := Granted{Kind: r.Kind}
+	switch r.Kind {
+	case AICredits:
+		exp := now.AddDate(0, s.o.CreditValidityMonths(ctx), 0)
+		if _, err := s.o.Credits.Grant(ctx, q, credits.Grant{Credits: r.Credits, Source: "grant", StartsAt: now, ExpiresAt: &exp,
+			Note: note, CreatedBy: src.By}); err != nil {
+			return Granted{}, err
+		}
+		g.Credits, g.CreditsExpireAt = r.Credits, &exp
+	case MessageBalance:
+		if err := s.o.Wallet.AddBalance(ctx, q, r.BalanceKurus, note, src.By); err != nil {
+			return Granted{}, err
+		}
+		g.BalanceKurus = r.BalanceKurus
+	case TrialDays:
+		end, err := s.o.Trial.ExtendTrial(ctx, q, id, r.Days, note)
+		if err != nil {
+			return Granted{}, err
+		}
+		g.TrialEndsAt, g.PlanChanged = &end, true
+	case Feature:
+		start := now
+		// A running grant of the same feature is extended, not overlapped.
+		last, err := q.LatestFeatureGrantEnd(ctx, db.LatestFeatureGrantEndParams{Feature: string(r.Feature), Now: now})
+		if err == nil && last.After(start) {
+			start = last
+		} else if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return Granted{}, err
+		}
+		end := start.AddDate(0, 0, r.Days)
+		kind := src.Kind
+		if kind == "" {
+			kind = SourceAdmin
+		}
+		if _, err := q.InsertFeatureGrant(ctx, db.InsertFeatureGrantParams{Feature: string(r.Feature), StartsAt: start, ExpiresAt: end,
+			Source: kind, SourceID: src.ID, Note: truncate(note, 500)}); err != nil {
+			return Granted{}, err
+		}
+		g.Feature, g.FeatureExpiresAt, g.PlanChanged = string(r.Feature), &end, true
+	}
+	return g, nil
+}
+
+func truncate(s string, n int) string {
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	return string(r[:n])
+}

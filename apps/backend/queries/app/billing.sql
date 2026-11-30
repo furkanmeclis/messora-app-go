@@ -96,11 +96,11 @@ SELECT nextval('proforma_number_seq')::bigint;
 -- name: InsertProforma :one
 INSERT INTO proformas (number, reference, kind, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus,
                        plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus,
-                       buyer, seller, due_at, created_by, contact_tier)
+                       buyer, seller, due_at, created_by, contact_tier, discount_kurus, promo_redemption_id)
 VALUES (@number, @reference, @kind, @renewal, @lines, @net_kurus, @vat_rate_bp, @vat_kurus, @total_kurus,
         sqlc.narg(plan_key), sqlc.narg(billing_cycle), sqlc.narg(period_start), sqlc.narg(period_end),
         sqlc.narg(ai_credits), sqlc.narg(pack_key), sqlc.narg(message_amount_kurus),
-        @buyer, @seller, @due_at, sqlc.narg(created_by), sqlc.narg(contact_tier))
+        @buyer, @seller, @due_at, sqlc.narg(created_by), sqlc.narg(contact_tier), @discount_kurus, sqlc.narg(promo_redemption_id))
 RETURNING *;
 
 -- name: GetProforma :one
@@ -200,8 +200,9 @@ WHERE status = 'matched' AND received_on >= @from_day AND received_on < @to_day;
 -- ── Invoices ────────────────────────────────────────────────────────────────
 
 -- name: InsertInvoice :one
-INSERT INTO invoices (proforma_id, issuer, status, official_number, issued_on, net_kurus, vat_kurus, total_kurus, buyer, seller)
-VALUES (@proforma_id, @issuer, @status, sqlc.narg(official_number), sqlc.narg(issued_on), @net_kurus, @vat_kurus, @total_kurus, @buyer, @seller)
+INSERT INTO invoices (proforma_id, issuer, status, official_number, issued_on, net_kurus, vat_kurus, total_kurus, buyer, seller, discount_kurus)
+VALUES (@proforma_id, @issuer, @status, sqlc.narg(official_number), sqlc.narg(issued_on), @net_kurus, @vat_kurus, @total_kurus, @buyer, @seller,
+        @discount_kurus)
 ON CONFLICT (tenant_id, proforma_id) DO NOTHING
 RETURNING *;
 

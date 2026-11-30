@@ -19,12 +19,15 @@ type Party struct {
 	Name, TaxOffice, TaxNumber, Address, Email string
 }
 
-// Line is an invoice line, amounts in kuruş, VAT excluded.
+// Line is an invoice line, amounts in kuruş, VAT excluded. A discount
+// line (a code's discount, taken off before VAT) has a negative net; an
+// integrator may print it as the invoice's iskonto instead.
 type Line struct {
 	Description string
 	Quantity    int64
 	UnitKurus   int64
 	NetKurus    int64
+	Discount    bool
 }
 
 // Request is an invoice to issue for a paid proforma.
@@ -33,11 +36,13 @@ type Request struct {
 	Reference      string
 	Buyer, Seller  Party
 	Lines          []Line
-	NetKurus       int64
-	VATRateBP      int64
-	VATKurus       int64
-	TotalKurus     int64
-	PaidAt         time.Time
+	// NetKurus is after DiscountKurus (the discount lines' total).
+	NetKurus      int64
+	DiscountKurus int64
+	VATRateBP     int64
+	VATKurus      int64
+	TotalKurus    int64
+	PaidAt        time.Time
 }
 
 // Result is what the issuer did.

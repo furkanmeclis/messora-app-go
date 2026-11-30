@@ -351,7 +351,7 @@ func (s *Service) PlatformInvoices(ctx context.Context, status *string, tenantID
 	for i, r := range rows {
 		v := invoiceToAPI(db.Invoice{ID: r.ID, TenantID: r.TenantID, ProformaID: r.ProformaID, Issuer: r.Issuer, Status: r.Status,
 			OfficialNumber: r.OfficialNumber, IssuedOn: r.IssuedOn, PdfKey: r.PdfKey, NetKurus: r.NetKurus, VatKurus: r.VatKurus,
-			TotalKurus: r.TotalKurus, CreatedAt: r.CreatedAt}, r.ProformaNumber, r.ProformaKind)
+			TotalKurus: r.TotalKurus, CreatedAt: r.CreatedAt, DiscountKurus: r.DiscountKurus}, r.ProformaNumber, r.ProformaKind)
 		v.Tenant = &api.TenantRef{Id: r.TenantID, Slug: r.TenantSlug, Name: r.TenantName}
 		out[i] = v
 	}
@@ -519,7 +519,7 @@ func (s *Service) TenantBilling(ctx context.Context, id uuid.UUID) (api.Platform
 		for _, r := range invs {
 			out.Invoices = append(out.Invoices, invoiceToAPI(db.Invoice{ID: r.ID, TenantID: r.TenantID, ProformaID: r.ProformaID, Issuer: r.Issuer,
 				Status: r.Status, OfficialNumber: r.OfficialNumber, IssuedOn: r.IssuedOn, PdfKey: r.PdfKey, NetKurus: r.NetKurus, VatKurus: r.VatKurus,
-				TotalKurus: r.TotalKurus, CreatedAt: r.CreatedAt}, r.ProformaNumber, r.ProformaKind))
+				TotalKurus: r.TotalKurus, CreatedAt: r.CreatedAt, DiscountKurus: r.DiscountKurus}, r.ProformaNumber, r.ProformaKind))
 		}
 		pays, err := q.ListBillingPayments(ctx, 100)
 		if err != nil {

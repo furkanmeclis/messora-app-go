@@ -50,7 +50,7 @@ UPDATE proformas SET paid_kurus = paid_kurus + $1,
     paid_at = CASE WHEN paid_kurus + $1 >= total_kurus THEN now() ELSE paid_at END,
     updated_at = now()
 WHERE id = $2 AND tenant_id = app_tenant_id() AND status IN ('open', 'partially_paid') AND paid_kurus + $1 <= total_kurus
-RETURNING id, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, currency, plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus, buyer, seller, due_at, paid_at, fulfilled_at, voided_at, void_reason, created_by, created_at, updated_at, contact_tier
+RETURNING id, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, currency, plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus, buyer, seller, due_at, paid_at, fulfilled_at, voided_at, void_reason, created_by, created_at, updated_at, contact_tier, discount_kurus, promo_redemption_id
 `
 
 type AddProformaPaymentParams struct {
@@ -94,6 +94,8 @@ func (q *Queries) AddProformaPayment(ctx context.Context, arg AddProformaPayment
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ContactTier,
+		&i.DiscountKurus,
+		&i.PromoRedemptionID,
 	)
 	return i, err
 }
@@ -265,7 +267,7 @@ func (q *Queries) GetBillingProfile(ctx context.Context) (BillingProfile, error)
 }
 
 const getInvoice = `-- name: GetInvoice :one
-SELECT id, tenant_id, proforma_id, issuer, status, official_number, issued_on, pdf_key, net_kurus, vat_kurus, total_kurus, buyer, seller, issued_by, created_at, updated_at FROM invoices WHERE id = $1 AND tenant_id = app_tenant_id()
+SELECT id, tenant_id, proforma_id, issuer, status, official_number, issued_on, pdf_key, net_kurus, vat_kurus, total_kurus, buyer, seller, issued_by, created_at, updated_at, discount_kurus FROM invoices WHERE id = $1 AND tenant_id = app_tenant_id()
 `
 
 func (q *Queries) GetInvoice(ctx context.Context, id uuid.UUID) (Invoice, error) {
@@ -288,6 +290,7 @@ func (q *Queries) GetInvoice(ctx context.Context, id uuid.UUID) (Invoice, error)
 		&i.IssuedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DiscountKurus,
 	)
 	return i, err
 }
@@ -310,7 +313,7 @@ func (q *Queries) GetMessageWallet(ctx context.Context) (MessageWallet, error) {
 }
 
 const getOpenPlanProforma = `-- name: GetOpenPlanProforma :one
-SELECT id, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, currency, plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus, buyer, seller, due_at, paid_at, fulfilled_at, voided_at, void_reason, created_by, created_at, updated_at, contact_tier FROM proformas WHERE tenant_id = app_tenant_id() AND kind IN ('subscription', 'upgrade') AND status IN ('open', 'partially_paid')
+SELECT id, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, currency, plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus, buyer, seller, due_at, paid_at, fulfilled_at, voided_at, void_reason, created_by, created_at, updated_at, contact_tier, discount_kurus, promo_redemption_id FROM proformas WHERE tenant_id = app_tenant_id() AND kind IN ('subscription', 'upgrade') AND status IN ('open', 'partially_paid')
 `
 
 func (q *Queries) GetOpenPlanProforma(ctx context.Context) (Proforma, error) {
@@ -349,12 +352,14 @@ func (q *Queries) GetOpenPlanProforma(ctx context.Context) (Proforma, error) {
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ContactTier,
+		&i.DiscountKurus,
+		&i.PromoRedemptionID,
 	)
 	return i, err
 }
 
 const getPlatformInvoice = `-- name: GetPlatformInvoice :one
-SELECT id, tenant_id, proforma_id, issuer, status, official_number, issued_on, pdf_key, net_kurus, vat_kurus, total_kurus, buyer, seller, issued_by, created_at, updated_at FROM invoices WHERE id = $1
+SELECT id, tenant_id, proforma_id, issuer, status, official_number, issued_on, pdf_key, net_kurus, vat_kurus, total_kurus, buyer, seller, issued_by, created_at, updated_at, discount_kurus FROM invoices WHERE id = $1
 `
 
 func (q *Queries) GetPlatformInvoice(ctx context.Context, id uuid.UUID) (Invoice, error) {
@@ -377,12 +382,13 @@ func (q *Queries) GetPlatformInvoice(ctx context.Context, id uuid.UUID) (Invoice
 		&i.IssuedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DiscountKurus,
 	)
 	return i, err
 }
 
 const getPlatformProforma = `-- name: GetPlatformProforma :one
-SELECT id, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, currency, plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus, buyer, seller, due_at, paid_at, fulfilled_at, voided_at, void_reason, created_by, created_at, updated_at, contact_tier FROM proformas WHERE id = $1
+SELECT id, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, currency, plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus, buyer, seller, due_at, paid_at, fulfilled_at, voided_at, void_reason, created_by, created_at, updated_at, contact_tier, discount_kurus, promo_redemption_id FROM proformas WHERE id = $1
 `
 
 // Any company's proforma (platform panel).
@@ -422,12 +428,14 @@ func (q *Queries) GetPlatformProforma(ctx context.Context, id uuid.UUID) (Profor
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ContactTier,
+		&i.DiscountKurus,
+		&i.PromoRedemptionID,
 	)
 	return i, err
 }
 
 const getProforma = `-- name: GetProforma :one
-SELECT id, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, currency, plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus, buyer, seller, due_at, paid_at, fulfilled_at, voided_at, void_reason, created_by, created_at, updated_at, contact_tier FROM proformas WHERE id = $1 AND tenant_id = app_tenant_id()
+SELECT id, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, currency, plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus, buyer, seller, due_at, paid_at, fulfilled_at, voided_at, void_reason, created_by, created_at, updated_at, contact_tier, discount_kurus, promo_redemption_id FROM proformas WHERE id = $1 AND tenant_id = app_tenant_id()
 `
 
 // Tenant-scoped queries name the tenant explicitly: the platform role also
@@ -468,12 +476,14 @@ func (q *Queries) GetProforma(ctx context.Context, id uuid.UUID) (Proforma, erro
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ContactTier,
+		&i.DiscountKurus,
+		&i.PromoRedemptionID,
 	)
 	return i, err
 }
 
 const getProformaByReference = `-- name: GetProformaByReference :one
-SELECT id, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, currency, plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus, buyer, seller, due_at, paid_at, fulfilled_at, voided_at, void_reason, created_by, created_at, updated_at, contact_tier FROM proformas WHERE reference = $1
+SELECT id, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, currency, plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus, buyer, seller, due_at, paid_at, fulfilled_at, voided_at, void_reason, created_by, created_at, updated_at, contact_tier, discount_kurus, promo_redemption_id FROM proformas WHERE reference = $1
 `
 
 func (q *Queries) GetProformaByReference(ctx context.Context, reference string) (Proforma, error) {
@@ -512,12 +522,14 @@ func (q *Queries) GetProformaByReference(ctx context.Context, reference string) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ContactTier,
+		&i.DiscountKurus,
+		&i.PromoRedemptionID,
 	)
 	return i, err
 }
 
 const getProformaForUpdate = `-- name: GetProformaForUpdate :one
-SELECT id, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, currency, plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus, buyer, seller, due_at, paid_at, fulfilled_at, voided_at, void_reason, created_by, created_at, updated_at, contact_tier FROM proformas WHERE id = $1 AND tenant_id = app_tenant_id() FOR UPDATE
+SELECT id, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, currency, plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus, buyer, seller, due_at, paid_at, fulfilled_at, voided_at, void_reason, created_by, created_at, updated_at, contact_tier, discount_kurus, promo_redemption_id FROM proformas WHERE id = $1 AND tenant_id = app_tenant_id() FOR UPDATE
 `
 
 func (q *Queries) GetProformaForUpdate(ctx context.Context, id uuid.UUID) (Proforma, error) {
@@ -556,12 +568,14 @@ func (q *Queries) GetProformaForUpdate(ctx context.Context, id uuid.UUID) (Profo
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ContactTier,
+		&i.DiscountKurus,
+		&i.PromoRedemptionID,
 	)
 	return i, err
 }
 
 const getRenewalProforma = `-- name: GetRenewalProforma :one
-SELECT id, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, currency, plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus, buyer, seller, due_at, paid_at, fulfilled_at, voided_at, void_reason, created_by, created_at, updated_at, contact_tier FROM proformas WHERE tenant_id = app_tenant_id() AND renewal AND period_start = $1 AND status <> 'void'
+SELECT id, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, currency, plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus, buyer, seller, due_at, paid_at, fulfilled_at, voided_at, void_reason, created_by, created_at, updated_at, contact_tier, discount_kurus, promo_redemption_id FROM proformas WHERE tenant_id = app_tenant_id() AND renewal AND period_start = $1 AND status <> 'void'
 `
 
 func (q *Queries) GetRenewalProforma(ctx context.Context, periodStart *time.Time) (Proforma, error) {
@@ -600,6 +614,8 @@ func (q *Queries) GetRenewalProforma(ctx context.Context, periodStart *time.Time
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ContactTier,
+		&i.DiscountKurus,
+		&i.PromoRedemptionID,
 	)
 	return i, err
 }
@@ -939,10 +955,11 @@ func (q *Queries) InsertBillingPayment(ctx context.Context, arg InsertBillingPay
 
 const insertInvoice = `-- name: InsertInvoice :one
 
-INSERT INTO invoices (proforma_id, issuer, status, official_number, issued_on, net_kurus, vat_kurus, total_kurus, buyer, seller)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+INSERT INTO invoices (proforma_id, issuer, status, official_number, issued_on, net_kurus, vat_kurus, total_kurus, buyer, seller, discount_kurus)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+        $11)
 ON CONFLICT (tenant_id, proforma_id) DO NOTHING
-RETURNING id, tenant_id, proforma_id, issuer, status, official_number, issued_on, pdf_key, net_kurus, vat_kurus, total_kurus, buyer, seller, issued_by, created_at, updated_at
+RETURNING id, tenant_id, proforma_id, issuer, status, official_number, issued_on, pdf_key, net_kurus, vat_kurus, total_kurus, buyer, seller, issued_by, created_at, updated_at, discount_kurus
 `
 
 type InsertInvoiceParams struct {
@@ -956,6 +973,7 @@ type InsertInvoiceParams struct {
 	TotalKurus     int64
 	Buyer          []byte
 	Seller         []byte
+	DiscountKurus  int64
 }
 
 // ── Invoices ────────────────────────────────────────────────────────────────
@@ -971,6 +989,7 @@ func (q *Queries) InsertInvoice(ctx context.Context, arg InsertInvoiceParams) (I
 		arg.TotalKurus,
 		arg.Buyer,
 		arg.Seller,
+		arg.DiscountKurus,
 	)
 	var i Invoice
 	err := row.Scan(
@@ -990,6 +1009,7 @@ func (q *Queries) InsertInvoice(ctx context.Context, arg InsertInvoiceParams) (I
 		&i.IssuedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DiscountKurus,
 	)
 	return i, err
 }
@@ -1069,12 +1089,12 @@ func (q *Queries) InsertMessageWalletEntry(ctx context.Context, arg InsertMessag
 const insertProforma = `-- name: InsertProforma :one
 INSERT INTO proformas (number, reference, kind, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus,
                        plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus,
-                       buyer, seller, due_at, created_by, contact_tier)
+                       buyer, seller, due_at, created_by, contact_tier, discount_kurus, promo_redemption_id)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
         $10, $11, $12, $13,
         $14, $15, $16,
-        $17, $18, $19, $20, $21)
-RETURNING id, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, currency, plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus, buyer, seller, due_at, paid_at, fulfilled_at, voided_at, void_reason, created_by, created_at, updated_at, contact_tier
+        $17, $18, $19, $20, $21, $22, $23)
+RETURNING id, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, currency, plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus, buyer, seller, due_at, paid_at, fulfilled_at, voided_at, void_reason, created_by, created_at, updated_at, contact_tier, discount_kurus, promo_redemption_id
 `
 
 type InsertProformaParams struct {
@@ -1099,6 +1119,8 @@ type InsertProformaParams struct {
 	DueAt              time.Time
 	CreatedBy          *uuid.UUID
 	ContactTier        *string
+	DiscountKurus      int64
+	PromoRedemptionID  *uuid.UUID
 }
 
 func (q *Queries) InsertProforma(ctx context.Context, arg InsertProformaParams) (Proforma, error) {
@@ -1124,6 +1146,8 @@ func (q *Queries) InsertProforma(ctx context.Context, arg InsertProformaParams) 
 		arg.DueAt,
 		arg.CreatedBy,
 		arg.ContactTier,
+		arg.DiscountKurus,
+		arg.PromoRedemptionID,
 	)
 	var i Proforma
 	err := row.Scan(
@@ -1159,6 +1183,8 @@ func (q *Queries) InsertProforma(ctx context.Context, arg InsertProformaParams) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ContactTier,
+		&i.DiscountKurus,
+		&i.PromoRedemptionID,
 	)
 	return i, err
 }
@@ -1467,7 +1493,7 @@ func (q *Queries) ListBillingSubscriptions(ctx context.Context, arg ListBillingS
 }
 
 const listInvoices = `-- name: ListInvoices :many
-SELECT i.id, i.tenant_id, i.proforma_id, i.issuer, i.status, i.official_number, i.issued_on, i.pdf_key, i.net_kurus, i.vat_kurus, i.total_kurus, i.buyer, i.seller, i.issued_by, i.created_at, i.updated_at, f.number AS proforma_number, f.kind AS proforma_kind
+SELECT i.id, i.tenant_id, i.proforma_id, i.issuer, i.status, i.official_number, i.issued_on, i.pdf_key, i.net_kurus, i.vat_kurus, i.total_kurus, i.buyer, i.seller, i.issued_by, i.created_at, i.updated_at, i.discount_kurus, f.number AS proforma_number, f.kind AS proforma_kind
 FROM invoices i JOIN proformas f ON f.tenant_id = i.tenant_id AND f.id = i.proforma_id
 WHERE i.tenant_id = app_tenant_id()
 ORDER BY i.created_at DESC LIMIT $1
@@ -1490,6 +1516,7 @@ type ListInvoicesRow struct {
 	IssuedBy       *uuid.UUID
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
+	DiscountKurus  int64
 	ProformaNumber string
 	ProformaKind   string
 }
@@ -1520,6 +1547,7 @@ func (q *Queries) ListInvoices(ctx context.Context, lim int32) ([]ListInvoicesRo
 			&i.IssuedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.DiscountKurus,
 			&i.ProformaNumber,
 			&i.ProformaKind,
 		); err != nil {
@@ -1572,7 +1600,7 @@ func (q *Queries) ListMessageWalletEntries(ctx context.Context, lim int32) ([]Me
 }
 
 const listPlatformInvoices = `-- name: ListPlatformInvoices :many
-SELECT i.id, i.tenant_id, i.proforma_id, i.issuer, i.status, i.official_number, i.issued_on, i.pdf_key, i.net_kurus, i.vat_kurus, i.total_kurus, i.buyer, i.seller, i.issued_by, i.created_at, i.updated_at, f.number AS proforma_number, f.kind AS proforma_kind, t.slug AS tenant_slug, t.name AS tenant_name
+SELECT i.id, i.tenant_id, i.proforma_id, i.issuer, i.status, i.official_number, i.issued_on, i.pdf_key, i.net_kurus, i.vat_kurus, i.total_kurus, i.buyer, i.seller, i.issued_by, i.created_at, i.updated_at, i.discount_kurus, f.number AS proforma_number, f.kind AS proforma_kind, t.slug AS tenant_slug, t.name AS tenant_name
 FROM invoices i
 JOIN proformas f ON f.tenant_id = i.tenant_id AND f.id = i.proforma_id
 JOIN tenants t ON t.id = i.tenant_id
@@ -1612,6 +1640,7 @@ type ListPlatformInvoicesRow struct {
 	IssuedBy       *uuid.UUID
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
+	DiscountKurus  int64
 	ProformaNumber string
 	ProformaKind   string
 	TenantSlug     string
@@ -1651,6 +1680,7 @@ func (q *Queries) ListPlatformInvoices(ctx context.Context, arg ListPlatformInvo
 			&i.IssuedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.DiscountKurus,
 			&i.ProformaNumber,
 			&i.ProformaKind,
 			&i.TenantSlug,
@@ -1667,7 +1697,7 @@ func (q *Queries) ListPlatformInvoices(ctx context.Context, arg ListPlatformInvo
 }
 
 const listPlatformProformas = `-- name: ListPlatformProformas :many
-SELECT f.id, f.tenant_id, f.number, f.reference, f.kind, f.status, f.renewal, f.lines, f.net_kurus, f.vat_rate_bp, f.vat_kurus, f.total_kurus, f.paid_kurus, f.currency, f.plan_key, f.billing_cycle, f.period_start, f.period_end, f.ai_credits, f.pack_key, f.message_amount_kurus, f.buyer, f.seller, f.due_at, f.paid_at, f.fulfilled_at, f.voided_at, f.void_reason, f.created_by, f.created_at, f.updated_at, f.contact_tier, t.slug AS tenant_slug, t.name AS tenant_name
+SELECT f.id, f.tenant_id, f.number, f.reference, f.kind, f.status, f.renewal, f.lines, f.net_kurus, f.vat_rate_bp, f.vat_kurus, f.total_kurus, f.paid_kurus, f.currency, f.plan_key, f.billing_cycle, f.period_start, f.period_end, f.ai_credits, f.pack_key, f.message_amount_kurus, f.buyer, f.seller, f.due_at, f.paid_at, f.fulfilled_at, f.voided_at, f.void_reason, f.created_by, f.created_at, f.updated_at, f.contact_tier, f.discount_kurus, f.promo_redemption_id, t.slug AS tenant_slug, t.name AS tenant_name
 FROM proformas f JOIN tenants t ON t.id = f.tenant_id
 WHERE ($1::text IS NULL OR f.status = $1::text)
   AND ($2::uuid IS NULL OR f.tenant_id = $2::uuid)
@@ -1721,6 +1751,8 @@ type ListPlatformProformasRow struct {
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
 	ContactTier        *string
+	DiscountKurus      int64
+	PromoRedemptionID  *uuid.UUID
 	TenantSlug         string
 	TenantName         string
 }
@@ -1774,6 +1806,8 @@ func (q *Queries) ListPlatformProformas(ctx context.Context, arg ListPlatformPro
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.ContactTier,
+			&i.DiscountKurus,
+			&i.PromoRedemptionID,
 			&i.TenantSlug,
 			&i.TenantName,
 		); err != nil {
@@ -1788,7 +1822,7 @@ func (q *Queries) ListPlatformProformas(ctx context.Context, arg ListPlatformPro
 }
 
 const listProformas = `-- name: ListProformas :many
-SELECT id, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, currency, plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus, buyer, seller, due_at, paid_at, fulfilled_at, voided_at, void_reason, created_by, created_at, updated_at, contact_tier FROM proformas WHERE tenant_id = app_tenant_id() ORDER BY created_at DESC LIMIT $1
+SELECT id, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, currency, plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus, buyer, seller, due_at, paid_at, fulfilled_at, voided_at, void_reason, created_by, created_at, updated_at, contact_tier, discount_kurus, promo_redemption_id FROM proformas WHERE tenant_id = app_tenant_id() ORDER BY created_at DESC LIMIT $1
 `
 
 func (q *Queries) ListProformas(ctx context.Context, lim int32) ([]Proforma, error) {
@@ -1833,6 +1867,8 @@ func (q *Queries) ListProformas(ctx context.Context, lim int32) ([]Proforma, err
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.ContactTier,
+			&i.DiscountKurus,
+			&i.PromoRedemptionID,
 		); err != nil {
 			return nil, err
 		}
@@ -1845,7 +1881,7 @@ func (q *Queries) ListProformas(ctx context.Context, lim int32) ([]Proforma, err
 }
 
 const listStaleUpgrades = `-- name: ListStaleUpgrades :many
-SELECT id, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, currency, plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus, buyer, seller, due_at, paid_at, fulfilled_at, voided_at, void_reason, created_by, created_at, updated_at, contact_tier FROM proformas WHERE tenant_id = app_tenant_id() AND kind = 'upgrade' AND status = 'open' AND paid_kurus = 0 AND due_at <= $1
+SELECT id, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, currency, plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus, buyer, seller, due_at, paid_at, fulfilled_at, voided_at, void_reason, created_by, created_at, updated_at, contact_tier, discount_kurus, promo_redemption_id FROM proformas WHERE tenant_id = app_tenant_id() AND kind = 'upgrade' AND status = 'open' AND paid_kurus = 0 AND due_at <= $1
 `
 
 func (q *Queries) ListStaleUpgrades(ctx context.Context, now time.Time) ([]Proforma, error) {
@@ -1890,6 +1926,8 @@ func (q *Queries) ListStaleUpgrades(ctx context.Context, now time.Time) ([]Profo
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.ContactTier,
+			&i.DiscountKurus,
+			&i.PromoRedemptionID,
 		); err != nil {
 			return nil, err
 		}
@@ -1902,7 +1940,7 @@ func (q *Queries) ListStaleUpgrades(ctx context.Context, now time.Time) ([]Profo
 }
 
 const lockOpenProformas = `-- name: LockOpenProformas :many
-SELECT id, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, currency, plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus, buyer, seller, due_at, paid_at, fulfilled_at, voided_at, void_reason, created_by, created_at, updated_at, contact_tier FROM proformas
+SELECT id, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, currency, plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus, buyer, seller, due_at, paid_at, fulfilled_at, voided_at, void_reason, created_by, created_at, updated_at, contact_tier, discount_kurus, promo_redemption_id FROM proformas
 WHERE tenant_id = app_tenant_id() AND status IN ('open', 'partially_paid')
 ORDER BY due_at, created_at
 FOR UPDATE
@@ -1951,6 +1989,8 @@ func (q *Queries) LockOpenProformas(ctx context.Context) ([]Proforma, error) {
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.ContactTier,
+			&i.DiscountKurus,
+			&i.PromoRedemptionID,
 		); err != nil {
 			return nil, err
 		}
@@ -2069,7 +2109,7 @@ func (q *Queries) NextProformaSeq(ctx context.Context) (NextProformaSeqRow, erro
 }
 
 const openProformasByAmount = `-- name: OpenProformasByAmount :many
-SELECT id, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, currency, plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus, buyer, seller, due_at, paid_at, fulfilled_at, voided_at, void_reason, created_by, created_at, updated_at, contact_tier FROM proformas
+SELECT id, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, currency, plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus, buyer, seller, due_at, paid_at, fulfilled_at, voided_at, void_reason, created_by, created_at, updated_at, contact_tier, discount_kurus, promo_redemption_id FROM proformas
 WHERE status IN ('open', 'partially_paid') AND total_kurus - paid_kurus = $1
 ORDER BY due_at
 LIMIT 10
@@ -2119,6 +2159,8 @@ func (q *Queries) OpenProformasByAmount(ctx context.Context, amount int64) ([]Pr
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.ContactTier,
+			&i.DiscountKurus,
+			&i.PromoRedemptionID,
 		); err != nil {
 			return nil, err
 		}
@@ -2134,7 +2176,7 @@ const setInvoiceOfficial = `-- name: SetInvoiceOfficial :one
 UPDATE invoices SET status = 'issued', official_number = $1, issued_on = $2,
     issued_by = $3, updated_at = now()
 WHERE id = $4 AND tenant_id = app_tenant_id()
-RETURNING id, tenant_id, proforma_id, issuer, status, official_number, issued_on, pdf_key, net_kurus, vat_kurus, total_kurus, buyer, seller, issued_by, created_at, updated_at
+RETURNING id, tenant_id, proforma_id, issuer, status, official_number, issued_on, pdf_key, net_kurus, vat_kurus, total_kurus, buyer, seller, issued_by, created_at, updated_at, discount_kurus
 `
 
 type SetInvoiceOfficialParams struct {
@@ -2169,12 +2211,13 @@ func (q *Queries) SetInvoiceOfficial(ctx context.Context, arg SetInvoiceOfficial
 		&i.IssuedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DiscountKurus,
 	)
 	return i, err
 }
 
 const setInvoicePDF = `-- name: SetInvoicePDF :one
-UPDATE invoices SET pdf_key = $1, updated_at = now() WHERE id = $2 AND tenant_id = app_tenant_id() RETURNING id, tenant_id, proforma_id, issuer, status, official_number, issued_on, pdf_key, net_kurus, vat_kurus, total_kurus, buyer, seller, issued_by, created_at, updated_at
+UPDATE invoices SET pdf_key = $1, updated_at = now() WHERE id = $2 AND tenant_id = app_tenant_id() RETURNING id, tenant_id, proforma_id, issuer, status, official_number, issued_on, pdf_key, net_kurus, vat_kurus, total_kurus, buyer, seller, issued_by, created_at, updated_at, discount_kurus
 `
 
 type SetInvoicePDFParams struct {
@@ -2202,6 +2245,7 @@ func (q *Queries) SetInvoicePDF(ctx context.Context, arg SetInvoicePDFParams) (I
 		&i.IssuedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DiscountKurus,
 	)
 	return i, err
 }
@@ -2427,7 +2471,7 @@ func (q *Queries) UsesTechProvider(ctx context.Context) (bool, error) {
 const voidProforma = `-- name: VoidProforma :one
 UPDATE proformas SET status = 'void', voided_at = now(), void_reason = $1, updated_at = now()
 WHERE id = $2 AND tenant_id = app_tenant_id() AND status = 'open' AND paid_kurus = 0
-RETURNING id, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, currency, plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus, buyer, seller, due_at, paid_at, fulfilled_at, voided_at, void_reason, created_by, created_at, updated_at, contact_tier
+RETURNING id, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, currency, plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus, buyer, seller, due_at, paid_at, fulfilled_at, voided_at, void_reason, created_by, created_at, updated_at, contact_tier, discount_kurus, promo_redemption_id
 `
 
 type VoidProformaParams struct {
@@ -2472,6 +2516,8 @@ func (q *Queries) VoidProforma(ctx context.Context, arg VoidProformaParams) (Pro
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ContactTier,
+		&i.DiscountKurus,
+		&i.PromoRedemptionID,
 	)
 	return i, err
 }

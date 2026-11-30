@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -210,10 +211,22 @@ type ChangeResult struct {
 //   - inside the renewal window (an unpaid renewal is open) every change is
 //     scheduled and the renewal is re-issued with the new terms.
 func (s *Service) ChangePlan(ctx context.Context, actor *principal.Principal, planKey, cycle string, tier ...string) (ChangeResult, error) {
-	var wantTierKey *string
-	if len(tier) > 0 && tier[0] != "" {
-		wantTierKey = &tier[0]
+	t := ""
+	if len(tier) > 0 {
+		t = tier[0]
 	}
+	return s.ChangePlanWithCode(ctx, actor, planKey, cycle, t, "")
+}
+
+// ChangePlanWithCode is ChangePlan with a contact tier ("" = the default)
+// and a discount code for the period proforma ("" = none; refused during a
+// paid period, where a code is redeemed for the renewals instead).
+func (s *Service) ChangePlanWithCode(ctx context.Context, actor *principal.Principal, planKey, cycle, tier, code string) (ChangeResult, error) {
+	var wantTierKey *string
+	if tier != "" {
+		wantTierKey = &tier
+	}
+	code = strings.TrimSpace(code)
 	id := tenant.ID(ctx)
 	if cycle != CycleMonthly && cycle != CycleYearly {
 		return ChangeResult{}, apperr.Validation("billing_cycle", "Choose monthly or yearly.")
@@ -261,14 +274,23 @@ func (s *Service) ChangePlan(ctx context.Context, actor *principal.Principal, pl
 			if err := s.replaceOpenPlanProforma(ctx, q, "replaced by a new plan choice"); err != nil {
 				return err
 			}
+			var promo *codeUse
+			if code != "" {
+				if promo, err = s.reserveDiscount(ctx, q, actor, code, want.Key, cycle, price); err != nil {
+					return err
+				}
+			}
 			f, err := s.issue(ctx, q, &sub, fx, draft{kind: KindSubscription, planKey: &want.Key, cycle: &cycle, contactTier: tierKey(wantTier),
-				lines: termsLines(want, wantTier, cycle, planPrice, tierPrice, nil, nil), net: price, createdBy: actorID(actor)})
+				lines: termsLines(want, wantTier, cycle, planPrice, tierPrice, nil, nil), net: price, createdBy: actorID(actor), promo: promo})
 			if err != nil {
 				return err
 			}
 			out = ChangeResult{Effect: EffectProforma, Proforma: &f}
 			return s.auditChange(ctx, q, id, "billing.plan_choice", map[string]any{"plan": want.Key, "billing_cycle": cycle, "proforma": f.Number,
 				"contact_tier": tierKey(wantTier)})
+		}
+		if code != "" {
+			return errNotApplicable("A code entered with a plan choice is for a new period; during a paid period redeem it under Billing → Redeem a code to apply it to the renewals.")
 		}
 		if t.SubscriptionStatus == StatusPastDue {
 			return apperr.Conflict("RENEWAL_DUE", "Pay the open renewal first; the plan can be changed afterwards.")
@@ -392,7 +414,7 @@ func (s *Service) replaceOpenPlanProforma(ctx context.Context, q *db.Queries, re
 	if f.PaidKurus > 0 || f.Renewal {
 		return apperr.Conflict("PROFORMA_OPEN", fmt.Sprintf("Proforma %s is open with a payment on it; pay it in full first.", f.Number))
 	}
-	_, err = q.VoidProforma(ctx, db.VoidProformaParams{ID: f.ID, Reason: reason})
+	_, err = s.voidProforma(ctx, q, f.ID, reason)
 	return err
 }
 
@@ -402,7 +424,7 @@ func (s *Service) reissueRenewal(ctx context.Context, q *db.Queries, sub *db.Sub
 	if old.PaidKurus > 0 {
 		return apperr.Conflict("PROFORMA_OPEN", fmt.Sprintf("Renewal %s has a payment on it; the change applies from the next renewal.", old.Number))
 	}
-	if _, err := q.VoidProforma(ctx, db.VoidProformaParams{ID: old.ID, Reason: "replaced: the plan or cycle changed"}); err != nil {
+	if _, err := s.voidProforma(ctx, q, old.ID, "replaced: the plan or cycle changed"); err != nil {
 		return err
 	}
 	_, err := s.issueRenewal(ctx, q, sub, t, fx)
@@ -467,7 +489,7 @@ func (s *Service) issueRenewal(ctx context.Context, q *db.Queries, sub *db.Subsc
 	due := start
 	// An unpaid upgrade gives way to the renewal (one open plan proforma).
 	if f, err := q.GetOpenPlanProforma(ctx); err == nil && f.Kind == KindUpgrade && f.PaidKurus == 0 {
-		if _, err := q.VoidProforma(ctx, db.VoidProformaParams{ID: f.ID, Reason: "replaced by the renewal"}); err != nil {
+		if _, err := s.voidProforma(ctx, q, f.ID, "replaced by the renewal"); err != nil {
 			return db.Proforma{}, err
 		}
 	}
@@ -524,6 +546,9 @@ func (s *Service) fulfil(ctx context.Context, q *db.Queries, sub *db.Subscriptio
 			return err
 		}
 		if err := s.setStatus(ctx, q, id, t.SubscriptionStatus, StatusActive, "payment "+f.Number, fx); err != nil {
+			return err
+		}
+		if err := s.discountPaid(ctx, q, f); err != nil {
 			return err
 		}
 		fx.invalidate = append(fx.invalidate, id)
@@ -638,7 +663,7 @@ func (s *Service) Tick(ctx context.Context) (TickResult, error) {
 			return err
 		}
 		for _, f := range stale {
-			if _, err := q.VoidProforma(ctx, db.VoidProformaParams{ID: f.ID, Reason: "expired: not paid by its due date"}); err != nil {
+			if _, err := s.voidProforma(ctx, q, f.ID, "expired: not paid by its due date"); err != nil {
 				return err
 			}
 		}
