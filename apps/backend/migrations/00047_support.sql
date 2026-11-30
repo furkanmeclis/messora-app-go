@@ -1,7 +1,7 @@
 -- +goose Up
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '1min';
--- Phase 18 P8 — support tickets and feedback (docs/SUPPORT.md).
+-- Support tickets and feedback (docs/SUPPORT.md).
 --
 -- A workspace's tickets, their thread and attachments, and the quick
 -- feedback items belong to the workspace (tenant_isolation, as every

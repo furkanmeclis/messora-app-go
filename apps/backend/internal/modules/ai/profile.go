@@ -231,7 +231,7 @@ const ReplySchemaName = "messora_reply"
 // ReplySchema is the structured answer of an AI turn: what to say, how sure
 // the model is, the customer's intent, whether to hand over and the data it
 // extracted. It is strict-mode compatible (every property required,
-// additionalProperties false); the conversation module (P6) uses the same
+// additionalProperties false); the conversation module uses the same
 // schema.
 func ReplySchema(fields []DataField) map[string]any {
 	props := map[string]any{}
@@ -311,7 +311,7 @@ const (
 
 // Instructions composes the system prompt of a profile: the company's
 // prompt, then the rules Messora enforces (handoff, disclosure, data
-// collection, output). P6 sends it with every AI turn.
+// collection, output). The conversation module sends it with every AI turn.
 func Instructions(p Profile, s Settings, lang Language) string {
 	var b strings.Builder
 	if strings.TrimSpace(p.SystemPrompt) != "" {

@@ -26,7 +26,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
 
-// Phase 17 WP9: subscriptions and billing (docs/BILLING.md). The tests
+// Subscriptions and billing (docs/BILLING.md). The tests
 // share harnesses through subtests and move billing's clock instead of
 // waiting.
 

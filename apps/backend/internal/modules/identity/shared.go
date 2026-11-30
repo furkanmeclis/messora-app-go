@@ -16,7 +16,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
 
-// ── The shared app host (Phase 17 WP10, docs/PHASE-17.md §5.14) ─────────────
+// ── The shared app host ─────────────────────────────────────────────────────
 //
 // Every workspace is used at app.<base>; only Kurumsal workspaces (the
 // custom_domain feature) also answer at their sub-domain and custom

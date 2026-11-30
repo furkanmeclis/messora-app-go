@@ -15,7 +15,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
-// Tech Provider onboarding tracking (Phase 18 P2): the platform reads every
+// Tech Provider onboarding tracking: the platform reads every
 // company's Embedded Signup onboardings (migration 00043 gives the platform
 // role SELECT); a retry or an abandonment runs as the company itself, the
 // same code path as its own panel, and is audited on both sides.

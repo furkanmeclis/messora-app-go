@@ -1,4 +1,4 @@
--- ── Tech Provider / Embedded Signup (Phase 17 WP6) ─────────────────────────
+-- ── Tech Provider / Embedded Signup ────────────────────────────────────────
 
 -- name: InsertTechProviderAccount :one
 -- The account of an Embedded Signup; disabled until the onboarding finishes.

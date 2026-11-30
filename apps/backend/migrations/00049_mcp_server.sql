@@ -2,8 +2,8 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '1min';
 
--- Phase 18 P10 — the MCP server and its OAuth 2.1 authorization server
--- (docs/MCP.md, docs/PHASE-18.md §13).
+-- The MCP server and its OAuth 2.1 authorization server
+-- (docs/MCP.md).
 --
 -- An AI client (Claude, ChatGPT, Cursor, VS Code …) registers itself
 -- (RFC 7591, oauth_clients: global, like the account), a member of a

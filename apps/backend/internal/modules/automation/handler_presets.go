@@ -102,7 +102,7 @@ func (h *Handler) InstallAutomationPreset(w http.ResponseWriter, r *http.Request
 }
 
 // applyPresetValues sets the starting values a caller chose for a preset's
-// own steps (Phase 18 P4, the sector guide): the text of a reply step or
+// own steps (the sector guide): the text of a reply step or
 // the tag of an add_tag step. Anything else is refused.
 func applyPresetValues(steps []Step, values []api.AutomationPresetValue) error {
 	for i, v := range values {

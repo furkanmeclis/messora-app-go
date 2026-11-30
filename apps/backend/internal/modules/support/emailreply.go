@@ -16,7 +16,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
-// The support team's e-mail (Phase 18 P15): replies to the sender of an
+// The support team's e-mail: replies to the sender of an
 // e-mail ticket go out from the address the mail came to, in the
 // sender's thread, with the signature in the sender's language.
 

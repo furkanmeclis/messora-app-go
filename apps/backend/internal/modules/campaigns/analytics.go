@@ -181,7 +181,7 @@ func latestReached(ctx context.Context, q *db.Queries, contact uuid.UUID, at tim
 	return &attribution{RecipientID: r.ID, CampaignID: r.CampaignID, PhoneNumberID: r.PhoneNumberID, SentAt: *r.SentAt}, r, nil
 }
 
-// ReplyClassifier labels a free-text reply to a campaign (P7: an AI
+// ReplyClassifier labels a free-text reply to a campaign (an AI
 // classification). It is called inside the inbound transaction and must
 // only enqueue work; the result is stored later with SetReaction(…,
 // ReactionSourceAI).
@@ -335,7 +335,7 @@ func (s *Service) RecordOptOut(ctx context.Context, tx pgx.Tx, q *db.Queries, co
 }
 
 // SetReaction labels a recipient's reaction (nil clears it). source is
-// manual (an operator; overrides everything), ai (P7) or quick_reply. A
+// manual (an operator; overrides everything), ai or quick_reply. A
 // system label never replaces a manual one; it reports whether the row
 // changed. A positive or negative label raises the automation reaction
 // trigger (once per recipient and polarity, see trigger.RecipientReactionKey).

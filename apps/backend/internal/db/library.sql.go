@@ -207,7 +207,7 @@ type InsertMediaAssetParams struct {
 	Tags       []string
 }
 
-// Media library (Phase 18 P9). Every read takes the viewer: a private
+// Media library. Every read takes the viewer: a private
 // asset is visible to its owner only, a team asset to the workspace.
 func (q *Queries) InsertMediaAsset(ctx context.Context, arg InsertMediaAssetParams) (MediaAsset, error) {
 	row := q.db.QueryRow(ctx, insertMediaAsset,

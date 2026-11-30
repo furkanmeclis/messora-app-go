@@ -3,7 +3,7 @@
 // thread, close, reopen and rate them, and send quick feedback; the
 // platform admin panel works every company's tickets (assignment, internal
 // notes, canned responses, merging, SLA timers, support access) and the
-// feedback board (docs/SUPPORT.md, Phase 18 P8).
+// feedback board (docs/SUPPORT.md).
 //
 // Tickets are the company's rows (row-level security). The platform panel
 // reads across companies with the platform role and scopes every write to
@@ -50,7 +50,7 @@ const TypeTick = "support:tick"
 const SettingKey = "support"
 
 // StartSupportFunc opens a support access session (the platform module's
-// StartSupport, Phase 17 WP2).
+// StartSupport).
 type StartSupportFunc func(ctx context.Context, admin *principal.Principal, tenantID uuid.UUID, req api.StartSupportSessionRequest) (api.SupportSessionStarted, error)
 
 // Options wires the service.
@@ -62,7 +62,7 @@ type Options struct {
 	AppVersion   string
 	Logger       *slog.Logger
 
-	// Inbound e-mail (Phase 18 P15).
+	// Inbound e-mail.
 	// Sealer seals the Resend signing secret and API key.
 	Sealer Sealer
 	// BaseDomain is the domain whose addresses are received
@@ -80,7 +80,7 @@ type Options struct {
 	// ResendKey is the fallback API key: the platform sender's password
 	// when it sends through smtp.resend.com ("" otherwise).
 	ResendKey func(ctx context.Context) string
-	// Raise raises an operations alert (P12; the KVKK deadline alert).
+	// Raise raises an operations alert (the KVKK deadline alert).
 	Raise func(ctx context.Context, a alerts.Alert) (alerts.Event, error)
 }
 
@@ -139,7 +139,7 @@ func DefaultSettings() api.SupportSettings {
 	return s
 }
 
-// The categories inbound e-mail lands in by default (Phase 18 P15).
+// The categories inbound e-mail lands in by default.
 const (
 	CategoryGeneral = "general"
 	CategoryKVKK    = "kvkk"
@@ -164,8 +164,8 @@ func DefaultInbound() api.SupportInboundSettings {
 		}}
 }
 
-// upgrade completes a settings document saved before inbound e-mail
-// (Phase 18 P15): the general and KVKK categories and the inbound
+// upgrade completes a settings document saved before inbound e-mail existed:
+// the general and KVKK categories and the inbound
 // defaults.
 func upgrade(v *api.SupportSettings) {
 	if v.Inbound.DefaultCategory != "" {

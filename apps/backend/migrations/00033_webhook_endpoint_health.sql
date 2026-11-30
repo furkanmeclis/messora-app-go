@@ -2,10 +2,10 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '5min';
 
--- Phase 17 WP4: outgoing webhook endpoints track their health, switch
+-- Outgoing webhook endpoints track their health, switch
 -- themselves off after a long run of failures (the tenant's admins get an
 -- e-mail) and keep the previous signing secret for an overlap period after
--- a rotation (docs/WEBHOOKS.md, docs/PHASE-17.md §5.11). The table is a
+-- a rotation (docs/WEBHOOKS.md). The table is a
 -- tenant table (RLS since 00028); the new columns follow it.
 ALTER TABLE webhook_endpoints
     -- Delivery attempts that failed in a row; a success resets it.

@@ -2,7 +2,7 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '30min';
 
--- Phase 17 WP1 step 2 of 4: the checks prepared in 00025 are validated,
+-- Step 2 of 4: the checks prepared in 00025 are validated,
 -- which lets SET NOT NULL skip its table scan; the checks are then dropped.
 -- New rows take the connection's tenant (app_tenant_id(), set by the pool
 -- from the request or job context): a connection without a tenant cannot

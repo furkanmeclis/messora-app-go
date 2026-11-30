@@ -1,4 +1,4 @@
--- Platform queries (Phase 17 WP2). Unless noted, they run as
+-- Platform queries. Unless noted, they run as
 -- messora_platform (tenant.Platform context): the tenant registry, global
 -- accounts, memberships of every tenant and the admin panel's own tables.
 
@@ -289,7 +289,7 @@ LIMIT @lim;
 -- that tenant's rows.
 SELECT set_config('app.tenant_id', @tenant_id::text, true);
 
--- ── The shared app host (Phase 17 WP10) ────────────────────────────────────
+-- ── The shared app host ────────────────────────────────────────────────────
 -- name: SessionTenantByHash :one
 -- The tenant of a workspace session, for the shared app host (platform
 -- role, migration 00031's policy). Authentication follows in that tenant.

@@ -140,7 +140,7 @@ func (s *Service) CreateProfile(ctx context.Context, p Profile, actor *uuid.UUID
 	}
 	var out Profile
 	err := s.tx(ctx, func(q *db.Queries) error {
-		// AI agents are a plan feature with a count (Phase 17 WP8).
+		// AI agents are a plan feature with a count.
 		plan, err := s.plan(ctx)
 		if err != nil {
 			return err

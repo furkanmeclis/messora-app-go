@@ -74,7 +74,7 @@ func (h *harness) created(token, path string, body map[string]any) string {
 	return ""
 }
 
-// TestTenantIsolationMatrix is the acceptance test of docs/PHASE-17.md §6.1
+// TestTenantIsolationMatrix is the tenant isolation acceptance test
 // for the API: tenant A has data in every family, tenant B (its own host)
 // has its own; neither sees, reads or changes the other's rows through any
 // list or get endpoint, and no session or API key works at the other
@@ -192,12 +192,12 @@ func TestTenantIsolationMatrix(t *testing.T) {
 		"/api/v1/invitations", "/api/v1/channels/accounts", "/api/v1/channels/phone-numbers", "/api/v1/contact-imports",
 		"/api/v1/ops/overview", "/api/v1/me", "/api/v1/me/sessions", "/api/v1/contacts/attribute-keys",
 		"/api/v1/system/failed-jobs", "/api/v1/channels/meta-connection",
-		// WP2: memberships, support access, the shared catalogue.
+		// Memberships, support access, the shared catalogue.
 		"/api/v1/me/memberships", "/api/v1/support-access", "/api/v1/settings/meta-rates", "/api/v1/ai/prices",
-		// WP8: the plan, its usage and AI credits, the e-mail settings,
+		// The plan, its usage and AI credits, the e-mail settings,
 		// Messora's AI keys and the model catalogue.
 		"/api/v1/plan", "/api/v1/plan/catalog", "/api/v1/settings/email", "/api/v1/ai/platform-providers", "/api/v1/ai/models",
-		// Phase 18 P9: the media library.
+		// The media library.
 		"/api/v1/library", "/api/v1/library/assets",
 	}
 	for _, p := range lists {
@@ -242,7 +242,7 @@ func TestTenantIsolationMatrix(t *testing.T) {
 		{method: "DELETE", path: "/api/v1/campaigns/" + campA},
 		{method: "DELETE", path: "/api/v1/automations/" + autoA},
 		{method: "DELETE", path: "/api/v1/webhook-endpoints/" + hookA},
-		// WP4: B cannot rotate, test, re-enable or redeliver A's endpoint.
+		// B cannot rotate, test, re-enable or redeliver A's endpoint.
 		{method: "POST", path: "/api/v1/webhook-endpoints/" + hookA + "/rotate-secret", body: map[string]any{"grace_hours": 0}},
 		{method: "POST", path: "/api/v1/webhook-endpoints/" + hookA + "/test"},
 		{method: "PATCH", path: "/api/v1/webhook-endpoints/" + hookA, body: map[string]any{"active": true}},
@@ -255,7 +255,7 @@ func TestTenantIsolationMatrix(t *testing.T) {
 		{method: "POST", path: "/api/v1/channels/accounts/" + accountA + "/test"},
 		{method: "POST", path: "/api/v1/channels/accounts/" + accountA + "/check"},
 		{method: "PATCH", path: "/api/v1/channels/accounts/" + accountA, body: map[string]any{"app_secret": "pwned-secret"}},
-		// Tech Provider (WP6; its own two-tenant matrix is
+		// Tech Provider (its own two-tenant matrix is
 		// TestTechProviderOnboardingAndRouting).
 		{method: "POST", path: "/api/v1/channels/accounts/" + accountA + "/tech-provider/disconnect"},
 		{method: "POST", path: "/api/v1/channels/tech-provider/onboardings", body: map[string]any{"code": "x", "waba_id": testWABA, "phone_number_id": testPNID}},
@@ -285,7 +285,7 @@ func TestTenantIsolationMatrix(t *testing.T) {
 	h.expect(h.do(call{method: "GET", path: "/api/v1/api-keys/whoami", token: keyA, noBFF: true}), 200, "")
 	h.expect(h.do(call{method: "GET", path: "/api/v1/me", token: ownerA}), 200, "")
 
-	// WP2: no hand-over into a workspace one does not belong to, no
+	// No hand-over into a workspace one does not belong to, no
 	// platform API at a workspace address, and a support grant of A is
 	// invisible at B.
 	h.expect(hb.do(call{method: "POST", path: "/api/v1/auth/switch-workspace", token: ownerB, body: map[string]any{"tenant_id": h.tenantID.String()}}), 403, "FORBIDDEN")
@@ -308,7 +308,7 @@ func TestTenantIsolationMatrix(t *testing.T) {
 		}
 	}
 
-	// WP4: each address's API document names only its own workspace.
+	// Each address's API document names only its own workspace.
 	if docB := h.docAt(hb.host); strings.Contains(strings.Join(serverURLs(docB), " "), "//"+h.host+"/") {
 		t.Errorf("B's API document names A's address: %v", serverURLs(docB))
 	}

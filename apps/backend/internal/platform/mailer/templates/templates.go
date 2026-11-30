@@ -49,18 +49,18 @@ const (
 	CreditLow             Kind = "credit_low"
 	WebhookDisabled       Kind = "webhook_disabled"
 	// PlanChangeRequest tells the platform admins about a workspace's
-	// request for another plan (Phase 17 WP8).
+	// request for another plan.
 	PlanChangeRequest Kind = "plan_change_request"
 	// ChannelAttention tells owners and admins that a WhatsApp account
 	// needs attention (token or Meta problem).
 	ChannelAttention Kind = "channel_attention"
 	// CardPaymentFailed tells the workspace an automatic card renewal
-	// charge failed (Phase 18 P1).
+	// charge failed.
 	CardPaymentFailed Kind = "card_payment_failed"
 	// SMTPTest is the test message of an SMTP server.
 	SMTPTest Kind = "smtp_test"
 	// SupportTicketReceived confirms a new support ticket to the person
-	// who opened it (Phase 18 P8).
+	// who opened it.
 	SupportTicketReceived Kind = "support_ticket_received"
 	// SupportReply tells a ticket's creator that the support team replied
 	// or changed the ticket's status.
@@ -69,18 +69,18 @@ const (
 	// high-priority) ticket.
 	SupportNewTicket Kind = "support_new_ticket"
 	// SupportEmailReply is the support team's reply to the sender of an
-	// e-mail ticket (Phase 18 P15); SupportEmailReceived confirms such a
+	// e-mail ticket; SupportEmailReceived confirms such a
 	// ticket to its sender.
 	SupportEmailReply    Kind = "support_email_reply"
 	SupportEmailReceived Kind = "support_email_received"
-	// Notification is one notification e-mailed at once (Phase 18 P6,
-	// internal/modules/notify): what happened and a button to it.
+	// Notification is one notification e-mailed at once
+	// (internal/modules/notify): what happened and a button to it.
 	Notification Kind = "notification"
 	// NotificationDigest gathers a person's notifications of the last
 	// hour or day into one e-mail.
 	NotificationDigest Kind = "notification_digest"
 	// OpsAlert tells the alert recipients that something of the
-	// installation needs attention (Phase 18 P12); OpsRecovered that it
+	// installation needs attention; OpsRecovered that it
 	// recovered.
 	OpsAlert     Kind = "ops_alert"
 	OpsRecovered Kind = "ops_recovered"
@@ -144,7 +144,7 @@ type Brand struct {
 const DefaultAssetBaseURL = "https://messora.tech"
 
 // DefaultBrand is the Messora platform brand. CompanyName is a placeholder
-// until the legal entity is configured (WP8 platform settings).
+// until the legal entity is configured (platform settings).
 func DefaultBrand() Brand {
 	return Brand{
 		ProductName:  "Messora",

@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// Rich text in e-mails (Phase 18 P15): a support reply and the support
+// Rich text in e-mails: a support reply and the support
 // team's signature are Markdown written in the panel's editor. They are
 // rendered here into the design system's inline-styled HTML (every
 // element with a colour carries its theming class) and into plain text.

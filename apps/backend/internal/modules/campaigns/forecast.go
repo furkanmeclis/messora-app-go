@@ -19,7 +19,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/shared/phonecountry"
 )
 
-// Pre-launch analysis (Phase 16C acceptance 6). A forecast tells, before a
+// Pre-launch analysis. A forecast tells, before a
 // campaign starts, who would get it (consent preflight), how long it takes
 // with the number's real capacity and the portfolio's messaging limit, what
 // Meta would charge by the imported rate card, and — only when there is

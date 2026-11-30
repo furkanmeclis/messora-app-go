@@ -253,7 +253,7 @@ type CreateTenantParams struct {
 	PlanKey            *string
 }
 
-// Platform queries (Phase 17 WP2). Unless noted, they run as
+// Platform queries. Unless noted, they run as
 // messora_platform (tenant.Platform context): the tenant registry, global
 // accounts, memberships of every tenant and the admin panel's own tables.
 // ── Tenants ─────────────────────────────────────────────────────────────────
@@ -1337,7 +1337,7 @@ const sessionTenantByHash = `-- name: SessionTenantByHash :one
 SELECT tenant_id FROM user_sessions WHERE token_hash = $1
 `
 
-// ── The shared app host (Phase 17 WP10) ────────────────────────────────────
+// ── The shared app host ────────────────────────────────────────────────────
 // The tenant of a workspace session, for the shared app host (platform
 // role, migration 00031's policy). Authentication follows in that tenant.
 func (q *Queries) SessionTenantByHash(ctx context.Context, tokenHash []byte) (uuid.UUID, error) {

@@ -38,7 +38,7 @@ type Service struct {
 	importLimit func(ctx context.Context) int64
 	imp         *ImportStore
 	// plans caps contacts (fair use: no plan caps them today, the hook
-	// stays) and the storage of import files (Phase 17 WP8).
+	// stays) and the storage of import files.
 	plans entitlements.Provider
 	// limits reports plan-limit refusals after their transaction (nil:
 	// not reported).

@@ -11,7 +11,7 @@ import (
 	"golang.org/x/net/html/atom"
 )
 
-// Inbound e-mail text (Phase 18 P15): the sender's text without the quoted
+// Inbound e-mail text: the sender's text without the quoted
 // history, a sanitized copy of the original HTML for the admin panel, and
 // the signals that a message was written by a machine.
 

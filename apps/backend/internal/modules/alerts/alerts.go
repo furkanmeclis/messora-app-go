@@ -1,5 +1,5 @@
-// Package alerts e-mails the platform's operations alerts (Phase 18 P12,
-// docs/OPERATIONS.md "Uyarılar"): the uptime monitor's failures and
+// Package alerts e-mails the platform's operations alerts
+// (docs/OPERATIONS.md "Uyarılar"): the uptime monitor's failures and
 // recoveries, certificates about to expire, stale backups, failed-job
 // spikes, payment callback failures, new error groups. Recipients, which
 // events alert and how severe they are, the quiet hours and the cooldown

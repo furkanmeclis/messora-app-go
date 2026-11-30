@@ -1,5 +1,5 @@
 // Package status is the uptime monitor and the public status page's data
-// (Phase 18 P12, docs/OPERATIONS.md "İzleme"): every minute the worker
+// (docs/OPERATIONS.md "İzleme"): every minute the worker
 // runs the probes (the installation's own components, its public addresses
 // from the outside, certificates, backups, queues), records them, derives
 // each public component's state with hysteresis, opens and resolves draft

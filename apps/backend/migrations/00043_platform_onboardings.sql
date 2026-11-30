@@ -1,8 +1,8 @@
 -- +goose Up
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '1min';
--- Phase 18 P2 — the platform admin panel tracks every company's Embedded
--- Signup onboarding (docs/PHASE-18.md §P2). The platform role reads them
+-- The platform admin panel tracks every company's Embedded
+-- Signup onboarding. The platform role reads them
 -- across companies; retrying or abandoning one runs as the company itself
 -- (the application role under its row-level security), so the platform
 -- role gets no write access.

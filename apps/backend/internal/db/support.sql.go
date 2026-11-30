@@ -532,7 +532,7 @@ type InsertEmailSupportTicketParams struct {
 	ResolutionDueAt    *time.Time
 }
 
-// ── Inbound e-mail (Phase 18 P15) ──────────────────────────────────────────
+// ── Inbound e-mail ─────────────────────────────────────────────────────────
 // Platform role: e-mail tickets have no company.
 func (q *Queries) InsertEmailSupportTicket(ctx context.Context, arg InsertEmailSupportTicketParams) (SupportTicket, error) {
 	row := q.db.QueryRow(ctx, insertEmailSupportTicket,
@@ -870,7 +870,7 @@ type InsertSupportTicketParams struct {
 	ResolutionDueAt    *time.Time
 }
 
-// Support tickets and feedback (Phase 18 P8, docs/SUPPORT.md). Workspace
+// Support tickets and feedback (docs/SUPPORT.md). Workspace
 // queries run as the company (row-level security; internal notes are
 // hidden by the hide_internal policies); Platform* queries run with the
 // platform role across companies.

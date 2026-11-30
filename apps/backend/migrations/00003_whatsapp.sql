@@ -39,7 +39,7 @@ CREATE INDEX phone_numbers_account_idx ON phone_numbers (account_id);
 -- At most one default sender.
 CREATE UNIQUE INDEX phone_numbers_one_default ON phone_numbers (is_default) WHERE is_default;
 
--- Minimal contact record so messages have a counterpart; Phase 4 extends it.
+-- Minimal contact record so messages have a counterpart; 00004 extends it.
 CREATE TABLE contacts (
     id              uuid PRIMARY KEY DEFAULT uuidv7(),
     phone_e164      text NOT NULL UNIQUE CHECK (phone_e164 ~ '^\+[1-9][0-9]{6,14}$'),

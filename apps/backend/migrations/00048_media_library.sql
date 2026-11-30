@@ -2,7 +2,7 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '1min';
 
--- The company media library (Phase 18 P9, docs/LIBRARY.md): files stored
+-- The company media library (docs/LIBRARY.md): files stored
 -- once in the private object store (t/<tenant>/library/…) and reused by
 -- campaigns, templates, the inbox, automations and offers.
 CREATE TABLE media_assets (
@@ -92,7 +92,7 @@ ALTER TABLE offers ADD COLUMN image_asset_id uuid;
 -- squawk-ignore adding-foreign-key-constraint
 ALTER TABLE offers ADD CONSTRAINT offers_image_asset_id_fkey FOREIGN KEY (image_asset_id) REFERENCES media_assets (id) ON DELETE SET NULL NOT VALID;
 
--- Search (P5): library files are indexed like the other records; a
+-- Search: library files are indexed like the other records; a
 -- private file is found by its uploader only (owner filter).
 CREATE TRIGGER search_ins AFTER INSERT ON media_assets REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT
     EXECUTE FUNCTION search_queue('media_asset', 'id');

@@ -23,7 +23,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/identity"
 )
 
-// Phase 18 P7: sign-in with GitHub and Google against fake providers.
+// Sign-in with GitHub and Google against fake providers.
 
 type fakeAccount struct {
 	Subject, Email, Name string

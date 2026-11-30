@@ -1,5 +1,5 @@
-// Package notify is the per-user notification layer (Phase 18 P6,
-// docs/NOTIFICATIONS.md). Producers describe what happened with an Event
+// Package notify is the per-user notification layer
+// (docs/NOTIFICATIONS.md). Producers describe what happened with an Event
 // and call Send in the transaction of their change; the worker delivers
 // it to each recipient on the channels their preferences allow:
 //

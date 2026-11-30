@@ -345,7 +345,7 @@ func (h *Handler) UpdateAutomation(w http.ResponseWriter, r *http.Request, id ap
 	var a db.Automation
 	err := h.svc.tx(r.Context(), func(_ pgx.Tx, q *db.Queries) error {
 		// Switching a flow on counts against the plan's active flows; a
-		// flow that is on stays on after a lower plan (Phase 17 WP8).
+		// flow that is on stays on after a lower plan.
 		if active && !cur.Active {
 			if err := h.svc.checkActive(r.Context(), q, &id); err != nil {
 				return err

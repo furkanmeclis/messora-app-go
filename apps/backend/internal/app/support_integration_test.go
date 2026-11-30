@@ -16,7 +16,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
 
-// Phase 18 P8: support tickets and feedback (docs/SUPPORT.md).
+// Support tickets and feedback (docs/SUPPORT.md).
 
 var pngShot = []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89")
 
@@ -69,7 +69,7 @@ func TestSupportTickets(t *testing.T) {
 	// The form's options: the default categories in the person's language.
 	r := h.do(call{method: "GET", path: "/api/v1/support/options", token: owner})
 	h.expect(r, 200, "")
-	if cats := r.data()["categories"].([]any); len(cats) != 7 { // five, general and KVKK (P15)
+	if cats := r.data()["categories"].([]any); len(cats) != 7 { // five, general and KVKK
 		t.Fatalf("options: %s", r.raw)
 	}
 

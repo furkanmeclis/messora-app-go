@@ -2,7 +2,7 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '10min';
 
--- Phase 16C P3: campaign analytics, forecasts, reports and spam protection.
+-- Campaign analytics, forecasts, reports and spam protection.
 -- See docs/CAMPAIGN_ANALYTICS.md.
 --
 -- Recipients keep their outcome queryable without joining messages: the

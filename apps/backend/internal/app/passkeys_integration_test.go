@@ -12,7 +12,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/testutil/passkeytest"
 )
 
-// Phase 18 P7: passkeys (WebAuthn) with a software authenticator.
+// Passkeys (WebAuthn) with a software authenticator.
 
 // passkeyOptions starts a ceremony and returns its token and options.
 func (h *harness) passkeyOptions(c call) (string, map[string]any) {

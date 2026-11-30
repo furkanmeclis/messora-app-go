@@ -18,7 +18,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/testutil"
 )
 
-// Phase 17 WP3: background work, realtime, Redis and media of two tenants.
+// Background work, realtime, Redis and media of two tenants.
 // One harness (two containers, migrations) serves every check: each
 // harness costs several seconds under -race, and the checks only need two
 // tenants.

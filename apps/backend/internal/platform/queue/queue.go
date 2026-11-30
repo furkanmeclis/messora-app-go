@@ -30,7 +30,7 @@ const (
 // AllQueues lists every queue the application uses.
 var AllQueues = []string{Critical, Campaigns, AI, Default, Bulk}
 
-// Task types handled in Phase 1.
+// Platform maintenance task types.
 const (
 	TypeOutboxCleanup   = "maintenance:outbox_cleanup"
 	TypeIdentityCleanup = "maintenance:identity_cleanup"
@@ -98,7 +98,7 @@ var policies = map[string]Policy{
 	// contact) and the campaign attribution reconcile job.
 	"ai:classify":              {AI, 5},
 	"ai:attribution_reconcile": {AI, periodicMaxRetry},
-	// Search (docs/PHASE-18.md §P5): a batch of changed records, a full
+	// Search: a batch of changed records, a full
 	// reindex of one tenant, the per-tenant reconcile job and the platform
 	// upkeep. Every handler is idempotent (upserts and deletes by ID).
 	"search:sync":         {Default, 10},

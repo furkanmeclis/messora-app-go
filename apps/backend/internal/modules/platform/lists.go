@@ -16,7 +16,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
-// The admin panel's lists (Phase 18 P2): filters, sorting and numbered
+// The admin panel's lists: filters, sorting and numbered
 // pages with a total next to the original cursor paging. The statements are
 // built here because sqlc cannot vary ORDER BY; every value is a bound
 // parameter, only the ORDER BY clause comes from a fixed map.

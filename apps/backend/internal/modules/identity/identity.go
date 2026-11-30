@@ -102,15 +102,15 @@ type Service struct {
 	o        Options
 	now      func() time.Time
 	// plans caps the seats (users) of a workspace; mePlan is the plan
-	// summary /me shows (both set by the application, Phase 17 WP8).
+	// summary /me shows (both set by the application).
 	plans  entitlements.Provider
 	mePlan func(ctx context.Context, tenantID uuid.UUID) *api.MePlan
 	// credTenants caches the tenant of credentials seen at the shared host.
 	credTenants credentialTenants
 	// rt holds the platform's runtime settings (trial, brand, links).
 	rt runtimeState
-	// oauth reaches GitHub and Google (sign-in with a provider, Phase 18
-	// P7).
+	// oauth reaches GitHub and Google (sign-in with a
+	// provider).
 	oauth oauthClient
 }
 

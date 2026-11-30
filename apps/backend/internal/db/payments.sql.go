@@ -349,8 +349,8 @@ type InsertCardPaymentParams struct {
 }
 
 // Card payments through PayTR, stored cards, refunds, PayTR callbacks, the
-// TCMB exchange rates and the per-period contact quota (Phase 18 P1,
-// docs/BILLING.md "Card payments", "Exchange rate", docs/ENTITLEMENTS.md
+// TCMB exchange rates and the per-period contact quota
+// (docs/BILLING.md "Card payments", "Exchange rate", docs/ENTITLEMENTS.md
 // "Contact tiers and quota"). Card rows are tenant rows written by the
 // billing service's platform transactions; callbacks and rates are
 // platform tables.

@@ -20,7 +20,7 @@ func TestDefaultsAreValid(t *testing.T) {
 			t.Errorf("flag %s is on by default", f.Key)
 		}
 	}
-	// Public addresses are in English (docs/PHASE-18.md §1).
+	// Public addresses are in English.
 	for _, u := range []string{d.Legal.PrivacyURL, d.Legal.TermsURL, d.Legal.CookiesURL, d.Legal.DataRequestURL, d.Branding.SupportURL} {
 		for _, tr := range []string{"gizlilik", "kosullar", "destek", "kvkk"} {
 			if strings.Contains(u, tr) {

@@ -27,7 +27,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
 
-// Phase 17 WP2: global accounts, self sign-up, e-mail verification,
+// Global accounts, self sign-up, e-mail verification,
 // workspace hand-over, the platform admin panel and support access.
 
 const (

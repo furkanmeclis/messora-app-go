@@ -8,7 +8,7 @@ import (
 )
 
 // AI steps without credits (or without AI in the plan) stop with a clear,
-// non-retryable reason (Phase 17 WP8).
+// non-retryable reason.
 func TestAIFailureWithoutCreditsOrPlan(t *testing.T) {
 	e := aiFailure(ai.ErrCreditsExhausted)
 	if e.Code != CodeAICreditsExhausted || e.Retryable || !strings.Contains(e.Message, "credits") {

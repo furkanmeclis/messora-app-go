@@ -20,7 +20,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
-// Embedded Signup, the company side (docs/PHASE-17.md §5.9). Meta's popup
+// Embedded Signup, the company side. Meta's popup
 // ends with a code and the ids of the WABA and phone number the company
 // chose; the server turns them into a connected account in five steps,
 // each persisted so a failure can be retried from where it stopped:

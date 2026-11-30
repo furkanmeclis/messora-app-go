@@ -412,7 +412,7 @@ func TestVerifyEmailWithoutCode(t *testing.T) {
 }
 
 // The login_alert notice also tells about a new way to sign in (a passkey
-// or a linked account, Phase 18 P7).
+// or a linked account).
 func TestLoginAlertForAddedSignInMethod(t *testing.T) {
 	r := renderer(t)
 	for loc, want := range map[string][2]string{
@@ -506,7 +506,7 @@ func TestSharedChrome(t *testing.T) {
 	}
 }
 
-// The platform admin's branding (Phase 18 P2) reaches every e-mail without
+// The platform admin's branding reaches every e-mail without
 // parsing the templates again; empty fields keep the built-in values.
 func TestWithBrand(t *testing.T) {
 	r := renderer(t)
@@ -534,7 +534,7 @@ func TestWithBrand(t *testing.T) {
 	}
 }
 
-// The footer links the help center (Phase 18 P14) in the e-mail's language;
+// The footer links the help center in the e-mail's language;
 // without one it links the support page.
 func TestFooterHelpLink(t *testing.T) {
 	r := renderer(t)

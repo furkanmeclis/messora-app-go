@@ -28,7 +28,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
-// Card payments through PayTR (Phase 18 P1, docs/BILLING.md "Card
+// Card payments through PayTR (docs/BILLING.md "Card
 // payments"). A proforma is paid on PayTR's payment page (iFrame API, 3-D
 // Secure inside it); PayTR confirms the result to the callback address,
 // whose hash is checked, and a successful payment is applied to the
@@ -38,7 +38,7 @@ import (
 // stores only PayTR's customer and card tokens, sealed, never the card
 // number or CVV. With automatic renewal on, the billing job charges the
 // default card a few days before the period ends and retries on failure;
-// when every attempt failed the WP9 timeline (past due, grace, read-only)
+// when every attempt failed the billing timeline (past due, grace, read-only)
 // runs as for an unpaid transfer. The settings live in the platform
 // panel (platform_settings.paytr; the key and salt sealed).
 
@@ -1283,7 +1283,7 @@ func CallbackToAPI(r db.ListPaytrCallbacksRow) api.PaytrCallback {
 	return out
 }
 
-// alertCallback tells the platform's alert recipients (Phase 18 P12) that
+// alertCallback tells the platform's alert recipients that
 // a PayTR callback was refused or could not be applied (once per
 // cooldown; the callback log has the details and the re-process action).
 func (s *Service) alertCallback(ctx context.Context, oid, reason, outcome string, ip netip.Addr) {

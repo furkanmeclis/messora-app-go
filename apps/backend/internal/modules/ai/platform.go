@@ -18,7 +18,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
 
-// Phase 17 WP8: the platform's own AI keys and AI credits.
+// The platform's own AI keys and AI credits.
 //
 // Messora holds one key per provider kind (platform_ai_providers, managed
 // in the platform admin panel). A company uses them by default; every such

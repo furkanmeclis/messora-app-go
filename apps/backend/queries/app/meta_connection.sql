@@ -1,4 +1,4 @@
--- ── Meta connection (Phase 17 WP5) ─────────────────────────────────────────
+-- ── Meta connection ────────────────────────────────────────────────────────
 
 -- name: GetMetaConnection :one
 SELECT * FROM meta_connections;

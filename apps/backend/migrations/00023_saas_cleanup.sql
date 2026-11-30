@@ -2,7 +2,7 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '5min';
 
--- Phase 17 WP0: Messora runs only as a hosted SaaS (docs/PHASE-17.md §1).
+-- Messora runs only as a hosted SaaS.
 -- The settings of the removed features are dropped; nothing reads them any
 -- more.
 

@@ -27,7 +27,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
-// Inbound e-mail (Phase 18 P15, docs/SUPPORT.md "Inbound e-mail"): Resend
+// Inbound e-mail (docs/SUPPORT.md "Inbound e-mail"): Resend
 // receives the mail of the base domain (MX → Resend) and posts
 // email.received to InboundPath on the webhook host. Each e-mail becomes
 // a ticket of the platform's support inbox, or a reply on the ticket whose
@@ -526,7 +526,7 @@ func (s *Service) senderOf(ctx context.Context, t db.SupportTicket, from string)
 }
 
 // fetchFiles downloads the e-mail's files and stores the allowed ones
-// (P8's rules: size, sniffed type, never HTML or SVG) for owner (the
+// (the ticket upload rules: size, sniffed type, never HTML or SVG) for owner (the
 // target ticket's company, nil for a new or e-mail ticket). Refused files
 // are noted, not fatal; a download error is (Resend retries).
 func (s *Service) fetchFiles(ctx context.Context, rc resendClient, st api.SupportSettings, company *uuid.UUID, in *inbound) error {

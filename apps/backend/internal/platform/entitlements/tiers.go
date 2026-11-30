@@ -7,7 +7,7 @@ import (
 	"regexp"
 )
 
-// Contact tiers (Phase 18 P1, docs/ENTITLEMENTS.md "Contact tiers and
+// Contact tiers (docs/ENTITLEMENTS.md "Contact tiers and
 // quota"): a plan may be sold in contact ranges, each with its own price
 // on top of the plan's. The company's chosen tier (subscriptions.
 // contact_tier; the first tier when none is chosen) sets the plan's

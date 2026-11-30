@@ -12,7 +12,7 @@ import (
 // message is sent (campaign forecasts). Actual costs come from the status
 // webhook's pricing object (PriceMessage); these rules predict it.
 //
-// Sources: docs/PHASE-16C.md §1.1 and Meta's documentation (pricing;
+// Source: Meta's documentation (pricing;
 // "Upcoming pricing updates for … service and utility messages"; the
 // messages status webhook reference, pricing.type):
 //   - Marketing, utility and authentication templates are charged per
@@ -28,7 +28,7 @@ import (
 //     2026 Meta will charge on a per-message basis for all service
 //     messages", after the business phone number's free tier of monthly
 //     service messages (pricing.sub_type free_tier; 1,000 per number per
-//     month, docs/PHASE-16C.md §1.1). Service has no volume tiers; its rate
+//     month). Service has no volume tiers; its rate
 //     equals the market's utility/authentication rate (Meta publishes it as
 //     its own rate card row: category "service").
 //   - Rates change at most quarterly; the rate card valid on the send day

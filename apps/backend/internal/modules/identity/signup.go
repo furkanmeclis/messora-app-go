@@ -119,7 +119,7 @@ type NewTenant struct {
 // createTenant opens a workspace in a platform transaction: the tenant and
 // its first settings. It gets no sub-domain: workspaces are used at the
 // shared app host, and only a Kurumsal workspace's sub-domain is turned on
-// by the platform admin (docs/PHASE-17.md §5.14). The transaction is left
+// by the platform admin. The transaction is left
 // scoped to the new tenant (app.tenant_id), so the caller can write its
 // rows.
 func (s *Service) createTenant(ctx context.Context, q *db.Queries, nt NewTenant, by *uuid.UUID) (db.Tenant, error) {
@@ -137,9 +137,9 @@ func (s *Service) createTenant(ctx context.Context, q *db.Queries, nt NewTenant,
 	if taken {
 		return db.Tenant{}, errSlugTaken
 	}
-	// A new company's plan (Phase 17 WP8): during its trial the trial plan
+	// A new company's plan: during its trial the trial plan
 	// (growth); without a trial the starter plan until the platform admin
-	// assigns another. What happens when the trial ends is WP9.
+	// assigns another. What happens when the trial ends is billing's.
 	plan := entitlements.PlanStarter
 	params := db.CreateTenantParams{Slug: nt.Slug, Name: nt.Name, SubscriptionStatus: "active", PlanKey: &plan}
 	if nt.Trial > 0 {
@@ -245,7 +245,7 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 	if !verr.empty() {
 		return api.Signup{}, verr.err()
 	}
-	// A sign-up that started with GitHub or Google (Phase 18 P7): the
+	// A sign-up that started with GitHub or Google: the
 	// provider verified the address, which is linked and needs no e-mail.
 	var ticket *oauthSignup
 	if req.OauthTicket != nil {

@@ -1,8 +1,7 @@
 -- +goose Up
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '1min';
--- Phase 18 P4 — the setup wizard's sector step and its suggestions
--- (docs/PHASE-18.md §6).
+-- The setup wizard's sector step and its suggestions.
 --
 -- tenants.industry: the sector the owner chose (the website's solution
 -- pages plus "other"); NULL until chosen. The tenant registry stays a

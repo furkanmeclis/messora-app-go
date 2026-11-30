@@ -12,8 +12,8 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 )
 
-// TypeInboxTick is the hourly platform job of the support inbox (Phase 18
-// P15): e-mail tickets (no company, so the companies' support:tick never
+// TypeInboxTick is the hourly platform job of the support inbox:
+// e-mail tickets (no company, so the companies' support:tick never
 // sees them) close automatically, their unsent uploads go, and tickets of
 // a category with a legal deadline (KVKK) raise an alert before it lapses.
 const TypeInboxTick = "support:inbox_tick"

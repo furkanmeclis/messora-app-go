@@ -12,7 +12,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
 
-// Support e-mails (Phase 18 P8, docs/SUPPORT.md) come from Messora, not
+// Support e-mails (docs/SUPPORT.md) come from Messora, not
 // from the company: they always go through the platform sender (never a
 // company's own SMTP server) with the platform's reply-to address, even
 // when they are about a workspace.
@@ -92,7 +92,7 @@ func (s *Service) NotifySupportTeam(ctx context.Context, to []SupportRecipient, 
 }
 
 // SendSupportEmail renders kind for an address outside any workspace
-// (the sender of an e-mail ticket, Phase 18 P15) and sends it through the
+// (the sender of an e-mail ticket) and sends it through the
 // platform sender; edit sets what the support module decides (the From
 // address, threading, attachments). Unlike the notices above it returns
 // the error: a reply that did not go out is shown to the support team.

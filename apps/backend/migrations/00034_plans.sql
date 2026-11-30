@@ -2,15 +2,14 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '5min';
 
--- Phase 17 WP8: plans and entitlements, the platform's AI keys and the AI
--- credit ledger, plan change requests (docs/ENTITLEMENTS.md,
--- docs/PHASE-17.md §1.5 and §5.12).
+-- Plans and entitlements, the platform's AI keys and the AI
+-- credit ledger, plan change requests (docs/ENTITLEMENTS.md).
 
 -- ── Plans ──────────────────────────────────────────────────────────────────
 -- The plan catalogue (platform table). limits uses the JSON names of
 -- entitlements.Plan (0 = no limit); features maps every feature key to
 -- whether the plan includes it (a missing key = not included). Prices are
--- for display only (TRY, VAT excluded); billing is WP9.
+-- for display only (TRY, VAT excluded); billing comes later.
 CREATE TABLE plans (
     key             text PRIMARY KEY CHECK (key ~ '^[a-z][a-z0-9_-]{1,30}$'),
     name_tr         text NOT NULL CHECK (length(name_tr) BETWEEN 1 AND 60),
@@ -34,7 +33,7 @@ CREATE TABLE plans (
     updated_at      timestamptz NOT NULL DEFAULT now()
 );
 
--- The four launch plans (docs/design/rakip-fiyat-analizi.md, owner's WP8
+-- The four launch plans (docs/design/rakip-fiyat-analizi.md, owner's
 -- decisions): only the enterprise plan has its own SMTP server and its own
 -- AI keys; the starter plan has webhooks but no public API.
 INSERT INTO plans (key, name_tr, name_en, description_tr, description_en, sort_order, limits, features,
@@ -139,7 +138,7 @@ CREATE TABLE platform_ai_models (
 -- A company's AI credits as lots, in millicredits (1 credit = 1000): the
 -- plan's monthly allowance (one lot per calendar month, UTC; created on
 -- first use and expiring at the month's end), manual grants of the
--- platform admin and, in WP9, purchased top-ups. AI calls with the
+-- platform admin and, later, purchased top-ups. AI calls with the
 -- platform's keys consume the lots that expire first; usage beyond every
 -- lot is booked on the month's plan lot (used may exceed granted). Lots
 -- are locked FOR UPDATE in a fixed order while consuming, so concurrent
@@ -156,7 +155,7 @@ CREATE TABLE ai_credit_lots (
     -- NULL = never expires.
     expires_at   timestamptz,
     note         text NOT NULL DEFAULT '' CHECK (length(note) <= 500),
-    -- WP9: the purchase (invoice/payment) a purchased lot belongs to.
+    -- The purchase (invoice/payment) a purchased lot belongs to.
     reference    text CHECK (length(reference) <= 200),
     created_by   uuid REFERENCES users (id) ON DELETE SET NULL,
     created_at   timestamptz NOT NULL DEFAULT now(),
@@ -178,7 +177,7 @@ CREATE POLICY tenant_isolation ON ai_credit_lots USING (tenant_id = app_tenant_i
 -- them (new columns are NULL, the reason list only grows).
 -- Which key paid for an AI call: the company's own (tenant, no credits) or
 -- the platform's (platform, credits = millicredits charged). Rows before
--- WP8 have neither.
+-- plans have neither.
 ALTER TABLE ai_usage
     ADD COLUMN key_source           text,
     ADD COLUMN platform_provider_id uuid,
@@ -200,7 +199,7 @@ ALTER TABLE conversation_handoffs ADD CONSTRAINT conversation_handoffs_reason_ch
     'ai_error', 'manual', 'ai_budget', 'ai_credits', 'profile_complete', 'automation')) NOT VALID;
 
 -- ── Plan change requests ───────────────────────────────────────────────────
--- "Change plan" in a workspace until self-service billing (WP9): a request
+-- "Change plan" in a workspace until self-service billing: a request
 -- the platform admins see in their inbox (and get by e-mail). One open
 -- request per company.
 CREATE TABLE plan_change_requests (

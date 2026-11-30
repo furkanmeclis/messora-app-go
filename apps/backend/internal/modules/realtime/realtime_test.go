@@ -165,7 +165,7 @@ func TestAuthorizeConversationAccess(t *testing.T) {
 	if err := AuthorizeContext(ctx, agent, w(ConversationChannel(broken)), access); err == nil || errors.Is(err, ErrChannelForbidden) {
 		t.Fatalf("lookup failure: %v", err)
 	}
-	// Without a checker agents keep the Phase 6 behaviour.
+	// Without a checker an agent is still refused.
 	if err := AuthorizeContext(ctx, agent, w(ConversationChannel(mine)), nil); !errors.Is(err, ErrChannelForbidden) {
 		t.Fatalf("no checker: %v", err)
 	}

@@ -1,4 +1,4 @@
--- Sign-up attribution (Phase 18 P13, migration 00038). Platform role only:
+-- Sign-up attribution (migration 00038). Platform role only:
 -- written by the sign-up, read by the platform admin panel.
 
 -- name: InsertTenantAttribution :exec

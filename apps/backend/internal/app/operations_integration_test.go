@@ -398,7 +398,7 @@ func TestAlertsDedupCooldownQuietHours(t *testing.T) {
 	if ev := raise(alerts.ComponentDown, "probe:centrifugo"); ev.Outcome != alerts.Sent {
 		t.Fatalf("critical in quiet hours: %+v", ev)
 	}
-	// The generic API P1 uses (package-level, once a process set it).
+	// The generic API card payments use (package-level, once a process set it).
 	alerts.SetDefault(svc)
 	t.Cleanup(func() { alerts.SetDefault(nil) })
 	if ev, err := alerts.Raise(ctx, alerts.Alert{Kind: alerts.PaymentCallbackFailed, Key: "paytr:callback", Title: "PayTR callback failed"}); err != nil ||

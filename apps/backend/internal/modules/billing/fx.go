@@ -18,7 +18,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
-// The exchange rate (Phase 18 P1, docs/BILLING.md "Exchange rate"). The
+// The exchange rate (docs/BILLING.md "Exchange rate"). The
 // message balance converts Meta's USD prices at the rate in effect,
 // pricing.fx_usd_try. With the daily rate on (the default) a platform job
 // fetches TCMB's bulletin (today.xml) every hour, stores each bulletin

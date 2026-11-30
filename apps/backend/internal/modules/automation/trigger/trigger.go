@@ -99,7 +99,7 @@ const (
 )
 
 // ReactionEvent is a customer's reaction. The contract is shared with the
-// analytics module (P3): whoever records a reaction calls EmitReaction in
+// analytics module: whoever records a reaction calls EmitReaction in
 // the transaction that stores it. Reactions of campaign recipients use
 // RecipientReactionKey.
 type ReactionEvent struct {

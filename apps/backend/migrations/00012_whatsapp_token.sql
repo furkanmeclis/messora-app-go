@@ -2,7 +2,7 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '5min';
 
--- Access token health (Phase 16b). Filled from Meta's debug_token when the
+-- Access token health. Filled from Meta's debug_token when the
 -- token is connected or rotated, and re-checked by the scheduler.
 --   token_type        SYSTEM_USER (permanent), USER, PAGE, APP …
 --   token_expires_at  NULL = never expires

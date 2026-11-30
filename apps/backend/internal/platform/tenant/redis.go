@@ -20,12 +20,12 @@ import (
 // produce.
 //
 // Person-global keys stay outside any tenant (GlobalRedisKey): a person
-// signs in to several tenants with one account (WP2), so login lockout per
+// signs in to several tenants with one account, so login lockout per
 // e-mail address, the 2FA challenge and TOTP replay protection must count
 // across tenants. Platform state (the scheduler's leader lease) is global
 // too.
 //
-// Identity (WP2) builds its keys here too: rate limits (rl:login:*,
+// Identity builds its keys here too: rate limits (rl:login:*,
 // rl:reset:*, rl:reauth:*, rl:password:*, rl:signup:*, rl:resend:*), TOTP
 // replay protection (totp:used:*) and workspace hand-over tokens
 // (handoff:*) are global; a workspace sign-in's second-factor challenge

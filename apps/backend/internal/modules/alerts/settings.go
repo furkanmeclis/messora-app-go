@@ -38,7 +38,7 @@ const (
 	PaymentCallbackFailed Kind = "payment_callback_failed"
 	ErrorNew              Kind = "error_new"
 	// SupportSLADue: a support ticket of a category with a legal deadline
-	// (KVKK requests) is close to its resolution target (Phase 18 P15).
+	// (KVKK requests) is close to its resolution target.
 	SupportSLADue Kind = "support_sla_due"
 	// Test is the alerts page's test alert (no rule; always sent).
 	Test Kind = "test"
@@ -196,7 +196,7 @@ func (s Settings) Rule(kind Kind) Rule {
 	if r, ok := defaultRules[kind]; ok {
 		return r
 	}
-	// An event P1 or a later phase raises before it has a rule: on.
+	// An event raised before it has a rule: on.
 	return Rule{Enabled: true, Severity: Warning}
 }
 

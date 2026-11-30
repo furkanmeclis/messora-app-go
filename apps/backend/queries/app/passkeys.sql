@@ -1,4 +1,4 @@
--- Passkeys and linked sign-in accounts (Phase 18 P7). Global, like users.
+-- Passkeys and linked sign-in accounts. Global, like users.
 
 -- name: ListPasskeysOfUser :many
 SELECT * FROM webauthn_credentials WHERE user_id = @user_id ORDER BY created_at;

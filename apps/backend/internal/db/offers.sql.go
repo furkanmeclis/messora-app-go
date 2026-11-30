@@ -201,7 +201,7 @@ type InsertOfferParams struct {
 	CreatedBy    *uuid.UUID
 }
 
-// ── Offers (Phase 16C P4) ───────────────────────────────────────────────────
+// ── Offers ──────────────────────────────────────────────────────────────────
 func (q *Queries) InsertOffer(ctx context.Context, arg InsertOfferParams) (Offer, error) {
 	row := q.db.QueryRow(ctx, insertOffer,
 		arg.Title,

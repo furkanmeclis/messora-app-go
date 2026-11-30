@@ -1,4 +1,4 @@
--- The in-panel AI assistant (Phase 18 P11, docs/ASSISTANT.md). Threads
+-- The in-panel AI assistant (docs/ASSISTANT.md). Threads
 -- belong to one member of a tenant (row-level security); every query names
 -- the member, so nobody reads another member's threads.
 

@@ -31,33 +31,33 @@ var platformTables = []string{
 	"goose_db_version", "tenants", "tenant_domains", "platform_settings",
 	"permissions", "roles", "role_permissions",
 	"meta_rates", "meta_rate_markets", "ai_model_prices", "meta_webhook_keys", "meta_routes",
-	// Global accounts (WP2): a person, their password and second factor
+	// Global accounts: a person, their password and second factor
 	// belong to no company; memberships and sessions do.
 	"users", "user_recovery_codes",
-	// Passkeys and linked GitHub/Google accounts (Phase 18 P7): the
+	// Passkeys and linked GitHub/Google accounts: the
 	// account's, like its password.
 	"webauthn_credentials", "user_identities",
 	// The platform admin panel.
 	"platform_sessions", "email_verification_tokens", "platform_audit_logs",
-	// Plans and Messora's own AI keys (WP8).
+	// Plans and Messora's own AI keys.
 	"plans", "platform_ai_providers", "platform_ai_models",
-	// Incoming bank transfers (WP9): recorded by the platform admin before
+	// Incoming bank transfers: recorded by the platform admin before
 	// any company is known; tenant_id names the company once matched.
 	"bank_transfers",
-	// PayTR's callbacks (Phase 18 P1): recorded before the order's company
+	// PayTR's callbacks: recorded before the order's company
 	// is known; tenant_id names it once found. TCMB's exchange rates.
 	"paytr_callbacks", "fx_rates",
-	// Monitoring, the public status page, alerts and error tracking
-	// (Phase 18 P12): about the installation, never about a company.
+	// Monitoring, the public status page, alerts and error tracking:
+	// about the installation, never about a company.
 	"status_probes", "status_samples", "status_components", "status_daily",
 	"status_incidents", "status_incident_updates", "alert_events", "error_events",
-	// Sign-up attribution (Phase 18 P13): written by the sign-up, read by
+	// Sign-up attribution: written by the sign-up, read by
 	// the platform panel only; a company never sees its own row.
 	"tenant_attribution",
-	// Canned responses of the support team (Phase 18 P8). Inbound e-mail
-	// announced by Resend, before any ticket or company (Phase 18 P15).
+	// Canned responses of the support team. Inbound e-mail
+	// announced by Resend, before any ticket or company.
 	"support_canned_responses", "support_inbound_emails",
-	// OAuth clients of the MCP server (Phase 18 P10): registered before any
+	// OAuth clients of the MCP server: registered before any
 	// company, like an account; grants and tokens are the company's.
 	"oauth_clients",
 }
@@ -69,8 +69,8 @@ var routingTables = []string{"tenant_domains", "meta_webhook_keys", "email_verif
 	"tenant_attribution", "paytr_callbacks"}
 
 // nullableTenant may hold rows without a tenant (platform events; the
-// support tickets that came by e-mail from outside any company, Phase 18
-// P15, visible to the platform role only).
+// support tickets that came by e-mail from outside any company,
+// visible to the platform role only).
 var nullableTenant = []string{"outbox_events", "support_tickets", "support_messages", "support_attachments"}
 
 // TestEveryTableIsTenantScoped is the CI guard of docs/SECURITY.md: every
@@ -405,7 +405,7 @@ SELECT n.id, c.id, 'outbound', 'text', 'hi', 'sent', k.id FROM n, c, k;`
 	}
 }
 
-// WP2: accounts become global. Every user of tenant #1 becomes a member
+// Accounts become global. Every user of tenant #1 becomes a member
 // with their role and status, recovery codes stay with the person, and the
 // account keeps working.
 func TestMigrationMovesUsersIntoMemberships(t *testing.T) {

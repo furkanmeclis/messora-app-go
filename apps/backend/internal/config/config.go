@@ -78,7 +78,7 @@ type Config struct {
 
 	Centrifugo CentrifugoConfig
 
-	// Search is the Meilisearch engine (docs/PHASE-18.md §P5); without
+	// Search is the Meilisearch engine; without
 	// MEILI_URL search answers from the database (contacts only).
 	Search SearchConfig
 
@@ -129,7 +129,7 @@ var WorkspaceEnv = map[string]string{
 // MetaConfig configures the platform side of the WhatsApp Cloud API
 // integration. Every company connects its own Meta app in Settings: app
 // IDs, app secrets, tokens and verify tokens live in the database, per
-// tenant; nothing here is a company's credential (docs/PHASE-17.md §5.8).
+// tenant; nothing here is a company's credential.
 type MetaConfig struct {
 	GraphVersion string
 	GraphBaseURL string // override for the mock server; empty = Meta
@@ -152,7 +152,7 @@ type PaymentsConfig struct {
 	// today.xml).
 	TCMBURL string
 	// ResendAPIURL is Resend's API, where inbound e-mail is fetched
-	// (RESEND_API_URL; empty = https://api.resend.com; Phase 18 P15).
+	// (RESEND_API_URL; empty = https://api.resend.com).
 	ResendAPIURL string
 }
 

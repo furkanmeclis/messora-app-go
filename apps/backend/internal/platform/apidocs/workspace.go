@@ -10,7 +10,7 @@ import (
 )
 
 // Workspace is the Kurumsal company a public document is served for at its
-// own address (docs/PHASE-17.md §5.14): its document names that address as
+// own address: its document names that address as
 // the server, and the introduction and code samples use it. Every other
 // address serves the generic document of the shared app host.
 type Workspace struct {

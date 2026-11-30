@@ -104,8 +104,8 @@ func newResolver(find func(ctx context.Context, host string) (Info, bool, error)
 
 // SetOwnHost sets the check whether a tenant may serve hosts of its own
 // (its sub-domain and its custom domains): the custom_domain feature of its
-// plan, Kurumsal only (docs/PHASE-17.md §5.14). Without it every tenant may
-// (single-tenant tools and tests). The check is asked on every request to a
+// plan, Kurumsal only. Without it every tenant
+// may (single-tenant tools and tests). The check is asked on every request to a
 // tenant host, so it must be cheap (the plan provider caches).
 func (r *Resolver) SetOwnHost(f func(ctx context.Context, id uuid.UUID) (bool, error)) { r.ownHost = f }
 

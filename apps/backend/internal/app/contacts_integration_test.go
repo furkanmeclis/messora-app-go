@@ -303,7 +303,7 @@ func TestContactImportMappingDuplicatesAndErrors(t *testing.T) {
 	}
 }
 
-// Phase 4 done criterion: a 100k-row import stays within a memory bound and
+// Done criterion: a 100k-row import stays within a memory bound and
 // can be cancelled while running.
 func TestLargeImportBoundedMemoryAndCancel(t *testing.T) {
 	if testing.Short() {

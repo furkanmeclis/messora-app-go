@@ -610,7 +610,7 @@ const getSubscription = `-- name: GetSubscription :one
 SELECT tenant_id, code, billing_cycle, period_start, period_end, pending_plan_key, pending_cycle, custom_price_kurus, grace_ends_at, read_only_since, status_reason, account_credit_kurus, proforma_seq, created_at, updated_at, contact_tier, pending_contact_tier, auto_renew, paytr_utoken_enc FROM subscriptions WHERE tenant_id = app_tenant_id()
 `
 
-// Subscriptions and billing (Phase 17 WP9, docs/BILLING.md). Billing rows
+// Subscriptions and billing (docs/BILLING.md). Billing rows
 // are tenant rows under row-level security, written by platform
 // transactions scoped to the company (SetTenantLocal); the platform panel
 // lists them across companies (platform_access policies). Transfers are a

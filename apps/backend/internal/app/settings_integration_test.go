@@ -224,7 +224,7 @@ func TestSMTPSettingsFromThePanel(t *testing.T) {
 	}
 	h.expect(h.do(call{method: "PUT", path: "/api/v1/settings/smtp", token: owner, body: map[string]any{"host": "smtp.acme.test", "port": 587, "username": "", "from": "not an address", "tls": "starttls"}}), 422, "VALIDATION_ERROR")
 
-	// SMTP_HOST in the environment is the platform sender (Phase 17 WP8):
+	// SMTP_HOST in the environment is the platform sender:
 	// it no longer locks a company's own server (enterprise plans).
 	envMail, _ := settings.NewMail(h.svc.queries, h.sealer(), mailer.Config{Host: "smtp.env.test", From: "x@env.test"})
 	h.svc.mail = envMail

@@ -137,8 +137,8 @@ func TestPerWorkspaceAPIDocs(t *testing.T) {
 	if code, e := h.rawAt("api.beta-gida.test", "GET", "/api/v1/contacts", key, false); code != 401 || e != "API_KEY_INVALID" {
 		t.Errorf("A's key at B's custom domain: %d %s", code, e)
 	}
-	// The shared app host serves every key in its own tenant (WP10,
-	// TestSharedHostIsolation); the admin host and the bare domain none.
+	// The shared app host serves every key in its own tenant
+	// (TestSharedHostIsolation); the admin host and the bare domain none.
 	if code, _ := h.rawAt(sharedHost, "GET", "/api/v1/api-keys/whoami", key, false); code != 200 {
 		t.Errorf("A's key at the shared host: %d", code)
 	}

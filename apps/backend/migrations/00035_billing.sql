@@ -2,8 +2,8 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '5min';
 
--- Phase 17 WP9: subscriptions and billing (docs/BILLING.md, docs/PHASE-17.md
--- §1.4 and §5.13). Payment is by bank transfer (havale/EFT) only: a company
+-- Subscriptions and billing (docs/BILLING.md).
+-- Payment is by bank transfer (havale/EFT) only: a company
 -- gets a proforma with Messora's IBANs and a unique payment reference, a
 -- platform admin records the incoming transfer and confirms the match, the
 -- subscription is extended (or AI credits / message balance added) and an

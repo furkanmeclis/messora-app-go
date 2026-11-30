@@ -1,4 +1,4 @@
--- ── Offers (Phase 16C P4) ───────────────────────────────────────────────────
+-- ── Offers ──────────────────────────────────────────────────────────────────
 
 -- name: InsertOffer :one
 INSERT INTO offers (title, description, discount_text, product, starts_at, ends_at, image_url, image_media_id,

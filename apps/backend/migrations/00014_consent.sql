@@ -2,7 +2,7 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '5min';
 
--- Phase 16C P1: consent per category, Meta-sourced reachability flags and
+-- Consent per category, Meta-sourced reachability flags and
 -- send blocking. See docs/CONSENT.md.
 --
 -- Each contact has a consent status for marketing and for service

@@ -61,7 +61,7 @@ const getTenantIndustry = `-- name: GetTenantIndustry :one
 SELECT industry FROM tenants WHERE id = $1
 `
 
-// Phase 18 P4: the setup wizard's sector and the template drafts of the
+// The setup wizard's sector and the template drafts of the
 // sector guide (migration 00040).
 // The company's own sector (the application role may read the registry).
 func (q *Queries) GetTenantIndustry(ctx context.Context, id uuid.UUID) (*string, error) {

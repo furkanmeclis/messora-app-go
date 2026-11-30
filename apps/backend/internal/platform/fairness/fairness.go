@@ -11,8 +11,8 @@
 //
 // Both live in platform_settings under the key "fairness" (a JSON object;
 // missing fields keep their defaults) and are re-read every half minute,
-// so a change applies without a restart. The platform admin panel (WP2)
-// edits the row; until then `messora migrate` / SQL does.
+// so a change applies without a restart. The platform admin panel
+// edits the row; `messora migrate` / SQL can too.
 package fairness
 
 import (

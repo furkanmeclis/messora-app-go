@@ -19,12 +19,12 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
-// The tenant's Meta connection (docs/PHASE-17.md §3.1, §5.8): its own
+// The tenant's Meta connection: its own
 // webhook address and verify token. Webhooks are signed with the app
 // secrets of the tenant's accounts; nothing is shared between tenants.
 
-// MethodOwnApp is the company's own Meta app (WP5); MethodTechProvider is
-// Messora's Tech Provider app with Embedded Signup (WP6, off).
+// MethodOwnApp is the company's own Meta app; MethodTechProvider is
+// Messora's Tech Provider app with Embedded Signup (off by default).
 const (
 	MethodOwnApp       = "own_app"
 	MethodTechProvider = "tech_provider"

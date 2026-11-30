@@ -35,7 +35,7 @@ type Service struct {
 	wa     *whatsapp.Client
 	log    *slog.Logger
 	notify Notifier
-	// plans caps the connected phone numbers (Phase 17 WP8).
+	// plans caps the connected phone numbers.
 	plans entitlements.Provider
 }
 

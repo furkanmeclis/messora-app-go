@@ -1,4 +1,4 @@
-// Package search is the workspace search (docs/PHASE-18.md §P5): documents
+// Package search is the workspace search: documents
 // of every tenant's records in Meilisearch, kept current from
 // search_outbox, and GET /search, which always filters by the caller's
 // tenant and permissions and answers from PostgreSQL when the engine is
@@ -35,7 +35,7 @@ const (
 	KindAIProfiles    Kind = "ai_profiles"
 	KindWebhooks      Kind = "webhooks"
 	KindUsers         Kind = "users"
-	// KindLibrary is the media library (Phase 18 P9).
+	// KindLibrary is the media library.
 	KindLibrary Kind = "library"
 )
 
@@ -77,7 +77,7 @@ var ErrDisabled = errors.New("search: engine not configured")
 
 // Engine is the Meilisearch connection. Only the server talks to it: the
 // browser and API clients search through GET /search, which always adds
-// the caller's tenant filter (docs/PHASE-18.md §P5).
+// the caller's tenant filter.
 type Engine struct {
 	client meilisearch.ServiceManager
 	prefix string

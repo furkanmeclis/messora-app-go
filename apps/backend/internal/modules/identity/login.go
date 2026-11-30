@@ -434,7 +434,7 @@ func (s *Service) Me(ctx context.Context, p *principal.Principal) (api.Me, error
 		}
 		// The API address the workspace's keys are shown with: its own
 		// address on the Kurumsal plan, else the shared app host (keys
-		// name their workspace; docs/PHASE-17.md §5.14).
+		// name their workspace).
 		if origin := s.tenantOrigin(ctx, t.ID); origin != "" {
 			apiBase := origin + "/api/v1"
 			me.Tenant.Url, me.Tenant.ApiBaseUrl = &origin, &apiBase

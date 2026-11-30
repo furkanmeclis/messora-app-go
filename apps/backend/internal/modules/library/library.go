@@ -1,5 +1,5 @@
-// Package library is the company media library (Phase 18 P9,
-// docs/LIBRARY.md): files uploaded once to the private object store and
+// Package library is the company media library
+// (docs/LIBRARY.md): files uploaded once to the private object store and
 // reused by campaigns, templates, the inbox, automations and offers.
 //
 // Visibility: a private file is seen by its uploader only, a team file by
@@ -51,7 +51,7 @@ const (
 	RefTemplate   = "template"
 )
 
-// Event types published to the observer (search indexing, P5).
+// Event types published to the observer (search indexing).
 const (
 	EventCreated = "library.asset.created"
 	EventUpdated = "library.asset.updated"
@@ -102,7 +102,7 @@ func New(pool *pgxpool.Pool, stores *storage.Stores, msg *messaging.Service, pla
 }
 
 // SetObserver receives every created, changed and deleted asset (after
-// commit). The search index (P5) subscribes here.
+// commit). The search index subscribes here.
 func (s *Service) SetObserver(f func(context.Context, Event)) { s.observer = f }
 
 func (s *Service) emit(ctx context.Context, typ string, a db.MediaAsset) {

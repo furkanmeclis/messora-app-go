@@ -1,4 +1,4 @@
--- Phase 18 P6: notifications (internal/modules/notify, migration 00038).
+-- Notifications (internal/modules/notify, migration 00038).
 
 -- ── Recipients ─────────────────────────────────────────────────────────────
 

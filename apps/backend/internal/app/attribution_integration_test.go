@@ -17,7 +17,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
 
-// Phase 18 P13: a sign-up stores the website's first and last marketing
+// A sign-up stores the website's first and last marketing
 // touch on the new workspace; only the platform admin panel reads it.
 
 func TestSignupAttribution(t *testing.T) {

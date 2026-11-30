@@ -433,7 +433,7 @@ func TestCampaignReaperRecoversCrashedWork(t *testing.T) {
 	}
 }
 
-// Phase 5 load criterion: 100,000 recipients against the mock with no
+// Load criterion: 100,000 recipients against the mock with no
 // duplicate and no loss. MESSORA_LOAD_RECIPIENTS overrides the size.
 func TestCampaignLoadHundredThousand(t *testing.T) {
 	if testing.Short() {

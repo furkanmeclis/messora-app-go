@@ -2,8 +2,7 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '1min';
 
--- Phase 18 P11 — the in-panel AI assistant (docs/ASSISTANT.md,
--- docs/PHASE-18.md §14).
+-- The in-panel AI assistant (docs/ASSISTANT.md).
 --
 -- A member chats with the assistant in threads of their own; the assistant
 -- answers with Messora's AI keys (paid with the workspace's AI credits) and

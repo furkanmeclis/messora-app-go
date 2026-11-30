@@ -2,7 +2,7 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '5min';
 
--- Workflow canvas (Phase 14). Where the editor draws each node: step id
+-- Workflow canvas. Where the editor draws each node: step id
 -- (or "trigger") → {"x": …, "y": …}. Positions only; the steps stay the
 -- source of truth for the engine.
 -- squawk-ignore adding-field-with-default

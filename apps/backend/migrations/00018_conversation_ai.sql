@@ -2,7 +2,7 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '5min';
 
--- Phase 16C P6: conversation ownership, the AI reply loop, internal notes,
+-- Conversation ownership, the AI reply loop, internal notes,
 -- handoffs (escalations) and the activity timeline. See docs/AI.md
 -- ("Sohbet devri").
 --

@@ -2,7 +2,7 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '5min';
 
--- Phase 16C P8: new triggers, AI and handoff steps, per-step retries,
+-- New triggers, AI and handoff steps, per-step retries,
 -- idempotent sends and the preset library. See docs/AUTOMATIONS.md.
 
 -- New triggers: the customer service window is about to close, nobody

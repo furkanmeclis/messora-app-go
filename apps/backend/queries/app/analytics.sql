@@ -1,4 +1,4 @@
--- Campaign analytics (Phase 16C P3, docs/CAMPAIGN_ANALYTICS.md).
+-- Campaign analytics (docs/CAMPAIGN_ANALYTICS.md).
 
 -- name: GetCampaignCounters :one
 SELECT campaign_id, recipients, r_pending, r_queued, r_skipped, r_cancelled, r_retry,

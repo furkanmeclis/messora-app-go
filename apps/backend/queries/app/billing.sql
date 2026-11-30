@@ -1,4 +1,4 @@
--- Subscriptions and billing (Phase 17 WP9, docs/BILLING.md). Billing rows
+-- Subscriptions and billing (docs/BILLING.md). Billing rows
 -- are tenant rows under row-level security, written by platform
 -- transactions scoped to the company (SetTenantLocal); the platform panel
 -- lists them across companies (platform_access policies). Transfers are a

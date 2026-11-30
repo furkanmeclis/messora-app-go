@@ -20,7 +20,7 @@ WHERE created_at >= $1 AND coalesce(currency, 'USD') = 'USD' AND key_source IS D
 
 // ── Budget ──────────────────────────────────────────────────────────────────
 // USD cost of AI requests since @since (the month's budget). Calls with the
-// platform's keys are paid with AI credits and not counted (Phase 17 WP8).
+// platform's keys are paid with AI credits and not counted.
 func (q *Queries) AICostSince(ctx context.Context, since time.Time) (string, error) {
 	row := q.db.QueryRow(ctx, aICostSince, since)
 	var column_1 string
@@ -516,7 +516,7 @@ type UpsertInboundContactParams struct {
 	ProfileName string
 }
 
-// Phase 16C P7: lead capture, field provenance, campaign attribution of AI
+// Lead capture, field provenance, campaign attribution of AI
 // usage, usage metrics, the AI budget and campaign reply classification.
 // ── Lead capture ────────────────────────────────────────────────────────────
 // Like UpsertContactByPhone, for the sender of an inbound message: a

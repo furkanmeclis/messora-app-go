@@ -49,7 +49,7 @@ type FailedJobs struct {
 
 // Scope selects whose failed jobs a call sees: one tenant's (the task's
 // tenant header, queue.TenantHeader), or — for the platform admin panel
-// (WP2) — every task, platform tasks included.
+// — every task, platform tasks included.
 type Scope struct {
 	tenant   uuid.UUID
 	platform bool

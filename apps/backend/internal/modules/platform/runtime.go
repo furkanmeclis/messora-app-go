@@ -15,9 +15,9 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
-// Runtime settings (Phase 18 P2): everything the platform admin may change
+// Runtime settings: everything the platform admin may change
 // that used to be a constant or an environment variable without being a
-// secret (alert rules are P12's). Reads are fresh (not the 30 s cache),
+// secret (alert rules live with monitoring). Reads are fresh (not the 30 s cache),
 // writes are audited per section and invalidate this replica's caches at
 // once.
 

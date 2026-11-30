@@ -2,7 +2,7 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '5min';
 
--- Phase 16C P0: Meta cost capture and account signals. See docs/WHATSAPP.md
+-- Meta cost capture and account signals. See docs/WHATSAPP.md
 -- ("Cost and account signals").
 
 -- What Meta billed for an outbound message. The status webhook's pricing

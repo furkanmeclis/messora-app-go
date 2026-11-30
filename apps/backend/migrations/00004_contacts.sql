@@ -2,7 +2,7 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '5min';
 
--- Contact fields beyond the minimal Phase 3 record. var1..var5 are free
+-- Contact fields beyond the minimal record of 00003. var1..var5 are free
 -- personalisation fields usable in templates; attributes holds any other
 -- imported column.
 -- squawk-ignore adding-field-with-default

@@ -1,4 +1,4 @@
-// Package errtrack is Messora's own error tracking (Phase 18 P12, no
+// Package errtrack is Messora's own error tracking (no
 // third-party service): Go panics and 500 answers of the API, panics of
 // background tasks and the panel's unhandled browser errors are grouped by
 // fingerprint into error_events, with counts, first and last seen and the

@@ -1,7 +1,7 @@
 -- +goose Up
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '1min';
--- Phase 18 P5: global search (Meilisearch). docs/PHASE-18.md §P5.
+-- Global search (Meilisearch).
 --
 -- search_outbox is the indexing queue: triggers on every searchable table
 -- record which records changed, in the transaction of the change; the
@@ -88,7 +88,7 @@ END $$;
 
 -- Messages: campaign sends are not indexed (a campaign's audience gets the
 -- same template; the campaign itself is searchable), nor messages without
--- text. A template message is found by its text as sent (P0 snapshot).
+-- text. A template message is found by its text as sent (its snapshot).
 -- +goose StatementBegin
 CREATE FUNCTION search_queue_messages() RETURNS trigger
 LANGUAGE plpgsql AS $$

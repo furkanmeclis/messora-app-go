@@ -2,7 +2,7 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '5min';
 
--- Phase 16C P7: AI customer intelligence (lead capture for unknown
+-- AI customer intelligence (lead capture for unknown
 -- numbers, per-field provenance), campaign attribution of AI usage, AI
 -- reply classification of campaign replies. See docs/AI.md ("Müşteri
 -- bilgisi toplama", "Maliyet ve kullanım").

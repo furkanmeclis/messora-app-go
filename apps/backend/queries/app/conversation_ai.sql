@@ -1,4 +1,4 @@
--- ── Conversation ownership, AI loop, notes, handoffs, activity (16C P6) ────
+-- ── Conversation ownership, AI loop, notes, handoffs, activity ─────────────
 
 -- name: LockConversation :one
 SELECT * FROM conversations WHERE id = @id FOR UPDATE;

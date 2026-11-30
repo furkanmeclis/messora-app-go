@@ -63,7 +63,7 @@ type toolDef struct {
 	Required []string
 }
 
-// Critical operations are never tools (docs/PHASE-18.md §2): deleting the
+// Critical operations are never tools: deleting the
 // workspace or anything else, ownership, roles and members, API keys and
 // sessions, billing, payments and the plan, security and two-factor
 // settings, data exports. The catalogue lists only what it exposes, and
