@@ -92,6 +92,7 @@ const billing = {
         number: 'Proforma {number}',
         due: 'Due {date}',
         net: 'Subtotal',
+        beforeDiscount: 'Price before the discount',
         vat: 'VAT {rate}%',
         total: 'Total incl. VAT',
         paid: 'Paid',

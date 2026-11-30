@@ -13,10 +13,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function BillingSettingsPage() {
     const me = await requirePermission('settings.read');
-    const [overview, proformas, invoices] = await Promise.all([
+    const [overview, proformas, invoices, redemptions] = await Promise.all([
         api<Schemas['BillingOverview']>('/billing').then((r) => r.data),
         api<Schemas['Proforma'][]>('/billing/proformas').then((r) => r.data),
         api<Schemas['Invoice'][]>('/billing/invoices').then((r) => r.data),
+        api<Schemas['PromoRedemption'][]>('/billing/codes').then((r) => r.data),
     ]);
     return (
         <>
@@ -26,6 +27,7 @@ export default async function BillingSettingsPage() {
                     overview={overview}
                     proformas={proformas}
                     invoices={invoices}
+                    redemptions={redemptions}
                     canManage={can(me, 'settings.update') && !me.support}
                 />
             </div>

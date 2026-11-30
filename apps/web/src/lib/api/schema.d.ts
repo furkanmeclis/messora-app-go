@@ -5680,7 +5680,7 @@ export interface paths {
         put?: never;
         /**
          * Choose a plan and billing cycle
-         * @description Without a paid period (trial, read-only, or no period yet) this creates a proforma for a full period that starts when it is paid. During a paid period a higher plan in the same cycle creates a prorated upgrade proforma (the plan changes when it is paid); a lower plan or another cycle is scheduled for the next renewal (effect "scheduled"). 409 BILLING_PROFILE_REQUIRED without invoice details.
+         * @description Without a paid period (trial, read-only, or no period yet) this creates a proforma for a full period that starts when it is paid. During a paid period a higher plan in the same cycle creates a prorated upgrade proforma (the plan changes when it is paid); a lower plan or another cycle is scheduled for the next renewal (effect "scheduled"). 409 BILLING_PROFILE_REQUIRED without invoice details. A discount_code applies to the period proforma only (409 CODE_NOT_APPLICABLE during a paid period: redeem it for the renewals instead).
          */
         post: operations['changeBillingPlan'];
         /** Drop a scheduled plan or cycle change */
@@ -5946,6 +5946,66 @@ export interface paths {
          */
         put: operations['setBillingAutoRenew'];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/billing/codes': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The workspace's discount and bonus codes
+         * @description Every code the workspace entered, newest first: the discount in effect (reserved on an unpaid proforma, active on paid periods, completed or released) and the bonus codes with what they granted.
+         */
+        get: operations['listBillingCodes'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/billing/codes/preview': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a code and show what it would take off
+         * @description Checks a code for the workspace without using it. For a discount code each listed plan gets a quote (price, discount before VAT, VAT and total, or why the code does not apply to it); a bonus code is only checked. 404 CODE_NOT_FOUND; 409 CODE_INACTIVE, CODE_NOT_STARTED, CODE_EXPIRED, CODE_LIMIT_REACHED, CODE_ALREADY_USED, CODE_NOT_APPLICABLE or CODE_NOT_STACKABLE.
+         */
+        post: operations['previewBillingCode'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/billing/codes/redeem': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Redeem a bonus code (or a discount for the renewals)
+         * @description A bonus code grants its right at once (AI credits, message balance, trial days or a plan feature for some days). A discount code entered here during a paid period applies to the next renewals; without a paid period it is entered with the plan choice (POST /billing/plan-change, discount_code). Errors as for the preview.
+         */
+        post: operations['redeemBillingCode'];
         delete?: never;
         options?: never;
         head?: never;
@@ -6583,6 +6643,162 @@ export interface paths {
          * @description Applied at once and kept in the history. With the daily TCMB rate on, the next bulletin replaces it; switch the daily rate off to keep a manual rate.
          */
         post: operations['setPlatformFXManual'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/codes': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Discount and bonus codes, newest first */
+        get: operations['listPlatformPromoCodes'];
+        put?: never;
+        /** Create a discount or bonus code */
+        post: operations['createPlatformPromoCode'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/codes/export': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download codes as CSV
+         * @description Every code (or one batch's) with its rules and use, as UTF-8 CSV with a header row.
+         */
+        get: operations['exportPlatformPromoCodes'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/codes/stats': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the codes gave away */
+        get: operations['getPlatformPromoStats'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/codes/{codeId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                codeId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a code's rules or switch it off
+         * @description The kind and value of a code never change (create another code). Switching a code off stops new redemptions; discounts already in effect continue (release one to stop it).
+         */
+        put: operations['updatePlatformPromoCode'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/code-batches': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Code batches, newest first */
+        get: operations['listPlatformPromoBatches'];
+        put?: never;
+        /**
+         * Generate a batch of unique codes
+         * @description count codes PREFIX-XXXXXXXX (8 random characters without 0/O/1/I/L/U), all with the same rules. Download them as CSV afterwards.
+         */
+        post: operations['createPlatformPromoBatch'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/code-batches/{batchId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batchId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Switch a batch on or off */
+        put: operations['updatePlatformPromoBatch'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/code-redemptions': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Code redemptions of every company, newest first */
+        get: operations['listPlatformPromoRedemptions'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/code-redemptions/{redemptionId}/release': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                redemptionId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Release a redemption
+         * @description Frees the redemption's place in the code's limits and stops a discount on later periods (an unpaid proforma carrying it keeps its price; void it to drop the discount). What a bonus already granted is not taken back: adjust it with the company's billing actions. Recorded in both audit logs.
+         */
+        post: operations['releasePlatformPromoRedemption'];
         delete?: never;
         options?: never;
         head?: never;
@@ -15836,6 +16052,11 @@ export interface components {
             pricing?: components['schemas']['BillingPricing'];
         };
         ProformaLine: {
+            /**
+             * @description A discount line has a negative net.
+             * @enum {string}
+             */
+            kind: 'item' | 'discount';
             description_tr: string;
             description_en: string;
             /** Format: int64 */
@@ -15844,6 +16065,8 @@ export interface components {
             net: components['schemas']['Amount'];
         };
         Proforma: {
+            /** @description The code discount taken off before VAT (0.00 without one). */
+            discount: components['schemas']['Amount'];
             /** Format: uuid */
             id: string;
             /** @description Document number, e.g. PF-2026-000112. */
@@ -15901,6 +16124,8 @@ export interface components {
             meta: components['schemas']['Meta'];
         };
         Invoice: {
+            /** @description The code discount included in net (0.00 without one). */
+            discount: components['schemas']['Amount'];
             /** Format: uuid */
             id: string;
             /** Format: uuid */
@@ -16010,6 +16235,8 @@ export interface components {
             billing_cycle: components['schemas']['BillingCycle'];
             /** @description A contact tier of the plan (default the current tier on the same plan, else the smallest tier that fits the current one). */
             contact_tier?: string;
+            /** @description A discount code for the new period's proforma (only without a paid period: a first purchase or a returning company). Its discount is a line of its own before VAT. Errors as for POST /billing/codes/preview. */
+            discount_code?: string;
         };
         BillingPlanChangeResult: {
             /** @enum {string} */
@@ -16027,6 +16254,286 @@ export interface components {
             /** @description An AI credit pack of the catalogue. */
             pack_key?: string;
             amount?: components['schemas']['Amount'];
+        };
+        /**
+         * @description percent and fixed are discounts on a plan period (before VAT); the others are bonus codes that grant a right.
+         * @enum {string}
+         */
+        PromoCodeKind:
+            | 'percent'
+            | 'fixed'
+            | 'ai_credits'
+            | 'message_balance'
+            | 'trial_days'
+            | 'feature';
+        /**
+         * @description How many billing periods a discount applies to (repeating = duration_periods).
+         * @enum {string}
+         */
+        PromoDuration: 'once' | 'repeating' | 'forever';
+        /** @enum {string} */
+        PromoRedemptionStatus: 'reserved' | 'active' | 'completed' | 'released';
+        PromoRules: {
+            kind: components['schemas']['PromoCodeKind'];
+            /** @description percent: 0.01–100. */
+            percent?: string;
+            amount?: components['schemas']['Amount'];
+            /** Format: int64 */
+            credits?: number;
+            days?: number;
+            /** @description feature: a plan feature key (FEATURE catalogue). */
+            feature?: string;
+            duration?: components['schemas']['PromoDuration'];
+            duration_periods?: number;
+            /** @description Empty or absent = every plan. */
+            plan_keys?: string[];
+            /** @description Empty or absent = both. */
+            cycles?: components['schemas']['BillingCycle'][];
+            /** Format: date-time */
+            starts_at?: string | null;
+            /** Format: date-time */
+            ends_at?: string | null;
+            /** @description All companies together; null = no limit. */
+            max_redemptions?: number | null;
+            /** @default 1 */
+            per_company_limit: number;
+            /**
+             * @description Only companies that never paid a plan period.
+             * @default false
+             */
+            first_purchase_only: boolean;
+            min_amount?: components['schemas']['Amount'] | null;
+            note?: string;
+        };
+        PromoCodeInput: {
+            /** @description Letters, digits, - and _; case-insensitive. */
+            code: string;
+            rules: components['schemas']['PromoRules'];
+        };
+        PromoCodeUpdate: {
+            active: boolean;
+            plan_keys: string[];
+            cycles: components['schemas']['BillingCycle'][];
+            /** Format: date-time */
+            starts_at: string | null;
+            /** Format: date-time */
+            ends_at: string | null;
+            max_redemptions: number | null;
+            per_company_limit: number;
+            first_purchase_only: boolean;
+            min_amount: components['schemas']['Amount'] | null;
+            note: string;
+        };
+        PromoCode: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            batch: components['schemas']['PromoBatchRef'] | null;
+            kind: components['schemas']['PromoCodeKind'];
+            percent: string | null;
+            amount: components['schemas']['Amount'] | null;
+            /** Format: int64 */
+            credits: number | null;
+            days: number | null;
+            feature: string | null;
+            duration: components['schemas']['PromoDuration'] | null;
+            duration_periods: number | null;
+            plan_keys: string[];
+            cycles: components['schemas']['BillingCycle'][];
+            /** Format: date-time */
+            starts_at: string | null;
+            /** Format: date-time */
+            ends_at: string | null;
+            /** Format: int64 */
+            max_redemptions: number | null;
+            /** Format: int64 */
+            per_company_limit: number;
+            first_purchase_only: boolean;
+            min_amount: components['schemas']['Amount'] | null;
+            /** Format: int64 */
+            redemption_count: number;
+            discount_total: components['schemas']['Amount'];
+            active: boolean;
+            /**
+             * @description Whether the code can be redeemed now (inactive covers a switched-off batch).
+             * @enum {string}
+             */
+            state:
+                'active' | 'inactive' | 'scheduled' | 'expired' | 'exhausted';
+            note: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        PromoBatchRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        PromoCodeResponse: {
+            data: components['schemas']['PromoCode'];
+            meta: components['schemas']['Meta'];
+        };
+        PromoCodeListResponse: {
+            data: components['schemas']['PromoCode'][];
+            meta: components['schemas']['Meta'];
+        };
+        PromoBatchInput: {
+            name: string;
+            prefix: string;
+            count: number;
+            rules: components['schemas']['PromoRules'];
+        };
+        PromoBatchUpdate: {
+            active: boolean;
+        };
+        PromoBatch: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            prefix: string;
+            /** Format: int64 */
+            code_count: number;
+            /** Format: int64 */
+            codes: number;
+            /** Format: int64 */
+            redemptions: number;
+            active: boolean;
+            note: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        PromoBatchResponse: {
+            data: components['schemas']['PromoBatch'];
+            meta: components['schemas']['Meta'];
+        };
+        PromoBatchListResponse: {
+            data: components['schemas']['PromoBatch'][];
+            meta: components['schemas']['Meta'];
+        };
+        /** @description What a bonus code granted. */
+        PromoReward: {
+            /** Format: int64 */
+            credits?: number;
+            /** Format: date-time */
+            credits_expire_at?: string;
+            balance?: components['schemas']['Amount'];
+            /** Format: date-time */
+            trial_ends_at?: string;
+            feature?: string;
+            /** Format: date-time */
+            feature_expires_at?: string;
+        };
+        PromoRedemption: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            kind: components['schemas']['PromoCodeKind'];
+            status: components['schemas']['PromoRedemptionStatus'];
+            percent: string | null;
+            amount: components['schemas']['Amount'] | null;
+            /** Format: int64 */
+            credits: number | null;
+            days: number | null;
+            feature: string | null;
+            duration: components['schemas']['PromoDuration'] | null;
+            /**
+             * Format: int64
+             * @description Discounts: the periods it applies to (null: forever).
+             */
+            periods_total: number | null;
+            /** Format: int64 */
+            periods_used: number;
+            discount_total: components['schemas']['Amount'];
+            /** Format: uuid */
+            proforma_id: string | null;
+            proforma_number?: string | null;
+            reward: components['schemas']['PromoReward'];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            released_at: string | null;
+            release_reason: string;
+            tenant?: components['schemas']['TenantRef'];
+            redeemed_by_email?: string | null;
+        };
+        PromoRedemptionResponse: {
+            data: components['schemas']['PromoRedemption'];
+            meta: components['schemas']['Meta'];
+        };
+        PromoRedemptionListResponse: {
+            data: components['schemas']['PromoRedemption'][];
+            meta: components['schemas']['Meta'];
+        };
+        PromoCodeRedeemRequest: {
+            code: string;
+        };
+        PromoCodePreviewRequest: {
+            code: string;
+            billing_cycle?: components['schemas']['BillingCycle'];
+            /** @description The plans (and contact tiers) to quote; empty = only check the code. */
+            plans?: {
+                plan_key: string;
+                contact_tier?: string;
+            }[];
+        };
+        PromoQuote: {
+            plan_key: string;
+            contact_tier: string | null;
+            billing_cycle: components['schemas']['BillingCycle'];
+            applicable: boolean;
+            /** @description Why not (an error code such as CODE_NOT_APPLICABLE). */
+            reason: string | null;
+            price: components['schemas']['Amount'];
+            discount: components['schemas']['Amount'];
+            net: components['schemas']['Amount'];
+            vat: components['schemas']['Amount'];
+            total: components['schemas']['Amount'];
+        };
+        PromoCodePreview: {
+            code: string;
+            kind: components['schemas']['PromoCodeKind'];
+            percent: string | null;
+            amount: components['schemas']['Amount'] | null;
+            /** Format: int64 */
+            credits: number | null;
+            days: number | null;
+            feature: string | null;
+            duration: components['schemas']['PromoDuration'] | null;
+            duration_periods: number | null;
+            quotes: components['schemas']['PromoQuote'][];
+        };
+        PromoCodePreviewResponse: {
+            data: components['schemas']['PromoCodePreview'];
+            meta: components['schemas']['Meta'];
+        };
+        PromoStats: {
+            /** Format: int64 */
+            redemptions: number;
+            /** Format: int64 */
+            released: number;
+            /** Format: int64 */
+            live_discounts: number;
+            discount_total: components['schemas']['Amount'];
+            /** Format: int64 */
+            credits_total: number;
+            balance_total: components['schemas']['Amount'];
+            /** Format: int64 */
+            trial_extensions: number;
+            /** Format: int64 */
+            feature_unlocks: number;
+            by_code: {
+                /** Format: uuid */
+                code_id: string;
+                code: string;
+                kind: components['schemas']['PromoCodeKind'];
+                /** Format: int64 */
+                redemptions: number;
+                discount_total: components['schemas']['Amount'];
+            }[];
+        };
+        PromoStatsResponse: {
+            data: components['schemas']['PromoStats'];
+            meta: components['schemas']['Meta'];
         };
         BillingReasonRequest: {
             reason: string;
@@ -27833,6 +28340,77 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    listBillingCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redemptions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PromoRedemptionListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    previewBillingCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PromoCodePreviewRequest'];
+            };
+        };
+        responses: {
+            /** @description The code and its quotes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PromoCodePreviewResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    redeemBillingCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PromoCodeRedeemRequest'];
+            };
+        };
+        responses: {
+            /** @description Redeemed */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PromoRedemptionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
     getPlatformBillingOverview: {
         parameters: {
             query?: never;
@@ -28872,6 +29450,256 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['FXOverviewResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformPromoCodes: {
+        parameters: {
+            query?: {
+                /** @description Free-text search (company name or address, numbers, references, e-mail addresses). */
+                q?: components['parameters']['PlatformSearch'];
+                batch_id?: string;
+                kind?: components['schemas']['PromoCodeKind'];
+                active?: boolean;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Codes with their use */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PromoCodeListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createPlatformPromoCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PromoCodeInput'];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PromoCodeResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    exportPlatformPromoCodes: {
+        parameters: {
+            query?: {
+                batch_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV (UTF-8 with header row) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'text/csv': string;
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformPromoStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Totals and the codes used most */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PromoStatsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformPromoCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                codeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PromoCodeUpdate'];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PromoCodeResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformPromoBatches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Batches */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PromoBatchListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createPlatformPromoBatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PromoBatchInput'];
+            };
+        };
+        responses: {
+            /** @description Generated */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PromoBatchResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformPromoBatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PromoBatchUpdate'];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PromoBatchResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformPromoRedemptions: {
+        parameters: {
+            query?: {
+                code_id?: string;
+                tenant_id?: string;
+                status?: components['schemas']['PromoRedemptionStatus'];
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redemptions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PromoRedemptionListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    releasePlatformPromoRedemption: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                redemptionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['BillingReasonRequest'];
+            };
+        };
+        responses: {
+            /** @description Released */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PromoRedemptionResponse'];
                 };
             };
             default: components['responses']['Error'];

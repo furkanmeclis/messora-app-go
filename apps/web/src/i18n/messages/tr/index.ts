@@ -36,6 +36,7 @@ import search from './search';
 import notifications from './notifications';
 import admin from './admin';
 import cards from './cards';
+import codes from './codes';
 import ops from './ops';
 import signin from './signin';
 import acquisition from './acquisition';
@@ -81,6 +82,7 @@ export const tr: Messages = {
     notifications,
     admin,
     cards,
+    codes,
     ops,
     signin,
     acquisition,
