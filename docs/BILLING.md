@@ -448,15 +448,102 @@ does not fit, a code with the plan choice during a paid period),
 `GET /platform/billing/codes/export[?batch_id=]` is the CSV.
 
 **Rewards.** Rights are granted by `internal/modules/rewards` (its package
-comment is the API): `Reward{Kind, Credits, BalanceKurus, Days, Feature}`,
+comment is the API): `Reward{Kind, Credits, BalanceKurus, Days, Months, Feature}`,
 `Service.Check` / `Service.Grant(ctx, q, tenantID, reward, source)` in the
 caller's transaction, and `billing.Service.GrantReward` in a transaction
 of its own (the referral programme's entry point). AI credits become a lot
 (source `grant`) valid for the AI credit validity months; message balance an
 `adjustment` wallet entry; trial days extend a trial (or restart one that
-ended unpaid, never for a paying company); a feature is a
+ended unpaid, never for a paying company); a period extension moves the
+running period's end (see Referral programme); a feature is a
 `tenant_feature_grants` row the entitlements provider switches on until it
 ends (a running grant of the same feature is extended).
+
+## Referral programme
+
+Every workspace has one invitation code (8 characters without 0/O/1/I/L/U,
+created on first use, `referral_codes`) and a sign-up link
+`<app>/signup?invite=CODE`. The website keeps `?invite=` for the visit and
+adds it to its sign-up links; the sign-up page keeps it through a GitHub or
+Google sign-up (an HttpOnly cookie for 30 minutes) and sends it as
+`referral_code`. `GET /auth/signup/invite?code=` tells the page what the
+code gives (never who invites). Package `internal/modules/referrals`; the
+programme is a platform setting (`referral_programme`), **off by default**.
+
+**Sign-up.** In the sign-up's transaction (`identity.Options.Referral`) a
+working code (programme on, code on, inviting company active) makes the new
+company a referral of the inviting one (`referrals`, one per invited
+company). The anti-abuse rules run there:
+
+| Rule | Flag | Effect |
+|---|---|---|
+| The owner's address is a member's (`+tag` and Gmail dots folded) | `same_email` | rejected |
+| The same company e-mail domain (public providers excepted) | `same_domain` | rejected |
+| The sign-up address is one the inviting company's members used within `ip_window_days` | `same_ip` | rejected |
+| Another invited company signed up from the address within the window | `repeat_ip` | review |
+| `daily_signup_threshold` sign-ups with the code in the last day | `velocity` | review |
+
+A rejected referral gives nothing. Otherwise the invited company gets
+`referee_trial_days` extra trial days at once, and its first plan proforma
+entered without a code gets `referee_discount_code` (a P2 discount code,
+reserved through `billing.ReferralHooks.FirstPurchaseCode`; its own rules
+apply, a code that does not fit is left out). The inviting owners get the
+`referral_update` e-mail (stage `joined`, the company's name masked).
+
+**Payment and hold.** The invited company's first paid plan period
+(`fulfil`, `ReferralHooks.Paid`) moves the referral to `on_hold` until
+`hold_days` (14) later. A card refund in the hold (`ReferralHooks.Refunded`)
+cancels it; so does a company closed during the hold. The hourly
+`referrals:tick` (platform job) decides referrals whose hold ended: the same
+stored card on both companies (last digits, expiry and bank: PayTR gives no
+cross-customer fingerprint) rejects (`same_card`); a review flag, or the
+inviting company already having `monthly_cap` (10) referrals counted this
+calendar month (Istanbul; `monthly_cap`), sends it to the **review queue**
+(`review`); otherwise it is `qualified`. A platform admin approves (counts
+at once, the monthly limit does not apply), rejects (before it counts) or
+revokes (after; pending rewards of tiers no longer reached are revoked,
+granted ones stay and can be marked revoked one by one).
+
+**Tiers.** `tiers` are `{referrals, reward}`: when the number of qualified
+referrals reaches `referrals`, the tier's reward is recorded once
+(`referral_rewards`, unique per company and tier, with the reward as it was
+defined then) and granted through `billing.Service.GrantRewardTx` (the
+rewards service, source `referral`) in one transaction with the reward row.
+A reward the company cannot get now (`rewards.ErrNotApplicable`) stays
+`pending` with the reason and is tried again by every tick. Granted rewards
+send the `rewarded` e-mail. Defaults: 1 → 500 AI credits, 3 → 2,000 AI
+credits, 10 → one month free.
+
+**Period extension** (`rewards.PeriodExtension`, `Days` or `Months`):
+
+- a running paid period (active, or canceled before its end) ends `Days`
+  later or `Months` calendar months later (the same month arithmetic as
+  billing cycles). An unpaid renewal of the old end is voided (a discount
+  reserved on it is released) and the billing job issues the next one
+  `renewal_lead_days` before the new end, which automatic renewal charges;
+  a discount in effect keeps its periods (the free time is not a paid
+  period). A renewal with a partial payment on it (or an automatic card
+  charge running for it) makes the extension wait until it is paid (the
+  period then moves on and is extended);
+- a trial lasts that much longer;
+- past due, read-only or no period: not applicable now (it waits).
+
+The change is audited as `billing.period_extend`.
+
+**Endpoints.** Panel: `GET /referrals` (code, link, terms, tiers and
+progress, referrals with masked names and their status — a review shows as
+on hold —, rewards, and what the workspace got if it was invited).
+Platform: `GET /platform/referrals` (filters `status`, `tenant_id`,
+`flagged`, `q`), `POST /platform/referrals/{id}/approve|reject|revoke`,
+`GET /platform/referrals/rewards`, `POST /platform/referrals/rewards/{id}/revoke`,
+`GET|PUT /platform/referrals/settings`, `GET /platform/referrals/stats`,
+`GET /platform/referrals/codes`, `PUT /platform/referrals/codes/{tenantId}`
+(switch a company's code off). Errors: 409 `REFERRAL_NOT_IN_REVIEW`,
+`REFERRAL_DECIDED`, `REFERRAL_NOT_QUALIFIED`, `REWARD_REVOKED`.
+
+**Privacy.** Referral rows are the inviting company's (row-level security
+on `tenant_id`); an anonymized or deleted invited company's sign-up address
+and e-mail domain are cleared from them.
 
 ## Not yet
 

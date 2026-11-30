@@ -52,7 +52,7 @@ A plan can be sold in contact ranges; a higher range adds an amount to the plan'
 
 A higher plan applies as soon as its prorated proforma is paid. A lower plan or another cycle applies at the next renewal; you can drop a scheduled change with **Keep the current plan**. Prices are shown VAT excluded; the proforma shows the amount with VAT.
 
-If you have a discount code, enter it in **Discount code** above the plans before you choose; see [Discount and bonus codes](/en/help/discount-and-bonus-codes).
+If you have a discount code, enter it in **Discount code** above the plans before you choose; see [Discount and bonus codes](/en/help/discount-and-bonus-codes). Invited by another Messora customer? The invitation's first-purchase discount applies on its own; see [Referral programme](/en/help/referral-programme).
 
 ## Payment methods
 
