@@ -4,7 +4,7 @@ seoTitle: "Data deletion and KVKK requests | Messora"
 description: "Deleting a contact's data in Messora, making a KVKK request, WhatsApp data deletion requests, data at the end of the contract and where data is hosted."
 category: "account"
 order: 3
-updated: 2026-11-29
+updated: 2026-11-30
 howto:
   name: "How to delete a contact's data permanently in the Messora panel"
   steps:
@@ -72,7 +72,7 @@ Deletion is completed within 30 days at the latest; encrypted backups roll over 
 
 ## Closing a workspace or an account
 
-The panel has no self-service button for deleting a workspace or an account. To remove a team member's access, use **Disable** on the **Team and roles** page. If you want your workspace or account closed and its data deleted, apply through the [Data requests and data deletion](/en/data-request) page or with a support ticket.
+To remove a team member's access, use **Disable** on the **Team and roles** page. A workspace owner can ask for all of the company's data to be exported, anonymized or deleted on **Settings → Data and privacy**; see [Exporting, anonymizing or deleting your company's data](/en/help/company-data-requests). For your own account you can also apply through the [Data requests and data deletion](/en/data-request) page or with a support ticket.
 
 Under our Privacy Policy, when the contract ends customer data can be exported for 30 days and is deleted afterwards; it may stay in encrypted backups for up to 35 more days. Records with a legal retention period (invoice records, for example) are kept for that period.
 
