@@ -6,12 +6,13 @@ import { useLayout } from '@/design/layout';
 import { InboxLive } from '@/features/inbox/live';
 import { useTheme } from '@/design/theme';
 import { AppNavigation } from '@/navigation/app-navigation';
+import { APP_ROUTES } from '@/navigation/app-routes';
 import { usePushRouting } from '@/notifications/routing';
 import { OutboxRunner } from '@/outbox/runner';
 import { RealtimeProvider } from '@/realtime/realtime';
 import { useWorkspaces } from '@/workspace/workspaces';
 
-export const unstable_settings = { initialRouteName: 'inbox' };
+export const unstable_settings = { anchor: 'inbox' };
 
 function Shell() {
     const { navigation } = useLayout();
@@ -23,13 +24,18 @@ function Shell() {
             <InboxLive />
             <BiometricOffer />
             <Tabs
+                backBehavior="initialRoute"
                 tabBar={(props) => <AppNavigation {...props} />}
                 screenOptions={{
                     headerShown: false,
                     tabBarPosition: navigation === 'tabs' ? 'bottom' : 'left',
                     sceneStyle: { backgroundColor: colors.background },
                 }}
-            />
+            >
+                {APP_ROUTES.map((name) => (
+                    <Tabs.Screen key={name} name={name} />
+                ))}
+            </Tabs>
         </RealtimeProvider>
     );
 }
