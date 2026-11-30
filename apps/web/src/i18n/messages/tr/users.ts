@@ -69,6 +69,7 @@ const users: Messages['users'] = {
         segments: 'Segmentler',
         settings: 'Ayarlar',
         support: 'Destek',
+        privacy: 'Veri ve gizlilik',
         templates: 'Şablonlar',
         users: 'Kullanıcılar',
         webhooks: "Webhook'lar",

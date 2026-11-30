@@ -1,0 +1,15 @@
+{{define "content"}}
+{{if eq .D.Stage "received"}}<p {{ui "p"}}>Talebiniz bize ulaştı. {{if eq .D.Kind "export"}}Onaylandığında dışa aktarmayı hazırlar, size haber veririz.{{else}}Platform ekibi talebi inceler; onaydan sonra talebi iptal edebileceğiniz bir cayma süresi başlar.{{end}}</p>
+{{else if eq .D.Stage "approved"}}<p {{ui "p"}}>Dışa aktarmanızı hazırlıyoruz. Hazır olduğunda size e-postayla haber vereceğiz.</p>
+{{else if eq .D.Stage "rejected"}}<p {{ui "p"}}>Ekibimiz talebi onaylamadı.</p>
+{{else if eq .D.Stage "export_ready"}}<p {{ui "p"}}>Dışa aktarmanız hazır: şifreli bir ZIP dosyası (AES-256).</p>
+{{template "notice" (notice "info" "Şifre nerede?" "Güvenliğiniz için dosyanın şifresi e-postayla gönderilmez. Paneli açın, hesap şifrenizi doğrulayın ve şifreyi orada görün.")}}
+{{else if eq .D.Stage "cooling_off"}}<p {{ui "p"}}>Talep onaylandı. Cayma süresi bittiğinde uygulanır; o zamana kadar panelden iptal edebilirsiniz.</p>
+{{template "notice" (notice "warning" "Bu işlem geri alınamaz." "Cayma süresi bittiğinde talep uygulanır. Faturalar, vergi mevzuatı gereği anonimleştirilerek saklanır.")}}
+{{else if eq .D.Stage "cancelled"}}<p {{ui "p"}}>Talep iptal edildi; hiçbir şey değiştirilmedi.</p>
+{{else if eq .D.Stage "completed"}}<p {{ui "p"}}>{{if eq .D.Kind "export"}}Dışa aktarmanız hazırlandı.{{else if eq .D.Kind "anonymize"}}Firmanızın kişisel verileri anonimleştirildi. Faturalar, vergi mevzuatı gereği anonimleştirilerek saklanır.{{else}}Firmanızın verileri silindi. Faturalar, vergi mevzuatı gereği anonimleştirilerek saklanır; silinen veriler yedek döngüsü (30 gün) bitene kadar yedeklerde kalır.{{end}}</p>
+{{else}}<p {{ui "p"}}>Talep uygulanırken bir sorun oluştu. Ekibimiz bilgilendirildi, size dönüş yapacak.</p>
+{{end}}
+{{template "rows" (rows "Talep" (index (dict "export" "Veri dışa aktarma" "anonymize" "Anonimleştirme" "delete" "Silme") .D.Kind) "Talep tarihi" (datetime .D.RequestedAt) "Yanıt için son gün" (opt (eq .D.Stage "received") (date .D.DueAt)) "İptal için son an" (opt (eq .D.Stage "cooling_off") (datetime .D.RunAfter)) "İndirme bağlantısının son günü" (opt (eq .D.Stage "export_ready") (datetime .D.ExpiresAt)) "Gerekçe" .D.Reason)}}
+{{with .D.PanelURL}}{{template "button" (dict "URL" . "Label" "Veri taleplerini aç")}}{{end}}
+{{end}}

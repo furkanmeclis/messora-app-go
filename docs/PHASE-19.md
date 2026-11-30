@@ -11,6 +11,11 @@ Durum: planlandı (2026-11-30). Temel: `main` (Faz 18 ve takip düzeltmeleri dah
 - **Açık rıza ve sorumluluk beyanları** talep sırasında işaretlenir. Metin, sürüm, tarih, IP ve kullanıcı kayıt altına alınır. Sızıntıdan doğan sorumluluk firmaya aittir.
 - **Referans ödülü** yalnızca davet edilen firma ödeme yaptıktan sonra verilir.
 - **İndirim KDV'den önce uygulanır;** proforma ve faturada ayrı satır olarak görünür.
+- **P1 uygulama kararları (2026-11-30, sahip onayı):**
+  - Anonimleştirme de silme gibi çalışma alanını kapatır (firma durumu `deleted`); başka firması olmayan hesaplar anonimleşir, kimse giriş yapamaz.
+  - Fatura ve proformalar yasal fatura kimliğini (unvan, VKN/TCKN, adres) vergi mevzuatı gereği korur; yalnızca e-posta ve telefon maskelenir.
+  - Anonimleştirmede denetim kaydı (`audit_logs`) silinir, yalnızca `data_request.*` kayıtları kalır (kayıtlar yerinde değiştirilemez).
+  - API sürecinin kuyruk istemcisi yok: onaylanan dışa aktarma en geç ~1 dakika içinde (`privacy:tick`) başlar.
 
 ## 2. Varsayılanlar (admin panelinden değiştirilebilir)
 

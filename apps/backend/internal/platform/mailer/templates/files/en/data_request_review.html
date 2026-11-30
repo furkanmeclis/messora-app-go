@@ -1,0 +1,6 @@
+{{define "content"}}
+<p {{ui "p"}}>The <strong>{{.D.Workspace}}</strong> workspace made a data request on {{datetime .D.RequestedAt}}. The legal answer period ends on {{date .D.DueAt}}.</p>
+{{template "rows" (rows "Workspace" .D.Workspace "Request" (index (dict "export" "Data export" "anonymize" "Anonymization" "delete" "Deletion") .D.Kind) "Requested by" .D.RequestedBy "Due" (date .D.DueAt) "Note" .D.Note)}}
+<p {{ui "p"}}>Approve or reject it in the platform admin panel.</p>
+{{template "button" (dict "URL" .D.ReviewURL "Label" "Open data requests")}}
+{{end}}

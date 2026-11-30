@@ -397,6 +397,58 @@ func (s *Service) Reauthenticate(ctx context.Context, p *principal.Principal, re
 	return at.Add(ReauthWindow), nil
 }
 
+// HasTwoFactor reports whether the user uses two-factor authentication
+// (a confirmed TOTP).
+func (s *Service) HasTwoFactor(ctx context.Context, userID uuid.UUID) (bool, error) {
+	u, err := s.q.GetUserByID(ctx, userID)
+	if err != nil {
+		return false, err
+	}
+	return u.TotpConfirmedAt != nil && u.TotpSecretEnc != nil, nil
+}
+
+// ConfirmIdentity checks the signed-in person's account password and, with
+// withCode, also a TOTP code when they use two-factor authentication: the
+// confirmation of one sensitive action (a company data request, an
+// export's password), not a re-authentication window. Support sessions
+// cannot confirm; attempts share the re-authentication rate limit.
+func (s *Service) ConfirmIdentity(ctx context.Context, p *principal.Principal, password string, code *string, withCode bool) error {
+	if p == nil || p.Kind != principal.KindUser {
+		return apperr.Unauthorized("UNAUTHORIZED", "Authentication required")
+	}
+	if p.Support != nil {
+		return apperr.Forbidden("SUPPORT_SESSION", "Support sessions cannot confirm sensitive actions")
+	}
+	if err := s.rateLimit(ctx, "reauth:"+p.ID.String(), ratelimit.PerMinute(10)); err != nil {
+		return err
+	}
+	u, err := s.q.GetUserByID(ctx, p.ID)
+	if err != nil {
+		return err
+	}
+	if password == "" {
+		return apperr.Validation("password", "Enter your password")
+	}
+	if _, err := crypto.VerifyPassword(password, u.PasswordHash, s.o.Argon2); err != nil {
+		return apperr.Unauthorized("INVALID_CREDENTIALS", "Password is incorrect")
+	}
+	if !withCode || u.TotpConfirmedAt == nil || u.TotpSecretEnc == nil {
+		return nil
+	}
+	if code == nil || strings.TrimSpace(*code) == "" {
+		return apperr.Validation("code", "Enter the code from your authenticator app")
+	}
+	c := strings.TrimSpace(*code)
+	ok, err := s.checkSecondFactor(ctx, s.q, u, &c, nil)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return errMFAInvalid
+	}
+	return nil
+}
+
 // ── Profile and password ───────────────────────────────────────────────────
 
 // Me returns the signed-in user's view in this workspace.

@@ -6,6 +6,41 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Company data requests (export, anonymization, deletion):** a workspace
+  owner (new permission `privacy.manage`, owner role only) asks for them in
+  Settings → Data and privacy after entering the account password (and a
+  two-factor code when they use one) and accepting the declarations of the
+  kind; the text, version, time, address and person are recorded.
+  - **Export:** a ZIP with a JSON and a CSV file per entity (contacts,
+    conversations, messages, campaigns and recipients, templates,
+    automations, offers, library and media metadata, tags, segments,
+    members, audit log, invoices, proformas, payments, settings …) and the
+    company's stored files, encrypted with AES-256 (WinZip AES,
+    `go.foxforensics.eu/go-zip` v1.0.0, BSD-3-Clause). Its random password
+    is sealed with the encryption key and shown only in the panel after the
+    account password is entered again; it is never e-mailed. The link
+    lasts 7 days (platform setting), every download and password view is
+    audited, and a job removes expired files. Exports start at once when
+    the platform turns on automatic approval (off by default), otherwise
+    they wait for a platform admin.
+  - **Anonymization and deletion** always need a platform admin's approval
+    and then wait for a cooling-off period (30 days, platform setting)
+    during which the company can cancel. Anonymization masks contacts,
+    message contents, notes and accounts and removes media, keeping the
+    rows statistics come from; deletion removes the company's rows and
+    files. Both close the workspace and end Messora-managed WhatsApp
+    connections; invoices, proformas and payments are kept with personal
+    contact details masked (tax retention), as is the request's record.
+  - Platform admin: a Data requests page (queue, declarations, timeline,
+    approve, reject with a reason) and the settings; the KVKK 30-day
+    deadline raises the support deadline alert five days before.
+  - E-mails (TR/EN): request received, approved, rejected, export ready,
+    cooling-off started, cancelled, completed or failed; platform admins
+    are told about a request waiting for approval.
+  - Help center article "Company data requests".
+
 ### Changed
 
 - **API reference on Fumadocs:** `/docs/api` is a separate small Next.js app

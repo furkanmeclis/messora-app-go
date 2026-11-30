@@ -1,0 +1,9 @@
+{{define "subject"}}Onay bekleyen veri talebi: {{.D.Workspace}}{{end}}
+{{define "preheader"}}{{index (dict "export" "Veri dışa aktarma" "anonymize" "Anonimleştirme" "delete" "Silme") .D.Kind}} talebi: {{.D.RequestedBy}}{{end}}
+{{define "title"}}Bir veri talebi onay bekliyor{{end}}
+{{define "reason"}}Bu e-postayı, Messora platformunun yöneticisi olduğunuz için aldınız.{{end}}
+{{define "content"}}{{.D.Workspace}} çalışma alanı {{datetime .D.RequestedAt}} tarihinde bir veri talebinde bulundu. Yasal yanıt süresi {{date .D.DueAt}} tarihinde doluyor.
+{{template "rows" (rows "Çalışma alanı" .D.Workspace "Talep" (index (dict "export" "Veri dışa aktarma" "anonymize" "Anonimleştirme" "delete" "Silme") .D.Kind) "Talep eden" .D.RequestedBy "Son gün" (date .D.DueAt) "Not" .D.Note)}}
+Platform yönetim panelinden onaylayın ya da reddedin:
+{{.D.ReviewURL}}
+{{end}}

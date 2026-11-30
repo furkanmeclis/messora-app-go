@@ -41,6 +41,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ops"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/plans"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/platform"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/privacy"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/quiethours"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/search"
@@ -97,6 +98,7 @@ type (
 	mcpHandler        = mcp.Handler
 	assistantHandler  = assistant.Handler
 	quietHandler      = quiethours.Handler
+	privacyHandler    = privacy.Handler
 )
 
 // apiServer composes every module handler into api.ServerInterface; the
@@ -131,6 +133,7 @@ type apiServer struct {
 	*mcpHandler
 	*assistantHandler
 	*quietHandler
+	*privacyHandler
 }
 
 var _ api.ServerInterface = apiServer{}
@@ -186,6 +189,9 @@ type services struct {
 	library *library.Service
 	// support is support tickets and feedback (docs/SUPPORT.md).
 	support *support.Service
+	// privacy is the company data requests (export, anonymization,
+	// deletion; docs/PHASE-19.md P1).
+	privacy *privacy.Service
 	// notify is the per-user notification layer (docs/NOTIFICATIONS.md).
 	notify *notify.Service
 	// status is the status page's data, alerts the operations alerts,
@@ -438,6 +444,16 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 			}
 			return mailSettings.PlatformResendKey(ctx)
 		}, Raise: alertSvc.Raise})
+	// Company data requests: exports in the private store with their
+	// passwords sealed; the erasure ends Messora's own WhatsApp
+	// connections first and purges the search documents.
+	privOpts := privacy.Options{Identity: idsvc, Private: stores.Private, Public: stores.Public, Scratch: stores.Scratch,
+		Sealer: sealer, Logger: log, Raise: alertSvc.Raise, Invalidate: func() { resolver.Invalidate() },
+		Disconnect: func(ctx context.Context) error { return disconnectTechProvider(ctx, q, ch) }}
+	if engine != nil {
+		privOpts.Search = engine
+	}
+	out.privacy = privacy.New(pool, privOpts)
 	out.plansSvc = plans.New(pool, plans.Options{Plans: func() entitlements.Provider { return out.plans },
 		Invalidate: planDB.Invalidate, InvalidateAll: planDB.InvalidateAll, Credits: credit, AI: aiSvc, Identity: idsvc, Redis: rdb, Logger: log})
 	// /me tells the panel the plan's features, whether AI credits ran out
@@ -530,6 +546,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		errorsHandler:  errtrack.NewHandler(svc.errors, log),
 		searchHandler:  search.NewHandler(svc.search, ratelimit.New(rdb, "messora:rl"), log),
 		quietHandler:   quiethours.NewHandler(svc.quiet, log),
+		privacyHandler: privacy.NewHandler(svc.privacy, log),
 	}
 	// The MCP server (docs/MCP.md): its tools are API
 	// operations, called in-process through the guard as the member.
@@ -842,4 +859,24 @@ func paytrCallbackURL(hooksBase string) string {
 		return base + billing.PaytrCallbackPath
 	}
 	return hooksBase + billing.PaytrCallbackPath
+}
+
+// disconnectTechProvider ends the Tech Provider connections (Messora's
+// app) of ctx's company before its data is erased: Messora's app leaves
+// the company's WhatsApp accounts. A refusal by Meta is not fatal (the
+// routes are removed with the company's data either way).
+func disconnectTechProvider(ctx context.Context, q *db.Queries, ch *channels.Service) error {
+	accounts, err := q.ListWhatsAppAccounts(ctx)
+	if err != nil {
+		return err
+	}
+	for _, a := range accounts {
+		if a.ConnectionMethod != channels.MethodTechProvider {
+			continue
+		}
+		if _, _, err := ch.DisconnectTechProvider(ctx, a.ID); err != nil {
+			return err
+		}
+	}
+	return nil
 }

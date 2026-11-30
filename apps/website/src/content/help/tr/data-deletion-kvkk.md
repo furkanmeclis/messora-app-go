@@ -4,7 +4,7 @@ seoTitle: "Veri silme ve KVKK başvuruları | Messora"
 description: "Messora'da bir kişinin verilerini silme, KVKK başvurusu yapma, WhatsApp veri silme talepleri, sözleşme sonunda veriler ve verilerin barındırıldığı yer."
 category: "account"
 order: 3
-updated: 2026-11-29
+updated: 2026-11-30
 howto:
   name: "Messora panelinde bir kişinin verilerini kalıcı olarak silme"
   steps:
@@ -72,7 +72,7 @@ Silme en geç 30 gün içinde tamamlanır; şifreli yedekler en geç 35 gün iç
 
 ## Çalışma alanının ve hesabın kapatılması
 
-Panelde çalışma alanını ya da hesabı kendi kendine silme düğmesi yoktur. Bir ekip üyesinin erişimini kaldırmak için **Ekip ve roller** sayfasında **Devre dışı bırak**'ı kullanın. Çalışma alanınızın ya da hesabınızın kapatılmasını ve verilerin silinmesini istiyorsanız [KVKK başvurusu ve veri silme talebi](/data-request) sayfasından ya da bir destek talebiyle başvurun.
+Bir ekip üyesinin erişimini kaldırmak için **Ekip ve roller** sayfasında **Devre dışı bırak**'ı kullanın. Çalışma alanının sahibi, firmanın tüm verilerinin dışa aktarılmasını, anonimleştirilmesini veya silinmesini **Ayarlar → Veri ve gizlilik** sayfasından isteyebilir; ayrıntılar [Firmanızın verilerini dışa aktarma, anonimleştirme veya silme](/help/company-data-requests) yazısındadır. Kendi hesabınız için [KVKK başvurusu ve veri silme talebi](/data-request) sayfasından ya da bir destek talebiyle de başvurabilirsiniz.
 
 Gizlilik Politikamıza göre sözleşme sona erdiğinde müşteri verileri 30 gün boyunca dışa aktarılabilir, ardından silinir; şifreli yedeklerde en fazla 35 gün daha kalabilir. Yasal saklama süresi olan kayıtlar (örneğin fatura kayıtları) ilgili süre boyunca saklanır.
 

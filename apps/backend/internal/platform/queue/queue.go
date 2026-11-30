@@ -105,6 +105,11 @@ var policies = map[string]Policy{
 	"search:reindex":      {Bulk, 3},
 	"search:reconcile":    {Bulk, periodicMaxRetry},
 	TypeSearchMaintenance: {Default, periodicMaxRetry},
+	// Company data requests: the minute tick and one export or erasure
+	// (a failure is recorded on the request; a lost run is found by the
+	// tick, so a retry only covers infrastructure errors).
+	TypePrivacyTick: {Default, periodicMaxRetry},
+	TypePrivacyRun:  {Bulk, 2},
 }
 
 // campaignAware task types move to the Campaigns queue when their payload

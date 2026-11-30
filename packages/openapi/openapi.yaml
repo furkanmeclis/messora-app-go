@@ -81,6 +81,9 @@ tags:
   - name: status
     x-displayName: Service status
     description: The state of Messora's services and past incidents (status.messora.tech); public, without authentication.
+  - name: privacy
+    x-displayName: Data and privacy
+    description: "The company's data requests: export, anonymization and deletion (the panel)."
   - name: support
     x-displayName: Support
     description: Support tickets and feedback of the workspace (the panel).
@@ -10176,6 +10179,241 @@ paths:
               schema: { $ref: "#/components/schemas/PlatformAssistantUsageListResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /privacy/data-requests/options:
+    get:
+      operationId: getDataRequestOptions
+      tags: [privacy]
+      summary: The declarations and periods of company data requests
+      description: >-
+        The declarations a request must accept (current version, in Turkish and English), the
+        periods the platform set and whether the signed-in person must also enter a two-factor code.
+      security: [{ session: [privacy.manage] }]
+      responses:
+        "200":
+          description: Options
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataRequestOptionsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /privacy/data-requests:
+    get:
+      operationId: listDataRequests
+      tags: [privacy]
+      summary: The company's data requests, newest first
+      security: [{ session: [privacy.manage] }]
+      responses:
+        "200":
+          description: Requests with their timelines
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataRequestListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createDataRequest
+      x-messora-read-only: allow
+      tags: [privacy]
+      summary: Request an export, anonymization or deletion of the company's data
+      description: >-
+        Needs the account password (and a two-factor code when the person uses two-factor
+        authentication) and every declaration of the kind. An export starts at once when the
+        platform approves exports automatically; anonymization and deletion always wait for the
+        platform's approval and then for the cooling-off period. One open request per kind.
+      security: [{ session: [privacy.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateDataRequest" }
+      responses:
+        "201":
+          description: Requested
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataRequestResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /privacy/data-requests/{dataRequestId}:
+    parameters: [{ $ref: "#/components/parameters/DataRequestId" }]
+    get:
+      operationId: getDataRequest
+      tags: [privacy]
+      summary: A data request with its timeline
+      security: [{ session: [privacy.manage] }]
+      responses:
+        "200":
+          description: The request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataRequestResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /privacy/data-requests/{dataRequestId}/cancel:
+    parameters: [{ $ref: "#/components/parameters/DataRequestId" }]
+    post:
+      operationId: cancelDataRequest
+      x-messora-read-only: allow
+      tags: [privacy]
+      summary: Cancel a request before it runs
+      description: While it waits for approval or, for anonymization and deletion, during the cooling-off period.
+      security: [{ session: [privacy.manage] }]
+      responses:
+        "200":
+          description: Cancelled
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataRequestResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /privacy/data-requests/{dataRequestId}/password:
+    parameters: [{ $ref: "#/components/parameters/DataRequestId" }]
+    post:
+      operationId: revealDataRequestPassword
+      x-messora-read-only: allow
+      tags: [privacy]
+      summary: Show the password of an export's ZIP file
+      description: The account password is checked again every time; each view is recorded in the audit log.
+      security: [{ session: [privacy.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DataRequestPasswordRequest" }
+      responses:
+        "200":
+          description: The ZIP password
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataRequestPasswordResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /privacy/data-requests/{dataRequestId}/download:
+    parameters: [{ $ref: "#/components/parameters/DataRequestId" }]
+    get:
+      operationId: downloadDataRequest
+      tags: [privacy]
+      summary: Download an export's encrypted ZIP file
+      description: Until the link expires; each download is recorded in the audit log.
+      security: [{ session: [privacy.manage] }]
+      responses:
+        "200":
+          description: The ZIP file (AES-256)
+          content:
+            application/zip:
+              schema: { type: string, format: binary }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/data-requests:
+    get:
+      operationId: listPlatformDataRequests
+      tags: [platform]
+      summary: Data requests of every company
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: status, in: query, required: false, schema: { $ref: "#/components/schemas/DataRequestStatus" } }
+        - { name: kind, in: query, required: false, schema: { $ref: "#/components/schemas/DataRequestKind" } }
+        - { name: tenant_id, in: query, required: false, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Requests (at most 500, newest first)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataRequestListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/data-requests/{dataRequestId}:
+    parameters: [{ $ref: "#/components/parameters/DataRequestId" }]
+    get:
+      operationId: getPlatformDataRequest
+      tags: [platform]
+      summary: A data request with its declarations and timeline
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: The request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataRequestResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/data-requests/{dataRequestId}/approve:
+    parameters: [{ $ref: "#/components/parameters/DataRequestId" }]
+    post:
+      operationId: approvePlatformDataRequest
+      tags: [platform]
+      summary: Approve a data request
+      description: An export starts; anonymization and deletion start their cooling-off period.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DataRequestDecision" }
+      responses:
+        "200":
+          description: Approved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataRequestResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/data-requests/{dataRequestId}/reject:
+    parameters: [{ $ref: "#/components/parameters/DataRequestId" }]
+    post:
+      operationId: rejectPlatformDataRequest
+      tags: [platform]
+      summary: Reject a data request with a reason
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DataRequestRejection" }
+      responses:
+        "200":
+          description: Rejected
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataRequestResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/data-request-settings:
+    get:
+      operationId: getPlatformDataRequestSettings
+      tags: [platform]
+      summary: Automatic approval of exports, the cooling-off period and the export link's lifetime
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataRequestSettingsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updatePlatformDataRequestSettings
+      tags: [platform]
+      summary: Change the data request settings
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DataRequestSettings" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataRequestSettingsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
 components:
   securitySchemes:
     panel:
@@ -10209,6 +10447,11 @@ components:
       description: Platform admin session (admin host only), accepted only together with the panel secret.
 
   parameters:
+    DataRequestId:
+      name: dataRequestId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     TicketId:
       name: ticketId
       in: path
@@ -10575,6 +10818,169 @@ components:
           example: {"error": {"code": "RATE_LIMITED", "message": "Too many requests", "details": []}, "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
 
   schemas:
+    DataRequestKind:
+      type: string
+      enum: [export, anonymize, delete]
+      description: "export: a ZIP of every record and file; anonymize: personal data masked for good, statistics kept; delete: the company's data removed. Invoices are always kept."
+    DataRequestStatus:
+      type: string
+      enum: [pending_approval, queued, running, cooling_off, ready, completed, rejected, cancelled, failed, expired]
+      description: >-
+        pending_approval: waits for the platform; queued/running: the job; cooling_off: approved
+        anonymization or deletion, cancellable until run_after; ready: an export to download;
+        completed, rejected, cancelled, failed, expired (an export whose link lapsed).
+    DataRequestDeclaration:
+      type: object
+      required: [key, text_tr, text_en]
+      properties:
+        key: { type: string }
+        text_tr: { type: string }
+        text_en: { type: string }
+    DataRequestOptions:
+      type: object
+      required: [version, declarations, auto_approve_exports, cooling_off_days, export_link_days, requires_code, legal_deadline_days, backup_retention_days]
+      properties:
+        version: { type: string, description: The declarations' version; send it back with the request. }
+        declarations:
+          type: object
+          description: The declarations each kind must accept.
+          required: [export, anonymize, delete]
+          properties:
+            export: { type: array, items: { $ref: "#/components/schemas/DataRequestDeclaration" } }
+            anonymize: { type: array, items: { $ref: "#/components/schemas/DataRequestDeclaration" } }
+            delete: { type: array, items: { $ref: "#/components/schemas/DataRequestDeclaration" } }
+        auto_approve_exports: { type: boolean }
+        cooling_off_days: { type: integer }
+        export_link_days: { type: integer }
+        legal_deadline_days: { type: integer, description: "The legal answer period (KVKK: 30 days)." }
+        backup_retention_days: { type: integer, description: How long deleted data stays in backups. }
+        requires_code: { type: boolean, description: The signed-in person uses two-factor authentication and must enter a code. }
+    DataRequestOptionsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/DataRequestOptions" }, meta: { $ref: "#/components/schemas/Meta" } }
+    CreateDataRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, password, declarations, declaration_version]
+      properties:
+        kind: { $ref: "#/components/schemas/DataRequestKind" }
+        password: { type: string, minLength: 1, maxLength: 200, description: The account password. }
+        code: { type: string, maxLength: 20, description: A two-factor code (required when the person uses two-factor authentication). }
+        declarations: { type: array, minItems: 1, maxItems: 10, items: { type: string, maxLength: 60 }, description: Keys of the accepted declarations. }
+        declaration_version: { type: string, maxLength: 40 }
+        note: { type: string, maxLength: 2000 }
+    DataRequestPasswordRequest:
+      type: object
+      additionalProperties: false
+      required: [password]
+      properties:
+        password: { type: string, minLength: 1, maxLength: 200, description: The account password. }
+    DataRequestPasswordResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: object
+          required: [password]
+          properties:
+            password: { type: string, description: The ZIP file's password. Never e-mailed or logged. }
+        meta: { $ref: "#/components/schemas/Meta" }
+    DataRequestEvent:
+      type: object
+      required: [id, event, actor_kind, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        event:
+          type: string
+          enum: [requested, approved, auto_approved, rejected, started, export_ready, cooling_off_started, cancelled, completed, failed, expired, downloaded, password_viewed, retried]
+        actor_kind: { type: string, enum: [customer, admin, system] }
+        actor_name: { type: [string, "null"] }
+        note: { type: [string, "null"] }
+        created_at: { type: string, format: date-time }
+    DataRequestAcceptedDeclaration:
+      type: object
+      required: [key, text]
+      properties:
+        key: { type: string }
+        text: { type: string, description: "The text accepted, in the requester's language." }
+    DataRequest:
+      type: object
+      required: [id, kind, status, created_at, due_at, auto_approved, can_cancel, password_available, download_count, declarations, declaration_version, declared_at, events]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/DataRequestKind" }
+        status: { $ref: "#/components/schemas/DataRequestStatus" }
+        note: { type: [string, "null"] }
+        requested_by:
+          oneOf:
+            - $ref: "#/components/schemas/DataRequestPerson"
+            - { type: "null" }
+        tenant:
+          description: The company (platform panel only).
+          oneOf:
+            - $ref: "#/components/schemas/TenantRef"
+            - { type: "null" }
+        created_at: { type: string, format: date-time }
+        due_at: { type: string, format: date-time, description: The legal deadline (30 days after the request). }
+        auto_approved: { type: boolean }
+        decided_at: { type: [string, "null"], format: date-time }
+        decision_reason: { type: [string, "null"] }
+        run_after: { type: [string, "null"], format: date-time, description: The end of the cooling-off period (anonymization and deletion). }
+        started_at: { type: [string, "null"], format: date-time }
+        completed_at: { type: [string, "null"], format: date-time }
+        expires_at: { type: [string, "null"], format: date-time, description: When an export's download link lapses. }
+        file_size: { type: [integer, "null"], format: int64 }
+        download_count: { type: integer }
+        error: { type: [string, "null"] }
+        can_cancel: { type: boolean }
+        password_available: { type: boolean, description: An export is ready and its password can be shown. }
+        declarations: { type: array, items: { $ref: "#/components/schemas/DataRequestAcceptedDeclaration" } }
+        declaration_version: { type: string }
+        declared_at: { type: string, format: date-time }
+        declared_ip: { type: [string, "null"], description: The requester's address (platform panel only). }
+        overdue: { type: boolean, description: Open past the legal deadline. }
+        events: { type: array, items: { $ref: "#/components/schemas/DataRequestEvent" } }
+    DataRequestPerson:
+      type: object
+      required: [id, name, email]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string }
+    DataRequestResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/DataRequest" }, meta: { $ref: "#/components/schemas/Meta" } }
+    DataRequestListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/DataRequest" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    DataRequestDecision:
+      type: object
+      additionalProperties: false
+      properties:
+        note: { type: string, maxLength: 2000 }
+    DataRequestRejection:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 3, maxLength: 2000 }
+    DataRequestSettings:
+      type: object
+      additionalProperties: false
+      required: [auto_approve_exports, cooling_off_days, export_link_days]
+      properties:
+        auto_approve_exports: { type: boolean, description: Exports start without the platform's approval. }
+        cooling_off_days: { type: integer, minimum: 1, maximum: 90, description: Days an approved anonymization or deletion can still be cancelled. }
+        export_link_days: { type: integer, minimum: 1, maximum: 30, description: Days an export can be downloaded. }
+    DataRequestSettingsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/DataRequestSettings" }, meta: { $ref: "#/components/schemas/Meta" } }
     Meta:
       type: object
       required: [request_id]

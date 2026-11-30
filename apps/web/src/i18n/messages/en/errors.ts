@@ -13,6 +13,7 @@ const errors = {
     CHANNEL_FORBIDDEN: 'You cannot use this channel.',
     CONFLICT: 'This conflicts with the current state. Reload and try again.',
     CONTACT_EXISTS: 'A contact with this phone number already exists.',
+    DATA_REQUEST_OPEN: 'You already have an open data request of this kind.',
     DELIVERY_IN_PROGRESS: 'A delivery is in progress. Try again shortly.',
     EMAIL_NOT_CONFIGURED: 'E-mail is not configured.',
     FORBIDDEN: 'You do not have permission to do this.',

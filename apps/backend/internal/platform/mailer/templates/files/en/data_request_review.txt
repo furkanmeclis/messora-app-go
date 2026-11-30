@@ -1,0 +1,9 @@
+{{define "subject"}}Data request to approve: {{.D.Workspace}}{{end}}
+{{define "preheader"}}{{index (dict "export" "Data export" "anonymize" "Anonymization" "delete" "Deletion") .D.Kind}} requested by {{.D.RequestedBy}}.{{end}}
+{{define "title"}}A data request waits for approval{{end}}
+{{define "reason"}}You're receiving this because you are an administrator of the Messora platform.{{end}}
+{{define "content"}}The {{.D.Workspace}} workspace made a data request on {{datetime .D.RequestedAt}}. The legal answer period ends on {{date .D.DueAt}}.
+{{template "rows" (rows "Workspace" .D.Workspace "Request" (index (dict "export" "Data export" "anonymize" "Anonymization" "delete" "Deletion") .D.Kind) "Requested by" .D.RequestedBy "Due" (date .D.DueAt) "Note" .D.Note)}}
+Approve or reject it in the platform admin panel:
+{{.D.ReviewURL}}
+{{end}}

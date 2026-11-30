@@ -7387,10 +7387,415 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/privacy/data-requests/options': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The declarations and periods of company data requests
+         * @description The declarations a request must accept (current version, in Turkish and English), the periods the platform set and whether the signed-in person must also enter a two-factor code.
+         */
+        get: operations['getDataRequestOptions'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/privacy/data-requests': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The company's data requests, newest first */
+        get: operations['listDataRequests'];
+        put?: never;
+        /**
+         * Request an export, anonymization or deletion of the company's data
+         * @description Needs the account password (and a two-factor code when the person uses two-factor authentication) and every declaration of the kind. An export starts at once when the platform approves exports automatically; anonymization and deletion always wait for the platform's approval and then for the cooling-off period. One open request per kind.
+         */
+        post: operations['createDataRequest'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/privacy/data-requests/{dataRequestId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataRequestId: components['parameters']['DataRequestId'];
+            };
+            cookie?: never;
+        };
+        /** A data request with its timeline */
+        get: operations['getDataRequest'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/privacy/data-requests/{dataRequestId}/cancel': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataRequestId: components['parameters']['DataRequestId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a request before it runs
+         * @description While it waits for approval or, for anonymization and deletion, during the cooling-off period.
+         */
+        post: operations['cancelDataRequest'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/privacy/data-requests/{dataRequestId}/password': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataRequestId: components['parameters']['DataRequestId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show the password of an export's ZIP file
+         * @description The account password is checked again every time; each view is recorded in the audit log.
+         */
+        post: operations['revealDataRequestPassword'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/privacy/data-requests/{dataRequestId}/download': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataRequestId: components['parameters']['DataRequestId'];
+            };
+            cookie?: never;
+        };
+        /**
+         * Download an export's encrypted ZIP file
+         * @description Until the link expires; each download is recorded in the audit log.
+         */
+        get: operations['downloadDataRequest'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/data-requests': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Data requests of every company */
+        get: operations['listPlatformDataRequests'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/data-requests/{dataRequestId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataRequestId: components['parameters']['DataRequestId'];
+            };
+            cookie?: never;
+        };
+        /** A data request with its declarations and timeline */
+        get: operations['getPlatformDataRequest'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/data-requests/{dataRequestId}/approve': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataRequestId: components['parameters']['DataRequestId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a data request
+         * @description An export starts; anonymization and deletion start their cooling-off period.
+         */
+        post: operations['approvePlatformDataRequest'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/data-requests/{dataRequestId}/reject': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataRequestId: components['parameters']['DataRequestId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject a data request with a reason */
+        post: operations['rejectPlatformDataRequest'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/data-request-settings': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Automatic approval of exports, the cooling-off period and the export link's lifetime */
+        get: operations['getPlatformDataRequestSettings'];
+        /** Change the data request settings */
+        put: operations['updatePlatformDataRequestSettings'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * @description export: a ZIP of every record and file; anonymize: personal data masked for good, statistics kept; delete: the company's data removed. Invoices are always kept.
+         * @enum {string}
+         */
+        DataRequestKind: 'export' | 'anonymize' | 'delete';
+        /**
+         * @description pending_approval: waits for the platform; queued/running: the job; cooling_off: approved anonymization or deletion, cancellable until run_after; ready: an export to download; completed, rejected, cancelled, failed, expired (an export whose link lapsed).
+         * @enum {string}
+         */
+        DataRequestStatus:
+            | 'pending_approval'
+            | 'queued'
+            | 'running'
+            | 'cooling_off'
+            | 'ready'
+            | 'completed'
+            | 'rejected'
+            | 'cancelled'
+            | 'failed'
+            | 'expired';
+        DataRequestDeclaration: {
+            key: string;
+            text_tr: string;
+            text_en: string;
+        };
+        DataRequestOptions: {
+            /** @description The declarations' version; send it back with the request. */
+            version: string;
+            /** @description The declarations each kind must accept. */
+            declarations: {
+                export: components['schemas']['DataRequestDeclaration'][];
+                anonymize: components['schemas']['DataRequestDeclaration'][];
+                delete: components['schemas']['DataRequestDeclaration'][];
+            };
+            auto_approve_exports: boolean;
+            cooling_off_days: number;
+            export_link_days: number;
+            /** @description The legal answer period (KVKK: 30 days). */
+            legal_deadline_days: number;
+            /** @description How long deleted data stays in backups. */
+            backup_retention_days: number;
+            /** @description The signed-in person uses two-factor authentication and must enter a code. */
+            requires_code: boolean;
+        };
+        DataRequestOptionsResponse: {
+            data: components['schemas']['DataRequestOptions'];
+            meta: components['schemas']['Meta'];
+        };
+        CreateDataRequest: {
+            kind: components['schemas']['DataRequestKind'];
+            /** @description The account password. */
+            password: string;
+            /** @description A two-factor code (required when the person uses two-factor authentication). */
+            code?: string;
+            /** @description Keys of the accepted declarations. */
+            declarations: string[];
+            declaration_version: string;
+            note?: string;
+        };
+        DataRequestPasswordRequest: {
+            /** @description The account password. */
+            password: string;
+        };
+        DataRequestPasswordResponse: {
+            data: {
+                /** @description The ZIP file's password. Never e-mailed or logged. */
+                password: string;
+            };
+            meta: components['schemas']['Meta'];
+        };
+        DataRequestEvent: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            event:
+                | 'requested'
+                | 'approved'
+                | 'auto_approved'
+                | 'rejected'
+                | 'started'
+                | 'export_ready'
+                | 'cooling_off_started'
+                | 'cancelled'
+                | 'completed'
+                | 'failed'
+                | 'expired'
+                | 'downloaded'
+                | 'password_viewed'
+                | 'retried';
+            /** @enum {string} */
+            actor_kind: 'customer' | 'admin' | 'system';
+            actor_name?: string | null;
+            note?: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        DataRequestAcceptedDeclaration: {
+            key: string;
+            /** @description The text accepted, in the requester's language. */
+            text: string;
+        };
+        DataRequest: {
+            /** Format: uuid */
+            id: string;
+            kind: components['schemas']['DataRequestKind'];
+            status: components['schemas']['DataRequestStatus'];
+            note?: string | null;
+            requested_by?: components['schemas']['DataRequestPerson'] | null;
+            /** @description The company (platform panel only). */
+            tenant?: components['schemas']['TenantRef'] | null;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description The legal deadline (30 days after the request).
+             */
+            due_at: string;
+            auto_approved: boolean;
+            /** Format: date-time */
+            decided_at?: string | null;
+            decision_reason?: string | null;
+            /**
+             * Format: date-time
+             * @description The end of the cooling-off period (anonymization and deletion).
+             */
+            run_after?: string | null;
+            /** Format: date-time */
+            started_at?: string | null;
+            /** Format: date-time */
+            completed_at?: string | null;
+            /**
+             * Format: date-time
+             * @description When an export's download link lapses.
+             */
+            expires_at?: string | null;
+            /** Format: int64 */
+            file_size?: number | null;
+            download_count: number;
+            error?: string | null;
+            can_cancel: boolean;
+            /** @description An export is ready and its password can be shown. */
+            password_available: boolean;
+            declarations: components['schemas']['DataRequestAcceptedDeclaration'][];
+            declaration_version: string;
+            /** Format: date-time */
+            declared_at: string;
+            /** @description The requester's address (platform panel only). */
+            declared_ip?: string | null;
+            /** @description Open past the legal deadline. */
+            overdue?: boolean;
+            events: components['schemas']['DataRequestEvent'][];
+        };
+        DataRequestPerson: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            email: string;
+        };
+        DataRequestResponse: {
+            data: components['schemas']['DataRequest'];
+            meta: components['schemas']['Meta'];
+        };
+        DataRequestListResponse: {
+            data: components['schemas']['DataRequest'][];
+            meta: components['schemas']['Meta'];
+        };
+        DataRequestDecision: {
+            note?: string;
+        };
+        DataRequestRejection: {
+            reason: string;
+        };
+        DataRequestSettings: {
+            /** @description Exports start without the platform's approval. */
+            auto_approve_exports: boolean;
+            /** @description Days an approved anonymization or deletion can still be cancelled. */
+            cooling_off_days: number;
+            /** @description Days an export can be downloaded. */
+            export_link_days: number;
+        };
+        DataRequestSettingsResponse: {
+            data: components['schemas']['DataRequestSettings'];
+            meta: components['schemas']['Meta'];
+        };
         Meta: {
             request_id: string;
             next_cursor?: string;
@@ -17986,6 +18391,7 @@ export interface components {
         };
     };
     parameters: {
+        DataRequestId: string;
         TicketId: string;
         AttachmentId: string;
         FeedbackId: string;
@@ -30117,6 +30523,317 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformAssistantUsageListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getDataRequestOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Options */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DataRequestOptionsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listDataRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Requests with their timelines */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DataRequestListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createDataRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CreateDataRequest'];
+            };
+        };
+        responses: {
+            /** @description Requested */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DataRequestResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getDataRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataRequestId: components['parameters']['DataRequestId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DataRequestResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    cancelDataRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataRequestId: components['parameters']['DataRequestId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cancelled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DataRequestResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    revealDataRequestPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataRequestId: components['parameters']['DataRequestId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['DataRequestPasswordRequest'];
+            };
+        };
+        responses: {
+            /** @description The ZIP password */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DataRequestPasswordResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    downloadDataRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataRequestId: components['parameters']['DataRequestId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The ZIP file (AES-256) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/zip': string;
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformDataRequests: {
+        parameters: {
+            query?: {
+                status?: components['schemas']['DataRequestStatus'];
+                kind?: components['schemas']['DataRequestKind'];
+                tenant_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Requests (at most 500, newest first) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DataRequestListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformDataRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataRequestId: components['parameters']['DataRequestId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DataRequestResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    approvePlatformDataRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataRequestId: components['parameters']['DataRequestId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                'application/json': components['schemas']['DataRequestDecision'];
+            };
+        };
+        responses: {
+            /** @description Approved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DataRequestResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    rejectPlatformDataRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataRequestId: components['parameters']['DataRequestId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['DataRequestRejection'];
+            };
+        };
+        responses: {
+            /** @description Rejected */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DataRequestResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformDataRequestSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DataRequestSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformDataRequestSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['DataRequestSettings'];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DataRequestSettingsResponse'];
                 };
             };
             default: components['responses']['Error'];
