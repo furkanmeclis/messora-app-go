@@ -1,0 +1,109 @@
+---
+// The product film: a muted 11 s loop that loads only when it scrolls into
+// view (nothing but a ~20 KB poster on page load), and the full 46 s film
+// with sound in a dialog on request. Videos come from the media CDN
+// (data/media.ts).
+import Icon from './Icon.astro';
+import type { Lang } from '../data/types';
+import { promo } from '../data/media';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const tr = lang === 'tr';
+const T = (a: string, b: string) => (tr ? a : b);
+const p = promo(lang);
+---
+<section class="sec promo-sec dark lit" id={T('film', 'film')}>
+  <div class="wrap">
+    <div class="sec-head center">
+      <p class="eyebrow rv">{T('46 saniyede Messora', 'Messora in 46 seconds')}</p>
+      <h2 class="rv-h">{T('Bir müşteri sorusu, gelen kutusundan kampanyaya.', 'One customer question, from the inbox to a campaign.')}</h2>
+    </div>
+    <figure class="promo rv">
+      <div class="promo-frame">
+        <video class="promo-loop" data-promo-loop muted playsinline loop preload="none" poster={p.loopPoster}
+          width="1920" height="1080" aria-label={T('Messora panelinden kısa bir döngü', 'A short loop from the Messora panel')}
+          data-webm-1080={p.loop.webm[1080]} data-webm-720={p.loop.webm[720]}
+          data-mp4-1080={p.loop.mp4[1080]} data-mp4-720={p.loop.mp4[720]}></video>
+        <button class="promo-play" type="button" data-promo-open aria-haspopup="dialog">
+          <span class="promo-play-ic"><Icon name="play" /></span>
+          <span>{T('Filmi sesli izle', 'Watch the film with sound')}<small>0:46</small></span>
+        </button>
+      </div>
+    </figure>
+  </div>
+  <dialog class="promo-dialog" data-promo-dialog aria-label={T('Messora tanıtım filmi', 'Messora product film')}>
+    <button class="promo-close" type="button" data-promo-close aria-label={T('Kapat', 'Close')}><Icon name="x" /></button>
+    <video class="promo-film" data-promo-film controls playsinline preload="none" data-poster={p.filmPoster} width="1920" height="1080">
+      <source src={p.film.webm} type="video/webm">
+      <source src={p.film.mp4Small} type="video/mp4" media="(max-width: 900px)">
+      <source src={p.film.mp4} type="video/mp4">
+    </video>
+  </dialog>
+</section>
+
+<style>
+  .promo-sec { padding-block: clamp(72px, 9vw, 128px); }
+  .promo { margin: clamp(28px, 4vw, 48px) auto 0; max-width: 1120px; }
+  .promo-frame { position: relative; aspect-ratio: 16 / 9; border-radius: clamp(14px, 2vw, 24px); overflow: hidden;
+    background: #0B1220; box-shadow: 0 30px 80px -30px rgba(59, 76, 202, .55), 0 0 0 1px rgba(255, 255, 255, .08); }
+  .promo-loop { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .promo-play { position: absolute; left: 50%; bottom: clamp(16px, 3vw, 32px); transform: translateX(-50%);
+    display: inline-flex; align-items: center; gap: 12px; padding: 10px 20px 10px 10px; border: 0; border-radius: 999px;
+    background: rgba(11, 18, 32, .72); color: #F4F6FB; font: 600 1rem/1.2 var(--f-body); cursor: pointer;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 0 0 1px rgba(255, 255, 255, .14);
+    transition: background .2s, transform .2s; }
+  .promo-play:hover { background: rgba(59, 76, 202, .9); }
+  .promo-play:focus-visible { outline: 3px solid #5B6BF0; outline-offset: 3px; }
+  .promo-play small { margin-left: 8px; font-weight: 500; opacity: .7; }
+  .promo-play-ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #3B4CCA; }
+  .promo-dialog { width: min(1200px, 94vw); max-width: none; padding: 0; border: 0; border-radius: 18px; background: #0B1220; color: #F4F6FB; overflow: visible; }
+  .promo-dialog::backdrop { background: rgba(6, 10, 20, .82); backdrop-filter: blur(6px); }
+  .promo-film { display: block; width: 100%; height: auto; border-radius: 18px; background: #000; }
+  .promo-close { position: absolute; top: -46px; right: 0; width: 38px; height: 38px; display: grid; place-items: center;
+    border: 0; border-radius: 50%; background: rgba(255, 255, 255, .12); color: #fff; cursor: pointer; }
+  .promo-close:focus-visible { outline: 3px solid #5B6BF0; outline-offset: 2px; }
+</style>
+
+<script>
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const loop = document.querySelector<HTMLVideoElement>('[data-promo-loop]');
+  const dialog = document.querySelector<HTMLDialogElement>('[data-promo-dialog]');
+  const film = document.querySelector<HTMLVideoElement>('[data-promo-film]');
+
+  // The loop loads and plays only while it is on screen; with reduced
+  // motion it stays a still poster.
+  if (loop && !reduce && 'IntersectionObserver' in window) {
+    let loaded = false;
+    const load = () => {
+      if (loaded) return;
+      loaded = true;
+      const size = innerWidth * devicePixelRatio > 1400 ? '1080' : '720';
+      for (const kind of ['webm', 'mp4'] as const) {
+        const s = document.createElement('source');
+        s.src = loop.getAttribute(`data-${kind}-${size}`) ?? '';
+        s.type = `video/${kind}`;
+        loop.append(s);
+      }
+      loop.load();
+    };
+    new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) { load(); void loop.play().catch(() => undefined); }
+        else loop.pause();
+      }
+    }, { rootMargin: '200px 0px' }).observe(loop);
+  }
+
+  const open = () => {
+    if (!dialog || !film) return;
+    loop?.pause();
+    // The film's poster loads only when it is opened.
+    if (!film.poster) film.poster = film.dataset.poster ?? '';
+    dialog.showModal();
+    void film.play().catch(() => undefined);
+  };
+  document.querySelectorAll('[data-promo-open]').forEach((b) => b.addEventListener('click', open));
+  dialog?.addEventListener('close', () => { film?.pause(); });
+  dialog?.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+  document.querySelector('[data-promo-close]')?.addEventListener('click', () => dialog?.close());
+</script>
