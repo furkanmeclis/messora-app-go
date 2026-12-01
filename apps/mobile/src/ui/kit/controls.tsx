@@ -162,7 +162,18 @@ export function NativeSheet({
                 Platform.OS === 'android' ? colors.surface : undefined
             }
         >
-            <RNHostView matchContents={size === 'auto'}>
+            {/* Android: the sheet's width, the content's height (with
+                both axes from the content, rows with flex collapse and
+                long text runs past the edge). */}
+            <RNHostView
+                matchContents={
+                    size !== 'auto'
+                        ? false
+                        : Platform.OS === 'android'
+                          ? { vertical: true }
+                          : true
+                }
+            >
                 <View
                     style={
                         size === 'auto'

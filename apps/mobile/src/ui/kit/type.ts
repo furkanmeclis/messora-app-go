@@ -29,7 +29,13 @@ const ios: Record<Role, TextStyle> = {
     caption2: { fontSize: 11, lineHeight: 13 },
 };
 
-const android: Record<Role, TextStyle> = {
+/**
+ * Material 3's roles. Android adds the font's extra top and bottom padding
+ * to every text by default, which pushes text off centre in pills, badges
+ * and rows and makes lines look taller than iOS's; the scale turns it off
+ * (each role's line height already leaves room for accents such as İ, Ş).
+ */
+const androidRoles: Record<Role, TextStyle> = {
     title: { fontSize: 22, lineHeight: 28, fontWeight: '500' },
     headline: { fontSize: 16, lineHeight: 24, fontWeight: '500' },
     body: { fontSize: 16, lineHeight: 22 },
@@ -38,8 +44,15 @@ const android: Record<Role, TextStyle> = {
     subhead: { fontSize: 14, lineHeight: 20 },
     footnote: { fontSize: 13, lineHeight: 18 },
     caption: { fontSize: 12, lineHeight: 16 },
-    caption2: { fontSize: 11, lineHeight: 14 },
+    caption2: { fontSize: 11, lineHeight: 16 },
 };
+
+const android = Object.fromEntries(
+    Object.entries(androidRoles).map(([role, style]) => [
+        role,
+        { ...style, includeFontPadding: false },
+    ]),
+) as Record<Role, TextStyle>;
 
 export const systemType: Record<Role, TextStyle> =
     Platform.OS === 'android' ? android : ios;
