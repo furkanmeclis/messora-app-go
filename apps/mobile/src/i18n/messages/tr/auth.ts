@@ -2,7 +2,8 @@ import type { Messages } from '../en';
 
 const auth: Messages['auth'] = {
     signInTitle: 'Giriş yap',
-    signInTo: '{host} adresine giriş yapın',
+    signInHeadline: 'Messora’ya giriş yapın',
+    signInTo: '{host} alanına giriş yapın',
     signInBody: 'Messora hesabınızın e-posta adresini ve parolasını kullanın.',
     email: 'E-posta adresi',
     emailPlaceholder: 'siz@sirket.com',
@@ -16,6 +17,10 @@ const auth: Messages['auth'] = {
     google: 'Google ile devam et',
     googleUnavailable: 'Google ile giriş şu anda kullanılamıyor.',
     otherAddress: 'Başka bir adres kullan',
+    ownDomain: 'Kendi alanınızla giriş yapın',
+    ownDomainHint: 'Şirketinizin kendi Messora adresi mi var?',
+    change: 'Değiştir',
+    changeAddress: 'Adresi değiştir',
     sharedHost: '{host} kullan',
     sharedHostHint: 'Çoğu çalışma alanı {host} adresindedir.',
     advanced: 'Sunucu adresi',

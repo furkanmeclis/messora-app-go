@@ -3,6 +3,29 @@ import mockAsyncStorage from '@react-native-async-storage/async-storage/jest/asy
 
 jest.mock('@react-native-async-storage/async-storage', () => mockAsyncStorage);
 
+// Gesture handler's own test doubles (GestureDetector, gestures).
+require('react-native-gesture-handler/jestSetup');
+
+// Swipeable rows (list cells, swipe to reply) need the worklets runtime;
+// in tests they render their content only.
+jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
+    const { createElement, forwardRef } = jest.requireActual('react');
+    const { View } = jest.requireActual('react-native');
+    return {
+        __esModule: true,
+        default: forwardRef(
+            ({ children }: { children: unknown }, _ref: unknown) =>
+                createElement(View, null, children),
+        ),
+    };
+});
+
+// Keyboard controller ships a mock: the chat scroll view becomes a plain
+// ScrollView and the sticky composer a View.
+jest.mock('react-native-keyboard-controller', () =>
+    require('react-native-keyboard-controller/jest'),
+);
+
 jest.mock('@react-native-community/netinfo', () => ({
     addEventListener: jest.fn(() => jest.fn()),
     fetch: jest.fn(() => Promise.resolve({ isConnected: true })),
@@ -51,6 +74,19 @@ jest.mock('react-native-reanimated', () => {
         useSharedValue: (v: unknown) => ({ value: v }),
         useAnimatedStyle: (fn: () => object) => fn(),
         withTiming: (v: unknown) => v,
+        withSpring: (v: unknown) => v,
+        // Used by gesture handler's detector and swipeable rows.
+        useEvent: () => () => undefined,
+        useHandler: () => ({ context: {}, doDependenciesDiffer: false }),
+        useDerivedValue: (fn: () => unknown) => ({ value: fn() }),
+        useAnimatedRef: () => ({ current: null }),
+        useAnimatedReaction: () => undefined,
+        makeMutable: (v: unknown) => ({ value: v }),
+        isSharedValue: () => false,
+        runOnJS: (fn: (...a: unknown[]) => unknown) => fn,
+        runOnUI: (fn: (...a: unknown[]) => unknown) => fn,
+        interpolate: () => 0,
+        Extrapolation: { CLAMP: 'clamp', EXTEND: 'extend' },
         withRepeat: (v: unknown) => v,
         useReducedMotion: () => false,
         ReduceMotion: { System: 'system', Always: 'always', Never: 'never' },

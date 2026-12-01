@@ -23,8 +23,13 @@ export async function configureNotifications(channelName: string) {
     if (!configured) {
         configured = true;
         Notifications.setNotificationHandler({
-            handleNotification: async () => ({
-                shouldShowBanner: true,
+            // While the app is open, new customer messages slide in as the
+            // app's own banner (InAppMessageBanner); the system banner would
+            // show them twice. They still go to the notification list.
+            handleNotification: async (n) => ({
+                shouldShowBanner:
+                    (n.request.content.data as { kind?: unknown } | undefined)
+                        ?.kind !== 'conversation_message',
                 shouldShowList: true,
                 shouldPlaySound: false,
                 shouldSetBadge: true,

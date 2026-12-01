@@ -1,5 +1,6 @@
 const channels = {
     title: 'Phone numbers',
+    refresh: 'Refresh',
     readOnly:
         'Numbers and WhatsApp accounts are connected and changed in the web panel.',
     empty: 'No WhatsApp number is connected yet.',

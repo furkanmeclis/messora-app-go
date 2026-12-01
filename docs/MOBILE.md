@@ -10,10 +10,10 @@ the panel. Every version is pinned exactly.
 | Area | Where | Notes |
 |---|---|---|
 | Routes | `src/app/` (Expo Router) | `(app)/` is the signed-in shell, with one route per module (most modules are stacks). `welcome`, `workspace/add` and `sign-in` come before it. See [Screens](#screens). |
-| Navigation | `src/navigation/` | One tabs navigator with a custom bar: bottom tabs below 600 dp (the rest under More), an icon rail from 600 dp, a sidebar with every module from 1024 dp. `modules.ts` lists the modules with the permissions that show them and the plan feature that locks them (`use-modules.tsx`, `ModuleGate`). There is no billing module, and billing must never be added. |
-| Design system | `src/design/`, `src/ui/` | Tokens (`tokens.ts`) follow the panel's palette and the brand (Night, Indigo, Mint). Headings use Plus Jakarta Sans and the UI uses Inter. Light and dark follow the system unless overridden in Settings. Components: button, text field, list row, avatar, badge, sheet, toast, empty, loading and error states, skeletons, split view. |
+| Navigation | `src/app/(app)/`, `src/navigation/` | expo-router's native tabs (`(tabs)/_layout.tsx`): Inbox, Contacts, Notifications, Search and More, as UITabBarController on iOS (Liquid Glass on iOS 26, a sidebar on iPad) and Material 3 bottom navigation on Android. Every other module is pushed in the More tab's stack (`(tabs)/(more)/`); a conversation and its contact panel cover the tabs (`(app)/inbox/[id]`, `inbox/info`). URLs did not change (groups are not part of a path). `modules.ts` lists the modules with the permissions that show them and the plan feature that locks them (`use-modules.tsx`, `ModuleGate`). There is no billing module, and billing must never be added. See [Native UI](#native-ui-expo-ui). |
+| Design system | `src/ui/kit/`, `src/design/`, `src/ui/` | New and rewritten screens use the native kit (`src/ui/kit`, [UI kit](#ui-kit)) on Expo UI with the system font. Modules not yet converted still use the older React Native components in `src/ui` (button, text field, list row, sheet …) on the tokens (`tokens.ts`: the panel's palette and the brand, Inter and Plus Jakarta Sans); stage B moves them. Light and dark follow the system unless overridden in Settings. |
 | Accessibility | everywhere | Roles, labels and states on every control, 44 pt touch targets, dynamic type (capped per text style), AA contrast (unit tested), reduced motion (`useReducedMotion`, `ReduceMotion.System`), and haptics that can be turned off. |
-| Tablets | `src/design/layout.ts`, `src/ui/split-view.tsx` | Size classes, list/detail split from 720 dp, landscape everywhere (`orientation: default`). |
+| Tablets | `src/design/layout.ts`, `src/ui/split-view.tsx` | Size classes, list/detail split from 720 dp (the inbox draws its own), landscape everywhere (`orientation: default`). iPad's tab bar can turn into a sidebar (`sidebarAdaptable`). |
 | Workspaces | `src/workspace/` | Every workspace lives at a host: the shared `app.<base>`, `<slug>.<base>` or a custom domain ([PHASE-17](PHASE-17.md) §5). Several workspaces can share the shared host, so each has an id (`<host>~<tenant id>`): its keychain entry and its cache scope. A host is checked with the public `GET /api/v1/status` before sign-in. The active workspace decides the API base URL, the query cache scope and the branding. |
 | Workspace branding | `src/workspace/brand.ts` | Name and logo come from `GET /appearance`. The panel uses one palette for every workspace today, so the app reads an `accent_color` only if the API starts sending one, and keeps it only when it passes AA contrast. |
 | API client | `src/api/` | `openapi-fetch` with types generated from `apps/mobile/openapi.yaml` (`npm run api:generate`). Every request gets the workspace's bearer token from the session manager (`src/auth/session.ts`): refreshed shortly before it expires, single-flight, and one retry after `401 ACCESS_TOKEN_EXPIRED`. Tokens live in `expo-secure-store`, one entry per workspace, never backed up to another device. |
@@ -38,8 +38,9 @@ and the main CI fails when it is stale. After a change, run `npm run api:generat
 | `welcome` | Welcome | First start. |
 | `workspace/add` | Where is your workspace | One tap for the shared host (`EXPO_PUBLIC_MESSORA_HOST`, default `app.messora.tech`), or any address: a company host, a custom domain or a staging server (plain HTTP for local stacks in debug builds only). |
 | `sign-in?origin=` | Sign in | E-mail and password, Google (when the host allows it and the build has a client ID for the platform), then the TOTP or recovery code step. The host's workspace name and logo come from `getMobileAuthCapabilities`. |
-| `(app)/inbox` | Inbox | Filters (mine, unassigned, all with `conversations.read_all`; open, closed, any; unread; labels), search, unread badges, swipe actions (read, assign to me, close or reopen; also accessibility actions), the live status, pull to refresh, cursor pages. Tablets: list and conversation side by side. |
-| `(app)/inbox/[id]` | Conversation | Header with the 24-hour window countdown, opted-out and AI banners; the thread (messages, internal notes, assignment events, outbox items, day lines); media (photos full screen, video, voice messages, documents through the share sheet); templates as on the web (header media, buttons, carousel, limited-time offer, one-time code); the composer (reply or note, `/` quick replies, `@` mentions, camera, library and files); with the window closed, the template sender. The action sheet: assign, hand off (pool, teammate or AI, with a note), take over from the AI, labels, send an offer, close or reopen, open the contact. |
+| `(app)/inbox` | Inbox | A native large title with the search bar and the new conversation action; chips (all and unread with `conversations.read_all`, mine, unassigned), a label menu and a status menu (open, closed, any); WhatsApp-style rows (avatar with the AI or assignee badge, last message with ticks and a kind icon, time, unread count, waiting-for-a-person and closed marks); swipe actions (read; assign to me, close or reopen; also accessibility actions) and a long-press menu; the live dot, pull to refresh, cursor pages. Tablets: list and conversation side by side (`/inbox?c=<id>`). |
+| `(app)/inbox/[id]` | Conversation | Covers the tabs. The [chat screen](#chat-screen): header (avatar, name, window countdown, who replies; a tap opens the contact panel; a menu with the conversation's actions), the thread, the composer or, with the window closed, the template sender. |
+| `(app)/inbox/info?id=` | Contact panel | A native grouped list: call, copy the number; status, window, assignee (assign), who handles it, the business number; labels (edit); marketing and service consent, e-mail; the contact's notes and "Open the contact"; assign to me, take over from the AI, hand off, send an offer, close or reopen. |
 | `(app)/inbox/new?contact=` | New conversation | Picks the sending number and an approved template (`POST /messages`); offers the existing conversation when there is one. |
 | `(app)/contacts`, `[id]`, `new`, `edit?id=` | Contacts | List with search and tag filter, detail with consent, tags, custom fields, notes and the conversation history, create and edit, delete, "Message". The contact-tier limit (`409 PLAN_LIMIT_REACHED`, `contacts`) is explained with the numbers and no billing link. |
 | `(app)/notifications`, `preferences` | Notifications | The in-app center (live, grouped by day, mark one or all read, deep links), the push permission banner, the preference matrix with the "Mobile app" column, message previews, quiet hours and the e-mail digest. |
@@ -72,7 +73,7 @@ The inbox and notifications tabs carry unread badges (open conversations with un
 
 ### Native modules added
 
-`expo-local-authentication`, `expo-notifications`, `expo-device`, `expo-image-picker`, `expo-document-picker`, `expo-crypto`, `expo-auth-session` (with `expo-web-browser`), `expo-video`, `expo-audio`, `expo-file-system`, `expo-sharing`, `expo-clipboard` and `expo-asset` (a peer of `expo-audio`), plus `centrifuge` (JS only). They change the fingerprint, so the next release is a native build. The config adds the `tech.messora.app` scheme (Google's redirect), the notification icon and colour, and the permission texts (camera, photos, the microphone for videos, Face ID); voice messages are only played, so `expo-audio` asks for no microphone.
+`expo-local-authentication`, `expo-notifications`, `expo-device`, `expo-image-picker`, `expo-document-picker`, `expo-crypto`, `expo-auth-session` (with `expo-web-browser`), `expo-video`, `expo-audio`, `expo-file-system`, `expo-sharing`, `expo-clipboard` and `expo-asset` (a peer of `expo-audio`), plus `centrifuge` (JS only). They change the fingerprint, so the next release is a native build. The config adds the `tech.messora.app` scheme (Google's redirect), the notification icon and colour, and the permission texts (camera, photos, the microphone for videos, Face ID); `expo-audio` asks for the microphone since voice messages can be recorded ([Native UI](#native-modules-stage-a)).
 
 ### Google client IDs
 
@@ -84,7 +85,7 @@ Set `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` and `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID
 
 ## Module parity (Mobile 4/4)
 
-Everything a member can do in the web panel works in the app, except billing: no plans, payments, cards or invoices, and no links to them (`/settings/billing` and `/settings/plan` deep links open the notification center). Phones reach the modules through **More**, tablets through the sidebar. Both list only the modules the member's role includes (`permissions` in `src/navigation/modules.ts`). A module whose plan feature is missing stays listed with a lock and opens the same locked state as the web (`src/features/gates/`): what the feature does, "Not in your plan" and that the workspace owner can change the plan in the web panel, with no upgrade button, price or link. Sections inside a module (API keys, webhooks, MCP) are gated the same way, and things created before a downgrade stay visible to review and delete.
+Everything a member can do in the web panel works in the app, except billing: no plans, payments, cards or invoices, and no links to them (`/settings/billing` and `/settings/plan` deep links open the notification center). Phones and tablets reach the modules through the **More** tab, which lists only the modules the member's role includes (`permissions` in `src/navigation/modules.ts`). A module whose plan feature is missing stays listed with a lock and opens the same locked state as the web (`src/features/gates/`): what the feature does, "Not in your plan" and that the workspace owner can change the plan in the web panel, with no upgrade button, price or link. Sections inside a module (API keys, webhooks, MCP) are gated the same way, and things created before a downgrade stay visible to review and delete.
 
 ### Shared parts
 
@@ -137,6 +138,206 @@ None added: the modules use what the core app already ships (`react-native-svg`,
 ### Tests
 
 Each module has jest tests for its data layer (`*-logic`, `*-model`, `*-data` suites: request bodies, progress and analytics math, graph layout, SSE parsing, Markdown toolbar and parser, deep links) and for its key screens (`*-screen` suites), plus module visibility and plan locks in `navigation.test.tsx`. New Maestro flows: `create-start-campaign.yaml` (needs `MESSORA_TAG_NAME` and `MESSORA_TEMPLATE_NAME`), `enable-automation.yaml` (optional `MESSORA_AUTOMATION_NAME`) and `ask-assistant.yaml`; all are listed in `.maestro/config.yaml`.
+
+## Native UI (Expo UI)
+
+The app's screens move to [Expo UI](https://docs.expo.dev/versions/v58.0.0/sdk/ui/)
+(`@expo/ui`): real SwiftUI on iOS and Jetpack Compose (Material 3) on
+Android, driven from React. Stage A (this section) brought the foundation,
+the inbox and the chat; stage B converts every other module to the same
+kit.
+
+### Foundation
+
+- **Native tabs** (`expo-router/native-tabs`): Inbox, Contacts,
+  Notifications, Search and More. Badges come from the unread conversation
+  and notification counts (`tabBadge`: nothing for zero, "99+"). The tab bar
+  minimises while scrolling on iOS 26 and becomes a sidebar on iPad. Native
+  tabs show only the routes they declare and send anything else to the
+  first tab, so `src/navigation/app-routes.ts` lists the tabs, the More
+  stack's modules and the screens that cover the tabs, and a test checks
+  them against the route files.
+- **Native stack headers** (`useStackOptions()`): the brand tint, opaque
+  bars in the background colour, no back titles. Screens set `title`,
+  `headerLargeTitle` (iOS) and `headerSearchBarOptions` themselves with
+  `<Stack.Screen options>`.
+- **Theme:** light and dark follow the system unless overridden in
+  Settings. Every Expo UI tree goes through `NativeHost`, which passes the
+  scheme and seeds the native controls with the brand accent (`colors.primary`,
+  Messora's indigo; the brand palette deliberately avoids WhatsApp's green):
+  the SwiftUI tint, and a Material 3 palette generated from it.
+- **Keyboard:** `react-native-keyboard-controller`'s `KeyboardProvider` wraps
+  the app.
+- **One native stack per tab.** The modules under More have no stacks of
+  their own: their screens are pushed in the More tab's stack, so the
+  system back button leads from a module's first screen back to More
+  (stage A's `Screen` back button and `PushedModuleContext` are gone).
+  Contacts, notifications and search have native stacks like the inbox.
+  Every screen sets its own `title`, large title, search bar and header
+  buttons with `<Stack.Screen options>`.
+- **Chats cover the tabs.** A conversation, an assistant chat and a support
+  ticket are pushed above the tab bar (`src/app/(app)/inbox`, `assistant`,
+  `support`), so their composers sit on the keyboard and the screen's
+  bottom edge instead of under the floating iOS 26 tab bar. On wide
+  windows the route redirects to the module with `?c=` and the chat opens
+  beside the list.
+- The custom tab bar, rail and sidebar (`app-navigation.tsx`) were removed
+  in stage A; stage B removed the old `src/ui` screen primitives (see
+  "Stage B" below).
+
+### UI kit
+
+`src/ui/kit` (import from `@/ui/kit`). Native components where the platform
+has them; React Native where a view must be virtualised or custom drawn
+(list cells, chat bubbles), in the system font and the platform's type
+scale (`systemType`).
+
+| Component | What it is | Use it for |
+|---|---|---|
+| `NativeHost` | Expo UI `Host` with the app's scheme and accent | Wrapping any Expo UI component you use directly. |
+| `Form`, `FormSection` | SwiftUI `Form` / Material grouped list, scrollable | Settings-style screens and detail panels (one `Form` per screen, sections inside, optional `footer`). |
+| `FormItem` | A row: `title`, `subtitle`, `leading` (any RN node, e.g. a lucide icon), `trailing` (a value string or node), `chevron`, `tone` (`accent`, `destructive`), `onPress` | Navigation rows, values, actions. A React Native view inside a `FormSection` goes in `RNHostView` (see the contact panel's header). |
+| `FormSwitch`, `FormPicker` | SwiftUI `Toggle` / M3 `Switch`; a menu picker | Settings. Put a `FormPicker` in a section whose title names the choice. |
+| `ContextMenu` | Long-press menu: SwiftUI context menu (lifted preview) / M3 dropdown | Rows and bubbles. Children are a render function: pass `onLongPress` to your own pressable (Android). Items: `{ id, title, icon (SF Symbol), destructive, disabled, checked, hidden, children, inline }`. |
+| `ActionMenu` | Tap menu: SwiftUI `Menu` / M3 dropdown | Header "more" buttons, filter pickers, the composer's "+". Give it a `label`; the trigger must not be a pressable. |
+| `NativeSheet` | SwiftUI sheet with detents / M3 modal bottom sheet, React Native content | Pickers and forms (`size`: `auto`, `half`, `full`; `title` adds a header with a close button). Inside, use plain pressables and scroll views. |
+| `NativeButton` | SwiftUI / M3 button (`filled`, `outlined`, `text`; `block`, `loading`) | Primary and secondary actions. |
+| `Segmented` | SwiftUI segmented picker / M3 segmented buttons | Two to four exclusive views. |
+| `Cell`, `CellSeparator`, `CountBadge` | A list cell for FlashList: leading view, title, meta (time), subtitle, accessories, pressed state, long press | Conversations, contacts, notifications and other live lists. |
+| `SwipeCell` | Swipe actions (`leading`, `trailing`: `{ key, label, icon, color, onPress }`) | Cell actions; give the cell the same `accessibilityActions`. |
+| `StateView` | `kind`: `empty` (icon, title, body, action), `loading`, `error` (retry) | Every list and screen state. |
+| `useStackOptions`, `searchBarOptions`, `HeaderButton` | Native header options, the header search bar, an icon button for `headerRight` | Every stack layout and screen header. |
+| `useToast`, `Avatar`, `systemType`, `MAX_FONT_SCALE` | Toasts, initials avatars, the system type scale | Feedback and text next to native controls. |
+| `HeaderTextButton` (stage B) | A text button for the native header (`prominent`, `disabled`, `loading`, `destructive`) | Save, Cancel, Done, Send, Next. |
+| `FormTextField` (stage B) | A native text field row (SwiftUI `TextField`/`SecureField`, M3 text field) with a label and an inline error or hint | Edit forms. The field keeps its text natively: `value` is the starting text; remount with a `key` to reset it. |
+| `NativeList` (stage B) | FlashList with the header's insets, pull to refresh, the next page, loading/error/empty `StateView`s and room under the floating tab bar | Every live list (pass the TanStack query). |
+| `ScrollBody`, `GroupBox` (stage B) | A scroll view with the native header's insets, the bottom space and a readable width (`READABLE_WIDTH`, centred on tablets); an inset-grouped box for React Native content | Dashboards, charts, the automation canvas, previews. |
+| `FilterChip`, `MenuChip`, `ChipBar` (stage B) | The inbox's filter pills, a chip that opens a menu of choices, and their scrolling row | Filters above lists. |
+| `SheetRow`, `SheetField`, `SheetButton` (stage B) | React Native rows (check, chevron), fields and buttons in the platform's metrics | The inside of a `NativeSheet`. |
+| `Pill`, `Notice` (stage B) | A status capsule; an attention box with an icon and an optional action | Statuses in cells and headers; warnings and errors above content. |
+| `useBottomSpace` (stage B) | The home indicator plus air | Custom scroll views. |
+
+### Chat screen
+
+`src/features/inbox/conversation-view.tsx` and `src/features/inbox/chat/`.
+
+| Part | How it works |
+|---|---|
+| Thread | FlashList v2, not inverted: it starts at the bottom (`startRenderingFromBottom`), keeps the position when older pages load at the top (`onStartReached`) and follows new messages when the person is at the bottom. Rows come from `buildChat` (`chat/thread.ts`, pure and tested): bubbles of one side within ten minutes form a group (the first has the tail), day pills stick to the top (`stickyHeaderIndices`), the "N unread messages" line sits before the first unread customer message (the count when the chat opened), notes, assignment and status events and reactions are lines of their own, and the outbox's items follow as our bubbles. |
+| Bubbles | Our messages on the right in Messora's indigo, the customer's in white or graphite, with tails, the time and ticks inside the last line (clock, ✓ sent, ✓✓ delivered, blue ✓✓ read, a red mark when failed; failed outbox items retry on tap), the AI's label, the quote of a reply (tap to jump to it, briefly highlighted), photos (pinch zoom, double tap, swipe down to close), videos (the first frame as thumbnail, played full screen), voice and audio (play/pause, a waveform-style bar you can tap to seek, the time), documents (type, name, size; downloaded to the share sheet), location and contact cards, stickers without a bubble, templates as on the web. Colours are tested for 4.5:1 contrast. |
+| Wallpaper | `chat/wallpaper.tsx`: Messora's own faint doodles (speech bubble, ticks, spark, paper plane, clock) as an SVG pattern. Nothing of WhatsApp's wallpaper or logo is used. |
+| Gestures and menus | Swipe a bubble right to reply (haptic, the quote shows above the composer). Long press opens the native menu: reply, react (👍 ❤️ 😂 😮 😢 🙏), copy, message info (a sheet with sent, delivered and read times, who sent it, the error); outbox items: retry, copy, discard. Every action is also an accessibility action. |
+| Header | Native on phones (avatar, name, the window countdown or "closed", who replies; its own clock ticks every 15 s), drawn beside the list on tablets. A tap opens the contact panel; the menu has contact info, assign to me, take over from the AI, assign, hand off, labels, send an offer, send a template, close or reopen. |
+| Composer | `chat/composer.tsx` inside `KeyboardStickyView`; the thread's scroll view is `KeyboardChatScrollView` (`renderScrollComponent`), so the messages lift with the keyboard without a jump and follow the interactive swipe-down on iOS; Android uses `KeyboardGestureArea` and edge-to-edge insets. "+" (camera, photos and videos, document, media library, template, offer, quick replies, internal note), a field that grows to six lines (emoji from the system keyboard), `/` quick replies, the reply bar, `@` mentions in notes, send, or the mic while the field is empty. |
+| Voice messages | Hold the mic to record (expo-audio, AAC in .m4a), release to send, slide left to cancel; shorter than a second is dropped. They go through the outbox as `audio/mp4`, which WhatsApp shows as an audio message (its "voice note" bubble needs OGG/Opus, which the phone's recorder cannot produce without another native module). |
+| 24-hour window | Open: the composer, the countdown in the header (amber in the last hour). Closed: the composer becomes a bar ("The 24-hour window is closed", Send a template, Internal note). |
+| Template sender | `template-sheet.tsx`: a full-height native sheet with search and category chips, the template's body in each row; then a live preview bubble on the wallpaper (header text or the library file, body filled as you type, footer, buttons, carousel cards), the category note, the header file picker, a field per variable with Meta's rules (`fieldErrors`: required, no line breaks or tabs, at most four spaces in a row, header values ≤ 60, body values ≤ 1024, URL suffixes without spaces) and Send. Replies send `params.header_media.asset_id`; a new conversation gets a one-hour link (unchanged). |
+| Realtime | Unchanged: the conversation's channel and `live.ts` invalidate the queries, the outbox sends optimistically with retry. "Jump to the latest" shows when the person scrolled up, with the number of customer messages that arrived since. |
+
+#### What the API decides
+
+| Feature | Status |
+|---|---|
+| Reply quotes | `reply_to` (outbox text and media) and `reply_to_wamid`. |
+| Reactions | Sent with `POST /messages` (`type: reaction`, window open, `messages.send`). The API stores a reaction as a message of its own without the message it belongs to, so reactions show as a line ("Ayşe reacted 👍"), not on the bubble. Deferred: expose the reacted message's wamid on `InboxMessage`. |
+| Location and contact cards | The API gives the location's name and address (no coordinates; "Open in Maps" searches the text) and no vCard data. Deferred: expose the location and contacts payloads. |
+| Mark unread, archive | No endpoint; close and reopen stand in for archive. Deferred. |
+| Message info | `sent_at`, `delivered_at`, `read_at`, `failed_at`, `sent_by`, `source`, error code and title. |
+| Video thumbnails, waveforms | No thumbnail or samples in the API: the first frame is drawn by the player, the waveform is a stable pattern per message. |
+| Template costs | The API gives the category, not a price: the sender shows a note that Meta charges by category and country. |
+
+No API operation was added or marked: everything the chat uses was already
+`x-mobile`.
+
+### Native modules (stage A)
+
+`@expo/ui` 58.0.30, `@shopify/flash-list` 2.3.3,
+`react-native-keyboard-controller` 1.22.7 and `expo-symbols` 58.0.5 (the
+native tabs' Material icons on Android), installed with `npx expo install`;
+`expo-audio` now asks for the microphone (one text with the image picker's).
+They change the native fingerprint: the next release is a native build on
+both platforms (EAS for Android, Xcode Cloud for iOS), and no OTA update can
+reach older binaries with this JavaScript (the fingerprint runtime keeps
+them apart).
+
+### Tests
+
+`chat-logic.test.ts` covers grouping, day lines, the unread line, quotes
+(and `reply_to`), reactions, message times, the jump-to-latest count, tick
+mapping, the window countdown, template values and Meta's rules, template
+search, the inbox chips and previews, waveforms and zoom limits, voice files,
+the chat's contrast and the menu conversion. `inbox-screen.test.tsx` renders
+the list, the split view and the chat (template messages, mark read, send,
+reply with a quote through the native menu, message info, the voice button,
+the closed window with notes and the template sender); `navigation.test.tsx`
+renders the More tab. In jest, Expo UI renders its native views as plain
+elements (find them by `testID`, fire `buttonPress`), keyboard-controller and
+gesture handler use their own mocks (`jest.setup.ts`).
+
+### Stage B: every module
+
+Every screen now uses the kit; none draws its own header.
+
+| Module | Converted | Notes |
+|---|---|---|
+| Contacts (list, detail, new, edit) | ✓ | Header search, tag `MenuChip`, cells with a long-press menu (open, edit, call), the tablet split view. The contact is a `Form` (notes and tags in native sheets); new and edit are `Form`s with `FormTextField`s, inline errors and Save/Cancel in the header. No pull to refresh on the detail (native forms have none). |
+| Notifications (list, preferences) | ✓ | All/Unread `Segmented`, sticky day headers, swipe and long press to mark read, mark all and settings in the header. Preferences are a `Form`; quiet hours are two pickers in 15-minute steps; each event's channels open in a sheet. |
+| Search | ✓ | The tab's native header search bar; recent searches, quick actions and grouped results in one FlashList. |
+| More | ✓ (stage A) | |
+| Overview | ✓ | `ScrollBody` + `GroupBox`es, the live state in the header, two columns from 900 pt. |
+| Campaigns (list, detail, new) | ✓ | Status chips, live progress, a long-press control menu (start, pause, resume, cancel, delete); the detail is a `Form` with a header menu; the wizard is a `Form` per step with Next/Back and Start/Schedule in the header and inline errors. The search bar filters loaded campaigns (the API has no search). |
+| Templates (list, detail, new) | ✓ | Status, category and account chips, drafts with swipe delete; the builder is a `Form` with native pickers whose live preview (`templates/preview.tsx`, the chat's template bubble on the wallpaper) sits under the form on phones and beside it on tablets. |
+| Automations (list, detail, presets, run) | ✓ | The detail is a `ScrollBody` with grouped boxes, `Segmented` tabs (flow, steps, runs, failures) and the read-only canvas; run detail shows the trace on the canvas. |
+| AI agents (list, detail) | ✓ | The agent is a `Form`; instructions are edited in place with Save/Cancel in the header. |
+| Assistant (threads, chat) | ✓ | Swipe or long press to delete, rename in a sheet; the chat uses the inbox's FlashList thread, `KeyboardChatScrollView` and a sticky composer, and covers the tabs. |
+| Analytics | ✓ | Grouped boxes, the campaign picker in a sheet, `Segmented` breakdown; the charts stay (`src/ui/charts.tsx`). |
+| Offers (list, detail, new, edit) | ✓ | Header search and a status chip (both on the loaded list), swipe and long-press actions; detail, new and edit are `Form`s; the template is a `FormPicker`; sending is a native sheet. |
+| Library (grid, detail, settings) | ✓ | The grid's columns grow with the width; uploads start from a header menu; the file and the settings are `Form`s. The **picker** is now a full-height `NativeSheet` with React Native content only (no RN `Modal`, no gesture handler), so it opens from a screen and from inside the composer's and template sender's sheets. |
+| Support (list, ticket, new) | ✓ | Status chips and the split view; a ticket is a chat thread (Markdown, attachments, a "+" menu with the formatting toolbar) that covers the tabs; close and reopen in the header; feedback in a sheet. |
+| Team | ✓ | Members, invitations and roles behind `Segmented`; invitations revoke by swipe or menu; invites in a sheet. |
+| Channels | ✓ | A `Form`: a section per account and per number; refresh in the header (forms have no pull to refresh). |
+| Audit | ✓ | The header search filters by action; person chips; a long-press filter menu; details in a sheet. |
+| Developer (hub, API keys, MCP, webhooks, endpoint) | ✓ | `Form`s; keys and endpoints are created in sheets, the one-time secret has a copy button; webhooks are a `NativeList`; deliveries open in a sheet. |
+| Settings (index, profile, security, devices, workspace, about) | ✓ | `Form`s with `FormPicker` (theme, language) and `FormSwitch` (haptics, app lock); profile saves from the header; devices sign out by swipe, menu or accessibility action. |
+| Auth (welcome, sign-in, add workspace) | ✓ | A centred brand mark, native fields and buttons, the Google button as an outlined native button, the MFA step; adding a workspace is a modal with Cancel and Continue in its header. |
+| Inbox leftovers | ✓ | The conversation actions and quick replies are native sheets; a new conversation is a `Form`. |
+
+Gates (`ModuleGate`, `LockedFeature`) draw their locked and no-access
+states under the native header with the module's title, and the
+workspace switcher opens a native sheet.
+
+**Removed** from `src/ui`: `Screen`, `Section`, `Button`, `Badge`, the old
+controls (`Card`, `Chip`, `ChipRow`, `Banner`, `IconButton`,
+`SegmentedControl`, `SwitchRow`), `ListRow`, `Sheet`, `Skeleton`,
+`SplitView`, `EmptyState`/`ErrorState`/`LoadingState`, `TextField`, the
+`@/ui` index and `navigation/stack-layout.tsx` (`TabStack`,
+`PushedModuleContext`). **Kept:** `Text` and `PressableScale` (chat
+internals, charts, toasts), `Avatar`, `Toast`, the charts, the logo and the
+error boundary (which now shows the kit's error state).
+
+**Deferred:**
+
+- Dates and times stay typed fields or React Native steppers (campaign
+  schedule, offer period): the universal Expo UI set has no date picker,
+  and a native one means per-platform `swift-ui`/`jetpack-compose` code.
+- Campaign and offer search work on the loaded list (no API parameter).
+- Native `Form`s have no pull to refresh: contact, campaign and template
+  details rely on live updates or a header refresh (channels).
+- Team role changes and member removal: no API operation in the mobile
+  subset.
+- The chat bubbles still use the brand `Text` (Inter) inside; moving them
+  to the system font is a design decision for later.
+
+**Tests (stage B):** every converted screen's test renders the native
+header through a `Stack.Screen` mock (title, `headerLeft`, `headerRight`,
+search bar). Native views keep their text in a `text` prop, so tests find
+it with `screen.container.queryAll((n) => n.props.text === '…')`; native
+text fields change with `fireEvent(el, 'textChange', { nativeEvent: {
+value } })`, switches with `isOnChange`, pickers and segmented controls
+with `selectionChange`/`change`, checked menu items (choices) with
+`isOnChange`. A presented `NativeSheet`'s host has `pointerEvents="none"`
+in jest, so tests call a pressable's `onClick` inside the sheet (or mock
+`BottomSheet` to render in place). New: `auth-screens.test.tsx`.
 
 ## Run locally
 

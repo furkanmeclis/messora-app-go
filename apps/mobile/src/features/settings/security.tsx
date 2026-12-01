@@ -1,31 +1,20 @@
 import { useRouter } from 'expo-router';
 import {
+    ExternalLink,
     KeyRound,
     MonitorSmartphone,
     ShieldAlert,
     ShieldCheck,
 } from 'lucide-react-native';
-import { View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useMe } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
-import {
-    Badge,
-    Banner,
-    Button,
-    Card,
-    ErrorState,
-    ListRow,
-    LoadingState,
-    Screen,
-    Section,
-    Text,
-} from '@/ui';
+import { Form, FormItem, FormSection, StateView } from '@/ui/kit';
 import { useActiveWorkspace } from '@/workspace/workspaces';
 
-import { openWeb, useBack, useContentStyle } from './common';
+import { openWeb, SettingsPage } from './common';
 
 /**
  * Two-factor authentication status and the way to devices and sessions.
@@ -35,106 +24,104 @@ import { openWeb, useBack, useContentStyle } from './common';
 export function SecurityScreen() {
     const t = useT();
     const router = useRouter();
-    const back = useBack();
     const ws = useActiveWorkspace();
     const me = useMe();
-    const content = useContentStyle();
-    const { colors, spacing } = useTheme();
+    const { colors } = useTheme();
 
-    if (me.isPending)
-        return (
-            <Screen title={t('settings.security')} onBack={back}>
-                <LoadingState />
-            </Screen>
-        );
     if (!me.data)
         return (
-            <Screen title={t('settings.security')} onBack={back}>
-                <ErrorState
-                    body={errorMessage(t, me.error)}
-                    onRetry={() => void me.refetch()}
-                />
-            </Screen>
+            <SettingsPage title={t('settings.security')}>
+                {me.isPending ? (
+                    <StateView kind="loading" />
+                ) : (
+                    <StateView
+                        kind="error"
+                        body={errorMessage(t, me.error)}
+                        onRetry={() => void me.refetch()}
+                    />
+                )}
+            </SettingsPage>
         );
     const on = me.data.user.mfa_enabled;
     const required = me.data.mfa_required;
     const Icon = on ? ShieldCheck : ShieldAlert;
     return (
-        <Screen
+        <SettingsPage
             title={t('settings.security')}
-            onBack={back}
             testID="settings-security-screen"
-            contentContainerStyle={content}
         >
-            <View style={{ padding: spacing.lg, gap: spacing.md }}>
+            <Form>
                 {required && !on ? (
-                    <Banner
-                        tone="warning"
-                        icon={ShieldAlert}
-                        title={t('settings.twoFactorRequired')}
-                    />
-                ) : null}
-                <Card testID="security-2fa">
-                    <View
-                        style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: spacing.md,
-                        }}
-                    >
-                        <Icon
-                            color={on ? colors.success : colors.warning}
-                            size={28}
-                        />
-                        <View style={{ flex: 1, gap: 2 }}>
-                            <Text variant="heading">
-                                {t('settings.twoFactor')}
-                            </Text>
-                        </View>
-                        <Badge
-                            tone={on ? 'success' : 'warning'}
-                            label={
-                                on
-                                    ? t('settings.twoFactorOn')
-                                    : t('settings.twoFactorOff')
+                    <FormSection>
+                        <FormItem
+                            testID="security-2fa-required"
+                            title={t('settings.twoFactorRequired')}
+                            leading={
+                                <ShieldAlert color={colors.warning} size={20} />
                             }
                         />
-                    </View>
-                    <Text color="textMuted">
-                        {on
+                    </FormSection>
+                ) : null}
+                <FormSection
+                    footer={
+                        on
                             ? t('settings.twoFactorOnBody')
-                            : t('settings.twoFactorOffBody')}
-                    </Text>
-                    <Button
+                            : t('settings.twoFactorOffBody')
+                    }
+                >
+                    <FormItem
+                        testID="security-2fa"
+                        title={t('settings.twoFactor')}
+                        leading={
+                            <Icon
+                                color={on ? colors.success : colors.warning}
+                                size={22}
+                            />
+                        }
+                        trailing={
+                            on
+                                ? t('settings.twoFactorOn')
+                                : t('settings.twoFactorOff')
+                        }
+                    />
+                    <FormItem
                         testID="security-2fa-web"
-                        label={
+                        title={
                             on
                                 ? t('settings.twoFactorManage')
                                 : t('settings.twoFactorSetUp')
                         }
-                        variant={on ? 'secondary' : 'primary'}
+                        tone="accent"
+                        leading={
+                            <ExternalLink color={colors.primary} size={18} />
+                        }
                         onPress={() => void openWeb(ws, '/account/security')}
                     />
-                </Card>
-            </View>
-            <Section>
-                <ListRow
-                    title={t('settings.password')}
-                    subtitle={t('settings.passwordBody')}
-                    leading={<KeyRound color={colors.primary} size={20} />}
-                    onPress={() => void openWeb(ws, '/account/security')}
-                />
-                <ListRow
-                    testID="security-devices"
-                    title={t('settings.devices')}
-                    subtitle={t('settings.devicesHint')}
-                    leading={
-                        <MonitorSmartphone color={colors.primary} size={20} />
-                    }
-                    chevron
-                    onPress={() => router.push('/settings/devices' as never)}
-                />
-            </Section>
-        </Screen>
+                </FormSection>
+                <FormSection>
+                    <FormItem
+                        title={t('settings.password')}
+                        subtitle={t('settings.passwordBody')}
+                        leading={<KeyRound color={colors.primary} size={20} />}
+                        onPress={() => void openWeb(ws, '/account/security')}
+                    />
+                    <FormItem
+                        testID="security-devices"
+                        title={t('settings.devices')}
+                        subtitle={t('settings.devicesHint')}
+                        leading={
+                            <MonitorSmartphone
+                                color={colors.primary}
+                                size={20}
+                            />
+                        }
+                        chevron
+                        onPress={() =>
+                            router.push('/settings/devices' as never)
+                        }
+                    />
+                </FormSection>
+            </Form>
+        </SettingsPage>
     );
 }

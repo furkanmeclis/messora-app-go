@@ -1,6 +1,6 @@
-import { KeyRound, Plus, Trash2 } from 'lucide-react-native';
+import { KeyRound, Plus } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { ActivityIndicator, Alert, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { apiBaseUrl } from '@/api/host';
@@ -10,18 +10,16 @@ import { planHas } from '@/features/gates/gates';
 import { LockedFeature } from '@/features/gates/locked';
 import { useT } from '@/i18n/i18n';
 import {
-    Badge,
-    Button,
-    Card,
-    Chip,
-    EmptyState,
-    ErrorState,
-    LoadingState,
-    Sheet,
-    Text,
-    TextField,
+    Form,
+    FormItem,
+    FormSection,
+    NativeSheet,
+    SheetButton,
+    SheetField,
+    SheetRow,
+    StateView,
     useToast,
-} from '@/ui';
+} from '@/ui/kit';
 
 import {
     createKeyBody,
@@ -32,7 +30,16 @@ import {
     useRevokeApiKey,
     type ApiKey,
 } from './api';
-import { CopyValue, ExistingLockedBanner, SecretSheet, useWhen } from './parts';
+import {
+    CopyItem,
+    ExistingLockedItem,
+    LinkButton,
+    Note,
+    SecretSheet,
+    SheetHeading,
+    SheetScroll,
+    useWhen,
+} from './parts';
 
 /**
  * API keys: the workspace's API address, the keys (name, prefix, scopes,
@@ -44,16 +51,17 @@ export function ApiKeysSection() {
     const toast = useToast();
     const { ws } = useApi();
     const me = useMe();
-    const { spacing } = useTheme();
+    const { colors } = useTheme();
     const keys = useApiKeys();
     const [creating, setCreating] = useState(false);
     const [secret, setSecret] = useState<string | null>(null);
     const locked = !planHas(me.data, 'public_api');
 
-    if (keys.isPending) return <LoadingState />;
+    if (keys.isPending) return <StateView kind="loading" />;
     if (keys.isError)
         return (
-            <ErrorState
+            <StateView
+                kind="error"
                 body={errorMessage(t, keys.error)}
                 onRetry={() => void keys.refetch()}
             />
@@ -64,44 +72,52 @@ export function ApiKeysSection() {
     const base = me.data?.tenant?.api_base_url || apiBaseUrl(ws.origin);
 
     return (
-        <View
-            testID="api-keys"
-            style={{ padding: spacing.lg, gap: spacing.lg }}
-        >
-            <Text color="textMuted">{t('developer.apiKeys.description')}</Text>
-            <Card>
-                <Text variant="heading">
-                    {t('developer.apiKeys.baseTitle')}
-                </Text>
-                <Text variant="caption" color="textMuted">
-                    {t('developer.apiKeys.baseBody')}
-                </Text>
-                <CopyValue
-                    value={base}
-                    label={t('developer.apiKeys.copyBase')}
-                    copiedText={t('developer.apiKeys.baseCopied')}
-                    testID="api-base"
-                />
-            </Card>
-            {locked ? (
-                <ExistingLockedBanner />
-            ) : (
-                <Button
-                    icon={Plus}
-                    label={t('developer.apiKeys.create')}
-                    onPress={() => setCreating(true)}
-                    testID="api-key-create"
-                />
-            )}
-            {list.length === 0 ? (
-                <EmptyState
-                    icon={KeyRound}
-                    title={t('developer.apiKeys.empty')}
-                    body={t('developer.apiKeys.emptyHint')}
-                />
-            ) : (
-                list.map((k) => <KeyCard key={k.id} apiKey={k} />)
-            )}
+        <>
+            <View testID="api-keys" style={{ flex: 1 }}>
+                <Form>
+                    <FormSection
+                        title={t('developer.apiKeys.baseTitle')}
+                        footer={`${t('developer.apiKeys.baseBody')} ${t('developer.apiKeys.description')}`}
+                    >
+                        <CopyItem
+                            testID="api-base"
+                            title={t('developer.apiKeys.copyBase')}
+                            value={base}
+                            copiedText={t('developer.apiKeys.baseCopied')}
+                        />
+                    </FormSection>
+                    <FormSection>
+                        {locked ? (
+                            <ExistingLockedItem />
+                        ) : (
+                            <FormItem
+                                testID="api-key-create"
+                                title={t('developer.apiKeys.create')}
+                                tone="accent"
+                                leading={
+                                    <Plus color={colors.primary} size={20} />
+                                }
+                                onPress={() => setCreating(true)}
+                            />
+                        )}
+                    </FormSection>
+                    {list.length === 0 ? (
+                        <FormSection footer={t('developer.apiKeys.emptyHint')}>
+                            <FormItem
+                                title={t('developer.apiKeys.empty')}
+                                leading={
+                                    <KeyRound
+                                        color={colors.textMuted}
+                                        size={20}
+                                    />
+                                }
+                            />
+                        </FormSection>
+                    ) : (
+                        list.map((k) => <KeySection key={k.id} apiKey={k} />)
+                    )}
+                </Form>
+            </View>
             <CreateKeySheet
                 visible={creating}
                 onClose={() => setCreating(false)}
@@ -119,16 +135,16 @@ export function ApiKeysSection() {
                     toast.show(t('common.saved'), 'success');
                 }}
             />
-        </View>
+        </>
     );
 }
 
-function KeyCard({ apiKey: k }: { apiKey: ApiKey }) {
+function KeySection({ apiKey: k }: { apiKey: ApiKey }) {
     const t = useT();
     const toast = useToast();
     const when = useWhen();
+    const { colors } = useTheme();
     const revoke = useRevokeApiKey();
-    const { spacing } = useTheme();
     const confirm = () =>
         Alert.alert(
             t('developer.apiKeys.revokeTitle', { name: k.name }),
@@ -151,61 +167,41 @@ function KeyCard({ apiKey: k }: { apiKey: ApiKey }) {
                 },
             ],
         );
+    const usage = [
+        k.last_used_at
+            ? t('developer.apiKeys.lastUsed', { when: when(k.last_used_at) })
+            : t('developer.apiKeys.neverUsed'),
+        k.expires_at
+            ? t('developer.apiKeys.expiresAt', { when: when(k.expires_at) })
+            : null,
+        k.created_by
+            ? t('developer.apiKeys.createdBy', { name: k.created_by })
+            : null,
+    ]
+        .filter(Boolean)
+        .join(' · ');
     return (
-        <Card testID={`api-key-${k.id}`}>
-            <View
-                style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: spacing.sm,
-                }}
-            >
-                <View style={{ flex: 1, gap: spacing.xxs }}>
-                    <Text variant="heading" numberOfLines={1}>
-                        {k.name}
-                    </Text>
-                    <Text
-                        variant="caption"
-                        color="textMuted"
-                        style={{ fontFamily: 'monospace' }}
-                    >
-                        {k.prefix}…
-                    </Text>
-                </View>
-                <Badge
-                    tone="primary"
-                    label={t('developer.apiKeys.scopesCount', {
-                        count: k.scopes.length,
-                    })}
-                />
-            </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                {k.scopes.map((s) => (
-                    <Badge key={s} tone="neutral" label={s} />
-                ))}
-            </View>
-            <Text variant="caption" color="textMuted">
-                {k.last_used_at
-                    ? t('developer.apiKeys.lastUsed', {
-                          when: when(k.last_used_at),
-                      })
-                    : t('developer.apiKeys.neverUsed')}
-                {k.expires_at
-                    ? ` · ${t('developer.apiKeys.expiresAt', { when: when(k.expires_at) })}`
-                    : ''}
-                {k.created_by
-                    ? ` · ${t('developer.apiKeys.createdBy', { name: k.created_by })}`
-                    : ''}
-            </Text>
-            <Button
-                variant="danger"
-                icon={Trash2}
-                label={t('developer.apiKeys.revoke')}
-                loading={revoke.isPending}
-                onPress={confirm}
-                testID={`api-key-revoke-${k.id}`}
+        <FormSection testID={`api-key-${k.id}`}>
+            <FormItem
+                title={k.name}
+                subtitle={`${k.prefix}…`}
+                trailing={t('developer.apiKeys.scopesCount', {
+                    count: k.scopes.length,
+                })}
             />
-        </Card>
+            <FormItem title={k.scopes.join(', ')} subtitle={usage} />
+            <FormItem
+                testID={`api-key-revoke-${k.id}`}
+                title={t('developer.apiKeys.revoke')}
+                tone="destructive"
+                trailing={
+                    revoke.isPending ? (
+                        <ActivityIndicator color={colors.danger} />
+                    ) : undefined
+                }
+                onPress={revoke.isPending ? undefined : confirm}
+            />
+        </FormSection>
     );
 }
 
@@ -222,7 +218,6 @@ function CreateKeySheet({
     const toast = useToast();
     const me = useMe();
     const can = useCan();
-    const { spacing } = useTheme();
     const catalogue = usePermissionCatalogue(visible && can('users.manage'));
     const groups = useMemo(
         () => groupScopes(me.data?.permissions ?? [], catalogue.data ?? []),
@@ -266,21 +261,27 @@ function CreateKeySheet({
         });
     };
     return (
-        <Sheet
+        <NativeSheet
             visible={visible}
             onClose={onClose}
+            size="full"
             title={t('developer.apiKeys.createTitle')}
         >
-            <View testID="api-key-form" style={{ gap: spacing.md }}>
-                <TextField
+            <SheetScroll testID="api-key-form">
+                <SheetField
                     label={t('developer.apiKeys.name')}
                     placeholder={t('developer.apiKeys.namePlaceholder')}
                     value={name}
                     onChangeText={setName}
                     maxLength={100}
+                    error={
+                        error === t('developer.apiKeys.errorName')
+                            ? error
+                            : null
+                    }
                     testID="api-key-name"
                 />
-                <TextField
+                <SheetField
                     label={t('developer.apiKeys.expires')}
                     hint={t('developer.apiKeys.expiresHint')}
                     value={days}
@@ -288,63 +289,83 @@ function CreateKeySheet({
                     keyboardType="number-pad"
                     testID="api-key-expires"
                 />
-                <View
-                    style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                    }}
+                <SheetHeading
+                    right={
+                        <LinkButton
+                            label={t('developer.apiKeys.selectAll')}
+                            onPress={() =>
+                                setScopes(
+                                    scopes.length === all.length ? [] : all,
+                                )
+                            }
+                        />
+                    }
                 >
-                    <Text variant="label">
-                        {t('developer.apiKeys.scopes')} ·{' '}
-                        {t('developer.apiKeys.scopesCount', {
-                            count: scopes.length,
-                        })}
-                    </Text>
-                    <Button
-                        variant="ghost"
-                        label={t('developer.apiKeys.selectAll')}
-                        onPress={() =>
-                            setScopes(scopes.length === all.length ? [] : all)
-                        }
-                    />
-                </View>
+                    {`${t('developer.apiKeys.scopes')} · ${t(
+                        'developer.apiKeys.scopesCount',
+                        { count: scopes.length },
+                    )}`}
+                </SheetHeading>
                 {groups.map((g) => (
-                    <View key={g.module} style={{ gap: spacing.xs }}>
-                        <Text variant="overline" color="textMuted">
-                            {g.module}
-                        </Text>
-                        <View
-                            style={{
-                                flexDirection: 'row',
-                                flexWrap: 'wrap',
-                                gap: spacing.xs,
-                            }}
-                        >
-                            {g.scopes.map((s) => (
-                                <Chip
-                                    key={s.key}
-                                    testID={`scope-${s.key}`}
-                                    label={s.key}
-                                    selected={scopes.includes(s.key)}
-                                    onPress={() => toggle(s.key)}
-                                />
-                            ))}
-                        </View>
-                    </View>
+                    <SheetScopeGroup
+                        key={g.module}
+                        title={g.module}
+                        items={g.scopes.map((s) => ({
+                            key: s.key,
+                            hint:
+                                s.description && s.description !== s.key
+                                    ? s.description
+                                    : undefined,
+                        }))}
+                        selected={scopes}
+                        onToggle={toggle}
+                    />
                 ))}
                 {error ? (
-                    <Text color="danger" testID="api-key-error" role="alert">
+                    <Note tone="danger" testID="api-key-error">
                         {error}
-                    </Text>
+                    </Note>
                 ) : null}
-                <Button
+                <SheetButton
                     label={t('developer.apiKeys.create')}
                     loading={create.isPending}
                     onPress={submit}
                     testID="api-key-submit"
                 />
+            </SheetScroll>
+        </NativeSheet>
+    );
+}
+
+/** A group of choices (scopes, events) with check marks. */
+export function SheetScopeGroup({
+    title,
+    items,
+    selected,
+    onToggle,
+    testPrefix = 'scope',
+}: {
+    title: string;
+    items: { key: string; hint?: string }[];
+    selected: readonly string[];
+    onToggle: (key: string) => void;
+    testPrefix?: string;
+}) {
+    return (
+        <>
+            <SheetHeading>{title}</SheetHeading>
+            <View style={{ marginHorizontal: -16 }}>
+                {items.map((s) => (
+                    <SheetRow
+                        key={s.key}
+                        testID={`${testPrefix}-${s.key}`}
+                        title={s.key}
+                        subtitle={s.hint}
+                        checked={selected.includes(s.key)}
+                        onPress={() => onToggle(s.key)}
+                    />
+                ))}
             </View>
-        </Sheet>
+        </>
     );
 }

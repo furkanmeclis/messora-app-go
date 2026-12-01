@@ -7,6 +7,11 @@ const campaigns = {
     emptyBody: 'Send an approved template to a tag, group or segment.',
     emptyFiltered: 'No campaigns with this status.',
     selectOne: 'Select a campaign to see its progress.',
+    search: 'Search campaigns',
+    noResults: 'No campaign matches the search.',
+    open: 'Open',
+    more: 'Campaign actions',
+    controls: 'Controls',
     status: {
         draft: 'Draft',
         scheduled: 'Scheduled',
@@ -102,6 +107,9 @@ const campaigns = {
         title: 'New campaign',
         step: 'Step {index} of {count}',
         next: 'Next',
+        startShort: 'Start',
+        scheduleShort: 'Schedule',
+        sendLater: 'Send later',
         back: 'Back',
         steps: {
             basics: 'Basics',

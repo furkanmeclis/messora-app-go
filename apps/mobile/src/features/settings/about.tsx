@@ -1,14 +1,27 @@
+import { RNHostView } from '@expo/ui';
 import * as Application from 'expo-application';
 import * as Updates from 'expo-updates';
-import { RefreshCw } from 'lucide-react-native';
+import {
+    CircleAlert,
+    CircleCheck,
+    Download,
+    RefreshCw,
+} from 'lucide-react-native';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
-import { Banner, Button, MessoraLogo, Screen, Section, Text } from '@/ui';
+import {
+    Form,
+    FormItem,
+    FormSection,
+    MAX_FONT_SCALE,
+    systemType,
+} from '@/ui/kit';
+import { MessoraMark } from '@/ui/logo';
 
-import { InfoRow, useBack, useContentStyle } from './common';
+import { InfoRow, SettingsPage } from './common';
 
 type Check = 'idle' | 'checking' | 'current' | 'ready' | 'failed';
 
@@ -19,9 +32,7 @@ type Check = 'idle' | 'checking' | 'current' | 'ready' | 'failed';
  */
 export function AboutScreen() {
     const t = useT();
-    const back = useBack();
-    const content = useContentStyle();
-    const { spacing } = useTheme();
+    const { colors } = useTheme();
     const [check, setCheck] = useState<Check>('idle');
     const enabled = Updates.isEnabled && !__DEV__;
 
@@ -37,89 +48,130 @@ export function AboutScreen() {
     };
 
     return (
-        <Screen
+        <SettingsPage
             title={t('settings.about')}
-            onBack={back}
             testID="settings-about-screen"
-            contentContainerStyle={content}
         >
-            <View
-                style={{
-                    alignItems: 'center',
-                    padding: spacing.xl,
-                    gap: spacing.sm,
-                }}
-            >
-                <MessoraLogo />
-                <Text color="textMuted">{t('settings.licenses')}</Text>
-            </View>
-            <Section>
-                <InfoRow
-                    testID="about-version"
-                    label={t('settings.version', { version: '' }).trim()}
-                    value={Application.nativeApplicationVersion ?? '–'}
-                />
-                <InfoRow
-                    label={t('settings.build', { build: '' }).trim()}
-                    value={Application.nativeBuildVersion ?? '–'}
-                />
-                <InfoRow
-                    testID="about-runtime"
-                    label={t('settings.runtime', { runtime: '' }).trim()}
-                    value={Updates.runtimeVersion ?? '–'}
-                />
-                <InfoRow
-                    testID="about-channel"
-                    label={t('settings.channel', { channel: '' }).trim()}
-                    value={Updates.channel ?? '–'}
-                />
-                <InfoRow
-                    label={t('settings.updateId', { id: '' }).trim()}
-                    value={
-                        Updates.isEmbeddedLaunch
-                            ? t('settings.embedded')
-                            : (Updates.updateId?.slice(0, 8) ?? '–')
-                    }
-                />
-            </Section>
-            <View style={{ padding: spacing.lg, gap: spacing.md }}>
-                {!enabled ? (
-                    <Text variant="caption" color="textMuted">
-                        {t('settings.updatesDisabled')}
-                    </Text>
-                ) : null}
-                {check === 'current' ? (
-                    <Banner tone="success" title={t('settings.upToDate')} />
-                ) : check === 'failed' ? (
-                    <Banner tone="danger" title={t('settings.updateFailed')} />
-                ) : check === 'ready' ? (
-                    <Banner
-                        tone="info"
-                        title={t('settings.updateReady')}
-                        action={
-                            <Button
-                                testID="about-restart"
-                                label={t('settings.restart')}
-                                onPress={() => void Updates.reloadAsync()}
-                            />
+            <Form>
+                <FormSection>
+                    <RNHostView matchContents={{ vertical: true }}>
+                        <View
+                            style={{
+                                alignItems: 'center',
+                                gap: 8,
+                                paddingVertical: 16,
+                            }}
+                        >
+                            <MessoraMark size={64} title="Messora" />
+                            <Text
+                                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                style={[
+                                    systemType.title,
+                                    { color: colors.text },
+                                ]}
+                            >
+                                {t('common.appName')}
+                            </Text>
+                            <Text
+                                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                style={[
+                                    systemType.footnote,
+                                    {
+                                        color: colors.textMuted,
+                                        textAlign: 'center',
+                                    },
+                                ]}
+                            >
+                                {t('settings.licenses')}
+                            </Text>
+                        </View>
+                    </RNHostView>
+                </FormSection>
+                <FormSection>
+                    <InfoRow
+                        testID="about-version"
+                        label={t('settings.version', { version: '' }).trim()}
+                        value={Application.nativeApplicationVersion ?? '–'}
+                    />
+                    <InfoRow
+                        label={t('settings.build', { build: '' }).trim()}
+                        value={Application.nativeBuildVersion ?? '–'}
+                    />
+                    <InfoRow
+                        testID="about-runtime"
+                        label={t('settings.runtime', { runtime: '' }).trim()}
+                        value={Updates.runtimeVersion ?? '–'}
+                    />
+                    <InfoRow
+                        testID="about-channel"
+                        label={t('settings.channel', { channel: '' }).trim()}
+                        value={Updates.channel ?? '–'}
+                    />
+                    <InfoRow
+                        label={t('settings.updateId', { id: '' }).trim()}
+                        value={
+                            Updates.isEmbeddedLaunch
+                                ? t('settings.embedded')
+                                : (Updates.updateId?.slice(0, 8) ?? '–')
                         }
                     />
-                ) : null}
-                <Button
-                    testID="about-check"
-                    label={
-                        check === 'checking'
-                            ? t('settings.checking')
-                            : t('settings.checkUpdates')
-                    }
-                    icon={RefreshCw}
-                    variant="secondary"
-                    block
-                    loading={check === 'checking'}
-                    disabled={!enabled}
-                    onPress={run}
-                />
-            </View>
-        </Screen>
+                </FormSection>
+                <FormSection
+                    footer={enabled ? undefined : t('settings.updatesDisabled')}
+                >
+                    {check === 'current' ? (
+                        <FormItem
+                            title={t('settings.upToDate')}
+                            leading={
+                                <CircleCheck color={colors.success} size={20} />
+                            }
+                        />
+                    ) : check === 'failed' ? (
+                        <FormItem
+                            title={t('settings.updateFailed')}
+                            leading={
+                                <CircleAlert color={colors.danger} size={20} />
+                            }
+                        />
+                    ) : check === 'ready' ? (
+                        <FormItem
+                            testID="about-restart"
+                            title={t('settings.updateReady')}
+                            subtitle={t('settings.restart')}
+                            tone="accent"
+                            leading={
+                                <Download color={colors.primary} size={20} />
+                            }
+                            onPress={() => void Updates.reloadAsync()}
+                        />
+                    ) : null}
+                    <FormItem
+                        testID="about-check"
+                        title={
+                            check === 'checking'
+                                ? t('settings.checking')
+                                : t('settings.checkUpdates')
+                        }
+                        tone={enabled ? 'accent' : 'default'}
+                        leading={
+                            <RefreshCw
+                                color={
+                                    enabled ? colors.primary : colors.textMuted
+                                }
+                                size={20}
+                            />
+                        }
+                        trailing={
+                            check === 'checking' ? (
+                                <ActivityIndicator color={colors.primary} />
+                            ) : undefined
+                        }
+                        onPress={
+                            enabled && check !== 'checking' ? run : undefined
+                        }
+                    />
+                </FormSection>
+            </Form>
+        </SettingsPage>
     );
 }

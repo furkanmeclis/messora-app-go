@@ -1,11 +1,11 @@
 import { Search, X } from 'lucide-react-native';
-import { useEffect, useState, type ReactNode } from 'react';
-import { TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, TextInput, View } from 'react-native';
 
 import { useTheme } from '@/design/theme';
 import { minTouchTarget } from '@/design/tokens';
 import { useI18n } from '@/i18n/i18n';
-import { IconButton, Text } from '@/ui';
+import { MAX_FONT_SCALE, systemType } from '@/ui/kit';
 
 /** value, updated `ms` after the last change. */
 export function useDebounced<T>(value: T, ms = 300): T {
@@ -33,7 +33,10 @@ export function useFormatDate() {
     };
 }
 
-/** The list's search box: an icon, the field and a clear button. */
+/**
+ * A search box for places without a native header search bar (sheets):
+ * an icon, the field and a clear button.
+ */
 export function SearchField({
     value,
     onChangeText,
@@ -47,16 +50,15 @@ export function SearchField({
     placeholder: string;
     testID?: string;
 }) {
-    const { colors, radius, spacing, typography } = useTheme();
+    const { colors, spacing } = useTheme();
     const { t } = useI18n();
-    const { maxScale, ...type } = typography.body;
     return (
         <View
             style={{
                 flexDirection: 'row',
                 alignItems: 'center',
                 minHeight: minTouchTarget,
-                borderRadius: radius.lg,
+                borderRadius: 10,
                 backgroundColor: colors.surfaceSunken,
                 paddingLeft: spacing.md,
                 gap: spacing.sm,
@@ -71,60 +73,32 @@ export function SearchField({
                 onChangeText={onChangeText}
                 placeholder={placeholder}
                 placeholderTextColor={colors.textMuted}
-                maxFontSizeMultiplier={maxScale}
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
                 selectionColor={colors.primary}
                 autoCapitalize="none"
                 autoCorrect={false}
                 returnKeyType="search"
                 style={[
-                    type,
+                    systemType.body,
                     { flex: 1, color: colors.text, paddingVertical: 8 },
                 ]}
             />
             {value ? (
-                <IconButton
-                    icon={X}
-                    label={t('common.clear')}
-                    tone="textMuted"
-                    size={18}
+                <Pressable
+                    role="button"
+                    accessibilityLabel={t('common.clear')}
+                    hitSlop={8}
                     onPress={() => onChangeText('')}
-                />
+                    style={{
+                        width: minTouchTarget,
+                        height: minTouchTarget,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                    }}
+                >
+                    <X color={colors.textMuted} size={18} />
+                </Pressable>
             ) : null}
-        </View>
-    );
-}
-
-/** A label/value line of the detail screen. */
-export function InfoRow({
-    label,
-    value,
-    trailing,
-}: {
-    label: string;
-    value: string;
-    trailing?: ReactNode;
-}) {
-    const { spacing } = useTheme();
-    return (
-        <View
-            accessible
-            accessibilityLabel={`${label}: ${value}`}
-            style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: spacing.md,
-                minHeight: minTouchTarget,
-                paddingHorizontal: spacing.lg,
-                paddingVertical: spacing.sm,
-            }}
-        >
-            <Text variant="label" color="textMuted" style={{ width: 120 }}>
-                {label}
-            </Text>
-            <Text style={{ flex: 1 }} selectable>
-                {value}
-            </Text>
-            {trailing}
         </View>
     );
 }

@@ -1,23 +1,27 @@
-import { Phone, Star } from 'lucide-react-native';
-import type { ReactNode } from 'react';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { Stack } from 'expo-router';
+import {
+    AlertTriangle,
+    BadgeCheck,
+    Phone,
+    RefreshCw,
+    Star,
+} from 'lucide-react-native';
+import { Fragment } from 'react';
+import { Platform, Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
-import { useLayout } from '@/design/layout';
 import { useTheme } from '@/design/theme';
 import { formatWhen } from '@/features/notifications/center';
 import { useI18n } from '@/i18n/i18n';
 import {
-    Badge,
-    Banner,
-    Card,
-    EmptyState,
-    ErrorState,
-    LoadingState,
-    OfflineBanner,
-    Screen,
-    Text,
-} from '@/ui';
+    Form,
+    FormItem,
+    FormSection,
+    HeaderButton,
+    MAX_FONT_SCALE,
+    StateView,
+    systemType,
+} from '@/ui/kit';
 
 import {
     groupNumbers,
@@ -27,101 +31,142 @@ import {
     usePhoneNumbers,
     useWhatsAppAccounts,
     type PhoneNumber,
+    type Tone,
     type WhatsAppAccount,
 } from './api';
 
+/** A small coloured status dot for a row's leading slot. */
+function Dot({ tone }: { tone: Tone }) {
+    const { colors } = useTheme();
+    const color =
+        tone === 'success'
+            ? colors.success
+            : tone === 'warning'
+              ? colors.warning
+              : tone === 'danger'
+                ? colors.danger
+                : colors.textMuted;
+    return (
+        <View
+            style={{
+                width: 20,
+                alignItems: 'center',
+            }}
+        >
+            <View
+                style={{
+                    width: 10,
+                    height: 10,
+                    borderRadius: 5,
+                    backgroundColor: color,
+                }}
+            />
+        </View>
+    );
+}
+
 /**
- * Read-only phone numbers and their WhatsApp accounts: quality, messaging
- * limit, throughput, the default number and the account's health.
- * Connecting and changing happens in the web panel.
+ * Read-only phone numbers and their WhatsApp accounts, as a native grouped
+ * list: each account's health, then each number's quality, messaging
+ * limit, throughput and whether it is the default. Connecting and
+ * changing happens in the web panel.
  */
 export function ChannelsScreen() {
     const { t } = useI18n();
     const numbers = usePhoneNumbers();
     const accounts = useWhatsAppAccounts();
-    const { spacing, colors } = useTheme();
-    const { split } = useLayout();
     const loading = numbers.isPending || accounts.isPending;
     const error = numbers.error ?? accounts.error;
     const refresh = () => {
         void numbers.refetch();
         void accounts.refetch();
     };
-    let body;
-    if (loading) body = <LoadingState />;
-    else if (error && !numbers.data)
-        body = <ErrorState body={errorMessage(t, error)} onRetry={refresh} />;
-    else {
-        const groups = groupNumbers(accounts.data ?? [], numbers.data ?? []);
-        body =
-            groups.length === 0 ? (
-                <EmptyState icon={Phone} title={t('channels.empty')} />
-            ) : (
-                <View style={{ gap: spacing.lg }}>
-                    {groups.map((g) => (
-                        <View
-                            key={g.account?.id ?? 'other'}
-                            style={{ gap: spacing.sm }}
-                        >
-                            {g.account ? (
-                                <AccountHeader account={g.account} />
-                            ) : (
-                                <Text variant="overline" color="textMuted">
-                                    {t('channels.other')}
-                                </Text>
-                            )}
-                            <View
-                                style={{
-                                    flexDirection: split ? 'row' : 'column',
-                                    flexWrap: 'wrap',
-                                    gap: spacing.sm,
-                                }}
-                            >
-                                {g.numbers.map((n) => (
-                                    <NumberCard key={n.id} n={n} wide={split} />
-                                ))}
-                            </View>
-                        </View>
-                    ))}
-                </View>
-            );
-    }
-    return (
-        <Screen
-            testID="channels-screen"
-            title={t('channels.title')}
-            scroll={false}
-        >
-            <OfflineBanner />
-            <ScrollView
-                contentContainerStyle={{
-                    padding: spacing.lg,
-                    gap: spacing.lg,
-                    paddingBottom: spacing.xxl,
-                    flexGrow: 1,
-                }}
-                refreshControl={
-                    <RefreshControl
-                        refreshing={
-                            numbers.isRefetching || accounts.isRefetching
-                        }
-                        onRefresh={refresh}
-                        tintColor={colors.primary}
+    const header = (
+        <Stack.Screen
+            options={{
+                title: t('channels.title'),
+                headerLargeTitle: Platform.OS === 'ios',
+                headerRight: () => (
+                    <HeaderButton
+                        testID="channels-refresh"
+                        icon={RefreshCw}
+                        label={t('channels.refresh')}
+                        onPress={refresh}
                     />
-                }
-            >
-                <Text variant="caption" color="textMuted">
-                    {t('channels.readOnly')}
-                </Text>
-                {body}
-            </ScrollView>
-        </Screen>
+                ),
+            }}
+        />
+    );
+    if (loading)
+        return (
+            <>
+                {header}
+                <StateView kind="loading" />
+            </>
+        );
+    if (error && !numbers.data)
+        return (
+            <>
+                {header}
+                <StateView
+                    kind="error"
+                    body={errorMessage(t, error)}
+                    onRetry={refresh}
+                />
+            </>
+        );
+    const groups = groupNumbers(accounts.data ?? [], numbers.data ?? []);
+    if (groups.length === 0)
+        return (
+            <>
+                {header}
+                <StateView
+                    kind="empty"
+                    icon={Phone}
+                    title={t('channels.empty')}
+                    body={t('channels.readOnly')}
+                />
+            </>
+        );
+    return (
+        <>
+            {header}
+            <Form testID="channels-screen">
+                {groups.map((g, i) => (
+                    <Fragment key={g.account?.id ?? 'other'}>
+                        {g.account ? (
+                            <AccountSection
+                                account={g.account}
+                                footer={
+                                    i === 0 ? t('channels.readOnly') : undefined
+                                }
+                            />
+                        ) : null}
+                        {g.numbers.map((n) => (
+                            <NumberSection
+                                key={n.id}
+                                n={n}
+                                group={
+                                    g.account ? undefined : t('channels.other')
+                                }
+                            />
+                        ))}
+                    </Fragment>
+                ))}
+            </Form>
+        </>
     );
 }
 
-function AccountHeader({ account: a }: { account: WhatsAppAccount }) {
+function AccountSection({
+    account: a,
+    footer,
+}: {
+    account: WhatsAppAccount;
+    footer?: string;
+}) {
     const { t, intl } = useI18n();
-    const { spacing } = useTheme();
+    const { colors } = useTheme();
     const lines = [
         t(`channels.account.method.${a.connection_method}`),
         a.last_synced_at
@@ -138,45 +183,40 @@ function AccountHeader({ account: a }: { account: WhatsAppAccount }) {
           ? t('channels.account.tokenNever')
           : '';
     if (token) lines.push(token);
+    const tone: Tone =
+        a.status === 'active'
+            ? 'success'
+            : a.status === 'error'
+              ? 'danger'
+              : 'neutral';
     return (
-        <View testID={`account-${a.id}`} style={{ gap: spacing.xs }}>
-            <View
-                style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: spacing.sm,
-                }}
-            >
-                <Text variant="heading" style={{ flex: 1 }} numberOfLines={1}>
-                    {a.name}
-                </Text>
-                <Badge
-                    tone={
-                        a.status === 'active'
-                            ? 'success'
-                            : a.status === 'error'
-                              ? 'danger'
-                              : 'neutral'
-                    }
-                    label={t(`channels.account.status.${a.status}`)}
-                />
-            </View>
-            <Text variant="caption" color="textMuted">
-                {lines.join(' · ')}
-            </Text>
+        <FormSection title={a.name} footer={footer} testID={`account-${a.id}`}>
+            <FormItem
+                testID={`account-status-${a.id}`}
+                title={t(`channels.account.status.${a.status}`)}
+                subtitle={lines.join(' · ')}
+                leading={<Dot tone={tone} />}
+            />
             {a.status !== 'active' && a.last_error ? (
-                <Banner tone="danger" title={a.last_error} />
+                <FormItem
+                    title={a.last_error}
+                    tone="destructive"
+                    leading={<AlertTriangle color={colors.danger} size={20} />}
+                />
             ) : null}
             {a.token.warning ? (
-                <Banner tone="warning" title={a.token.warning} />
+                <FormItem
+                    title={a.token.warning}
+                    leading={<AlertTriangle color={colors.warning} size={20} />}
+                />
             ) : null}
-        </View>
+        </FormSection>
     );
 }
 
-function NumberCard({ n, wide }: { n: PhoneNumber; wide: boolean }) {
+function NumberSection({ n, group }: { n: PhoneNumber; group?: string }) {
     const { t, intl } = useI18n();
-    const { spacing, colors } = useTheme();
+    const { colors } = useTheme();
     const q = qualityOf(n.quality_rating);
     const tier = tierOf(n.messaging_limit);
     const limit =
@@ -186,93 +226,69 @@ function NumberCard({ n, wide }: { n: PhoneNumber; wide: boolean }) {
               ? t('channels.limitValue', { tier })
               : t('channels.unknown');
     return (
-        <Card
+        <FormSection
+            title={
+                group
+                    ? `${group} · ${n.display_phone_number}`
+                    : n.display_phone_number
+            }
+            footer={
+                n.signals_checked_at
+                    ? t('channels.checked', {
+                          when: formatWhen(n.signals_checked_at, intl),
+                      })
+                    : undefined
+            }
             testID={`number-${n.id}`}
-            style={wide ? { flexBasis: '48%', flexGrow: 1 } : undefined}
         >
-            <View
-                style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: spacing.sm,
-                }}
-            >
-                <Phone color={colors.primary} size={18} />
-                <View style={{ flex: 1 }}>
-                    <Text variant="bodyStrong" numberOfLines={1}>
-                        {n.display_phone_number}
-                    </Text>
-                    <Text variant="caption" color="textMuted" numberOfLines={1}>
-                        {n.verified_name}
-                    </Text>
-                </View>
-                {n.is_default ? (
-                    <View
-                        accessible
-                        accessibilityLabel={t('channels.default')}
-                        style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: 4,
-                        }}
-                    >
-                        <Star
-                            color={colors.warning}
-                            size={14}
-                            fill={colors.warning}
-                        />
-                        <Text variant="caption">{t('channels.default')}</Text>
-                    </View>
-                ) : null}
-            </View>
-            <Fact
-                label={t('channels.quality.label')}
-                value={
-                    <Badge
-                        tone={qualityTone(q)}
-                        label={t(`channels.quality.${q}`)}
-                    />
+            <FormItem
+                testID={`number-name-${n.id}`}
+                title={n.verified_name || n.display_phone_number}
+                subtitle={n.display_phone_number}
+                leading={<BadgeCheck color={colors.primary} size={20} />}
+                trailing={
+                    n.is_default ? (
+                        <View
+                            accessible
+                            accessibilityLabel={t('channels.default')}
+                            style={{
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                gap: 4,
+                            }}
+                        >
+                            <Star
+                                color={colors.warning}
+                                size={14}
+                                fill={colors.warning}
+                            />
+                            <Text
+                                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                style={[
+                                    systemType.footnote,
+                                    { color: colors.textMuted },
+                                ]}
+                            >
+                                {t('channels.default')}
+                            </Text>
+                        </View>
+                    ) : undefined
                 }
             />
-            <Fact label={t('channels.limit')} value={<Text>{limit}</Text>} />
+            <FormItem
+                title={t('channels.quality.label')}
+                leading={<Dot tone={qualityTone(q)} />}
+                trailing={t(`channels.quality.${q}`)}
+            />
+            <FormItem title={t('channels.limit')} trailing={limit} />
             {n.throughput_mps ? (
-                <Fact
-                    label={t('channels.throughput')}
-                    value={
-                        <Text>
-                            {t('channels.throughputValue', {
-                                mps: n.throughput_mps,
-                            })}
-                        </Text>
-                    }
+                <FormItem
+                    title={t('channels.throughput')}
+                    trailing={t('channels.throughputValue', {
+                        mps: n.throughput_mps,
+                    })}
                 />
             ) : null}
-            {n.signals_checked_at ? (
-                <Text variant="caption" color="textMuted">
-                    {t('channels.checked', {
-                        when: formatWhen(n.signals_checked_at, intl),
-                    })}
-                </Text>
-            ) : null}
-        </Card>
-    );
-}
-
-function Fact({ label, value }: { label: string; value: ReactNode }) {
-    const { spacing } = useTheme();
-    return (
-        <View
-            style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: spacing.md,
-                minHeight: 28,
-            }}
-        >
-            <Text color="textMuted" style={{ width: 120 }}>
-                {label}
-            </Text>
-            <View style={{ flex: 1, alignItems: 'flex-start' }}>{value}</View>
-        </View>
+        </FormSection>
     );
 }

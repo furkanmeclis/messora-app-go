@@ -423,6 +423,42 @@ export function useCreateNote(id: string) {
     });
 }
 
+/**
+ * Reacts to a message with an emoji (POST /messages, type reaction: a
+ * free-form message, so only while the window is open). The API keeps the
+ * reaction as a message of its own, without the message it belongs to.
+ */
+export function useSendReaction(c: Conversation | undefined) {
+    const { api, ws } = useApi();
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async (r: { wamid: string; emoji: string }) =>
+            (
+                await unwrap(
+                    api.POST('/messages', {
+                        params: {
+                            header: {
+                                'Idempotency-Key': `mob_react_${r.wamid.slice(-24)}_${Date.now()}`,
+                            },
+                        },
+                        body: {
+                            to: c!.contact.phone,
+                            phone_number_id: c!.phone_number.id,
+                            type: 'reaction',
+                            reaction: { message_id: r.wamid, emoji: r.emoji },
+                        },
+                    }),
+                )
+            ).data,
+        onSuccess: () => {
+            if (c)
+                void queryClient.invalidateQueries({
+                    queryKey: qk.messages(ws.id, c.id),
+                });
+        },
+    });
+}
+
 /** Labels are the contact's tags (replaces the whole set). */
 export function useSetContactTags(contactId: string | undefined) {
     const { api, ws } = useApi();

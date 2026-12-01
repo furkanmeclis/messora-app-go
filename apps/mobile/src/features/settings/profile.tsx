@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getCalendars } from 'expo-localization';
 import { Clock } from 'lucide-react-native';
 import { useState } from 'react';
-import { View } from 'react-native';
 
 import { unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/error-message';
@@ -12,19 +11,17 @@ import { useTheme } from '@/design/theme';
 import { localeNames, locales, type Locale } from '@/i18n/config';
 import { useT } from '@/i18n/i18n';
 import {
-    Button,
-    Chip,
-    ErrorState,
-    LoadingState,
-    Screen,
-    Section,
-    SegmentedControl,
-    Text,
-    TextField,
+    Form,
+    FormItem,
+    FormPicker,
+    FormSection,
+    FormTextField,
+    HeaderTextButton,
+    StateView,
     useToast,
-} from '@/ui';
+} from '@/ui/kit';
 
-import { InfoRow, useBack, useContentStyle } from './common';
+import { InfoRow, SettingsPage, useBack } from './common';
 
 /** The device's IANA time zone ("Europe/Istanbul"), if known. */
 export function deviceTimezone(): string | null {
@@ -57,32 +54,21 @@ export function ProfileScreen() {
     const t = useT();
     const back = useBack();
     const me = useMe();
-    const content = useContentStyle();
-    if (me.isPending)
-        return (
-            <Screen title={t('settings.profile')} onBack={back}>
-                <LoadingState />
-            </Screen>
-        );
     if (!me.data)
         return (
-            <Screen title={t('settings.profile')} onBack={back}>
-                <ErrorState
-                    body={errorMessage(t, me.error)}
-                    onRetry={() => void me.refetch()}
-                />
-            </Screen>
+            <SettingsPage title={t('settings.profile')}>
+                {me.isPending ? (
+                    <StateView kind="loading" />
+                ) : (
+                    <StateView
+                        kind="error"
+                        body={errorMessage(t, me.error)}
+                        onRetry={() => void me.refetch()}
+                    />
+                )}
+            </SettingsPage>
         );
-    return (
-        <Screen
-            title={t('settings.profile')}
-            onBack={back}
-            testID="settings-profile-screen"
-            contentContainerStyle={content}
-        >
-            <ProfileForm user={me.data.user} onDone={back} />
-        </Screen>
-    );
+    return <ProfileForm user={me.data.user} onDone={back} />;
 }
 
 function ProfileForm({
@@ -96,12 +82,14 @@ function ProfileForm({
     const toast = useToast();
     const { api, ws } = useApi();
     const queryClient = useQueryClient();
-    const { spacing } = useTheme();
+    const { colors } = useTheme();
     const [name, setName] = useState(user.name);
     const [locale, setLocale] = useState<Locale>(
         user.locale === 'tr' ? 'tr' : 'en',
     );
     const [timezone, setTimezone] = useState(user.timezone);
+    // The time zone field keeps its own text; a new key resets it.
+    const [tzKey, setTzKey] = useState(0);
     const device = deviceTimezone();
     const changes = profileChanges(user, { name, locale, timezone });
     const save = useMutation({
@@ -115,23 +103,37 @@ function ProfileForm({
         onError: (err) => toast.show(errorMessage(t, err), 'error'),
     });
     const nameError = name.trim() ? null : t('settings.nameInvalid');
+    const canSave = !nameError && Object.keys(changes).length > 0;
 
     return (
-        <>
-            <View style={{ padding: spacing.lg, gap: spacing.lg }}>
-                <TextField
-                    testID="profile-name"
-                    label={t('settings.name')}
-                    value={name}
-                    onChangeText={setName}
-                    autoComplete="name"
-                    textContentType="name"
-                    error={nameError}
-                    maxLength={100}
+        <SettingsPage
+            title={t('settings.profile')}
+            testID="settings-profile-screen"
+            headerRight={() => (
+                <HeaderTextButton
+                    testID="profile-save"
+                    label={t('common.save')}
+                    prominent
+                    disabled={!canSave}
+                    loading={save.isPending}
+                    onPress={() => save.mutate()}
                 />
-                <View style={{ gap: spacing.xs }}>
-                    <Text variant="label">{t('settings.accountLanguage')}</Text>
-                    <SegmentedControl<Locale>
+            )}
+        >
+            <Form>
+                <FormSection>
+                    <FormTextField
+                        testID="profile-name"
+                        label={t('settings.name')}
+                        value={name}
+                        onChangeText={setName}
+                        autoComplete="name"
+                        error={nameError}
+                        maxLength={100}
+                    />
+                </FormSection>
+                <FormSection title={t('settings.accountLanguage')}>
+                    <FormPicker<Locale>
                         testID="profile-locale"
                         label={t('settings.accountLanguage')}
                         value={locale}
@@ -141,9 +143,10 @@ function ProfileForm({
                             label: localeNames[l],
                         }))}
                     />
-                </View>
-                <View style={{ gap: spacing.sm }}>
-                    <TextField
+                </FormSection>
+                <FormSection>
+                    <FormTextField
+                        key={tzKey}
                         testID="profile-timezone"
                         label={t('settings.timezone')}
                         hint={t('settings.timezoneHint')}
@@ -153,43 +156,28 @@ function ProfileForm({
                         autoCorrect={false}
                     />
                     {device && device !== timezone ? (
-                        <View style={{ flexDirection: 'row' }}>
-                            <Chip
-                                icon={Clock}
-                                label={t('settings.timezoneDevice', {
-                                    timezone: device,
-                                })}
-                                onPress={() => setTimezone(device)}
-                            />
-                        </View>
+                        <FormItem
+                            testID="profile-timezone-device"
+                            title={t('settings.timezoneDevice', {
+                                timezone: device,
+                            })}
+                            tone="accent"
+                            leading={<Clock color={colors.primary} size={18} />}
+                            onPress={() => {
+                                setTimezone(device);
+                                setTzKey((k) => k + 1);
+                            }}
+                        />
                     ) : null}
-                </View>
-                <Button
-                    testID="profile-save"
-                    label={t('common.save')}
-                    block
-                    size="lg"
-                    loading={save.isPending}
-                    disabled={
-                        Boolean(nameError) || Object.keys(changes).length === 0
-                    }
-                    onPress={() => save.mutate()}
-                />
-            </View>
-            <Section>
-                <InfoRow label={t('settings.email')} value={user.email} />
-                <InfoRow label={t('settings.role')} value={user.role.name} />
-            </Section>
-            <Text
-                variant="caption"
-                color="textMuted"
-                style={{
-                    paddingHorizontal: spacing.xl,
-                    paddingTop: spacing.sm,
-                }}
-            >
-                {t('settings.emailHint')}
-            </Text>
-        </>
+                </FormSection>
+                <FormSection footer={t('settings.emailHint')}>
+                    <InfoRow label={t('settings.email')} value={user.email} />
+                    <InfoRow
+                        label={t('settings.role')}
+                        value={user.role.name}
+                    />
+                </FormSection>
+            </Form>
+        </SettingsPage>
     );
 }

@@ -80,5 +80,7 @@ const contacts: Messages['contacts'] = {
     noteAdded: 'Not eklendi',
     readOnly: 'Rolünüz kişileri görebilir ama değiştiremez.',
     limitTitle: 'Kişi sınırına ulaşıldı',
+    call: 'Ara',
+    noteDeleteHint: 'Silmek için nota dokunun.',
 };
 export default contacts;

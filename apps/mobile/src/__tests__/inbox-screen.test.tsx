@@ -6,6 +6,7 @@ import {
     waitFor,
 } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { writeSession } from '@/auth/token-store';
@@ -18,7 +19,7 @@ import {
     PreferencesProvider,
     defaultPreferences,
 } from '@/preferences/preferences';
-import { ToastProvider } from '@/ui';
+import { ToastProvider } from '@/ui/kit';
 import { WorkspaceProvider } from '@/workspace/workspaces';
 
 const mockPush = jest.fn();
@@ -29,6 +30,25 @@ jest.mock('expo-router', () => ({
         replace: jest.fn(),
         canGoBack: () => true,
     }),
+    // The native header's options: render the title and buttons inline.
+    Stack: {
+        Screen: ({
+            options,
+        }: {
+            options?: {
+                headerTitle?: () => ReactNode;
+                headerRight?: () => ReactNode;
+            };
+        }) => {
+            const { View } = jest.requireActual('react-native');
+            return (
+                <View>
+                    {options?.headerTitle?.()}
+                    {options?.headerRight?.()}
+                </View>
+            );
+        },
+    },
 }));
 jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
     const { forwardRef } = jest.requireActual('react');
@@ -53,6 +73,20 @@ jest.mock('expo-audio', () => ({
         duration: 3,
         currentTime: 0,
     }),
+    useAudioRecorder: () => ({
+        prepareToRecordAsync: jest.fn(),
+        record: jest.fn(),
+        stop: jest.fn(),
+        currentTime: 0,
+        uri: null,
+    }),
+    useAudioRecorderState: () => ({ isRecording: false, durationMillis: 0 }),
+    RecordingPresets: { HIGH_QUALITY: {} },
+    setAudioModeAsync: jest.fn(async () => undefined),
+    requestRecordingPermissionsAsync: jest.fn(async () => ({
+        granted: true,
+        canAskAgain: true,
+    })),
 }));
 jest.mock('expo-video', () => ({
     useVideoPlayer: () => ({}),
@@ -177,7 +211,9 @@ function mockApi() {
         if (p === `/conversations/${CID}/messages`)
             return json({
                 data: [
-                    message('m2', 'Siparişim ne zaman gelir?'),
+                    message('m2', 'Siparişim ne zaman gelir?', {
+                        wamid: 'wamid.m2',
+                    }),
                     message('m1', 'Merhaba', {
                         direction: 'outbound',
                         status: 'read',
@@ -214,41 +250,43 @@ function wrap(children: ReactNode) {
         },
     });
     return (
-        <SafeAreaProvider
-            initialMetrics={{
-                frame: { x: 0, y: 0, width: 0, height: 0 },
-                insets: { top: 0, left: 0, right: 0, bottom: 0 },
-            }}
-        >
-            <PreferencesProvider
-                initial={{ ...defaultPreferences, locale: 'en' }}
+        <GestureHandlerRootView>
+            <SafeAreaProvider
+                initialMetrics={{
+                    frame: { x: 0, y: 0, width: 0, height: 0 },
+                    insets: { top: 0, left: 0, right: 0, bottom: 0 },
+                }}
             >
-                <QueryClientProvider client={client}>
-                    <WorkspaceProvider
-                        initial={{
-                            workspaces: [
-                                {
-                                    id: WS,
-                                    host: 'app.messora.tech',
-                                    origin: 'https://app.messora.tech',
-                                    name: 'Acme',
-                                    tenantId: 't1',
-                                    signedIn: true,
-                                    addedAt: '2026-11-29T00:00:00Z',
-                                },
-                            ],
-                            activeId: WS,
-                        }}
-                    >
-                        <ThemeProvider>
-                            <I18nProvider>
-                                <ToastProvider>{children}</ToastProvider>
-                            </I18nProvider>
-                        </ThemeProvider>
-                    </WorkspaceProvider>
-                </QueryClientProvider>
-            </PreferencesProvider>
-        </SafeAreaProvider>
+                <PreferencesProvider
+                    initial={{ ...defaultPreferences, locale: 'en' }}
+                >
+                    <QueryClientProvider client={client}>
+                        <WorkspaceProvider
+                            initial={{
+                                workspaces: [
+                                    {
+                                        id: WS,
+                                        host: 'app.messora.tech',
+                                        origin: 'https://app.messora.tech',
+                                        name: 'Acme',
+                                        tenantId: 't1',
+                                        signedIn: true,
+                                        addedAt: '2026-11-29T00:00:00Z',
+                                    },
+                                ],
+                                activeId: WS,
+                            }}
+                        >
+                            <ThemeProvider>
+                                <I18nProvider>
+                                    <ToastProvider>{children}</ToastProvider>
+                                </I18nProvider>
+                            </ThemeProvider>
+                        </WorkspaceProvider>
+                    </QueryClientProvider>
+                </PreferencesProvider>
+            </SafeAreaProvider>
+        </GestureHandlerRootView>
     );
 }
 
@@ -269,10 +307,10 @@ test('lists conversations with unread badges and opens one on phones', async () 
     mockWidth = 390;
     await render(wrap(<InboxScreen />));
     expect(await screen.findByText('Ayşe Yılmaz')).toBeTruthy();
-    expect(screen.getByText('Siparişim ne zaman gelir?')).toBeTruthy();
+    expect(screen.getByText(/^Siparişim ne zaman gelir\?/)).toBeTruthy();
     expect(screen.getByText('2')).toBeTruthy();
     // read_all shows the "All" filter.
-    expect(await screen.findByTestId('inbox-assignee-all')).toBeTruthy();
+    expect(await screen.findByTestId('inbox-chip-all')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('conversation-row'));
     expect(mockPush).toHaveBeenCalledWith(`/inbox/${CID}`);
     expect(
@@ -289,7 +327,7 @@ test('tablets show the list and the conversation side by side', async () => {
 
 test('a conversation renders templates, marks read and queues replies', async () => {
     mockWidth = 390;
-    await render(wrap(<ConversationView id={CID} onBack={jest.fn()} />));
+    await render(wrap(<ConversationView id={CID} native />));
     expect(await screen.findByText('Hoş geldin Ayşe')).toBeTruthy();
     expect(screen.getByText('Teşekkürler')).toBeTruthy();
     expect(screen.getByTestId('template-message')).toBeTruthy();
@@ -316,8 +354,58 @@ test('a conversation renders templates, marks read and queues replies', async ()
 test('a closed window offers a template instead of free text', async () => {
     mockWidth = 390;
     windowOpen = false;
-    await render(wrap(<ConversationView id={CID} onBack={jest.fn()} />));
+    await render(wrap(<ConversationView id={CID} native />));
     expect(await screen.findByTestId('window-closed')).toBeTruthy();
     expect(screen.queryByTestId('composer-input')).toBeNull();
     expect(screen.getByTestId('composer-template')).toBeTruthy();
+    // Internal notes stay possible.
+    await fireEvent.press(screen.getByTestId('window-note'));
+    expect(await screen.findByTestId('composer-input')).toBeTruthy();
+});
+
+test('the template sender opens from the closed window', async () => {
+    mockWidth = 390;
+    windowOpen = false;
+    await render(wrap(<ConversationView id={CID} native />));
+    await fireEvent.press(await screen.findByTestId('composer-template'));
+    expect(await screen.findByText('Templates')).toBeTruthy();
+});
+
+/** The native menu item (SwiftUI button) with this label. */
+const menuItem = (label: string) =>
+    screen.container.queryAll((n) => n.props.label === label)[0]!;
+
+test('the message menu replies with a quote and shows message info', async () => {
+    mockWidth = 390;
+    await render(wrap(<ConversationView id={CID} native />));
+    expect(await screen.findByText(/^Siparişim ne zaman gelir\?/)).toBeTruthy();
+    // The header: name and the window countdown.
+    expect(screen.getByTestId('chat-title')).toBeTruthy();
+    expect(screen.getByTestId('window-state')).toHaveTextContent(
+        /left to reply/,
+    );
+
+    await fireEvent(menuItem('Reply'), 'buttonPress');
+    expect(await screen.findByTestId('reply-bar')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('composer-input'), 'Yarın');
+    await fireEvent.press(screen.getByTestId('composer-send'));
+    expect(outbox.snapshot[0]).toMatchObject({
+        payload: { type: 'text', body: 'Yarın', replyTo: 'wamid.m2' },
+    });
+    expect(screen.queryByTestId('reply-bar')).toBeNull();
+
+    await fireEvent(menuItem('Message info'), 'buttonPress');
+    // The info sheet opens after the send's re-render settles; CI is slower.
+    expect(
+        await screen.findByText('Received', undefined, { timeout: 5000 }),
+    ).toBeTruthy();
+});
+
+test('an empty composer offers a voice message', async () => {
+    mockWidth = 390;
+    await render(wrap(<ConversationView id={CID} native />));
+    expect(await screen.findByTestId('composer-voice')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('composer-input'), 'Merhaba');
+    expect(screen.queryByTestId('composer-voice')).toBeNull();
+    expect(screen.getByTestId('composer-send')).toBeTruthy();
 });

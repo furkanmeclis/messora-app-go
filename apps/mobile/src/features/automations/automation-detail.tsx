@@ -1,7 +1,14 @@
 import { useRouter } from 'expo-router';
-import { CircleCheck, Info, Trash2, Workflow } from 'lucide-react-native';
+import {
+    ChevronRight,
+    CircleCheck,
+    Info,
+    Trash2,
+    TriangleAlert,
+    Workflow,
+} from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, View } from 'react-native';
+import { Alert, Platform, Pressable, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useCan } from '@/api/use-api';
@@ -9,18 +16,14 @@ import { useTheme } from '@/design/theme';
 import { formatWhen } from '@/features/notifications/center';
 import { useI18n } from '@/i18n/i18n';
 import {
-    Badge,
-    Banner,
-    Button,
-    Card,
-    EmptyState,
-    ErrorState,
-    ListRow,
-    LoadingState,
-    SegmentedControl,
-    Text,
+    CellSeparator,
+    GroupBox,
+    NativeButton,
+    ScrollBody,
+    Segmented,
+    StateView,
     useToast,
-} from '@/ui';
+} from '@/ui/kit';
 
 import {
     runTone,
@@ -34,6 +37,7 @@ import { ActiveSwitch } from './automation-list';
 import { FlowCanvas, StepOutline } from './canvas';
 import { countSteps, runReason, triggerDetail, triggerLabel } from './format';
 import type { Step } from './graph';
+import { Line, Note, Pill } from './parts';
 
 type Tab = 'flow' | 'steps' | 'runs' | 'failures';
 
@@ -47,20 +51,38 @@ export function AutomationDetail({
 }) {
     const { t } = useI18n();
     const q = useAutomation(id);
-    if (q.isPending) return <LoadingState />;
+    if (q.isPending) return <StateView kind="loading" />;
     if (!q.data)
         return (
-            <ErrorState
+            <StateView
+                kind="error"
                 body={errorMessage(t, q.error)}
                 onRetry={() => void q.refetch()}
             />
         );
-    return <Detail a={q.data} onDeleted={onDeleted} />;
+    return (
+        <Detail
+            a={q.data}
+            onDeleted={onDeleted}
+            refreshing={q.isRefetching}
+            onRefresh={() => void q.refetch()}
+        />
+    );
 }
 
-function Detail({ a, onDeleted }: { a: Automation; onDeleted?: () => void }) {
+function Detail({
+    a,
+    onDeleted,
+    refreshing,
+    onRefresh,
+}: {
+    a: Automation;
+    onDeleted?: () => void;
+    refreshing: boolean;
+    onRefresh: () => void;
+}) {
     const { t, intl } = useI18n();
-    const { spacing } = useTheme();
+    const { colors, spacing } = useTheme();
     const can = useCan();
     const toast = useToast();
     const del = useDeleteAutomation();
@@ -91,40 +113,40 @@ function Detail({ a, onDeleted }: { a: Automation; onDeleted?: () => void }) {
         );
 
     return (
-        <ScrollView
+        <ScrollBody
             testID="automation-detail"
-            contentContainerStyle={{
-                padding: spacing.lg,
-                gap: spacing.md,
-                paddingBottom: spacing.xxl,
-            }}
+            refreshing={refreshing}
+            onRefresh={onRefresh}
         >
-            <View
-                style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: spacing.md,
-                }}
-            >
-                <View style={{ flex: 1, gap: spacing.xxs }}>
-                    <Text variant="heading" role="heading">
-                        {a.name}
-                    </Text>
-                    {a.description ? (
-                        <Text color="textMuted">{a.description}</Text>
-                    ) : null}
+            <GroupBox>
+                <View
+                    style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: spacing.md,
+                    }}
+                >
+                    <View style={{ flex: 1, gap: spacing.xxs }}>
+                        <Line role="headline">{a.name}</Line>
+                        {a.description ? (
+                            <Line role="subhead" muted>
+                                {a.description}
+                            </Line>
+                        ) : null}
+                    </View>
+                    <ActiveSwitch automation={a} />
                 </View>
-                <ActiveSwitch automation={a} />
-            </View>
-            <Card>
-                <View style={{ gap: spacing.xxs }}>
-                    <Text variant="overline" color="textMuted">
-                        {t('automations.when')}
-                    </Text>
-                    <Text variant="bodyStrong">
+            </GroupBox>
+            <GroupBox title={t('automations.when')}>
+                <View style={{ gap: spacing.xs }}>
+                    <Line role="bodyStrong">
                         {triggerLabel(t, a.trigger_type)}
-                    </Text>
-                    {detail ? <Text color="textMuted">{detail}</Text> : null}
+                    </Line>
+                    {detail ? (
+                        <Line role="subhead" muted>
+                            {detail}
+                        </Line>
+                    ) : null}
                     <View
                         style={{
                             flexDirection: 'row',
@@ -133,41 +155,39 @@ function Detail({ a, onDeleted }: { a: Automation; onDeleted?: () => void }) {
                             marginTop: spacing.xs,
                         }}
                     >
-                        <Badge
-                            tone="neutral"
+                        <Pill
                             label={t('automations.stepsCount', {
                                 count: countSteps(steps),
                             })}
                         />
-                        <Badge
-                            tone="neutral"
+                        <Pill
                             label={t('automations.runCount', {
                                 count: a.run_count,
                             })}
                         />
                         {a.preset ? (
-                            <Badge
+                            <Pill
                                 tone="primary"
                                 label={t('automations.fromPreset')}
                             />
                         ) : null}
                     </View>
                 </View>
-            </Card>
+            </GroupBox>
             {a.setup.length > 0 ? (
-                <Banner
+                <Note
                     tone="warning"
+                    icon={TriangleAlert}
                     title={t('automations.setupOpen')}
                     body={a.setup.map((s) => s.label).join('\n')}
                 />
             ) : null}
-            <Banner
-                tone="info"
+            <Note
                 icon={Info}
                 title={t('automations.readOnlyNote')}
                 testID="automations-readonly-note"
             />
-            <SegmentedControl
+            <Segmented
                 testID="automation-tabs"
                 label={t('automations.title')}
                 value={tab}
@@ -183,20 +203,43 @@ function Detail({ a, onDeleted }: { a: Automation; onDeleted?: () => void }) {
                 ]}
             />
             {tab === 'flow' ? <FlowCanvas automation={a} /> : null}
-            {tab === 'steps' ? <StepOutline steps={steps} /> : null}
+            {tab === 'steps' ? (
+                <GroupBox>
+                    <StepOutline steps={steps} />
+                </GroupBox>
+            ) : null}
             {tab === 'runs' ? <Runs id={a.id} failed={false} /> : null}
             {tab === 'failures' ? <Runs id={a.id} failed /> : null}
             {can('automations.manage') ? (
-                <Button
-                    variant="ghost"
-                    icon={Trash2}
-                    label={t('automations.delete')}
-                    onPress={confirmDelete}
-                    loading={del.isPending}
-                    testID="automation-delete"
-                />
+                <GroupBox padded={false}>
+                    <Pressable
+                        testID="automation-delete"
+                        role="button"
+                        accessibilityLabel={t('automations.delete')}
+                        disabled={del.isPending}
+                        onPress={confirmDelete}
+                        android_ripple={{ color: colors.border }}
+                        style={({ pressed }) => ({
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: spacing.sm,
+                            minHeight: 48,
+                            paddingHorizontal: spacing.lg,
+                            opacity: del.isPending ? 0.5 : 1,
+                            backgroundColor:
+                                pressed && Platform.OS === 'ios'
+                                    ? colors.surfaceSunken
+                                    : undefined,
+                        })}
+                    >
+                        <Trash2 color={colors.danger} size={18} />
+                        <Line color={colors.danger}>
+                            {t('automations.delete')}
+                        </Line>
+                    </Pressable>
+                </GroupBox>
             ) : null}
-        </ScrollView>
+        </ScrollBody>
     );
 }
 
@@ -205,47 +248,61 @@ function Runs({ id, failed }: { id: string; failed: boolean }) {
     const router = useRouter();
     const runs = useAutomationRuns(id, failed);
     const items = runs.data?.pages.flatMap((p) => p.data) ?? [];
-    if (runs.isPending) return <ActivityIndicator />;
+    if (runs.isPending) return <StateView kind="loading" />;
     if (runs.isError)
         return (
-            <ErrorState
+            <StateView
+                kind="error"
                 body={errorMessage(t, runs.error)}
                 onRetry={() => void runs.refetch()}
             />
         );
     return (
-        <View testID={failed ? 'automation-failures' : 'automation-runs'}>
+        <View
+            testID={failed ? 'automation-failures' : 'automation-runs'}
+            style={{ gap: 12 }}
+        >
             {items.length === 0 && !runs.hasNextPage ? (
                 failed ? (
-                    <EmptyState
+                    <StateView
+                        kind="empty"
                         icon={CircleCheck}
                         title={t('automations.runs.noFailures')}
                         body={t('automations.runs.noFailuresBody')}
                     />
                 ) : (
-                    <EmptyState
+                    <StateView
+                        kind="empty"
                         icon={Workflow}
                         title={t('automations.runs.emptyTitle')}
                         body={t('automations.runs.emptyBody')}
                     />
                 )
-            ) : null}
-            {items.map((r) => (
-                <RunRow
-                    key={r.id}
-                    run={r}
-                    intl={intl}
-                    onPress={() =>
-                        router.push(`/automations/runs/${r.id}` as never)
-                    }
-                />
-            ))}
+            ) : (
+                <GroupBox padded={false}>
+                    {items.map((r, i) => (
+                        <View key={r.id}>
+                            {i ? <CellSeparator inset={16} /> : null}
+                            <RunRow
+                                run={r}
+                                intl={intl}
+                                onPress={() =>
+                                    router.push(
+                                        `/automations/runs/${r.id}` as never,
+                                    )
+                                }
+                            />
+                        </View>
+                    ))}
+                </GroupBox>
+            )}
             {runs.hasNextPage ? (
-                <Button
-                    variant="ghost"
+                <NativeButton
+                    variant="text"
                     label={t('states.loadMore')}
                     loading={runs.isFetchingNextPage}
                     onPress={() => void runs.fetchNextPage()}
+                    style={{ alignSelf: 'center' }}
                 />
             ) : null}
         </View>
@@ -262,22 +319,44 @@ function RunRow({
     onPress: () => void;
 }) {
     const { t } = useI18n();
+    const { colors, spacing } = useTheme();
     const reason = runReason(t, run);
+    const title = [run.phone, formatWhen(run.created_at, intl)]
+        .filter(Boolean)
+        .join(' · ');
+    const status = t(`automations.runs.status.${run.status}`);
     return (
-        <ListRow
+        <Pressable
             testID={`run-row-${run.id}`}
-            title={[run.phone, formatWhen(run.created_at, intl)]
+            role="button"
+            accessibilityLabel={[title, status, reason]
                 .filter(Boolean)
-                .join(' · ')}
-            subtitle={reason || undefined}
-            trailing={
-                <Badge
-                    tone={runTone(run.status)}
-                    label={t(`automations.runs.status.${run.status}`)}
-                />
-            }
-            chevron
+                .join(', ')}
             onPress={onPress}
-        />
+            android_ripple={{ color: colors.border }}
+            style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: spacing.sm,
+                minHeight: 56,
+                paddingHorizontal: spacing.lg,
+                paddingVertical: spacing.sm,
+                backgroundColor:
+                    pressed && Platform.OS === 'ios'
+                        ? colors.surfaceSunken
+                        : undefined,
+            })}
+        >
+            <View style={{ flex: 1, gap: 2 }}>
+                <Line numberOfLines={1}>{title}</Line>
+                {reason ? (
+                    <Line role="footnote" muted numberOfLines={2}>
+                        {reason}
+                    </Line>
+                ) : null}
+            </View>
+            <Pill tone={runTone(run.status)} label={status} />
+            <ChevronRight color={colors.textMuted} size={16} />
+        </Pressable>
     );
 }

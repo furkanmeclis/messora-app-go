@@ -1,93 +1,188 @@
-import { Gift } from 'lucide-react-native';
-import { FlatList, RefreshControl, View } from 'react-native';
+import { Gift, SearchX, Trash2 } from 'lucide-react-native';
+import { useMemo } from 'react';
 
-import { errorMessage } from '@/api/error-message';
+import { useCan } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
 import { useI18n } from '@/i18n/i18n';
-import { EmptyState, ErrorState, ListRow, SkeletonRow } from '@/ui';
+import {
+    Cell,
+    ContextMenu,
+    NativeList,
+    SwipeCell,
+    type MenuItem,
+    type SwipeAction,
+} from '@/ui/kit';
 
 import { useOfferList } from './api';
 import type { Offer } from './form';
+import { canEnd, useOfferActions } from './offer-detail';
 import { formatPeriod, OfferImage, OfferStatusBadge } from './parts';
 
-/** Every offer, latest end first, with its status and period. */
+export type OfferStatusFilter = Offer['status'] | 'all';
+
+/** Whether an offer matches the search text and the status filter. */
+export function matchesOffer(
+    o: Offer,
+    q: string,
+    status: OfferStatusFilter,
+): boolean {
+    if (status !== 'all' && o.status !== status) return false;
+    const needle = q.trim().toLocaleLowerCase();
+    if (!needle) return true;
+    return [o.title, o.discount_text, o.product, o.coupon_code ?? '']
+        .join(' ')
+        .toLocaleLowerCase()
+        .includes(needle);
+}
+
+const CELL_INSET_OFFER = 16 + 52 + 12;
+
+/**
+ * Every offer, latest end first, with its status and period: pull to
+ * refresh, a search and status filter from the screen, a long-press menu
+ * and a swipe to delete.
+ */
 export function OfferList({
     selectedId,
     onSelect,
+    query = '',
+    status = 'all',
+    header,
 }: {
     selectedId?: string;
     onSelect: (o: Offer) => void;
+    query?: string;
+    status?: OfferStatusFilter;
+    header?: React.ReactElement | null;
 }) {
     const { t, intl } = useI18n();
-    const { colors, spacing } = useTheme();
+    const { colors } = useTheme();
+    const can = useCan();
+    const manage = can('templates.manage');
+    const actions = useOfferActions();
     const list = useOfferList();
-    let empty;
-    if (list.isPending)
-        empty = (
-            <View testID="offers-loading">
-                <SkeletonRow />
-                <SkeletonRow />
-                <SkeletonRow />
-            </View>
-        );
-    else if (list.isError)
-        empty = (
-            <ErrorState
-                body={errorMessage(t, list.error)}
-                onRetry={() => void list.refetch()}
-            />
-        );
-    else
-        empty = (
-            <EmptyState
-                icon={Gift}
-                title={t('offers.empty')}
-                body={t('offers.emptyHint')}
-            />
-        );
+    const items = useMemo(
+        () => (list.data ?? []).filter((o) => matchesOffer(o, query, status)),
+        [list.data, query, status],
+    );
+    const filtered = Boolean(query.trim()) || status !== 'all';
+
     return (
-        <FlatList
+        <NativeList
             testID="offers-list"
-            data={list.data ?? []}
+            query={list}
+            data={items}
+            extraData={selectedId}
             keyExtractor={(o) => o.id}
-            ListEmptyComponent={empty}
-            contentContainerStyle={{
-                paddingBottom: spacing.xxl,
-                gap: spacing.xxs,
-                flexGrow: 1,
-            }}
-            refreshControl={
-                <RefreshControl
-                    refreshing={list.isRefetching}
-                    onRefresh={() => void list.refetch()}
-                    tintColor={colors.primary}
-                    colors={[colors.primary]}
-                />
+            header={header}
+            separatorInset={CELL_INSET_OFFER}
+            empty={
+                filtered
+                    ? { icon: SearchX, title: t('offers.noResults') }
+                    : {
+                          icon: Gift,
+                          title: t('offers.empty'),
+                          body: t('offers.emptyHint'),
+                      }
             }
-            renderItem={({ item }) => (
-                <View style={{ paddingHorizontal: spacing.sm }}>
-                    <ListRow
-                        testID={`offer-row-${item.id}`}
-                        title={item.title}
-                        subtitle={[
-                            item.discount_text,
-                            t('offers.period', formatPeriod(item, intl)),
-                        ]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        leading={
-                            <OfferImage
-                                assetId={item.image_asset_id}
-                                url={item.image_url}
-                                size={44}
-                            />
-                        }
-                        trailing={<OfferStatusBadge status={item.status} />}
-                        selected={item.id === selectedId}
-                        onPress={() => onSelect(item)}
-                    />
-                </View>
-            )}
+            renderItem={({ item }) => {
+                const period = t('offers.period', formatPeriod(item, intl));
+                const menu: MenuItem[] = [
+                    { id: 'open', title: t('common.open'), icon: 'gift' },
+                    {
+                        id: 'edit',
+                        title: t('offers.edit'),
+                        icon: 'pencil',
+                        hidden: !manage,
+                    },
+                    {
+                        id: 'end',
+                        title: t('offers.end'),
+                        icon: 'stop.circle',
+                        hidden: !manage || !canEnd(item),
+                        destructive: true,
+                    },
+                    {
+                        id: 'delete',
+                        title: t('offers.delete'),
+                        icon: 'trash',
+                        hidden: !manage,
+                        destructive: true,
+                    },
+                ];
+                const trailing: SwipeAction[] = manage
+                    ? [
+                          {
+                              key: 'delete',
+                              label: t('offers.delete'),
+                              icon: Trash2,
+                              color: colors.danger,
+                              onPress: () => actions.remove(item),
+                          },
+                      ]
+                    : [];
+                const run = (id: string) => {
+                    if (id === 'open') onSelect(item);
+                    else if (id === 'edit') actions.edit(item);
+                    else if (id === 'end') actions.end(item);
+                    else if (id === 'delete') actions.remove(item);
+                };
+                return (
+                    <SwipeCell trailing={trailing}>
+                        <ContextMenu
+                            items={menu}
+                            onSelect={run}
+                            title={item.title}
+                        >
+                            {({ onLongPress }) => (
+                                <Cell
+                                    testID={`offer-row-${item.id}`}
+                                    leading={
+                                        <OfferImage
+                                            assetId={item.image_asset_id}
+                                            url={item.image_url}
+                                            size={52}
+                                        />
+                                    }
+                                    title={item.title}
+                                    subtitle={[item.discount_text, period]
+                                        .filter(Boolean)
+                                        .join(' · ')}
+                                    accessories={
+                                        <OfferStatusBadge
+                                            status={item.status}
+                                        />
+                                    }
+                                    selected={item.id === selectedId}
+                                    onPress={() => onSelect(item)}
+                                    onLongPress={onLongPress}
+                                    accessibilityLabel={[
+                                        item.title,
+                                        item.discount_text,
+                                        t(`offers.statuses.${item.status}`),
+                                        period,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(', ')}
+                                    accessibilityActions={trailing.map((x) => ({
+                                        name: x.key,
+                                        label: x.label,
+                                    }))}
+                                    onAccessibilityAction={(e) =>
+                                        trailing
+                                            .find(
+                                                (x) =>
+                                                    x.key ===
+                                                    e.nativeEvent.actionName,
+                                            )
+                                            ?.onPress()
+                                    }
+                                />
+                            )}
+                        </ContextMenu>
+                    </SwipeCell>
+                );
+            }}
         />
     );
 }

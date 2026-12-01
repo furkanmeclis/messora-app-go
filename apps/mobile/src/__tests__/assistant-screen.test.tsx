@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import {
+    act,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -11,7 +17,7 @@ import {
     PreferencesProvider,
     defaultPreferences,
 } from '@/preferences/preferences';
-import { ToastProvider } from '@/ui';
+import { ToastProvider } from '@/ui/kit';
 import { WorkspaceProvider } from '@/workspace/workspaces';
 
 const mockPush = jest.fn();
@@ -22,6 +28,25 @@ jest.mock('expo-router', () => ({
         replace: jest.fn(),
         canGoBack: () => true,
     }),
+    // The native header's options: render the buttons inline.
+    Stack: {
+        Screen: ({
+            options,
+        }: {
+            options?: {
+                headerLeft?: () => ReactNode;
+                headerRight?: () => ReactNode;
+            };
+        }) => {
+            const { View } = jest.requireActual('react-native');
+            return (
+                <View>
+                    {options?.headerLeft?.()}
+                    {options?.headerRight?.()}
+                </View>
+            );
+        },
+    },
 }));
 
 let mockWidth = 1194;
@@ -297,4 +322,36 @@ test('phones list the chats and push one', async () => {
     expect(mockPush).toHaveBeenCalledWith('/assistant/t1');
     await fireEvent.press(screen.getByTestId('assistant-new'));
     expect(mockPush).toHaveBeenCalledWith('/assistant/new');
+});
+
+test('a chat is renamed from its long-press menu', async () => {
+    mockWidth = 390;
+    threads = [thread];
+    const patches: unknown[] = [];
+    const fetchMock = globalThis.fetch as jest.Mock;
+    const answer = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (input: Request) => {
+        if (input.method === 'PATCH') {
+            patches.push(await input.clone().json());
+            return json({ data: { ...thread, title: 'Orders' }, meta });
+        }
+        return answer(input);
+    });
+    await render(wrap(<AssistantScreen />));
+    expect(await screen.findByTestId('assistant-thread-t1')).toBeTruthy();
+    // The native menu's items render as buttons in tests.
+    const rename = screen.container.queryAll(
+        (n) => n.props.label === 'Rename',
+    )[0]!;
+    await fireEvent(rename, 'buttonPress');
+    // In tests the native sheet's host takes no touches (pointerEvents
+    // none): call the field's and the button's handlers directly.
+    const input = await screen.findByTestId('assistant-rename-input');
+    await act(async () => input.props.onChangeText('Orders'));
+    await act(async () =>
+        screen
+            .getByTestId('assistant-rename-save')
+            .props.onClick?.({ nativeEvent: {} }),
+    );
+    await waitFor(() => expect(patches).toEqual([{ title: 'Orders' }]));
 });
