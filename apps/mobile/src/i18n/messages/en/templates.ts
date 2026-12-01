@@ -123,6 +123,8 @@ const templates = {
         preview: 'Preview',
         problems: 'Fix these before submitting',
         submit: 'Submit for review',
+        submitShort: 'Submit',
+        savedAs: 'Saved as {name}',
         submitted: 'Submitted. Meta usually reviews it within minutes.',
         discardTitle: 'Leave the builder?',
         discardBody: 'What you have not saved as a draft is lost.',

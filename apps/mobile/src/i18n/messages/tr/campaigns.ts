@@ -9,6 +9,11 @@ const campaigns: Messages['campaigns'] = {
     emptyBody: 'Onaylı bir şablonu bir etikete, gruba ya da segmente gönderin.',
     emptyFiltered: 'Bu durumda kampanya yok.',
     selectOne: 'İlerlemesini görmek için bir kampanya seçin.',
+    search: 'Kampanya ara',
+    noResults: 'Aramayla eşleşen kampanya yok.',
+    open: 'Aç',
+    more: 'Kampanya işlemleri',
+    controls: 'Kontroller',
     status: {
         draft: 'Taslak',
         scheduled: 'Zamanlandı',
@@ -104,6 +109,9 @@ const campaigns: Messages['campaigns'] = {
         title: 'Yeni kampanya',
         step: 'Adım {index} / {count}',
         next: 'İleri',
+        startShort: 'Başlat',
+        scheduleShort: 'Planla',
+        sendLater: 'Daha sonra gönder',
         back: 'Geri',
         steps: {
             basics: 'Temel bilgiler',

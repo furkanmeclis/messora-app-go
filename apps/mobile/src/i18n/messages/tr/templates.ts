@@ -123,6 +123,8 @@ const templates: Messages['templates'] = {
         preview: 'Önizleme',
         problems: 'Göndermeden önce bunları düzeltin',
         submit: 'İncelemeye gönder',
+        submitShort: 'Gönder',
+        savedAs: '{name} olarak kaydedilir',
         submitted: 'Gönderildi. Meta genellikle birkaç dakikada inceler.',
         discardTitle: 'Oluşturucudan çıkılsın mı?',
         discardBody: 'Taslak olarak kaydetmedikleriniz kaybolur.',
