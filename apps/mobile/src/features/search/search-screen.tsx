@@ -1,4 +1,5 @@
-import { useRouter } from 'expo-router';
+import { FlashList } from '@shopify/flash-list';
+import { Stack, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import {
     Bot,
@@ -16,38 +17,36 @@ import {
     UserRound,
     Users,
     Webhook,
+    WifiOff,
     Workflow,
     X,
     Zap,
     type LucideIcon,
 } from 'lucide-react-native';
-import { useState, type ReactNode } from 'react';
-import { TextInput, View } from 'react-native';
+import { memo, useMemo, useRef, useState } from 'react';
+import { Platform, Pressable, Text, View } from 'react-native';
+import type { SearchBarCommands } from 'react-native-screens';
 
 import { errorMessage } from '@/api/error-message';
 import { useApi } from '@/api/use-api';
-import { useLayout } from '@/design/layout';
 import { useTheme } from '@/design/theme';
-import { minTouchTarget } from '@/design/tokens';
 import { useT } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
+import { OfflineBanner, useOnline } from '@/ui/error-boundary';
 import {
     Avatar,
-    Banner,
-    Chip,
-    ChipRow,
-    EmptyState,
-    ErrorState,
-    IconButton,
-    ListRow,
-    OfflineBanner,
-    PressableScale,
-    Screen,
-    Section,
-    SkeletonRow,
-    Text,
-    useOnline,
-} from '@/ui';
+    CellSeparator,
+    ChipBar,
+    ContextMenu,
+    FilterChip,
+    MAX_FONT_SCALE,
+    READABLE_WIDTH,
+    StateView,
+    searchBarOptions,
+    systemType,
+    useBottomSpace,
+    type MenuItem,
+} from '@/ui/kit';
 
 import {
     hitActions,
@@ -82,32 +81,35 @@ const ICONS: Record<SearchType, LucideIcon> = {
     library: Images,
 };
 
+const LEAD = 36;
+
 /** Text with the matched ranges in the accent colour and bold. */
 function Highlighted({
     text,
     ranges,
-    variant,
-    color,
+    strong,
     lines,
 }: {
     text: string;
     ranges: Range[];
-    variant: 'bodyStrong' | 'caption';
-    color: 'text' | 'textMuted';
+    strong?: boolean;
     lines: number;
 }) {
     const { colors } = useTheme();
     return (
-        <Text variant={variant} color={color} numberOfLines={lines}>
+        <Text
+            numberOfLines={lines}
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
+            style={[
+                strong ? systemType.body : systemType.subhead,
+                { color: strong ? colors.text : colors.textMuted },
+            ]}
+        >
             {splitHighlights(text, ranges).map((s, i) =>
                 s.match ? (
                     <Text
                         key={i}
-                        variant={variant}
-                        style={{
-                            color: colors.primary,
-                            fontFamily: 'Inter_700Bold',
-                        }}
+                        style={{ color: colors.primary, fontWeight: '700' }}
                     >
                         {s.text}
                     </Text>
@@ -119,71 +121,41 @@ function Highlighted({
     );
 }
 
-function SearchBar({
-    value,
-    onChange,
-    onSubmit,
+/** A small round button at the end of a row (message, profile). */
+function RowAction({
+    icon: Icon,
+    label,
+    onPress,
+    testID,
 }: {
-    value: string;
-    onChange: (v: string) => void;
-    onSubmit: () => void;
+    icon: LucideIcon;
+    label: string;
+    onPress: () => void;
+    testID?: string;
 }) {
-    const t = useT();
-    const { colors, radius, spacing, typography } = useTheme();
-    const [focused, setFocused] = useState(false);
-    const { maxScale, ...type } = typography.body;
+    const { colors } = useTheme();
     return (
-        <View
+        <Pressable
+            testID={testID}
+            role="button"
+            accessibilityLabel={label}
+            hitSlop={6}
+            onPress={onPress}
             style={{
-                flexDirection: 'row',
+                width: 36,
+                height: 36,
+                borderRadius: 18,
                 alignItems: 'center',
-                gap: spacing.sm,
-                minHeight: minTouchTarget + 4,
-                paddingLeft: spacing.md,
-                borderRadius: radius.xl,
-                borderWidth: focused ? 2 : 1,
-                borderColor: focused ? colors.focus : colors.borderStrong,
-                backgroundColor: colors.surface,
+                justifyContent: 'center',
+                backgroundColor: colors.primarySoft,
             }}
         >
-            <SearchIcon color={colors.textMuted} size={18} />
-            <TextInput
-                testID="search-input"
-                accessibilityLabel={t('search.label')}
-                placeholder={t('search.placeholder')}
-                placeholderTextColor={colors.textMuted}
-                selectionColor={colors.primary}
-                maxFontSizeMultiplier={maxScale}
-                value={value}
-                onChangeText={onChange}
-                onSubmitEditing={onSubmit}
-                onFocus={() => setFocused(true)}
-                onBlur={() => setFocused(false)}
-                returnKeyType="search"
-                autoCapitalize="none"
-                autoCorrect={false}
-                clearButtonMode="never"
-                maxLength={100}
-                style={[
-                    type,
-                    { flex: 1, color: colors.text, paddingVertical: 10 },
-                ]}
-            />
-            {value ? (
-                <IconButton
-                    testID="search-clear"
-                    icon={X}
-                    label={t('search.clear')}
-                    tone="textMuted"
-                    size={18}
-                    onPress={() => onChange('')}
-                />
-            ) : null}
-        </View>
+            <Icon color={colors.onPrimarySoft} size={18} />
+        </Pressable>
     );
 }
 
-function HitRow({
+const HitRow = memo(function HitRow({
     hit,
     onOpen,
 }: {
@@ -191,92 +163,128 @@ function HitRow({
     onOpen: (target: Target) => void;
 }) {
     const t = useT();
-    const { colors, spacing, radius } = useTheme();
+    const { colors, spacing } = useTheme();
     const target = targetForHit(hit);
     const actions = hitActions(hit);
     const Icon = ICONS[hit.type] ?? SearchIcon;
     const person = hit.type === 'contacts' || hit.type === 'users';
+    const menu: MenuItem[] = [
+        {
+            id: 'open',
+            title:
+                target.kind === 'web'
+                    ? t('search.actions.web')
+                    : t('common.open'),
+            icon: target.kind === 'web' ? 'safari' : 'arrow.up.right',
+        },
+        ...actions.map((a) => ({
+            id: a.key,
+            title: t(`search.actions.${a.key}`),
+            icon:
+                a.key === 'message'
+                    ? ('message' as const)
+                    : ('person.crop.circle' as const),
+        })),
+    ];
     return (
-        <View
-            style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                paddingRight: spacing.sm,
-            }}
+        <ContextMenu
+            items={menu}
+            title={hit.title}
+            onSelect={(id) =>
+                onOpen(
+                    id === 'open'
+                        ? target
+                        : (actions.find((a) => a.key === id)?.target ?? target),
+                )
+            }
         >
-            <PressableScale
-                testID={`search-hit-${hit.type}`}
-                role="button"
-                pressedScale={0.99}
-                accessibilityLabel={[hit.title, hit.subtitle]
-                    .filter(Boolean)
-                    .join(', ')}
-                accessibilityHint={
-                    target.kind === 'web' ? t('search.openWeb') : undefined
-                }
-                onPress={() => onOpen(target)}
-                style={{
-                    flex: 1,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: spacing.md,
-                    minHeight: minTouchTarget + 12,
-                    paddingHorizontal: spacing.lg,
-                    paddingVertical: spacing.sm,
-                    borderRadius: radius.lg,
-                }}
-            >
-                {person ? (
-                    <Avatar name={hit.title || '?'} size={36} />
-                ) : (
-                    <View
-                        style={{
-                            width: 36,
-                            height: 36,
-                            borderRadius: radius.md,
-                            backgroundColor: colors.primarySoft,
+            {({ onLongPress }) => (
+                <View
+                    style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        paddingRight: spacing.lg,
+                        gap: spacing.sm,
+                        backgroundColor: colors.background,
+                    }}
+                >
+                    <Pressable
+                        testID={`search-hit-${hit.type}`}
+                        role="button"
+                        accessibilityLabel={[hit.title, hit.subtitle]
+                            .filter(Boolean)
+                            .join(', ')}
+                        accessibilityHint={
+                            target.kind === 'web'
+                                ? t('search.openWeb')
+                                : undefined
+                        }
+                        onPress={() => onOpen(target)}
+                        onLongPress={onLongPress}
+                        delayLongPress={350}
+                        android_ripple={{ color: colors.border }}
+                        style={({ pressed }) => ({
+                            flex: 1,
+                            flexDirection: 'row',
                             alignItems: 'center',
-                            justifyContent: 'center',
-                        }}
+                            gap: 12,
+                            minHeight: 60,
+                            paddingLeft: spacing.lg,
+                            paddingVertical: 8,
+                            opacity: pressed && Platform.OS === 'ios' ? 0.6 : 1,
+                        })}
                     >
-                        <Icon color={colors.onPrimarySoft} size={18} />
-                    </View>
-                )}
-                <View style={{ flex: 1, gap: 2 }}>
-                    <Highlighted
-                        text={hit.title}
-                        ranges={hit.highlights.title}
-                        variant="bodyStrong"
-                        color="text"
-                        lines={1}
-                    />
-                    {hit.subtitle ? (
-                        <Highlighted
-                            text={hit.subtitle}
-                            ranges={hit.highlights.subtitle}
-                            variant="caption"
-                            color="textMuted"
-                            lines={2}
+                        {person ? (
+                            <Avatar name={hit.title || '?'} size={LEAD} />
+                        ) : (
+                            <View
+                                style={{
+                                    width: LEAD,
+                                    height: LEAD,
+                                    borderRadius: 8,
+                                    backgroundColor: colors.primarySoft,
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                }}
+                            >
+                                <Icon color={colors.onPrimarySoft} size={18} />
+                            </View>
+                        )}
+                        <View style={{ flex: 1, gap: 2 }}>
+                            <Highlighted
+                                text={hit.title}
+                                ranges={hit.highlights.title}
+                                strong
+                                lines={1}
+                            />
+                            {hit.subtitle ? (
+                                <Highlighted
+                                    text={hit.subtitle}
+                                    ranges={hit.highlights.subtitle}
+                                    lines={2}
+                                />
+                            ) : null}
+                        </View>
+                        {target.kind === 'web' ? (
+                            <ExternalLink color={colors.textMuted} size={16} />
+                        ) : null}
+                    </Pressable>
+                    {actions.map((a) => (
+                        <RowAction
+                            key={a.key}
+                            testID={`search-action-${a.key}`}
+                            icon={
+                                a.key === 'message' ? MessageCircle : UserRound
+                            }
+                            label={`${t(`search.actions.${a.key}`)}: ${hit.title}`}
+                            onPress={() => onOpen(a.target)}
                         />
-                    ) : null}
+                    ))}
                 </View>
-                {target.kind === 'web' ? (
-                    <ExternalLink color={colors.textMuted} size={16} />
-                ) : null}
-            </PressableScale>
-            {actions.map((a) => (
-                <IconButton
-                    key={a.key}
-                    testID={`search-action-${a.key}`}
-                    icon={a.key === 'message' ? MessageCircle : UserRound}
-                    tone="primary"
-                    label={`${t(`search.actions.${a.key}`)}: ${hit.title}`}
-                    onPress={() => onOpen(a.target)}
-                />
-            ))}
-        </View>
+            )}
+        </ContextMenu>
     );
-}
+});
 
 function QuickActions({
     actions,
@@ -286,19 +294,14 @@ function QuickActions({
     onOpen: (target: Target) => void;
 }) {
     const t = useT();
+    const { colors } = useTheme();
     if (actions.length === 0) return null;
     return (
-        <View style={{ gap: 4, marginTop: 12 }}>
-            <Text
-                variant="overline"
-                color="textMuted"
-                style={{ paddingHorizontal: 20 }}
-            >
-                {t('search.quickActions')}
-            </Text>
-            <ChipRow>
+        <View>
+            <SectionTitle title={t('search.quickActions')} />
+            <ChipBar label={t('search.quickActions')}>
                 {actions.map((a) => (
-                    <Chip
+                    <FilterChip
                         key={a.key}
                         testID={`quick-action-${a.key}`}
                         label={
@@ -306,7 +309,13 @@ function QuickActions({
                                 ? `${a.title} · ${t('search.locked')}`
                                 : a.title
                         }
-                        icon={a.locked ? Lock : Zap}
+                        trailing={
+                            a.locked ? (
+                                <Lock color={colors.textMuted} size={13} />
+                            ) : (
+                                <Zap color={colors.textMuted} size={13} />
+                            )
+                        }
                         onPress={
                             a.locked
                                 ? undefined
@@ -314,23 +323,131 @@ function QuickActions({
                         }
                     />
                 ))}
-            </ChipRow>
+            </ChipBar>
         </View>
     );
 }
 
+function SectionTitle({
+    title,
+    right,
+}: {
+    title: string;
+    right?: React.ReactNode;
+}) {
+    const { colors, spacing } = useTheme();
+    return (
+        <View
+            style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                paddingHorizontal: spacing.lg,
+                paddingTop: spacing.lg,
+                paddingBottom: spacing.xs,
+                backgroundColor: colors.background,
+            }}
+        >
+            <Text
+                role="heading"
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[
+                    systemType.footnote,
+                    {
+                        flex: 1,
+                        color: colors.textMuted,
+                        fontWeight: '600',
+                        textTransform: 'uppercase',
+                    },
+                ]}
+            >
+                {title}
+            </Text>
+            {right}
+        </View>
+    );
+}
+
+function RecentRow({
+    q,
+    onPick,
+    onRemove,
+}: {
+    q: string;
+    onPick: () => void;
+    onRemove: () => void;
+}) {
+    const t = useT();
+    const { colors, spacing } = useTheme();
+    return (
+        <View
+            style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                paddingRight: spacing.sm,
+            }}
+        >
+            <Pressable
+                testID="recent-search"
+                role="button"
+                accessibilityLabel={q}
+                onPress={onPick}
+                android_ripple={{ color: colors.border }}
+                style={{
+                    flex: 1,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 12,
+                    minHeight: 48,
+                    paddingLeft: spacing.lg,
+                }}
+            >
+                <Clock color={colors.textMuted} size={18} />
+                <Text
+                    numberOfLines={1}
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                    style={[systemType.body, { color: colors.text, flex: 1 }]}
+                >
+                    {q}
+                </Text>
+            </Pressable>
+            <Pressable
+                role="button"
+                accessibilityLabel={t('search.removeRecent', { query: q })}
+                hitSlop={8}
+                onPress={onRemove}
+                style={{
+                    width: 44,
+                    height: 44,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                }}
+            >
+                <X color={colors.textMuted} size={16} />
+            </Pressable>
+        </View>
+    );
+}
+
+type Row =
+    | { type: 'title'; key: string; title: string; clear?: boolean }
+    | { type: 'recent'; key: string; q: string }
+    | { type: 'count'; key: string; count: number }
+    | { type: 'quick'; key: string; actions: QuickAction[] }
+    | { type: 'hit'; key: string; hit: SearchHit; last: boolean };
+
 /**
- * Global search: one field across the workspace, results grouped by kind
- * with the matches highlighted, quick actions, and recent searches kept on
- * this device per workspace.
+ * Global search: the native header search bar on the search tab, results
+ * grouped by kind with the matches highlighted, quick actions, and recent
+ * searches kept on this device per workspace.
  */
 export function SearchScreen() {
     const t = useT();
     const router = useRouter();
     const { ws } = useApi();
-    const { size } = useLayout();
     const { colors, spacing } = useTheme();
+    const bottom = useBottomSpace();
     const online = useOnline();
+    const bar = useRef<SearchBarCommands>(null);
     const [text, setText] = useState('');
     const debounced = useDebounced(text);
     const query = normalizeQuery(debounced);
@@ -338,165 +455,240 @@ export function SearchScreen() {
     const search = useSearch(query);
     const recent = useRecentSearches(ws.id);
     const data = active ? search.data : undefined;
-    const groups = data ? orderGroups(data.groups) : [];
+    const groups = useMemo(
+        () => (data ? orderGroups(data.groups) : []),
+        [data],
+    );
 
     const open = (target: Target) => {
         if (active) recent.remember(query);
         if (target.kind === 'native') router.push(target.href as never);
         else void WebBrowser.openBrowserAsync(webUrl(ws.origin, target.path));
     };
+    const pick = (q: string) => {
+        bar.current?.setText(q);
+        setText(q);
+    };
 
-    let body: ReactNode;
+    const rows = useMemo<Row[]>(() => {
+        const out: Row[] = [];
+        if (!normalizeQuery(text)) {
+            if (recent.recent.length === 0) return out;
+            out.push({
+                type: 'title',
+                key: 'recent',
+                title: t('search.recent'),
+                clear: true,
+            });
+            for (const q of recent.recent)
+                out.push({ type: 'recent', key: `r:${q}`, q });
+            return out;
+        }
+        if (!data) return out;
+        if (groups.length === 0 && data.quick_actions.length === 0) return out;
+        out.push({ type: 'count', key: 'count', count: totalHits(groups) });
+        if (data.quick_actions.length)
+            out.push({
+                type: 'quick',
+                key: 'quick',
+                actions: data.quick_actions,
+            });
+        for (const g of groups) {
+            const name = t(`search.groups.${g.type}` as MessageKey);
+            out.push({
+                type: 'title',
+                key: `g:${g.type}`,
+                title:
+                    g.total > g.hits.length
+                        ? `${name} · ${t('search.showing', { shown: g.hits.length, total: g.total })}`
+                        : name,
+            });
+            g.hits.forEach((h, i) =>
+                out.push({
+                    type: 'hit',
+                    key: `${h.type}:${h.id}`,
+                    hit: h,
+                    last: i === g.hits.length - 1,
+                }),
+            );
+        }
+        return out;
+    }, [text, recent.recent, data, groups, t]);
+
+    let state: React.ReactNode = null;
     if (!normalizeQuery(text)) {
-        body =
-            recent.recent.length > 0 ? (
-                <Section title={t('search.recent')}>
-                    {recent.recent.map((q) => (
-                        <ListRow
-                            key={q}
-                            testID="recent-search"
-                            title={q}
-                            leading={
-                                <Clock color={colors.textMuted} size={18} />
-                            }
-                            trailing={
-                                <IconButton
-                                    icon={X}
-                                    size={16}
-                                    tone="textMuted"
-                                    label={t('search.removeRecent', {
-                                        query: q,
-                                    })}
-                                    onPress={() => recent.forget(q)}
-                                />
-                            }
-                            onPress={() => setText(q)}
-                        />
-                    ))}
-                    <ListRow
-                        testID="recent-clear"
-                        title={t('search.clearRecent')}
-                        onPress={recent.clear}
-                    />
-                </Section>
-            ) : (
-                <EmptyState
+        if (recent.recent.length === 0)
+            state = (
+                <StateView
+                    kind="empty"
                     icon={SearchIcon}
                     title={t('search.hintTitle')}
                     body={t('search.hintBody')}
                 />
             );
     } else if (!isSearchable(text)) {
-        body = (
-            <Text
-                color="textMuted"
-                align="center"
-                style={{ marginTop: spacing.xl }}
-            >
-                {t('search.minChars', { count: MIN_QUERY })}
-            </Text>
+        state = (
+            <StateView
+                kind="empty"
+                icon={SearchIcon}
+                title={t('search.minChars', { count: MIN_QUERY })}
+            />
         );
     } else if (!data && !online) {
-        body = (
-            <View style={{ padding: spacing.lg }}>
-                <Banner
-                    tone="warning"
-                    title={t('search.offlineTitle')}
-                    body={t('search.offlineBody')}
-                />
-            </View>
+        state = (
+            <StateView
+                kind="empty"
+                icon={WifiOff}
+                title={t('search.offlineTitle')}
+                body={t('search.offlineBody')}
+            />
         );
     } else if (!data && search.isError) {
-        body = (
-            <ErrorState
+        state = (
+            <StateView
+                kind="error"
                 body={errorMessage(t, search.error)}
                 onRetry={() => void search.refetch()}
             />
         );
     } else if (!data) {
-        body = (
-            <View
-                accessibilityLabel={t('search.searching')}
-                style={{ paddingTop: spacing.md }}
-            >
-                <SkeletonRow />
-                <SkeletonRow />
-                <SkeletonRow />
-            </View>
-        );
-    } else if (groups.length === 0 && data.quick_actions.length === 0) {
-        body = (
-            <EmptyState
+        state = <StateView kind="loading" label={t('search.searching')} />;
+    } else if (rows.length === 0) {
+        state = (
+            <StateView
+                kind="empty"
                 icon={SearchIcon}
                 title={t('search.noResults', { query })}
                 body={t('search.noResultsBody')}
             />
         );
-    } else {
-        const count = totalHits(groups);
-        body = (
-            <View testID="search-results">
-                <Text
-                    variant="caption"
-                    color="textMuted"
-                    role="status"
-                    style={{
-                        paddingHorizontal: spacing.xl,
-                        marginTop: spacing.sm,
-                    }}
-                >
-                    {t('search.results', { count })}
-                </Text>
-                <QuickActions actions={data.quick_actions} onOpen={open} />
-                {groups.map((g) => (
-                    <Section
-                        key={g.type}
-                        title={
-                            g.total > g.hits.length
-                                ? `${t(`search.groups.${g.type}` as MessageKey)} · ${t('search.showing', { shown: g.hits.length, total: g.total })}`
-                                : t(`search.groups.${g.type}` as MessageKey)
-                        }
-                    >
-                        {g.hits.map((h) => (
-                            <HitRow
-                                key={`${h.type}:${h.id}`}
-                                hit={h}
-                                onOpen={open}
-                            />
-                        ))}
-                    </Section>
-                ))}
-            </View>
-        );
     }
 
     return (
-        <Screen title={t('search.title')} testID="search-screen">
-            <OfflineBanner />
-            <View
-                style={{
-                    width: '100%',
-                    maxWidth: size === 'compact' ? undefined : 760,
-                    alignSelf: 'center',
-                    flex: 1,
+        <View
+            testID="search-screen"
+            style={{ flex: 1, backgroundColor: colors.background }}
+        >
+            <Stack.Screen
+                options={{
+                    title: t('search.title'),
+                    headerLargeTitle: Platform.OS === 'ios',
+                    headerSearchBarOptions: {
+                        ...searchBarOptions({
+                            placeholder: t('search.placeholder'),
+                            onChange: setText,
+                        }),
+                        ref: bar,
+                        onSearchButtonPress: (e: {
+                            nativeEvent: { text: string };
+                        }) => {
+                            if (isSearchable(e.nativeEvent.text))
+                                recent.remember(e.nativeEvent.text);
+                        },
+                    },
                 }}
-            >
-                <View
-                    style={{
-                        paddingHorizontal: spacing.lg,
-                        paddingTop: spacing.xs,
-                    }}
-                >
-                    <SearchBar
-                        value={text}
-                        onChange={setText}
-                        onSubmit={() => {
-                            if (isSearchable(text)) recent.remember(text);
-                        }}
-                    />
-                </View>
-                {body}
-            </View>
-        </Screen>
+            />
+            <FlashList
+                testID={state ? undefined : 'search-results'}
+                data={state ? [] : rows}
+                keyExtractor={(r) => r.key}
+                getItemType={(r) => r.type}
+                contentInsetAdjustmentBehavior="automatic"
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
+                contentContainerStyle={{ paddingBottom: bottom }}
+                ListHeaderComponent={<OfflineBanner />}
+                ListEmptyComponent={
+                    state ? (
+                        <View style={{ minHeight: 360 }}>{state}</View>
+                    ) : null
+                }
+                renderItem={({ item: r }) => {
+                    let body: React.ReactNode;
+                    if (r.type === 'title')
+                        body = (
+                            <SectionTitle
+                                title={r.title}
+                                right={
+                                    r.clear ? (
+                                        <Pressable
+                                            testID="recent-clear"
+                                            role="button"
+                                            accessibilityLabel={t(
+                                                'search.clearRecent',
+                                            )}
+                                            hitSlop={8}
+                                            onPress={recent.clear}
+                                        >
+                                            <Text
+                                                maxFontSizeMultiplier={
+                                                    MAX_FONT_SCALE
+                                                }
+                                                style={[
+                                                    systemType.subhead,
+                                                    { color: colors.primary },
+                                                ]}
+                                            >
+                                                {t('search.clearRecent')}
+                                            </Text>
+                                        </Pressable>
+                                    ) : undefined
+                                }
+                            />
+                        );
+                    else if (r.type === 'recent')
+                        body = (
+                            <RecentRow
+                                q={r.q}
+                                onPick={() => pick(r.q)}
+                                onRemove={() => recent.forget(r.q)}
+                            />
+                        );
+                    else if (r.type === 'count')
+                        body = (
+                            <Text
+                                role="status"
+                                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                style={[
+                                    systemType.footnote,
+                                    {
+                                        color: colors.textMuted,
+                                        paddingHorizontal: spacing.lg,
+                                        paddingTop: spacing.sm,
+                                    },
+                                ]}
+                            >
+                                {t('search.results', { count: r.count })}
+                            </Text>
+                        );
+                    else if (r.type === 'quick')
+                        body = (
+                            <QuickActions actions={r.actions} onOpen={open} />
+                        );
+                    else
+                        body = (
+                            <>
+                                <HitRow hit={r.hit} onOpen={open} />
+                                {r.last ? null : (
+                                    <CellSeparator
+                                        inset={spacing.lg + LEAD + 12}
+                                    />
+                                )}
+                            </>
+                        );
+                    return (
+                        <View
+                            style={{
+                                width: '100%',
+                                maxWidth: READABLE_WIDTH,
+                                alignSelf: 'center',
+                            }}
+                        >
+                            {body}
+                        </View>
+                    );
+                }}
+            />
+        </View>
     );
 }

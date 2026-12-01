@@ -25,6 +25,40 @@ import { WorkspaceProvider } from '@/workspace/workspaces';
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
     useRouter: () => ({ push: mockPush }),
+    // The native header's search bar as a field and a cancel button.
+    Stack: {
+        Screen: ({
+            options,
+        }: {
+            options?: {
+                headerSearchBarOptions?: {
+                    onChangeText: (e: {
+                        nativeEvent: { text: string };
+                    }) => void;
+                    onCancelButtonPress: () => void;
+                };
+            };
+        }) => {
+            const { Pressable, TextInput, View } =
+                jest.requireActual('react-native');
+            const bar = options?.headerSearchBarOptions;
+            if (!bar) return null;
+            return (
+                <View>
+                    <TextInput
+                        testID="search-input"
+                        onChangeText={(text: string) =>
+                            bar.onChangeText({ nativeEvent: { text } })
+                        }
+                    />
+                    <Pressable
+                        testID="search-clear"
+                        onPress={bar.onCancelButtonPress}
+                    />
+                </View>
+            );
+        },
+    },
 }));
 const mockOpen = jest.fn(async () => ({ type: 'opened' }));
 jest.mock('expo-web-browser', () => ({
