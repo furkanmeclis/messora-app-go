@@ -44,6 +44,7 @@ export {
     useStackOptions,
 } from './stack';
 export { FormTextField } from './fields';
+export { ChipBar, FilterChip, MenuChip } from './chips';
 export { GroupBox } from './group';
 export {
     NativeList,
