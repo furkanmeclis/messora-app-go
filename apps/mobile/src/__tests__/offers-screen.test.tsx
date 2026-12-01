@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+    act,
     fireEvent,
     render,
     screen,
@@ -18,7 +19,7 @@ import {
     PreferencesProvider,
     defaultPreferences,
 } from '@/preferences/preferences';
-import { ToastProvider } from '@/ui';
+import { ToastProvider } from '@/ui/kit';
 import { WorkspaceProvider } from '@/workspace/workspaces';
 
 const mockPush = jest.fn();
@@ -29,6 +30,25 @@ jest.mock('expo-router', () => ({
         replace: jest.fn(),
         canGoBack: () => true,
     }),
+    // The native header's options: render the buttons inline.
+    Stack: {
+        Screen: ({
+            options,
+        }: {
+            options?: {
+                headerLeft?: () => ReactNode;
+                headerRight?: () => ReactNode;
+            };
+        }) => {
+            const { View } = jest.requireActual('react-native');
+            return (
+                <View>
+                    {options?.headerLeft?.()}
+                    {options?.headerRight?.()}
+                </View>
+            );
+        },
+    },
 }));
 
 jest.mock('expo-image-picker', () => ({}));
@@ -199,6 +219,24 @@ beforeEach(async () => {
 });
 afterEach(() => jest.restoreAllMocks());
 
+/**
+ * Presses a row inside a native sheet. Expo UI presents the sheet from a
+ * zero-size host with `pointerEvents="none"`, which the testing library
+ * treats as untouchable, so the row's handler is called directly.
+ */
+const tapInSheet = async (testID: string) => {
+    const row = screen.getByTestId(testID);
+    await act(async () => row.props.onClick({ nativeEvent: {} }));
+};
+
+/** A native (SwiftUI) text with this content. */
+const nativeText = (text: string) =>
+    screen.container.queryAll((n) => n.props.text === text)[0];
+
+/** The native menu item (SwiftUI button) with this label. */
+const menuItem = (label: string) =>
+    screen.container.queryAll((n) => n.props.label === label)[0]!;
+
 test('phones: the list opens an offer', async () => {
     mockWidth = 390;
     await render(wrap(<OffersScreen />));
@@ -213,17 +251,17 @@ test('tablets: send the offer into a conversation with an open window', async ()
     mockWidth = 1194;
     await render(wrap(<OffersScreen />));
     await fireEvent.press(await screen.findByTestId(`offer-row-${O1}`));
-    await fireEvent.press(await screen.findByTestId('offer-send'));
+    await fireEvent(await screen.findByTestId('offer-send'), 'buttonPress');
     expect(await screen.findByText('Ayşe Yılmaz')).toBeTruthy();
 
     // Closed window and no template: nothing is queued.
-    await fireEvent.press(screen.getByTestId(`offer-send-${C2}`));
+    await tapInSheet(`offer-send-${C2}`);
     expect(
         await screen.findByText(/The window is closed and the offer has no/),
     ).toBeTruthy();
     expect(outbox.snapshot).toHaveLength(0);
 
-    await fireEvent.press(screen.getByTestId(`offer-send-${C1}`));
+    await tapInSheet(`offer-send-${C1}`);
     expect(outbox.snapshot).toHaveLength(1);
     expect(outbox.snapshot[0]).toMatchObject({
         conversationId: C1,
@@ -237,16 +275,38 @@ test('tablets: send the offer into a conversation with an open window', async ()
     expect(await screen.findByText('Offer sent to Ayşe Yılmaz.')).toBeTruthy();
 });
 
+test('phones: the search and status filters narrow the list', async () => {
+    mockWidth = 390;
+    await render(wrap(<OffersScreen />));
+    expect(await screen.findByText('Winter sale')).toBeTruthy();
+    // Long press menu offers edit and delete for managers.
+    expect(menuItem('Edit offer')).toBeTruthy();
+    // Choices are toggles in the native menu.
+    await fireEvent(menuItem('Draft'), 'isOnChange', {
+        nativeEvent: { isOn: true },
+    });
+    expect(await screen.findByText('No matching offers')).toBeTruthy();
+    await fireEvent(menuItem('All'), 'isOnChange', {
+        nativeEvent: { isOn: true },
+    });
+    expect(await screen.findByText('Winter sale')).toBeTruthy();
+});
+
 test('creating an offer checks the title and posts the form', async () => {
     mockWidth = 390;
     const done = jest.fn();
     await render(wrap(<OfferFormScreen onDone={done} />));
     await fireEvent.press(await screen.findByTestId('offer-save'));
-    expect(await screen.findByText('Give the offer a title.')).toBeTruthy();
+    expect(await screen.findByTestId('offer-title-error')).toBeTruthy();
+    expect(nativeText('Give the offer a title.')).toBeTruthy();
     expect(posts).toHaveLength(0);
 
-    await fireEvent.changeText(screen.getByTestId('offer-title'), 'Spring');
-    await fireEvent.changeText(screen.getByTestId('offer-discount'), '10%');
+    const type = (id: string, value: string) =>
+        fireEvent(screen.getByTestId(id), 'textChange', {
+            nativeEvent: { value },
+        });
+    await type('offer-title', 'Spring');
+    await type('offer-discount', '10%');
     await fireEvent.press(screen.getByTestId('offer-save'));
     await waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]).toMatchObject({
