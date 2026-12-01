@@ -5,7 +5,7 @@ import { Platform } from 'react-native';
 
 import { config } from '@/config';
 import { useT } from '@/i18n/i18n';
-import { Button } from '@/ui';
+import { NativeButton } from '@/ui/kit';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -75,11 +75,10 @@ export function GoogleSignInButton({
     }, [nonce, request, promptAsync, onError, onIdToken]);
 
     return (
-        <Button
+        <NativeButton
             testID="sign-in-google"
             label={t('auth.google')}
-            variant="secondary"
-            size="lg"
+            variant="outlined"
             block
             loading={busy}
             disabled={disabled || !request}
