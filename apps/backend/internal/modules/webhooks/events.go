@@ -66,6 +66,7 @@ const (
 	TypePartnerMessageDelivered = "message.delivered"
 	TypePartnerMessageRead      = "message.read"
 	TypePartnerMessageFailed    = "message.failed"
+	TypePartnerMessageUnknown   = "message.unknown"
 	TypeCreditLow               = "credit.low"
 	TypeCreditExpired           = "credit.expired"
 	TypeRecipientOptedOut       = "recipient.opted_out"
@@ -78,6 +79,7 @@ var PartnerCatalogue = []EventType{
 	{TypePartnerMessageDelivered, "A notification was delivered to the recipient's phone."},
 	{TypePartnerMessageRead, "The recipient read a notification."},
 	{TypePartnerMessageFailed, "A notification failed (its credits are given back)."},
+	{TypePartnerMessageUnknown, "Meta reported no outcome for a notification within 7 days (its credits are given back)."},
 	{TypeCreditLow, "A sub-customer's available credits fell below its threshold (once per crossing)."},
 	{TypeCreditExpired, "Some of a sub-customer's credits expired."},
 	{TypeRecipientOptedOut, "A recipient opted out (a stop word or the API)."},

@@ -144,6 +144,12 @@ func (s *Service) OnInbound(ctx context.Context, tx pgx.Tx, q *db.Queries, in me
 			}
 		}
 	}
+	// reply.received is for numbers in notification mode only (the
+	// owner's rule): a reply to any other number belongs to the inbox, and
+	// the workspace's own message.received carries it.
+	if !in.Number.NotificationOnly {
+		return nil
+	}
 	return webhooks.Emit(ctx, tx, webhooks.TypeReplyReceived, func(*db.Queries) (any, error) {
 		a, err := get()
 		if err != nil {
