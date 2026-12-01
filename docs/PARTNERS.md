@@ -14,13 +14,18 @@ documentation.
 
 Code: `apps/backend/internal/modules/partners` (applications, customers,
 ledger, tariff, the expiry job; P2: `sending.go`, `compose.go`,
-`attribution.go`, `optouts.go`, `numbers.go`, `lowcredit.go`, `events.go`),
+`attribution.go`, `optouts.go`, `numbers.go`, `lowcredit.go`, `events.go`;
+P3: `usage.go`, `report.go`, the release in `jobs.go`),
 the hooks in `internal/modules/messaging` (`PartnerHooks`), migrations
-`00080`–`00083` and `00085`–`00088`, queries
-`apps/backend/queries/app/partners.sql`, admin page
+`00080`–`00083`, `00085`–`00088` and `00090`, queries
+`apps/backend/queries/app/partners.sql` and `partner_usage.sql`, admin page
 `apps/web/src/app/platform-admin/(console)/providers`, website page
 `apps/website/src/views/Providers.astro` (`/provider-programme`,
-`/en/provider-programme`).
+`/en/provider-programme`). The API reference's "Partner API" section (apps/docs) opens
+with guides (`apps/docs/src/content/partner-guides.ts`: overview and
+onboarding, credits, sending, webhooks, usage, error codes) before the
+generated pages of the `partner` operations (the `Partner API` group of
+`apidocs.TagGroups`).
 
 ## Admission
 
@@ -76,9 +81,21 @@ the API guard answers `403 PARTNER_NOT_ENABLED` (details
 `{"field": "feature", "code": "partner"}`). API keys also need `public_api`,
 like every API key call.
 
-Permissions, which are also the API key scopes: `partner.read` (customers,
-credits, templates) and `partner.manage` (create and change customers, grant
-and adjust credits, set the tariff); owners and admins have both.
+## Scopes
+
+Permissions, which are also the API key scopes (owners and admins have all
+three):
+
+| Scope | Allows |
+| --- | --- |
+| `partner.read` | Every read: customers, credits, sends, opt-outs, settings, numbers, templates, usage. |
+| `partner.manage` | **Every** Partner API operation: the reads too, and creating and changing customers, grants and adjustments, the tariff and company name, opt-outs, settings, notification mode, webhook endpoints, sending. |
+| `partner.send` | Only `POST /partner/messages`, `GET /partner/messages/{messageId}` and `GET /partner/templates` (a sending system that should see nothing else). |
+
+The spec lists the alternatives per operation (any one is enough): reads
+take `partner.read` or `partner.manage`; the three sending operations also
+`partner.send`. Migration `00090` adds `partner.send` and gives it to the
+owner and admin roles.
 
 ## Sub-customers
 
@@ -209,12 +226,20 @@ A WhatsApp number can be switched to **notification mode**
   and nobody is notified.
 - Replies and statuses are still stored (the conversation row keeps the
   service window) and still reach the webhooks: `message.received` and
-  `reply.received`.
+  `reply.received`. `reply.received` fires **only** for numbers in
+  notification mode; a reply to any other number belongs to the inbox and
+  reaches the webhooks as the workspace's `message.received` only.
 - A stop word (the consent keywords: İPTAL, DUR, STOP, … — case and
   Turkish letters do not matter, see `consent.Normalize`) records a
   **global** opt-out in the provider's list (`recipient.opted_out`, `source:
   "keyword"`). The same happens on a number not in notification mode when a
   sub-customer had messaged the recipient from it.
+- **Stop words stay global (decided):** the opt-out covers every
+  sub-customer that sends from the provider's number, not only the one the
+  stop word answered (the recipient cannot tell them apart: they all write
+  from the same number). The event names that customer and its
+  attribution; the provider removes the opt-out with `DELETE
+  /partner/opt-outs?phone=…` if the recipient asks to hear from it again.
 
 The provider switches it with `PUT /partner/numbers/{phoneNumberId}/notification-mode`
 (`{"enabled": true}`; `GET /partner/numbers` lists the numbers with their
@@ -277,7 +302,10 @@ answer is `202` with the send:
  "created_at": "…", "sent_at": null, "delivered_at": null, "read_at": null, "failed_at": null}
 ```
 
-`GET /partner/messages/{id}` returns the same object later. `status` is
+`GET /partner/messages/{id}` returns the same object later;
+`GET /partner/messages` lists the sends, newest first (cursor paging;
+`customer_id` or `external_id`, `status` as the Partner API's states, and
+the days `from`–`to` in the workspace's time zone). `status` is
 `queued`, `accepted`, `sent`, `delivered`, `read`, `failed` or `unknown`;
 `credits.state` is `reserved`, `consumed`, `released` or `free`.
 
@@ -327,8 +355,19 @@ A send's reservation is settled by Meta's reports, exactly once:
   the status: a retried or concurrent webhook finds it settled and charges
   or refunds nothing; the ledger's reservation is a second guard (`409
   PARTNER_RESERVATION_SETTLED` is treated as settled).
-- A send whose outcome stays unknown (no status from Meta) keeps its
-  credits reserved.
+- **Seven-day release:** a send whose outcome stays unknown (still
+  `reserved` `partners.UnsettledAfter` = 7 days after it was made: Meta
+  never reported it sent, delivered, read or failed) is released, so the
+  customer is not charged for an outcome nobody knows. The
+  `partners:expire` job runs `ReleaseUnsettled` after `ExpireDue`: it finds
+  the companies with such sends as the platform role (read-only on
+  `partner_messages`, migration `00090`), then in each company's own
+  transaction settles the send as `released` (`SettlePartnerMessage`, the
+  send's row before the customer's), releases the reservation and emits
+  **`message.unknown`** (the send with `credits.state: "released"`). A
+  report Meta sends later charges nothing (the send is settled); its
+  event (`message.delivered`, …) still fires, with `credits.state:
+  "released"`.
 
 `messaging.PartnerHooks.State` is called after every send attempt and on
 every status Meta reports for a `partner` message (also one that does not
@@ -347,8 +386,11 @@ Every customer message is attributed to a sub-customer (the owner's rule):
   `"none"`.
 
 `other_customers` lists the other customers that messaged the recipient
-from the number in the last 30 days, the latest first. The reply goes to
-the `reply.received` webhook with its text and media metadata.
+from the number in the last 30 days, the latest first. A reply to a number
+in notification mode goes to the `reply.received` webhook with its text and
+media metadata; on other numbers there is no `reply.received` (the
+workspace's `message.received` carries the reply), though a stop word is
+still recorded as above.
 
 ## Opt-outs
 
@@ -407,10 +449,83 @@ only when no customer can be named):
 | --- | --- | --- |
 | `message.sent`, `message.delivered`, `message.read` | Meta reports the state (each once per send) | The send, as `GET /partner/messages/{id}`, with `credits.state` after settlement. |
 | `message.failed` | Meta reports a failure or the attempt failed | The send with `error {code, title}` and `credits.state: "released"`. |
+| `message.unknown` | No outcome 7 days after the send; its credits were released | The send with `credits.state: "released"`. |
 | `credit.low` | The available credits fell below the threshold | `customer`, `threshold`, `balance {available, reserved, next_expiry, next_expiry_amount}`. |
 | `credit.expired` | The expiry job wrote credits off | `customer`, `expired`, `balance`. |
 | `recipient.opted_out` | A new opt-out (API or stop word) | `customer` (the API's, or the one a stop word answered), `phone`, `scope` (`global`/`customer`), `source` (`api`/`keyword`), `reason`, `opted_out_at`, `attribution` (keyword). |
-| `reply.received` | A customer message | `customer`, `attribution` (`quoted`/`last_sent`/`none`), `in_reply_to`, `other_customers`, `message_id`, `wamid`, `phone_number_id`, `from`, `profile_name`, `message_type`, `text`, `media {file_id, mime_type, filename, sha256, caption}`, `reply_to_wamid`, `reaction_to`, `received_at`. |
+| `reply.received` | A customer message to a number in notification mode | `customer`, `attribution` (`quoted`/`last_sent`/`none`), `in_reply_to`, `other_customers`, `message_id`, `wamid`, `phone_number_id`, `from`, `profile_name`, `message_type`, `text`, `media {file_id, mime_type, filename, sha256, caption}`, `reply_to_wamid`, `reaction_to`, `received_at`. |
+
+## Usage
+
+`GET /partner/usage` (`partner.read` or `partner.manage`; `usage.go`,
+queries `partner_usage.sql`) reports a range of days in the workspace's
+time zone (`from`, `to`, inclusive; the last 30 days by default; at most
+366) grouped by `group_by` (`day`, `week` from Monday, `month`):
+
+- **Filter:** one customer (`customer_id` or `external_id`; 404 when
+  unknown) or several (`q` on external id, name and display name;
+  `status`). The filter applies to every figure.
+- **`messages`:** sends created in the period by their **current** status
+  (`queued`, `sent`, `delivered`, `read`, `failed`, `unknown`); they add up
+  to `total`. `queued` is every state before Meta took the message;
+  `failed` includes cancelled sends.
+- **`credits`:** the ledger's entries written in the period by kind
+  (`granted`, `reserved`, `consumed`, `released`, `expired`, and the signed
+  net of `adjusted`).
+- **`meta_cost`:** Meta's cost of the sends as Messora estimates it per
+  message (`messages.cost_amount`: Meta's pricing category × the imported
+  rate card, docs/WHATSAPP.md), summed per currency; always
+  `estimated: true`; `priced` sends with a cost (free ones count with 0),
+  `unpriced` sends Meta took without a known price.
+- **Answer:** `totals`, `periods` (every period of the range, oldest first,
+  empty ones with zeros), `customers_total` and `customers_active` (with
+  sends in the range), and a page of `customers` (newest first, cursor
+  paging), each with `last_sent_at` (whenever it was) and its `balance`
+  **now** with `expiring_soon` (available credits expiring in the next 30
+  days), customers without sends included with zeros.
+- **CSV:** `format=csv`, or `Accept: text/csv` without `format`: one row
+  per customer of the filter (no paging, at most 10,000) and a `total` row
+  (balances empty), columns `usageCSVHeader`; several currencies joined
+  with `|`; values starting with `= + - @` are prefixed with `'`.
+  `Content-Disposition: attachment; filename="partner-usage-<from>-<to>.csv"`.
+
+### Platform report
+
+The platform panel (`report.go`) reads the same figures in UTC days:
+
+- `GET /platform/partners/report` (`from`, `to`, `group_by`): every
+  provider (a workspace whose plan includes the partner feature, or that
+  has sub-customers, found as the platform role) with its customers,
+  active customers, last send, sends, credits and cost estimate, the most
+  sends first; the totals and the summed series.
+- `GET /platform/partners/{tenantId}/report`: one provider's figures and
+  series, its top 10 customers by sends (with balances) and the top 10
+  failure reasons (error code and title); 404 for a workspace that is not
+  a provider.
+
+Every figure is read in the provider's own transaction (row-level
+security), so the platform role only needs to find the providers.
+
+## Panel
+
+Workspaces with the partner feature get **Müşterilerim / My customers** in
+the panel's sidebar (hidden otherwise):
+
+- **Customers** (`/partner/customers`): search, status, balance, last send
+  and this month's messages; a customer's page has its profile (display
+  name, daily limit, low-credit threshold), credits (balance, lots with
+  their expiries, the ledger), a manual grant with a required expiry, an
+  adjustment with a reason, recent sends with their status, its opt-outs,
+  and suspend/reactivate.
+- **Usage** (`/partner/usage`): charts by period, the per-customer
+  breakdown and the CSV.
+- **Settings** (`/partner/settings`): the template credit tariff and the
+  company-name variable, the default low-credit threshold, the numbers'
+  notification mode, and links to API keys and Webhooks (the Partner API
+  events are a group of the endpoint form).
+
+The platform admin's **Providers** area has the provider report: the
+overview (`/providers/report`) and one provider's (`/providers/report/{tenantId}`).
 
 ## Data requests
 

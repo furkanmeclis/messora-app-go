@@ -88,6 +88,47 @@ All notable changes to this project are documented here. The format follows
     per sub-customer.
   - Migrations 00085–00088.
 
+- **Notification providers: usage reports, panel and docs (Partner API,
+  P3).** (docs/PARTNERS.md "Usage", docs/PHASE-20.md P3.)
+  - **`GET /partner/usage`**: per sub-customer and per day, week or month
+    in the workspace's time zone, for a customer (`customer_id` or
+    `external_id`) or a filter (`q`, `status`): sends by current status
+    (they add up to the total), the ledger's credits by kind (granted,
+    reserved, consumed, released, expired, adjusted), the balance now with
+    the credits expiring in the next 30 days, the last send, and Meta's
+    cost as an estimate per currency (`estimated: true`, rate card ×
+    Meta's pricing category, with priced and unpriced counts). Totals, every
+    period of the range (also empty ones) and paged customers.
+  - **CSV export** of the same report (`format=csv` or `Accept: text/csv`):
+    one row per customer (up to 10,000) and a totals row, formula-safe.
+  - **`GET /partner/messages`**: the sends, newest first, by customer,
+    status and days.
+  - **Platform admin reports** (`GET /platform/partners/report`, `GET
+    /platform/partners/{tenantId}/report`): every provider's
+    sub-customers, sends by status, credits and Meta cost estimate in a
+    range with a series, and per provider its top customers and failure
+    reasons.
+  - **`partner.send` scope:** only `POST /partner/messages`, `GET
+    /partner/messages/{id}` and `GET /partner/templates`; `partner.manage`
+    now allows every Partner API operation (also the reads). Owners and
+    admins have it.
+  - **Unsettled sends are released after 7 days:** a send Meta never
+    reports on gets its credits back in the `partners:expire` job and the
+    provider receives the new **`message.unknown`** event; a late report
+    from Meta charges nothing.
+  - **`reply.received` only for numbers in notification mode**; replies to
+    other numbers keep the workspace's `message.received`. Stop words stay
+    global for the whole provider number.
+  - **Provider panel:** "My customers" (list, customer detail with
+    credits, grants, adjustments, recent sends, opt-outs and suspension),
+    a usage page with charts and CSV, and Partner API settings; only for
+    workspaces with the partner feature. The platform admin's Providers
+    area gets the provider report.
+  - **API reference:** a "Partner API" section with guides (overview and
+    onboarding, credits, sending, webhooks with example payloads, usage
+    reports, error codes) before the partner operations.
+  - Migration 00090.
+
 - **Mobile app: native UI (Expo UI) and a WhatsApp-grade chat** (stage A
   of two). The app now runs on Expo UI (`@expo/ui`: SwiftUI on iOS,
   Jetpack Compose on Android) and expo-router's native tabs (Liquid Glass
