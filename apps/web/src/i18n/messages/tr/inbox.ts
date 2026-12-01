@@ -88,6 +88,7 @@ const inbox: Messages['inbox'] = {
         earlierRemoved: '{name}, daha eski bir mesaja verdiği tepkiyi kaldırdı',
     },
     quote: {
+        replyTo: 'Bu mesajı yanıtla',
         reply: 'Yanıtla',
         replyingTo: '{name} yanıtlanıyor',
         cancel: 'Yanıtlamayı iptal et',

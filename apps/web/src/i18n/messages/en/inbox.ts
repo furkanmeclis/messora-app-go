@@ -86,6 +86,7 @@ const inbox = {
         earlierRemoved: '{name} removed a reaction to an earlier message',
     },
     quote: {
+        replyTo: 'Reply to this message',
         reply: 'Reply',
         replyingTo: 'Replying to {name}',
         cancel: 'Cancel reply',
