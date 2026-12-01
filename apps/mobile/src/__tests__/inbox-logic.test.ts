@@ -485,10 +485,9 @@ test('a media library file is sent by asset id', () => {
 });
 
 describe('openConversationId', () => {
-    const { openConversationId } =
-        jest.requireActual<typeof import('@/features/inbox/in-app-banner')>(
-            '@/features/inbox/in-app-banner',
-        );
+    const { openConversationId } = jest.requireActual<
+        typeof import('@/features/inbox/in-app-banner')
+    >('@/features/inbox/in-app-banner');
     it('names the conversation on screen', () => {
         expect(openConversationId('/inbox/abc-123')).toBe('abc-123');
     });
