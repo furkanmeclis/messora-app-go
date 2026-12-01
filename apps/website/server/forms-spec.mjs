@@ -51,6 +51,23 @@ export const forms = {
       consent,
     ],
   },
+  // The notification provider programme: forwarded to the Messora API
+  // (server/provider.mjs), which records the application and e-mails the
+  // applicant; nothing is sent from this site.
+  provider: {
+    subject: L('Sağlayıcı programı başvurusu', 'Provider programme application'),
+    api: true,
+    fields: [
+      company(true), name, workEmail, phone(true),
+      { name: 'website', type: 'url', required: false, max: 200, autocomplete: 'url', label: L('Web siteniz', 'Website') },
+      { name: 'volume', type: 'select', required: true, label: L('Beklenen aylık mesaj', 'Expected messages per month'), options: [
+        opt('lt_10k', '10.000’den az', 'Under 10,000'), opt('10k_50k', '10.000–50.000', '10,000–50,000'),
+        opt('50k_250k', '50.000–250.000', '50,000–250,000'), opt('250k_1m', '250.000–1 milyon', '250,000–1 million'),
+        opt('gt_1m', '1 milyondan fazla', 'Over 1 million') ] },
+      { ...message(true), label: L('Hangi bildirimleri, kimlere göndermek istiyorsunuz?', 'Which notifications do you want to send, and to whom?') },
+      consent,
+    ],
+  },
   lp: {
     subject: L('Reklam sayfası demo talebi', 'Landing page demo request'),
     fields: [name, workEmail, phone(true), company(true), consent],

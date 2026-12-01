@@ -4,7 +4,8 @@
 // Env: PORT (3000), DIST_DIR (../dist), RESEND_API_KEY, FORMS_TO,
 //      FORMS_FROM ("Messora <no-reply@messora.tech>"), CANONICAL_HOST (messora.tech),
 //      GTAG_ID, ADS_ID, ADS_LEAD_LABEL, ADS_SIGNUP_LABEL, GTAG_CONSENT_MODE (basic|advanced),
-//      PLANS_API_URL (default https://app.messora.tech/api/v1/plans; "off" disables live plans)
+//      PLANS_API_URL (default https://app.messora.tech/api/v1/plans; "off" disables live plans),
+//      PARTNER_API_URL (default https://app.messora.tech/api/v1/partner-applications; "off" disables)
 import { createServer } from 'node:http';
 import { stat } from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
@@ -15,6 +16,7 @@ import { forms } from './forms-spec.mjs';
 import { internalMail, confirmationMail } from './mail.mjs';
 import { createPlans } from './plans-live.mjs';
 import { redirectFor } from './redirects.mjs';
+import { payload as providerPayload, forward as forwardProvider } from './provider.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const DIST = normalize(process.env.DIST_DIR || join(here, '../dist'));
@@ -162,7 +164,9 @@ function validate(spec, body) {
   return { data: out };
 }
 
-const CODE = { contact: 'C', demo: 'D', partner: 'P', lp: 'L', kvkk: 'K' };
+// provider references come from the Messora API (PA-…); S marks the rare
+// honeypot answer.
+const CODE = { contact: 'C', demo: 'D', partner: 'P', lp: 'L', kvkk: 'K', provider: 'S' };
 function newRef(type) {
   const d = new Date();
   const ymd = `${String(d.getUTCFullYear()).slice(2)}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`;
@@ -220,6 +224,13 @@ async function handleForm(req, res, type) {
     lang, page: clean(body.page, 200),
     attribution: Object.fromEntries(Object.entries(typeof body.attribution === 'object' && body.attribution ? body.attribution : {}).slice(0, 16).map(([k, val]) => [clean(k, 30), clean(val, 200)])),
   };
+  // The provider programme: the Messora API records the application and
+  // e-mails the applicant (its reference replaces ours).
+  if (spec.api) {
+    const out = await forwardProvider({ body: providerPayload({ data: v.data, lang, page: meta.page, attribution: meta.attribution }), ip });
+    log({ event: 'form', type, ref: out.body.ref, status: out.status === 200 ? 'sent' : 'api_failed', error: out.error, lang });
+    return json(res, out.status, out.body);
+  }
   try {
     const m = internalMail({ type, spec, ref, data: v.data, meta });
     await resend({ to: [process.env.FORMS_TO], reply_to: v.data.email, subject: m.subject, html: m.html, text: m.text });

@@ -19,6 +19,7 @@ export const staticRoutes = {
   demo: { tr: '/demo', en: '/en/demo' },
   faq: { tr: '/faq', en: '/en/faq' },
   partners: { tr: '/partners', en: '/en/partners' },
+  providers: { tr: '/provider-programme', en: '/en/provider-programme' },
   legal: { tr: '/legal', en: '/en/legal' },
   dataRequest: { tr: '/data-request', en: '/en/data-request' },
   status: { tr: '/status', en: '/en/status' },
