@@ -275,8 +275,13 @@ const Row = memo(function Row({
         </View>
     );
 
+    // Android: no swipe actions; the horizontal drag fought the list's
+    // scroll and the tab pager. The long-press menu and the accessibility
+    // actions keep the same actions.
+    const swipeLeading = Platform.OS === 'android' ? [] : leading;
+    const swipeTrailing = Platform.OS === 'android' ? [] : trailing;
     return (
-        <SwipeCell leading={leading} trailing={trailing}>
+        <SwipeCell leading={swipeLeading} trailing={swipeTrailing}>
             <ContextMenu items={menu} onSelect={onMenu} title={name}>
                 {({ onLongPress }) => (
                     <Cell

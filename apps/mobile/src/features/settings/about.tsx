@@ -54,7 +54,7 @@ export function AboutScreen() {
         >
             <Form>
                 <FormSection>
-                    <RNHostView matchContents>
+                    <RNHostView matchContents={{ vertical: true }}>
                         <View
                             style={{
                                 alignItems: 'center',

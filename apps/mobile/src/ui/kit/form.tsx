@@ -7,7 +7,8 @@ import {
     type PickerItemValue,
 } from '@expo/ui';
 import { ChevronRight } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import { useNavigation } from 'expo-router';
+import { useEffect, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 
 import { useTheme } from '@/design/theme';
@@ -36,6 +37,7 @@ export function Form({
     children: ReactNode;
     testID?: string;
 }) {
+    useGroupedHeader();
     return (
         // The testID sits on a wrapper: Expo UI turns it into a modifier.
         <View testID={testID} style={{ flex: 1 }}>
@@ -44,6 +46,32 @@ export function Form({
             </NativeHost>
         </View>
     );
+}
+
+/** iOS's grouped background, behind a SwiftUI Form's sections. */
+export const GROUPED_BACKGROUND = {
+    light: '#F2F2F7',
+    dark: '#000000',
+} as const;
+
+/**
+ * On iOS the navigation bar takes the Form's grouped grey, so the large
+ * title and the sections sit on one surface instead of a white band over
+ * grey. Applied after every render: the screen's own Stack.Screen options
+ * (set while rendering) would otherwise paint the bar white again.
+ */
+function useGroupedHeader() {
+    const navigation = useNavigation();
+    const { scheme } = useTheme();
+    useEffect(() => {
+        if (Platform.OS !== 'ios') return;
+        const bg = GROUPED_BACKGROUND[scheme];
+        navigation.setOptions({
+            headerStyle: { backgroundColor: bg },
+            headerLargeStyle: { backgroundColor: bg },
+            contentStyle: { backgroundColor: bg },
+        });
+    });
 }
 
 /** A titled group of rows with an optional footer note. */

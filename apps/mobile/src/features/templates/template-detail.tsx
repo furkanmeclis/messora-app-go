@@ -103,7 +103,7 @@ export function TemplateDetail({
             {header ? <Stack.Screen options={{ title: x.name }} /> : null}
             <Form>
                 <FormSection>
-                    <RNHostView matchContents>
+                    <RNHostView matchContents={{ vertical: true }}>
                         <View style={{ gap: spacing.sm, paddingVertical: 4 }}>
                             <View
                                 style={{

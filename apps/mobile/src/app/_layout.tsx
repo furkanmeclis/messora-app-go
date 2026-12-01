@@ -63,9 +63,11 @@ function Shell({ fontsReady }: { fontsReady: boolean }) {
             >
                 <Stack.Screen name="(app)" />
                 <Stack.Screen name="sign-in" />
+                {/* The header is on from the start: a modal can't switch
+                    it on later without remounting the screen. */}
                 <Stack.Screen
                     name="workspace/add"
-                    options={{ presentation: 'modal' }}
+                    options={{ presentation: 'modal', headerShown: true }}
                 />
             </Stack>
         </>

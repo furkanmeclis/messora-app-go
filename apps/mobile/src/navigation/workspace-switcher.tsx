@@ -208,9 +208,7 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
                                 title={ws.name}
                                 subtitle={
                                     ws.signedIn
-                                        ? [ws.user?.email, ws.host]
-                                              .filter(Boolean)
-                                              .join(' · ')
+                                        ? (ws.user?.email ?? ws.host)
                                         : t('auth.signInAgain')
                                 }
                                 checked={current}

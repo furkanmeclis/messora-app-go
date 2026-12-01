@@ -151,7 +151,7 @@ function Loaded({ o, onDeleted }: { o: Offer; onDeleted?: () => void }) {
         <>
             <Form testID="offer-detail">
                 <FormSection>
-                    <RNHostView matchContents>
+                    <RNHostView matchContents={{ vertical: true }}>
                         <View
                             style={{
                                 flexDirection: 'row',

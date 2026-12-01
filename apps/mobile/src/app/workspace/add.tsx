@@ -59,7 +59,6 @@ export default function AddWorkspace() {
             <Stack.Screen
                 options={{
                     ...stack,
-                    headerShown: true,
                     title: t('auth.ownDomain'),
                     headerLeft: () => (
                         <HeaderTextButton

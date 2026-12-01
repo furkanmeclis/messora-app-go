@@ -197,7 +197,7 @@ function Loaded({
         <View testID="contact-detail" style={{ flex: 1 }}>
             <Form>
                 <FormSection>
-                    <RNHostView matchContents>
+                    <RNHostView matchContents={{ vertical: true }}>
                         <View
                             style={{
                                 alignItems: 'center',
