@@ -12,7 +12,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 **Rate limit**: the default plan's budget; a workspace's plan may set another
 (docs/ENTITLEMENTS.md).
 
-81 operations.
+90 operations.
 
 ## Messaging
 
@@ -164,6 +164,20 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | GET | `/status/history` | Uptime of the last 90 days and past incidents | none (no authentication) | 60/min per client address |
 
 ## More
+
+### Partner
+
+| Method | Path | Summary | Scope | Rate limit |
+|---|---|---|---|---|
+| GET | `/partner/customers` | Sub-customers, newest first | `partner.read` | 300/min per key |
+| POST | `/partner/customers` | Create a sub-customer (idempotent on external_id) | `partner.manage` | 300/min per key |
+| GET | `/partner/customers/{customerId}` | A sub-customer | `partner.read` | 300/min per key |
+| PATCH | `/partner/customers/{customerId}` | Change a sub-customer | `partner.manage` | 300/min per key |
+| GET | `/partner/customers/{customerId}/credits` | A sub-customer's credit balance and ledger | `partner.read` | 300/min per key |
+| POST | `/partner/customers/{customerId}/credits` | Grant credits to a sub-customer | `partner.manage` | 300/min per key |
+| POST | `/partner/customers/{customerId}/credits/adjustments` | Correct a sub-customer's credits | `partner.manage` | 300/min per key |
+| GET | `/partner/templates` | Approved templates with their credit cost | `partner.read` | 300/min per key |
+| PUT | `/partner/templates/{templateName}/cost` | Set a template's credit cost | `partner.manage` | 300/min per key |
 
 ### Search
 

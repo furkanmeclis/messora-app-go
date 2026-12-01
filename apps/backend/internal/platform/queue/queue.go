@@ -113,6 +113,9 @@ var policies = map[string]Policy{
 	// The referral programme's hourly tick (idempotent: every decision
 	// and grant re-checks its row under a lock).
 	TypeReferralsTick: {Default, periodicMaxRetry},
+	// The provider credit expiry (every five minutes; idempotent: each
+	// customer's lots are re-read under a lock).
+	TypePartnersExpire: {Default, periodicMaxRetry},
 }
 
 // campaignAware task types move to the Campaigns queue when their payload

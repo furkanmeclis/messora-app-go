@@ -317,7 +317,9 @@ func (s *Service) MePlan(ctx context.Context, id uuid.UUID) *api.MePlan {
 		out.NameTr, out.NameEn = "Varsayılan", "Default"
 	}
 	for _, f := range plan.FeatureList() {
-		out.Features = append(out.Features, api.PlanFeature(f))
+		if !entitlements.AdmissionOnly(f) {
+			out.Features = append(out.Features, api.PlanFeature(f))
+		}
 	}
 	if s.o.Credits != nil && s.o.AI != nil && s.o.AI.Enabled(ctx) {
 		if b, err := s.o.Credits.Balance(ctx); err == nil {

@@ -1,0 +1,16 @@
+{{define "subject"}}{{if eq .D.Stage "received"}}We received your provider programme application{{else if eq .D.Stage "approved"}}Your provider programme application is approved{{else}}About your provider programme application{{end}}{{end}}
+{{define "preheader"}}{{if eq .D.Stage "received"}}We review it and get back to you on business days.{{else if eq .D.Stage "approved"}}{{if .D.Invited}}The invitation to your workspace follows in a separate e-mail.{{else}}The Partner API is now on in your workspace.{{end}}{{else}}We can't approve your application at this time.{{end}}{{end}}
+{{define "title"}}{{template "subject" .}}{{end}}
+{{define "reason"}}You're receiving this because you applied to the Messora provider programme for {{.D.Company}}.{{end}}
+{{define "content"}}{{if eq .D.Stage "received"}}We received your provider programme application. Our team reviews it and gets back to you by e-mail on business days.
+{{else if eq .D.Stage "approved"}}Your application is approved: {{.D.Company}} is now a Messora provider. You can manage your sub-customers, their credits and your template credit tariff with the Partner API.
+{{if .D.Invited}}We sent the invitation to your provider workspace in a separate e-mail. Once you accept it and create your account, get your API key under Settings → API keys.
+{{else}}The Partner API is now on in your existing workspace. Get your API key under Settings → API keys.
+{{end}}{{else}}Our team reviewed your application and can't approve it at this time.
+{{end}}
+{{template "rows" (rows "Reference" .D.Reference "Company" .D.Company "Reason" .D.Reason)}}
+{{if and (eq .D.Stage "approved") .D.WorkspaceURL}}Open your workspace:
+{{.D.WorkspaceURL}}
+{{end}}{{if and (eq .D.Stage "approved") .D.DocsURL}}Partner API documentation:
+{{.D.DocsURL}}
+{{end}}{{end}}

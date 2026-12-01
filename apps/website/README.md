@@ -171,6 +171,7 @@ The legal texts must be reviewed by a lawyer before they are relied on.
 | `ADS_SIGNUP_LABEL` | Conversion label for `sign_up_click` (links to app.messora.tech/signup) |
 | `GTAG_CONSENT_MODE` | `basic` (default: tag loads only after consent) or `advanced` |
 | `PLANS_API_URL` | Plans API (build and server). Default `https://app.messora.tech/api/v1/plans`; `file:<path>` at build; `off` on the server |
+| `PARTNER_API_URL` | Where the provider programme form is forwarded. Default `https://app.messora.tech/api/v1/partner-applications`; `off` refuses the form |
 
 Consent Mode v2 defaults everything to `denied`; the cookie banner appears only
 when a tag ID is configured. Signup links carry the attribution (see Attribution) and
@@ -178,10 +179,15 @@ use the cross-domain linker for app.messora.tech.
 
 ## Forms
 
-`POST /api/forms/{contact|demo|partner|lp|kvkk}` (JSON). Honeypot, time trap
+`POST /api/forms/{contact|demo|partner|provider|lp|kvkk}` (JSON). Honeypot, time trap
 (≥ 3 s), 5 submissions per IP per 10 minutes, Origin check. Sends the
 submission to `FORMS_TO` (reply-to = requester) and a branded confirmation with
-a reference number (`MSR-<type><yymmdd>-XXXXX`) to the requester. Logs contain
+a reference number (`MSR-<type><yymmdd>-XXXXX`) to the requester. The provider
+programme form (`provider`) is different: it is forwarded to the Messora API
+(`PARTNER_API_URL`, `server/provider.mjs`, with the visitor's address in
+`X-Forwarded-For`), which records the application for the platform admins'
+review and e-mails the applicant; the answer carries the API's reference
+(`PA-XXXXXXXX`). Logs contain
 only type, reference and status — no personal data.
 
 ## Deploy

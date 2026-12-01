@@ -8,6 +8,43 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Notification providers: the foundation (Partner API).** A software
+  company can send WhatsApp notifications to its own customers through
+  Messora, from its own number (docs/PARTNERS.md, docs/PHASE-20.md P1).
+  - **Admission by application only:** a new "Provider programme" page on
+    the website (TR/EN) whose form posts to the public, rate-limited
+    `POST /api/v1/partner-applications`; the platform admin's new
+    **Providers** queue (filters, detail, timeline) approves an application
+    by opening the provider workspace and inviting the applicant as its
+    owner, or enabling a workspace the applicant already owns, and
+    assigning a plan with the new `partner` feature and the public API; or
+    rejects it with a reason. The applicant is e-mailed (TR/EN) when the
+    application is received, approved or rejected; the platform admins are
+    not e-mailed.
+  - **`partner` plan feature:** edited in the plan editor; off in every
+    existing plan and in the built-in default plan, never granted by
+    rewards or codes. Without it every `/partner/*` operation answers
+    `403 PARTNER_NOT_ENABLED`. New permissions and API key scopes
+    `partner.read` and `partner.manage` (owners and admins).
+  - **Sub-customers** (`/partner/customers`): records inside the provider's
+    workspace keyed by the provider's `external_id` (creating is
+    idempotent on it), with a display name, contact details, status and
+    metadata.
+  - **Credit ledger** (`/partner/customers/{id}/credits`): grants with a
+    required expiry (`422 CREDIT_EXPIRY_REQUIRED`) and a required
+    `Idempotency-Key` that holds for good, signed adjustments that never go
+    below zero (`402 INSUFFICIENT_CREDITS`), the balance with the next
+    expiry and the append-only ledger. Credits are spent soonest expiry
+    first; reservations lock the customer and its lots, so concurrent sends
+    never overspend; a five-minute platform job (`partners:expire`) writes
+    expired remainders off. Reserve, consume and release are ready for the
+    sending path (P2).
+  - **Template credit tariff** (`/partner/templates`): the approved
+    templates of the provider's numbers with their variables and what a
+    send costs (per template, optionally per language; 1 by default).
+  - The panel's plan page shows when the provider programme is active.
+    Migrations 00080–00083.
+
 - **Mobile app: native UI (Expo UI) and a WhatsApp-grade chat** (stage A
   of two). The app now runs on Expo UI (`@expo/ui`: SwiftUI on iOS,
   Jetpack Compose on Android) and expo-router's native tabs (Liquid Glass
