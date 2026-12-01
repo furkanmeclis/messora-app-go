@@ -1359,6 +1359,113 @@ type OutgoingWebhookEvent struct {
 	TenantID  pgtype.UUID
 }
 
+type PartnerApplication struct {
+	ID                      pgtype.UUID
+	Reference               string
+	Status                  string
+	Company                 string
+	ContactName             string
+	Email                   string
+	Phone                   string
+	Website                 string
+	ExpectedMonthlyMessages string
+	UseCase                 string
+	Locale                  string
+	Consents                []byte
+	Attribution             []byte
+	SourcePage              string
+	SubmittedIp             *netip.Addr
+	SubmittedUserAgent      string
+	TenantID                pgtype.UUID
+	WorkspaceMode           *string
+	PlanKey                 *string
+	DecidedBy               pgtype.UUID
+	DecidedAt               pgtype.Timestamptz
+	DecisionReason          string
+	CreatedAt               pgtype.Timestamptz
+	UpdatedAt               pgtype.Timestamptz
+}
+
+type PartnerApplicationEvent struct {
+	ID            pgtype.UUID
+	ApplicationID pgtype.UUID
+	Event         string
+	ActorKind     string
+	ActorID       pgtype.UUID
+	ActorName     string
+	Note          string
+	CreatedAt     pgtype.Timestamptz
+}
+
+type PartnerCreditEntry struct {
+	ID            pgtype.UUID
+	TenantID      pgtype.UUID
+	CustomerID    pgtype.UUID
+	LotID         pgtype.UUID
+	ReservationID pgtype.UUID
+	Kind          string
+	Amount        int64
+	Reason        string
+	Reference     string
+	ActorType     string
+	ActorID       pgtype.UUID
+	CreatedAt     pgtype.Timestamptz
+}
+
+type PartnerCreditLot struct {
+	ID             pgtype.UUID
+	TenantID       pgtype.UUID
+	CustomerID     pgtype.UUID
+	Source         string
+	Amount         int64
+	Remaining      int64
+	Reserved       int64
+	ExpiresAt      pgtype.Timestamptz
+	ExpiredAt      pgtype.Timestamptz
+	Reason         string
+	IdempotencyKey *string
+	ActorType      string
+	ActorID        pgtype.UUID
+	CreatedAt      pgtype.Timestamptz
+}
+
+type PartnerCreditReservation struct {
+	ID         pgtype.UUID
+	TenantID   pgtype.UUID
+	CustomerID pgtype.UUID
+	Amount     int64
+	Status     string
+	Reference  string
+	CreatedAt  pgtype.Timestamptz
+	SettledAt  pgtype.Timestamptz
+}
+
+type PartnerCustomer struct {
+	ID           pgtype.UUID
+	TenantID     pgtype.UUID
+	ExternalID   string
+	Name         string
+	DisplayName  string
+	ContactName  *string
+	ContactEmail *string
+	ContactPhone *string
+	Status       string
+	Metadata     []byte
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+}
+
+type PartnerTemplateCost struct {
+	ID           pgtype.UUID
+	TenantID     pgtype.UUID
+	TemplateName string
+	Language     string
+	Credits      int64
+	UpdatedBy    pgtype.UUID
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+}
+
 type PasswordResetToken struct {
 	ID        pgtype.UUID
 	UserID    pgtype.UUID

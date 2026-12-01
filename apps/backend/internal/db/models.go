@@ -1361,6 +1361,113 @@ type OutgoingWebhookEvent struct {
 	TenantID  uuid.UUID
 }
 
+type PartnerApplication struct {
+	ID                      uuid.UUID
+	Reference               string
+	Status                  string
+	Company                 string
+	ContactName             string
+	Email                   string
+	Phone                   string
+	Website                 string
+	ExpectedMonthlyMessages string
+	UseCase                 string
+	Locale                  string
+	Consents                []byte
+	Attribution             []byte
+	SourcePage              string
+	SubmittedIp             *netip.Addr
+	SubmittedUserAgent      string
+	TenantID                *uuid.UUID
+	WorkspaceMode           *string
+	PlanKey                 *string
+	DecidedBy               *uuid.UUID
+	DecidedAt               *time.Time
+	DecisionReason          string
+	CreatedAt               time.Time
+	UpdatedAt               time.Time
+}
+
+type PartnerApplicationEvent struct {
+	ID            uuid.UUID
+	ApplicationID uuid.UUID
+	Event         string
+	ActorKind     string
+	ActorID       *uuid.UUID
+	ActorName     string
+	Note          string
+	CreatedAt     time.Time
+}
+
+type PartnerCreditEntry struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	CustomerID    uuid.UUID
+	LotID         uuid.UUID
+	ReservationID *uuid.UUID
+	Kind          string
+	Amount        int64
+	Reason        string
+	Reference     string
+	ActorType     string
+	ActorID       *uuid.UUID
+	CreatedAt     time.Time
+}
+
+type PartnerCreditLot struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	CustomerID     uuid.UUID
+	Source         string
+	Amount         int64
+	Remaining      int64
+	Reserved       int64
+	ExpiresAt      time.Time
+	ExpiredAt      *time.Time
+	Reason         string
+	IdempotencyKey *string
+	ActorType      string
+	ActorID        *uuid.UUID
+	CreatedAt      time.Time
+}
+
+type PartnerCreditReservation struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	CustomerID uuid.UUID
+	Amount     int64
+	Status     string
+	Reference  string
+	CreatedAt  time.Time
+	SettledAt  *time.Time
+}
+
+type PartnerCustomer struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	ExternalID   string
+	Name         string
+	DisplayName  string
+	ContactName  *string
+	ContactEmail *string
+	ContactPhone *string
+	Status       string
+	Metadata     []byte
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
+type PartnerTemplateCost struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	TemplateName string
+	Language     string
+	Credits      int64
+	UpdatedBy    *uuid.UUID
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
 type PasswordResetToken struct {
 	ID        uuid.UUID
 	UserID    uuid.UUID

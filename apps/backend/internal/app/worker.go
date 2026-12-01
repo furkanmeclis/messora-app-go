@@ -27,6 +27,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/offers"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/partners"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/privacy"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/referrals"
@@ -195,6 +196,13 @@ func RunWorker(ctx context.Context) error {
 		return err
 	})
 	registerPrivacy(mux, svc.privacy, sysPool, client, log)
+	mux.HandleFunc(partners.TypeExpire, func(ctx context.Context, _ *asynq.Task) error {
+		res, err := svc.partners.ExpireDue(ctx)
+		if res.Credits > 0 {
+			log.InfoContext(ctx, "partner credits expired", "customers", res.Customers, "credits", res.Credits)
+		}
+		return err
+	})
 	mux.HandleFunc(referrals.TypeTick, func(ctx context.Context, _ *asynq.Task) error {
 		res, err := svc.referrals.Tick(ctx)
 		if res != (referrals.TickResult{}) {

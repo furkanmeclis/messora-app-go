@@ -187,6 +187,13 @@ func slugSuffix() string {
 	return string(b)
 }
 
+// FreeSlug finds a free internal slug for a new workspace named name, as
+// the sign-up does (the platform panel's approval of a provider
+// application opens a workspace without asking for one).
+func (s *Service) FreeSlug(ctx context.Context, name string) (string, error) {
+	return s.generateSlug(tenant.Platform(ctx), s.q, name)
+}
+
 // generateSlug finds a free internal slug for a new workspace named name:
 // the name's slug, else the same with a random suffix. Sign-up no longer
 // asks for an address (only Kurumsal workspaces get a sub-domain, and the
