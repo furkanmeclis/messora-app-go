@@ -1,13 +1,13 @@
-import { useRouter } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import {
     AlertTriangle,
+    ChevronRight,
     Lock,
-    PauseCircle,
     ShieldAlert,
+    type LucideIcon,
 } from 'lucide-react-native';
 import { useEffect, useState, type ReactNode } from 'react';
-import { RefreshControl, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Platform, Pressable, Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useCan, useMe } from '@/api/use-api';
@@ -18,23 +18,19 @@ import { useI18n } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
 import { useModules } from '@/navigation/use-modules';
 import { useRealtimeState } from '@/realtime/realtime';
+import { Kpi, KpiGrid, LineChart, StackedBar } from '@/ui/charts';
+import { OfflineBanner } from '@/ui/error-boundary';
 import {
-    Badge,
-    Banner,
-    Button,
-    Card,
-    ErrorState,
-    Kpi,
-    KpiGrid,
-    LineChart,
-    ListRow,
-    LoadingState,
-    OfflineBanner,
-    PressableScale,
-    StackedBar,
-    Text,
+    CellSeparator,
+    CountBadge,
+    GroupBox,
+    MAX_FONT_SCALE,
+    NativeButton,
+    ScrollBody,
+    StateView,
+    systemType,
     useToast,
-} from '@/ui';
+} from '@/ui/kit';
 
 import { useOpsLive, useOpsOverview, usePauseCampaign } from './api';
 import {
@@ -56,10 +52,245 @@ function useNow(ms = 30_000): number {
     return now;
 }
 
+type PillTone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger';
+
+/** A short status label in a soft capsule. */
+function Pill({ label, tone = 'neutral' }: { label: string; tone?: PillTone }) {
+    const { colors } = useTheme();
+    const map: Record<PillTone, { bg: string; fg: string }> = {
+        neutral: { bg: colors.surfaceSunken, fg: colors.textMuted },
+        primary: { bg: colors.primarySoft, fg: colors.onPrimarySoft },
+        success: { bg: colors.success, fg: colors.onSuccess },
+        warning: { bg: colors.warning, fg: colors.onWarning },
+        danger: { bg: colors.danger, fg: colors.onDanger },
+    };
+    return (
+        <View
+            style={{
+                paddingHorizontal: 8,
+                paddingVertical: 2,
+                borderRadius: 10,
+                backgroundColor: map[tone].bg,
+            }}
+        >
+            <Text
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.4}
+                style={[
+                    systemType.caption,
+                    { color: map[tone].fg, fontWeight: '600' },
+                ]}
+            >
+                {label}
+            </Text>
+        </View>
+    );
+}
+
+/** Body text in the system type scale. */
+function Body({
+    children,
+    muted,
+    danger,
+    style,
+}: {
+    children: ReactNode;
+    muted?: boolean;
+    danger?: boolean;
+    style?: object;
+}) {
+    const { colors } = useTheme();
+    return (
+        <Text
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
+            style={[
+                muted || danger ? systemType.footnote : systemType.body,
+                {
+                    color: danger
+                        ? colors.danger
+                        : muted
+                          ? colors.textMuted
+                          : colors.text,
+                },
+                style,
+            ]}
+        >
+            {children}
+        </Text>
+    );
+}
+
+/** An attention box (alerts, the 2FA reminder) with an optional action. */
+function Notice({
+    icon: Icon,
+    tone,
+    title,
+    body,
+    action,
+    testID,
+}: {
+    icon: LucideIcon;
+    tone: 'warning' | 'danger';
+    title: string;
+    body: string;
+    action?: ReactNode;
+    testID?: string;
+}) {
+    const { colors, spacing } = useTheme();
+    const tint = tone === 'danger' ? colors.danger : colors.warning;
+    return (
+        <View
+            testID={testID}
+            role="alert"
+            style={{
+                flexDirection: 'row',
+                gap: spacing.md,
+                padding: spacing.lg,
+                borderRadius: Platform.OS === 'ios' ? 12 : 16,
+                backgroundColor: colors.surface,
+                borderLeftWidth: 4,
+                borderLeftColor: tint,
+            }}
+        >
+            <Icon color={tint} size={22} />
+            <View style={{ flex: 1, gap: spacing.xs }}>
+                <Text
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                    style={[systemType.headline, { color: colors.text }]}
+                >
+                    {title}
+                </Text>
+                <Body muted>{body}</Body>
+                {action ? (
+                    <View
+                        style={{
+                            alignSelf: 'flex-start',
+                            marginTop: spacing.xs,
+                        }}
+                    >
+                        {action}
+                    </View>
+                ) : null}
+            </View>
+        </View>
+    );
+}
+
+/** A tappable row inside a `GroupBox` (padded={false}). */
+function BoxRow({
+    title,
+    subtitle,
+    trailing,
+    onPress,
+    testID,
+}: {
+    title: string;
+    subtitle?: string;
+    trailing?: ReactNode;
+    onPress: () => void;
+    testID?: string;
+}) {
+    const { colors, spacing } = useTheme();
+    return (
+        <Pressable
+            testID={testID}
+            role="button"
+            accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
+            onPress={onPress}
+            android_ripple={{ color: colors.border }}
+            style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: spacing.sm,
+                minHeight: 52,
+                paddingHorizontal: spacing.lg,
+                paddingVertical: 10,
+                backgroundColor:
+                    pressed && Platform.OS === 'ios'
+                        ? colors.surfaceSunken
+                        : 'transparent',
+            })}
+        >
+            <View style={{ flex: 1, gap: 2 }}>
+                <Text
+                    numberOfLines={1}
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                    style={[systemType.body, { color: colors.text }]}
+                >
+                    {title}
+                </Text>
+                {subtitle ? (
+                    <Text
+                        numberOfLines={2}
+                        maxFontSizeMultiplier={MAX_FONT_SCALE}
+                        style={[
+                            systemType.footnote,
+                            { color: colors.textMuted },
+                        ]}
+                    >
+                        {subtitle}
+                    </Text>
+                ) : null}
+            </View>
+            {trailing}
+            <ChevronRight color={colors.textMuted} size={16} />
+        </Pressable>
+    );
+}
+
+/** Rows with hairlines between them, or a muted line when empty. */
+function BoxRows({
+    empty,
+    children,
+}: {
+    empty: string;
+    children: ReactNode[];
+}) {
+    const { spacing } = useTheme();
+    if (children.length === 0)
+        return (
+            <View style={{ padding: spacing.lg }}>
+                <Body muted>{empty}</Body>
+            </View>
+        );
+    return (
+        <>
+            {children.map((c, i) => (
+                <View key={i}>
+                    {i > 0 ? <CellSeparator inset={spacing.lg} /> : null}
+                    {c}
+                </View>
+            ))}
+        </>
+    );
+}
+
+/** A text link for a box's header ("All campaigns"). */
+function HeaderLink({
+    label,
+    onPress,
+}: {
+    label: string;
+    onPress: () => void;
+}) {
+    const { colors } = useTheme();
+    return (
+        <Pressable role="button" hitSlop={8} onPress={onPress}>
+            <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[systemType.subhead, { color: colors.primary }]}
+            >
+                {label}
+            </Text>
+        </Pressable>
+    );
+}
+
 /**
- * The operations center (the panel's overview): KPIs, alerts, live
- * campaign progress, the inbox's waiting lists, message activity,
- * automations and shortcuts. Two columns on tablets.
+ * The operations center (the panel's overview) under a native large
+ * title: KPIs, alerts, live campaign progress, the inbox's waiting lists,
+ * message activity, automations and shortcuts, with pull to refresh. Two
+ * columns on wide windows.
  */
 export function DashboardScreen() {
     const { t } = useI18n();
@@ -68,18 +299,18 @@ export function DashboardScreen() {
     useOpsLive();
     const state = useRealtimeState();
     const { colors, spacing } = useTheme();
-    const insets = useSafeAreaInsets();
-    const { width, navigation } = useLayout();
+    const { width } = useLayout();
     const router = useRouter();
     const wide = width >= 900;
     const firstName = me.data?.user.name.split(' ')[0] ?? '';
     const data = ops.data;
 
     const body = (() => {
-        if (ops.isPending) return <LoadingState />;
+        if (ops.isPending) return <StateView kind="loading" />;
         if (ops.isError && !data)
             return (
-                <ErrorState
+                <StateView
+                    kind="error"
                     title={t('dashboard.unavailable')}
                     body={errorMessage(t, ops.error)}
                     onRetry={() => void ops.refetch()}
@@ -109,9 +340,7 @@ export function DashboardScreen() {
             <View style={{ gap: spacing.lg }}>
                 <Kpis data={data} />
                 {empty ? (
-                    <Text color="textMuted">
-                        {t('dashboard.nothingToShow')}
-                    </Text>
+                    <Body muted>{t('dashboard.nothingToShow')}</Body>
                 ) : null}
                 {wide ? (
                     <View style={{ flexDirection: 'row', gap: spacing.lg }}>
@@ -131,114 +360,90 @@ export function DashboardScreen() {
     })();
 
     return (
-        <View
-            testID="dashboard-screen"
-            style={{
-                flex: 1,
-                backgroundColor: colors.background,
-                paddingTop: insets.top,
-                paddingLeft: navigation === 'tabs' ? insets.left : 0,
-                paddingRight: insets.right,
-            }}
-        >
-            <ScrollView
-                contentContainerStyle={{
-                    padding: spacing.lg,
-                    paddingBottom: spacing.xxl,
-                    gap: spacing.lg,
-                    flexGrow: 1,
+        <View testID="dashboard-screen" style={{ flex: 1 }}>
+            <Stack.Screen
+                options={{
+                    title: t('dashboard.title'),
+                    headerLargeTitle: Platform.OS === 'ios',
+                    headerRight: () => (
+                        <View
+                            testID="dashboard-live"
+                            accessibilityLiveRegion="polite"
+                            accessible
+                            accessibilityLabel={t(`dashboard.live.${state}`)}
+                            style={{ maxWidth: 180 }}
+                        >
+                            <Pill
+                                tone={
+                                    state === 'connected'
+                                        ? 'success'
+                                        : state === 'connecting'
+                                          ? 'neutral'
+                                          : 'warning'
+                                }
+                                label={t(`dashboard.live.${state}`)}
+                            />
+                        </View>
+                    ),
                 }}
-                refreshControl={
-                    <RefreshControl
-                        refreshing={ops.isRefetching}
-                        onRefresh={() => void ops.refetch()}
-                        tintColor={colors.primary}
-                    />
-                }
+            />
+            <ScrollBody
+                padded={false}
+                refreshing={ops.isRefetching}
+                onRefresh={() => void ops.refetch()}
             >
                 <View
                     style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: spacing.sm,
+                        width: '100%',
+                        maxWidth: 1200,
+                        alignSelf: 'center',
+                        paddingHorizontal: spacing.lg,
+                        paddingTop: spacing.sm,
+                        gap: spacing.lg,
                     }}
                 >
-                    <View style={{ flex: 1 }}>
-                        <Text variant="title" role="heading" numberOfLines={1}>
+                    <View style={{ gap: 2 }}>
+                        <Text
+                            role="heading"
+                            numberOfLines={1}
+                            maxFontSizeMultiplier={MAX_FONT_SCALE}
+                            style={[
+                                systemType.headline,
+                                { color: colors.text, flexShrink: 1 },
+                            ]}
+                        >
                             {firstName
                                 ? t('dashboard.welcome', { name: firstName })
                                 : t('dashboard.title')}
                         </Text>
-                        <Text variant="caption" color="textMuted">
-                            {t('dashboard.subtitle')}
-                        </Text>
+                        <Body muted>{t('dashboard.subtitle')}</Body>
                     </View>
-                    <View accessibilityLiveRegion="polite">
-                        <Badge
-                            tone={
-                                state === 'connected'
-                                    ? 'success'
-                                    : state === 'connecting'
-                                      ? 'neutral'
-                                      : 'warning'
+                    <OfflineBanner />
+                    {me.data && !me.data.user.mfa_enabled ? (
+                        <Notice
+                            testID="dashboard-protect"
+                            tone="warning"
+                            icon={ShieldAlert}
+                            title={t('dashboard.protect.title')}
+                            body={t('dashboard.protect.body')}
+                            action={
+                                <NativeButton
+                                    testID="dashboard-protect-open"
+                                    variant="outlined"
+                                    label={t('dashboard.protect.action')}
+                                    onPress={() =>
+                                        router.push(
+                                            '/settings/security' as never,
+                                        )
+                                    }
+                                />
                             }
-                            label={t(`dashboard.live.${state}`)}
                         />
-                    </View>
+                    ) : null}
+                    {body}
                 </View>
-                <OfflineBanner />
-                {me.data && !me.data.user.mfa_enabled ? (
-                    <Banner
-                        testID="dashboard-protect"
-                        tone="warning"
-                        icon={ShieldAlert}
-                        title={t('dashboard.protect.title')}
-                        body={t('dashboard.protect.body')}
-                        action={
-                            <Button
-                                variant="secondary"
-                                label={t('dashboard.protect.action')}
-                                onPress={() =>
-                                    router.push('/settings/security' as never)
-                                }
-                            />
-                        }
-                    />
-                ) : null}
-                {body}
-            </ScrollView>
+            </ScrollBody>
         </View>
-    );
-}
-
-function Block({
-    title,
-    action,
-    children,
-    testID,
-}: {
-    title: string;
-    action?: ReactNode;
-    children: ReactNode;
-    testID?: string;
-}) {
-    const { spacing } = useTheme();
-    return (
-        <Card testID={testID}>
-            <View
-                style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: spacing.sm,
-                }}
-            >
-                <Text variant="heading" role="heading" style={{ flex: 1 }}>
-                    {title}
-                </Text>
-                {action}
-            </View>
-            {children}
-        </Card>
     );
 }
 
@@ -346,7 +551,7 @@ function Alerts({ data }: { data: OpsOverview }) {
     const showChannels =
         can('channels.read') && (a.accounts.length > 0 || a.numbers.length > 0);
     return (
-        <Banner
+        <Notice
             testID="dashboard-alerts"
             tone="danger"
             icon={AlertTriangle}
@@ -354,8 +559,9 @@ function Alerts({ data }: { data: OpsOverview }) {
             body={items.join('\n')}
             action={
                 showChannels ? (
-                    <Button
-                        variant="secondary"
+                    <NativeButton
+                        testID="dashboard-alerts-channels"
+                        variant="outlined"
                         label={t('dashboard.alerts.openChannels')}
                         onPress={() => router.navigate('/channels' as never)}
                     />
@@ -370,23 +576,23 @@ function Campaigns({ data }: { data: OpsOverview }) {
     const router = useRouter();
     const list = data.campaigns!.active;
     return (
-        <Block
+        <GroupBox
             testID="dashboard-campaigns"
             title={t('dashboard.campaigns.title')}
-            action={
-                <Button
-                    variant="ghost"
+            padded={false}
+            right={
+                <HeaderLink
                     label={t('dashboard.campaigns.all')}
                     onPress={() => router.navigate('/campaigns' as never)}
                 />
             }
         >
-            {list.length === 0 ? (
-                <Text color="textMuted">{t('dashboard.campaigns.empty')}</Text>
-            ) : (
-                list.map((c) => <CampaignRow key={c.id} c={c} />)
-            )}
-        </Block>
+            <BoxRows empty={t('dashboard.campaigns.empty')}>
+                {list.map((c) => (
+                    <CampaignRow key={c.id} c={c} />
+                ))}
+            </BoxRows>
+        </GroupBox>
     );
 }
 
@@ -396,7 +602,7 @@ function CampaignRow({ c }: { c: OpsCampaign }) {
     const router = useRouter();
     const toast = useToast();
     const pause = usePauseCampaign();
-    const { spacing, colors, radius } = useTheme();
+    const { spacing, colors } = useTheme();
     const s = summarize(c.counts, c.total_recipients);
     const units = {
         s: t('dashboard.units.s'),
@@ -426,85 +632,92 @@ function CampaignRow({ c }: { c: OpsCampaign }) {
         );
     const sending = c.status === 'running' || c.status === 'preparing';
     return (
-        <PressableScale
-            testID={`ops-campaign-${c.id}`}
-            role="button"
-            accessibilityLabel={`${c.name}, ${t(`dashboard.campaigns.status.${c.status}`)}, ${s.percent}%`}
-            onPress={() => router.push(`/campaigns/${c.id}` as never)}
-            style={{
-                gap: spacing.xs,
-                padding: spacing.md,
-                borderRadius: radius.lg,
-                backgroundColor: colors.surfaceSunken,
-            }}
-        >
-            <View
-                style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: spacing.sm,
-                }}
+        <View style={{ paddingBottom: spacing.md }}>
+            <Pressable
+                testID={`ops-campaign-${c.id}`}
+                role="button"
+                accessibilityLabel={`${c.name}, ${t(`dashboard.campaigns.status.${c.status}`)}, ${s.percent}%`}
+                onPress={() => router.push(`/campaigns/${c.id}` as never)}
+                style={({ pressed }) => ({
+                    gap: spacing.xs,
+                    paddingHorizontal: spacing.lg,
+                    paddingTop: spacing.md,
+                    backgroundColor:
+                        pressed && Platform.OS === 'ios'
+                            ? colors.surfaceSunken
+                            : 'transparent',
+                })}
             >
-                <Text
-                    variant="bodyStrong"
-                    numberOfLines={1}
-                    style={{ flex: 1 }}
+                <View
+                    style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: spacing.sm,
+                    }}
                 >
-                    {c.name}
-                </Text>
-                <Badge
-                    tone={
-                        sending
-                            ? 'primary'
-                            : c.status.startsWith('paused')
-                              ? 'warning'
-                              : 'neutral'
-                    }
-                    label={t(`dashboard.campaigns.status.${c.status}`)}
-                />
-            </View>
-            <StackedBar
-                label={c.name}
-                total={s.recipients}
-                segments={progressSegments(s, {
-                    read: t('dashboard.campaigns.counts.read'),
-                    delivered: t('dashboard.campaigns.counts.delivered'),
-                    sent: t('dashboard.campaigns.counts.sent'),
-                    unknown: t('dashboard.campaigns.counts.unknown'),
-                    failed: t('dashboard.campaigns.counts.failed'),
-                    skipped: t('dashboard.campaigns.counts.skipped'),
-                })}
-            />
-            <Text variant="caption" color="textMuted">
-                {t('dashboard.campaigns.progress', {
-                    percent: s.percent,
-                    done: s.done,
-                    total: s.recipients,
-                })}
-                {' · '}
-                {meta.join(' · ')}
-            </Text>
-            {c.spam_errors > 0 ? (
-                <Text variant="caption" color="danger">
-                    {t('dashboard.campaigns.spam', { count: c.spam_errors })}
-                </Text>
-            ) : null}
-            {c.paused_reason ? (
-                <Text variant="caption" color="textMuted">
-                    {c.paused_reason}
-                </Text>
-            ) : null}
-            {sending && can('campaigns.pause') ? (
-                <View style={{ alignSelf: 'flex-start' }}>
-                    <Button
-                        testID={`ops-pause-${c.id}`}
-                        variant="secondary"
-                        icon={PauseCircle}
-                        label={
-                            pause.isPending
-                                ? t('dashboard.campaigns.pausing')
-                                : t('dashboard.campaigns.pause')
+                    <Text
+                        numberOfLines={1}
+                        maxFontSizeMultiplier={MAX_FONT_SCALE}
+                        style={[
+                            systemType.bodyStrong,
+                            { flex: 1, color: colors.text },
+                        ]}
+                    >
+                        {c.name}
+                    </Text>
+                    <Pill
+                        tone={
+                            sending
+                                ? 'primary'
+                                : c.status.startsWith('paused')
+                                  ? 'warning'
+                                  : 'neutral'
                         }
+                        label={t(`dashboard.campaigns.status.${c.status}`)}
+                    />
+                </View>
+                <StackedBar
+                    label={c.name}
+                    total={s.recipients}
+                    segments={progressSegments(s, {
+                        read: t('dashboard.campaigns.counts.read'),
+                        delivered: t('dashboard.campaigns.counts.delivered'),
+                        sent: t('dashboard.campaigns.counts.sent'),
+                        unknown: t('dashboard.campaigns.counts.unknown'),
+                        failed: t('dashboard.campaigns.counts.failed'),
+                        skipped: t('dashboard.campaigns.counts.skipped'),
+                    })}
+                />
+                <Body muted>
+                    {t('dashboard.campaigns.progress', {
+                        percent: s.percent,
+                        done: s.done,
+                        total: s.recipients,
+                    })}
+                    {' · '}
+                    {meta.join(' · ')}
+                </Body>
+                {c.spam_errors > 0 ? (
+                    <Body danger>
+                        {t('dashboard.campaigns.spam', {
+                            count: c.spam_errors,
+                        })}
+                    </Body>
+                ) : null}
+                {c.paused_reason ? <Body muted>{c.paused_reason}</Body> : null}
+            </Pressable>
+            {sending && can('campaigns.pause') ? (
+                <View
+                    style={{
+                        alignSelf: 'flex-start',
+                        paddingHorizontal: spacing.lg,
+                        paddingTop: spacing.sm,
+                    }}
+                >
+                    <NativeButton
+                        testID={`ops-pause-${c.id}`}
+                        variant="outlined"
+                        label={t('dashboard.campaigns.pause')}
                         loading={pause.isPending}
                         onPress={() =>
                             pause.mutate(c.id, {
@@ -520,7 +733,7 @@ function CampaignRow({ c }: { c: OpsCampaign }) {
                     />
                 </View>
             ) : null}
-        </PressableScale>
+        </View>
     );
 }
 
@@ -531,13 +744,11 @@ function Activity({ data }: { data: OpsOverview }) {
     const sent = series.outbound.reduce((a, p) => a + p.value, 0);
     const received = series.inbound.reduce((a, p) => a + p.value, 0);
     return (
-        <Block
+        <GroupBox
             testID="dashboard-activity"
             title={t('dashboard.activity.title')}
+            footer={t('dashboard.activity.totals', { sent, received })}
         >
-            <Text variant="caption" color="textMuted">
-                {t('dashboard.activity.totals', { sent, received })}
-            </Text>
             <LineChart
                 label={t('dashboard.activity.title')}
                 series={[
@@ -553,7 +764,7 @@ function Activity({ data }: { data: OpsOverview }) {
                     },
                 ]}
             />
-        </Block>
+        </GroupBox>
     );
 }
 
@@ -617,42 +828,40 @@ function Conversations({ data }: { data: OpsOverview }) {
     ];
     return (
         <>
-            {groups.map((g) => (
-                <Block
+            {groups.map((g, i) => (
+                <GroupBox
                     key={g.key}
                     testID={`dashboard-${g.key}`}
                     title={t(g.title)}
+                    padded={false}
+                    right={
+                        i === 0 ? (
+                            <HeaderLink
+                                label={t('dashboard.conversations.all')}
+                                onPress={() =>
+                                    router.navigate('/inbox' as never)
+                                }
+                            />
+                        ) : undefined
+                    }
                 >
-                    {g.rows.length === 0 ? (
-                        <Text color="textMuted">{t(g.empty)}</Text>
-                    ) : (
-                        g.rows
-                            .slice(0, 5)
-                            .map((r) => (
-                                <ListRow
-                                    key={r.id}
-                                    title={r.name}
-                                    subtitle={r.sub}
-                                    trailing={
-                                        r.unread ? (
-                                            <Badge
-                                                tone="primary"
-                                                count={r.unread}
-                                            />
-                                        ) : undefined
-                                    }
-                                    chevron
-                                    onPress={() => open(r.id)}
-                                />
-                            ))
-                    )}
-                </Block>
+                    <BoxRows empty={t(g.empty)}>
+                        {g.rows.slice(0, 5).map((r) => (
+                            <BoxRow
+                                key={r.id}
+                                title={r.name}
+                                subtitle={r.sub}
+                                trailing={
+                                    r.unread ? (
+                                        <CountBadge count={r.unread} />
+                                    ) : undefined
+                                }
+                                onPress={() => open(r.id)}
+                            />
+                        ))}
+                    </BoxRows>
+                </GroupBox>
             ))}
-            <Button
-                variant="secondary"
-                label={t('dashboard.conversations.all')}
-                onPress={() => router.navigate('/inbox' as never)}
-            />
         </>
     );
 }
@@ -676,68 +885,49 @@ function Automations({ data }: { data: OpsOverview }) {
         retries_exhausted: 1,
         step_failed: 1,
     };
+    const open = (id: string) => router.push(`/automations/${id}` as never);
     return (
         <>
-            <Block
+            <GroupBox
                 testID="dashboard-automations-running"
                 title={t('dashboard.automations.running')}
+                padded={false}
             >
-                {a.running.length === 0 ? (
-                    <Text color="textMuted">
-                        {t('dashboard.automations.runningEmpty')}
-                    </Text>
-                ) : (
-                    a.running
-                        .slice(0, 5)
-                        .map((r) => (
-                            <ListRow
-                                key={r.id}
-                                title={r.automation_name}
-                                subtitle={`${formatWhen(r.at, intl)} · ${t(
-                                    'dashboard.automations.steps',
-                                    { count: r.steps_done ?? 0 },
-                                )}`}
-                                chevron
-                                onPress={() =>
-                                    router.push(
-                                        `/automations/${r.automation_id}` as never,
-                                    )
-                                }
-                            />
-                        ))
-                )}
-            </Block>
-            <Block
+                <BoxRows empty={t('dashboard.automations.runningEmpty')}>
+                    {a.running.slice(0, 5).map((r) => (
+                        <BoxRow
+                            key={r.id}
+                            title={r.automation_name}
+                            subtitle={`${formatWhen(r.at, intl)} · ${t(
+                                'dashboard.automations.steps',
+                                { count: r.steps_done ?? 0 },
+                            )}`}
+                            onPress={() => open(r.automation_id)}
+                        />
+                    ))}
+                </BoxRows>
+            </GroupBox>
+            <GroupBox
                 testID="dashboard-automations-failed"
                 title={t('dashboard.automations.failed')}
+                padded={false}
             >
-                {a.failed.length === 0 ? (
-                    <Text color="textMuted">
-                        {t('dashboard.automations.failedEmpty')}
-                    </Text>
-                ) : (
-                    a.failed
-                        .slice(0, 5)
-                        .map((r) => (
-                            <ListRow
-                                key={r.id}
-                                title={r.automation_name}
-                                subtitle={[
-                                    formatWhen(r.at, intl),
-                                    code(r.error_code) || r.error,
-                                ]
-                                    .filter(Boolean)
-                                    .join(' · ')}
-                                chevron
-                                onPress={() =>
-                                    router.push(
-                                        `/automations/${r.automation_id}` as never,
-                                    )
-                                }
-                            />
-                        ))
-                )}
-            </Block>
+                <BoxRows empty={t('dashboard.automations.failedEmpty')}>
+                    {a.failed.slice(0, 5).map((r) => (
+                        <BoxRow
+                            key={r.id}
+                            title={r.automation_name}
+                            subtitle={[
+                                formatWhen(r.at, intl),
+                                code(r.error_code) || r.error,
+                            ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            onPress={() => open(r.automation_id)}
+                        />
+                    ))}
+                </BoxRows>
+            </GroupBox>
         </>
     );
 }
@@ -754,13 +944,13 @@ const SHORTCUTS = [
 function Shortcuts() {
     const { t } = useI18n();
     const router = useRouter();
-    const { colors, spacing, radius } = useTheme();
+    const { colors, spacing } = useTheme();
     const mods = useModules().filter((m) =>
         (SHORTCUTS as readonly string[]).includes(m.key),
     );
     if (mods.length === 0) return null;
     return (
-        <Block testID="dashboard-shortcuts" title={t('dashboard.shortcuts')}>
+        <GroupBox testID="dashboard-shortcuts" title={t('dashboard.shortcuts')}>
             <View
                 style={{
                     flexDirection: 'row',
@@ -771,7 +961,7 @@ function Shortcuts() {
                 {mods.map((m) => {
                     const Icon = m.locked ? Lock : m.icon;
                     return (
-                        <PressableScale
+                        <Pressable
                             key={m.key}
                             testID={`shortcut-${m.key}`}
                             role="button"
@@ -783,15 +973,16 @@ function Shortcuts() {
                             onPress={() =>
                                 router.navigate(`/${m.key}` as never)
                             }
-                            style={{
+                            style={({ pressed }) => ({
                                 flexGrow: 1,
                                 flexBasis: 120,
                                 minHeight: 64,
                                 padding: spacing.md,
                                 gap: spacing.xs,
-                                borderRadius: radius.lg,
+                                borderRadius: 12,
                                 backgroundColor: colors.primarySoft,
-                            }}
+                                opacity: pressed ? 0.8 : 1,
+                            })}
                         >
                             <Icon
                                 color={
@@ -802,16 +993,22 @@ function Shortcuts() {
                                 size={20}
                             />
                             <Text
-                                variant="label"
                                 numberOfLines={1}
-                                style={{ color: colors.onPrimarySoft }}
+                                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                style={[
+                                    systemType.subhead,
+                                    {
+                                        color: colors.onPrimarySoft,
+                                        fontWeight: '600',
+                                    },
+                                ]}
                             >
                                 {t(m.title)}
                             </Text>
-                        </PressableScale>
+                        </Pressable>
                     );
                 })}
             </View>
-        </Block>
+        </GroupBox>
     );
 }
