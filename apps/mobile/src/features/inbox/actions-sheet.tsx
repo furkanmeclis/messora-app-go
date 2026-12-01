@@ -48,7 +48,8 @@ import {
 import { offerReply } from './offer';
 
 type Conversation = Schemas['Conversation'];
-type View_ = 'menu' | 'assign' | 'handoff' | 'labels' | 'offers';
+export type ActionsView = 'menu' | 'assign' | 'handoff' | 'labels' | 'offers';
+type View_ = ActionsView;
 
 /**
  * Everything that can be done to a conversation: assign, hand off, take
@@ -62,7 +63,10 @@ export function ActionsSheet({
     windowOpen,
     onQueue,
     onOfferTemplate,
+    initialView = 'menu',
 }: {
+    /** Opens straight on one part (the chat's menu and its "+"). */
+    initialView?: ActionsView;
     visible: boolean;
     onClose: () => void;
     c: Conversation;
@@ -78,7 +82,13 @@ export function ActionsSheet({
     const { colors, spacing } = useTheme();
     const can = useCan();
     const me = useMe();
-    const [view, setView] = useState<View_>('menu');
+    const [view, setView] = useState<View_>(initialView);
+    // Each opening starts on the part it was opened for.
+    const [shown, setShown] = useState(visible);
+    if (visible !== shown) {
+        setShown(visible);
+        if (visible) setView(initialView);
+    }
     const action = useConversationAction(c.id);
     const users = useUsers();
     const tags = useTags();

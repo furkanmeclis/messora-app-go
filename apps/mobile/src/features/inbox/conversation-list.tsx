@@ -1,45 +1,57 @@
+import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import {
     Bot,
     CheckCheck,
+    ChevronDown,
+    FileText,
+    Hand,
+    Image as ImageIcon,
+    LayoutTemplate,
     Lock,
-    Search,
+    LockOpen,
+    MapPin,
+    Mic,
+    Sticker,
     UserCheck,
-    X,
+    UserRound,
+    Video,
+    type LucideIcon,
 } from 'lucide-react-native';
-import { memo, useMemo, useRef, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import {
-    FlatList,
+    Platform,
+    Pressable,
     RefreshControl,
-    TextInput,
+    ScrollView,
+    Text,
     View,
-    type ListRenderItem,
 } from 'react-native';
-import ReanimatedSwipeable, {
-    type SwipeableMethods,
-} from 'react-native-gesture-handler/ReanimatedSwipeable';
 
 import type { Schemas } from '@/api/client';
 import { errorMessage } from '@/api/error-message';
-import type { ConversationFilters } from '@/api/keys';
 import { useCan, useMe, useTags } from '@/api/use-api';
 import { useHaptics } from '@/design/haptics';
 import { useTheme } from '@/design/theme';
 import { useI18n } from '@/i18n/i18n';
+import type { MessageKey } from '@/i18n/translate';
 import { useRealtimeState } from '@/realtime/realtime';
+import { OfflineBanner } from '@/ui/error-boundary';
 import {
+    ActionMenu,
     Avatar,
-    Badge,
-    Chip,
-    ChipRow,
-    EmptyState,
-    ErrorState,
-    OfflineBanner,
-    PressableScale,
-    SegmentedControl,
-    SkeletonRow,
-    Text,
+    Cell,
+    CellSeparator,
+    ContextMenu,
+    CountBadge,
+    StateView,
+    SwipeCell,
+    MAX_FONT_SCALE,
+    systemType,
     useToast,
-} from '@/ui';
+    type MenuItem,
+    type SwipeAction,
+} from '@/ui/kit';
+import { initials } from '@/ui/avatar';
 
 import {
     matchesFilters,
@@ -47,9 +59,327 @@ import {
     useConversations,
     useTagContacts,
 } from './api';
-import { previewText, timeLabel, windowState } from './format';
+import { chatPalette } from './chat/palette';
+import { TickIcon } from './chat/ticks';
+import { timeLabel } from './format';
+import {
+    chipFilters,
+    chipsFor,
+    rowPreview,
+    type InboxChip,
+    type PreviewIcon,
+} from './list-logic';
 
 type Conversation = Schemas['Conversation'];
+type Status = 'open' | 'closed' | 'all';
+
+const PREVIEW_ICONS: Record<NonNullable<PreviewIcon>, LucideIcon> = {
+    image: ImageIcon,
+    video: Video,
+    audio: Mic,
+    document: FileText,
+    template: LayoutTemplate,
+    location: MapPin,
+    contacts: UserRound,
+    sticker: Sticker,
+};
+
+/** The avatar with who handles the conversation: the AI or a teammate. */
+function RowAvatar({ c, name }: { c: Conversation; name: string }) {
+    const { colors } = useTheme();
+    const ring = {
+        position: 'absolute' as const,
+        right: -3,
+        bottom: -3,
+        borderWidth: 2,
+        borderColor: colors.background,
+        borderRadius: 11,
+        width: 22,
+        height: 22,
+        alignItems: 'center' as const,
+        justifyContent: 'center' as const,
+    };
+    return (
+        <View>
+            <Avatar name={name} size={52} />
+            {c.owner_type === 'ai' ? (
+                <View style={[ring, { backgroundColor: colors.ai }]}>
+                    <Bot color={colors.onAi} size={12} />
+                </View>
+            ) : c.assignee ? (
+                <View style={[ring, { backgroundColor: colors.primary }]}>
+                    <Text
+                        maxFontSizeMultiplier={1}
+                        style={{
+                            color: colors.onPrimary,
+                            fontSize: 8,
+                            fontWeight: '700',
+                        }}
+                    >
+                        {initials(c.assignee.name)}
+                    </Text>
+                </View>
+            ) : null}
+        </View>
+    );
+}
+
+const Row = memo(function Row({
+    c,
+    selected,
+    onPress,
+    onInfo,
+    me,
+    canAssign,
+    now,
+}: {
+    c: Conversation;
+    selected: boolean;
+    onPress: (c: Conversation) => void;
+    onInfo?: (c: Conversation) => void;
+    me?: string;
+    canAssign: boolean;
+    now: number;
+}) {
+    const { t, intl } = useI18n();
+    const { colors, scheme } = useTheme();
+    const haptics = useHaptics();
+    const toast = useToast();
+    const action = useConversationAction(c.id);
+    const name = c.contact.name || c.contact.profile_name || c.contact.phone;
+    const unread = c.unread_count > 0;
+    const preview = rowPreview(t, c.last_message);
+    const palette = chatPalette(scheme, colors);
+    const PreviewIcon = preview.icon ? PREVIEW_ICONS[preview.icon] : null;
+    const run = (a: Parameters<typeof action.mutate>[0]) => {
+        haptics.tap();
+        action.mutate(a, {
+            onError: (err) => toast.show(errorMessage(t, err), 'error'),
+        });
+    };
+    const mine = Boolean(me && c.assignee?.id === me);
+    const toggle =
+        c.status === 'open'
+            ? { label: t('inbox.swipe.close'), kind: 'close' as const }
+            : { label: t('inbox.swipe.reopen'), kind: 'reopen' as const };
+
+    const leading: SwipeAction[] = unread
+        ? [
+              {
+                  key: 'read',
+                  label: t('inbox.swipe.read'),
+                  icon: CheckCheck,
+                  color: colors.primary,
+                  onPress: () => run({ kind: 'read' }),
+              },
+          ]
+        : [];
+    const trailing: SwipeAction[] = [
+        ...(canAssign && me && !mine
+            ? [
+                  {
+                      key: 'mine',
+                      label: t('inbox.swipe.mine'),
+                      icon: UserCheck,
+                      color: '#0F766E',
+                      onPress: () => run({ kind: 'assign', assigneeId: me }),
+                  },
+              ]
+            : []),
+        {
+            key: 'toggle',
+            label: toggle.label,
+            icon: c.status === 'open' ? Lock : LockOpen,
+            color: c.status === 'open' ? '#5A5C65' : colors.success,
+            onPress: () => run({ kind: toggle.kind }),
+        },
+    ];
+    const menu: MenuItem[] = [
+        {
+            id: 'read',
+            title: t('inbox.swipe.read'),
+            icon: 'checkmark.message',
+            hidden: !unread,
+        },
+        {
+            id: 'mine',
+            title: t('inbox.swipe.mine'),
+            icon: 'person.crop.circle.badge.checkmark',
+            hidden: !(canAssign && me && !mine),
+        },
+        {
+            id: 'info',
+            title: t('inbox.info.title'),
+            icon: 'info.circle',
+            hidden: !onInfo,
+        },
+        {
+            id: 'toggle',
+            title: toggle.label,
+            icon: c.status === 'open' ? 'lock' : 'lock.open',
+            destructive: c.status === 'open',
+        },
+    ];
+    const onMenu = (id: string) => {
+        if (id === 'read') run({ kind: 'read' });
+        else if (id === 'mine' && me) run({ kind: 'assign', assigneeId: me });
+        else if (id === 'info') onInfo?.(c);
+        else if (id === 'toggle') run({ kind: toggle.kind });
+    };
+
+    const a11y = [
+        name,
+        preview.text,
+        unread ? t('inbox.list.unread', { count: c.unread_count }) : '',
+        c.owner_type === 'ai' ? t('inbox.list.ai') : '',
+        c.assignee ? t('inbox.list.assignedTo', { name: c.assignee.name }) : '',
+        c.pending_handoff_id ? t('inbox.list.waitingHuman') : '',
+        c.status === 'closed' ? t('inbox.list.closed') : '',
+        timeLabel(t, c.last_message_at, now, intl),
+    ]
+        .filter(Boolean)
+        .join(', ');
+
+    const subtitle = (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+            {preview.ticks ? (
+                <TickIcon
+                    kind={preview.ticks}
+                    color={colors.textMuted}
+                    readColor={palette.read}
+                    failedColor={colors.danger}
+                    size={16}
+                />
+            ) : null}
+            {PreviewIcon ? (
+                <PreviewIcon color={colors.textMuted} size={15} />
+            ) : null}
+            <Text
+                numberOfLines={Platform.OS === 'ios' ? 2 : 1}
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[
+                    systemType.subhead,
+                    {
+                        color: unread ? colors.text : colors.textMuted,
+                        flex: 1,
+                    },
+                ]}
+            >
+                {preview.text}
+            </Text>
+        </View>
+    );
+    const accessories = (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            {c.pending_handoff_id ? (
+                <Hand color={colors.warning} size={16} />
+            ) : null}
+            {c.status === 'closed' ? (
+                <Lock color={colors.textMuted} size={14} />
+            ) : null}
+            <CountBadge count={c.unread_count} />
+        </View>
+    );
+
+    return (
+        <SwipeCell leading={leading} trailing={trailing}>
+            <ContextMenu items={menu} onSelect={onMenu} title={name}>
+                {({ onLongPress }) => (
+                    <Cell
+                        testID="conversation-row"
+                        leading={<RowAvatar c={c} name={name} />}
+                        title={name}
+                        strong={unread}
+                        meta={timeLabel(t, c.last_message_at, now, intl)}
+                        metaAccent={unread}
+                        subtitle={subtitle}
+                        accessories={accessories}
+                        selected={selected}
+                        onPress={() => onPress(c)}
+                        onLongPress={onLongPress}
+                        accessibilityLabel={a11y}
+                        accessibilityActions={[
+                            ...leading.map((x) => ({
+                                name: x.key,
+                                label: x.label,
+                            })),
+                            ...trailing.map((x) => ({
+                                name: x.key,
+                                label: x.label,
+                            })),
+                        ]}
+                        onAccessibilityAction={(e) =>
+                            [...leading, ...trailing]
+                                .find((x) => x.key === e.nativeEvent.actionName)
+                                ?.onPress()
+                        }
+                    />
+                )}
+            </ContextMenu>
+        </SwipeCell>
+    );
+});
+
+/** A pill of the filter row (WhatsApp's chips, in the brand's colours). */
+function Chip({
+    label,
+    selected,
+    onPress,
+    testID,
+    trailing,
+}: {
+    label: string;
+    selected?: boolean;
+    onPress?: () => void;
+    testID?: string;
+    trailing?: React.ReactNode;
+}) {
+    const { colors } = useTheme();
+    const body = (
+        <View
+            style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 4,
+                height: 32,
+                paddingHorizontal: 14,
+                borderRadius: 16,
+                backgroundColor: selected
+                    ? colors.primarySoft
+                    : colors.surfaceSunken,
+            }}
+        >
+            <Text
+                maxFontSizeMultiplier={1.4}
+                style={[
+                    systemType.subhead,
+                    {
+                        color: selected
+                            ? colors.onPrimarySoft
+                            : colors.textMuted,
+                        fontWeight: selected ? '600' : '500',
+                    },
+                ]}
+            >
+                {label}
+            </Text>
+            {trailing}
+        </View>
+    );
+    if (!onPress) return body;
+    return (
+        <Pressable
+            testID={testID}
+            role="button"
+            accessibilityLabel={label}
+            accessibilityState={{ selected }}
+            onPress={onPress}
+            hitSlop={{ top: 6, bottom: 6 }}
+        >
+            {body}
+        </Pressable>
+    );
+}
 
 function LiveDot() {
     const state = useRealtimeState();
@@ -71,325 +401,55 @@ function LiveDot() {
         <View
             accessible
             accessibilityLabel={label}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
-        >
-            <View
-                style={{
-                    width: 8,
-                    height: 8,
-                    borderRadius: 4,
-                    backgroundColor: color,
-                }}
-            />
-            <Text variant="caption" color="textMuted">
-                {label}
-            </Text>
-        </View>
-    );
-}
-
-function SwipeAction({
-    label,
-    icon: Icon,
-    color,
-    onPress,
-}: {
-    label: string;
-    icon: typeof CheckCheck;
-    color: string;
-    onPress: () => void;
-}) {
-    return (
-        <PressableScale
-            role="button"
-            accessibilityLabel={label}
-            onPress={onPress}
             style={{
-                width: 92,
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 4,
+                width: 8,
+                height: 8,
+                borderRadius: 4,
                 backgroundColor: color,
+                alignSelf: 'center',
+                marginHorizontal: 6,
             }}
-        >
-            <Icon color="#FFFFFF" size={20} />
-            <Text
-                variant="caption"
-                style={{ color: '#FFFFFF', fontFamily: 'Inter_600SemiBold' }}
-                numberOfLines={1}
-            >
-                {label}
-            </Text>
-        </PressableScale>
-    );
-}
-
-const Row = memo(function Row({
-    c,
-    selected,
-    onPress,
-    me,
-    canAssign,
-    now,
-}: {
-    c: Conversation;
-    selected: boolean;
-    onPress: (c: Conversation) => void;
-    me?: string;
-    canAssign: boolean;
-    now: number;
-}) {
-    const { t, intl } = useI18n();
-    const { colors, spacing, radius } = useTheme();
-    const haptics = useHaptics();
-    const toast = useToast();
-    const action = useConversationAction(c.id);
-    const swipe = useRef<SwipeableMethods>(null);
-    const name = c.contact.name || c.contact.profile_name || c.contact.phone;
-    const unread = c.unread_count > 0;
-    const win = windowState(c, now);
-    const outbound = c.last_message?.direction === 'outbound';
-    const run = (a: Parameters<typeof action.mutate>[0]) => {
-        swipe.current?.close();
-        haptics.tap();
-        action.mutate(a, {
-            onError: (err) => toast.show(errorMessage(t, err), 'error'),
-        });
-    };
-    const left = () => (
-        <View style={{ flexDirection: 'row' }}>
-            {unread ? (
-                <SwipeAction
-                    label={t('inbox.swipe.read')}
-                    icon={CheckCheck}
-                    color={colors.primary}
-                    onPress={() => run({ kind: 'read' })}
-                />
-            ) : null}
-            {canAssign && me && c.assignee?.id !== me ? (
-                <SwipeAction
-                    label={t('inbox.swipe.mine')}
-                    icon={UserCheck}
-                    color="#0F766E"
-                    onPress={() => run({ kind: 'assign', assigneeId: me })}
-                />
-            ) : null}
-        </View>
-    );
-    const right = () => (
-        <SwipeAction
-            label={
-                c.status === 'open'
-                    ? t('inbox.swipe.close')
-                    : t('inbox.swipe.reopen')
-            }
-            icon={c.status === 'open' ? Lock : CheckCheck}
-            color={c.status === 'open' ? '#5A5C65' : colors.success}
-            onPress={() =>
-                run({ kind: c.status === 'open' ? 'close' : 'reopen' })
-            }
         />
     );
-    const a11y = [
-        name,
-        previewText(t, c.last_message),
-        unread ? t('inbox.list.unread', { count: c.unread_count }) : '',
-        c.assignee ? t('inbox.list.assignedTo', { name: c.assignee.name }) : '',
-        c.status === 'closed' ? t('inbox.list.closed') : '',
-    ]
-        .filter(Boolean)
-        .join(', ');
-    return (
-        <ReanimatedSwipeable
-            ref={swipe}
-            friction={2}
-            leftThreshold={60}
-            rightThreshold={60}
-            overshootLeft={false}
-            overshootRight={false}
-            renderLeftActions={left}
-            renderRightActions={right}
-        >
-            <PressableScale
-                testID="conversation-row"
-                role="button"
-                accessibilityLabel={a11y}
-                accessibilityState={{ selected }}
-                accessibilityActions={[
-                    ...(unread
-                        ? [{ name: 'read', label: t('inbox.swipe.read') }]
-                        : []),
-                    {
-                        name: 'toggle',
-                        label:
-                            c.status === 'open'
-                                ? t('inbox.swipe.close')
-                                : t('inbox.swipe.reopen'),
-                    },
-                ]}
-                onAccessibilityAction={(e) => {
-                    if (e.nativeEvent.actionName === 'read')
-                        run({ kind: 'read' });
-                    if (e.nativeEvent.actionName === 'toggle')
-                        run({ kind: c.status === 'open' ? 'close' : 'reopen' });
-                }}
-                pressedScale={0.99}
-                onPress={() => onPress(c)}
-                style={{
-                    flexDirection: 'row',
-                    gap: spacing.md,
-                    paddingHorizontal: spacing.lg,
-                    paddingVertical: spacing.md,
-                    backgroundColor: selected
-                        ? colors.primarySoft
-                        : colors.background,
-                    borderRadius: selected ? radius.lg : 0,
-                }}
-            >
-                <View>
-                    <Avatar name={name} size={48} />
-                    {c.owner_type === 'ai' ? (
-                        <View
-                            style={{
-                                position: 'absolute',
-                                right: -2,
-                                bottom: -2,
-                                backgroundColor: colors.ai,
-                                borderRadius: 10,
-                                padding: 3,
-                                borderWidth: 2,
-                                borderColor: colors.background,
-                            }}
-                        >
-                            <Bot color={colors.onAi} size={11} />
-                        </View>
-                    ) : null}
-                </View>
-                <View style={{ flex: 1, gap: 2 }}>
-                    <View
-                        style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: spacing.sm,
-                        }}
-                    >
-                        <Text
-                            variant={unread ? 'bodyStrong' : 'body'}
-                            numberOfLines={1}
-                            style={{ flex: 1 }}
-                        >
-                            {name}
-                        </Text>
-                        <Text
-                            variant="caption"
-                            color={unread ? 'primary' : 'textMuted'}
-                        >
-                            {timeLabel(t, c.last_message_at, now, intl)}
-                        </Text>
-                    </View>
-                    <View
-                        style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: spacing.sm,
-                        }}
-                    >
-                        <Text
-                            variant="label"
-                            color={unread ? 'text' : 'textMuted'}
-                            numberOfLines={1}
-                            style={{ flex: 1 }}
-                        >
-                            {outbound ? t('inbox.list.you') : ''}
-                            {previewText(t, c.last_message)}
-                        </Text>
-                        {unread ? (
-                            <Badge tone="primary" count={c.unread_count} />
-                        ) : null}
-                    </View>
-                    <View
-                        style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: spacing.sm,
-                            marginTop: 2,
-                        }}
-                    >
-                        <View
-                            accessibilityLabel={
-                                win.open
-                                    ? t('inbox.list.windowOpen')
-                                    : t('inbox.list.windowClosed')
-                            }
-                            style={{
-                                width: 6,
-                                height: 6,
-                                borderRadius: 3,
-                                backgroundColor: win.open
-                                    ? colors.success
-                                    : colors.borderStrong,
-                            }}
-                        />
-                        <Text
-                            variant="caption"
-                            color="textMuted"
-                            numberOfLines={1}
-                        >
-                            {[
-                                c.assignee?.name,
-                                c.pending_handoff_id
-                                    ? t('inbox.list.waitingHuman')
-                                    : '',
-                                c.status === 'closed'
-                                    ? t('inbox.list.closed')
-                                    : '',
-                                c.phone_number.verified_name,
-                            ]
-                                .filter(Boolean)
-                                .join(' · ')}
-                        </Text>
-                    </View>
-                </View>
-            </PressableScale>
-        </ReanimatedSwipeable>
-    );
-});
+}
 
 /**
- * The conversation list with its filters: whose (mine, unassigned, all
- * with read_all), status, unread and labels (contact tags), plus a search.
+ * The conversation list, WhatsApp-style: chips (all, unread, mine,
+ * unassigned), a label and a status menu, rows with the last message's
+ * ticks and kind, unread badges and who handles it, swipe actions and a
+ * long-press menu, pull to refresh, cursor pages and live updates. The
+ * search text comes from the screen's native search bar.
  */
 export function ConversationList({
     selectedId,
     onSelect,
-    header,
+    onInfo,
+    query = '',
 }: {
     selectedId?: string;
     onSelect: (c: Conversation) => void;
-    header?: React.ReactNode;
+    onInfo?: (c: Conversation) => void;
+    query?: string;
 }) {
     const { t } = useI18n();
-    const { colors, spacing, radius, typography } = useTheme();
+    const { colors, spacing } = useTheme();
     const can = useCan();
     const me = useMe();
     const tags = useTags();
     const readAll = can('conversations.read_all');
-    const [filters, setFilters] = useState<ConversationFilters>({
-        assignee: 'all',
-        status: 'open',
-    });
-    const [q, setQ] = useState('');
-    const [debounced, setDebounced] = useState('');
-    const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-    const assignee =
-        !readAll && filters.assignee === 'all'
-            ? 'me'
-            : (filters.assignee ?? 'all');
-    const f: ConversationFilters = { ...filters, assignee, q: debounced };
+    const chips = chipsFor(readAll);
+    // Until the person picks one, the first chip for their role (which
+    // changes once /me loads).
+    const [picked, setChip] = useState<InboxChip | null>(null);
+    const chip = picked && chips.includes(picked) ? picked : chips[0]!;
+    const [status, setStatus] = useState<Status>('open');
+    const [tagId, setTagId] = useState<string | undefined>();
+    const f = chipFilters(chip, { readAll, status, tagId, q: query });
     const list = useConversations({ ...f, tagId: undefined });
-    const tagContacts = useTagContacts(filters.tagId);
+    const tagContacts = useTagContacts(tagId);
     const [now] = useState(() => Date.now());
     const myId = me.data?.user.id;
+    const filterKey = JSON.stringify(f);
     const items = useMemo(() => {
         const seen = new Set<string>();
         const set = tagContacts.data ? new Set(tagContacts.data) : undefined;
@@ -398,254 +458,194 @@ export function ConversationList({
             for (const c of p.data) {
                 if (seen.has(c.id)) continue;
                 seen.add(c.id);
-                if (filters.tagId && set && !set.has(c.contact.id)) continue;
+                if (tagId && set && !set.has(c.contact.id)) continue;
                 // Local updates (assign, close) may move a row out.
                 if (!matchesFilters(c, f, myId)) continue;
                 out.push(c);
             }
         return out;
+        // `f` is rebuilt every render; filterKey stands for it.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [list.data, tagContacts.data, filters, assignee, debounced, myId]);
+    }, [list.data, tagContacts.data, filterKey, tagId, myId]);
 
-    const set = (patch: Partial<ConversationFilters>) =>
-        setFilters((prev) => ({ ...prev, ...patch }));
-    const onSearch = (text: string) => {
-        setQ(text);
-        clearTimeout(timer.current);
-        timer.current = setTimeout(() => setDebounced(text), 300);
-    };
-    // "All" needs conversations.read_all; agents see theirs and the pool.
-    const assigneeOptions = [
-        ...(readAll
-            ? [{ value: 'all' as const, label: t('inbox.filters.all') }]
-            : []),
-        { value: 'me' as const, label: t('inbox.filters.mine') },
-        { value: 'unassigned' as const, label: t('inbox.filters.unassigned') },
-    ];
+    const tagName = tags.data?.find((x) => x.id === tagId)?.name;
+    const statusLabel = (s: Status) =>
+        s === 'all'
+            ? t('inbox.filters.anyStatus')
+            : t(`inbox.filters.${s}` as MessageKey);
+    const header = (
+        <View style={{ paddingBottom: spacing.sm }}>
+            <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{
+                    gap: spacing.sm,
+                    paddingHorizontal: spacing.lg,
+                    paddingVertical: spacing.xs,
+                }}
+                accessibilityLabel={t('inbox.chips.filters')}
+            >
+                {chips.map((c) => (
+                    <Chip
+                        key={c}
+                        testID={`inbox-chip-${c}`}
+                        label={t(`inbox.chips.${c}`)}
+                        selected={chip === c}
+                        onPress={() => setChip(c)}
+                    />
+                ))}
+                <ActionMenu
+                    label={t('inbox.chips.labels')}
+                    title={t('inbox.chips.labels')}
+                    testID="inbox-labels"
+                    items={
+                        tags.data?.length
+                            ? [
+                                  {
+                                      id: '-',
+                                      title: t('inbox.chips.all'),
+                                      checked: !tagId,
+                                  },
+                                  ...tags.data.slice(0, 40).map((tag) => ({
+                                      id: tag.id,
+                                      title: tag.name,
+                                      checked: tagId === tag.id,
+                                  })),
+                              ]
+                            : [
+                                  {
+                                      id: '-',
+                                      title: t('inbox.chips.noLabels'),
+                                      disabled: true,
+                                  },
+                              ]
+                    }
+                    onSelect={(id) => setTagId(id === '-' ? undefined : id)}
+                >
+                    <Chip
+                        label={tagName ?? t('inbox.chips.labels')}
+                        selected={Boolean(tagId)}
+                        trailing={
+                            <ChevronDown
+                                color={
+                                    tagId
+                                        ? colors.onPrimarySoft
+                                        : colors.textMuted
+                                }
+                                size={14}
+                            />
+                        }
+                    />
+                </ActionMenu>
+                <ActionMenu
+                    label={t('inbox.chips.status')}
+                    title={t('inbox.chips.status')}
+                    testID="inbox-status"
+                    items={(['open', 'closed', 'all'] as const).map((s) => ({
+                        id: s,
+                        title: statusLabel(s),
+                        checked: status === s,
+                    }))}
+                    onSelect={(id) => setStatus(id as Status)}
+                >
+                    <Chip
+                        label={statusLabel(status)}
+                        selected={status !== 'open'}
+                        trailing={
+                            <ChevronDown
+                                color={
+                                    status !== 'open'
+                                        ? colors.onPrimarySoft
+                                        : colors.textMuted
+                                }
+                                size={14}
+                            />
+                        }
+                    />
+                </ActionMenu>
+                <LiveDot />
+            </ScrollView>
+            <OfflineBanner />
+        </View>
+    );
 
     const renderItem: ListRenderItem<Conversation> = ({ item }) => (
         <Row
             c={item}
             selected={item.id === selectedId}
             onPress={onSelect}
+            onInfo={onInfo}
             me={myId}
             canAssign={can('conversations.assign')}
             now={now}
         />
     );
 
-    const filtersActive =
-        filters.status !== 'open' ||
-        filters.unread ||
-        filters.tagId ||
-        assignee !== (readAll ? 'all' : 'me') ||
-        debounced;
-
-    const top = (
-        <View style={{ gap: spacing.sm, paddingBottom: spacing.sm }}>
-            {header}
-            <View style={{ paddingHorizontal: spacing.lg }}>
-                <View
-                    style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: spacing.sm,
-                        minHeight: 44,
-                        paddingHorizontal: spacing.md,
-                        borderRadius: radius.lg,
-                        backgroundColor: colors.surfaceSunken,
-                    }}
-                >
-                    <Search color={colors.textMuted} size={18} />
-                    <TextInput
-                        testID="inbox-search"
-                        value={q}
-                        onChangeText={onSearch}
-                        placeholder={t('inbox.filters.searchPlaceholder')}
-                        placeholderTextColor={colors.textMuted}
-                        accessibilityLabel={t(
-                            'inbox.filters.searchPlaceholder',
-                        )}
-                        returnKeyType="search"
-                        autoCorrect={false}
+    const filtered = chip !== chips[0] || status !== 'open' || tagId || query;
+    return (
+        <FlashList
+            testID="inbox-list"
+            data={items}
+            keyExtractor={(c) => c.id}
+            renderItem={renderItem}
+            extraData={selectedId}
+            ListHeaderComponent={header}
+            ItemSeparatorComponent={CellSeparator}
+            contentInsetAdjustmentBehavior="automatic"
+            ListEmptyComponent={
+                list.isError && !list.data ? (
+                    <StateView
+                        kind="error"
+                        body={errorMessage(t, list.error)}
+                        onRetry={() => void list.refetch()}
+                    />
+                ) : list.isPending ? (
+                    <StateView kind="loading" />
+                ) : (
+                    <StateView
+                        kind="empty"
+                        title={t('inbox.list.empty')}
+                        body={
+                            filtered
+                                ? t('inbox.list.emptyFiltered')
+                                : t('inbox.list.emptyBody')
+                        }
+                    />
+                )
+            }
+            ListFooterComponent={
+                list.isFetchingNextPage ? (
+                    <Text
                         style={[
+                            systemType.footnote,
                             {
-                                flex: 1,
-                                color: colors.text,
-                                fontFamily: typography.body.fontFamily,
-                                fontSize: typography.body.fontSize,
-                                paddingVertical: 8,
+                                color: colors.textMuted,
+                                textAlign: 'center',
+                                padding: spacing.lg,
                             },
                         ]}
-                    />
-                    {q ? (
-                        <PressableScale
-                            role="button"
-                            accessibilityLabel={t('common.clear')}
-                            hitSlop={10}
-                            onPress={() => onSearch('')}
-                        >
-                            <X color={colors.textMuted} size={16} />
-                        </PressableScale>
-                    ) : null}
-                </View>
-            </View>
-            <View style={{ paddingHorizontal: spacing.lg }}>
-                <SegmentedControl
-                    testID="inbox-assignee"
-                    label={t('inbox.filters.label')}
-                    value={assignee}
-                    options={assigneeOptions}
-                    onChange={(v) => set({ assignee: v })}
-                />
-            </View>
-            <ChipRow>
-                {(['open', 'closed', 'all'] as const).map((s) => (
-                    <Chip
-                        key={s}
-                        testID={`inbox-status-${s}`}
-                        label={
-                            s === 'all'
-                                ? t('inbox.filters.anyStatus')
-                                : t(`inbox.filters.${s}`)
-                        }
-                        selected={filters.status === s}
-                        onPress={() => set({ status: s })}
-                    />
-                ))}
-                <Chip
-                    testID="inbox-unread"
-                    label={t('inbox.filters.unread')}
-                    selected={Boolean(filters.unread)}
-                    onPress={() => set({ unread: !filters.unread })}
-                />
-                {(tags.data ?? []).slice(0, 12).map((tag) => (
-                    <Chip
-                        key={tag.id}
-                        label={tag.name}
-                        color={tag.color}
-                        selected={filters.tagId === tag.id}
-                        onPress={() =>
-                            set({
-                                tagId:
-                                    filters.tagId === tag.id
-                                        ? undefined
-                                        : tag.id,
-                            })
-                        }
-                    />
-                ))}
-            </ChipRow>
-            <View
-                style={{
-                    flexDirection: 'row',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    paddingHorizontal: spacing.lg,
-                }}
-            >
-                <LiveDot />
-                {filtersActive ? (
-                    <PressableScale
-                        role="button"
-                        accessibilityLabel={t('inbox.filters.clear')}
-                        hitSlop={8}
-                        onPress={() => {
-                            setFilters({ assignee: 'all', status: 'open' });
-                            onSearch('');
-                        }}
                     >
-                        <Text variant="caption" color="primary">
-                            {t('inbox.filters.clear')}
-                        </Text>
-                    </PressableScale>
-                ) : null}
-            </View>
-        </View>
-    );
-
-    if (list.isError && !list.data)
-        return (
-            <View style={{ flex: 1 }}>
-                {top}
-                <ErrorState
-                    body={errorMessage(t, list.error)}
-                    onRetry={() => void list.refetch()}
+                        {t('states.loadMore')}
+                    </Text>
+                ) : (
+                    <View style={{ height: spacing.xxl * 2 }} />
+                )
+            }
+            onEndReachedThreshold={0.5}
+            onEndReached={() => {
+                if (list.hasNextPage && !list.isFetchingNextPage)
+                    void list.fetchNextPage();
+            }}
+            refreshControl={
+                <RefreshControl
+                    refreshing={list.isRefetching && !list.isFetchingNextPage}
+                    onRefresh={() => void list.refetch()}
+                    tintColor={colors.primary}
+                    colors={[colors.primary]}
                 />
-            </View>
-        );
-
-    return (
-        <View style={{ flex: 1 }}>
-            <OfflineBanner />
-            <FlatList
-                testID="inbox-list"
-                data={items}
-                keyExtractor={(c) => c.id}
-                renderItem={renderItem}
-                ListHeaderComponent={top}
-                ItemSeparatorComponent={() => (
-                    <View
-                        style={{
-                            height: 1,
-                            marginLeft: 76,
-                            backgroundColor: colors.border,
-                        }}
-                    />
-                )}
-                ListEmptyComponent={
-                    list.isPending ? (
-                        <View>
-                            <SkeletonRow />
-                            <SkeletonRow />
-                            <SkeletonRow />
-                            <SkeletonRow />
-                        </View>
-                    ) : (
-                        <EmptyState
-                            title={t('inbox.list.empty')}
-                            body={
-                                filtersActive
-                                    ? t('inbox.list.emptyFiltered')
-                                    : t('inbox.list.emptyBody')
-                            }
-                        />
-                    )
-                }
-                ListFooterComponent={
-                    list.isFetchingNextPage ? (
-                        <Text
-                            variant="caption"
-                            color="textMuted"
-                            align="center"
-                            style={{ padding: spacing.lg }}
-                        >
-                            {t('states.loadMore')}
-                        </Text>
-                    ) : undefined
-                }
-                onEndReachedThreshold={0.4}
-                onEndReached={() => {
-                    if (list.hasNextPage && !list.isFetchingNextPage)
-                        void list.fetchNextPage();
-                }}
-                refreshControl={
-                    <RefreshControl
-                        refreshing={
-                            list.isRefetching && !list.isFetchingNextPage
-                        }
-                        onRefresh={() => void list.refetch()}
-                        tintColor={colors.primary}
-                        colors={[colors.primary]}
-                    />
-                }
-                keyboardShouldPersistTaps="handled"
-                keyboardDismissMode="on-drag"
-                contentContainerStyle={{
-                    paddingBottom: spacing.xxl,
-                    flexGrow: 1,
-                }}
-            />
-        </View>
+            }
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+        />
     );
 }

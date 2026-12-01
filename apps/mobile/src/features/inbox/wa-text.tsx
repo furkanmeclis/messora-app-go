@@ -1,4 +1,9 @@
-import { Linking, type TextStyle } from 'react-native';
+import {
+    Linking,
+    Platform,
+    Text as RNText,
+    type TextStyle,
+} from 'react-native';
 
 import { useTheme } from '@/design/theme';
 import type { Palette } from '@/design/tokens';
@@ -16,14 +21,27 @@ export function WaText({
     style,
     selectable = true,
     numberOfLines,
+    system = false,
+    linkColor,
+    codeBackground,
+    trailing,
 }: {
     text: string;
     color?: keyof Palette;
     style?: TextStyle;
     selectable?: boolean;
     numberOfLines?: number;
+    /** The system font (chat bubbles) instead of Inter. */
+    system?: boolean;
+    linkColor?: string;
+    codeBackground?: string;
+    /** Inline content after the text (the bubble's time spacer). */
+    trailing?: React.ReactNode;
 }) {
     const { colors, fonts } = useFonts();
+    const bold = system
+        ? ({ fontWeight: '700' } as const)
+        : { fontFamily: fonts.bold };
     const render = (nodes: WaNode[], path: string): React.ReactNode[] =>
         nodes.map((n, i) => {
             const key = `${path}.${i}`;
@@ -32,46 +50,50 @@ export function WaText({
                     return n.text;
                 case 'bold':
                     return (
-                        <Text key={key} style={{ fontFamily: fonts.bold }}>
+                        <RNText key={key} style={bold}>
                             {render(n.children, key)}
-                        </Text>
+                        </RNText>
                     );
                 case 'italic':
                     return (
-                        <Text key={key} style={{ fontStyle: 'italic' }}>
+                        <RNText key={key} style={{ fontStyle: 'italic' }}>
                             {render(n.children, key)}
-                        </Text>
+                        </RNText>
                     );
                 case 'strike':
                     return (
-                        <Text
+                        <RNText
                             key={key}
                             style={{ textDecorationLine: 'line-through' }}
                         >
                             {render(n.children, key)}
-                        </Text>
+                        </RNText>
                     );
                 case 'mono':
                 case 'code':
                     return (
-                        <Text
+                        <RNText
                             key={key}
                             style={{
-                                fontFamily: 'monospace',
-                                backgroundColor: colors.surfaceSunken,
+                                fontFamily:
+                                    Platform.OS === 'ios'
+                                        ? 'Menlo'
+                                        : 'monospace',
+                                backgroundColor:
+                                    codeBackground ?? colors.surfaceSunken,
                             }}
                         >
                             {n.text}
-                        </Text>
+                        </RNText>
                     );
                 case 'link': {
                     const href = safeHref(n.href);
                     return (
-                        <Text
+                        <RNText
                             key={key}
                             role="link"
                             style={{
-                                color: colors.primary,
+                                color: linkColor ?? colors.primary,
                                 textDecorationLine: 'underline',
                             }}
                             onPress={
@@ -81,7 +103,7 @@ export function WaText({
                             }
                         >
                             {n.text}
-                        </Text>
+                        </RNText>
                     );
                 }
             }
@@ -94,6 +116,7 @@ export function WaText({
             style={style}
         >
             {render(parseWhatsApp(text), 'n')}
+            {trailing}
         </Text>
     );
 }

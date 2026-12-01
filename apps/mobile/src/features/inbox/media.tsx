@@ -3,16 +3,16 @@ import { File, Paths } from 'expo-file-system';
 import { Image } from 'expo-image';
 import * as Sharing from 'expo-sharing';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import {
-    FileText,
-    Pause,
-    Play,
-    PlayCircle,
-    Share2,
-    X,
-} from 'lucide-react-native';
+import { Download, Pause, Play, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, StyleSheet, View } from 'react-native';
+import {
+    ActivityIndicator,
+    Modal,
+    Pressable,
+    StyleSheet,
+    Text as RNText,
+    View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { apiBaseUrl } from '@/api/host';
@@ -20,7 +20,11 @@ import { sessions } from '@/auth/session';
 import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
 import { IconButton, PressableScale, Text, useToast } from '@/ui';
+import { systemType } from '@/ui/kit/type';
 import type { Workspace } from '@/workspace/workspaces';
+
+import { waveform } from './chat/media-logic';
+import { ZoomableImage } from './chat/zoom';
 
 export type Headers = Record<string, string>;
 
@@ -89,34 +93,35 @@ export function formatBytes(n: number | null | undefined, intl: string) {
     return `${new Intl.NumberFormat(intl, { maximumFractionDigits: i ? 1 : 0 }).format(v)} ${units[i]}`;
 }
 
-/** A photo in a bubble; a tap opens it full screen. */
+/** A photo in a bubble; a tap opens it full screen with pinch to zoom. */
 export function ImageMedia({
     uri,
     ws,
     headers,
     label,
     width = 240,
+    height,
+    radius: r,
 }: {
     uri: string;
     ws: Workspace;
     headers?: Headers;
     label: string;
     width?: number;
+    height?: number;
+    radius?: number;
 }) {
     const { colors, radius } = useTheme();
     const [open, setOpen] = useState(false);
     const h = headersFor(uri, ws, headers);
+    const box = {
+        width,
+        height: height ?? Math.round(width * 0.75),
+        borderRadius: r ?? radius.lg,
+        backgroundColor: colors.skeleton,
+    };
     if (uri.startsWith(apiBaseUrl(ws.origin)) && !h)
-        return (
-            <View
-                style={{
-                    width,
-                    height: width * 0.75,
-                    borderRadius: radius.lg,
-                    backgroundColor: colors.skeleton,
-                }}
-            />
-        );
+        return <View style={box} />;
     return (
         <>
             <PressableScale
@@ -127,38 +132,38 @@ export function ImageMedia({
             >
                 <Image
                     source={{ uri, headers: h }}
-                    style={{
-                        width,
-                        height: width * 0.75,
-                        borderRadius: radius.lg,
-                        backgroundColor: colors.skeleton,
-                    }}
+                    style={box}
                     contentFit="cover"
                     cachePolicy="disk"
                     transition={150}
                     accessibilityLabel={label}
                 />
             </PressableScale>
-            <MediaViewer visible={open} onClose={() => setOpen(false)}>
-                <Image
+            <MediaViewer
+                visible={open}
+                onClose={() => setOpen(false)}
+                title={label}
+            >
+                <ZoomableImage
                     source={{ uri, headers: h }}
-                    style={StyleSheet.absoluteFill}
-                    contentFit="contain"
-                    cachePolicy="disk"
-                    accessibilityLabel={label}
+                    label={label}
+                    onDismiss={() => setOpen(false)}
                 />
             </MediaViewer>
         </>
     );
 }
 
-function MediaViewer({
+/** The full-screen viewer: black, a close button, optional title. */
+export function MediaViewer({
     visible,
     onClose,
+    title,
     children,
 }: {
     visible: boolean;
     onClose: () => void;
+    title?: string;
     children: React.ReactNode;
 }) {
     const t = useT();
@@ -169,22 +174,41 @@ function MediaViewer({
             animationType="fade"
             onRequestClose={onClose}
             statusBarTranslucent
+            navigationBarTranslucent
             supportedOrientations={['portrait', 'landscape']}
         >
             <View style={{ flex: 1, backgroundColor: '#000' }}>
                 {visible ? children : null}
-                <IconButton
-                    icon={X}
-                    label={t('inbox.media.close')}
-                    onPress={onClose}
-                    color="#FFFFFF"
+                <View
                     style={{
                         position: 'absolute',
                         top: insets.top + 8,
+                        left: 12,
                         right: 12,
-                        backgroundColor: 'rgba(0,0,0,0.5)',
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 12,
                     }}
-                />
+                >
+                    <IconButton
+                        icon={X}
+                        label={t('inbox.media.close')}
+                        onPress={onClose}
+                        color="#FFFFFF"
+                        style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}
+                    />
+                    {title ? (
+                        <RNText
+                            numberOfLines={1}
+                            style={[
+                                systemType.subhead,
+                                { color: '#FFFFFF', flex: 1 },
+                            ]}
+                        >
+                            {title}
+                        </RNText>
+                    ) : null}
+                </View>
             </View>
         </Modal>
     );
@@ -205,21 +229,43 @@ function VideoPlayerView({ uri, headers }: { uri: string; headers?: Headers }) {
     );
 }
 
-/** A video: a play card in the bubble, played full screen. */
+/** The first frame of a video, paused and muted (the bubble's thumbnail). */
+function VideoThumb({ uri, headers }: { uri: string; headers?: Headers }) {
+    const player = useVideoPlayer({ uri, headers }, (p) => {
+        p.muted = true;
+    });
+    return (
+        <VideoView
+            player={player}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            nativeControls={false}
+            pointerEvents="none"
+        />
+    );
+}
+
+/** A video: its first frame with a play button; played full screen. */
 export function VideoMedia({
     uri,
     ws,
     headers,
     label,
+    width = 240,
+    radius: r,
 }: {
     uri: string;
     ws: Workspace;
     headers?: Headers;
     label: string;
+    width?: number;
+    radius?: number;
 }) {
     const { colors, radius } = useTheme();
     const [open, setOpen] = useState(false);
     const t = useT();
+    const h = headersFor(uri, ws, headers);
+    const ready = !uri.startsWith(apiBaseUrl(ws.origin)) || Boolean(h);
     return (
         <>
             <PressableScale
@@ -227,51 +273,98 @@ export function VideoMedia({
                 accessibilityLabel={`${t('inbox.media.play')}: ${label}`}
                 onPress={() => setOpen(true)}
                 style={{
-                    width: 240,
-                    height: 150,
-                    borderRadius: radius.lg,
-                    backgroundColor: colors.surfaceSunken,
+                    width,
+                    height: Math.round(width * 0.62),
+                    borderRadius: r ?? radius.lg,
+                    backgroundColor: '#000',
+                    overflow: 'hidden',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: 6,
                 }}
             >
-                <PlayCircle color={colors.primary} size={40} />
-                <Text variant="caption" color="textMuted">
-                    {label}
-                </Text>
+                {ready ? <VideoThumb uri={uri} headers={h} /> : null}
+                <View
+                    style={{
+                        width: 52,
+                        height: 52,
+                        borderRadius: 26,
+                        backgroundColor: 'rgba(0,0,0,0.55)',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                    }}
+                >
+                    <Play color="#FFFFFF" fill="#FFFFFF" size={24} />
+                </View>
+                <View
+                    style={{
+                        position: 'absolute',
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        padding: 6,
+                        backgroundColor: 'rgba(0,0,0,0.35)',
+                    }}
+                >
+                    <RNText
+                        numberOfLines={1}
+                        style={[systemType.caption2, { color: '#FFFFFF' }]}
+                    >
+                        {label}
+                    </RNText>
+                </View>
+                {!ready ? (
+                    <View
+                        style={[
+                            StyleSheet.absoluteFill,
+                            { backgroundColor: colors.skeleton },
+                        ]}
+                    />
+                ) : null}
             </PressableScale>
-            <MediaViewer visible={open} onClose={() => setOpen(false)}>
-                <VideoPlayerView
-                    uri={uri}
-                    headers={headersFor(uri, ws, headers)}
-                />
+            <MediaViewer
+                visible={open}
+                onClose={() => setOpen(false)}
+                title={label}
+            >
+                <VideoPlayerView uri={uri} headers={h} />
             </MediaViewer>
         </>
     );
 }
 
-function fmtTime(s: number) {
+export function fmtTime(s: number) {
     if (!Number.isFinite(s) || s < 0) s = 0;
     const m = Math.floor(s / 60);
     const r = Math.floor(s % 60);
     return `${m}:${String(r).padStart(2, '0')}`;
 }
 
-/** A voice message with play/pause and progress. */
+/**
+ * A voice or audio message: play and pause, a waveform-style bar that
+ * fills as it plays (tap a bar to jump there) and the time. The API sends
+ * no real waveform, so the bars are a stable pattern per message.
+ */
 export function AudioMedia({
     uri,
     ws,
     headers,
     tint,
+    track,
+    seed = uri,
+    textColor,
 }: {
     uri: string;
     ws: Workspace;
     headers?: Headers;
+    /** Played part and the button. */
     tint?: string;
+    /** Unplayed bars. */
+    track?: string;
+    seed?: string;
+    textColor?: string;
 }) {
     const t = useT();
-    const { colors, radius } = useTheme();
+    const { colors } = useTheme();
     const player = useAudioPlayer({
         uri,
         headers: headersFor(uri, ws, headers),
@@ -282,31 +375,56 @@ export function AudioMedia({
             ? Math.min(1, status.currentTime / status.duration)
             : 0;
     const playing = status.playing;
+    const bars = waveform(seed, 34);
+    const color = tint ?? colors.primary;
+    const rest = track ?? colors.borderStrong;
+    const toggle = () => {
+        if (playing) player.pause();
+        else {
+            if (status.didJustFinish || progress >= 1) void player.seekTo(0);
+            player.play();
+        }
+    };
     return (
         <View
             style={{
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 10,
-                width: 230,
+                width: 250,
+                paddingVertical: 2,
             }}
         >
-            <IconButton
-                icon={playing ? Pause : Play}
-                label={playing ? t('inbox.media.pause') : t('inbox.media.play')}
-                filled
-                onPress={() => {
-                    if (playing) player.pause();
-                    else {
-                        if (status.didJustFinish || progress >= 1)
-                            void player.seekTo(0);
-                        player.play();
-                    }
+            <Pressable
+                role="button"
+                accessibilityLabel={
+                    playing ? t('inbox.media.pause') : t('inbox.media.play')
+                }
+                onPress={toggle}
+                hitSlop={6}
+                style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: 20,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: color,
                 }}
-            />
+            >
+                {playing ? (
+                    <Pause color="#FFFFFF" fill="#FFFFFF" size={18} />
+                ) : (
+                    <Play
+                        color="#FFFFFF"
+                        fill="#FFFFFF"
+                        size={18}
+                        style={{ marginLeft: 2 }}
+                    />
+                )}
+            </Pressable>
             <View style={{ flex: 1, gap: 4 }}>
                 <View
-                    accessibilityRole="progressbar"
+                    accessibilityRole="adjustable"
                     accessibilityLabel={t('inbox.media.voice')}
                     accessibilityValue={{
                         min: 0,
@@ -314,29 +432,64 @@ export function AudioMedia({
                         now: Math.round(progress * 100),
                     }}
                     style={{
-                        height: 4,
-                        borderRadius: radius.full,
-                        backgroundColor: colors.border,
-                        overflow: 'hidden',
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        height: 28,
+                        gap: 2,
                     }}
                 >
-                    <View
-                        style={{
-                            width: `${progress * 100}%`,
-                            height: 4,
-                            backgroundColor: tint ?? colors.primary,
-                        }}
-                    />
+                    {bars.map((b, i) => {
+                        const done = (i + 0.5) / bars.length <= progress;
+                        return (
+                            <Pressable
+                                key={i}
+                                accessible={false}
+                                hitSlop={{ top: 8, bottom: 8 }}
+                                onPress={() => {
+                                    if (status.duration > 0)
+                                        void player.seekTo(
+                                            (i / bars.length) * status.duration,
+                                        );
+                                }}
+                                style={{
+                                    flex: 1,
+                                    height: Math.max(3, b * 26),
+                                    borderRadius: 2,
+                                    backgroundColor: done ? color : rest,
+                                }}
+                            />
+                        );
+                    })}
                 </View>
-                <Text variant="caption" color="textMuted">
-                    {fmtTime(playing ? status.currentTime : status.duration)}
-                </Text>
+                <RNText
+                    style={[
+                        systemType.caption2,
+                        {
+                            color: textColor ?? colors.textMuted,
+                            fontVariant: ['tabular-nums'],
+                        },
+                    ]}
+                >
+                    {fmtTime(
+                        playing || status.currentTime > 0
+                            ? status.currentTime
+                            : status.duration,
+                    )}
+                </RNText>
             </View>
         </View>
     );
 }
 
-/** A file: name and size; a tap downloads it and opens the share sheet. */
+/** The short type of a file for its badge ("PDF", "DOCX"). */
+export function fileBadge(filename: string, mimeType?: string): string {
+    const ext = /\.([A-Za-z0-9]{1,5})$/.exec(filename)?.[1];
+    if (ext) return ext.toUpperCase();
+    const sub = mimeType?.split('/')[1]?.split(/[;+.-]/)[0];
+    return (sub ?? 'FILE').slice(0, 4).toUpperCase();
+}
+
+/** A file: type, name and size; a tap downloads it to the share sheet. */
 export function DocumentMedia({
     uri,
     ws,
@@ -345,6 +498,9 @@ export function DocumentMedia({
     mimeType,
     size,
     intl,
+    background,
+    textColor,
+    mutedColor,
 }: {
     uri: string;
     ws: Workspace;
@@ -353,6 +509,9 @@ export function DocumentMedia({
     mimeType?: string;
     size?: number | null;
     intl: string;
+    background?: string;
+    textColor?: string;
+    mutedColor?: string;
 }) {
     const t = useT();
     const toast = useToast();
@@ -378,6 +537,7 @@ export function DocumentMedia({
             setBusy(false);
         }
     };
+    const badge = fileBadge(filename, mimeType);
     return (
         <PressableScale
             role="button"
@@ -388,30 +548,60 @@ export function DocumentMedia({
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: spacing.md,
-                padding: spacing.md,
-                borderRadius: radius.lg,
-                backgroundColor: colors.surfaceSunken,
-                minWidth: 220,
+                padding: spacing.sm + 2,
+                borderRadius: radius.md,
+                backgroundColor: background ?? colors.surfaceSunken,
+                minWidth: 230,
                 maxWidth: 280,
             }}
         >
-            <FileText color={colors.primary} size={26} />
+            <View
+                style={{
+                    width: 40,
+                    height: 48,
+                    borderRadius: 6,
+                    backgroundColor: colors.primary,
+                    alignItems: 'center',
+                    justifyContent: 'flex-end',
+                    paddingBottom: 6,
+                }}
+            >
+                <RNText
+                    maxFontSizeMultiplier={1}
+                    style={{
+                        color: colors.onPrimary,
+                        fontSize: 10,
+                        fontWeight: '700',
+                    }}
+                >
+                    {badge}
+                </RNText>
+            </View>
             <View style={{ flex: 1 }}>
-                <Text variant="label" numberOfLines={2}>
+                <Text
+                    variant="label"
+                    numberOfLines={2}
+                    style={textColor ? { color: textColor } : undefined}
+                >
                     {filename}
                 </Text>
-                <Text variant="caption" color="textMuted">
+                <RNText
+                    style={[
+                        systemType.caption,
+                        { color: mutedColor ?? colors.textMuted },
+                    ]}
+                >
                     {busy
                         ? t('inbox.media.downloading')
-                        : [formatBytes(size, intl), mimeType?.split('/')[1]]
+                        : [badge, formatBytes(size, intl)]
                               .filter(Boolean)
                               .join(' · ')}
-                </Text>
+                </RNText>
             </View>
             {busy ? (
                 <ActivityIndicator color={colors.primary} />
             ) : (
-                <Share2 color={colors.textMuted} size={18} />
+                <Download color={mutedColor ?? colors.textMuted} size={18} />
             )}
         </PressableScale>
     );

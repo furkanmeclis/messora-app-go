@@ -68,6 +68,17 @@ export function windowState(
     return { open: true, expiresAt: at, msLeft: at - now };
 }
 
+/** How urgent the window is: closing within the hour, or closed. */
+export function windowTone(w: WindowState): 'open' | 'closing' | 'closed' {
+    if (!w.open) return 'closed';
+    return w.msLeft < 60 * 60_000 ? 'closing' : 'open';
+}
+
+/** How often the countdown re-renders: each minute, every 15 s at the end. */
+export function countdownTick(w: WindowState): number {
+    return w.open && w.msLeft < 10 * 60_000 ? 15_000 : 60_000;
+}
+
 /** "3 h 12 min", "45 min", "<1 min" (compact, both languages). */
 export function formatDuration(ms: number, locale: string): string {
     const min = Math.floor(ms / 60_000);

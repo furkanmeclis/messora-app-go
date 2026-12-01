@@ -1,0 +1,65 @@
+import { RNHostView } from '@expo/ui';
+import { useRouter } from 'expo-router';
+import { Lock } from 'lucide-react-native';
+import { View } from 'react-native';
+
+import { useTheme } from '@/design/theme';
+import { useT } from '@/i18n/i18n';
+import { groups, phoneTabs } from '@/navigation/modules';
+import { useModules } from '@/navigation/use-modules';
+import { WorkspaceSwitcher } from '@/navigation/workspace-switcher';
+import { Form, FormItem, FormSection } from '@/ui/kit';
+
+/** The More tab: the workspace picker and every module that is not a tab. */
+export default function More() {
+    const t = useT();
+    const router = useRouter();
+    const { colors } = useTheme();
+    const moreModules = useModules().filter(
+        (m) => !phoneTabs.some((p) => p.key === m.key),
+    );
+    return (
+        <Form testID="more-screen">
+            <FormSection>
+                <RNHostView matchContents>
+                    <View style={{ paddingVertical: 4 }}>
+                        <WorkspaceSwitcher />
+                    </View>
+                </RNHostView>
+            </FormSection>
+            {groups.map((g) => {
+                const items = moreModules.filter((m) => m.group === g.key);
+                if (items.length === 0) return null;
+                return (
+                    <FormSection key={g.key} title={t(g.title)}>
+                        {items.map((m) => {
+                            const Icon = m.locked ? Lock : m.icon;
+                            return (
+                                <FormItem
+                                    key={m.key}
+                                    testID={`more-${m.key}`}
+                                    title={t(m.title)}
+                                    leading={
+                                        <Icon
+                                            color={
+                                                m.locked
+                                                    ? colors.textMuted
+                                                    : colors.primary
+                                            }
+                                            size={20}
+                                        />
+                                    }
+                                    trailing={
+                                        m.locked ? t('gates.locked') : undefined
+                                    }
+                                    chevron={!m.locked}
+                                    onPress={() => router.navigate(`/${m.key}`)}
+                                />
+                            );
+                        })}
+                    </FormSection>
+                );
+            })}
+        </Form>
+    );
+}

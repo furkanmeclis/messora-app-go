@@ -15,6 +15,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, type ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { QueryProvider } from '@/api/query';
@@ -84,26 +85,28 @@ export default function RootLayout() {
     return (
         <GestureHandlerRootView style={{ flex: 1 }}>
             <SafeAreaProvider>
-                <PreferencesProvider>
-                    <QueryProvider>
-                        <WorkspaceProvider>
-                            <BrandedTheme>
-                                <I18nProvider>
-                                    <ToastProvider>
-                                        <LockGate>
-                                            <Shell
-                                                fontsReady={
-                                                    fontsLoaded ||
-                                                    Boolean(fontError)
-                                                }
-                                            />
-                                        </LockGate>
-                                    </ToastProvider>
-                                </I18nProvider>
-                            </BrandedTheme>
-                        </WorkspaceProvider>
-                    </QueryProvider>
-                </PreferencesProvider>
+                <KeyboardProvider>
+                    <PreferencesProvider>
+                        <QueryProvider>
+                            <WorkspaceProvider>
+                                <BrandedTheme>
+                                    <I18nProvider>
+                                        <ToastProvider>
+                                            <LockGate>
+                                                <Shell
+                                                    fontsReady={
+                                                        fontsLoaded ||
+                                                        Boolean(fontError)
+                                                    }
+                                                />
+                                            </LockGate>
+                                        </ToastProvider>
+                                    </I18nProvider>
+                                </BrandedTheme>
+                            </WorkspaceProvider>
+                        </QueryProvider>
+                    </PreferencesProvider>
+                </KeyboardProvider>
             </SafeAreaProvider>
         </GestureHandlerRootView>
     );
