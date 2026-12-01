@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { api } from '@/lib/server/api';
 import { runAction } from '@/lib/server/actions';
 import { getT } from '@/i18n/server';
+import { replyTarget, validWamid } from '@/lib/quote';
 import type {
     ActionResult,
     AIDraft,
@@ -43,14 +44,21 @@ export type Reply =
 const UUID_RE =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Sends a message in a conversation (the API applies the 24h rules). */
+/**
+ * Sends a message in a conversation (the API applies the 24h rules).
+ * replyTo, the WhatsApp id of a message of the conversation, sends it as a
+ * quoted reply to that message; templates cannot quote and ignore it.
+ */
 export async function replyAction(
     conversationId: string,
     reply: Reply,
     idempotencyKey: string,
+    replyTo?: string,
 ): Promise<ActionResult> {
     check(conversationId);
-    const body =
+    if (replyTo !== undefined && !validWamid(replyTo))
+        throw new Error('invalid reply target');
+    const content =
         reply.type === 'text'
             ? { type: 'text', text: { body: reply.body } }
             : reply.type === 'template'
@@ -76,6 +84,10 @@ export async function replyAction(
                             : {}),
                     },
                 };
+    const body = {
+        ...content,
+        ...replyTarget(reply.type, replyTo ? { wamid: replyTo } : null),
+    };
     const res = await runAction(() =>
         api(`/conversations/${conversationId}/messages`, {
             method: 'POST',
