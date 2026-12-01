@@ -62,6 +62,13 @@ const plans: Messages['plans'] = {
             'Bu ayın AI kredisi bitti: Messora anahtarlarıyla çalışan AI yanıtları ve AI adımları {date} tarihine kadar duraklatıldı.',
     },
     featuresTitle: 'Özellikler',
+    partnerActive: {
+        title: 'Sağlayıcı programı',
+        badge: 'Etkin',
+        description:
+            'Çalışma alanınız bir bildirim sağlayıcısı: alt müşterilerinizi, kredilerini ve her şablonun kredi değerini partner kapsamlı bir API anahtarıyla Partner API üzerinden yönetin.',
+        docs: 'Partner API belgeleri',
+    },
     included: 'Dahil',
     notIncluded: 'Dahil değil',
     features: {
@@ -132,6 +139,10 @@ const plans: Messages['plans'] = {
         mcp_insights: {
             name: 'MCP: arama ve analiz',
             hint: 'Yapay zekâ uygulamaları arama yapar ve analizleri okur.',
+        },
+        partner: {
+            name: 'Sağlayıcı programı (Partner API)',
+            hint: 'Partner API ile alt müşteriler, son kullanma tarihli krediler ve şablon başına kredi tarifesi.',
         },
     },
     compareTitle: 'Planları karşılaştırın',

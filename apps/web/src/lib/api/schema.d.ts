@@ -7027,6 +7027,170 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/partner-applications': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply for the provider programme
+         * @description The provider programme's application form (the website posts it). A platform admin reviews the application; the applicant gets an e-mail that it was received and another with the decision. A second application from an address whose application is still open returns that application's reference and sends nothing.
+         */
+        post: operations['createPartnerApplication'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/partner/customers': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sub-customers, newest first
+         * @description The provider's sub-customers, newest first, paged with `cursor`. `q` matches the external id, the name or the display name. Needs the provider feature (`403 PARTNER_NOT_ENABLED` otherwise).
+         */
+        get: operations['listPartnerCustomers'];
+        put?: never;
+        /**
+         * Create a sub-customer (idempotent on external_id)
+         * @description Records a sub-customer under the provider's own key (`external_id`, unique per provider). When a customer with that `external_id` exists already, it is returned unchanged with `200` (use PATCH to change it); a new one is `201`. `display_name` is the company name its messages carry (defaults to `name`).
+         */
+        post: operations['createPartnerCustomer'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/partner/customers/{customerId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The sub-customer's id (not its external_id). */
+                customerId: components['parameters']['PartnerCustomerId'];
+            };
+            cookie?: never;
+        };
+        /**
+         * A sub-customer
+         * @description The sub-customer with its contact details, status and metadata.
+         */
+        get: operations['getPartnerCustomer'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a sub-customer
+         * @description Changes the fields sent; `null` clears a contact field. `metadata` replaces the stored object. A suspended customer keeps its credits; `external_id` cannot change.
+         */
+        patch: operations['updatePartnerCustomer'];
+        trace?: never;
+    };
+    '/partner/customers/{customerId}/credits': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The sub-customer's id (not its external_id). */
+                customerId: components['parameters']['PartnerCustomerId'];
+            };
+            cookie?: never;
+        };
+        /**
+         * A sub-customer's credit balance and ledger
+         * @description The balance (`available`, `reserved`, the next expiry), the lots that still hold credits (soonest expiry first: the order they are spent in) and the ledger entries, newest first, paged with `cursor`.
+         */
+        get: operations['getPartnerCustomerCredits'];
+        put?: never;
+        /**
+         * Grant credits to a sub-customer
+         * @description Adds a lot of `amount` credits that expires at `expires_at` (required, in the future: `422 CREDIT_EXPIRY_REQUIRED` otherwise). The `Idempotency-Key` header is required: a grant with a key this customer already used returns that grant (`200`) instead of adding credits again, for good (not only for 24 hours). Credits are spent soonest expiry first.
+         */
+        post: operations['grantPartnerCredits'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/partner/customers/{customerId}/credits/adjustments': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The sub-customer's id (not its external_id). */
+                customerId: components['parameters']['PartnerCustomerId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Correct a sub-customer's credits
+         * @description A signed correction with a reason. A negative `amount` takes credits from the available balance, soonest expiry first; more than is available is `402 INSUFFICIENT_CREDITS` (the balance never goes below zero). A positive `amount` adds a lot like a grant and needs `expires_at` (`422 CREDIT_EXPIRY_REQUIRED`).
+         */
+        post: operations['adjustPartnerCredits'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/partner/templates': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Approved templates with their credit cost
+         * @description The approved templates of the provider's WhatsApp numbers with their variables and what one send costs a sub-customer in credits: the template's language's own cost, else the template's cost for every language, else 1.
+         */
+        get: operations['listPartnerTemplates'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/partner/templates/{templateName}/cost': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The template's name in Meta. */
+                templateName: components['parameters']['PartnerTemplateName'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a template's credit cost
+         * @description Sets how many credits (a whole number, 0 or more) one send of the template costs a sub-customer. Without `language` the cost applies to every language of the template; with it, to that language only (and it wins over the general one).
+         */
+        put: operations['setPartnerTemplateCost'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/referrals': {
         parameters: {
             query?: never;
@@ -8048,6 +8212,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/partner-applications': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Provider programme applications */
+        get: operations['listPlatformPartnerApplications'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/partner-applications/{applicationId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                applicationId: components['parameters']['PartnerApplicationId'];
+            };
+            cookie?: never;
+        };
+        /** An application with its timeline and the applicant's workspaces */
+        get: operations['getPlatformPartnerApplication'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/partner-applications/{applicationId}/approve': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                applicationId: components['parameters']['PartnerApplicationId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve an application
+         * @description Opens the provider workspace and invites the applicant as its owner (`workspace.mode: new`), or enables a workspace the applicant already owns (`existing`), and assigns the chosen plan, which must include the partner feature. The applicant is e-mailed.
+         */
+        post: operations['approvePlatformPartnerApplication'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/partner-applications/{applicationId}/reject': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                applicationId: components['parameters']['PartnerApplicationId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject an application with a reason
+         * @description The reason is e-mailed to the applicant.
+         */
+        post: operations['rejectPlatformPartnerApplication'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/data-request-settings': {
         parameters: {
             query?: never;
@@ -8234,6 +8478,617 @@ export interface components {
         };
         DataRequestListResponse: {
             data: components['schemas']['DataRequest'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @description active: may send; suspended: kept with its credits, but may not send.
+         * @enum {string}
+         */
+        PartnerCustomerStatus: 'active' | 'suspended';
+        /**
+         * @example {
+         *       "id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000001",
+         *       "external_id": "acc-1042",
+         *       "name": "Yıldız Muhasebe Ltd. Şti.",
+         *       "display_name": "Yıldız Muhasebe",
+         *       "contact_name": "Mehmet Yıldız",
+         *       "contact_email": "mehmet@yildizmuhasebe.com.tr",
+         *       "contact_phone": "+905321234567",
+         *       "status": "active",
+         *       "metadata": {
+         *         "plan": "gold"
+         *       },
+         *       "created_at": "2026-12-01T09:00:00Z",
+         *       "updated_at": "2026-12-01T09:00:00Z"
+         *     }
+         */
+        PartnerCustomer: {
+            /** Format: uuid */
+            id: string;
+            /** @description The provider's own key for the customer (unique per provider). */
+            external_id: string;
+            name: string;
+            /** @description The company name the customer's messages carry. */
+            display_name: string;
+            contact_name: string | null;
+            contact_email: string | null;
+            contact_phone: string | null;
+            status: components['schemas']['PartnerCustomerStatus'];
+            /** @description The provider's own data (at most 16 KB of JSON). */
+            metadata: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /**
+         * @example {
+         *       "external_id": "acc-1042",
+         *       "name": "Yıldız Muhasebe Ltd. Şti.",
+         *       "display_name": "Yıldız Muhasebe",
+         *       "contact_email": "mehmet@yildizmuhasebe.com.tr",
+         *       "metadata": {
+         *         "plan": "gold"
+         *       }
+         *     }
+         */
+        PartnerCustomerCreate: {
+            external_id: string;
+            name: string;
+            /** @description Defaults to name. */
+            display_name?: string;
+            contact_name?: string;
+            contact_email?: string;
+            contact_phone?: string;
+            status?: components['schemas']['PartnerCustomerStatus'];
+            metadata?: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * @example {
+         *       "display_name": "Yıldız Mali Müşavirlik",
+         *       "status": "suspended"
+         *     }
+         */
+        PartnerCustomerUpdate: {
+            name?: string;
+            display_name?: string;
+            contact_name?: string | null;
+            contact_email?: string | null;
+            contact_phone?: string | null;
+            status?: components['schemas']['PartnerCustomerStatus'];
+            metadata?: {
+                [key: string]: unknown;
+            };
+        };
+        PartnerCustomerResponse: {
+            data: components['schemas']['PartnerCustomer'];
+            meta: components['schemas']['Meta'];
+        };
+        PartnerCustomerListResponse: {
+            data: components['schemas']['PartnerCustomer'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "available": 960,
+         *       "reserved": 40,
+         *       "next_expiry": "2027-01-31T21:00:00Z",
+         *       "next_expiry_amount": 460
+         *     }
+         */
+        PartnerCreditBalance: {
+            /**
+             * Format: int64
+             * @description Credits that can be spent now.
+             */
+            available: number;
+            /**
+             * Format: int64
+             * @description Credits held by sends in flight.
+             */
+            reserved: number;
+            /**
+             * Format: date-time
+             * @description When the soonest available credits expire.
+             */
+            next_expiry: string | null;
+            /**
+             * Format: int64
+             * @description How many available credits expire then.
+             */
+            next_expiry_amount: number;
+        };
+        /** @enum {string} */
+        PartnerCreditLotSource: 'grant' | 'adjust';
+        /**
+         * @example {
+         *       "id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000101",
+         *       "source": "grant",
+         *       "amount": 500,
+         *       "remaining": 460,
+         *       "reserved": 40,
+         *       "expires_at": "2027-01-31T21:00:00Z",
+         *       "expired_at": null,
+         *       "reason": "December package",
+         *       "idempotency_key": "inv-2026-12-1042",
+         *       "created_at": "2026-12-01T09:00:00Z"
+         *     }
+         */
+        PartnerCreditLot: {
+            /** Format: uuid */
+            id: string;
+            source: components['schemas']['PartnerCreditLotSource'];
+            /**
+             * Format: int64
+             * @description Credits granted.
+             */
+            amount: number;
+            /**
+             * Format: int64
+             * @description Credits of the lot still available.
+             */
+            remaining: number;
+            /**
+             * Format: int64
+             * @description Credits of the lot held by sends in flight.
+             */
+            reserved: number;
+            /** Format: date-time */
+            expires_at: string;
+            /**
+             * Format: date-time
+             * @description When the remainder was written off.
+             */
+            expired_at: string | null;
+            reason: string;
+            idempotency_key: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /**
+         * @description grant: a lot was added; reserve: credits held for a send; consume: a held send was charged; release: a held send was refunded; expire: the remainder of a lot ran out; adjust: a correction (signed).
+         * @enum {string}
+         */
+        PartnerCreditEntryKind:
+            'grant' | 'reserve' | 'consume' | 'release' | 'expire' | 'adjust';
+        /**
+         * @example {
+         *       "id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000201",
+         *       "kind": "grant",
+         *       "amount": 500,
+         *       "lot_id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000101",
+         *       "reservation_id": null,
+         *       "reason": "December package",
+         *       "reference": "",
+         *       "actor_type": "api_key",
+         *       "created_at": "2026-12-01T09:00:00Z"
+         *     }
+         */
+        PartnerCreditEntry: {
+            /** Format: uuid */
+            id: string;
+            kind: components['schemas']['PartnerCreditEntryKind'];
+            /**
+             * Format: int64
+             * @description Credits; positive, except an adjustment: its effect on the available balance.
+             */
+            amount: number;
+            /** Format: uuid */
+            lot_id: string;
+            /** Format: uuid */
+            reservation_id: string | null;
+            reason: string;
+            /** @description What a reservation was for (e.g. the message). */
+            reference: string;
+            /** @enum {string} */
+            actor_type: 'user' | 'api_key' | 'system';
+            /** Format: date-time */
+            created_at: string;
+        };
+        /**
+         * @example {
+         *       "customer_id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000001",
+         *       "balance": {
+         *         "available": 460,
+         *         "reserved": 40,
+         *         "next_expiry": "2027-01-31T21:00:00Z",
+         *         "next_expiry_amount": 460
+         *       },
+         *       "lots": [
+         *         {
+         *           "id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000101",
+         *           "source": "grant",
+         *           "amount": 500,
+         *           "remaining": 460,
+         *           "reserved": 40,
+         *           "expires_at": "2027-01-31T21:00:00Z",
+         *           "expired_at": null,
+         *           "reason": "December package",
+         *           "idempotency_key": "inv-2026-12-1042",
+         *           "created_at": "2026-12-01T09:00:00Z"
+         *         }
+         *       ],
+         *       "entries": [
+         *         {
+         *           "id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000201",
+         *           "kind": "grant",
+         *           "amount": 500,
+         *           "lot_id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000101",
+         *           "reservation_id": null,
+         *           "reason": "December package",
+         *           "reference": "",
+         *           "actor_type": "api_key",
+         *           "created_at": "2026-12-01T09:00:00Z"
+         *         }
+         *       ]
+         *     }
+         */
+        PartnerCreditStatement: {
+            /** Format: uuid */
+            customer_id: string;
+            balance: components['schemas']['PartnerCreditBalance'];
+            /** @description Lots with credits left (available or held), soonest expiry first. */
+            lots: components['schemas']['PartnerCreditLot'][];
+            /** @description Ledger entries, newest first (paged with meta.next_cursor). */
+            entries: components['schemas']['PartnerCreditEntry'][];
+        };
+        PartnerCreditStatementResponse: {
+            data: components['schemas']['PartnerCreditStatement'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "amount": 500,
+         *       "expires_at": "2027-01-31T21:00:00Z",
+         *       "reason": "December package"
+         *     }
+         */
+        PartnerCreditGrant: {
+            /** Format: int64 */
+            amount: number;
+            /**
+             * Format: date-time
+             * @description Required, in the future (`422 CREDIT_EXPIRY_REQUIRED` otherwise).
+             */
+            expires_at?: string;
+            reason: string;
+        };
+        /**
+         * @example {
+         *       "lot": {
+         *         "id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000101",
+         *         "source": "grant",
+         *         "amount": 500,
+         *         "remaining": 500,
+         *         "reserved": 0,
+         *         "expires_at": "2027-01-31T21:00:00Z",
+         *         "expired_at": null,
+         *         "reason": "December package",
+         *         "idempotency_key": "inv-2026-12-1042",
+         *         "created_at": "2026-12-01T09:00:00Z"
+         *       },
+         *       "balance": {
+         *         "available": 500,
+         *         "reserved": 0,
+         *         "next_expiry": "2027-01-31T21:00:00Z",
+         *         "next_expiry_amount": 500
+         *       }
+         *     }
+         */
+        PartnerCreditGrantResult: {
+            lot: components['schemas']['PartnerCreditLot'];
+            balance: components['schemas']['PartnerCreditBalance'];
+        };
+        PartnerCreditGrantResponse: {
+            data: components['schemas']['PartnerCreditGrantResult'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "amount": -20,
+         *       "reason": "Duplicate grant on 1 December"
+         *     }
+         */
+        PartnerCreditAdjustment: {
+            /**
+             * Format: int64
+             * @description Credits to add (positive) or take away (negative); not 0.
+             */
+            amount: number;
+            reason: string;
+            /**
+             * Format: date-time
+             * @description Required for a positive amount.
+             */
+            expires_at?: string;
+        };
+        /**
+         * @example {
+         *       "entries": [
+         *         {
+         *           "id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000301",
+         *           "kind": "adjust",
+         *           "amount": -20,
+         *           "lot_id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000101",
+         *           "reservation_id": null,
+         *           "reason": "Duplicate grant on 1 December",
+         *           "reference": "",
+         *           "actor_type": "user",
+         *           "created_at": "2026-12-02T10:00:00Z"
+         *         }
+         *       ],
+         *       "lot": null,
+         *       "balance": {
+         *         "available": 440,
+         *         "reserved": 40,
+         *         "next_expiry": "2027-01-31T21:00:00Z",
+         *         "next_expiry_amount": 440
+         *       }
+         *     }
+         */
+        PartnerCreditAdjustmentResult: {
+            /** @description The entries written (one per lot touched). */
+            entries: components['schemas']['PartnerCreditEntry'][];
+            /** @description The lot a positive adjustment added. */
+            lot: components['schemas']['PartnerCreditLot'] | null;
+            balance: components['schemas']['PartnerCreditBalance'];
+        };
+        PartnerCreditAdjustmentResponse: {
+            data: components['schemas']['PartnerCreditAdjustmentResult'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "name": "invoice_ready",
+         *       "language": "tr",
+         *       "category": "UTILITY",
+         *       "account_id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000401",
+         *       "account_name": "EasyTrade Haberci",
+         *       "variables": {
+         *         "named": false,
+         *         "header": [],
+         *         "body": [
+         *           "1",
+         *           "2"
+         *         ]
+         *       },
+         *       "credits": 2,
+         *       "cost_source": "template"
+         *     }
+         */
+        PartnerTemplate: {
+            name: string;
+            language: string;
+            category: string;
+            /**
+             * Format: uuid
+             * @description The WhatsApp account (WABA) the template belongs to.
+             */
+            account_id: string;
+            account_name: string;
+            variables: {
+                /** @description Named variables ({{first_name}}) instead of numbered ones ({{1}}). */
+                named: boolean;
+                header: string[];
+                body: string[];
+            };
+            /**
+             * Format: int64
+             * @description What one send costs a sub-customer.
+             */
+            credits: number;
+            /**
+             * @description language: the cost set for this language; template: the cost set for every language; default: 1 credit.
+             * @enum {string}
+             */
+            cost_source: 'language' | 'template' | 'default';
+        };
+        PartnerTemplateListResponse: {
+            data: components['schemas']['PartnerTemplate'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "credits": 2
+         *     }
+         */
+        PartnerTemplateCostRequest: {
+            /** @description Only this language (e.g. tr, en_US); omit for every language. */
+            language?: string;
+            /** Format: int64 */
+            credits: number;
+        };
+        /**
+         * @example {
+         *       "template_name": "invoice_ready",
+         *       "language": null,
+         *       "credits": 2,
+         *       "updated_at": "2026-12-01T09:00:00Z"
+         *     }
+         */
+        PartnerTemplateCost: {
+            template_name: string;
+            /** @description null: every language. */
+            language: string | null;
+            /** Format: int64 */
+            credits: number;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        PartnerTemplateCostResponse: {
+            data: components['schemas']['PartnerTemplateCost'];
+            meta: components['schemas']['Meta'];
+        };
+        /** @enum {string} */
+        PartnerApplicationStatus: 'pending' | 'approved' | 'rejected';
+        /**
+         * @description Expected messages per month.
+         * @enum {string}
+         */
+        PartnerExpectedVolume:
+            'lt_10k' | '10k_50k' | '50k_250k' | '250k_1m' | 'gt_1m';
+        PartnerApplicationConsent: {
+            /** @description kvkk (required): the privacy notice. */
+            key: string;
+            /** @description The text the applicant accepted. */
+            text: string;
+        };
+        /**
+         * @example {
+         *       "company": "EasyTrade Yazılım A.Ş.",
+         *       "contact_name": "Ayşe Demir",
+         *       "email": "ayse@easytrade.com.tr",
+         *       "phone": "+905321234567",
+         *       "website": "https://easytrade.com.tr",
+         *       "expected_monthly_messages": "50k_250k",
+         *       "use_case": "Muhasebe müşterilerimize e-fatura ve beyanname hatırlatmalarını SMS yerine WhatsApp ile göndermek istiyoruz.",
+         *       "locale": "tr",
+         *       "consents": [
+         *         {
+         *           "key": "kvkk",
+         *           "text": "KVKK Aydınlatma Metni'ni okudum."
+         *         }
+         *       ]
+         *     }
+         */
+        PartnerApplicationRequest: {
+            company: string;
+            contact_name: string;
+            /** Format: email */
+            email: string;
+            phone: string;
+            website?: string;
+            expected_monthly_messages: components['schemas']['PartnerExpectedVolume'];
+            use_case: string;
+            /** @enum {string} */
+            locale?: 'tr' | 'en';
+            consents: components['schemas']['PartnerApplicationConsent'][];
+            source_page?: string;
+            attribution?: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * @example {
+         *       "reference": "PA-7K2M9QXD"
+         *     }
+         */
+        PartnerApplicationReceipt: {
+            /** @description The application's reference (PA-…). */
+            reference: string;
+        };
+        PartnerApplicationReceiptResponse: {
+            data: components['schemas']['PartnerApplicationReceipt'];
+            meta: components['schemas']['Meta'];
+        };
+        PartnerApplicationEvent: {
+            /** @description received, approved, rejected, workspace_created, owner_invited, plan_assigned, email_sent, email_failed */
+            event: string;
+            /** @enum {string} */
+            actor_kind: 'applicant' | 'admin' | 'system';
+            actor_name: string;
+            note: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        PartnerApplicationWorkspace: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            slug: string;
+            plan_key: string | null;
+        };
+        PartnerApplication: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            status: components['schemas']['PartnerApplicationStatus'];
+            company: string;
+            contact_name: string;
+            email: string;
+            phone: string;
+            website: string;
+            expected_monthly_messages: components['schemas']['PartnerExpectedVolume'];
+            use_case: string;
+            /** @enum {string} */
+            locale: 'tr' | 'en';
+            consents: components['schemas']['PartnerApplicationConsent'][];
+            attribution: {
+                [key: string]: string;
+            };
+            source_page: string;
+            submitted_ip: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** @description The provider workspace (approved). */
+            workspace:
+                components['schemas']['PartnerApplicationWorkspace'] | null;
+            /** @description new: a workspace opened for the provider; existing: one the applicant owned. */
+            workspace_mode: string | null;
+            plan_key: string | null;
+            /** Format: date-time */
+            decided_at: string | null;
+            /** @description The platform admin who decided. */
+            decided_by?: string | null;
+            decision_reason: string;
+            /** @description The timeline (detail only). */
+            events?: components['schemas']['PartnerApplicationEvent'][];
+            /** @description Active workspaces the account with the applicant's address owns (detail only). */
+            owned_workspaces?: components['schemas']['PartnerApplicationWorkspace'][];
+        };
+        PartnerApplicationResponse: {
+            data: components['schemas']['PartnerApplication'];
+            meta: components['schemas']['Meta'];
+        };
+        PartnerApplicationCounts: {
+            /** Format: int64 */
+            pending: number;
+            /** Format: int64 */
+            approved: number;
+            /** Format: int64 */
+            rejected: number;
+        };
+        PartnerApplicationList: {
+            applications: components['schemas']['PartnerApplication'][];
+            counts: components['schemas']['PartnerApplicationCounts'];
+        };
+        PartnerApplicationListResponse: {
+            data: components['schemas']['PartnerApplicationList'];
+            meta: components['schemas']['Meta'];
+        };
+        PartnerApplicationApproval: {
+            /** @description An active plan that includes the partner feature. */
+            plan_key: string;
+            workspace: {
+                /** @enum {string} */
+                mode: 'new' | 'existing';
+                /**
+                 * Format: uuid
+                 * @description existing: a workspace the applicant owns (owned_workspaces).
+                 */
+                tenant_id?: string;
+                /** @description new: the workspace's name (defaults to the company). */
+                name?: string;
+            };
+            /** @description Kept in the timeline; not sent to the applicant. */
+            note?: string;
+        };
+        PartnerApplicationRejection: {
+            /** @description E-mailed to the applicant. */
+            reason: string;
+        };
+        PartnerApplicationApproved: {
+            application: components['schemas']['PartnerApplication'];
+            owner_invitation?: components['schemas']['OwnerInvitation'];
+        };
+        PartnerApplicationApprovedResponse: {
+            data: components['schemas']['PartnerApplicationApproved'];
             meta: components['schemas']['Meta'];
         };
         DataRequestDecision: {
@@ -19383,6 +20238,60 @@ export interface components {
                 'application/json': components['schemas']['ErrorEnvelope'];
             };
         };
+        /** @description The workspace is not a provider (`PARTNER_NOT_ENABLED`: its plan does not include the partner feature), or the credentials lack the scope (`FORBIDDEN`). */
+        PartnerForbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "PARTNER_NOT_ENABLED",
+                 *         "message": "The provider programme is not enabled for this workspace",
+                 *         "details": [
+                 *           {
+                 *             "field": "feature",
+                 *             "code": "partner",
+                 *             "message": "Not included in the workspace's plan"
+                 *           }
+                 *         ]
+                 *       },
+                 *       "meta": {
+                 *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                 *       }
+                 *     }
+                 */
+                'application/json': components['schemas']['ErrorEnvelope'];
+            };
+        };
+        /** @description The sub-customer does not have that many credits available. */
+        InsufficientCredits: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "INSUFFICIENT_CREDITS",
+                 *         "message": "The customer has 40 credits available",
+                 *         "details": [
+                 *           {
+                 *             "field": "available",
+                 *             "code": "credits",
+                 *             "message": "40"
+                 *           }
+                 *         ]
+                 *       },
+                 *       "meta": {
+                 *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                 *       }
+                 *     }
+                 */
+                'application/json': components['schemas']['ErrorEnvelope'];
+            };
+        };
         /** @description Too many requests; the per-key budget is used up. Wait `Retry-After` seconds. */
         RateLimited: {
             headers: {
@@ -19412,6 +20321,13 @@ export interface components {
     };
     parameters: {
         DataRequestId: string;
+        PartnerApplicationId: string;
+        /** @description The sub-customer's id (not its external_id). */
+        PartnerCustomerId: string;
+        /** @description The template's name in Meta. */
+        PartnerTemplateName: string;
+        /** @description Required. A grant repeated with the same key returns the first grant instead of adding credits again, for as long as the lot exists. */
+        PartnerIdempotencyKey: string;
         TicketId: string;
         AttachmentId: string;
         FeedbackId: string;
@@ -30932,6 +31848,342 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    createPartnerApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerApplicationRequest'];
+            };
+        };
+        responses: {
+            /** @description Received (or already open for this address) */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerApplicationReceiptResponse'];
+                };
+            };
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listPartnerCustomers: {
+        parameters: {
+            query?: {
+                /** @description External id, name or display name contains */
+                q?: string;
+                status?: components['schemas']['PartnerCustomerStatus'];
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sub-customers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerCustomerListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    createPartnerCustomer: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
+                'Idempotency-Key'?: components['parameters']['IdempotencyKey'];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerCustomerCreate'];
+            };
+        };
+        responses: {
+            /** @description The existing customer with this external_id (unchanged) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerCustomerResponse'];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerCustomerResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getPartnerCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The sub-customer's id (not its external_id). */
+                customerId: components['parameters']['PartnerCustomerId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The customer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerCustomerResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    updatePartnerCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The sub-customer's id (not its external_id). */
+                customerId: components['parameters']['PartnerCustomerId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerCustomerUpdate'];
+            };
+        };
+        responses: {
+            /** @description Changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerCustomerResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getPartnerCustomerCredits: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path: {
+                /** @description The sub-customer's id (not its external_id). */
+                customerId: components['parameters']['PartnerCustomerId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Balance, open lots and entries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerCreditStatementResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    grantPartnerCredits: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required. A grant repeated with the same key returns the first grant instead of adding credits again, for as long as the lot exists. */
+                'Idempotency-Key': components['parameters']['PartnerIdempotencyKey'];
+            };
+            path: {
+                /** @description The sub-customer's id (not its external_id). */
+                customerId: components['parameters']['PartnerCustomerId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerCreditGrant'];
+            };
+        };
+        responses: {
+            /** @description The grant made earlier with this Idempotency-Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerCreditGrantResponse'];
+                };
+            };
+            /** @description Granted */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerCreditGrantResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    adjustPartnerCredits: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
+                'Idempotency-Key'?: components['parameters']['IdempotencyKey'];
+            };
+            path: {
+                /** @description The sub-customer's id (not its external_id). */
+                customerId: components['parameters']['PartnerCustomerId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerCreditAdjustment'];
+            };
+        };
+        responses: {
+            /** @description Adjusted */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerCreditAdjustmentResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            402: components['responses']['InsufficientCredits'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listPartnerTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Templates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerTemplateListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setPartnerTemplateCost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The template's name in Meta. */
+                templateName: components['parameters']['PartnerTemplateName'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerTemplateCostRequest'];
+            };
+        };
+        responses: {
+            /** @description Stored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerTemplateCostResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
     getReferrals: {
         parameters: {
             query?: never;
@@ -32458,6 +33710,108 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['DataRequestResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformPartnerApplications: {
+        parameters: {
+            query?: {
+                status?: components['schemas']['PartnerApplicationStatus'];
+                /** @description Company, contact, e-mail or reference contains */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Applications (at most 500, newest first) and the count of each status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerApplicationListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformPartnerApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                applicationId: components['parameters']['PartnerApplicationId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The application */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerApplicationResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    approvePlatformPartnerApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                applicationId: components['parameters']['PartnerApplicationId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerApplicationApproval'];
+            };
+        };
+        responses: {
+            /** @description Approved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerApplicationApprovedResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    rejectPlatformPartnerApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                applicationId: components['parameters']['PartnerApplicationId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerApplicationRejection'];
+            };
+        };
+        responses: {
+            /** @description Rejected */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerApplicationResponse'];
                 };
             };
             default: components['responses']['Error'];

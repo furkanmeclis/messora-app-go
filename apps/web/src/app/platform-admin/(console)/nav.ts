@@ -19,6 +19,7 @@ import {
     Flag,
     Gauge,
     Gem,
+    Handshake,
     Gift,
     Image as ImageIcon,
     Inbox,
@@ -115,6 +116,11 @@ export const NAV: NavGroup[] = [
                 href: '/data-requests',
                 label: 'privacy.admin.nav',
                 icon: DatabaseZap,
+            },
+            {
+                href: '/providers',
+                label: 'partners.admin.nav',
+                icon: Handshake,
             },
             {
                 href: '/support',
