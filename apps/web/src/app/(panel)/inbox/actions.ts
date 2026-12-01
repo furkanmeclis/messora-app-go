@@ -87,6 +87,33 @@ export async function replyAction(
     return res;
 }
 
+/**
+ * Reacts to a message of the conversation with emoji; '' removes our
+ * reaction. One reaction per message: a new emoji replaces the old one.
+ */
+export async function reactAction(
+    conversationId: string,
+    messageId: string,
+    emoji: string,
+    idempotencyKey: string,
+): Promise<ActionResult> {
+    check(conversationId);
+    check(messageId);
+    if (emoji.length > 16) throw new Error('invalid emoji');
+    const res = await runAction(() =>
+        api(`/conversations/${conversationId}/messages`, {
+            method: 'POST',
+            body: {
+                type: 'reaction',
+                reaction: { message_id: messageId, emoji },
+            },
+            idempotencyKey,
+        }).then(() => undefined),
+    );
+    revalidatePath('/inbox');
+    return res;
+}
+
 export async function assignAction(
     conversationId: string,
     assigneeId: string | null,

@@ -285,6 +285,38 @@ inbound or outbound message write updates it in the same transaction
   `conversation_id`. Events on `inbox:all` contain identifiers only; the
   panel re-reads the data through the API with the user's permissions.
 
+### Reactions
+
+Reactions behave like in WhatsApp: each side (the customer and the
+business) has at most one reaction per message; a new emoji replaces the
+side's previous one and an empty emoji (Meta sends `""`) removes it.
+
+- **Storage.** A reaction is still a message of type `reaction`: inbound
+  from the webhook, outbound from `POST /messages` (target by wamid) or
+  `POST /conversations/{id}/messages` with `type: reaction` and
+  `reaction: {message_id, emoji}` (target by Messora message id, which must
+  belong to the conversation and have reached WhatsApp). Both payloads keep
+  the target's wamid at `payload.reaction.message_id`; the partial index
+  `messages_reaction_target_idx` (migration 00071) serves the lookups. A
+  reaction does not open the service window and, from the panel, does not
+  take a conversation over from the AI.
+- **API.** Every message carries `reactions`: the current reaction of each
+  side (`emoji`, `direction`, `by` = contact, member or system, `at`), the
+  side's latest reaction that was not refused (`failed`, `skipped`,
+  `cancelled` do not count). A reaction message carries `reaction`:
+  `target_message_id` (null when the target is not stored), `target_wamid`
+  and `emoji`.
+- **History.** `GET /conversations/{id}/messages` leaves out reaction
+  messages whose target is stored; they are shown on the target. A reaction
+  to a message older than the history stays a row of its own (the panel
+  draws a compact line).
+- **Realtime.** A new, replaced, removed or refused reaction publishes
+  `message.updated` (`changed: reactions`) for the target message on the
+  conversation's channels, besides the reaction's own `message.created` /
+  `message.status`.
+- **Engagement.** Positive and negative emojis still raise the automation
+  reaction trigger and campaign analytics as before (`engagement.go`).
+
 ## Media
 
 Inbound media (image, video, audio, document, sticker) is downloaded by the

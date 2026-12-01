@@ -68,6 +68,8 @@ const msg = (id: string, at: string, extra: Partial<Msg> = {}): Msg => ({
     error_title: null,
     media: null,
     template: null,
+    reaction: null,
+    reactions: [],
     occurred_at: at,
     sent_at: null,
     delivered_at: null,

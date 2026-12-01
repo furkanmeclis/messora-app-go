@@ -108,6 +108,18 @@ WHERE contact_id = @contact_id AND phone_number_id = @phone_number_id
 ORDER BY id DESC
 LIMIT @lim;
 
+-- name: ListInboxThreadMessages :many
+-- ListThreadMessages for the inbox: a reaction whose target message is
+-- stored is left out, it is shown on the target (ListReactionsToWAMIDs).
+-- Reactions to messages older than our history stay as rows.
+SELECT * FROM messages m
+WHERE m.contact_id = @contact_id AND m.phone_number_id = @phone_number_id
+  AND (sqlc.narg(before_id)::uuid IS NULL OR m.id < sqlc.narg(before_id)::uuid)
+  AND NOT (m.type = 'reaction' AND EXISTS (
+      SELECT 1 FROM messages t WHERE t.wamid = m.payload -> 'reaction' ->> 'message_id'))
+ORDER BY m.id DESC
+LIMIT @lim;
+
 -- name: ListMediaForMessages :many
 SELECT * FROM media_files WHERE message_id = ANY(@message_ids::uuid[]) ORDER BY id;
 

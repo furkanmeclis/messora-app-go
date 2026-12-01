@@ -59,6 +59,23 @@ All notable changes to this project are documented here. The format follows
     sheet rows, fields and buttons, status pills and notices. The old
     screen primitives are removed.
   - UI only: no API or OpenAPI change, and no new native module.
+- **Reactions on the message they react to:** like WhatsApp, a reaction
+  shows as an emoji badge under the bubble it reacts to (with a count when
+  both sides reacted) instead of a separate line. Each side has one
+  reaction per message: a new emoji replaces it, an empty one removes it.
+  - API: messages carry `reactions` (`emoji`, `direction`, `by`, `at`) and
+    reaction messages `reaction` (`target_message_id`, `target_wamid`,
+    `emoji`), also in the mobile subset. The conversation history leaves
+    out reactions whose target is stored; reactions to messages older than
+    the history stay as rows. `POST /conversations/{id}/messages` accepts
+    `type: reaction` with the target's Messora id. A reaction change
+    publishes `message.updated` (`changed: reactions`) for the target.
+  - Panel inbox: react from a message's hover menu (six quick emojis, the
+    same emoji again or "remove" takes it back), shown at once and kept
+    live through realtime; a compact line for reactions to older messages
+    (TR/EN).
+  - Migration 00071 adds a partial index for the reaction lookup; existing
+    reactions already name their target in the stored payload.
 
 - **Company data requests (export, anonymization, deletion):** a workspace
   owner (new permission `privacy.manage`, owner role only) asks for them in

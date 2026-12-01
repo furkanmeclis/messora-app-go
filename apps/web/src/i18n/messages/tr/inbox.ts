@@ -77,6 +77,16 @@ const inbox: Messages['inbox'] = {
         newMessages: 'Yeni mesajlar',
         yesterday: 'Dün',
     },
+    reactions: {
+        react: 'Tepki ver',
+        menu: 'Tepkiler',
+        remove: 'Tepkimi kaldır',
+        badge: 'Tepkiler: {list}',
+        you: 'Siz',
+        business: 'İşletme',
+        earlier: '{name}, daha eski bir mesaja {emoji} tepkisi verdi',
+        earlierRemoved: '{name}, daha eski bir mesaja verdiği tepkiyi kaldırdı',
+    },
     reply: {
         message: 'Mesaj',
         template: 'Şablon',

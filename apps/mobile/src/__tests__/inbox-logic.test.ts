@@ -58,6 +58,8 @@ const msg = (
     error_title: null,
     media: null,
     template: null,
+    reaction: null,
+    reactions: [],
     occurred_at: at,
     sent_at: null,
     delivered_at: null,
