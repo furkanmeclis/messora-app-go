@@ -20,7 +20,7 @@ function Loading() {
         <div
             role="status"
             aria-live="polite"
-            className="flex h-[23rem] w-[21.5rem] max-w-[calc(100vw-2rem)] items-center justify-center gap-2 text-sm text-muted-foreground"
+            className="flex h-[23rem] w-[23rem] max-w-[calc(100vw-2rem)] items-center justify-center gap-2 text-sm text-muted-foreground"
         >
             <Spinner /> {t('emoji.loading')}
         </div>

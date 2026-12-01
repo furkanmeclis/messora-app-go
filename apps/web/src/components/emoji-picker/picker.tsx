@@ -232,7 +232,7 @@ export default function EmojiPicker({
     return (
         <Frimousse.Root
             className={cn(
-                'isolate flex h-[23rem] w-[21.5rem] max-w-[calc(100vw-2rem)] flex-col bg-popover text-popover-foreground',
+                'isolate flex h-[23rem] w-[23rem] max-w-[calc(100vw-2rem)] flex-col bg-popover text-popover-foreground',
                 className,
             )}
             locale={locale}

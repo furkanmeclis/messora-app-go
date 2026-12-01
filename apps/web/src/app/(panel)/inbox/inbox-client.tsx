@@ -774,6 +774,7 @@ function ReactionPicker({
     const [full, setFull] = useState(false);
     const pick = (emoji: string) => {
         setOpen(false);
+        setFull(false);
         onReact(emoji);
     };
     // Our reaction from the full picker sits after the quick ones, pressed,
