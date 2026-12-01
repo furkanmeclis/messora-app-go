@@ -99,9 +99,12 @@ const GRACE_HOURS = [0, 24, 72, 168] as const;
 export function EndpointTable({
     endpoints,
     catalogue,
+    partner = false,
 }: {
     endpoints: Endpoint[];
     catalogue: EventInfo[];
+    /** A provider workspace: Partner API events are part of the form. */
+    partner?: boolean;
 }) {
     const t = useT();
     const [pending, startTransition] = useTransition();
@@ -411,6 +414,7 @@ export function EndpointTable({
                     key={editFor.id}
                     endpoint={editFor}
                     catalogue={catalogue}
+                    partner={partner}
                     open={editing}
                     onOpenChange={setEditing}
                     onRotate={() => {

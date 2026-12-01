@@ -9,8 +9,11 @@ import {
     groupEvents,
     groupOf,
     hasExample,
+    isPartnerEvent,
     isPrivateHost,
     matchesQuery,
+    PARTNER_EVENT_TYPES,
+    splitEventTypes,
     selectionState,
     toggleAll,
 } from './webhook-events.ts';
@@ -133,4 +136,29 @@ test('delivery helpers', () => {
     assert.ok(!deliveryInFlight('retrying'));
     assert.equal(excerpt(null), '');
     assert.equal(excerpt('abcdef', 3), 'abc…');
+});
+
+test('Partner API events form their own group with examples naming the customer', () => {
+    for (const type of PARTNER_EVENT_TYPES) {
+        assert.equal(groupOf(type), 'partner', type);
+        assert.ok(isPartnerEvent(type), type);
+        assert.ok(hasExample(type), type);
+        const data = examplePayload(type).data as Record<string, unknown>;
+        const customer = data.customer as Record<string, unknown>;
+        assert.equal(customer.external_id, 'acc-1042', type);
+    }
+    // message.received stays a workspace event; message.sent is a partner one.
+    assert.equal(groupOf('message.received'), 'messages');
+    assert.deepEqual(
+        splitEventTypes(['message.received', 'message.sent', 'reply.received']),
+        {
+            standard: ['message.received'],
+            partner: ['message.sent', 'reply.received'],
+        },
+    );
+    const groups = groupEvents([
+        ...CATALOGUE,
+        { type: 'credit.low', description: 'low' },
+    ]).map((g) => g.group);
+    assert.deepEqual(groups.slice(-1), ['partner']);
 });

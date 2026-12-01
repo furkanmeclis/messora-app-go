@@ -7179,6 +7179,222 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/partner/templates/{templateName}/company-name': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose the variable that carries the sub-customer's name
+         * @description Names the template variable that every send fills with the sub-customer's `display_name`, for every language of the template: `header.<key>` or `body.<key>`, where the key is the variable's name (`{{firma}}`) or number (`{{1}}`). `null` removes the choice; then a variable named `company_name` is filled, if the template has one. A value the request gives for that variable always wins.
+         */
+        put: operations['setPartnerTemplateCompanyName'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/partner/messages': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a template for a sub-customer (credit-checked)
+         * @description Sends an approved template to `to` on behalf of a sub-customer (`customer_id` or `external_id`). In order: the customer must be active (`409 PARTNER_CUSTOMER_SUSPENDED`); the recipient must not have opted out of every customer or of this one (`422 RECIPIENT_OPTED_OUT`); the template must be approved on the sending number's account (`422`); the customer's daily limit must not be reached (`429 PARTNER_DAILY_LIMIT`); then the template's cost in credits is reserved (`402 INSUFFICIENT_CREDITS`) and the message is queued, all in one transaction. The reservation is consumed when Meta reports the message sent (or delivered or read) and released when it fails, exactly once. The customer's `display_name` fills the template's company-name variable unless `variables` gives it. The `Idempotency-Key` header is required and unique per provider for good: the same key returns the first send (`200`), a different request with it is `409 IDEMPOTENCY_KEY_REUSED`.
+         */
+        post: operations['sendPartnerMessage'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/partner/messages/{messageId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A send's status and credits
+         * @description The send's delivery status, its timestamps and what happened to its credits.
+         */
+        get: operations['getPartnerMessage'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/partner/opt-outs': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recipients that opted out, newest first
+         * @description Opt-outs of every sub-customer (`customer` null, global) and of one, newest first, paged with `cursor`. `phone` and `customer_id` filter; `scope=global` lists only the global ones.
+         */
+        get: operations['listPartnerOptOuts'];
+        put?: never;
+        /**
+         * Record an opt-out
+         * @description Stops sends to `phone` from every sub-customer (no customer given) or from one (`customer_id` or `external_id`). Recording one that exists returns it unchanged (`200`); a new one is `201` and fires `recipient.opted_out`.
+         */
+        post: operations['createPartnerOptOut'];
+        /**
+         * Remove an opt-out
+         * @description Removes the global opt-out of `phone` (no `customer_id`) or its opt-out of one sub-customer. A global opt-out and a customer's own are separate: removing one keeps the other.
+         */
+        delete: operations['deletePartnerOptOut'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/partner/settings': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The provider's defaults
+         * @description `credit_low_threshold`: the default threshold of `credit.low` (null: off).
+         */
+        get: operations['getPartnerSettings'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change the provider's defaults
+         * @description `credit_low_threshold`: `credit.low` fires once when a sub-customer's available credits fall below it (a customer's own threshold wins); `null` switches the default off.
+         */
+        patch: operations['updatePartnerSettings'];
+        trace?: never;
+    };
+    '/partner/numbers': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The provider's WhatsApp numbers and their notification mode
+         * @description Every connected number with `notification_only`; use its `id` as `phone_number_id` when sending from one of several numbers.
+         */
+        get: operations['listPartnerNumbers'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/partner/numbers/{phoneNumberId}/notification-mode': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Switch a number's notification mode
+         * @description A number in notification mode only sends notifications: its conversations are left out of the inbox, the AI and automations do not answer on it and no auto-reply is sent. Replies and statuses are still stored and reach the webhooks (`reply.received`); a stop word (İPTAL, DUR, STOP, …) records a global opt-out.
+         */
+        put: operations['setPartnerNumberNotificationMode'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/partner/webhook-events': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Partner API's webhook events
+         * @description Events of the Partner API an endpoint can subscribe to. Each payload carries `customer` (`id`, `external_id`, `display_name`), null only when no sub-customer can be named.
+         */
+        get: operations['listPartnerWebhookEventTypes'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/partner/webhook-endpoints': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Webhook endpoints with their Partner API events
+         * @description Every webhook endpoint of the workspace with the Partner API events it receives (its other events are listed by `GET /webhook-endpoints`).
+         */
+        get: operations['listPartnerWebhookEndpoints'];
+        put?: never;
+        /**
+         * Register an endpoint for Partner API events
+         * @description Like `POST /webhook-endpoints`, but the endpoint may receive Partner API events (`event_types`), the workspace's other events (`standard_event_types`) or both; at least one in all. The signing secret is returned once.
+         */
+        post: operations['createPartnerWebhookEndpoint'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/partner/webhook-endpoints/{endpointId}/events': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose an endpoint's Partner API events
+         * @description Replaces the Partner API events the endpoint receives and, when `standard_event_types` is given, its other events too (otherwise they stay as they are); at least one event must remain. Deliveries are signed like every other event of the endpoint.
+         */
+        put: operations['setPartnerWebhookEvents'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/referrals': {
         parameters: {
             query?: never;
@@ -8486,6 +8702,8 @@ export interface components {
          *       "metadata": {
          *         "plan": "gold"
          *       },
+         *       "daily_limit": 500,
+         *       "credit_low_threshold": null,
          *       "created_at": "2026-12-01T09:00:00Z",
          *       "updated_at": "2026-12-01T09:00:00Z"
          *     }
@@ -8502,6 +8720,16 @@ export interface components {
             contact_email: string | null;
             contact_phone: string | null;
             status: components['schemas']['PartnerCustomerStatus'];
+            /**
+             * Format: int64
+             * @description Sends allowed per day (a calendar day in the workspace's time zone); more answer `429 PARTNER_DAILY_LIMIT`. Failed sends do not count. null: no limit.
+             */
+            daily_limit: number | null;
+            /**
+             * Format: int64
+             * @description `credit.low` fires once when the available credits fall below it; null: the provider's default.
+             */
+            credit_low_threshold: number | null;
             /** @description The provider's own data (at most 16 KB of JSON). */
             metadata: {
                 [key: string]: unknown;
@@ -8534,11 +8762,15 @@ export interface components {
             metadata?: {
                 [key: string]: unknown;
             };
+            /** Format: int64 */
+            daily_limit?: number | null;
+            /** Format: int64 */
+            credit_low_threshold?: number | null;
         };
         /**
          * @example {
          *       "display_name": "Yıldız Mali Müşavirlik",
-         *       "status": "suspended"
+         *       "daily_limit": 500
          *     }
          */
         PartnerCustomerUpdate: {
@@ -8551,6 +8783,16 @@ export interface components {
             metadata?: {
                 [key: string]: unknown;
             };
+            /**
+             * Format: int64
+             * @description null removes the limit.
+             */
+            daily_limit?: number | null;
+            /**
+             * Format: int64
+             * @description null: the provider's default.
+             */
+            credit_low_threshold?: number | null;
         };
         PartnerCustomerResponse: {
             data: components['schemas']['PartnerCustomer'];
@@ -8845,7 +9087,11 @@ export interface components {
          *         ]
          *       },
          *       "credits": 2,
-         *       "cost_source": "template"
+         *       "cost_source": "template",
+         *       "company_name": {
+         *         "variable": "body.1",
+         *         "source": "mapped"
+         *       }
          *     }
          */
         PartnerTemplate: {
@@ -8874,6 +9120,7 @@ export interface components {
              * @enum {string}
              */
             cost_source: 'language' | 'template' | 'default';
+            company_name: components['schemas']['PartnerTemplateCompanyName'];
         };
         PartnerTemplateListResponse: {
             data: components['schemas']['PartnerTemplate'][];
@@ -8909,6 +9156,421 @@ export interface components {
         };
         PartnerTemplateCostResponse: {
             data: components['schemas']['PartnerTemplateCost'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @description The variable every send fills with the sub-customer's display name. mapped: chosen with PUT …/company-name; convention: the template has a variable named company_name; none: nothing is filled.
+         * @example {
+         *       "variable": "body.1",
+         *       "source": "mapped"
+         *     }
+         */
+        PartnerTemplateCompanyName: {
+            /** @description header.<key> or body.<key>; null when none. */
+            variable: string | null;
+            /** @enum {string} */
+            source: 'mapped' | 'convention' | 'none';
+        };
+        /**
+         * @example {
+         *       "variable": "body.1"
+         *     }
+         */
+        PartnerTemplateCompanyNameRequest: {
+            /** @description header.<key> or body.<key> (the variable's name or number); null removes the choice. */
+            variable: string | null;
+        };
+        /**
+         * @example {
+         *       "template_name": "invoice_ready",
+         *       "company_name": {
+         *         "variable": "body.1",
+         *         "source": "mapped"
+         *       }
+         *     }
+         */
+        PartnerTemplateCompanyNameResult: {
+            template_name: string;
+            company_name: components['schemas']['PartnerTemplateCompanyName'];
+        };
+        PartnerTemplateCompanyNameResponse: {
+            data: components['schemas']['PartnerTemplateCompanyNameResult'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @description The sub-customer a send, a reply or an event belongs to.
+         * @example {
+         *       "id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000001",
+         *       "external_id": "acc-1042",
+         *       "display_name": "Yıldız Muhasebe"
+         *     }
+         */
+        PartnerCustomerRef: {
+            /** Format: uuid */
+            id: string;
+            external_id: string;
+            display_name: string;
+        };
+        /**
+         * @description Give the sub-customer as `customer_id` or `external_id` (one of them).
+         * @example {
+         *       "external_id": "acc-1042",
+         *       "to": "+905551112233",
+         *       "template": {
+         *         "name": "invoice_ready",
+         *         "language": "tr"
+         *       },
+         *       "variables": {
+         *         "body": {
+         *           "2": "1 Aralık"
+         *         }
+         *       }
+         *     }
+         */
+        PartnerMessageCreate: {
+            /** Format: uuid */
+            customer_id?: string;
+            external_id?: string;
+            /** @description The recipient in international format, e.g. +905551112233. */
+            to: string;
+            template: {
+                name: string;
+                language: string;
+            };
+            /** @description Text values of the template's variables by name ({{first_name}}) or number ({{1}}), as GET /partner/templates lists them. The company-name variable may be left out (the customer's display name fills it). `buttons` fills URL buttons with a variable, by button position ("0", "1"). */
+            variables?: {
+                header?: {
+                    [key: string]: string;
+                };
+                body?: {
+                    [key: string]: string;
+                };
+                buttons?: {
+                    [key: string]: string;
+                };
+            };
+            /** @description The file of an image, video or document header. */
+            header_media?: {
+                /**
+                 * Format: uri
+                 * @description An https address Meta downloads the file from.
+                 */
+                link: string;
+                /** @description A document header's file name. */
+                filename?: string;
+            };
+            /**
+             * Format: uuid
+             * @description The sending number, when the provider has several (GET /partner/numbers); by default its only number in notification mode, else the default number.
+             */
+            phone_number_id?: string;
+        };
+        /**
+         * @description queued: waiting to be sent; accepted: Meta took it; sent, delivered, read: Meta's reports; failed: Meta or Messora refused it (its credits are released); unknown: the outcome of the request to Meta is not known yet (the status webhook settles it).
+         * @enum {string}
+         */
+        PartnerMessageStatus:
+            | 'queued'
+            | 'accepted'
+            | 'sent'
+            | 'delivered'
+            | 'read'
+            | 'failed'
+            | 'unknown';
+        /**
+         * @description reserved: held while in flight; consumed: charged (sent); released: given back (failed); free: the template costs 0 credits.
+         * @enum {string}
+         */
+        PartnerMessageCreditState:
+            'reserved' | 'consumed' | 'released' | 'free';
+        /**
+         * @example {
+         *       "id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000501",
+         *       "customer": {
+         *         "id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000001",
+         *         "external_id": "acc-1042",
+         *         "display_name": "Yıldız Muhasebe"
+         *       },
+         *       "to": "+905551112233",
+         *       "phone_number_id": "019a8c2e-4f1b-7a04-9c3d-5e7a10000004",
+         *       "template": {
+         *         "name": "invoice_ready",
+         *         "language": "tr"
+         *       },
+         *       "status": "queued",
+         *       "wamid": null,
+         *       "credits": {
+         *         "amount": 2,
+         *         "state": "reserved"
+         *       },
+         *       "error": null,
+         *       "created_at": "2026-12-02T09:00:00Z",
+         *       "sent_at": null,
+         *       "delivered_at": null,
+         *       "read_at": null,
+         *       "failed_at": null
+         *     }
+         */
+        PartnerMessage: {
+            /** Format: uuid */
+            id: string;
+            customer: components['schemas']['PartnerCustomerRef'];
+            to: string;
+            /** Format: uuid */
+            phone_number_id: string;
+            template: {
+                name: string;
+                language: string;
+            };
+            status: components['schemas']['PartnerMessageStatus'];
+            /** @description Meta's message id, once accepted. */
+            wamid: string | null;
+            credits: {
+                /**
+                 * Format: int64
+                 * @description The template's cost when it was sent.
+                 */
+                amount: number;
+                state: components['schemas']['PartnerMessageCreditState'];
+            };
+            error: null | {
+                code: string | null;
+                title: string | null;
+            };
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            sent_at: string | null;
+            /** Format: date-time */
+            delivered_at: string | null;
+            /** Format: date-time */
+            read_at: string | null;
+            /** Format: date-time */
+            failed_at: string | null;
+        };
+        PartnerMessageResponse: {
+            data: components['schemas']['PartnerMessage'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000601",
+         *       "phone": "+905551112233",
+         *       "customer": null,
+         *       "source": "keyword",
+         *       "reason": "Keyword: İPTAL",
+         *       "created_at": "2026-12-02T09:00:00Z"
+         *     }
+         */
+        PartnerOptOut: {
+            /** Format: uuid */
+            id: string;
+            phone: string;
+            /** @description null: every sub-customer (global). */
+            customer: components['schemas']['PartnerCustomerRef'] | null;
+            /**
+             * @description keyword: the recipient sent a stop word to a number in notification mode.
+             * @enum {string}
+             */
+            source: 'api' | 'keyword';
+            reason: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /**
+         * @example {
+         *       "phone": "+905551112233",
+         *       "external_id": "acc-1042",
+         *       "reason": "Asked by phone"
+         *     }
+         */
+        PartnerOptOutCreate: {
+            phone: string;
+            /**
+             * Format: uuid
+             * @description Omit both customer fields for a global opt-out.
+             */
+            customer_id?: string;
+            external_id?: string;
+            reason?: string;
+        };
+        PartnerOptOutResponse: {
+            data: components['schemas']['PartnerOptOut'];
+            meta: components['schemas']['Meta'];
+        };
+        PartnerOptOutListResponse: {
+            data: components['schemas']['PartnerOptOut'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "credit_low_threshold": 100
+         *     }
+         */
+        PartnerSettings: {
+            /** Format: int64 */
+            credit_low_threshold: number | null;
+        };
+        PartnerSettingsResponse: {
+            data: components['schemas']['PartnerSettings'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "id": "019a8c2e-4f1b-7a04-9c3d-5e7a10000004",
+         *       "display_phone_number": "+90 212 555 01 23",
+         *       "verified_name": "EasyTrade Haberci",
+         *       "account_name": "EasyTrade",
+         *       "is_default": true,
+         *       "notification_only": true
+         *     }
+         */
+        PartnerNumber: {
+            /** Format: uuid */
+            id: string;
+            display_phone_number: string;
+            verified_name: string;
+            account_name: string;
+            is_default: boolean;
+            /** @description No inbox, AI, automations or auto-replies on this number. */
+            notification_only: boolean;
+        };
+        PartnerNumberResponse: {
+            data: components['schemas']['PartnerNumber'];
+            meta: components['schemas']['Meta'];
+        };
+        PartnerNumberListResponse: {
+            data: components['schemas']['PartnerNumber'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "enabled": true
+         *     }
+         */
+        PartnerNotificationModeRequest: {
+            enabled: boolean;
+        };
+        /**
+         * @description The Partner API's webhook events (docs/PARTNERS.md "Webhook events").
+         * @enum {string}
+         */
+        PartnerWebhookEventType:
+            | 'message.sent'
+            | 'message.delivered'
+            | 'message.read'
+            | 'message.failed'
+            | 'credit.low'
+            | 'credit.expired'
+            | 'recipient.opted_out'
+            | 'reply.received';
+        /**
+         * @example {
+         *       "type": "reply.received",
+         *       "description": "A recipient answered a notification."
+         *     }
+         */
+        PartnerWebhookEventTypeInfo: {
+            type: components['schemas']['PartnerWebhookEventType'];
+            description: string;
+        };
+        PartnerWebhookEventTypeListResponse: {
+            data: components['schemas']['PartnerWebhookEventTypeInfo'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "endpoint_id": "019a8c2e-4f1b-7a17-9c3d-5e7a10000017",
+         *       "url": "https://easytrade.example/hooks/messora",
+         *       "active": true,
+         *       "event_types": [
+         *         "message.delivered",
+         *         "reply.received"
+         *       ]
+         *     }
+         */
+        PartnerWebhookSubscription: {
+            /** Format: uuid */
+            endpoint_id: string;
+            url: string;
+            active: boolean;
+            event_types: components['schemas']['PartnerWebhookEventType'][];
+        };
+        PartnerWebhookSubscriptionResponse: {
+            data: components['schemas']['PartnerWebhookSubscription'];
+            meta: components['schemas']['Meta'];
+        };
+        PartnerWebhookSubscriptionListResponse: {
+            data: components['schemas']['PartnerWebhookSubscription'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "event_types": [
+         *         "message.delivered",
+         *         "message.failed",
+         *         "reply.received"
+         *       ]
+         *     }
+         */
+        PartnerWebhookEventsRequest: {
+            event_types: components['schemas']['PartnerWebhookEventType'][];
+            /** @description The workspace's other events; omit to keep them. */
+            standard_event_types?: components['schemas']['WebhookEventType'][];
+        };
+        /**
+         * @example {
+         *       "url": "https://easytrade.example/hooks/messora",
+         *       "event_types": [
+         *         "message.delivered",
+         *         "message.failed",
+         *         "reply.received"
+         *       ]
+         *     }
+         */
+        PartnerWebhookEndpointCreate: {
+            url: string;
+            description?: string;
+            /** @default true */
+            active: boolean;
+            event_types?: components['schemas']['PartnerWebhookEventType'][];
+            standard_event_types?: components['schemas']['WebhookEventType'][];
+        };
+        /**
+         * @example {
+         *       "endpoint": {
+         *         "id": "019a8c2e-4f1b-7a17-9c3d-5e7a10000017",
+         *         "url": "https://easytrade.example/hooks/messora",
+         *         "description": "",
+         *         "event_types": [],
+         *         "active": true,
+         *         "secret_last4": "7b9a",
+         *         "disabled_reason": null,
+         *         "disabled_at": null,
+         *         "failure_streak": 0,
+         *         "failing_since": null,
+         *         "last_success_at": null,
+         *         "last_failure_at": null,
+         *         "previous_secret_expires_at": null,
+         *         "created_at": "2026-12-02T09:00:00Z",
+         *         "updated_at": "2026-12-02T09:00:00Z"
+         *       },
+         *       "secret": "whsec_3f9a1c0e5b7d2a4f6e8c0b1d3a5f7b9a",
+         *       "event_types": [
+         *         "message.delivered",
+         *         "message.failed",
+         *         "reply.received"
+         *       ]
+         *     }
+         */
+        PartnerWebhookEndpointCreated: {
+            endpoint: components['schemas']['WebhookEndpoint'];
+            /** @description The signing secret; shown only once. */
+            secret: string;
+            event_types: components['schemas']['PartnerWebhookEventType'][];
+        };
+        PartnerWebhookEndpointCreatedResponse: {
+            data: components['schemas']['PartnerWebhookEndpointCreated'];
             meta: components['schemas']['Meta'];
         };
         /** @enum {string} */
@@ -20280,6 +20942,39 @@ export interface components {
                 'application/json': components['schemas']['ErrorEnvelope'];
             };
         };
+        /** @description The sub-customer reached its daily limit (`PARTNER_DAILY_LIMIT`: details give the limit and when the day ends, `Retry-After` the seconds until then), or the per-key request budget is used up (`RATE_LIMITED`). */
+        PartnerSendLimited: {
+            headers: {
+                'Retry-After': components['headers']['Retry-After'];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "PARTNER_DAILY_LIMIT",
+                 *         "message": "The customer reached its daily limit of 500 messages",
+                 *         "details": [
+                 *           {
+                 *             "field": "daily_limit",
+                 *             "code": "limit",
+                 *             "message": "500"
+                 *           },
+                 *           {
+                 *             "field": "resets_at",
+                 *             "code": "time",
+                 *             "message": "2026-12-02T21:00:00Z"
+                 *           }
+                 *         ]
+                 *       },
+                 *       "meta": {
+                 *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                 *       }
+                 *     }
+                 */
+                'application/json': components['schemas']['ErrorEnvelope'];
+            };
+        };
         /** @description Too many requests; the per-key budget is used up. Wait `Retry-After` seconds. */
         RateLimited: {
             headers: {
@@ -20316,6 +21011,10 @@ export interface components {
         PartnerTemplateName: string;
         /** @description Required. A grant repeated with the same key returns the first grant instead of adding credits again, for as long as the lot exists. */
         PartnerIdempotencyKey: string;
+        /** @description Required, unique per provider for good. A send repeated with the same key returns the first send instead of sending again; the same key with a different request is `409 IDEMPOTENCY_KEY_REUSED`. */
+        PartnerMessageIdempotencyKey: string;
+        /** @description The id `POST /partner/messages` returned. */
+        PartnerMessageId: string;
         TicketId: string;
         AttachmentId: string;
         FeedbackId: string;
@@ -32162,6 +32861,438 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PartnerTemplateCostResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setPartnerTemplateCompanyName: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The template's name in Meta. */
+                templateName: components['parameters']['PartnerTemplateName'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerTemplateCompanyNameRequest'];
+            };
+        };
+        responses: {
+            /** @description Stored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerTemplateCompanyNameResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    sendPartnerMessage: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required, unique per provider for good. A send repeated with the same key returns the first send instead of sending again; the same key with a different request is `409 IDEMPOTENCY_KEY_REUSED`. */
+                'Idempotency-Key': components['parameters']['PartnerMessageIdempotencyKey'];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerMessageCreate'];
+            };
+        };
+        responses: {
+            /** @description The send made earlier with this Idempotency-Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerMessageResponse'];
+                };
+            };
+            /** @description Credits reserved and the message queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerMessageResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            402: components['responses']['InsufficientCredits'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['PartnerSendLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getPartnerMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id `POST /partner/messages` returned. */
+                messageId: components['parameters']['PartnerMessageId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The send */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerMessageResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listPartnerOptOuts: {
+        parameters: {
+            query?: {
+                /** @description The recipient (international format). */
+                phone?: string;
+                customer_id?: string;
+                scope?: 'global';
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Opt-outs */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerOptOutListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    createPartnerOptOut: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
+                'Idempotency-Key'?: components['parameters']['IdempotencyKey'];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerOptOutCreate'];
+            };
+        };
+        responses: {
+            /** @description Already recorded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerOptOutResponse'];
+                };
+            };
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerOptOutResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    deletePartnerOptOut: {
+        parameters: {
+            query: {
+                /** @description The recipient (international format). */
+                phone: string;
+                /** @description Omit for the global opt-out. */
+                customer_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getPartnerSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerSettingsResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    updatePartnerSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerSettings'];
+            };
+        };
+        responses: {
+            /** @description Changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerSettingsResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listPartnerNumbers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Numbers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerNumberListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setPartnerNumberNotificationMode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                phoneNumberId: components['parameters']['PhoneNumberId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerNotificationModeRequest'];
+            };
+        };
+        responses: {
+            /** @description Changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerNumberResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listPartnerWebhookEventTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Event types */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerWebhookEventTypeListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listPartnerWebhookEndpoints: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Endpoints */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerWebhookSubscriptionListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    createPartnerWebhookEndpoint: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
+                'Idempotency-Key'?: components['parameters']['IdempotencyKey'];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerWebhookEndpointCreate'];
+            };
+        };
+        responses: {
+            /** @description Created; the secret is shown only now */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerWebhookEndpointCreatedResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setPartnerWebhookEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                endpointId: components['parameters']['EndpointId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerWebhookEventsRequest'];
+            };
+        };
+        responses: {
+            /** @description Stored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerWebhookSubscriptionResponse'];
                 };
             };
             401: components['responses']['Unauthorized'];

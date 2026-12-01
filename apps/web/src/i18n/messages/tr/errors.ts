@@ -56,10 +56,13 @@ const errors: Messages['errors'] = {
     PARTNER_APPLICATION_DECIDED:
         'Bu başvuru için zaten karar verildi. Sayfayı yenileyin.',
     PARTNER_CUSTOMER_SUSPENDED: 'Bu müşteri askıya alındı; mesaj gönderemez.',
+    PARTNER_DAILY_LIMIT:
+        'Bu müşteri günlük mesaj sınırına ulaştı. Yarın tekrar deneyin.',
     PARTNER_NOT_ENABLED: 'Sağlayıcı programı bu çalışma alanında etkin değil.',
     PARTNER_RESERVATION_SETTLED:
         'Bu krediler zaten tahsil edildi ya da iade edildi.',
     RATE_LIMITED: 'Çok fazla istek. Biraz bekleyip tekrar deneyin.',
+    RECIPIENT_OPTED_OUT: 'Alıcı bu müşterinin mesajlarını almayı reddetti.',
     REAUTH_REQUIRED: 'Devam etmek için şifrenizi doğrulayın.',
     RESET_TOKEN_INVALID: 'Bu sıfırlama bağlantısı geçersiz veya süresi dolmuş.',
     SCOPE_NOT_ALLOWED: 'Bu API anahtarı kapsamına izin verilmiyor.',

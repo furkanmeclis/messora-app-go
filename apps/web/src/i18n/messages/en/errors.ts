@@ -56,11 +56,14 @@ const errors = {
         'This application was already decided. Reload the page.',
     PARTNER_CUSTOMER_SUSPENDED:
         'This customer is suspended and cannot send messages.',
+    PARTNER_DAILY_LIMIT:
+        'This customer reached its daily message limit. Try again tomorrow.',
     PARTNER_NOT_ENABLED:
         'The provider programme is not enabled for this workspace.',
     PARTNER_RESERVATION_SETTLED:
         'These credits were already charged or refunded.',
     RATE_LIMITED: 'Too many requests. Wait a moment and try again.',
+    RECIPIENT_OPTED_OUT: 'The recipient opted out of this customer’s messages.',
     REAUTH_REQUIRED: 'Confirm your password to continue.',
     RESET_TOKEN_INVALID: 'This reset link is invalid or has expired.',
     SCOPE_NOT_ALLOWED: 'This API key scope is not allowed.',
