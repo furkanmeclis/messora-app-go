@@ -1,53 +1,56 @@
-import { Redirect } from 'expo-router';
-import { Tabs } from 'expo-router/js-tabs';
+import { Redirect, Stack } from 'expo-router';
 
 import { BiometricOffer } from '@/auth/biometric-offer';
-import { useLayout } from '@/design/layout';
+import { InAppMessageBanner } from '@/features/inbox/in-app-banner';
 import { InboxLive } from '@/features/inbox/live';
-import { useTheme } from '@/design/theme';
-import { AppNavigation } from '@/navigation/app-navigation';
-import { APP_ROUTES } from '@/navigation/app-routes';
+import { useT } from '@/i18n/i18n';
 import { usePushRouting } from '@/notifications/routing';
 import { OutboxRunner } from '@/outbox/runner';
 import { RealtimeProvider } from '@/realtime/realtime';
+import { useStackOptions } from '@/ui/kit';
 import { useWorkspaces } from '@/workspace/workspaces';
 
-export const unstable_settings = { anchor: 'inbox' };
+export const unstable_settings = { anchor: '(tabs)' };
 
 function Shell() {
-    const { navigation } = useLayout();
-    const { colors } = useTheme();
+    const t = useT();
+    const stack = useStackOptions();
     usePushRouting();
     return (
         <RealtimeProvider>
             <OutboxRunner />
             <InboxLive />
             <BiometricOffer />
-            <Tabs
-                backBehavior="initialRoute"
-                tabBar={(props) => <AppNavigation {...props} />}
-                screenOptions={{
-                    headerShown: false,
-                    tabBarPosition: navigation === 'tabs' ? 'bottom' : 'left',
-                    sceneStyle: { backgroundColor: colors.background },
-                }}
-            >
-                {APP_ROUTES.map((name) => (
-                    <Tabs.Screen key={name} name={name} />
-                ))}
-            </Tabs>
+            <Stack screenOptions={stack}>
+                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                {/* A conversation covers the tab bar, as in WhatsApp. */}
+                <Stack.Screen name="inbox/[id]" options={{ title: '' }} />
+                <Stack.Screen
+                    name="inbox/info"
+                    options={{ title: t('inbox.info.title') }}
+                />
+                <Stack.Screen
+                    name="inbox/new"
+                    options={{ title: t('inbox.new.title') }}
+                />
+                {/* The assistant's and support's chats cover it too. */}
+                <Stack.Screen name="assistant/[id]" options={{ title: '' }} />
+                <Stack.Screen name="support/[id]" options={{ title: '' }} />
+            </Stack>
+            <InAppMessageBanner />
         </RealtimeProvider>
     );
 }
 
 /**
- * The signed-in shell: every module is a tab of one navigator, inside the
- * active workspace's realtime connection and message outbox. A workspace
- * whose session ended goes back to sign-in.
+ * The signed-in shell: the native tabs and the screens that cover them
+ * (a conversation and its contact panel), inside the active workspace's
+ * realtime connection and message outbox. A workspace whose session ended
+ * goes back to sign-in.
  */
 export default function AppLayout() {
     const { active } = useWorkspaces();
-    if (!active) return <Redirect href="/welcome" />;
+    if (!active) return <Redirect href="/sign-in" />;
     if (!active.signedIn)
         return (
             <Redirect

@@ -11,13 +11,13 @@ import {
     type LucideIcon,
 } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { Platform, ScrollView, Text, View } from 'react-native';
 
 import { useMe } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
-import { Badge, Text } from '@/ui';
+import { MAX_FONT_SCALE, systemType, useBottomSpace } from '@/ui/kit';
 
 import { planHas, type GatedFeature } from './gates';
 
@@ -40,36 +40,38 @@ export function useFeature(feature: GatedFeature): boolean {
 
 /**
  * The locked state of a plan feature: what it does and that the plan does
- * not include it. Deliberately no upgrade button, price or billing link.
+ * not include it, in the platform's empty-state style. Deliberately no
+ * upgrade button, price or billing link.
  */
 export function LockedFeature({
     feature,
     compact = false,
 }: {
     feature: GatedFeature;
-    /** A card inside a screen instead of a full-screen state. */
+    /** A grouped box inside a screen instead of a full-screen state. */
     compact?: boolean;
 }) {
     const t = useT();
-    const { colors, spacing, radius } = useTheme();
+    const { colors, spacing } = useTheme();
+    const bottom = useBottomSpace();
     const Icon = ICONS[feature];
     const k = (s: string) => `gates.${feature}.${s}` as MessageKey;
-    return (
+    const body = (
         <View
             testID={`locked-${feature}`}
             accessible
             accessibilityLabel={`${t(k('title'))}. ${t('gates.locked')}. ${t(k('body'))}`}
             style={{
-                flex: compact ? undefined : 1,
                 alignItems: 'center',
-                justifyContent: 'center',
-                padding: compact ? spacing.lg : spacing.xxl,
                 gap: spacing.md,
+                padding: compact ? spacing.lg : spacing.xxl,
+                width: '100%',
+                maxWidth: 480,
+                alignSelf: 'center',
                 ...(compact
                     ? {
-                          margin: spacing.lg,
-                          borderRadius: radius.xl,
-                          borderWidth: 1,
+                          borderRadius: Platform.OS === 'ios' ? 12 : 16,
+                          borderWidth: Platform.OS === 'ios' ? 0 : 1,
                           borderColor: colors.border,
                           backgroundColor: colors.surface,
                       }
@@ -80,7 +82,7 @@ export function LockedFeature({
                 style={{
                     width: 64,
                     height: 64,
-                    borderRadius: radius.xxl,
+                    borderRadius: 20,
                     backgroundColor: colors.primarySoft,
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -94,7 +96,7 @@ export function LockedFeature({
                         bottom: -6,
                         width: 26,
                         height: 26,
-                        borderRadius: radius.full,
+                        borderRadius: 13,
                         backgroundColor: colors.surface,
                         borderColor: colors.border,
                         borderWidth: 1,
@@ -105,30 +107,82 @@ export function LockedFeature({
                     <Lock color={colors.textMuted} size={14} />
                 </View>
             </View>
-            <Badge tone="neutral" label={t('gates.locked')} />
-            <Text variant="heading" align="center">
+            <View
+                style={{
+                    paddingHorizontal: 10,
+                    paddingVertical: 3,
+                    borderRadius: 999,
+                    backgroundColor: colors.surfaceSunken,
+                }}
+            >
+                <Text
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                    style={[
+                        systemType.caption,
+                        { color: colors.textMuted, fontWeight: '600' },
+                    ]}
+                >
+                    {t('gates.locked')}
+                </Text>
+            </View>
+            <Text
+                role="heading"
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[
+                    systemType.title,
+                    { color: colors.text, textAlign: 'center' },
+                ]}
+            >
                 {t(k('title'))}
             </Text>
-            <Text color="textMuted" align="center" style={{ maxWidth: 420 }}>
+            <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[
+                    systemType.subhead,
+                    { color: colors.textMuted, textAlign: 'center' },
+                ]}
+            >
                 {t(k('body'))}
             </Text>
-            <View style={{ gap: spacing.xs, maxWidth: 420 }}>
+            <View style={{ gap: spacing.xs, alignSelf: 'stretch' }}>
                 {(['b1', 'b2', 'b3'] as const).map((b) => (
-                    <Text key={b} variant="caption" color="textMuted">
+                    <Text
+                        key={b}
+                        maxFontSizeMultiplier={MAX_FONT_SCALE}
+                        style={[
+                            systemType.footnote,
+                            { color: colors.textMuted },
+                        ]}
+                    >
                         {'• '}
                         {t(k(b))}
                     </Text>
                 ))}
             </View>
             <Text
-                variant="caption"
-                color="textMuted"
-                align="center"
-                style={{ maxWidth: 420 }}
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[
+                    systemType.footnote,
+                    { color: colors.textMuted, textAlign: 'center' },
+                ]}
             >
                 {t('gates.explain')}
             </Text>
         </View>
+    );
+    if (compact) return <View style={{ padding: spacing.lg }}>{body}</View>;
+    return (
+        <ScrollView
+            style={{ flex: 1, backgroundColor: colors.background }}
+            contentInsetAdjustmentBehavior="automatic"
+            contentContainerStyle={{
+                flexGrow: 1,
+                justifyContent: 'center',
+                paddingBottom: bottom,
+            }}
+        >
+            {body}
+        </ScrollView>
     );
 }
 

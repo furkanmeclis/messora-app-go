@@ -15,7 +15,9 @@ import { Linking, ScrollView, View } from 'react-native';
 import type { Schemas } from '@/api/client';
 import { useTheme } from '@/design/theme';
 import { useI18n } from '@/i18n/i18n';
-import { PressableScale, Text, useToast } from '@/ui';
+import { useToast } from '@/ui/kit';
+import { PressableScale } from '@/ui/pressable';
+import { Text } from '@/ui/text';
 import type { Workspace } from '@/workspace/workspaces';
 
 import {

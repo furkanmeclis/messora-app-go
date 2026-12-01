@@ -1,31 +1,33 @@
-import { useRouter } from 'expo-router';
-import { Bot, Pencil } from 'lucide-react-native';
+import { RNHostView } from '@expo/ui';
+import { Stack, useRouter } from 'expo-router';
+import { Bot, Pencil, TriangleAlert } from 'lucide-react-native';
 import { useState } from 'react';
-import { FlatList, RefreshControl, ScrollView, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useCan } from '@/api/use-api';
 import { useLayout } from '@/design/layout';
 import { useTheme } from '@/design/theme';
+import { Pill } from '@/features/automations/parts';
 import { useI18n } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
+import { OfflineBanner } from '@/ui/error-boundary';
 import {
-    Badge,
-    Banner,
-    Button,
-    Card,
-    EmptyState,
-    ErrorState,
-    ListRow,
-    LoadingState,
-    OfflineBanner,
-    Screen,
-    SplitView,
-    SwitchRow,
-    Text,
-    TextField,
+    Avatar,
+    Cell,
+    CELL_INSET,
+    Form,
+    FormItem,
+    FormSection,
+    FormSwitch,
+    FormTextField,
+    HeaderTextButton,
+    MAX_FONT_SCALE,
+    NativeList,
+    StateView,
+    systemType,
     useToast,
-} from '@/ui';
+} from '@/ui/kit';
 
 import {
     useAIProfile,
@@ -75,92 +77,88 @@ function AgentList({
 }) {
     const { t } = useI18n();
     const list = useAIProfiles();
-    if (list.isPending) return <LoadingState />;
-    if (list.isError && !list.data)
-        return (
-            <ErrorState
-                body={errorMessage(t, list.error)}
-                onRetry={() => void list.refetch()}
-            />
-        );
     return (
-        <FlatList
+        <NativeList
             testID="agents-list"
+            query={list}
             data={list.data ?? []}
             keyExtractor={(p) => p.id}
-            refreshControl={
-                <RefreshControl
-                    refreshing={list.isRefetching}
-                    onRefresh={() => void list.refetch()}
-                />
-            }
-            ListEmptyComponent={
-                <EmptyState
-                    icon={Bot}
-                    title={t('agents.empty')}
-                    body={t('agents.emptyHint')}
-                />
-            }
-            renderItem={({ item }) => (
-                <ListRow
-                    testID={`agent-${item.id}`}
-                    title={item.name}
-                    subtitle={[
-                        item.phone_display || t('agents.noNumber'),
-                        item.model ?? t('agents.companyDefault'),
-                    ].join(' · ')}
-                    selected={item.id === selectedId}
-                    chevron
-                    onPress={() => onSelect(item)}
-                    trailing={
-                        <Badge
-                            tone={
-                                item.status === 'active' ? 'success' : 'neutral'
-                            }
-                            label={t(`agents.status.${item.status}`)}
-                        />
-                    }
-                />
-            )}
+            extraData={selectedId}
+            header={<OfflineBanner />}
+            separatorInset={CELL_INSET}
+            empty={{
+                icon: Bot,
+                title: t('agents.empty'),
+                body: t('agents.emptyHint'),
+            }}
+            renderItem={({ item }) => {
+                const subtitle = [
+                    item.phone_display || t('agents.noNumber'),
+                    item.model ?? t('agents.companyDefault'),
+                ].join(' · ');
+                const status = t(`agents.status.${item.status}`);
+                return (
+                    <Cell
+                        testID={`agent-${item.id}`}
+                        leading={<Avatar name={item.name} size={52} />}
+                        title={item.name}
+                        subtitle={subtitle}
+                        selected={item.id === selectedId}
+                        accessibilityLabel={`${item.name}, ${status}, ${subtitle}`}
+                        onPress={() => onSelect(item)}
+                        accessories={
+                            <Pill
+                                tone={
+                                    item.status === 'active'
+                                        ? 'success'
+                                        : 'neutral'
+                                }
+                                label={status}
+                            />
+                        }
+                    />
+                );
+            }}
         />
-    );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-    const { spacing } = useTheme();
-    return (
-        <View style={{ gap: spacing.xxs }}>
-            <Text variant="caption" color="textMuted">
-                {label}
-            </Text>
-            <Text>{value}</Text>
-        </View>
     );
 }
 
 /**
  * An agent: status (pause or resume with ai.manage), its instructions
  * (editable with ai.manage), and a read-only summary of the model,
- * handoff rules, data collection, actions and disclosure.
+ * handoff rules, data collection, actions and disclosure, as a native
+ * grouped form. `native` (phones) puts Save and Cancel of the
+ * instructions in the native header; beside the list they are rows.
  */
-export function AgentDetail({ id }: { id: string }) {
+export function AgentDetail({
+    id,
+    native = false,
+}: {
+    id: string;
+    native?: boolean;
+}) {
     const { t } = useI18n();
-    const can = useCan();
-    const toast = useToast();
-    const { spacing } = useTheme();
     const profile = useAIProfile(id);
-    const update = useUpdateAIProfile(id);
-    const [draft, setDraft] = useState<string | null>(null);
-    const manage = can('ai.manage');
-    if (profile.isPending) return <LoadingState />;
+    if (profile.isPending) return <StateView kind="loading" />;
     if (!profile.data)
         return (
-            <ErrorState
+            <StateView
+                kind="error"
                 body={errorMessage(t, profile.error)}
                 onRetry={() => void profile.refetch()}
             />
         );
-    const p = profile.data;
+    return <Detail p={profile.data} native={native} />;
+}
+
+function Detail({ p, native }: { p: AIProfile; native: boolean }) {
+    const { t } = useI18n();
+    const can = useCan();
+    const toast = useToast();
+    const { colors } = useTheme();
+    const update = useUpdateAIProfile(p.id);
+    const [draft, setDraft] = useState<string | null>(null);
+    const manage = can('ai.manage');
     const save = (
         patch: Parameters<typeof update.mutate>[0],
         done?: () => void,
@@ -172,6 +170,8 @@ export function AgentDetail({ id }: { id: string }) {
             },
             onError: (e) => toast.show(errorMessage(t, e), 'error'),
         });
+    const saveDraft = () =>
+        draft !== null && save({ system_prompt: draft }, () => setDraft(null));
     const h = p.handoff;
     const handoff = [
         t('agents.onRequest'),
@@ -190,149 +190,183 @@ export function AgentDetail({ id }: { id: string }) {
         t(`agents.takeover.${h.on_human_takeover ?? 'off'}`),
     ].filter(Boolean) as string[];
     const actions = actionLabels(p.allowed_actions, t);
+    const editing = draft !== null;
     return (
-        <ScrollView
-            testID="agent-detail"
-            contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
-            keyboardShouldPersistTaps="handled"
-        >
-            <View style={{ gap: spacing.xs }}>
-                <Text variant="heading" role="heading">
-                    {p.name}
-                </Text>
-                <Text color="textMuted">
-                    {p.phone_display || t('agents.noNumber')}
-                </Text>
-            </View>
-            {p.warnings.map((w) => (
-                <Banner
-                    key={w}
-                    tone="warning"
-                    title={t(`agents.warnings.${w}`)}
+        <>
+            {native ? (
+                <Stack.Screen
+                    options={{
+                        title: p.name,
+                        headerLeft: editing
+                            ? () => (
+                                  <HeaderTextButton
+                                      testID="agent-instructions-cancel"
+                                      label={t('common.cancel')}
+                                      onPress={() => setDraft(null)}
+                                  />
+                              )
+                            : undefined,
+                        headerRight: editing
+                            ? () => (
+                                  <HeaderTextButton
+                                      testID="agent-instructions-save"
+                                      label={t('common.save')}
+                                      prominent
+                                      loading={update.isPending}
+                                      onPress={saveDraft}
+                                  />
+                              )
+                            : undefined,
+                    }}
                 />
-            ))}
-            <Card>
-                <SwitchRow
-                    testID="agent-status"
-                    title={t('agents.active')}
-                    subtitle={t('agents.activeHint')}
-                    value={p.status === 'active'}
-                    disabled={!manage || update.isPending}
-                    onValueChange={(on) =>
-                        save({ status: on ? 'active' : 'paused' })
+            ) : null}
+            <Form testID="agent-detail">
+                <FormSection
+                    footer={p.phone_display ? undefined : t('agents.noNumber')}
+                >
+                    <FormItem
+                        title={p.name}
+                        subtitle={p.phone_display || undefined}
+                        leading={<Avatar name={p.name} size={40} />}
+                    />
+                    {p.warnings.map((w) => (
+                        <FormItem
+                            key={w}
+                            title={t(`agents.warnings.${w}`)}
+                            leading={
+                                <TriangleAlert
+                                    color={colors.warning}
+                                    size={20}
+                                />
+                            }
+                        />
+                    ))}
+                </FormSection>
+                <FormSection footer={t('agents.activeHint')}>
+                    <FormSwitch
+                        testID="agent-status"
+                        label={t('agents.active')}
+                        value={p.status === 'active'}
+                        disabled={!manage || update.isPending}
+                        onValueChange={(on) =>
+                            save({ status: on ? 'active' : 'paused' })
+                        }
+                    />
+                    <FormItem
+                        title={t('agents.autoReply')}
+                        trailing={
+                            p.auto_reply
+                                ? t('agents.autoReplyOn')
+                                : t('agents.autoReplyOff')
+                        }
+                    />
+                    <FormItem
+                        title={t('agents.model')}
+                        trailing={p.model ?? t('agents.companyDefault')}
+                    />
+                </FormSection>
+                <FormSection
+                    title={t('agents.instructions')}
+                    footer={
+                        editing
+                            ? t('agents.tokens', {
+                                  count: approxTokens(draft),
+                              })
+                            : undefined
                     }
-                />
-                <Row
-                    label={t('agents.autoReply')}
-                    value={
-                        p.auto_reply
-                            ? t('agents.autoReplyOn')
-                            : t('agents.autoReplyOff')
-                    }
-                />
-                <Row
-                    label={t('agents.model')}
-                    value={p.model ?? t('agents.companyDefault')}
-                />
-            </Card>
-            <Card>
-                <Text variant="bodyStrong">{t('agents.instructions')}</Text>
-                {draft !== null ? (
-                    <>
-                        <TextField
+                >
+                    {editing ? (
+                        <FormTextField
                             testID="agent-instructions-input"
                             label={t('agents.instructions')}
                             hint={t('agents.instructionsHint')}
                             value={draft}
                             onChangeText={setDraft}
                             multiline
+                            lines={8}
                             maxLength={100000}
-                            style={{ minHeight: 200, textAlignVertical: 'top' }}
                         />
-                        <Text variant="caption" color="textMuted">
-                            {t('agents.tokens', { count: approxTokens(draft) })}
-                        </Text>
-                        <View
-                            style={{
-                                flexDirection: 'row',
-                                gap: spacing.sm,
-                                flexWrap: 'wrap',
-                            }}
-                        >
-                            <Button
-                                testID="agent-instructions-save"
-                                label={t('common.save')}
-                                loading={update.isPending}
-                                onPress={() =>
-                                    save({ system_prompt: draft }, () =>
-                                        setDraft(null),
-                                    )
-                                }
-                            />
-                            <Button
-                                variant="secondary"
-                                label={t('common.cancel')}
-                                onPress={() => setDraft(null)}
-                            />
-                        </View>
-                    </>
-                ) : (
-                    <>
-                        <Text
-                            selectable
-                            color={p.system_prompt ? 'text' : 'textMuted'}
-                        >
-                            {p.system_prompt || t('agents.instructionsEmpty')}
-                        </Text>
-                        {manage ? (
-                            <Button
-                                testID="agent-instructions-edit"
-                                variant="secondary"
-                                icon={Pencil}
-                                label={t('agents.editInstructions')}
-                                onPress={() => setDraft(p.system_prompt)}
-                            />
-                        ) : null}
-                    </>
-                )}
-            </Card>
-            <Card>
-                <Text variant="bodyStrong">{t('agents.handoff')}</Text>
-                {handoff.map((line) => (
-                    <Text key={line} variant="caption" color="textMuted">
-                        {'• '}
-                        {line}
-                    </Text>
-                ))}
-            </Card>
-            <Card>
-                <Row
-                    label={t('agents.dataCollection')}
-                    value={
-                        p.data_collection.enabled
-                            ? t('agents.dataFields', {
-                                  count: p.data_collection.fields.length,
-                              })
-                            : t('agents.dataOff')
-                    }
-                />
-                <Row
-                    label={t('agents.actions')}
-                    value={
-                        actions.length
-                            ? actions.join(', ')
-                            : t('agents.actionsNone')
-                    }
-                />
-                <Row
-                    label={t('agents.disclosure')}
-                    value={t(`agents.disclosureModes.${p.disclosure_mode}`)}
-                />
-            </Card>
-            <Text variant="caption" color="textMuted">
-                {t('agents.webOnly')}
-            </Text>
-        </ScrollView>
+                    ) : (
+                        <RNHostView matchContents>
+                            <View style={{ paddingVertical: 4 }}>
+                                <Text
+                                    selectable
+                                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                    style={[
+                                        systemType.body,
+                                        {
+                                            color: p.system_prompt
+                                                ? colors.text
+                                                : colors.textMuted,
+                                        },
+                                    ]}
+                                >
+                                    {p.system_prompt ||
+                                        t('agents.instructionsEmpty')}
+                                </Text>
+                            </View>
+                        </RNHostView>
+                    )}
+                    {manage && !editing ? (
+                        <FormItem
+                            testID="agent-instructions-edit"
+                            title={t('agents.editInstructions')}
+                            tone="accent"
+                            leading={
+                                <Pencil color={colors.primary} size={18} />
+                            }
+                            onPress={() => setDraft(p.system_prompt)}
+                        />
+                    ) : null}
+                    {editing && !native ? (
+                        <FormItem
+                            testID="agent-instructions-save"
+                            title={t('common.save')}
+                            tone="accent"
+                            onPress={saveDraft}
+                        />
+                    ) : null}
+                    {editing && !native ? (
+                        <FormItem
+                            testID="agent-instructions-cancel"
+                            title={t('common.cancel')}
+                            onPress={() => setDraft(null)}
+                        />
+                    ) : null}
+                </FormSection>
+                <FormSection title={t('agents.handoff')}>
+                    {handoff.map((line) => (
+                        <FormItem key={line} title={line} />
+                    ))}
+                </FormSection>
+                <FormSection footer={t('agents.webOnly')}>
+                    <FormItem
+                        title={t('agents.dataCollection')}
+                        subtitle={
+                            p.data_collection.enabled
+                                ? t('agents.dataFields', {
+                                      count: p.data_collection.fields.length,
+                                  })
+                                : t('agents.dataOff')
+                        }
+                    />
+                    <FormItem
+                        title={t('agents.actions')}
+                        subtitle={
+                            actions.length
+                                ? actions.join(', ')
+                                : t('agents.actionsNone')
+                        }
+                    />
+                    <FormItem
+                        title={t('agents.disclosure')}
+                        subtitle={t(
+                            `agents.disclosureModes.${p.disclosure_mode}`,
+                        )}
+                    />
+                </FormSection>
+            </Form>
+        </>
     );
 }
 
@@ -340,32 +374,53 @@ export function AgentDetail({ id }: { id: string }) {
 export function AgentsScreen({ initialId }: { initialId?: string }) {
     const { t } = useI18n();
     const router = useRouter();
-    const { split } = useLayout();
+    const { colors } = useTheme();
+    const { split, listWidth } = useLayout();
     const [selected, setSelected] = useState<string | undefined>(initialId);
+    const list = (
+        <AgentList
+            selectedId={split ? selected : undefined}
+            onSelect={(p) =>
+                split
+                    ? setSelected(p.id)
+                    : router.push(`/agents/${p.id}` as never)
+            }
+        />
+    );
     return (
-        <Screen testID="agents-screen" title={t('agents.title')} scroll={false}>
-            <OfflineBanner />
-            <View style={{ flex: 1 }}>
-                <SplitView
-                    list={
-                        <AgentList
-                            selectedId={split ? selected : undefined}
-                            onSelect={(p) =>
-                                split
-                                    ? setSelected(p.id)
-                                    : router.push(`/agents/${p.id}` as never)
-                            }
-                        />
-                    }
-                    detail={
-                        selected ? (
+        <View testID="agents-screen" style={{ flex: 1 }}>
+            <Stack.Screen
+                options={{
+                    title: t('agents.title'),
+                    headerLargeTitle: Platform.OS === 'ios',
+                }}
+            />
+            {split ? (
+                <View style={{ flex: 1, flexDirection: 'row' }}>
+                    <View
+                        style={{
+                            width: listWidth,
+                            borderRightWidth: 1,
+                            borderRightColor: colors.border,
+                        }}
+                    >
+                        {list}
+                    </View>
+                    <View style={{ flex: 1 }}>
+                        {selected ? (
                             <AgentDetail key={selected} id={selected} />
                         ) : (
-                            <EmptyState icon={Bot} title={t('agents.select')} />
-                        )
-                    }
-                />
-            </View>
-        </Screen>
+                            <StateView
+                                kind="empty"
+                                icon={Bot}
+                                title={t('agents.select')}
+                            />
+                        )}
+                    </View>
+                </View>
+            ) : (
+                list
+            )}
+        </View>
     );
 }

@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import {
     Code2,
     KeyRound,
@@ -8,30 +8,21 @@ import {
     type LucideIcon,
 } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { useMe } from '@/api/use-api';
 import { useLayout } from '@/design/layout';
 import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
 import { ModuleGate } from '@/navigation/use-modules';
-import {
-    Badge,
-    EmptyState,
-    ListRow,
-    LoadingState,
-    OfflineBanner,
-    Screen,
-    Section,
-    SplitView,
-    Text,
-} from '@/ui';
+import { OfflineBanner } from '@/ui/error-boundary';
+import { Form, FormItem, FormSection, StateView } from '@/ui/kit';
 
 import { developerSections, type DevSection, type SectionKey } from './api';
 import { ApiKeysSection } from './api-keys';
 import { McpSection } from './mcp';
 import { WebhookDetail } from './webhook-detail';
-import { WebhooksSection } from './webhooks';
+import { NoWebhookSelected, WebhooksSection } from './webhooks';
 
 const ICON: Record<SectionKey, LucideIcon> = {
     apiKeys: KeyRound,
@@ -75,6 +66,29 @@ function SectionContent({ section }: { section: SectionKey }) {
     }
 }
 
+/** A list column and a detail column (tablets). */
+function Split({ list, detail }: { list: ReactNode; detail: ReactNode }) {
+    const { listWidth } = useLayout();
+    const { colors } = useTheme();
+    return (
+        <View style={{ flex: 1, flexDirection: 'row' }}>
+            <View
+                testID="split-list"
+                style={{
+                    width: listWidth,
+                    borderRightWidth: 1,
+                    borderRightColor: colors.border,
+                }}
+            >
+                {list}
+            </View>
+            <View testID="split-detail" style={{ flex: 1 }}>
+                {detail}
+            </View>
+        </View>
+    );
+}
+
 /**
  * The developer hub: API keys, webhooks and connected AI apps, each shown
  * only with its permission. Phones list the sections and push each one;
@@ -84,24 +98,18 @@ export function DeveloperHub() {
     const t = useT();
     const router = useRouter();
     const { split } = useLayout();
-    const { colors, spacing } = useTheme();
+    const { colors } = useTheme();
     const { loading, sections } = useDeveloperSections();
     const [selected, setSelected] = useState<SectionKey | undefined>();
     const current = selected ?? (split ? sections[0]?.key : undefined);
 
     const list = (
-        <ScrollView contentContainerStyle={{ paddingBottom: spacing.xxl }}>
-            <Text
-                color="textMuted"
-                style={{ paddingHorizontal: spacing.lg, marginTop: spacing.sm }}
-            >
-                {t('developer.hubIntro')}
-            </Text>
-            <Section>
+        <Form>
+            <FormSection footer={t('developer.hubIntro')}>
                 {sections.map((s) => {
                     const Icon = ICON[s.key];
                     return (
-                        <ListRow
+                        <FormItem
                             key={s.key}
                             testID={`developer-${s.key}`}
                             title={t(`developer.sections.${s.key}`)}
@@ -113,16 +121,13 @@ export function DeveloperHub() {
                                     <Icon color={colors.primary} size={20} />
                                 )
                             }
-                            trailing={
-                                s.locked ? (
-                                    <Badge
-                                        tone="neutral"
-                                        label={t('gates.locked')}
-                                    />
-                                ) : undefined
+                            trailing={s.locked ? t('gates.locked') : undefined}
+                            tone={
+                                split && current === s.key
+                                    ? 'accent'
+                                    : 'default'
                             }
-                            selected={split && current === s.key}
-                            chevron={!split}
+                            chevron={!split && !s.locked}
                             onPress={() =>
                                 split
                                     ? setSelected(s.key)
@@ -131,39 +136,45 @@ export function DeveloperHub() {
                         />
                     );
                 })}
-            </Section>
-        </ScrollView>
+            </FormSection>
+        </Form>
     );
 
     return (
         <ModuleGate module="developer">
-            <Screen
-                testID="developer-hub"
-                title={t('developer.title')}
-                scroll={false}
-            >
+            <View testID="developer-hub" style={{ flex: 1 }}>
+                <Stack.Screen
+                    options={{
+                        title: t('developer.title'),
+                        headerLargeTitle: Platform.OS === 'ios' && !split,
+                    }}
+                />
                 <OfflineBanner />
                 {loading ? (
-                    <LoadingState />
+                    <StateView kind="loading" />
                 ) : sections.length === 0 ? (
-                    <EmptyState
+                    <StateView
+                        kind="empty"
                         icon={Code2}
                         title={t('developer.noSections')}
                         body={t('developer.noSectionsBody')}
                     />
-                ) : (
-                    <SplitView
+                ) : split ? (
+                    <Split
                         list={list}
                         detail={
                             current ? (
-                                <ScrollView key={current}>
-                                    <SectionContent section={current} />
-                                </ScrollView>
+                                <SectionContent
+                                    key={current}
+                                    section={current}
+                                />
                             ) : null
                         }
                     />
+                ) : (
+                    list
                 )}
-            </Screen>
+            </View>
         </ModuleGate>
     );
 }
@@ -172,38 +183,33 @@ export function DeveloperHub() {
 function SectionScreen({
     section,
     children,
-    scroll = true,
 }: {
     section: SectionKey;
     children: ReactNode;
-    scroll?: boolean;
 }) {
     const t = useT();
-    const router = useRouter();
     const { loading, sections } = useDeveloperSections();
     const visible = sections.some((s) => s.key === section);
-    const back = () =>
-        router.canGoBack() ? router.back() : router.replace('/developer');
     return (
         <ModuleGate module="developer">
-            <Screen
-                title={t(`developer.sections.${section}`)}
-                onBack={back}
-                scroll={scroll}
-            >
+            <View style={{ flex: 1 }}>
+                <Stack.Screen
+                    options={{ title: t(`developer.sections.${section}`) }}
+                />
                 <OfflineBanner />
                 {loading ? (
-                    <LoadingState />
+                    <StateView kind="loading" />
                 ) : visible ? (
                     children
                 ) : (
-                    <EmptyState
+                    <StateView
+                        kind="empty"
                         icon={Code2}
                         title={t('errors.FORBIDDEN')}
                         body={t('states.noAccess')}
                     />
                 )}
-            </Screen>
+            </View>
         </ModuleGate>
     );
 }
@@ -232,42 +238,36 @@ export function WebhooksScreen({ initialId }: { initialId?: string }) {
     const router = useRouter();
     const { split } = useLayout();
     const [selected, setSelected] = useState<string | undefined>(initialId);
-    const t = useT();
+    const list = (
+        <WebhooksSection
+            selectedId={split ? selected : undefined}
+            onSelect={(e) =>
+                split
+                    ? setSelected(e.id)
+                    : router.push(`/developer/webhooks/${e.id}` as never)
+            }
+        />
+    );
     return (
-        <SectionScreen section="webhooks" scroll={false}>
-            <View style={{ flex: 1 }}>
-                <SplitView
-                    list={
-                        <ScrollView>
-                            <WebhooksSection
-                                selectedId={split ? selected : undefined}
-                                onSelect={(e) =>
-                                    split
-                                        ? setSelected(e.id)
-                                        : router.push(
-                                              `/developer/webhooks/${e.id}` as never,
-                                          )
-                                }
-                            />
-                        </ScrollView>
-                    }
+        <SectionScreen section="webhooks">
+            {split ? (
+                <Split
+                    list={list}
                     detail={
                         selected ? (
-                            <ScrollView key={selected}>
-                                <WebhookDetail
-                                    id={selected}
-                                    onDeleted={() => setSelected(undefined)}
-                                />
-                            </ScrollView>
-                        ) : (
-                            <EmptyState
-                                icon={Webhook}
-                                title={t('states.selectItem')}
+                            <WebhookDetail
+                                key={selected}
+                                id={selected}
+                                onDeleted={() => setSelected(undefined)}
                             />
+                        ) : (
+                            <NoWebhookSelected />
                         )
                     }
                 />
-            </View>
+            ) : (
+                list
+            )}
         </SectionScreen>
     );
 }

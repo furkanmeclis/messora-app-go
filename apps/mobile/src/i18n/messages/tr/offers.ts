@@ -50,6 +50,12 @@ const offers: Messages['offers'] = {
         ends: 'Bitiş başlangıçtan sonra olmalı.',
     },
     empty: 'Henüz teklif yok',
+    searchPlaceholder: 'Başlık veya indirim',
+    statusFilter: 'Durum',
+    allStatuses: 'Tümü',
+    noResults: 'Eşleşen teklif yok',
+    details: 'Ayrıntılar',
+    manage: 'Yönet',
     emptyHint:
         'Bir teklif oluşturun, bir kampanyaya bağlayın; teklif bitince kampanya durur.',
     selectTitle: 'Görmek için bir teklif seçin.',

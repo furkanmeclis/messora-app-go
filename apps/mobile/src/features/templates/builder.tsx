@@ -1,34 +1,42 @@
+import { RNHostView } from '@expo/ui';
 import { randomUUID } from 'expo-crypto';
-import { Braces, Images, Plus, Save, Send, X } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { Stack } from 'expo-router';
+import {
+    Braces,
+    Images,
+    Plus,
+    Save,
+    TriangleAlert,
+    X,
+} from 'lucide-react-native';
+import { useMemo, useState, type ReactNode } from 'react';
+import { View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useApi, useMe } from '@/api/use-api';
 import { useLayout } from '@/design/layout';
 import { useTheme } from '@/design/theme';
+import { Notice } from '@/features/campaigns/pills';
 import { planReadOnly } from '@/features/gates/gates';
 import { libraryAssetUrl, useAuthHeaders } from '@/features/inbox/media';
-import {
-    definitionView,
-    TemplateMessage,
-} from '@/features/inbox/template-view';
+import { definitionView } from '@/features/inbox/template-view';
 import { variablesOf } from '@/features/inbox/templates';
 import { LibraryPicker } from '@/features/library/picker';
 import { useI18n } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
 import {
-    Banner,
-    Button,
-    Chip,
-    ChipRow,
-    IconButton,
-    LoadingState,
-    SegmentedControl,
-    Text,
-    TextField,
+    Form,
+    FormItem,
+    FormPicker,
+    FormSection,
+    FormTextField,
+    GroupBox,
+    HeaderButton,
+    HeaderTextButton,
+    ScrollBody,
+    StateView,
     useToast,
-} from '@/ui';
+} from '@/ui/kit';
 
 import {
     useCreateTemplate,
@@ -58,6 +66,7 @@ import {
     type Draft,
     type HeaderKind,
 } from './draft';
+import { TemplatePreviewBubble } from './preview';
 
 const MEDIA_KIND = {
     IMAGE: 'image',
@@ -65,38 +74,21 @@ const MEDIA_KIND = {
     DOCUMENT: 'document',
 } as const;
 
-function Group({
-    title,
-    children,
-}: {
-    title: string;
-    children: React.ReactNode;
-}) {
-    const { colors, spacing, radius } = useTheme();
-    return (
-        <View
-            style={{
-                gap: spacing.md,
-                padding: spacing.md,
-                borderRadius: radius.xl,
-                borderWidth: 1,
-                borderColor: colors.border,
-                backgroundColor: colors.surface,
-            }}
-        >
-            <Text variant="overline" color="textMuted" role="heading">
-                {title}
-            </Text>
-            {children}
-        </View>
-    );
+/** The builder's name rule: lowercase, digits and underscores. */
+function normalizeName(v: string): string {
+    return v
+        .toLowerCase()
+        .replace(/[\s-]+/g, '_')
+        .replace(/[^a-z0-9_]/g, '');
 }
 
 /**
- * The template builder for standard templates: basics, header (text or a
- * library file as Meta's example), body with variables and examples,
- * footer, buttons, a live preview, drafts and submitting for review.
- * New templates start from the workspace's template defaults.
+ * The template builder for standard templates as a native form: basics,
+ * header (text or a library file as Meta's example), body with variables
+ * and examples, footer and buttons, with the message's live preview on the
+ * chat's wallpaper (below the body on phones, beside the form on tablets).
+ * Submit and Save draft sit in the native header. New templates start from
+ * the workspace's template defaults.
  */
 export function TemplateBuilder({
     draftId,
@@ -119,7 +111,7 @@ export function TemplateBuilder({
         !defaults.isPending &&
         (!draftId || saved.isFetched) &&
         (!fromTemplateId || source.isFetched);
-    if (!ready) return <LoadingState />;
+    if (!ready) return <StateView kind="loading" />;
     const list = accounts.data ?? [];
     const account = list.length === 1 ? list[0]!.id : '';
     const base = saved.data ?? source.data;
@@ -145,7 +137,7 @@ export function TemplateBuilder({
 function BuilderForm({
     initial,
     draftId: initialDraftId,
-    accounts: accountList,
+    accounts,
     unsupported,
     onDone,
 }: {
@@ -161,7 +153,7 @@ function BuilderForm({
     const headers = useAuthHeaders(ws);
     const me = useMe();
     const { split } = useLayout();
-    const { colors, spacing } = useTheme();
+    const { colors } = useTheme();
     const create = useCreateTemplate();
     const saveDraft = useSaveDraft();
     const deleteDraft = useDeleteDraft();
@@ -171,8 +163,11 @@ function BuilderForm({
     const [showErrors, setShowErrors] = useState(false);
     const [picking, setPicking] = useState(false);
     const [idem, setIdem] = useState(() => randomUUID());
+    // The body field keeps its own text; "Add variable" remounts it.
+    const [bodyKey, setBodyKey] = useState(0);
+    // What was typed as the name, before the name rule.
+    const [rawName, setRawName] = useState(initial.name);
     const readOnly = planReadOnly(me.data);
-    const accounts = { data: accountList };
 
     const errors = useMemo(() => validateDraft(t, d), [d, t]);
     const preview = useMemo(() => previewTemplate(d), [d]);
@@ -213,6 +208,9 @@ function BuilderForm({
         d.headerKind === 'DOCUMENT'
             ? MEDIA_KIND[d.headerKind]
             : undefined;
+    const icon = (I: typeof Plus, color = colors.primary) => (
+        <I color={color} size={20} />
+    );
 
     const submit = () => {
         setShowErrors(true);
@@ -245,85 +243,125 @@ function BuilderForm({
             },
         );
 
-    const form = (
-        <View style={{ gap: spacing.lg }}>
-            {readOnly ? (
-                <Banner
-                    tone="warning"
-                    title={t('templates.builder.readOnly')}
-                />
-            ) : null}
-            {unsupported ? (
-                <Banner
-                    tone="warning"
-                    title={t('templates.drafts.unsupported')}
-                />
-            ) : null}
-            {(accounts.data?.length ?? 0) === 0 ? (
-                <Banner
-                    tone="warning"
-                    title={t('templates.builder.noAccounts')}
-                />
-            ) : null}
-            <Text variant="caption" color="textMuted">
-                {t('templates.builder.scope')}
-            </Text>
+    const previewBubble = (
+        <TemplatePreviewBubble
+            testID="builder-preview"
+            label={t('templates.builder.preview')}
+            ws={ws}
+            headers={headers}
+            view={{
+                ...definitionView(preview, sampleValues(d)),
+                ...(d.headerAsset
+                    ? {
+                          mediaSrc: libraryAssetUrl(ws, d.headerAsset.id),
+                          mediaName: d.headerAsset.name,
+                      }
+                    : {}),
+            }}
+        />
+    );
+    const host = (node: ReactNode) => (
+        <RNHostView matchContents>
+            <View style={{ gap: 8, paddingVertical: 4 }}>{node}</View>
+        </RNHostView>
+    );
+    const problems = showErrors ? [...new Set(Object.values(errors))] : [];
+    const notices =
+        readOnly || unsupported || accounts.length === 0 || problems.length
+            ? host(
+                  <>
+                      {problems.length ? (
+                          <Notice
+                              testID="builder-problems"
+                              tone="danger"
+                              icon={TriangleAlert}
+                              title={t('templates.builder.problems')}
+                              body={problems.join('\n')}
+                          />
+                      ) : null}
+                      {readOnly ? (
+                          <Notice
+                              tone="warning"
+                              title={t('templates.builder.readOnly')}
+                          />
+                      ) : null}
+                      {unsupported ? (
+                          <Notice
+                              tone="warning"
+                              title={t('templates.drafts.unsupported')}
+                          />
+                      ) : null}
+                      {accounts.length === 0 ? (
+                          <Notice
+                              tone="warning"
+                              title={t('templates.builder.noAccounts')}
+                          />
+                      ) : null}
+                  </>,
+              )
+            : null;
+    const normalized = normalizeName(rawName);
 
-            <Group title={t('templates.builder.basics')}>
-                {(accounts.data?.length ?? 0) > 1 ? (
-                    <View style={{ gap: spacing.xs }}>
-                        <Text variant="label">
-                            {t('templates.builder.account')}
-                        </Text>
-                        <ChipRow>
-                            {accounts.data!.map((a) => (
-                                <Chip
-                                    key={a.id}
-                                    testID={`builder-account-${a.id}`}
-                                    label={a.name}
-                                    selected={d.account_id === a.id}
-                                    onPress={() =>
-                                        set({
-                                            account_id: a.id,
-                                            // Example handles are per account.
-                                            headerHandle:
-                                                a.id === d.account_id
-                                                    ? d.headerHandle
-                                                    : '',
-                                            headerAsset:
-                                                a.id === d.account_id
-                                                    ? d.headerAsset
-                                                    : undefined,
-                                        })
-                                    }
-                                />
-                            ))}
-                        </ChipRow>
-                        {err('account_id') ? (
-                            <Text variant="caption" color="danger">
-                                {err('account_id')}
-                            </Text>
-                        ) : null}
-                    </View>
+    const form = (
+        <Form>
+            <FormSection footer={t('templates.builder.scope')}>
+                {notices}
+            </FormSection>
+
+            <FormSection title={t('templates.builder.basics')}>
+                {accounts.length > 1 ? (
+                    <FormPicker<string>
+                        testID="builder-account"
+                        label={t('templates.builder.account')}
+                        value={d.account_id}
+                        options={[
+                            ...(d.account_id
+                                ? []
+                                : [
+                                      {
+                                          value: '',
+                                          label: t('templates.builder.account'),
+                                      },
+                                  ]),
+                            ...accounts.map((a) => ({
+                                value: a.id,
+                                label: a.name,
+                            })),
+                        ]}
+                        onChange={(id) =>
+                            set({
+                                account_id: id,
+                                // Example handles are per account.
+                                headerHandle:
+                                    id === d.account_id ? d.headerHandle : '',
+                                headerAsset:
+                                    id === d.account_id
+                                        ? d.headerAsset
+                                        : undefined,
+                            })
+                        }
+                    />
                 ) : null}
-                <TextField
+                <FormTextField
                     testID="builder-name"
                     label={t('templates.builder.name')}
-                    hint={t('templates.builder.nameHint')}
-                    error={err('name')}
                     value={d.name}
                     autoCapitalize="none"
                     autoCorrect={false}
-                    onChangeText={(v) =>
-                        set({
-                            name: v
-                                .toLowerCase()
-                                .replace(/[\s-]+/g, '_')
-                                .replace(/[^a-z0-9_]/g, ''),
-                        })
+                    error={err('name') ?? err('account_id')}
+                    hint={
+                        normalized && normalized !== rawName
+                            ? t('templates.builder.savedAs', {
+                                  name: normalized,
+                              })
+                            : t('templates.builder.nameHint')
                     }
+                    onChangeText={(v) => {
+                        setRawName(v);
+                        set({ name: normalizeName(v) });
+                    }}
                 />
-                <TextField
+                <FormTextField
                     testID="builder-language"
                     label={t('templates.builder.language')}
                     hint={t('templates.builder.languageHint')}
@@ -333,61 +371,69 @@ function BuilderForm({
                     autoCorrect={false}
                     onChangeText={(v) => set({ language: v.trim() })}
                 />
-                <SegmentedControl
+                <FormPicker
+                    testID="builder-category"
                     label={t('templates.builder.category')}
                     value={d.category}
                     onChange={(v) => set({ category: v })}
                     options={[
                         {
-                            value: 'MARKETING',
+                            value: 'MARKETING' as Draft['category'],
                             label: t('templates.categories.MARKETING'),
                         },
                         {
-                            value: 'UTILITY',
+                            value: 'UTILITY' as Draft['category'],
                             label: t('templates.categories.UTILITY'),
                         },
                     ]}
                 />
-                <SegmentedControl
+                <FormPicker
+                    testID="builder-format"
                     label={t('templates.builder.format')}
                     value={d.format}
                     onChange={(v) => set({ format: v })}
                     options={[
                         {
-                            value: 'POSITIONAL',
+                            value: 'POSITIONAL' as Draft['format'],
                             label: t('templates.builder.positional'),
                         },
-                        { value: 'NAMED', label: t('templates.builder.named') },
+                        {
+                            value: 'NAMED' as Draft['format'],
+                            label: t('templates.builder.named'),
+                        },
                     ]}
                 />
-            </Group>
+            </FormSection>
 
-            <Group title={t('templates.builder.header')}>
-                <ChipRow>
-                    {HEADER_KINDS.map((k) => (
-                        <Chip
-                            key={k}
-                            testID={`builder-header-${k}`}
-                            label={t(
-                                `templates.builder.headerKinds.${k}` as MessageKey,
-                            )}
-                            selected={d.headerKind === k}
-                            onPress={() =>
-                                set({
-                                    headerKind: k as HeaderKind,
-                                    ...(k !== d.headerKind
-                                        ? {
-                                              headerHandle: '',
-                                              headerAsset: undefined,
-                                          }
-                                        : {}),
-                                })
-                            }
-                        />
-                    ))}
-                </ChipRow>
+            <FormSection
+                title={t('templates.builder.header')}
+                footer={
+                    mediaKind
+                        ? t('templates.builder.headerFileHint')
+                        : undefined
+                }
+            >
+                <FormPicker<HeaderKind>
+                    testID="builder-header-kind"
+                    label={t('templates.builder.header')}
+                    value={d.headerKind}
+                    options={HEADER_KINDS.map((k) => ({
+                        value: k,
+                        label: t(
+                            `templates.builder.headerKinds.${k}` as MessageKey,
+                        ),
+                    }))}
+                    onChange={(k) =>
+                        set({
+                            headerKind: k,
+                            ...(k !== d.headerKind
+                                ? { headerHandle: '', headerAsset: undefined }
+                                : {}),
+                        })
+                    }
+                />
                 {d.headerKind === 'TEXT' ? (
-                    <TextField
+                    <FormTextField
                         testID="builder-header-text"
                         label={t('templates.builder.headerText')}
                         error={err('header')}
@@ -397,353 +443,282 @@ function BuilderForm({
                     />
                 ) : null}
                 {mediaKind ? (
-                    <View style={{ gap: spacing.xs }}>
-                        <Text variant="label">
-                            {t('templates.builder.headerFile')}
-                        </Text>
-                        <Text variant="caption" color="textMuted">
-                            {t('templates.builder.headerFileHint')}
-                        </Text>
-                        {sample.isPending ? (
-                            <View
-                                style={{
-                                    flexDirection: 'row',
-                                    gap: spacing.sm,
-                                    alignItems: 'center',
-                                }}
-                            >
-                                <ActivityIndicator color={colors.primary} />
-                                <Text color="textMuted">
-                                    {t('templates.builder.preparingFile')}
-                                </Text>
-                            </View>
-                        ) : (
-                            <Button
-                                testID="builder-header-file"
-                                variant="secondary"
-                                icon={Images}
-                                label={
-                                    d.headerAsset
-                                        ? `${t('templates.builder.changeFile')} · ${d.headerAsset.name}`
-                                        : t('templates.builder.pickFile')
-                                }
-                                onPress={() => {
-                                    if (!d.account_id) {
-                                        toast.show(
-                                            t(
-                                                'templates.builder.chooseAccountFirst',
-                                            ),
-                                            'error',
-                                        );
-                                        return;
-                                    }
-                                    setPicking(true);
-                                }}
-                            />
-                        )}
-                        {err('header') ? (
-                            <Text variant="caption" color="danger">
-                                {err('header')}
-                            </Text>
-                        ) : null}
-                    </View>
+                    <FormItem
+                        testID="builder-header-file"
+                        title={
+                            sample.isPending
+                                ? t('templates.builder.preparingFile')
+                                : d.headerAsset
+                                  ? t('templates.builder.changeFile')
+                                  : t('templates.builder.pickFile')
+                        }
+                        subtitle={err('header') ?? d.headerAsset?.name}
+                        leading={icon(Images)}
+                        chevron
+                        onPress={
+                            sample.isPending
+                                ? undefined
+                                : () => {
+                                      if (!d.account_id) {
+                                          toast.show(
+                                              t(
+                                                  'templates.builder.chooseAccountFirst',
+                                              ),
+                                              'error',
+                                          );
+                                          return;
+                                      }
+                                      setPicking(true);
+                                  }
+                        }
+                    />
                 ) : null}
-            </Group>
+            </FormSection>
 
-            <Group title={t('templates.builder.body')}>
-                <TextField
+            <FormSection
+                title={t('templates.builder.body')}
+                footer={t('templates.builder.bodyHint')}
+            >
+                <FormTextField
+                    key={`body-${bodyKey}`}
                     testID="builder-body"
                     label={t('templates.builder.body')}
-                    hint={t('templates.builder.bodyHint')}
                     error={err('body')}
                     value={d.body}
                     multiline
+                    lines={5}
                     maxLength={1024}
-                    style={{ minHeight: 120, textAlignVertical: 'top' }}
                     onChangeText={(v) => set({ body: v })}
                 />
-                <Button
+                <FormItem
                     testID="builder-add-variable"
-                    variant="ghost"
-                    icon={Braces}
-                    label={t('templates.builder.addVariable')}
-                    onPress={() =>
+                    title={t('templates.builder.addVariable')}
+                    leading={icon(Braces)}
+                    tone="accent"
+                    onPress={() => {
                         set({
                             body: `${d.body}{{${nextVariable(d.body, named)}}}`,
-                        })
-                    }
+                        });
+                        setBodyKey((k) => k + 1);
+                    }}
                 />
-                {headerVars.length + bodyVars.length > 0 ? (
-                    <View style={{ gap: spacing.sm }}>
-                        <Text variant="label">
-                            {t('templates.builder.examples')}
-                        </Text>
-                        <Text variant="caption" color="textMuted">
-                            {t('templates.builder.examplesHint')}
-                        </Text>
-                        {headerVars.map((v) => (
-                            <TextField
-                                key={`h:${v}`}
-                                testID={`builder-example-h-${v}`}
-                                label={`${t('templates.builder.header')} · ${t(
-                                    'templates.builder.example',
-                                    { name: `{{${v}}}` },
-                                )}`}
-                                error={err(`example-h:${v}`)}
-                                value={d.examples[`h:${v}`] ?? ''}
-                                onChangeText={(x) => setExample(`h:${v}`, x)}
-                            />
-                        ))}
-                        {bodyVars.map((v) => (
-                            <TextField
-                                key={`b:${v}`}
-                                testID={`builder-example-b-${v}`}
-                                label={t('templates.builder.example', {
-                                    name: `{{${v}}}`,
-                                })}
-                                error={err(`example-b:${v}`)}
-                                value={d.examples[`b:${v}`] ?? ''}
-                                onChangeText={(x) => setExample(`b:${v}`, x)}
-                            />
-                        ))}
-                    </View>
-                ) : null}
-            </Group>
+            </FormSection>
 
-            <Group title={t('templates.builder.footer')}>
-                <TextField
+            {headerVars.length + bodyVars.length > 0 ? (
+                <FormSection
+                    title={t('templates.builder.examples')}
+                    footer={t('templates.builder.examplesHint')}
+                >
+                    {headerVars.map((v) => (
+                        <FormTextField
+                            key={`h:${v}`}
+                            testID={`builder-example-h-${v}`}
+                            label={`${t('templates.builder.header')} · ${t(
+                                'templates.builder.example',
+                                { name: `{{${v}}}` },
+                            )}`}
+                            error={err(`example-h:${v}`)}
+                            value={d.examples[`h:${v}`] ?? ''}
+                            onChangeText={(x) => setExample(`h:${v}`, x)}
+                        />
+                    ))}
+                    {bodyVars.map((v) => (
+                        <FormTextField
+                            key={`b:${v}`}
+                            testID={`builder-example-b-${v}`}
+                            label={t('templates.builder.example', {
+                                name: `{{${v}}}`,
+                            })}
+                            error={err(`example-b:${v}`)}
+                            value={d.examples[`b:${v}`] ?? ''}
+                            onChangeText={(x) => setExample(`b:${v}`, x)}
+                        />
+                    ))}
+                </FormSection>
+            ) : null}
+
+            {split ? null : (
+                <FormSection title={t('templates.builder.preview')}>
+                    {host(previewBubble)}
+                </FormSection>
+            )}
+
+            <FormSection
+                title={t('templates.builder.footer')}
+                footer={t('templates.builder.footerHint')}
+            >
+                <FormTextField
                     testID="builder-footer"
                     label={t('templates.builder.footer')}
-                    hint={t('templates.builder.footerHint')}
                     error={err('footer')}
                     value={d.footer}
                     maxLength={60}
                     onChangeText={(v) => set({ footer: v })}
                 />
-            </Group>
+            </FormSection>
 
-            <Group title={t('templates.builder.buttons')}>
-                {d.buttons.map((b, i) => (
-                    <View
-                        key={b.key}
-                        style={{
-                            gap: spacing.sm,
-                            paddingBottom: spacing.sm,
-                            borderBottomWidth: 1,
-                            borderBottomColor: colors.border,
-                        }}
-                    >
+            {d.buttons.map((b, i) => (
+                <FormSection
+                    key={b.key}
+                    title={`${t('templates.builder.buttons')} ${i + 1} · ${t(
+                        `templates.builder.buttonTypes.${b.type}` as MessageKey,
+                    )}`}
+                >
+                    {b.type !== 'COPY_CODE' ? (
+                        <FormTextField
+                            testID={`builder-button-text-${i}`}
+                            label={t('templates.builder.buttonText')}
+                            error={err(`button-${i}-text`)}
+                            value={b.text}
+                            maxLength={25}
+                            onChangeText={(v) => setButton(i, { text: v })}
+                        />
+                    ) : null}
+                    {b.type === 'URL' ? (
+                        <FormTextField
+                            testID={`builder-button-url-${i}`}
+                            label={t('templates.builder.url')}
+                            hint={t('templates.builder.urlHint')}
+                            error={err(`button-${i}-value`)}
+                            value={b.value}
+                            autoCapitalize="none"
+                            autoCorrect={false}
+                            keyboardType="url"
+                            onChangeText={(v) => setButton(i, { value: v })}
+                        />
+                    ) : null}
+                    {b.type === 'URL' && variablesOf(b.value).length > 0 ? (
+                        <FormTextField
+                            testID={`builder-button-example-${i}`}
+                            label={t('templates.builder.urlExample')}
+                            error={err(`button-${i}-example`)}
+                            value={b.example}
+                            autoCapitalize="none"
+                            keyboardType="url"
+                            onChangeText={(v) => setButton(i, { example: v })}
+                        />
+                    ) : null}
+                    {b.type === 'PHONE_NUMBER' ? (
+                        <FormTextField
+                            testID={`builder-button-phone-${i}`}
+                            label={t('templates.builder.phone')}
+                            error={err(`button-${i}-value`)}
+                            value={b.value}
+                            keyboardType="phone-pad"
+                            onChangeText={(v) => setButton(i, { value: v })}
+                        />
+                    ) : null}
+                    {b.type === 'COPY_CODE' ? (
+                        <FormTextField
+                            testID={`builder-button-code-${i}`}
+                            label={t('templates.builder.code')}
+                            error={err(`button-${i}-value`)}
+                            value={b.value}
+                            maxLength={20}
+                            autoCapitalize="characters"
+                            onChangeText={(v) => setButton(i, { value: v })}
+                        />
+                    ) : null}
+                    <FormItem
+                        testID={`builder-remove-button-${i}`}
+                        title={t('templates.builder.removeButton', {
+                            index: i + 1,
+                        })}
+                        leading={icon(X, colors.danger)}
+                        tone="destructive"
+                        onPress={() =>
+                            set({
+                                buttons: d.buttons.filter((_, j) => j !== i),
+                            })
+                        }
+                    />
+                </FormSection>
+            ))}
+
+            <FormSection
+                title={
+                    d.buttons.length
+                        ? undefined
+                        : t('templates.builder.buttons')
+                }
+                footer={err('buttons')}
+            >
+                {BUTTON_TYPES.filter((type) => canAddButton(d, type)).map(
+                    (type) => (
+                        <FormItem
+                            key={type}
+                            testID={`builder-add-${type}`}
+                            title={t('templates.builder.addButton', {
+                                type: t(
+                                    `templates.builder.buttonTypes.${type}` as MessageKey,
+                                ),
+                            })}
+                            leading={icon(Plus)}
+                            tone="accent"
+                            onPress={() => addButton(type)}
+                        />
+                    ),
+                )}
+            </FormSection>
+        </Form>
+    );
+
+    return (
+        <View testID="template-builder" style={{ flex: 1 }}>
+            <Stack.Screen
+                options={{
+                    title: t('templates.builder.title'),
+                    headerRight: () => (
                         <View
                             style={{
                                 flexDirection: 'row',
                                 alignItems: 'center',
-                                justifyContent: 'space-between',
+                                gap: 4,
                             }}
                         >
-                            <Text variant="label">
-                                {t(
-                                    `templates.builder.buttonTypes.${b.type}` as MessageKey,
-                                )}
-                            </Text>
-                            <IconButton
-                                testID={`builder-remove-button-${i}`}
-                                icon={X}
-                                tone="textMuted"
-                                label={t('templates.builder.removeButton', {
-                                    index: i + 1,
-                                })}
-                                onPress={() =>
-                                    set({
-                                        buttons: d.buttons.filter(
-                                            (_, j) => j !== i,
-                                        ),
-                                    })
-                                }
-                            />
-                        </View>
-                        {b.type !== 'COPY_CODE' ? (
-                            <TextField
-                                testID={`builder-button-text-${i}`}
-                                label={t('templates.builder.buttonText')}
-                                error={err(`button-${i}-text`)}
-                                value={b.text}
-                                maxLength={25}
-                                onChangeText={(v) => setButton(i, { text: v })}
-                            />
-                        ) : null}
-                        {b.type === 'URL' ? (
-                            <>
-                                <TextField
-                                    label={t('templates.builder.url')}
-                                    hint={t('templates.builder.urlHint')}
-                                    error={err(`button-${i}-value`)}
-                                    value={b.value}
-                                    autoCapitalize="none"
-                                    autoCorrect={false}
-                                    keyboardType="url"
-                                    onChangeText={(v) =>
-                                        setButton(i, { value: v })
-                                    }
+                            {unsupported ? null : saveDraft.isPending ? (
+                                <HeaderTextButton
+                                    label={t('templates.drafts.save')}
+                                    loading
+                                    onPress={save}
                                 />
-                                {variablesOf(b.value).length > 0 ? (
-                                    <TextField
-                                        label={t(
-                                            'templates.builder.urlExample',
-                                        )}
-                                        error={err(`button-${i}-example`)}
-                                        value={b.example}
-                                        autoCapitalize="none"
-                                        keyboardType="url"
-                                        onChangeText={(v) =>
-                                            setButton(i, { example: v })
-                                        }
-                                    />
-                                ) : null}
-                            </>
-                        ) : null}
-                        {b.type === 'PHONE_NUMBER' ? (
-                            <TextField
-                                label={t('templates.builder.phone')}
-                                error={err(`button-${i}-value`)}
-                                value={b.value}
-                                keyboardType="phone-pad"
-                                onChangeText={(v) => setButton(i, { value: v })}
+                            ) : (
+                                <HeaderButton
+                                    testID="builder-save-draft"
+                                    icon={Save}
+                                    label={t('templates.drafts.save')}
+                                    onPress={save}
+                                />
+                            )}
+                            <HeaderTextButton
+                                testID="builder-submit"
+                                label={t('templates.builder.submitShort')}
+                                prominent
+                                loading={create.isPending}
+                                disabled={readOnly || unsupported}
+                                onPress={submit}
                             />
-                        ) : null}
-                        {b.type === 'COPY_CODE' ? (
-                            <TextField
-                                label={t('templates.builder.code')}
-                                error={err(`button-${i}-value`)}
-                                value={b.value}
-                                maxLength={20}
-                                autoCapitalize="characters"
-                                onChangeText={(v) => setButton(i, { value: v })}
-                            />
-                        ) : null}
-                    </View>
-                ))}
-                {err('buttons') ? (
-                    <Text variant="caption" color="danger">
-                        {err('buttons')}
-                    </Text>
-                ) : null}
-                <ChipRow>
-                    {BUTTON_TYPES.filter((type) => canAddButton(d, type)).map(
-                        (type) => (
-                            <Chip
-                                key={type}
-                                testID={`builder-add-${type}`}
-                                icon={Plus}
-                                label={t('templates.builder.addButton', {
-                                    type: t(
-                                        `templates.builder.buttonTypes.${type}` as MessageKey,
-                                    ),
-                                })}
-                                onPress={() => addButton(type)}
-                            />
-                        ),
-                    )}
-                </ChipRow>
-            </Group>
-        </View>
-    );
-
-    const previewPane = (
-        <View style={{ gap: spacing.sm }}>
-            <Text variant="overline" color="textMuted">
-                {t('templates.builder.preview')}
-            </Text>
-            <View
-                testID="builder-preview"
-                style={{
-                    padding: spacing.md,
-                    borderRadius: 20,
-                    backgroundColor: colors.surfaceSunken,
-                }}
-            >
-                <View style={{ alignSelf: 'flex-end', maxWidth: '92%' }}>
-                    <TemplateMessage
-                        v={{
-                            ...definitionView(preview, sampleValues(d)),
-                            ...(d.headerAsset
-                                ? {
-                                      mediaSrc: libraryAssetUrl(
-                                          ws,
-                                          d.headerAsset.id,
-                                      ),
-                                      mediaName: d.headerAsset.name,
-                                  }
-                                : {}),
-                        }}
-                        ws={ws}
-                        headers={headers}
-                    />
-                </View>
-            </View>
-        </View>
-    );
-
-    const problems = showErrors ? Object.values(errors) : [];
-    const actions = (
-        <View style={{ gap: spacing.sm }}>
-            {problems.length > 0 ? (
-                <Banner
-                    tone="danger"
-                    title={t('templates.builder.problems')}
-                    body={[...new Set(problems)].join('\n')}
-                    testID="builder-problems"
-                />
-            ) : null}
-            <Button
-                testID="builder-submit"
-                icon={Send}
-                label={t('templates.builder.submit')}
-                size="lg"
-                block
-                loading={create.isPending}
-                disabled={readOnly || Boolean(unsupported)}
-                onPress={submit}
-            />
-            <Button
-                testID="builder-save-draft"
-                variant="secondary"
-                icon={Save}
-                label={t('templates.drafts.save')}
-                block
-                loading={saveDraft.isPending}
-                disabled={Boolean(unsupported)}
-                onPress={save}
-            />
-        </View>
-    );
-
-    return (
-        <>
-            <ScrollView
-                testID="template-builder"
-                keyboardShouldPersistTaps="handled"
-                contentContainerStyle={{
-                    padding: spacing.lg,
-                    paddingBottom: spacing.xxl,
-                    gap: spacing.lg,
-                }}
-            >
-                {split ? (
-                    <View style={{ flexDirection: 'row', gap: spacing.lg }}>
-                        <View style={{ flex: 3 }}>{form}</View>
-                        <View style={{ flex: 2, gap: spacing.lg }}>
-                            {previewPane}
-                            {actions}
                         </View>
+                    ),
+                }}
+            />
+            {split ? (
+                <View style={{ flex: 1, flexDirection: 'row' }}>
+                    <View style={{ flex: 3 }}>{form}</View>
+                    <View style={{ flex: 2 }}>
+                        <ScrollBody>
+                            <GroupBox
+                                title={t('templates.builder.preview')}
+                                padded={false}
+                            >
+                                {previewBubble}
+                            </GroupBox>
+                        </ScrollBody>
                     </View>
-                ) : (
-                    <>
-                        {form}
-                        {previewPane}
-                        {actions}
-                    </>
-                )}
-            </ScrollView>
+                </View>
+            ) : (
+                form
+            )}
             {mediaKind ? (
                 <LibraryPicker
                     visible={picking}
@@ -769,6 +744,6 @@ function BuilderForm({
                     }
                 />
             ) : null}
-        </>
+        </View>
     );
 }

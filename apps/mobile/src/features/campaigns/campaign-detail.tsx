@@ -1,52 +1,48 @@
-import { useRouter } from 'expo-router';
+import { RNHostView } from '@expo/ui';
+import { Stack, useRouter } from 'expo-router';
 import {
     BarChart3,
     CirclePause,
     CirclePlay,
+    Ellipsis,
     Megaphone,
     Play,
     Trash2,
+    TriangleAlert,
     XCircle,
     type LucideIcon,
 } from 'lucide-react-native';
 import { useMemo } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
-import { useCan, useMe, useTags } from '@/api/use-api';
+import { useTags } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
-import { planReadOnly } from '@/features/gates/gates';
 import { formatWhen } from '@/features/notifications/center';
 import { useI18n } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
 import { useRealtimeState } from '@/realtime/realtime';
+import { Kpi, KpiGrid, StackedBar } from '@/ui/charts';
 import {
-    Badge,
-    Banner,
-    Button,
-    EmptyState,
-    ErrorState,
-    Kpi,
-    KpiGrid,
-    ListRow,
-    LoadingState,
-    Section,
-    StackedBar,
-    Text,
-    useToast,
-} from '@/ui';
+    ActionMenu,
+    Form,
+    FormItem,
+    FormSection,
+    MAX_FONT_SCALE,
+    StateView,
+    systemType,
+} from '@/ui/kit';
 
 import {
     useCampaign,
-    useCampaignAction,
     useCampaignsLive,
     useFailedRecipients,
     useGroups,
     usePhoneNumbers,
     useSegments,
 } from './api';
+import { useCampaignControls } from './controls';
 import {
-    allowedActions,
     count,
     formatEta,
     isActive,
@@ -55,6 +51,7 @@ import {
     type Campaign,
     type CampaignAction,
 } from './model';
+import { Notice, StatusPill } from './pills';
 
 const ACTION_ICON: Record<CampaignAction, LucideIcon> = {
     start: Play,
@@ -66,264 +63,353 @@ const ACTION_ICON: Record<CampaignAction, LucideIcon> = {
 
 export function NoCampaignSelected() {
     const { t } = useI18n();
-    return <EmptyState icon={Megaphone} title={t('campaigns.selectOne')} />;
+    return (
+        <StateView
+            kind="empty"
+            icon={Megaphone}
+            title={t('campaigns.selectOne')}
+        />
+    );
 }
 
-/** A campaign's live progress, controls, details and failed recipients. */
+/**
+ * A campaign's live progress, controls, details and failed recipients as
+ * a native grouped list. `header` (phones) also puts the controls in the
+ * native header's menu.
+ */
 export function CampaignDetail({
     id,
     onDeleted,
+    header,
 }: {
     id: string;
     onDeleted?: () => void;
+    header?: boolean;
 }) {
-    const { t, intl } = useI18n();
-    const { spacing, colors } = useTheme();
-    const router = useRouter();
-    const toast = useToast();
-    const can = useCan();
-    const me = useMe();
-    const readOnly = planReadOnly(me.data);
+    const { t } = useI18n();
     const q = useCampaign(id);
     useCampaignsLive(id);
-    const rt = useRealtimeState();
-    const action = useCampaignAction(id);
     const c = q.data;
-
     if (!c) {
         if (q.isError)
             return (
-                <ErrorState
+                <StateView
+                    kind="error"
                     body={errorMessage(t, q.error)}
                     onRetry={() => void q.refetch()}
                 />
             );
-        return <LoadingState />;
+        return <StateView kind="loading" />;
     }
+    return <Loaded campaign={c} onDeleted={onDeleted} header={header} />;
+}
 
+function Loaded({
+    campaign: c,
+    onDeleted,
+    header,
+}: {
+    campaign: Campaign;
+    onDeleted?: () => void;
+    header?: boolean;
+}) {
+    const { t, intl } = useI18n();
+    const { colors, spacing } = useTheme();
+    const router = useRouter();
+    const rt = useRealtimeState();
+    const controls = useCampaignControls(c, onDeleted);
     const p = progressOf(c);
-    const actions = allowedActions(c.status, can, readOnly);
-    const run = (a: CampaignAction) =>
-        action.mutate(a === 'start' ? { action: 'start' } : { action: a }, {
-            onSuccess: () => {
-                toast.show(t(`campaigns.done.${a}`), 'success');
-                if (a === 'delete') onDeleted?.();
-            },
-            onError: (err) => toast.show(errorMessage(t, err), 'error'),
-        });
-    const ask = (a: CampaignAction) => {
-        if (a === 'pause' || a === 'resume') return run(a);
-        const k =
-            a === 'start' ? 'start' : a === 'cancel' ? 'cancel' : 'delete';
-        Alert.alert(
-            t(`campaigns.confirm.${k}Title`),
-            t(`campaigns.confirm.${k}Body`, {
-                count: count(c.total_recipients, intl),
-            }),
-            [
-                { text: t('common.cancel'), style: 'cancel' },
-                {
-                    text: t(`campaigns.actions.${a}`),
-                    style: a === 'start' ? 'default' : 'destructive',
-                    onPress: () => run(a),
-                },
-            ],
-        );
-    };
     const eta = formatEta(c.eta_seconds, {
         h: t('campaigns.units.h'),
         min: t('campaigns.units.min'),
         s: t('campaigns.units.s'),
     });
+    const icon = (I: LucideIcon, color = colors.primary) => (
+        <I color={color} size={20} />
+    );
+    const status = t(`campaigns.status.${c.status}`);
 
     return (
-        <ScrollView
-            testID="campaign-detail"
-            contentContainerStyle={{ paddingBottom: spacing.xxl }}
-        >
-            <View
-                style={{
-                    paddingHorizontal: spacing.lg,
-                    paddingTop: spacing.md,
-                    gap: spacing.sm,
-                }}
-            >
-                <View
-                    style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: spacing.sm,
-                        flexWrap: 'wrap',
+        <>
+            {header ? (
+                <Stack.Screen
+                    options={{
+                        title: c.name,
+                        headerRight: controls.menu.length
+                            ? () => (
+                                  <ActionMenu
+                                      testID="campaign-menu"
+                                      label={t('campaigns.more')}
+                                      title={c.name}
+                                      items={controls.menu}
+                                      onSelect={controls.select}
+                                  >
+                                      <Ellipsis
+                                          color={colors.primary}
+                                          size={22}
+                                      />
+                                  </ActionMenu>
+                              )
+                            : undefined,
                     }}
-                >
-                    <Text variant="heading" style={{ flexShrink: 1 }}>
-                        {c.name}
-                    </Text>
-                    <Badge
-                        tone={statusTone(c.status)}
-                        label={t(`campaigns.status.${c.status}`)}
-                    />
-                    {isActive(c.status) && rt === 'connected' ? (
-                        <Badge tone="ai" label={t('campaigns.live')} />
-                    ) : null}
-                </View>
-                <PauseInfo campaign={c} />
-                {c.status === 'scheduled' && c.scheduled_at ? (
-                    <Text color="textMuted">
-                        {t('campaigns.scheduledFor', {
-                            when: formatWhen(c.scheduled_at, intl),
-                        })}
-                    </Text>
-                ) : null}
-                {c.last_error ? (
-                    <Banner
-                        tone="danger"
-                        title={t('campaigns.lastError', {
-                            error: c.last_error,
-                        })}
-                    />
-                ) : null}
-                {readOnly &&
-                (c.status === 'draft' || c.status.startsWith('paused')) ? (
-                    <Banner tone="warning" title={t('campaigns.readOnly')} />
-                ) : null}
-                {actions.length > 0 ? (
-                    <View
-                        style={{
-                            flexDirection: 'row',
-                            flexWrap: 'wrap',
-                            gap: spacing.sm,
-                        }}
-                    >
-                        {actions.map((a) => (
-                            <Button
-                                key={a}
-                                testID={`campaign-${a}`}
-                                label={t(`campaigns.actions.${a}`)}
-                                icon={ACTION_ICON[a]}
-                                variant={
-                                    a === 'start' || a === 'resume'
-                                        ? 'primary'
-                                        : a === 'pause'
-                                          ? 'secondary'
-                                          : 'ghost'
-                                }
-                                loading={
-                                    action.isPending &&
-                                    action.variables?.action === a
-                                }
-                                disabled={action.isPending}
-                                onPress={() => ask(a)}
-                            />
-                        ))}
-                    </View>
-                ) : null}
-            </View>
-
-            {c.status !== 'draft' ? (
-                <Section title={t('campaigns.progress')}>
-                    <View style={{ padding: spacing.md, gap: spacing.md }}>
-                        <StackedBar
-                            testID="campaign-progress"
-                            label={t('campaigns.progress')}
-                            total={Math.max(p.total, 1)}
-                            segments={[
-                                {
-                                    label: t('campaigns.stats.read'),
-                                    value: p.read,
-                                    tone: 'success',
-                                },
-                                {
-                                    label: t('campaigns.stats.delivered'),
-                                    value: Math.max(0, p.delivered - p.read),
-                                    tone: 'primary',
-                                },
-                                {
-                                    label: t('campaigns.stats.sent'),
-                                    value: Math.max(0, p.sent - p.delivered),
-                                    tone: 'ai',
-                                },
-                                {
-                                    label: t('campaigns.stats.failed'),
-                                    value: p.failed,
-                                    tone: 'danger',
-                                },
-                                {
-                                    label: t('campaigns.stats.skipped'),
-                                    value: p.skipped,
-                                    tone: 'textMuted',
-                                },
-                            ]}
-                        />
-                        {isActive(c.status) && (eta || c.send_rate) ? (
-                            <Text variant="caption" color="textMuted">
-                                {[
-                                    eta
-                                        ? t('campaigns.eta', { time: eta })
-                                        : null,
-                                    c.send_rate
-                                        ? t('campaigns.rate', {
-                                              rate: new Intl.NumberFormat(
-                                                  intl,
-                                                  {
-                                                      maximumFractionDigits: 1,
-                                                  },
-                                              ).format(c.send_rate),
-                                          })
-                                        : null,
-                                ]
-                                    .filter(Boolean)
-                                    .join(' · ')}
-                            </Text>
-                        ) : null}
-                        <KpiGrid>
-                            <Kpi
-                                testID="kpi-total"
-                                label={t('campaigns.stats.total')}
-                                value={count(p.total, intl)}
-                            />
-                            <Kpi
-                                testID="kpi-sent"
-                                label={t('campaigns.stats.sent')}
-                                value={count(p.sent, intl)}
-                            />
-                            <Kpi
-                                label={t('campaigns.stats.delivered')}
-                                value={count(p.delivered, intl)}
-                                tone="primary"
-                            />
-                            <Kpi
-                                label={t('campaigns.stats.read')}
-                                value={count(p.read, intl)}
-                                tone="success"
-                            />
-                            <Kpi
-                                label={t('campaigns.stats.failed')}
-                                value={count(p.failed, intl)}
-                                tone={p.failed ? 'danger' : 'text'}
-                            />
-                            <Kpi
-                                label={t('campaigns.stats.pending')}
-                                value={count(p.pending, intl)}
-                            />
-                        </KpiGrid>
-                    </View>
-                    <ListRow
-                        testID="campaign-analytics"
-                        title={t('campaigns.showAnalytics')}
-                        leading={<BarChart3 size={20} color={colors.primary} />}
-                        chevron
-                        onPress={() =>
-                            router.push(`/analytics?campaign=${c.id}` as never)
-                        }
-                    />
-                </Section>
+                />
             ) : null}
+            <View testID="campaign-detail" style={{ flex: 1 }}>
+                <Form>
+                    <FormSection>
+                        <RNHostView matchContents>
+                            <View
+                                style={{ gap: spacing.sm, paddingVertical: 4 }}
+                            >
+                                <View
+                                    style={{
+                                        flexDirection: 'row',
+                                        alignItems: 'center',
+                                        flexWrap: 'wrap',
+                                        gap: spacing.sm,
+                                    }}
+                                >
+                                    <Text
+                                        role="heading"
+                                        selectable
+                                        maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                        style={[
+                                            systemType.title,
+                                            {
+                                                color: colors.text,
+                                                flexShrink: 1,
+                                            },
+                                        ]}
+                                    >
+                                        {c.name}
+                                    </Text>
+                                    <StatusPill
+                                        tone={statusTone(c.status)}
+                                        label={status}
+                                    />
+                                    {isActive(c.status) &&
+                                    rt === 'connected' ? (
+                                        <StatusPill
+                                            tone="ai"
+                                            label={t('campaigns.live')}
+                                        />
+                                    ) : null}
+                                </View>
+                                <PauseInfo campaign={c} />
+                                {c.status === 'scheduled' && c.scheduled_at ? (
+                                    <Muted>
+                                        {t('campaigns.scheduledFor', {
+                                            when: formatWhen(
+                                                c.scheduled_at,
+                                                intl,
+                                            ),
+                                        })}
+                                    </Muted>
+                                ) : null}
+                                {c.last_error ? (
+                                    <Notice
+                                        tone="danger"
+                                        icon={TriangleAlert}
+                                        title={t('campaigns.lastError', {
+                                            error: c.last_error,
+                                        })}
+                                    />
+                                ) : null}
+                                {controls.readOnly &&
+                                (c.status === 'draft' ||
+                                    c.status.startsWith('paused')) ? (
+                                    <Notice
+                                        tone="warning"
+                                        title={t('campaigns.readOnly')}
+                                    />
+                                ) : null}
+                            </View>
+                        </RNHostView>
+                    </FormSection>
 
-            <CampaignFacts campaign={c} />
+                    {controls.actions.length > 0 ? (
+                        <FormSection title={t('campaigns.controls')}>
+                            {controls.actions.map((a) => (
+                                <FormItem
+                                    key={a}
+                                    testID={`campaign-${a}`}
+                                    title={
+                                        controls.pending === a
+                                            ? `${t(`campaigns.actions.${a}`)}…`
+                                            : t(`campaigns.actions.${a}`)
+                                    }
+                                    leading={icon(
+                                        ACTION_ICON[a],
+                                        a === 'cancel' || a === 'delete'
+                                            ? colors.danger
+                                            : colors.primary,
+                                    )}
+                                    tone={
+                                        a === 'cancel' || a === 'delete'
+                                            ? 'destructive'
+                                            : 'accent'
+                                    }
+                                    onPress={
+                                        controls.busy
+                                            ? undefined
+                                            : () => controls.ask(a)
+                                    }
+                                />
+                            ))}
+                        </FormSection>
+                    ) : null}
 
-            {c.status !== 'draft' ? <FailedRecipients id={c.id} /> : null}
-        </ScrollView>
+                    {c.status !== 'draft' ? (
+                        <FormSection
+                            title={t('campaigns.progress')}
+                            footer={
+                                isActive(c.status) && (eta || c.send_rate)
+                                    ? [
+                                          eta
+                                              ? t('campaigns.eta', {
+                                                    time: eta,
+                                                })
+                                              : null,
+                                          c.send_rate
+                                              ? t('campaigns.rate', {
+                                                    rate: new Intl.NumberFormat(
+                                                        intl,
+                                                        {
+                                                            maximumFractionDigits: 1,
+                                                        },
+                                                    ).format(c.send_rate),
+                                                })
+                                              : null,
+                                      ]
+                                          .filter(Boolean)
+                                          .join(' · ')
+                                    : undefined
+                            }
+                        >
+                            <RNHostView matchContents>
+                                <View
+                                    style={{
+                                        gap: spacing.md,
+                                        paddingVertical: spacing.xs,
+                                    }}
+                                >
+                                    <StackedBar
+                                        testID="campaign-progress"
+                                        label={t('campaigns.progress')}
+                                        total={Math.max(p.total, 1)}
+                                        segments={[
+                                            {
+                                                label: t(
+                                                    'campaigns.stats.read',
+                                                ),
+                                                value: p.read,
+                                                tone: 'success',
+                                            },
+                                            {
+                                                label: t(
+                                                    'campaigns.stats.delivered',
+                                                ),
+                                                value: Math.max(
+                                                    0,
+                                                    p.delivered - p.read,
+                                                ),
+                                                tone: 'primary',
+                                            },
+                                            {
+                                                label: t(
+                                                    'campaigns.stats.sent',
+                                                ),
+                                                value: Math.max(
+                                                    0,
+                                                    p.sent - p.delivered,
+                                                ),
+                                                tone: 'ai',
+                                            },
+                                            {
+                                                label: t(
+                                                    'campaigns.stats.failed',
+                                                ),
+                                                value: p.failed,
+                                                tone: 'danger',
+                                            },
+                                            {
+                                                label: t(
+                                                    'campaigns.stats.skipped',
+                                                ),
+                                                value: p.skipped,
+                                                tone: 'textMuted',
+                                            },
+                                        ]}
+                                    />
+                                    <KpiGrid>
+                                        <Kpi
+                                            testID="kpi-total"
+                                            label={t('campaigns.stats.total')}
+                                            value={count(p.total, intl)}
+                                        />
+                                        <Kpi
+                                            testID="kpi-sent"
+                                            label={t('campaigns.stats.sent')}
+                                            value={count(p.sent, intl)}
+                                        />
+                                        <Kpi
+                                            label={t(
+                                                'campaigns.stats.delivered',
+                                            )}
+                                            value={count(p.delivered, intl)}
+                                            tone="primary"
+                                        />
+                                        <Kpi
+                                            label={t('campaigns.stats.read')}
+                                            value={count(p.read, intl)}
+                                            tone="success"
+                                        />
+                                        <Kpi
+                                            label={t('campaigns.stats.failed')}
+                                            value={count(p.failed, intl)}
+                                            tone={p.failed ? 'danger' : 'text'}
+                                        />
+                                        <Kpi
+                                            label={t('campaigns.stats.pending')}
+                                            value={count(p.pending, intl)}
+                                        />
+                                    </KpiGrid>
+                                </View>
+                            </RNHostView>
+                            <FormItem
+                                testID="campaign-analytics"
+                                title={t('campaigns.showAnalytics')}
+                                leading={icon(BarChart3)}
+                                chevron
+                                onPress={() =>
+                                    router.push(
+                                        `/analytics?campaign=${c.id}` as never,
+                                    )
+                                }
+                            />
+                        </FormSection>
+                    ) : null}
+
+                    <CampaignFacts campaign={c} />
+
+                    {c.status !== 'draft' ? (
+                        <FailedRecipients id={c.id} />
+                    ) : null}
+                </Form>
+            </View>
+        </>
+    );
+}
+
+function Muted({ children }: { children: string }) {
+    const { colors } = useTheme();
+    return (
+        <Text
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
+            style={[systemType.subhead, { color: colors.textMuted }]}
+        >
+            {children}
+        </Text>
     );
 }
 
@@ -339,13 +425,13 @@ function PauseInfo({ campaign: c }: { campaign: Campaign }) {
           : null;
     return (
         <View style={{ gap: 2 }}>
-            {text ? <Text color="textMuted">{text}</Text> : null}
+            {text ? <Muted>{text}</Muted> : null}
             {c.resume_at ? (
-                <Text variant="caption" color="textMuted">
+                <Muted>
                     {t('campaigns.resumesAt', {
                         when: formatWhen(c.resume_at, intl),
                     })}
-                </Text>
+                </Muted>
             ) : null}
         </View>
     );
@@ -391,57 +477,59 @@ function CampaignFacts({ campaign: c }: { campaign: Campaign }) {
     if (c.finished_at)
         rows.push([t('campaigns.finishedAt'), formatWhen(c.finished_at, intl)]);
     return (
-        <Section title={t('campaigns.details')}>
+        <FormSection title={t('campaigns.details')}>
             {rows.map(([k, v]) => (
-                <ListRow key={k} title={v} subtitle={k} />
+                <FormItem key={k} title={v} subtitle={k} />
             ))}
-        </Section>
+        </FormSection>
     );
 }
 
+const FAILED_CLASSES = [
+    'temporary',
+    'rejected_by_meta',
+    'ecosystem_limit',
+    'undeliverable',
+    'permanent',
+    'never_sent',
+    'user_stopped_marketing',
+    'blocked_by_consent',
+    'cancelled',
+];
+
 function FailedRecipients({ id }: { id: string }) {
     const { t } = useI18n();
-    const { spacing } = useTheme();
     const q = useFailedRecipients(id);
     const rows = q.data?.pages.flatMap((p) => p.data) ?? [];
     const total = q.data?.pages[0]?.meta.total;
     return (
-        <Section
+        <FormSection
             title={`${t('campaigns.failedTitle')}${typeof total === 'number' ? ` (${total})` : ''}`}
         >
             {q.isPending ? (
-                <View style={{ padding: spacing.md }}>
-                    <Text color="textMuted">{t('common.loading')}</Text>
-                </View>
+                <FormItem title={t('common.loading')} />
             ) : q.isError ? (
-                <View style={{ padding: spacing.md }}>
-                    <Text color="danger">{errorMessage(t, q.error)}</Text>
-                </View>
+                <FormItem
+                    title={errorMessage(t, q.error)}
+                    tone="destructive"
+                    onPress={() => void q.refetch()}
+                />
             ) : rows.length === 0 ? (
-                <View style={{ padding: spacing.md }} testID="failed-empty">
-                    <Text color="textMuted">{t('campaigns.failedEmpty')}</Text>
-                </View>
+                <FormItem
+                    testID="failed-empty"
+                    title={t('campaigns.failedEmpty')}
+                />
             ) : (
                 rows.map((r) => {
                     const cls = r.unreached_class || r.failure_class || '';
-                    const reason = [
-                        'temporary',
-                        'rejected_by_meta',
-                        'ecosystem_limit',
-                        'undeliverable',
-                        'permanent',
-                        'never_sent',
-                        'user_stopped_marketing',
-                        'blocked_by_consent',
-                        'cancelled',
-                    ].includes(cls)
+                    const reason = FAILED_CLASSES.includes(cls)
                         ? t(`campaigns.failedReason.${cls}` as MessageKey)
                         : t('campaigns.failedReason.unknown');
                     const err = [r.error_code, r.error_title]
                         .filter(Boolean)
                         .join(' · ');
                     return (
-                        <ListRow
+                        <FormItem
                             key={r.id}
                             testID={`failed-${r.id}`}
                             title={r.name || r.phone}
@@ -453,15 +541,21 @@ function FailedRecipients({ id }: { id: string }) {
                 })
             )}
             {q.hasNextPage ? (
-                <View style={{ padding: spacing.sm }}>
-                    <Button
-                        variant="ghost"
-                        label={t('library.loadMore')}
-                        loading={q.isFetchingNextPage}
-                        onPress={() => void q.fetchNextPage()}
-                    />
-                </View>
+                <FormItem
+                    testID="failed-more"
+                    title={
+                        q.isFetchingNextPage
+                            ? t('common.loading')
+                            : t('library.loadMore')
+                    }
+                    tone="accent"
+                    onPress={
+                        q.isFetchingNextPage
+                            ? undefined
+                            : () => void q.fetchNextPage()
+                    }
+                />
             ) : null}
-        </Section>
+        </FormSection>
     );
 }

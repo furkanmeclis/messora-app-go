@@ -10,16 +10,17 @@ import {
     Quote,
     type LucideIcon,
 } from 'lucide-react-native';
-import { useRef, useState, type ComponentRef } from 'react';
-import { ScrollView, TextInput, View } from 'react-native';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { ScrollView, Text, TextInput, View } from 'react-native';
 
 import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
-import { IconButton, Text } from '@/ui';
+import { MAX_FONT_SCALE, systemType } from '@/ui/kit';
 
 import { applyFormat, type Format, type Selection } from './markdown';
 import { MarkdownView } from './markdown-view';
+import { IconTap } from './parts';
 
 const TOOLS: { format: Format; icon: LucideIcon; label: MessageKey }[] = [
     { format: 'bold', icon: Bold, label: 'support.md.bold' },
@@ -30,6 +31,79 @@ const TOOLS: { format: Format; icon: LucideIcon; label: MessageKey }[] = [
     { format: 'code', icon: Code, label: 'support.md.code' },
     { format: 'quote', icon: Quote, label: 'support.md.quote' },
 ];
+
+/**
+ * The state that lets a toolbar format a text field's selection: pass
+ * `input` to the `TextInput` and call `format`.
+ */
+export function useMarkdownInput(value: string, onChange: (v: string) => void) {
+    const [sel, setSel] = useState<Selection>({ start: 0, end: 0 });
+    const [forced, setForced] = useState<Selection | undefined>();
+    const ref = useRef<ComponentRef<typeof TextInput>>(null);
+    const format = (f: Format) => {
+        const next = applyFormat(value, sel, f);
+        onChange(next.text);
+        setSel(next.selection);
+        setForced(next.selection);
+        ref.current?.focus();
+    };
+    return {
+        format,
+        input: {
+            ref,
+            value,
+            selection: forced,
+            onChangeText: (v: string) => {
+                setForced(undefined);
+                onChange(v);
+            },
+            onSelectionChange: (e: {
+                nativeEvent: { selection: Selection };
+            }) => {
+                setSel(e.nativeEvent.selection);
+                setForced(undefined);
+            },
+        },
+    };
+}
+
+/** The formatting buttons (bold, italic, lists, link, code, quote). */
+export function MarkdownToolbar({
+    onFormat,
+    disabled,
+    trailing,
+}: {
+    onFormat: (f: Format) => void;
+    disabled?: boolean;
+    trailing?: ReactNode;
+}) {
+    const t = useT();
+    return (
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <ScrollView
+                horizontal
+                keyboardShouldPersistTaps="always"
+                showsHorizontalScrollIndicator={false}
+                style={{ flex: 1 }}
+                accessibilityRole="toolbar"
+                accessibilityLabel={t('support.md.toolbar')}
+            >
+                {TOOLS.map((tool) => (
+                    <IconTap
+                        key={tool.format}
+                        testID={`md-${tool.format}`}
+                        icon={tool.icon}
+                        label={t(tool.label)}
+                        size={18}
+                        disabled={disabled}
+                        onPress={() => onFormat(tool.format)}
+                    />
+                ))}
+            </ScrollView>
+            {trailing}
+        </View>
+    );
+}
 
 /**
  * A Markdown field for phones: the text, a toolbar that formats the
@@ -55,78 +129,54 @@ export function MarkdownEditor({
     testID?: string;
 }) {
     const t = useT();
-    const { colors, spacing, radius, typography } = useTheme();
-    const [sel, setSel] = useState<Selection>({ start: 0, end: 0 });
+    const { colors, spacing } = useTheme();
     const [preview, setPreview] = useState(false);
     const [focused, setFocused] = useState(false);
-    const [forced, setForced] = useState<Selection | undefined>();
-    const input = useRef<ComponentRef<typeof TextInput>>(null);
-    const { maxScale, ...type } = typography.body;
-
-    const format = (f: Format) => {
-        const next = applyFormat(value, sel, f);
-        onChange(next.text);
-        setSel(next.selection);
-        setForced(next.selection);
-        input.current?.focus();
-    };
+    const md = useMarkdownInput(value, onChange);
 
     return (
-        <View style={{ gap: spacing.xs }}>
-            <Text variant="label">{label}</Text>
+        <View style={{ gap: 6 }}>
+            <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[
+                    systemType.footnote,
+                    { color: error ? colors.danger : colors.textMuted },
+                ]}
+            >
+                {label}
+            </Text>
             <View
                 style={{
-                    borderWidth: 1,
-                    borderColor: error
-                        ? colors.danger
-                        : focused
-                          ? colors.focus
-                          : colors.borderStrong,
-                    borderRadius: radius.lg,
-                    backgroundColor: colors.surface,
+                    borderWidth: error || focused ? 1 : 0,
+                    borderColor: error ? colors.danger : colors.primary,
+                    borderRadius: 10,
+                    backgroundColor: colors.surfaceSunken,
                     overflow: 'hidden',
                 }}
             >
                 <View
                     style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
                         borderBottomWidth: 1,
                         borderBottomColor: colors.border,
-                        backgroundColor: colors.surfaceSunken,
                     }}
                 >
-                    <ScrollView
-                        horizontal
-                        keyboardShouldPersistTaps="always"
-                        showsHorizontalScrollIndicator={false}
-                        style={{ flex: 1 }}
-                        accessibilityRole="toolbar"
-                        accessibilityLabel={t('support.md.toolbar')}
-                    >
-                        {TOOLS.map((tool) => (
-                            <IconButton
-                                key={tool.format}
-                                testID={`md-${tool.format}`}
-                                icon={tool.icon}
-                                label={t(tool.label)}
+                    <MarkdownToolbar
+                        onFormat={md.format}
+                        disabled={preview}
+                        trailing={
+                            <IconTap
+                                testID="md-preview"
+                                icon={preview ? Pencil : Eye}
+                                label={
+                                    preview
+                                        ? t('support.md.write')
+                                        : t('support.md.preview')
+                                }
+                                active={preview}
                                 size={18}
-                                disabled={preview}
-                                onPress={() => format(tool.format)}
+                                onPress={() => setPreview((p) => !p)}
                             />
-                        ))}
-                    </ScrollView>
-                    <IconButton
-                        testID="md-preview"
-                        icon={preview ? Pencil : Eye}
-                        label={
-                            preview
-                                ? t('support.md.write')
-                                : t('support.md.preview')
                         }
-                        tone={preview ? 'primary' : 'text'}
-                        size={18}
-                        onPress={() => setPreview((p) => !p)}
                     />
                 </View>
                 {preview ? (
@@ -137,38 +187,35 @@ export function MarkdownEditor({
                                 testID="md-preview-body"
                             />
                         ) : (
-                            <Text color="textMuted">
+                            <Text
+                                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                style={[
+                                    systemType.body,
+                                    { color: colors.textMuted },
+                                ]}
+                            >
                                 {t('support.md.nothing')}
                             </Text>
                         )}
                     </View>
                 ) : (
                     <TextInput
-                        ref={input}
+                        {...md.input}
                         testID={testID}
                         accessibilityLabel={label}
                         accessibilityHint={error}
-                        value={value}
-                        onChangeText={(v) => {
-                            setForced(undefined);
-                            onChange(v);
-                        }}
-                        selection={forced}
-                        onSelectionChange={(e) => {
-                            setSel(e.nativeEvent.selection);
-                            setForced(undefined);
-                        }}
                         onFocus={() => setFocused(true)}
                         onBlur={() => setFocused(false)}
                         placeholder={placeholder}
                         placeholderTextColor={colors.textMuted}
                         selectionColor={colors.primary}
-                        maxFontSizeMultiplier={maxScale}
+                        cursorColor={colors.primary}
+                        maxFontSizeMultiplier={MAX_FONT_SCALE}
                         maxLength={maxLength}
                         multiline
                         textAlignVertical="top"
                         style={[
-                            type,
+                            systemType.body,
                             {
                                 color: colors.text,
                                 minHeight,
@@ -179,7 +226,10 @@ export function MarkdownEditor({
                 )}
             </View>
             {error ? (
-                <Text variant="caption" color="danger">
+                <Text
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                    style={[systemType.footnote, { color: colors.danger }]}
+                >
                     {error}
                 </Text>
             ) : null}

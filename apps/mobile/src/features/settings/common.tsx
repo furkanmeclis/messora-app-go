@@ -1,22 +1,10 @@
-import { useRouter, type Href } from 'expo-router';
+import { Stack, useRouter, type Href } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import type { ReactNode } from 'react';
-import { View, type ViewStyle } from 'react-native';
+import { View } from 'react-native';
 
-import { useLayout } from '@/design/layout';
-import { useTheme } from '@/design/theme';
-import { Text } from '@/ui';
+import { FormItem } from '@/ui/kit';
 import type { Workspace } from '@/workspace/workspaces';
-
-/** Content column: full width on phones, at most 720 dp on tablets. */
-export function useContentStyle(): ViewStyle {
-    const { size } = useLayout();
-    return {
-        width: '100%',
-        maxWidth: size === 'compact' ? undefined : 720,
-        alignSelf: 'center',
-    };
-}
 
 /** Back to the previous screen, or to `fallback` after a deep link. */
 export function useBack(fallback: Href = '/settings') {
@@ -32,44 +20,43 @@ export function openWeb(ws: Pick<Workspace, 'origin'>, path: string) {
     );
 }
 
-/** A read-only "label — value" row inside a Section. */
+/** A read-only "label — value" row inside a `FormSection`. */
 export function InfoRow({
     label,
     value,
-    trailing,
     testID,
 }: {
     label: string;
     value: string;
-    trailing?: ReactNode;
     testID?: string;
 }) {
-    const { spacing } = useTheme();
+    return <FormItem testID={testID} title={label} trailing={value} />;
+}
+
+/**
+ * A settings screen: its native header title (and header buttons) and the
+ * body, usually a `Form`.
+ */
+export function SettingsPage({
+    title,
+    headerRight,
+    large,
+    children,
+    testID,
+}: {
+    title: string;
+    headerRight?: () => ReactNode;
+    /** A large title (the settings home on iOS). */
+    large?: boolean;
+    children: ReactNode;
+    testID?: string;
+}) {
     return (
-        <View
-            testID={testID}
-            accessible
-            accessibilityLabel={`${label}: ${value}`}
-            style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: spacing.md,
-                minHeight: 52,
-                paddingHorizontal: spacing.lg,
-                paddingVertical: spacing.sm,
-            }}
-        >
-            <Text color="textMuted" style={{ flex: 1 }}>
-                {label}
-            </Text>
-            <Text
-                variant="bodyStrong"
-                style={{ flexShrink: 1, textAlign: 'right' }}
-                selectable
-            >
-                {value}
-            </Text>
-            {trailing}
+        <View testID={testID} style={{ flex: 1 }}>
+            <Stack.Screen
+                options={{ title, headerLargeTitle: large, headerRight }}
+            />
+            {children}
         </View>
     );
 }

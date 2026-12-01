@@ -1,15 +1,17 @@
-import { ScrollView, View } from 'react-native';
+import { CircleAlert } from 'lucide-react-native';
+import { View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useTheme } from '@/design/theme';
 import { formatWhen } from '@/features/notifications/center';
 import { useI18n } from '@/i18n/i18n';
-import { Badge, Banner, Card, ErrorState, LoadingState, Text } from '@/ui';
+import { CellSeparator, GroupBox, ScrollBody, StateView } from '@/ui/kit';
 
 import { runTone, useAutomation, useAutomationRun } from './api';
 import { FlowCanvas, StepOutline } from './canvas';
 import { runReason, stepLabel } from './format';
 import type { Step } from './graph';
+import { Line, Note, Pill } from './parts';
 
 const OUTCOME_TONE = {
     ok: 'success',
@@ -25,13 +27,14 @@ const OUTCOME_TONE = {
  */
 export function RunDetail({ id }: { id: string }) {
     const { t, intl } = useI18n();
-    const { spacing } = useTheme();
+    const { colors, spacing } = useTheme();
     const run = useAutomationRun(id);
     const automation = useAutomation(run.data?.automation_id);
-    if (run.isPending) return <LoadingState />;
+    if (run.isPending) return <StateView kind="loading" />;
     if (!run.data)
         return (
-            <ErrorState
+            <StateView
+                kind="error"
                 body={errorMessage(t, run.error)}
                 onRetry={() => void run.refetch()}
             />
@@ -44,124 +47,147 @@ export function RunDetail({ id }: { id: string }) {
             ? visited[visited.length - 1]
             : undefined;
     const a = automation.data;
+    const steps = r.steps ?? [];
     return (
-        <ScrollView
+        <ScrollBody
             testID="run-detail"
-            contentContainerStyle={{
-                padding: spacing.lg,
-                gap: spacing.md,
-                paddingBottom: spacing.xxl,
-            }}
+            refreshing={run.isRefetching}
+            onRefresh={() => void run.refetch()}
         >
-            <View
-                style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: spacing.sm,
-                    flexWrap: 'wrap',
-                }}
-            >
-                <Badge
-                    tone={runTone(r.status)}
-                    label={t(`automations.runs.status.${r.status}`)}
-                />
-                {a ? <Text variant="bodyStrong">{a.name}</Text> : null}
-            </View>
-            <Card>
-                <View style={{ gap: spacing.xxs }}>
+            <GroupBox>
+                <View style={{ gap: spacing.xs }}>
+                    <View
+                        style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: spacing.sm,
+                            flexWrap: 'wrap',
+                        }}
+                    >
+                        <Pill
+                            tone={runTone(r.status)}
+                            label={t(`automations.runs.status.${r.status}`)}
+                        />
+                        {a ? <Line role="headline">{a.name}</Line> : null}
+                    </View>
                     {r.phone ? (
-                        <Text>
+                        <Line selectable>
                             {t('automations.runs.contact')}: {r.phone}
-                        </Text>
+                        </Line>
                     ) : null}
-                    <Text color="textMuted">
+                    <Line role="subhead" muted>
                         {t('automations.runs.started', {
                             time: formatWhen(r.created_at, intl),
                         })}
-                    </Text>
+                    </Line>
                     {r.finished_at ? (
-                        <Text color="textMuted">
+                        <Line role="subhead" muted>
                             {t('automations.runs.finished', {
                                 time: formatWhen(r.finished_at, intl),
                             })}
-                        </Text>
+                        </Line>
                     ) : null}
                     {r.resume_at ? (
-                        <Text color="textMuted">
+                        <Line role="subhead" muted>
                             {t('automations.runs.resumes', {
                                 time: formatWhen(r.resume_at, intl),
                             })}
-                        </Text>
+                        </Line>
                     ) : null}
                 </View>
-            </Card>
+            </GroupBox>
             {r.status === 'failed' && reason ? (
-                <Banner
+                <Note
                     tone="danger"
+                    icon={CircleAlert}
                     title={t('automations.runs.error')}
                     body={reason}
                     testID="run-error"
                 />
             ) : null}
             {a ? (
-                <>
-                    <Text variant="overline" color="textMuted">
-                        {t('automations.canvas.trace')}
-                    </Text>
-                    {visited.length === 0 ? (
-                        <Text color="textMuted">
-                            {t('automations.canvas.noTrace')}
-                        </Text>
-                    ) : null}
+                <GroupBox
+                    title={t('automations.canvas.trace')}
+                    footer={
+                        visited.length === 0
+                            ? t('automations.canvas.noTrace')
+                            : undefined
+                    }
+                    padded={false}
+                >
                     <FlowCanvas
                         automation={a}
                         visited={visited}
                         stopId={stopId}
                         height={360}
                     />
+                </GroupBox>
+            ) : null}
+            {a ? (
+                <GroupBox>
                     <StepOutline steps={a.steps as Step[]} visited={visited} />
-                </>
+                </GroupBox>
             ) : null}
-            <Text variant="overline" color="textMuted">
-                {t('automations.runs.executed')}
-            </Text>
-            {(r.steps ?? []).length === 0 ? (
-                <Text color="textMuted">{t('automations.runs.noStepYet')}</Text>
-            ) : null}
-            {(r.steps ?? []).map((s, i) => {
-                const err =
-                    typeof s.detail.error === 'string' ? s.detail.error : '';
-                return (
-                    <View
-                        key={`${s.pc}-${i}`}
-                        testID={`run-step-${i}`}
-                        accessible
-                        style={{
-                            flexDirection: 'row',
-                            gap: spacing.sm,
-                            alignItems: 'flex-start',
-                        }}
-                    >
-                        <View style={{ flex: 1, gap: 2 }}>
-                            <Text variant="bodyStrong">
-                                {stepLabel(t, s.action)}
-                            </Text>
-                            <Text variant="caption" color="textMuted">
-                                {formatWhen(s.created_at, intl)}
-                            </Text>
-                            {err ? (
-                                <Text variant="caption" color="danger">
-                                    {err}
-                                </Text>
-                            ) : null}
+            <GroupBox
+                title={t('automations.runs.executed')}
+                padded={steps.length === 0}
+            >
+                {steps.length === 0 ? (
+                    <Line muted>{t('automations.runs.noStepYet')}</Line>
+                ) : null}
+                {steps.map((s, i) => {
+                    const err =
+                        typeof s.detail.error === 'string'
+                            ? s.detail.error
+                            : '';
+                    const outcome = t(`automations.runs.outcome.${s.outcome}`);
+                    return (
+                        <View key={`${s.pc}-${i}`}>
+                            {i ? <CellSeparator inset={16} /> : null}
+                            <View
+                                testID={`run-step-${i}`}
+                                accessible
+                                accessibilityLabel={[
+                                    stepLabel(t, s.action),
+                                    formatWhen(s.created_at, intl),
+                                    outcome,
+                                    err,
+                                ]
+                                    .filter(Boolean)
+                                    .join(', ')}
+                                style={{
+                                    flexDirection: 'row',
+                                    gap: spacing.sm,
+                                    alignItems: 'flex-start',
+                                    paddingHorizontal: spacing.lg,
+                                    paddingVertical: spacing.md,
+                                }}
+                            >
+                                <View style={{ flex: 1, gap: 2 }}>
+                                    <Line role="bodyStrong">
+                                        {stepLabel(t, s.action)}
+                                    </Line>
+                                    <Line role="footnote" muted>
+                                        {formatWhen(s.created_at, intl)}
+                                    </Line>
+                                    {err ? (
+                                        <Line
+                                            role="footnote"
+                                            color={colors.danger}
+                                        >
+                                            {err}
+                                        </Line>
+                                    ) : null}
+                                </View>
+                                <Pill
+                                    tone={OUTCOME_TONE[s.outcome]}
+                                    label={outcome}
+                                />
+                            </View>
                         </View>
-                        <Badge
-                            tone={OUTCOME_TONE[s.outcome]}
-                            label={t(`automations.runs.outcome.${s.outcome}`)}
-                        />
-                    </View>
-                );
-            })}
-        </ScrollView>
+                    );
+                })}
+            </GroupBox>
+        </ScrollBody>
     );
 }

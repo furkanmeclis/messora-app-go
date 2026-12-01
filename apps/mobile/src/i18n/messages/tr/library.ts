@@ -78,5 +78,16 @@ const library: Messages['library'] = {
     shareByDefaultHint:
         'Yükleyen başka bir seçim yapmadıkça yeni dosyalar paylaşılır.',
     manageOnly: 'Bunu yalnızca kütüphaneyi yöneten üyeler değiştirebilir.',
+    filters: 'Filtreler',
+    folderFilter: 'Klasör',
+    tagFilter: 'Etiket',
+    allFolders: 'Tüm klasörler',
+    allTags: 'Tüm etiketler',
+    details: 'Ayrıntılar',
+    preview: 'Önizleme',
+    storage: 'Depolama',
+    uploadFrom: 'Dosya ekle',
+    changeFile: 'Başka bir dosya seç',
+    nameRequired: 'Dosyaya bir ad verin.',
 };
 export default library;

@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+    act,
     fireEvent,
     render,
     screen,
@@ -11,12 +12,13 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { writeSession } from '@/auth/token-store';
 import { ThemeProvider } from '@/design/theme';
 import { NotificationCenter } from '@/features/notifications/center';
+import { NotificationPreferencesScreen } from '@/features/notifications/preferences';
 import { I18nProvider } from '@/i18n/i18n';
 import {
     PreferencesProvider,
     defaultPreferences,
 } from '@/preferences/preferences';
-import { ToastProvider } from '@/ui';
+import { ToastProvider } from '@/ui/kit';
 import { WorkspaceProvider } from '@/workspace/workspaces';
 
 const mockPush = jest.fn();
@@ -27,6 +29,17 @@ jest.mock('expo-router', () => ({
         replace: jest.fn(),
         canGoBack: () => true,
     }),
+    // The native header's buttons, inline.
+    Stack: {
+        Screen: ({
+            options,
+        }: {
+            options?: { headerRight?: () => ReactNode };
+        }) => {
+            const { View } = jest.requireActual('react-native');
+            return <View>{options?.headerRight?.()}</View>;
+        },
+    },
 }));
 const mockOpen = jest.fn(async () => ({ type: 'opened' }));
 jest.mock('expo-web-browser', () => ({
@@ -66,6 +79,39 @@ const items = [
 
 type Call = { method: string; url: string; auth: string | null };
 let calls: Call[] = [];
+let bodies: Record<string, unknown>[] = [];
+
+const prefs = {
+    events: [
+        {
+            kind: 'conversation.assigned',
+            category: 'inbox',
+            in_app: true,
+            push: false,
+            mobile_push: true,
+            email: false,
+            locked: ['in_app'],
+            defaults: {
+                in_app: true,
+                push: false,
+                mobile_push: true,
+                email: false,
+            },
+        },
+    ],
+    email_digest: 'immediate',
+    email_digest_default: 'hourly',
+    mobile_previews: false,
+    quiet_hours: { enabled: false, start: '22:00', end: '07:00' },
+    timezone: 'Europe/Istanbul',
+};
+
+/**
+ * A tap inside a native sheet: in tests the sheet's host does not take
+ * touches (pointerEvents none), so call the pressable's click handler.
+ */
+const tapInSheet = (el: { props: { onClick?: (e: object) => void } }) =>
+    act(async () => el.props.onClick?.({ nativeEvent: {} }));
 
 function json(body: unknown, status = 200) {
     return new Response(JSON.stringify(body), {
@@ -76,6 +122,7 @@ function json(body: unknown, status = 200) {
 
 beforeEach(async () => {
     calls = [];
+    bodies = [];
     mockPush.mockClear();
     mockOpen.mockClear();
     await writeSession(WS, {
@@ -86,6 +133,7 @@ beforeEach(async () => {
     jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
         const req = input as Request;
         const url = new URL(req.url);
+        if (req.method === 'PUT') bodies.push(JSON.parse(await req.text()));
         calls.push({
             method: req.method,
             url: url.pathname + url.search,
@@ -96,6 +144,8 @@ beforeEach(async () => {
                 data: { unread_count: 0, updated: 1 },
                 meta: { request_id: 'r' },
             });
+        if (url.pathname.endsWith('/notification-preferences'))
+            return json({ data: prefs, meta: { request_id: 'r' } });
         if (url.pathname.endsWith('/notifications'))
             return json({
                 data: { items, has_more: false, unread_count: 1 },
@@ -159,7 +209,8 @@ test('lists notifications by day with the unread count and coalesced ones', asyn
         await screen.findByText('Mehmet assigned you a conversation'),
     ).toBeTruthy();
     expect(screen.getByText('Black Friday finished')).toBeTruthy();
-    expect(screen.getByText('Today')).toBeTruthy();
+    // Day headers stick to the top (FlashList draws a copy).
+    expect(screen.getAllByText('Today').length).toBeGreaterThan(0);
     expect(screen.getByText('1 unread')).toBeTruthy();
     expect(screen.getAllByText('+2 more').length).toBeGreaterThan(0);
     const list = calls.find((c) => c.url.startsWith('/api/v1/notifications'));
@@ -210,5 +261,47 @@ test('mark all as read', async () => {
                     c.url === '/api/v1/notifications/read-all',
             ),
         ).toBe(true),
+    );
+});
+
+test('settings save previews at once and a channel from the event sheet', async () => {
+    await render(wrap(<NotificationPreferencesScreen />));
+    await fireEvent(await screen.findByTestId('prefs-previews'), 'isOnChange', {
+        nativeEvent: { isOn: true },
+    });
+    await waitFor(() =>
+        expect(bodies[0]).toMatchObject({ mobile_previews: true }),
+    );
+
+    await fireEvent(
+        screen.getByTestId('prefs-event-conversation.assigned'),
+        'buttonPress',
+    );
+    // A locked channel cannot change; e-mail can.
+    expect(
+        screen.getByTestId('prefs-conversation.assigned-in_app').props
+            .accessibilityState.disabled,
+    ).toBe(true);
+    await tapInSheet(screen.getByTestId('prefs-conversation.assigned-email'));
+    await waitFor(() => expect(bodies.length).toBe(2));
+    const sent = bodies[1] as { events: { kind: string; email: boolean }[] };
+    expect(
+        sent.events.find((e) => e.kind === 'conversation.assigned')?.email,
+    ).toBe(true);
+});
+
+test('quiet hours are saved together', async () => {
+    await render(wrap(<NotificationPreferencesScreen />));
+    await fireEvent(
+        await screen.findByTestId('prefs-quiet-enabled'),
+        'isOnChange',
+        { nativeEvent: { isOn: true } },
+    );
+    expect(bodies).toHaveLength(0);
+    await fireEvent(screen.getByTestId('prefs-quiet-save'), 'buttonPress');
+    await waitFor(() =>
+        expect(bodies[0]).toMatchObject({
+            quiet_hours: { enabled: true, start: '22:00', end: '07:00' },
+        }),
     );
 });

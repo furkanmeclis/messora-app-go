@@ -1,16 +1,17 @@
 import { Fingerprint, ScanFace } from 'lucide-react-native';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
 import { usePreferences } from '@/preferences/preferences';
-import { Button, Sheet, Text } from '@/ui';
+import { MAX_FONT_SCALE, NativeSheet, SheetButton, systemType } from '@/ui/kit';
 
 import { authenticate, biometricName, useBiometricSupport } from './biometric';
 
 /**
  * Once, after the first sign-in on a device with Face ID or a fingerprint:
- * the offer to lock the app with it (Settings can change it later).
+ * the offer to lock the app with it, in a native sheet (Settings can
+ * change it later).
  */
 export function BiometricOffer() {
     const t = useT();
@@ -24,23 +25,27 @@ export function BiometricOffer() {
     const Icon = support.kind === 'face' ? ScanFace : Fingerprint;
     const done = () => setPreference('biometricOffered', true);
     return (
-        <Sheet
+        <NativeSheet
             visible={visible}
             onClose={done}
             title={t('auth.biometricOfferTitle', { method })}
         >
-            <View style={{ padding: spacing.lg, gap: spacing.lg }}>
-                <View style={{ alignItems: 'center' }}>
+            <View style={{ paddingHorizontal: spacing.lg, gap: spacing.md }}>
+                <View style={{ alignItems: 'center', paddingVertical: 4 }}>
                     <Icon color={colors.primary} size={44} />
                 </View>
-                <Text color="textMuted">
+                <Text
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                    style={[
+                        systemType.body,
+                        { color: colors.textMuted, textAlign: 'center' },
+                    ]}
+                >
                     {t('auth.biometricOfferBody', { method })}
                 </Text>
-                <Button
+                <SheetButton
                     testID="biometric-enable"
                     label={t('auth.biometricEnable')}
-                    size="lg"
-                    block
                     onPress={() => {
                         void authenticate(
                             t('auth.unlockPrompt'),
@@ -52,14 +57,13 @@ export function BiometricOffer() {
                             .finally(done);
                     }}
                 />
-                <Button
+                <SheetButton
                     testID="biometric-later"
                     label={t('auth.biometricLater')}
-                    variant="ghost"
-                    block
+                    plain
                     onPress={done}
                 />
             </View>
-        </Sheet>
+        </NativeSheet>
     );
 }

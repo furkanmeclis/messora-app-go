@@ -4,7 +4,7 @@ import {
     type TemplateValues,
 } from '@/features/inbox/template-params';
 import { slotsOf } from '@/features/inbox/templates';
-import type { BadgeTone } from '@/ui';
+import type { StatusTone } from './pills';
 
 /**
  * Pure campaign helpers (status, progress, live events, the wizard's
@@ -27,7 +27,7 @@ export const CAMPAIGN_STATUSES: readonly CampaignStatus[] = [
     'failed',
 ];
 
-export function statusTone(s: CampaignStatus): BadgeTone {
+export function statusTone(s: CampaignStatus): StatusTone {
     switch (s) {
         case 'running':
         case 'preparing':
