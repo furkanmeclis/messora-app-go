@@ -142,7 +142,7 @@ func (s *Service) rulesOf(ctx context.Context, q *db.Queries, r api.PromoRules) 
 			return out, err
 		}
 	case PromoFeature:
-		if r.Feature == nil || !entitlements.Known(entitlements.Feature(*r.Feature)) {
+		if r.Feature == nil || !entitlements.Grantable(entitlements.Feature(*r.Feature)) {
 			return out, apperr.Validation("rules.feature", "Choose a plan feature.")
 		}
 		out.feature = r.Feature
