@@ -8,6 +8,32 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Mobile app: reactions on the bubble, contact selection and a new
+  media detail.**
+  - **Reactions** sit in a WhatsApp-style badge under the message they
+    react to (both sides, the customer first, a count when both reacted);
+    a tap shows who reacted and when. The long-press menu's six reactions
+    send through `POST /conversations/{id}/messages` (`type: reaction`
+    with the message's id), change the bubble at once, toggle off on the
+    same emoji and can be removed; `message.updated` (changed: reactions)
+    refreshes the thread. Only reactions whose message is older than the
+    history stay as a compact line.
+  - **Contacts:** "Select" in the header or a row's long-press menu,
+    checks on rows, select all (the whole search or tag filter, minus
+    unticked rows), the count in the header and a native menu of bulk
+    actions through `POST /contacts/bulk`: add or remove a tag, delete
+    (with a confirmation), a conversation for a single contact and a
+    vCard of the loaded rows through the share sheet. Each action shows
+    only with the member's permission.
+  - **Library:** the file screen is rebuilt like the contact screen: a
+    large preview (pinch-zoom photos, an inline video player, audio in
+    place, a document card), then native sections for share or save, copy
+    link, rename, folder and tags, details (type, size, dimensions,
+    duration, uploader, dates, last use), sharing, where it is used and
+    delete. Grid tiles show a video's length or a document's type.
+  - No new native module and no API change (every operation was already
+    in the mobile subset).
+
 - **Mobile app: native UI (Expo UI) and a WhatsApp-grade chat** (stage A
   of two). The app now runs on Expo UI (`@expo/ui`: SwiftUI on iOS,
   Jetpack Compose on Android) and expo-router's native tabs (Liquid Glass
