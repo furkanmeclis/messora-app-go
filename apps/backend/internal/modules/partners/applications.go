@@ -77,7 +77,7 @@ func formText(field, v string, minLen, maxLen int, multiline bool) (string, erro
 	v = strings.TrimSpace(v)
 	n := utf8.RuneCountInString(v)
 	bad := strings.IndexFunc(v, func(r rune) bool {
-		return unicode.IsControl(r) && !(multiline && (r == '\n' || r == '\r' || r == '\t'))
+		return unicode.IsControl(r) && (!multiline || (r != '\n' && r != '\r' && r != '\t'))
 	})
 	if n < minLen || n > maxLen || bad >= 0 {
 		return "", apperr.Validation(field, "Check this field")
