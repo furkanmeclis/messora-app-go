@@ -1,30 +1,23 @@
 import {
+    Angry,
     Frown,
     Laugh,
     Meh,
     Smile,
-    Angry,
     type LucideIcon,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useApi } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
 import { useI18n, useT } from '@/i18n/i18n';
-import {
-    Banner,
-    Button,
-    PressableScale,
-    Sheet,
-    Text,
-    TextField,
-    useToast,
-} from '@/ui';
+import { NativeSheet, SheetButton, SheetField, useToast } from '@/ui/kit';
 
 import { clientContext, useSendFeedback, type SupportAttachment } from './api';
 import { AttachmentPicker } from './attachments';
+import { ErrorNote, Muted } from './parts';
 
 const FACES: { value: number; icon: LucideIcon }[] = [
     { value: 1, icon: Angry },
@@ -49,20 +42,28 @@ function FeedbackForm({
     const toast = useToast();
     const { ws } = useApi();
     const win = useWindowDimensions();
-    const { colors, spacing, radius } = useTheme();
+    const { colors, spacing } = useTheme();
     const send = useSendFeedback();
     const [rating, setRating] = useState(0);
     const [message, setMessage] = useState('');
     const [files, setFiles] = useState<SupportAttachment[]>([]);
 
     return (
-        <Sheet
+        <NativeSheet
             visible={visible}
             onClose={onClose}
             title={t('support.feedback.title')}
+            size="full"
         >
-            <View testID="feedback-sheet" style={{ gap: spacing.md }}>
-                <Text color="textMuted">{t('support.feedback.body')}</Text>
+            <ScrollView
+                testID="feedback-sheet"
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={{
+                    padding: spacing.lg,
+                    gap: spacing.lg,
+                }}
+            >
+                <Muted>{t('support.feedback.body')}</Muted>
                 <View
                     role="radiogroup"
                     accessibilityLabel={t('support.feedback.mood')}
@@ -75,7 +76,7 @@ function FeedbackForm({
                         const Icon = f.icon;
                         const on = rating === f.value;
                         return (
-                            <PressableScale
+                            <Pressable
                                 key={f.value}
                                 testID={`feedback-${f.value}`}
                                 role="radio"
@@ -87,7 +88,7 @@ function FeedbackForm({
                                 style={{
                                     width: 52,
                                     height: 52,
-                                    borderRadius: radius.full,
+                                    borderRadius: 26,
                                     alignItems: 'center',
                                     justifyContent: 'center',
                                     backgroundColor: on
@@ -98,14 +99,16 @@ function FeedbackForm({
                                 <Icon
                                     size={26}
                                     color={
-                                        on ? colors.primary : colors.textMuted
+                                        on
+                                            ? colors.onPrimarySoft
+                                            : colors.textMuted
                                     }
                                 />
-                            </PressableScale>
+                            </Pressable>
                         );
                     })}
                 </View>
-                <TextField
+                <SheetField
                     testID="feedback-message"
                     label={t('support.feedback.message')}
                     value={message}
@@ -113,22 +116,19 @@ function FeedbackForm({
                     maxLength={5000}
                     multiline
                     placeholder={t('common.optional')}
-                    style={{ minHeight: 96, textAlignVertical: 'top' }}
                 />
                 <AttachmentPicker value={files} onChange={setFiles} max={3} />
                 {send.isError ? (
-                    <Banner
-                        tone="danger"
+                    <ErrorNote
                         title={t('support.form.failed')}
                         body={errorMessage(t, send.error)}
                     />
                 ) : null}
-                <Button
+                <SheetButton
                     testID="feedback-send"
                     label={t('support.feedback.send')}
                     disabled={rating === 0}
                     loading={send.isPending}
-                    block
                     onPress={() =>
                         send.mutate(
                             {
@@ -158,8 +158,8 @@ function FeedbackForm({
                         )
                     }
                 />
-            </View>
-        </Sheet>
+            </ScrollView>
+        </NativeSheet>
     );
 }
 
