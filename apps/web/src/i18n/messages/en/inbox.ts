@@ -75,6 +75,16 @@ const inbox = {
         newMessages: 'New messages',
         yesterday: 'Yesterday',
     },
+    reactions: {
+        react: 'React',
+        menu: 'Reactions',
+        remove: 'Remove my reaction',
+        badge: 'Reactions: {list}',
+        you: 'You',
+        business: 'Business',
+        earlier: '{name} reacted {emoji} to an earlier message',
+        earlierRemoved: '{name} removed a reaction to an earlier message',
+    },
     reply: {
         message: 'Message',
         template: 'Template',

@@ -11,9 +11,10 @@ import { isInboxChannel } from '@/lib/realtime-sync';
 /**
  * Keeps the inbox current: the list and the open thread re-render when a
  * conversation changes or a message arrives. Delivery ticks (message.status)
- * change only the thread they belong to. The open thread's own channel is
- * subscribed too: campaign messages announce their ticks only there, so a
- * campaign's read receipts never reach the inbox channels.
+ * and reactions (message.updated) change only the thread they belong to.
+ * The open thread's own channel is subscribed too: campaign messages
+ * announce their ticks only there, so a campaign's read receipts never
+ * reach the inbox channels.
  */
 export function InboxRealtime({ selected }: { selected?: string }) {
     const refresh = useDebouncedRefresh();
@@ -28,6 +29,9 @@ export function InboxRealtime({ selected }: { selected?: string }) {
                 refresh();
                 break;
             case 'message.status':
+            // A reaction on a message of the thread arrived, changed or
+            // was removed.
+            case 'message.updated':
                 if (selected && e.conversation_id === selected) refresh();
                 break;
             // The open thread's AI state, handoffs, timeline and
