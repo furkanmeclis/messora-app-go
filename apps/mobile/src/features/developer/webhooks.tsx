@@ -13,6 +13,7 @@ import {
     MAX_FONT_SCALE,
     NativeList,
     NativeSheet,
+    Pill,
     SheetButton,
     SheetField,
     SheetRow,
@@ -61,42 +62,6 @@ export function useEndpointStateLabel() {
               ? t('developer.webhooks.statusDisabled')
               : t('developer.webhooks.statusInactive');
     };
-}
-
-/** A small coloured pill for a list cell. */
-export function Pill({
-    label,
-    tone,
-}: {
-    label: string;
-    tone: 'success' | 'danger' | 'warning' | 'neutral' | 'primary';
-}) {
-    const { colors } = useTheme();
-    const map: Record<typeof tone, [string, string]> = {
-        success: [colors.success, colors.onSuccess],
-        danger: [colors.danger, colors.onDanger],
-        warning: [colors.warning, colors.onWarning],
-        primary: [colors.primarySoft, colors.onPrimarySoft],
-        neutral: [colors.surfaceSunken, colors.textMuted],
-    };
-    const [bg, fg] = map[tone];
-    return (
-        <View
-            style={{
-                paddingHorizontal: 8,
-                paddingVertical: 2,
-                borderRadius: 999,
-                backgroundColor: bg,
-            }}
-        >
-            <Text
-                maxFontSizeMultiplier={1.3}
-                style={[systemType.caption, { color: fg, fontWeight: '600' }]}
-            >
-                {label}
-            </Text>
-        </View>
-    );
 }
 
 export function EndpointStatusBadge({ e }: { e: WebhookEndpoint }) {

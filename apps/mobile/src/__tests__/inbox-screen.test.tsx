@@ -19,7 +19,7 @@ import {
     PreferencesProvider,
     defaultPreferences,
 } from '@/preferences/preferences';
-import { ToastProvider } from '@/ui';
+import { ToastProvider } from '@/ui/kit';
 import { WorkspaceProvider } from '@/workspace/workspaces';
 
 const mockPush = jest.fn();

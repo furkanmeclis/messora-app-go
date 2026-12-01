@@ -23,7 +23,7 @@ import { LockGate } from '@/auth/biometric';
 import { ThemeProvider, useTheme } from '@/design/theme';
 import { I18nProvider } from '@/i18n/i18n';
 import { PreferencesProvider, usePreferences } from '@/preferences/preferences';
-import { ToastProvider } from '@/ui';
+import { ToastProvider } from '@/ui/kit';
 import { useWorkspaceBrand } from '@/workspace/brand';
 import { WorkspaceProvider, useWorkspaces } from '@/workspace/workspaces';
 

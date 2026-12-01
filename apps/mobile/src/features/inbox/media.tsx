@@ -19,7 +19,9 @@ import { apiBaseUrl } from '@/api/host';
 import { sessions } from '@/auth/session';
 import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
-import { IconButton, PressableScale, Text, useToast } from '@/ui';
+import { useToast } from '@/ui/kit';
+import { PressableScale } from '@/ui/pressable';
+import { Text } from '@/ui/text';
 import { systemType } from '@/ui/kit/type';
 import type { Workspace } from '@/workspace/workspaces';
 
@@ -190,13 +192,22 @@ export function MediaViewer({
                         gap: 12,
                     }}
                 >
-                    <IconButton
-                        icon={X}
-                        label={t('inbox.media.close')}
+                    <Pressable
+                        role="button"
+                        accessibilityLabel={t('inbox.media.close')}
+                        hitSlop={8}
                         onPress={onClose}
-                        color="#FFFFFF"
-                        style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}
-                    />
+                        style={{
+                            width: 44,
+                            height: 44,
+                            borderRadius: 22,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            backgroundColor: 'rgba(0,0,0,0.5)',
+                        }}
+                    >
+                        <X color="#FFFFFF" size={22} />
+                    </Pressable>
                     {title ? (
                         <RNText
                             numberOfLines={1}
