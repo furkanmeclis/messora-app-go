@@ -8,17 +8,16 @@ import { useTheme } from '@/design/theme';
 import { planReadOnly } from '@/features/gates/gates';
 import { useI18n } from '@/i18n/i18n';
 import {
-    Badge,
-    Button,
-    EmptyState,
-    ErrorState,
-    LoadingState,
-    Text,
+    GroupBox,
+    NativeButton,
+    ScrollBody,
+    StateView,
     useToast,
-} from '@/ui';
+} from '@/ui/kit';
 
 import { useInstallPreset, usePresets, type Automation } from './api';
 import { triggerLabel } from './format';
+import { Line, Pill } from './parts';
 
 /**
  * The automation library: ready-made automations, installed turned off.
@@ -30,120 +29,123 @@ export function PresetList({
     onInstalled?: (a: Automation) => void;
 }) {
     const { t, locale } = useI18n();
-    const { colors, spacing, radius } = useTheme();
+    const { spacing } = useTheme();
     const toast = useToast();
     const me = useMe();
     const presets = usePresets();
     const install = useInstallPreset();
     const [done, setDone] = useState<Set<string>>(new Set());
     const lang = locale === 'tr' ? 'tr' : 'en';
-    if (presets.isPending) return <LoadingState />;
+    if (presets.isPending) return <StateView kind="loading" />;
     if (presets.isError)
         return (
-            <ErrorState
+            <StateView
+                kind="error"
                 body={errorMessage(t, presets.error)}
                 onRetry={() => void presets.refetch()}
             />
         );
     if (presets.data.length === 0)
         return (
-            <EmptyState icon={Library} title={t('automations.presets.empty')} />
+            <StateView
+                kind="empty"
+                icon={Library}
+                title={t('automations.presets.empty')}
+            />
         );
     const readOnly = planReadOnly(me.data);
     return (
-        <View testID="automation-presets" style={{ gap: spacing.md }}>
-            <Text color="textMuted">{t('automations.presets.body')}</Text>
+        <ScrollBody
+            testID="automation-presets"
+            refreshing={presets.isRefetching}
+            onRefresh={() => void presets.refetch()}
+        >
+            <Line role="subhead" muted>
+                {t('automations.presets.body')}
+            </Line>
             {presets.data.map((p) => {
-                const title = p.title[lang];
                 const installed = done.has(p.key);
                 return (
-                    <View
-                        key={p.key}
-                        testID={`preset-${p.key}`}
-                        style={{
-                            padding: spacing.md,
-                            gap: spacing.xs,
-                            borderRadius: radius.xl,
-                            borderWidth: 1,
-                            borderColor: colors.border,
-                            backgroundColor: colors.surface,
-                        }}
-                    >
-                        <Text variant="bodyStrong">{title}</Text>
-                        <Text color="textMuted">{p.description[lang]}</Text>
-                        <View
-                            style={{
-                                flexDirection: 'row',
-                                flexWrap: 'wrap',
-                                gap: spacing.xs,
-                            }}
-                        >
-                            <Badge
-                                tone="neutral"
-                                label={triggerLabel(t, p.trigger_type)}
-                            />
-                            {p.requires_ai ? (
-                                <Badge
-                                    tone="ai"
-                                    label={t('automations.presets.needsAi')}
-                                />
+                    <GroupBox key={p.key} testID={`preset-${p.key}`}>
+                        <View style={{ gap: spacing.sm }}>
+                            <Line role="headline">{p.title[lang]}</Line>
+                            <Line role="subhead" muted>
+                                {p.description[lang]}
+                            </Line>
+                            <View
+                                style={{
+                                    flexDirection: 'row',
+                                    flexWrap: 'wrap',
+                                    gap: spacing.xs,
+                                }}
+                            >
+                                <Pill label={triggerLabel(t, p.trigger_type)} />
+                                {p.requires_ai ? (
+                                    <Pill
+                                        tone="ai"
+                                        label={t('automations.presets.needsAi')}
+                                    />
+                                ) : null}
+                                {p.setup.length > 0 ? (
+                                    <Pill
+                                        tone="warning"
+                                        label={t(
+                                            'automations.presets.needsSetup',
+                                        )}
+                                    />
+                                ) : null}
+                            </View>
+                            {p.guidance ? (
+                                <Line role="footnote" muted>
+                                    {p.guidance[lang]}
+                                </Line>
                             ) : null}
-                            {p.setup.length > 0 ? (
-                                <Badge
-                                    tone="warning"
-                                    label={t('automations.presets.needsSetup')}
-                                />
-                            ) : null}
-                        </View>
-                        {p.guidance ? (
-                            <Text variant="caption" color="textMuted">
-                                {p.guidance[lang]}
-                            </Text>
-                        ) : null}
-                        <Button
-                            testID={`preset-install-${p.key}`}
-                            variant={installed ? 'ghost' : 'secondary'}
-                            label={
-                                installed
-                                    ? t('automations.presets.installedShort')
-                                    : t('automations.presets.install')
-                            }
-                            disabled={installed || readOnly}
-                            loading={
-                                install.isPending &&
-                                install.variables?.key === p.key
-                            }
-                            onPress={() =>
-                                install.mutate(
-                                    { key: p.key, lang },
-                                    {
-                                        onSuccess: (a) => {
-                                            setDone((s) =>
-                                                new Set(s).add(p.key),
-                                            );
-                                            toast.show(
-                                                t(
-                                                    'automations.presets.installed',
-                                                    {
-                                                        name: a.name,
-                                                    },
+                            <NativeButton
+                                testID={`preset-install-${p.key}`}
+                                variant={installed ? 'text' : 'outlined'}
+                                label={
+                                    installed
+                                        ? t(
+                                              'automations.presets.installedShort',
+                                          )
+                                        : t('automations.presets.install')
+                                }
+                                disabled={installed || readOnly}
+                                loading={
+                                    install.isPending &&
+                                    install.variables?.key === p.key
+                                }
+                                style={{ alignSelf: 'flex-start' }}
+                                onPress={() =>
+                                    install.mutate(
+                                        { key: p.key, lang },
+                                        {
+                                            onSuccess: (a) => {
+                                                setDone((s) =>
+                                                    new Set(s).add(p.key),
+                                                );
+                                                toast.show(
+                                                    t(
+                                                        'automations.presets.installed',
+                                                        { name: a.name },
+                                                    ),
+                                                    'success',
+                                                );
+                                                onInstalled?.(a);
+                                            },
+                                            onError: (err) =>
+                                                toast.show(
+                                                    errorMessage(t, err),
+                                                    'error',
                                                 ),
-                                                'success',
-                                            );
-                                            onInstalled?.(a);
                                         },
-                                        onError: (err) =>
-                                            toast.show(
-                                                errorMessage(t, err),
-                                                'error',
-                                            ),
-                                    },
-                                )
-                            }
-                        />
-                    </View>
+                                    )
+                                }
+                            />
+                        </View>
+                    </GroupBox>
                 );
             })}
-        </View>
+        </ScrollBody>
     );
 }

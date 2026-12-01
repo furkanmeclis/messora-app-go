@@ -137,6 +137,89 @@ test('an agent opens a conversation, replies and sees the delivery update', asyn
     });
     await expect(reply.getByRole('img', { name: 'Delivered' })).toBeVisible();
 
+    // Reactions sit on the message they react to, like in WhatsApp. The
+    // customer reacts to our reply (the webhook's row, seeded): a badge on
+    // the reply, no line of its own.
+    sql(`UPDATE messages SET wamid = 'wamid.e2e-out' WHERE id = '${messageId}';
+         INSERT INTO messages (phone_number_id, contact_id, direction, wamid, type, body, payload, status, source)
+         SELECT phone_number_id, contact_id, 'inbound', 'wamid.e2e-r1', 'reaction', '👍',
+                '{"type":"reaction","reaction":{"message_id":"wamid.e2e-out","emoji":"👍"}}', 'received', 'webhook'
+         FROM messages WHERE id = '${messageId}';`);
+    announce(conversationId);
+    await expect(reply.getByTestId('reactions')).toHaveAccessibleName(
+        'Reactions: Deniz Müşteri 👍',
+        { timeout: 30_000 },
+    );
+    await expect(page.getByTestId('reaction-fallback')).toHaveCount(0);
+
+    // The agent reacts to the customer's message from its hover menu; the
+    // badge shows at once.
+    const question = page.locator(
+        '[data-testid="message"][data-direction="inbound"]',
+    );
+    await question.hover();
+    await question.getByTestId('react').click();
+    await page.getByRole('button', { name: '❤️' }).click();
+    await expect(question.getByTestId('reactions')).toHaveAccessibleName(
+        'Reactions: You ❤️',
+    );
+    await expect
+        .poll(() =>
+            sql(
+                `SELECT payload->'reaction'->>'message_id' || ' ' || (payload->'reaction'->>'emoji')
+                 FROM messages WHERE type = 'reaction' AND direction = 'outbound'`,
+            ),
+        )
+        .toBe('wamid.e2e-1 ❤️');
+    // The seeded account cannot send: once the worker settles it, pretend
+    // Meta accepted it, so it stays on the message after the refresh.
+    await expect
+        .poll(
+            () =>
+                sql(
+                    `SELECT status FROM messages WHERE type = 'reaction' AND direction = 'outbound'`,
+                ),
+            { timeout: 30_000 },
+        )
+        .not.toMatch(/^(pending|sending)$/);
+    sql(`UPDATE messages SET status = 'sent', status_rank = 2, error_code = NULL, error_title = NULL,
+             failure_class = NULL, wamid = 'wamid.e2e-r2'
+         WHERE type = 'reaction' AND direction = 'outbound';`);
+    announce(conversationId);
+    await page.reload();
+    await expect(question.getByTestId('reactions')).toHaveAccessibleName(
+        'Reactions: You ❤️',
+    );
+    // Choosing the same emoji again removes it.
+    await question.hover();
+    await question.getByTestId('react').click();
+    await page.getByRole('button', { name: '❤️' }).click();
+    await expect(question.getByTestId('reactions')).toHaveCount(0);
+    const removal = `type = 'reaction' AND direction = 'outbound' AND payload->'reaction'->>'emoji' = ''`;
+    await expect
+        .poll(() => sql(`SELECT status FROM messages WHERE ${removal}`), {
+            timeout: 30_000,
+        })
+        .toMatch(/^(failed|unknown|sent)$/);
+    // As above: the removal reached WhatsApp, so ❤️ stays removed.
+    sql(`UPDATE messages SET status = 'sent', status_rank = 2, error_code = NULL, error_title = NULL,
+             failure_class = NULL, wamid = 'wamid.e2e-r4' WHERE ${removal};`);
+    announce(conversationId);
+    await page.reload();
+    await expect(question).toBeVisible();
+    await expect(question.getByTestId('reactions')).toHaveCount(0);
+
+    // A reaction to a message older than the history keeps a compact line.
+    sql(`INSERT INTO messages (phone_number_id, contact_id, direction, wamid, type, body, payload, status, source)
+         SELECT phone_number_id, contact_id, 'inbound', 'wamid.e2e-r3', 'reaction', '🔥',
+                '{"type":"reaction","reaction":{"message_id":"wamid.e2e-ancient","emoji":"🔥"}}', 'received', 'webhook'
+         FROM messages WHERE id = '${messageId}';`);
+    announce(conversationId);
+    await expect(page.getByTestId('reaction-fallback')).toHaveText(
+        'Deniz Müşteri reacted 🔥 to an earlier message',
+        { timeout: 30_000 },
+    );
+
     // Outside the 24-hour window only templates can be sent.
     sql(
         `UPDATE conversations SET last_inbound_at = now() - interval '25 hours' WHERE id = '${conversationId}';`,

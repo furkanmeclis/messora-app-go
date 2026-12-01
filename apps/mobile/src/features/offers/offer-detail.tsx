@@ -1,13 +1,22 @@
+import { RNHostView } from '@expo/ui';
 import { useRouter } from 'expo-router';
 import { Pencil, Send, Square, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useCan } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
 import { useI18n } from '@/i18n/i18n';
-import { Button, Card, ErrorState, LoadingState, Text, useToast } from '@/ui';
+import {
+    Form,
+    FormItem,
+    FormSection,
+    MAX_FONT_SCALE,
+    StateView,
+    systemType,
+    useToast,
+} from '@/ui/kit';
 
 import {
     useDeleteOffer,
@@ -15,39 +24,20 @@ import {
     useOffer,
     useOfferTemplates,
 } from './api';
+import type { Offer } from './form';
 import { formatPeriod, OfferImage, OfferStatusBadge } from './parts';
 import { SendOfferSheet } from './send-sheet';
 
-/** One offer: what it says, its template, and send, edit, end, delete. */
-export function OfferDetail({
-    id,
-    onDeleted,
-}: {
-    id: string;
-    onDeleted?: () => void;
-}) {
-    const { t, intl } = useI18n();
-    const { spacing } = useTheme();
+/**
+ * Edit, end and delete with their confirmations, shared by the detail
+ * screen and the list's long-press menu.
+ */
+export function useOfferActions(onDeleted?: () => void) {
+    const { t } = useI18n();
     const router = useRouter();
-    const can = useCan();
     const toast = useToast();
-    const q = useOffer(id);
-    const templates = useOfferTemplates(Boolean(q.data?.template_id));
     const end = useEndOffer();
     const del = useDeleteOffer();
-    const [sending, setSending] = useState(false);
-    if (q.isPending) return <LoadingState />;
-    if (!q.data)
-        return (
-            <ErrorState
-                body={errorMessage(t, q.error)}
-                onRetry={() => void q.refetch()}
-            />
-        );
-    const o = q.data;
-    const manage = can('templates.manage');
-    const tpl = templates.data?.find((x) => x.id === o.template_id);
-    const period = formatPeriod(o, intl);
     const confirm = (
         title: string,
         body: string,
@@ -58,165 +48,228 @@ export function OfferDetail({
             { text: t('common.cancel'), style: 'cancel' },
             { text: action, style: 'destructive', onPress: run },
         ]);
+    return {
+        ending: end.isPending,
+        deleting: del.isPending,
+        edit: (o: Offer) =>
+            router.push({
+                pathname: '/offers/edit',
+                params: { id: o.id },
+            } as never),
+        end: (o: Offer) =>
+            confirm(
+                t('offers.endTitle', { title: o.title }),
+                t('offers.endBody'),
+                t('offers.end'),
+                () =>
+                    end.mutate(o.id, {
+                        onSuccess: () =>
+                            toast.show(t('offers.ended'), 'success'),
+                        onError: (err) =>
+                            toast.show(errorMessage(t, err), 'error'),
+                    }),
+            ),
+        remove: (o: Offer) =>
+            confirm(
+                t('offers.deleteTitle', { title: o.title }),
+                t('offers.deleteBody'),
+                t('common.delete'),
+                () =>
+                    del.mutate(o.id, {
+                        onSuccess: () => {
+                            toast.show(t('offers.deleted'), 'success');
+                            onDeleted?.();
+                        },
+                        onError: (err) =>
+                            toast.show(errorMessage(t, err), 'error'),
+                    }),
+            ),
+    };
+}
 
-    const row = (label: string, value?: string | null) =>
-        value ? (
-            <View style={{ gap: 2 }}>
-                <Text variant="caption" color="textMuted">
-                    {label}
-                </Text>
-                <Text selectable>{value}</Text>
-            </View>
-        ) : null;
+/** Whether an offer can still be ended. */
+export const canEnd = (o: Offer) =>
+    o.status === 'active' || o.status === 'scheduled';
+
+/**
+ * One offer as a native grouped list: what it says, its template, and
+ * send, edit, end and delete.
+ */
+export function OfferDetail({
+    id,
+    onDeleted,
+}: {
+    id: string;
+    onDeleted?: () => void;
+}) {
+    const { t } = useI18n();
+    const q = useOffer(id);
+    if (q.isPending) return <StateView kind="loading" />;
+    if (!q.data)
+        return (
+            <StateView
+                kind="error"
+                body={errorMessage(t, q.error)}
+                onRetry={() => void q.refetch()}
+            />
+        );
+    return <Loaded o={q.data} onDeleted={onDeleted} />;
+}
+
+function Loaded({ o, onDeleted }: { o: Offer; onDeleted?: () => void }) {
+    const { t, intl } = useI18n();
+    const { colors } = useTheme();
+    const can = useCan();
+    const templates = useOfferTemplates(Boolean(o.template_id));
+    const actions = useOfferActions(onDeleted);
+    const [sending, setSending] = useState(false);
+    const manage = can('templates.manage');
+    const reply = can('conversations.reply');
+    const tpl = templates.data?.find((x) => x.id === o.template_id);
+    const period = formatPeriod(o, intl);
+    const icon = (I: typeof Send, color = colors.primary) => (
+        <I color={color} size={20} />
+    );
+    const fields: [string, string | null | undefined][] = [
+        [t('offers.fields.starts'), period.start],
+        [t('offers.fields.ends'), period.end],
+        [t('offers.fields.product'), o.product],
+        [t('offers.fields.description'), o.description],
+        [t('offers.fields.coupon'), o.coupon_code],
+        [t('offers.fields.cta'), o.cta_url],
+        [
+            t('offers.fields.template'),
+            o.template_id
+                ? tpl
+                    ? `${tpl.name} (${tpl.language})`
+                    : '…'
+                : t('offers.noTemplate'),
+        ],
+    ];
 
     return (
-        <ScrollView
-            testID="offer-detail"
-            contentContainerStyle={{
-                padding: spacing.lg,
-                gap: spacing.md,
-                paddingBottom: spacing.xxl,
-            }}
-        >
-            <View
-                style={{
-                    flexDirection: 'row',
-                    gap: spacing.md,
-                    alignItems: 'center',
-                }}
-            >
-                <OfferImage
-                    assetId={o.image_asset_id}
-                    url={o.image_url}
-                    size={88}
-                />
-                <View style={{ flex: 1, gap: spacing.xxs }}>
-                    <Text variant="heading" role="heading">
-                        {o.title}
-                    </Text>
-                    {o.discount_text ? (
-                        <Text variant="bodyStrong" color="primary">
-                            {o.discount_text}
-                        </Text>
-                    ) : null}
-                    <OfferStatusBadge status={o.status} />
-                </View>
-            </View>
-            <Card>
-                <View style={{ gap: spacing.sm }}>
-                    {row(t('offers.fields.starts'), period.start)}
-                    {row(t('offers.fields.ends'), period.end)}
-                    {row(t('offers.fields.product'), o.product)}
-                    {row(t('offers.fields.description'), o.description)}
-                    {row(t('offers.fields.coupon'), o.coupon_code)}
-                    {row(t('offers.fields.cta'), o.cta_url)}
-                    {row(
-                        t('offers.fields.template'),
-                        o.template_id
-                            ? tpl
-                                ? `${tpl.name} (${tpl.language})`
-                                : '…'
-                            : t('offers.noTemplate'),
-                    )}
-                </View>
-            </Card>
-            {can('conversations.reply') ? (
-                <Button
-                    testID="offer-send"
-                    icon={Send}
-                    label={t('offers.send.action')}
-                    disabled={o.status !== 'active'}
-                    accessibilityHint={
-                        o.status !== 'active'
-                            ? t('offers.send.notActive')
-                            : undefined
-                    }
-                    onPress={() => setSending(true)}
-                />
-            ) : null}
-            {o.status !== 'active' && can('conversations.reply') ? (
-                <Text variant="caption" color="textMuted">
-                    {t('offers.send.notActive')}
-                </Text>
-            ) : null}
-            {manage ? (
-                <View style={{ gap: spacing.sm }}>
-                    <Button
-                        testID="offer-edit"
-                        variant="secondary"
-                        icon={Pencil}
-                        label={t('offers.edit')}
-                        onPress={() =>
-                            router.push({
-                                pathname: '/offers/edit',
-                                params: { id: o.id },
-                            } as never)
+        <>
+            <Form testID="offer-detail">
+                <FormSection>
+                    <RNHostView matchContents={{ vertical: true }}>
+                        <View
+                            style={{
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                gap: 14,
+                                paddingVertical: 8,
+                            }}
+                        >
+                            <OfferImage
+                                assetId={o.image_asset_id}
+                                url={o.image_url}
+                                size={72}
+                            />
+                            <View style={{ flex: 1, gap: 4 }}>
+                                <Text
+                                    role="heading"
+                                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                    style={[
+                                        systemType.title,
+                                        { color: colors.text },
+                                    ]}
+                                >
+                                    {o.title}
+                                </Text>
+                                {o.discount_text ? (
+                                    <Text
+                                        maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                        style={[
+                                            systemType.bodyStrong,
+                                            { color: colors.primary },
+                                        ]}
+                                    >
+                                        {o.discount_text}
+                                    </Text>
+                                ) : null}
+                                <OfferStatusBadge status={o.status} />
+                            </View>
+                        </View>
+                    </RNHostView>
+                </FormSection>
+                <FormSection title={t('offers.details')}>
+                    {fields
+                        .filter(([, v]) => Boolean(v))
+                        .map(([label, value]) => (
+                            <FormItem
+                                key={label}
+                                title={value!}
+                                subtitle={label}
+                            />
+                        ))}
+                </FormSection>
+                {reply ? (
+                    <FormSection
+                        footer={
+                            o.status !== 'active'
+                                ? t('offers.send.notActive')
+                                : undefined
                         }
-                    />
-                    {o.status === 'active' || o.status === 'scheduled' ? (
-                        <Button
-                            variant="secondary"
-                            icon={Square}
-                            label={t('offers.end')}
-                            loading={end.isPending}
-                            onPress={() =>
-                                confirm(
-                                    t('offers.endTitle', { title: o.title }),
-                                    t('offers.endBody'),
-                                    t('offers.end'),
-                                    () =>
-                                        end.mutate(o.id, {
-                                            onSuccess: () =>
-                                                toast.show(
-                                                    t('offers.ended'),
-                                                    'success',
-                                                ),
-                                            onError: (err) =>
-                                                toast.show(
-                                                    errorMessage(t, err),
-                                                    'error',
-                                                ),
-                                        }),
-                                )
+                    >
+                        <FormItem
+                            testID="offer-send"
+                            title={t('offers.send.action')}
+                            leading={icon(
+                                Send,
+                                o.status === 'active'
+                                    ? colors.primary
+                                    : colors.textMuted,
+                            )}
+                            tone={o.status === 'active' ? 'accent' : 'default'}
+                            onPress={
+                                o.status === 'active'
+                                    ? () => setSending(true)
+                                    : undefined
                             }
                         />
-                    ) : null}
-                    <Button
-                        testID="offer-delete"
-                        variant="ghost"
-                        icon={Trash2}
-                        label={t('offers.delete')}
-                        loading={del.isPending}
-                        onPress={() =>
-                            confirm(
-                                t('offers.deleteTitle', { title: o.title }),
-                                t('offers.deleteBody'),
-                                t('common.delete'),
-                                () =>
-                                    del.mutate(o.id, {
-                                        onSuccess: () => {
-                                            toast.show(
-                                                t('offers.deleted'),
-                                                'success',
-                                            );
-                                            onDeleted?.();
-                                        },
-                                        onError: (err) =>
-                                            toast.show(
-                                                errorMessage(t, err),
-                                                'error',
-                                            ),
-                                    }),
-                            )
-                        }
-                    />
-                </View>
-            ) : null}
+                    </FormSection>
+                ) : null}
+                {manage ? (
+                    <FormSection title={t('offers.manage')}>
+                        <FormItem
+                            testID="offer-edit"
+                            title={t('offers.edit')}
+                            leading={icon(Pencil)}
+                            chevron
+                            onPress={() => actions.edit(o)}
+                        />
+                        {canEnd(o) ? (
+                            <FormItem
+                                testID="offer-end"
+                                title={t('offers.end')}
+                                leading={icon(Square, colors.danger)}
+                                tone="destructive"
+                                onPress={
+                                    actions.ending
+                                        ? undefined
+                                        : () => actions.end(o)
+                                }
+                            />
+                        ) : null}
+                        <FormItem
+                            testID="offer-delete"
+                            title={t('offers.delete')}
+                            leading={icon(Trash2, colors.danger)}
+                            tone="destructive"
+                            onPress={
+                                actions.deleting
+                                    ? undefined
+                                    : () => actions.remove(o)
+                            }
+                        />
+                    </FormSection>
+                ) : null}
+            </Form>
             <SendOfferSheet
                 offer={o}
                 visible={sending}
                 onClose={() => setSending(false)}
             />
-        </ScrollView>
+        </>
     );
 }

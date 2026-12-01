@@ -1,28 +1,23 @@
-import { Megaphone } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
-import {
-    ActivityIndicator,
-    FlatList,
-    RefreshControl,
-    View,
-} from 'react-native';
+import { Megaphone, SearchX } from 'lucide-react-native';
+import { memo, useMemo, useState } from 'react';
+import { Text, View } from 'react-native';
 
-import { errorMessage } from '@/api/error-message';
 import { useTheme } from '@/design/theme';
 import { formatWhen } from '@/features/notifications/center';
 import { useI18n } from '@/i18n/i18n';
 import {
-    Badge,
-    Chip,
-    ChipRow,
-    EmptyState,
-    ErrorState,
-    PressableScale,
-    SkeletonRow,
-    Text,
-} from '@/ui';
+    Cell,
+    ChipBar,
+    ContextMenu,
+    FilterChip,
+    MAX_FONT_SCALE,
+    NativeList,
+    systemType,
+    type MenuItem,
+} from '@/ui/kit';
 
 import { useCampaignList, useCampaignsLive } from './api';
+import { useCampaignControls } from './controls';
 import {
     CAMPAIGN_STATUSES,
     count,
@@ -31,19 +26,42 @@ import {
     type Campaign,
     type CampaignStatus,
 } from './model';
+import { StatusPill } from './pills';
+
+/** The leading mark of a campaign row. */
+function CampaignMark() {
+    const { colors } = useTheme();
+    return (
+        <View
+            style={{
+                width: 44,
+                height: 44,
+                borderRadius: 22,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: colors.primarySoft,
+            }}
+        >
+            <Megaphone color={colors.onPrimarySoft} size={20} />
+        </View>
+    );
+}
 
 /** One campaign: name, status, template and a live progress bar. */
-export function CampaignRow({
+export const CampaignRow = memo(function CampaignRow({
     campaign: c,
     selected,
     onPress,
+    onLongPress,
 }: {
     campaign: Campaign;
     selected?: boolean;
     onPress: () => void;
+    /** Android: opens the row's context menu. */
+    onLongPress?: () => void;
 }) {
     const { t, intl } = useI18n();
-    const { colors, spacing, radius } = useTheme();
+    const { colors } = useTheme();
     const p = progressOf(c);
     const status = t(`campaigns.status.${c.status}`);
     const sub =
@@ -58,54 +76,48 @@ export function CampaignRow({
                 })
               : c.template_name;
     return (
-        <PressableScale
+        <Cell
             testID={`campaign-row-${c.id}`}
-            role="button"
+            leading={<CampaignMark />}
+            title={c.name}
             accessibilityLabel={`${c.name}, ${status}, ${sub}`}
-            accessibilityState={{ selected }}
-            pressedScale={0.99}
+            selected={selected}
             onPress={onPress}
-            style={{
-                marginHorizontal: spacing.sm,
-                padding: spacing.md,
-                gap: spacing.sm,
-                minHeight: 44,
-                borderRadius: radius.lg,
-                backgroundColor: selected ? colors.primarySoft : 'transparent',
-            }}
-        >
-            <View
-                style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: spacing.sm,
-                }}
-            >
-                <Text variant="label" numberOfLines={1} style={{ flex: 1 }}>
-                    {c.name}
-                </Text>
-                <Badge tone={statusTone(c.status)} label={status} />
-            </View>
-            <Text variant="caption" color="textMuted" numberOfLines={1}>
-                {sub}
-            </Text>
-            {p.total > 0 && c.status !== 'draft' ? (
-                <View importantForAccessibility="no-hide-descendants">
-                    <ProgressLine campaign={c} />
+            onLongPress={onLongPress}
+            subtitle={
+                <View style={{ gap: 6 }}>
+                    <Text
+                        numberOfLines={1}
+                        maxFontSizeMultiplier={MAX_FONT_SCALE}
+                        style={[
+                            systemType.subhead,
+                            { color: colors.textMuted },
+                        ]}
+                    >
+                        {sub}
+                    </Text>
+                    {p.total > 0 && c.status !== 'draft' ? (
+                        <View importantForAccessibility="no-hide-descendants">
+                            <ProgressLine campaign={c} />
+                        </View>
+                    ) : null}
                 </View>
-            ) : null}
-        </PressableScale>
+            }
+            accessories={
+                <StatusPill tone={statusTone(c.status)} label={status} />
+            }
+        />
     );
-}
+});
 
 function ProgressLine({ campaign }: { campaign: Campaign }) {
     const p = progressOf(campaign);
-    const { colors, radius } = useTheme();
+    const { colors } = useTheme();
     return (
         <View
             style={{
-                height: 6,
-                borderRadius: radius.full,
+                height: 4,
+                borderRadius: 2,
                 backgroundColor: colors.surfaceSunken,
                 overflow: 'hidden',
                 flexDirection: 'row',
@@ -127,115 +139,131 @@ function ProgressLine({ campaign }: { campaign: Campaign }) {
     );
 }
 
-/** Status-filtered campaigns, live, page by page, pull to refresh. */
+/** A row with its long-press menu: open, analytics and the controls. */
+function MenuRow({
+    campaign: c,
+    selected,
+    onSelect,
+    onAnalytics,
+}: {
+    campaign: Campaign;
+    selected: boolean;
+    onSelect: (c: Campaign) => void;
+    onAnalytics: (c: Campaign) => void;
+}) {
+    const { t } = useI18n();
+    const controls = useCampaignControls(c);
+    const items: MenuItem[] = [
+        {
+            id: 'open',
+            title: t('campaigns.open'),
+            icon: 'arrow.up.right.square',
+        },
+        {
+            id: 'analytics',
+            title: t('campaigns.showAnalytics'),
+            icon: 'chart.bar',
+            hidden: c.status === 'draft',
+        },
+        ...controls.menu,
+    ];
+    return (
+        <ContextMenu
+            items={items}
+            title={c.name}
+            onSelect={(id) => {
+                if (id === 'open') onSelect(c);
+                else if (id === 'analytics') onAnalytics(c);
+                else controls.select(id);
+            }}
+        >
+            {({ onLongPress }) => (
+                <CampaignRow
+                    campaign={c}
+                    selected={selected}
+                    onPress={() => onSelect(c)}
+                    onLongPress={onLongPress}
+                />
+            )}
+        </ContextMenu>
+    );
+}
+
+/**
+ * Status-filtered campaigns, live, page by page, pull to refresh. The
+ * screen's header search narrows the loaded campaigns by name.
+ */
 export function CampaignList({
     selectedId,
     onSelect,
+    onAnalytics,
+    query = '',
 }: {
     selectedId?: string;
     onSelect: (c: Campaign) => void;
+    onAnalytics?: (c: Campaign) => void;
+    query?: string;
 }) {
-    const { t } = useI18n();
-    const { colors, spacing } = useTheme();
+    const { t, intl } = useI18n();
     const [status, setStatus] = useState<CampaignStatus | undefined>();
     const list = useCampaignList(status);
     useCampaignsLive();
-    const items = useMemo(
-        () => list.data?.pages.flatMap((p) => p.data) ?? [],
-        [list.data],
-    );
+    const q = query.trim().toLocaleLowerCase(intl);
+    const items = useMemo(() => {
+        const all = list.data?.pages.flatMap((p) => p.data) ?? [];
+        return q
+            ? all.filter(
+                  (c) =>
+                      c.name.toLocaleLowerCase(intl).includes(q) ||
+                      c.template_name.toLocaleLowerCase(intl).includes(q),
+              )
+            : all;
+    }, [list.data, q, intl]);
     const header = (
-        <View
-            accessibilityLabel={t('campaigns.filter')}
-            style={{ paddingVertical: spacing.xs }}
-        >
-            <ChipRow>
-                <Chip
-                    testID="campaigns-status-all"
-                    label={t('campaigns.all')}
-                    selected={!status}
-                    onPress={() => setStatus(undefined)}
+        <ChipBar label={t('campaigns.filter')}>
+            <FilterChip
+                testID="campaigns-status-all"
+                label={t('campaigns.all')}
+                selected={!status}
+                onPress={() => setStatus(undefined)}
+            />
+            {CAMPAIGN_STATUSES.filter((s) => s !== 'preparing').map((s) => (
+                <FilterChip
+                    key={s}
+                    testID={`campaigns-status-${s}`}
+                    label={t(`campaigns.status.${s}`)}
+                    selected={status === s}
+                    onPress={() => setStatus(status === s ? undefined : s)}
                 />
-                {CAMPAIGN_STATUSES.filter((s) => s !== 'preparing').map((s) => (
-                    <Chip
-                        key={s}
-                        testID={`campaigns-status-${s}`}
-                        label={t(`campaigns.status.${s}`)}
-                        selected={status === s}
-                        onPress={() => setStatus(status === s ? undefined : s)}
-                    />
-                ))}
-            </ChipRow>
-        </View>
+            ))}
+        </ChipBar>
     );
-    let empty;
-    if (list.isPending)
-        empty = (
-            <View testID="campaigns-loading">
-                <SkeletonRow />
-                <SkeletonRow />
-                <SkeletonRow />
-            </View>
-        );
-    else if (list.isError && items.length === 0)
-        empty = (
-            <ErrorState
-                body={errorMessage(t, list.error)}
-                onRetry={() => void list.refetch()}
-            />
-        );
-    else
-        empty = (
-            <EmptyState
-                icon={Megaphone}
-                title={t('campaigns.emptyTitle')}
-                body={
-                    status
-                        ? t('campaigns.emptyFiltered')
-                        : t('campaigns.emptyBody')
-                }
-            />
-        );
     return (
-        <FlatList
+        <NativeList
             testID="campaigns-list"
+            query={list}
             data={items}
             keyExtractor={(c) => c.id}
-            ListHeaderComponent={header}
-            ListEmptyComponent={empty}
-            contentContainerStyle={{
-                paddingBottom: spacing.xxl,
-                gap: spacing.xxs,
-                flexGrow: 1,
-            }}
-            onEndReachedThreshold={0.4}
-            onEndReached={() => {
-                if (list.hasNextPage && !list.isFetchingNextPage)
-                    void list.fetchNextPage();
-            }}
-            refreshControl={
-                <RefreshControl
-                    refreshing={list.isRefetching && !list.isFetchingNextPage}
-                    onRefresh={() => void list.refetch()}
-                    tintColor={colors.primary}
-                    colors={[colors.primary]}
-                />
-            }
-            ListFooterComponent={
-                list.isFetchingNextPage ? (
-                    <View
-                        accessibilityLabel={t('states.loadMore')}
-                        style={{ padding: spacing.lg }}
-                    >
-                        <ActivityIndicator color={colors.primary} />
-                    </View>
-                ) : undefined
+            extraData={selectedId}
+            header={header}
+            separatorInset={16 + 44 + 12}
+            empty={
+                q
+                    ? { icon: SearchX, title: t('campaigns.noResults') }
+                    : {
+                          icon: Megaphone,
+                          title: t('campaigns.emptyTitle'),
+                          body: status
+                              ? t('campaigns.emptyFiltered')
+                              : t('campaigns.emptyBody'),
+                      }
             }
             renderItem={({ item }) => (
-                <CampaignRow
+                <MenuRow
                     campaign={item}
                     selected={item.id === selectedId}
-                    onPress={() => onSelect(item)}
+                    onSelect={onSelect}
+                    onAnalytics={onAnalytics ?? onSelect}
                 />
             )}
         />

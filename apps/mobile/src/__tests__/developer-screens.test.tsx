@@ -22,7 +22,7 @@ import {
     PreferencesProvider,
     defaultPreferences,
 } from '@/preferences/preferences';
-import { ToastProvider } from '@/ui';
+import { ToastProvider } from '@/ui/kit';
 import { WorkspaceProvider } from '@/workspace/workspaces';
 
 const mockPush = jest.fn();
@@ -33,7 +33,34 @@ jest.mock('expo-router', () => ({
         replace: jest.fn(),
         canGoBack: () => true,
     }),
+    // The native header's options: render the title and buttons inline.
+    Stack: {
+        Screen: ({
+            options,
+        }: {
+            options?: { headerRight?: () => ReactNode };
+        }) => {
+            const { View } = jest.requireActual('react-native');
+            return <View>{options?.headerRight?.()}</View>;
+        },
+    },
 }));
+// A presented native sheet renders its content in place (its real host
+// window takes touches; the test renderer would see `pointerEvents: none`).
+jest.mock('@expo/ui', () => {
+    const actual = jest.requireActual('@expo/ui');
+    const { View } = jest.requireActual('react-native');
+    return {
+        ...actual,
+        BottomSheet: ({
+            isPresented,
+            children,
+        }: {
+            isPresented: boolean;
+            children: ReactNode;
+        }) => (isPresented ? <View>{children}</View> : null),
+    };
+});
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }));
 
 let mockWidth = 390;
@@ -202,6 +229,17 @@ function wrap(children: ReactNode) {
     );
 }
 
+/** Text drawn by a native (Expo UI) view, which keeps it in a prop. */
+const nativeText = (text: string) =>
+    screen.container.queryAll((n) => n.props.text === text);
+const findNativeText = (text: string) =>
+    waitFor(() => {
+        const found = nativeText(text);
+        expect(found.length).toBeGreaterThan(0);
+        return found[0]!;
+    });
+const tap = (id: string) => fireEvent(screen.getByTestId(id), 'buttonPress');
+
 beforeEach(async () => {
     mockPush.mockClear();
     mockWidth = 390;
@@ -226,7 +264,7 @@ test('the hub lists the sections the role allows and opens one', async () => {
     expect(await screen.findByTestId('developer-apiKeys')).toBeTruthy();
     expect(screen.getByTestId('developer-webhooks')).toBeTruthy();
     expect(screen.getByTestId('developer-mcp')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('developer-webhooks'));
+    await tap('developer-webhooks');
     expect(mockPush).toHaveBeenCalledWith('/developer/webhooks');
 });
 
@@ -237,7 +275,7 @@ test('without the permissions only connected apps; locked ones say so', async ()
     expect(await screen.findByTestId('developer-mcp')).toBeTruthy();
     expect(screen.queryByTestId('developer-apiKeys')).toBeNull();
     expect(screen.queryByTestId('developer-webhooks')).toBeNull();
-    expect(screen.getByText('Not in your plan')).toBeTruthy();
+    expect(nativeText('Not in your plan').length).toBeGreaterThan(0);
 });
 
 test('tablets show the selected section beside the list', async () => {
@@ -249,9 +287,9 @@ test('tablets show the selected section beside the list', async () => {
 
 test('creating a key shows its secret once', async () => {
     await render(wrap(<ApiKeysScreen />));
-    expect(await screen.findByText('CRM integration')).toBeTruthy();
-    expect(screen.getByText('https://acme.messora.tech/api/v1')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('api-key-create'));
+    expect(await findNativeText('CRM integration')).toBeTruthy();
+    expect(nativeText('https://acme.messora.tech/api/v1')).toHaveLength(1);
+    await tap('api-key-create');
     await fireEvent.changeText(screen.getByTestId('api-key-name'), 'Shop');
     await fireEvent.press(screen.getByTestId('api-key-submit'));
     // No scope chosen yet.
@@ -273,7 +311,10 @@ test('creating a key shows its secret once', async () => {
 
 test('revoking a key calls DELETE after the confirmation', async () => {
     await render(wrap(<ApiKeysScreen />));
-    await fireEvent.press(await screen.findByTestId('api-key-revoke-k1'));
+    await fireEvent(
+        await screen.findByTestId('api-key-revoke-k1'),
+        'buttonPress',
+    );
     await waitFor(() =>
         expect(
             calls.some(
@@ -301,8 +342,8 @@ test('without public_api existing keys stay revocable', async () => {
 
 test('an endpoint shows its delivery log and redelivers', async () => {
     await render(wrap(<WebhookScreen id="e1" />));
-    expect(await screen.findByText('CRM sync')).toBeTruthy();
-    await fireEvent.press(await screen.findByTestId('delivery-d1'));
+    expect(await findNativeText('CRM sync')).toBeTruthy();
+    await fireEvent(await screen.findByTestId('delivery-d1'), 'buttonPress');
     expect(await screen.findByTestId('delivery-sheet')).toBeTruthy();
     expect(screen.getByText('boom')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('delivery-redeliver'));
@@ -315,8 +356,6 @@ test('an endpoint shows its delivery log and redelivers', async () => {
 
 test('connected apps show the MCP address', async () => {
     await render(wrap(<McpScreen />));
-    expect(
-        await screen.findByText('https://acme.messora.tech/mcp'),
-    ).toBeTruthy();
-    expect(screen.getByText('No connected apps yet')).toBeTruthy();
+    expect(await findNativeText('https://acme.messora.tech/mcp')).toBeTruthy();
+    expect(nativeText('No connected apps yet')).toHaveLength(1);
 });

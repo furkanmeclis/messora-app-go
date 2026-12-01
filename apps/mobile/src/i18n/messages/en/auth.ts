@@ -1,5 +1,6 @@
 const auth = {
     signInTitle: 'Sign in',
+    signInHeadline: 'Sign in to Messora',
     signInTo: 'Sign in to {host}',
     signInBody: 'Use the e-mail address and password of your Messora account.',
     email: 'E-mail address',
@@ -14,6 +15,10 @@ const auth = {
     google: 'Continue with Google',
     googleUnavailable: 'Google sign-in is not available right now.',
     otherAddress: 'Use another address',
+    ownDomain: 'Sign in with your own address',
+    ownDomainHint: 'Does your company have its own Messora address?',
+    change: 'Change',
+    changeAddress: 'Change the address',
     sharedHost: 'Use {host}',
     sharedHostHint: 'Most workspaces are at {host}.',
     advanced: 'Server address',

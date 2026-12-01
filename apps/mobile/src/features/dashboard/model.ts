@@ -1,5 +1,5 @@
 import type { Schemas } from '@/api/client';
-import type { Segment } from '@/ui';
+import type { Segment } from '@/ui/charts';
 
 export type OpsOverview = Schemas['OpsOverview'];
 export type OpsCampaign = Schemas['OpsCampaign'];

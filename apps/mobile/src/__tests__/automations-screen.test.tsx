@@ -17,7 +17,7 @@ import {
     PreferencesProvider,
     defaultPreferences,
 } from '@/preferences/preferences';
-import { ToastProvider } from '@/ui';
+import { ToastProvider } from '@/ui/kit';
 import { WorkspaceProvider } from '@/workspace/workspaces';
 
 const mockPush = jest.fn();
@@ -28,6 +28,25 @@ jest.mock('expo-router', () => ({
         replace: jest.fn(),
         canGoBack: () => true,
     }),
+    // The native header's options: render the buttons inline.
+    Stack: {
+        Screen: ({
+            options,
+        }: {
+            options?: {
+                headerLeft?: () => ReactNode;
+                headerRight?: () => ReactNode;
+            };
+        }) => {
+            const { View } = jest.requireActual('react-native');
+            return (
+                <View>
+                    {options?.headerLeft?.()}
+                    {options?.headerRight?.()}
+                </View>
+            );
+        },
+    },
 }));
 
 let mockWidth = 390;
@@ -235,7 +254,9 @@ test('tablets: the flow, the read-only note and the failures tab', async () => {
         screen.getByLabelText(/Flow of Order status\. When: Message received/),
     ).toBeTruthy();
 
-    await fireEvent.press(screen.getByText('Failures'));
+    await fireEvent(screen.getByTestId('automation-tabs'), 'selectionChange', {
+        nativeEvent: { selection: 3 },
+    });
     expect(await screen.findByTestId('automation-failures')).toBeTruthy();
     expect(await screen.findByTestId('run-row-r2')).toBeTruthy();
     expect(screen.queryByTestId('run-row-r1')).toBeNull();

@@ -1,31 +1,25 @@
-import { ScrollText } from 'lucide-react-native';
+import { Stack } from 'expo-router';
+import { ScrollText, X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import {
-    ActivityIndicator,
-    FlatList,
-    RefreshControl,
-    View,
-} from 'react-native';
+import { Platform, ScrollView, Text, View } from 'react-native';
 
-import { errorMessage } from '@/api/error-message';
 import { useTheme } from '@/design/theme';
 import { formatWhen } from '@/features/notifications/center';
 import { useI18n } from '@/i18n/i18n';
+import { OfflineBanner } from '@/ui/error-boundary';
 import {
-    Badge,
-    Button,
-    Chip,
-    ChipRow,
-    EmptyState,
-    ErrorState,
-    ListRow,
-    LoadingState,
-    OfflineBanner,
-    Screen,
-    Sheet,
-    Text,
-    TextField,
-} from '@/ui';
+    Cell,
+    ChipBar,
+    ContextMenu,
+    FilterChip,
+    MAX_FONT_SCALE,
+    NativeList,
+    NativeSheet,
+    SheetButton,
+    searchBarOptions,
+    systemType,
+    type MenuItem,
+} from '@/ui/kit';
 
 import {
     actorLabel,
@@ -38,13 +32,13 @@ import {
 
 /**
  * The workspace's audit log (audit.read): newest first, page by page,
- * filtered by action and person; a tap opens the entry's details.
+ * filtered by action (the header's search field) and person (chips); a
+ * tap opens the entry's details, a long press filters by it.
  */
 export function AuditScreen() {
     const { t, intl } = useI18n();
     const { colors, spacing } = useTheme();
     const [filter, setFilter] = useState<AuditFilter>({});
-    const [actionText, setActionText] = useState('');
     const [open, setOpen] = useState<AuditLog | null>(null);
     const logs = useAuditLogs(filter);
     const items = useMemo(
@@ -69,57 +63,44 @@ export function AuditScreen() {
         apiKey: t('audit.apiKey'),
         assistant: t('audit.assistant'),
     };
+    const filterAction = (action: string) => {
+        setFilter((f) => ({ ...f, action }));
+    };
+    const clearAction = () => {
+        setFilter((f) => ({ ...f, action: undefined }));
+    };
 
     const header = (
-        <View style={{ gap: spacing.sm, paddingTop: spacing.sm }}>
+        <View style={{ gap: spacing.xs, paddingTop: spacing.xs }}>
+            <OfflineBanner />
             <Text
-                variant="caption"
-                color="textMuted"
-                style={{ paddingHorizontal: spacing.lg }}
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[
+                    systemType.footnote,
+                    {
+                        color: colors.textMuted,
+                        paddingHorizontal: spacing.lg,
+                    },
+                ]}
             >
                 {t('audit.description')}
             </Text>
-            <View style={{ paddingHorizontal: spacing.lg }}>
-                <TextField
-                    testID="audit-action"
-                    label={t('audit.actionFilter')}
-                    placeholder={t('audit.actionPlaceholder')}
-                    value={actionText}
-                    onChangeText={setActionText}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    returnKeyType="search"
-                    onSubmitEditing={() =>
-                        setFilter((f) => ({ ...f, action: actionText.trim() }))
-                    }
-                />
-            </View>
-            {filter.action ? (
-                <View
-                    style={{
-                        paddingHorizontal: spacing.lg,
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: spacing.sm,
-                    }}
-                >
-                    <Badge
-                        tone="primary"
-                        label={t('audit.filteredBy', { action: filter.action })}
-                    />
-                    <Button
-                        variant="ghost"
-                        label={t('audit.clearFilter')}
-                        onPress={() => {
-                            setActionText('');
-                            setFilter((f) => ({ ...f, action: undefined }));
-                        }}
-                    />
-                </View>
-            ) : null}
-            {actors.length > 0 ? (
-                <ChipRow>
-                    <Chip
+            {filter.action || actors.length > 0 ? (
+                <ChipBar label={t('audit.everyone')}>
+                    {filter.action ? (
+                        <FilterChip
+                            testID="audit-clear-action"
+                            label={t('audit.filteredBy', {
+                                action: filter.action,
+                            })}
+                            selected
+                            onPress={clearAction}
+                            trailing={
+                                <X color={colors.onPrimarySoft} size={14} />
+                            }
+                        />
+                    ) : null}
+                    <FilterChip
                         label={t('audit.everyone')}
                         selected={!filter.actorId}
                         onPress={() =>
@@ -127,7 +108,7 @@ export function AuditScreen() {
                         }
                     />
                     {actors.map((a) => (
-                        <Chip
+                        <FilterChip
                             key={a.id}
                             testID={`audit-actor-${a.id}`}
                             label={a.name}
@@ -137,73 +118,85 @@ export function AuditScreen() {
                             }
                         />
                     ))}
-                </ChipRow>
+                </ChipBar>
             ) : null}
         </View>
     );
 
-    let content;
-    if (logs.isPending) content = <LoadingState />;
-    else if (logs.isError && items.length === 0)
-        content = (
-            <ErrorState
-                body={errorMessage(t, logs.error)}
-                onRetry={() => void logs.refetch()}
+    return (
+        <View testID="audit-screen" style={{ flex: 1 }}>
+            <Stack.Screen
+                options={{
+                    title: t('audit.title'),
+                    headerLargeTitle: Platform.OS === 'ios',
+                    headerSearchBarOptions: {
+                        ...searchBarOptions({
+                            placeholder: t('audit.actionPlaceholder'),
+                            onChange: (text) => {
+                                if (!text) clearAction();
+                            },
+                            onCancel: clearAction,
+                        }),
+                        onSearchButtonPress: (e: {
+                            nativeEvent: { text: string };
+                        }) => filterAction(e.nativeEvent.text.trim()),
+                    },
+                }}
             />
-        );
-    else
-        content = (
-            <FlatList
+            <NativeList
                 testID="audit-list"
+                query={logs}
                 data={items}
                 keyExtractor={(l) => l.id}
-                ListHeaderComponent={header}
-                ListEmptyComponent={
-                    <EmptyState icon={ScrollText} title={t('audit.empty')} />
-                }
-                renderItem={({ item: l }) => (
-                    <ListRow
-                        testID={`audit-${l.id}`}
-                        title={l.action}
-                        subtitle={`${actorLabel(l.actor, words)} · ${formatWhen(l.occurred_at, intl)}`}
-                        chevron
-                        onPress={() => setOpen(l)}
-                    />
-                )}
-                onEndReachedThreshold={0.5}
-                onEndReached={() => {
-                    if (logs.hasNextPage && !logs.isFetchingNextPage)
-                        void logs.fetchNextPage();
+                header={header}
+                empty={{ icon: ScrollText, title: t('audit.empty') }}
+                renderItem={({ item: l }) => {
+                    const menu: MenuItem[] = [
+                        {
+                            id: 'action',
+                            title: t('audit.filterBy'),
+                            icon: 'line.3.horizontal.decrease.circle',
+                        },
+                        {
+                            id: 'actor',
+                            title: t('audit.filterActor'),
+                            icon: 'person.crop.circle',
+                            hidden: !(l.actor.id && l.actor.type === 'user'),
+                        },
+                    ];
+                    return (
+                        <ContextMenu
+                            items={menu}
+                            title={l.action}
+                            onSelect={(id) => {
+                                if (id === 'action') filterAction(l.action);
+                                else if (l.actor.id)
+                                    setFilter((f) => ({
+                                        ...f,
+                                        actorId: l.actor.id!,
+                                    }));
+                            }}
+                        >
+                            {({ onLongPress }) => (
+                                <Cell
+                                    testID={`audit-${l.id}`}
+                                    title={l.action}
+                                    subtitle={`${actorLabel(l.actor, words)} · ${formatWhen(l.occurred_at, intl)}`}
+                                    onPress={() => setOpen(l)}
+                                    onLongPress={onLongPress}
+                                    accessibilityLabel={`${l.action}, ${actorLabel(l.actor, words)}, ${formatWhen(l.occurred_at, intl)}`}
+                                />
+                            )}
+                        </ContextMenu>
+                    );
                 }}
-                ListFooterComponent={
-                    logs.isFetchingNextPage ? (
-                        <ActivityIndicator style={{ margin: spacing.lg }} />
-                    ) : undefined
-                }
-                refreshControl={
-                    <RefreshControl
-                        refreshing={
-                            logs.isRefetching && !logs.isFetchingNextPage
-                        }
-                        onRefresh={() => void logs.refetch()}
-                        tintColor={colors.primary}
-                    />
-                }
-                contentContainerStyle={{ paddingBottom: spacing.xxl }}
             />
-        );
-
-    return (
-        <Screen testID="audit-screen" title={t('audit.title')} scroll={false}>
-            <OfflineBanner />
-            {content}
             <AuditSheet
                 entry={open}
                 words={words}
                 onClose={() => setOpen(null)}
                 onFilterAction={(action) => {
-                    setActionText(action);
-                    setFilter((f) => ({ ...f, action }));
+                    filterAction(action);
                     setOpen(null);
                 }}
                 onFilterActor={(actorId) => {
@@ -211,7 +204,7 @@ export function AuditScreen() {
                     setOpen(null);
                 }}
             />
-        </Screen>
+        </View>
     );
 }
 
@@ -229,12 +222,23 @@ function AuditSheet({
     onFilterActor: (actorId: string) => void;
 }) {
     const { t, intl } = useI18n();
-    const { spacing } = useTheme();
+    const { colors, spacing } = useTheme();
     const lines = l ? changeLines(l.changes) : [];
     return (
-        <Sheet visible={l !== null} onClose={onClose} title={l?.action}>
+        <NativeSheet
+            visible={l !== null}
+            onClose={onClose}
+            title={l?.action}
+            size="half"
+        >
             {l ? (
-                <View testID="audit-sheet" style={{ gap: spacing.md }}>
+                <ScrollView
+                    testID="audit-sheet"
+                    contentContainerStyle={{
+                        padding: spacing.lg,
+                        gap: spacing.md,
+                    }}
+                >
                     <Fact
                         label={t('audit.when')}
                         value={new Intl.DateTimeFormat(intl, {
@@ -256,42 +260,84 @@ function AuditSheet({
                     {l.request_id ? (
                         <Fact label={t('audit.request')} value={l.request_id} />
                     ) : null}
-                    <Text variant="label">{t('audit.changes')}</Text>
+                    <Text
+                        role="heading"
+                        maxFontSizeMultiplier={MAX_FONT_SCALE}
+                        style={[systemType.headline, { color: colors.text }]}
+                    >
+                        {t('audit.changes')}
+                    </Text>
                     {lines.length === 0 ? (
-                        <Text color="textMuted">{t('audit.noChanges')}</Text>
+                        <Text
+                            maxFontSizeMultiplier={MAX_FONT_SCALE}
+                            style={[
+                                systemType.subhead,
+                                { color: colors.textMuted },
+                            ]}
+                        >
+                            {t('audit.noChanges')}
+                        </Text>
                     ) : (
                         lines.map((line, i) => (
-                            <Text key={i} variant="caption" selectable>
+                            <Text
+                                key={i}
+                                selectable
+                                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                style={[
+                                    systemType.footnote,
+                                    {
+                                        color: colors.text,
+                                        fontFamily:
+                                            Platform.OS === 'ios'
+                                                ? 'Menlo'
+                                                : 'monospace',
+                                    },
+                                ]}
+                            >
                                 {line}
                             </Text>
                         ))
                     )}
-                    <Button
-                        variant="secondary"
+                    <SheetButton
+                        testID="audit-filter-action"
                         label={t('audit.filterBy')}
                         onPress={() => onFilterAction(l.action)}
                     />
                     {l.actor.id && l.actor.type === 'user' ? (
-                        <Button
-                            variant="ghost"
+                        <SheetButton
+                            plain
                             label={t('audit.filterActor')}
                             onPress={() => onFilterActor(l.actor.id!)}
                         />
                     ) : null}
-                </View>
+                </ScrollView>
             ) : null}
-        </Sheet>
+        </NativeSheet>
     );
 }
 
 function Fact({ label, value }: { label: string; value: string }) {
-    const { spacing } = useTheme();
+    const { colors, spacing } = useTheme();
     return (
-        <View accessible style={{ flexDirection: 'row', gap: spacing.md }}>
-            <Text color="textMuted" style={{ width: 100 }}>
+        <View
+            accessible
+            accessibilityLabel={`${label}: ${value}`}
+            style={{ flexDirection: 'row', gap: spacing.md }}
+        >
+            <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[
+                    systemType.subhead,
+                    { color: colors.textMuted, width: 100 },
+                ]}
+            >
                 {label}
             </Text>
-            <Text style={{ flex: 1 }} selectable>
+            <Text
+                selectable
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[systemType.subhead, { color: colors.text, flex: 1 }]}
+            >
                 {value}
             </Text>
         </View>

@@ -1,0 +1,638 @@
+import type { Schemas } from '@/api/client';
+import { contrast } from '@/design/color';
+import { palettes } from '@/design/tokens';
+import { chatPalette } from '@/features/inbox/chat/palette';
+import {
+    clampZoom,
+    fitMedia,
+    panLimit,
+    waveform,
+} from '@/features/inbox/chat/media-logic';
+import {
+    GROUP_GAP_MS,
+    buildChat,
+    countNewSince,
+    messageSnippet,
+    messageTimes,
+    outboxSnippet,
+    rowIndexOf,
+    rowType,
+    stickyIndices,
+    unreadIndex,
+    type ChatRow,
+} from '@/features/inbox/chat/thread';
+import { voiceMedia } from '@/features/inbox/chat/voice';
+import {
+    buildTimeline,
+    countdownTick,
+    formatDuration,
+    ticks,
+    windowState,
+    windowTone,
+} from '@/features/inbox/format';
+import { chipFilters, chipsFor, rowPreview } from '@/features/inbox/list-logic';
+import { fileBadge } from '@/features/inbox/media';
+import {
+    emptyValues,
+    fieldErrors,
+    HEADER_PARAM_MAX,
+} from '@/features/inbox/template-params';
+import { filterTemplates } from '@/features/inbox/template-sheet';
+import { definitionView } from '@/features/inbox/template-view';
+import { fillVariables, slotsOf } from '@/features/inbox/templates';
+import { dictionaries } from '@/i18n/messages';
+import { createTranslator } from '@/i18n/translate';
+import type { OutboxItem } from '@/outbox/outbox';
+import { replyBody } from '@/outbox/send';
+import { menuActions } from '@/ui/kit/menu';
+
+jest.mock('expo-audio', () => ({}));
+
+const t = createTranslator(dictionaries.en, 'en');
+const NOW = Date.parse('2026-11-29T12:00:00Z');
+
+type Msg = Schemas['InboxMessage'];
+
+const msg = (id: string, at: string, extra: Partial<Msg> = {}): Msg => ({
+    id,
+    direction: 'inbound',
+    type: 'text',
+    body: id,
+    status: 'received',
+    wamid: `wamid.${id}`,
+    reply_to_wamid: null,
+    source: 'webhook',
+    sent_by: null,
+    ai_usage_id: null,
+    error_code: null,
+    error_title: null,
+    media: null,
+    template: null,
+    reaction: null,
+    reactions: [],
+    occurred_at: at,
+    sent_at: null,
+    delivered_at: null,
+    read_at: null,
+    failed_at: null,
+    created_at: at,
+    ...extra,
+});
+
+const out = (id: string, at: string, extra: Partial<Msg> = {}) =>
+    msg(id, at, {
+        direction: 'outbound',
+        status: 'delivered',
+        source: 'panel',
+        sent_by: 'user',
+        ...extra,
+    });
+
+const outboxItem = (
+    id: string,
+    at: string,
+    payload: OutboxItem['payload'],
+): OutboxItem => ({
+    id,
+    workspaceId: 'w',
+    conversationId: 'c',
+    payload,
+    createdAt: at,
+    state: 'queued',
+    attempts: 0,
+    nextAttemptAt: 0,
+    blocked: false,
+});
+
+/** Messages are listed newest first by the API; the chat is oldest first. */
+const chat = (
+    messages: Msg[],
+    opts: { unread?: number; outbox?: OutboxItem[] } = {},
+) =>
+    buildChat(
+        buildTimeline(
+            {
+                messages: [...messages].reverse(),
+                outbox: opts.outbox,
+                complete: true,
+            },
+            t,
+            NOW,
+            'en-GB',
+        ),
+        t,
+        { unread: opts.unread },
+    );
+
+const bubbles = (rows: ChatRow[]) =>
+    rows.flatMap((r) =>
+        r.kind === 'message' || r.kind === 'outbox'
+            ? [
+                  {
+                      id: r.kind === 'message' ? r.message.id : r.item.id,
+                      first: r.first,
+                      last: r.last,
+                  },
+              ]
+            : [],
+    );
+
+describe('message grouping', () => {
+    it('groups consecutive bubbles of one side close in time', () => {
+        const rows = chat([
+            msg('a', '2026-11-29T09:00:00Z'),
+            msg('b', '2026-11-29T09:01:00Z'),
+            out('c', '2026-11-29T09:02:00Z'),
+            out('d', '2026-11-29T09:03:00Z'),
+            // More than ten minutes later: a new group.
+            out('e', '2026-11-29T09:30:00Z'),
+        ]);
+        expect(bubbles(rows)).toEqual([
+            { id: 'a', first: true, last: false },
+            { id: 'b', first: false, last: true },
+            { id: 'c', first: true, last: false },
+            { id: 'd', first: false, last: true },
+            { id: 'e', first: true, last: true },
+        ]);
+        expect(GROUP_GAP_MS).toBe(600_000);
+    });
+
+    it('joins the outbox to our last bubbles', () => {
+        const rows = chat([out('a', '2026-11-29T11:58:00Z')], {
+            outbox: [
+                outboxItem('o', '2026-11-29T11:59:00Z', {
+                    type: 'text',
+                    body: 'typed',
+                }),
+            ],
+        });
+        expect(bubbles(rows)).toEqual([
+            { id: 'a', first: true, last: false },
+            { id: 'o', first: false, last: true },
+        ]);
+    });
+
+    it('breaks groups at a day line and gives each row a type', () => {
+        const rows = chat([
+            msg('a', '2026-11-28T23:58:00Z'),
+            msg('b', '2026-11-29T00:01:00Z'),
+        ]);
+        // Day lines (Yesterday / Today, in local time) stick to the top.
+        const days = rows.filter((r) => r.kind === 'day');
+        expect(stickyIndices(rows)).toEqual(
+            rows.flatMap((r, i) => (r.kind === 'day' ? [i] : [])),
+        );
+        expect(days.length).toBeGreaterThanOrEqual(1);
+        expect(rowType(rows.find((r) => r.kind === 'message')!)).toBe(
+            'inbound-text',
+        );
+    });
+});
+
+describe('date separators', () => {
+    it('labels today and yesterday', () => {
+        const rows = chat([
+            msg('a', new Date(NOW - 86_400_000).toISOString()),
+            msg('b', new Date(NOW - 60_000).toISOString()),
+        ]);
+        const labels = rows.flatMap((r) => (r.kind === 'day' ? [r.label] : []));
+        expect(labels).toEqual(['Yesterday', 'Today']);
+    });
+});
+
+describe('the unread line', () => {
+    const messages = [
+        msg('a', '2026-11-29T09:00:00Z'),
+        out('b', '2026-11-29T09:01:00Z'),
+        msg('c', '2026-11-29T09:02:00Z'),
+        msg('d', '2026-11-29T09:03:00Z'),
+    ];
+
+    it('sits before the first unread customer message', () => {
+        const rows = chat(messages, { unread: 2 });
+        const at = rows.findIndex((r) => r.kind === 'unread');
+        expect(rows[at]).toMatchObject({ kind: 'unread', count: 2 });
+        expect(rows[at + 1]).toMatchObject({
+            kind: 'message',
+            message: { id: 'c' },
+            first: true,
+        });
+    });
+
+    it('is absent without unread messages', () => {
+        expect(chat(messages).some((r) => r.kind === 'unread')).toBe(false);
+        expect(unreadIndex([], 3)).toBe(-1);
+    });
+
+    it('goes on top when fewer messages are loaded than unread', () => {
+        const rows = chat(messages, { unread: 9 });
+        const first = rows.findIndex((r) => r.kind === 'message');
+        expect(rows[first - 1]).toMatchObject({ kind: 'unread' });
+    });
+});
+
+describe('quotes', () => {
+    it('maps a reply to the loaded message it quotes', () => {
+        const rows = chat([
+            out('a', '2026-11-29T09:00:00Z', { body: 'Kargonuz yolda' }),
+            msg('b', '2026-11-29T09:01:00Z', {
+                body: 'Teşekkürler',
+                reply_to_wamid: 'wamid.a',
+            }),
+        ]);
+        const b = rows.find(
+            (r) => r.kind === 'message' && r.message.id === 'b',
+        );
+        expect(b).toMatchObject({
+            quote: {
+                wamid: 'wamid.a',
+                messageId: 'a',
+                from: 'you',
+                text: 'Kargonuz yolda',
+            },
+        });
+        expect(rowIndexOf(rows, 'a')).toBeGreaterThanOrEqual(0);
+    });
+
+    it('keeps a quote of a message that is not loaded', () => {
+        const rows = chat([
+            msg('b', '2026-11-29T09:01:00Z', { reply_to_wamid: 'wamid.zz' }),
+        ]);
+        const b = rows.find((r) => r.kind === 'message')!;
+        expect(b).toMatchObject({
+            quote: { wamid: 'wamid.zz', from: 'contact', text: '' },
+        });
+        expect((b as { quote: { messageId?: string } }).quote.messageId).toBe(
+            undefined,
+        );
+    });
+
+    it('quotes from the outbox and sends reply_to', () => {
+        const item = outboxItem('o', '2026-11-29T09:05:00Z', {
+            type: 'text',
+            body: 'Yarın',
+            replyTo: 'wamid.a',
+        });
+        const rows = chat(
+            [msg('a', '2026-11-29T09:00:00Z', { body: 'Ne zaman?' })],
+            {
+                outbox: [item],
+            },
+        );
+        expect(rows.find((r) => r.kind === 'outbox')).toMatchObject({
+            quote: { messageId: 'a', from: 'contact', text: 'Ne zaman?' },
+        });
+        expect(replyBody(item)).toEqual({
+            type: 'text',
+            text: { body: 'Yarın' },
+            reply_to: 'wamid.a',
+        });
+        expect(outboxSnippet(item)).toBe('Yarın');
+    });
+
+    it('describes media and templates in one line', () => {
+        expect(
+            messageSnippet(
+                t,
+                msg('p', '2026-11-29T09:00:00Z', {
+                    type: 'image',
+                    body: 'Fatura',
+                }),
+            ),
+        ).toBe('Photo · Fatura');
+        expect(
+            messageSnippet(
+                t,
+                msg('v', '2026-11-29T09:00:00Z', { type: 'audio', body: '' }),
+            ),
+        ).toBe('Voice message');
+    });
+});
+
+describe('reactions and message info', () => {
+    it('turns reactions into lines of their own', () => {
+        const rows = chat([
+            out('a', '2026-11-29T09:00:00Z'),
+            msg('r', '2026-11-29T09:01:00Z', { type: 'reaction', body: '👍' }),
+        ]);
+        expect(rows.filter((r) => r.kind === 'reaction')).toHaveLength(1);
+        expect(bubbles(rows).map((b) => b.id)).toEqual(['a']);
+    });
+
+    it('gives the sent, delivered and read times', () => {
+        expect(
+            messageTimes(
+                out('a', '2026-11-29T09:00:00Z', {
+                    sent_at: '2026-11-29T09:00:01Z',
+                    delivered_at: '2026-11-29T09:00:03Z',
+                    read_at: null,
+                }),
+            ),
+        ).toEqual({
+            sent: '2026-11-29T09:00:01Z',
+            delivered: '2026-11-29T09:00:03Z',
+            read: undefined,
+            failed: undefined,
+        });
+    });
+
+    it('counts customer messages that arrived after leaving the bottom', () => {
+        const list = [
+            msg('a', '2026-11-29T09:00:00Z'),
+            out('b', '2026-11-29T09:05:00Z'),
+            msg('c', '2026-11-29T09:06:00Z'),
+        ];
+        expect(countNewSince(list, Date.parse('2026-11-29T09:01:00Z'))).toBe(1);
+        expect(countNewSince(list, 0)).toBe(0);
+    });
+});
+
+describe('tick status mapping', () => {
+    it('maps every delivery state', () => {
+        expect(ticks('sending')).toBe('clock');
+        expect(ticks('held')).toBe('clock');
+        expect(ticks('sent')).toBe('one');
+        expect(ticks('delivered')).toBe('two');
+        expect(ticks('read')).toBe('read');
+        expect(ticks('failed')).toBe('failed');
+        expect(ticks('cancelled')).toBe('failed');
+        expect(ticks('received')).toBeNull();
+    });
+});
+
+describe('window countdown', () => {
+    const c = (msLeft: number | null) => ({
+        window_open: msLeft !== null,
+        window_expires_at:
+            msLeft === null ? null : new Date(NOW + msLeft).toISOString(),
+    });
+
+    it('is open, closing within the hour, or closed', () => {
+        const open = windowState(c(5 * 3600_000), NOW);
+        expect(windowTone(open)).toBe('open');
+        expect(windowTone(windowState(c(20 * 60_000), NOW))).toBe('closing');
+        expect(windowTone(windowState(c(null), NOW))).toBe('closed');
+        // An expiry in the past is closed even if the flag lags.
+        expect(windowTone(windowState(c(-1000), NOW))).toBe('closed');
+    });
+
+    it('ticks faster at the end and reads as a duration', () => {
+        expect(countdownTick(windowState(c(5 * 3600_000), NOW))).toBe(60_000);
+        expect(countdownTick(windowState(c(5 * 60_000), NOW))).toBe(15_000);
+        expect(formatDuration(3 * 3600_000 + 12 * 60_000, 'en')).toBe(
+            '3 h 12 min',
+        );
+        expect(formatDuration(45 * 60_000, 'tr')).toBe('45 dk');
+        expect(formatDuration(20_000, 'en')).toBe('<1 min');
+    });
+});
+
+const template: Schemas['Template'] = {
+    id: 't1',
+    account_id: 'a1',
+    name: 'order_shipped',
+    language: 'tr',
+    category: 'UTILITY',
+    parameter_format: 'POSITIONAL',
+    rejected_reason: '',
+    status: 'APPROVED',
+    components: [
+        { type: 'HEADER', format: 'TEXT', text: 'Sipariş {{1}}' },
+        { type: 'BODY', text: 'Merhaba {{1}}, kargonuz {{2}} ile yolda.' },
+        {
+            type: 'BUTTONS',
+            buttons: [
+                { type: 'URL', text: 'Takip', url: 'https://x.co/t/{{1}}' },
+            ],
+        },
+    ],
+};
+
+describe('template variables', () => {
+    it('fills the preview live', () => {
+        const v = emptyValues();
+        v.body['1'] = 'Ayşe';
+        const view = definitionView(template, v);
+        expect(fillVariables(view.parsed.body, view.body ?? {})).toBe(
+            'Merhaba Ayşe, kargonuz {{2}} ile yolda.',
+        );
+    });
+
+    it("checks Meta's rules for each value", () => {
+        const slots = slotsOf(template);
+        const v = emptyValues();
+        expect(fieldErrors(slots, v)).toEqual({
+            'header.1': 'required',
+            'body.1': 'required',
+            'body.2': 'required',
+            'button.0': 'required',
+        });
+        v.header['1'] = 'x'.repeat(HEADER_PARAM_MAX + 1);
+        v.body = { '1': 'İki\nsatır', '2': 'çok     boşluk' };
+        v.buttons[0] = 'TR 42';
+        expect(fieldErrors(slots, v)).toEqual({
+            'header.1': 'tooLong',
+            'body.1': 'newline',
+            'body.2': 'spaces',
+            'button.0': 'url',
+        });
+        v.header['1'] = '#42';
+        v.body = { '1': 'Ayşe', '2': 'Yurtiçi' };
+        v.buttons[0] = 'TR42';
+        expect(fieldErrors(slots, v)).toEqual({});
+    });
+
+    it('asks for the header file of a media template', () => {
+        const media: Schemas['Template'] = {
+            ...template,
+            components: [
+                { type: 'HEADER', format: 'IMAGE' },
+                { type: 'BODY', text: 'Yeni ürün' },
+            ],
+        };
+        const slots = slotsOf(media);
+        const v = emptyValues();
+        expect(fieldErrors(slots, v)).toEqual({ 'header.media': 'required' });
+        v.headerMedia = { type: 'image', assetId: 'a', name: 'x.png' };
+        expect(fieldErrors(slots, v)).toEqual({});
+    });
+
+    it('searches templates by name, language and category', () => {
+        const list = [
+            template,
+            {
+                ...template,
+                id: 't2',
+                name: 'spring_sale',
+                category: 'MARKETING',
+                language: 'en',
+            },
+        ];
+        expect(
+            filterTemplates(list, 'order shipped', null).map((x) => x.id),
+        ).toEqual(['t1']);
+        expect(filterTemplates(list, 'en', null).map((x) => x.id)).toEqual([
+            't2',
+        ]);
+        expect(filterTemplates(list, '', 'MARKETING').map((x) => x.id)).toEqual(
+            ['t2'],
+        );
+    });
+});
+
+describe('inbox list', () => {
+    it('maps the chips to the list query', () => {
+        expect(chipFilters('all', { readAll: true, status: 'open' })).toEqual({
+            assignee: 'all',
+            status: 'open',
+        });
+        expect(
+            chipFilters('unread', {
+                readAll: false,
+                status: 'open',
+                q: ' ay ',
+            }),
+        ).toEqual({ assignee: 'me', status: 'open', unread: true, q: 'ay' });
+        expect(
+            chipFilters('unassigned', {
+                readAll: true,
+                status: 'all',
+                tagId: 'g',
+            }),
+        ).toEqual({ assignee: 'unassigned', status: 'all', tagId: 'g' });
+        expect(chipsFor(true)[0]).toBe('all');
+        expect(chipsFor(false)).not.toContain('all');
+    });
+
+    it('previews the last message with ticks and a kind icon', () => {
+        expect(
+            rowPreview(t, {
+                body: '',
+                direction: 'outbound',
+                status: 'read',
+                type: 'image',
+            }),
+        ).toEqual({ ticks: 'read', icon: 'image', text: 'Photo' });
+        expect(
+            rowPreview(t, {
+                body: '*Merhaba*  dünya',
+                direction: 'inbound',
+                status: 'received',
+                type: 'text',
+            }),
+        ).toEqual({ ticks: null, icon: null, text: 'Merhaba dünya' });
+        expect(rowPreview(t, null)).toEqual({
+            ticks: null,
+            icon: null,
+            text: '',
+        });
+    });
+});
+
+describe('media helpers', () => {
+    it('draws a stable waveform per message', () => {
+        const a = waveform('m1', 30);
+        expect(a).toHaveLength(30);
+        expect(waveform('m1', 30)).toEqual(a);
+        expect(waveform('m2', 30)).not.toEqual(a);
+        expect(Math.min(...a)).toBeGreaterThanOrEqual(0.15);
+        expect(Math.max(...a)).toBeLessThanOrEqual(1);
+    });
+
+    it('limits zoom and pan', () => {
+        expect(clampZoom(0.5)).toBe(1);
+        expect(clampZoom(9)).toBe(4);
+        expect(panLimit(400, 1)).toBe(0);
+        expect(panLimit(400, 2)).toBe(200);
+        expect(fitMedia(undefined, 240)).toEqual({ width: 240, height: 180 });
+        expect(fitMedia(0.2, 240).height).toBe(Math.round(240 * 1.33));
+    });
+
+    it('names files and voice notes', () => {
+        expect(fileBadge('Fatura.pdf')).toBe('PDF');
+        expect(fileBadge('rapor', 'application/vnd.ms-excel')).toBe('VND');
+        expect(voiceMedia('file:///v.m4a', 1)).toEqual({
+            uri: 'file:///v.m4a',
+            filename: 'voice-1.m4a',
+            mimeType: 'audio/mp4',
+            kind: 'audio',
+        });
+    });
+});
+
+describe('chat colours', () => {
+    it.each(['light', 'dark'] as const)(
+        'keeps bubble text readable (%s)',
+        (scheme) => {
+            const p = chatPalette(scheme, palettes[scheme]);
+            expect(contrast(p.onBubble, p.outBubble)).toBeGreaterThanOrEqual(
+                4.5,
+            );
+            expect(contrast(p.onBubble, p.inBubble)).toBeGreaterThanOrEqual(
+                4.5,
+            );
+            expect(contrast(p.onBubble, p.noteBg)).toBeGreaterThanOrEqual(4.5);
+            expect(contrast(p.meta, p.outBubble)).toBeGreaterThanOrEqual(4.5);
+            expect(contrast(p.meta, p.inBubble)).toBeGreaterThanOrEqual(4.5);
+            expect(contrast(p.onPill, p.pill)).toBeGreaterThanOrEqual(4.5);
+            expect(contrast(p.read, p.outBubble)).toBeGreaterThanOrEqual(3);
+        },
+    );
+});
+
+describe('native menus', () => {
+    it('converts the kit items', () => {
+        expect(
+            menuActions([
+                { id: 'a', title: 'A', checked: true },
+                {
+                    id: 'g',
+                    title: '',
+                    inline: true,
+                    children: [{ id: 'b', title: 'B', destructive: true }],
+                },
+            ]),
+        ).toEqual([
+            {
+                id: 'a',
+                title: 'A',
+                image: undefined,
+                state: 'on',
+                attributes: {
+                    destructive: undefined,
+                    disabled: undefined,
+                    hidden: undefined,
+                },
+                subactions: undefined,
+                displayInline: undefined,
+            },
+            {
+                id: 'g',
+                title: '',
+                image: undefined,
+                state: undefined,
+                attributes: {
+                    destructive: undefined,
+                    disabled: undefined,
+                    hidden: undefined,
+                },
+                subactions: [
+                    {
+                        id: 'b',
+                        title: 'B',
+                        image: undefined,
+                        state: undefined,
+                        attributes: {
+                            destructive: true,
+                            disabled: undefined,
+                            hidden: undefined,
+                        },
+                        subactions: undefined,
+                        displayInline: undefined,
+                    },
+                ],
+                displayInline: true,
+            },
+        ]);
+    });
+});

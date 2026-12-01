@@ -7,14 +7,15 @@ import {
     useState,
     type ReactNode,
 } from 'react';
-import { AppState, Platform, StyleSheet, View } from 'react-native';
+import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
 import type { Translate } from '@/i18n/translate';
 import { usePreferences } from '@/preferences/preferences';
-import { Button, MessoraMark, Text } from '@/ui';
+import { MAX_FONT_SCALE, NativeButton, systemType } from '@/ui/kit';
+import { MessoraMark } from '@/ui/logo';
 
 /** Time in the background after which the app locks again. */
 export const RELOCK_AFTER_MS = 60_000;
@@ -140,18 +141,30 @@ export function LockGate({ children }: { children: ReactNode }) {
                         paddingTop: insets.top,
                     }}
                 >
-                    <MessoraMark size={56} />
+                    <MessoraMark size={64} title={t('common.appName')} />
                     <Lock color={colors.textMuted} size={22} />
-                    <Text variant="title" align="center">
+                    <Text
+                        role="heading"
+                        maxFontSizeMultiplier={MAX_FONT_SCALE}
+                        style={[
+                            systemType.title,
+                            { color: colors.text, textAlign: 'center' },
+                        ]}
+                    >
                         {t('auth.lockedTitle')}
                     </Text>
-                    <Text color="textMuted" align="center">
+                    <Text
+                        maxFontSizeMultiplier={MAX_FONT_SCALE}
+                        style={[
+                            systemType.body,
+                            { color: colors.textMuted, textAlign: 'center' },
+                        ]}
+                    >
                         {t('auth.lockedBody')}
                     </Text>
-                    <Button
+                    <NativeButton
                         testID="unlock"
                         label={t('auth.unlock')}
-                        size="lg"
                         onPress={unlock}
                     />
                 </View>

@@ -28,6 +28,7 @@ import {
     PauseCircle,
     Search,
     Send,
+    SmilePlus,
     Sparkles,
     StickyNote,
     X,
@@ -89,6 +90,14 @@ import {
 } from '@/lib/templates';
 import { cn } from '@/lib/utils';
 import { isConsentReason } from '@/lib/consent';
+import {
+    canReact,
+    ownReaction,
+    QUICK_REACTIONS,
+    reactionBadge,
+    withOwnReaction,
+    type MessageReaction,
+} from '@/lib/reactions';
 import type {
     Conversation,
     ConversationNote,
@@ -115,6 +124,7 @@ import {
     markReadAction,
     moreConversationsAction,
     olderMessagesAction,
+    reactAction,
     replyAction,
     setStatusAction,
 } from './actions';
@@ -656,12 +666,163 @@ function MediaView({
     );
 }
 
+/** The name of who reacted, for tooltips and the fallback line. */
+function reactorName(t: Translate, r: MessageReaction, me: string): string {
+    if (r.by.type === 'member' && r.by.member_id === me)
+        return t('inbox.reactions.you');
+    return r.by.name || t('inbox.reactions.business');
+}
+
+/**
+ * A reaction to a message older than the loaded history (the API attaches
+ * the others to their message): a compact line instead of a bubble.
+ */
+function ReactionLine({ m, contact }: { m: InboxMessage; contact: string }) {
+    const t = useT();
+    const out = m.direction === 'outbound';
+    const emoji = m.reaction?.emoji ?? m.body;
+    const name = out ? t('inbox.reactions.business') : contact;
+    return (
+        <li
+            className={cn('flex', out ? 'justify-end' : 'justify-start')}
+            data-testid="reaction-fallback"
+            data-direction={m.direction}
+        >
+            <p className="rounded-md bg-white/80 px-2 py-0.5 text-xs text-[#54656f] shadow-sm dark:bg-[#182229] dark:text-[#8696a0]">
+                {emoji
+                    ? t('inbox.reactions.earlier', { name, emoji })
+                    : t('inbox.reactions.earlierRemoved', { name })}
+            </p>
+        </li>
+    );
+}
+
+/** The emoji badge overlapping the bottom edge of a bubble. */
+function ReactionBadge({
+    reactions,
+    out,
+    me,
+}: {
+    reactions: MessageReaction[];
+    out: boolean;
+    me: string;
+}) {
+    const t = useT();
+    const badge = reactionBadge(reactions);
+    if (!badge) return null;
+    const label = t('inbox.reactions.badge', {
+        list: reactions
+            .map((r) => `${reactorName(t, r, me)} ${r.emoji}`)
+            .join(', '),
+    });
+    return (
+        <span
+            role="img"
+            aria-label={label}
+            title={label}
+            data-testid="reactions"
+            className={cn(
+                'absolute -bottom-3.5 flex items-center gap-0.5 rounded-full border border-black/5 bg-white px-1.5 py-0.5 text-sm leading-none shadow-sm dark:border-white/10 dark:bg-[#202c33]',
+                out ? 'right-2' : 'left-2',
+            )}
+        >
+            {badge.emojis.map((e) => (
+                <span key={e}>{e}</span>
+            ))}
+            {badge.count > 1 && (
+                <span className="ml-0.5 text-[11px] text-[#54656f] dark:text-[#8696a0]">
+                    {badge.count}
+                </span>
+            )}
+        </span>
+    );
+}
+
+/** The hover button that opens the quick reactions of a message. */
+function ReactionPicker({
+    own,
+    onReact,
+}: {
+    own?: string;
+    onReact: (emoji: string) => void;
+}) {
+    const t = useT();
+    const [open, setOpen] = useState(false);
+    const pick = (emoji: string) => {
+        setOpen(false);
+        onReact(emoji);
+    };
+    return (
+        <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
+                <Button
+                    size="icon"
+                    variant="ghost"
+                    className="size-7 shrink-0 rounded-full text-[#54656f] opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 dark:text-[#8696a0]"
+                    aria-label={t('inbox.reactions.react')}
+                    title={t('inbox.reactions.react')}
+                    data-testid="react"
+                >
+                    <SmilePlus className="size-4" />
+                </Button>
+            </PopoverTrigger>
+            <PopoverContent
+                className="flex w-auto items-center gap-0.5 rounded-full p-1"
+                side="top"
+                aria-label={t('inbox.reactions.menu')}
+            >
+                {QUICK_REACTIONS.map((e) => (
+                    <button
+                        key={e}
+                        type="button"
+                        className={cn(
+                            'flex size-9 items-center justify-center rounded-full text-xl transition-transform hover:scale-125 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                            own === e && 'bg-muted',
+                        )}
+                        aria-pressed={own === e}
+                        aria-label={e}
+                        // Choosing the current emoji again removes it, as
+                        // in WhatsApp.
+                        onClick={() => pick(own === e ? '' : e)}
+                        data-testid="reaction-option"
+                    >
+                        {e}
+                    </button>
+                ))}
+                {own && (
+                    <Button
+                        size="icon"
+                        variant="ghost"
+                        className="size-9 rounded-full"
+                        aria-label={t('inbox.reactions.remove')}
+                        title={t('inbox.reactions.remove')}
+                        onClick={() => pick('')}
+                        data-testid="reaction-remove"
+                    >
+                        <X className="size-4" />
+                    </Button>
+                )}
+            </PopoverContent>
+        </Popover>
+    );
+}
+
 function Bubble({
     conversationId,
     m,
+    me,
+    contact,
+    reactions,
+    onReact,
 }: {
     conversationId: string;
     m: InboxMessage;
+    me: string;
+    contact: string;
+    /** The message's reactions, with our pending one applied. */
+    reactions: MessageReaction[];
+    /** Set when we can react to the message. */
+    onReact?: (emoji: string) => void;
 }) {
     const t = useT();
     const prefs = useDisplayPrefs();
@@ -706,50 +867,77 @@ function Bubble({
         </>
     );
     const template = m.type === 'template' ? m.template : null;
+    if (m.type === 'reaction') return <ReactionLine m={m} contact={contact} />;
     return (
         <li
-            className={cn('flex', out ? 'justify-end' : 'justify-start')}
+            className={cn(
+                'flex',
+                out ? 'justify-end' : 'justify-start',
+                reactions.length > 0 && 'pb-3.5',
+            )}
             data-testid="message"
+            data-id={m.id}
             data-direction={m.direction}
             data-status={m.status}
             data-ai={byAI ? 'true' : undefined}
         >
             <div
                 className={cn(
-                    'max-w-[78%] rounded-lg text-sm shadow-sm',
-                    template
-                        ? 'w-[20rem] overflow-hidden'
-                        : 'space-y-1 px-2.5 py-1.5',
-                    out
-                        ? 'rounded-tr-none bg-[#d9fdd3] text-[#111b21] dark:bg-[#005c4b] dark:text-[#e9edef]'
-                        : 'rounded-tl-none bg-white text-[#111b21] dark:bg-[#202c33] dark:text-[#e9edef]',
-                    byAI &&
-                        'bg-violet-100 ring-1 ring-violet-400/60 dark:bg-violet-950 dark:ring-violet-500/50',
-                    (m.status === 'failed' || m.status === 'skipped') &&
-                        'ring-1 ring-destructive/60',
+                    'group flex max-w-[78%] min-w-0 items-center gap-1',
+                    out && 'flex-row-reverse',
                 )}
             >
-                {template ? (
-                    <TemplateBubble
-                        conversationId={conversationId}
-                        snapshot={template}
-                        top={aiLabel}
-                        chrome={footer}
+                <div className="relative min-w-0">
+                    <div
+                        className={cn(
+                            'rounded-lg text-sm shadow-sm',
+                            template
+                                ? 'w-[20rem] overflow-hidden'
+                                : 'space-y-1 px-2.5 py-1.5',
+                            out
+                                ? 'rounded-tr-none bg-[#d9fdd3] text-[#111b21] dark:bg-[#005c4b] dark:text-[#e9edef]'
+                                : 'rounded-tl-none bg-white text-[#111b21] dark:bg-[#202c33] dark:text-[#e9edef]',
+                            byAI &&
+                                'bg-violet-100 ring-1 ring-violet-400/60 dark:bg-violet-950 dark:ring-violet-500/50',
+                            (m.status === 'failed' || m.status === 'skipped') &&
+                                'ring-1 ring-destructive/60',
+                        )}
+                    >
+                        {template ? (
+                            <TemplateBubble
+                                conversationId={conversationId}
+                                snapshot={template}
+                                top={aiLabel}
+                                chrome={footer}
+                            />
+                        ) : (
+                            <>
+                                {aiLabel}
+                                <MediaView
+                                    conversationId={conversationId}
+                                    m={m}
+                                />
+                                {m.body && (
+                                    <p className="break-words whitespace-pre-wrap">
+                                        {m.body}
+                                    </p>
+                                )}
+                                {!m.body && !m.media && (
+                                    <p className="italic opacity-80">
+                                        [{m.type}]
+                                    </p>
+                                )}
+                                {footer}
+                            </>
+                        )}
+                    </div>
+                    <ReactionBadge reactions={reactions} out={out} me={me} />
+                </div>
+                {onReact && (
+                    <ReactionPicker
+                        own={ownReaction(reactions)}
+                        onReact={onReact}
                     />
-                ) : (
-                    <>
-                        {aiLabel}
-                        <MediaView conversationId={conversationId} m={m} />
-                        {m.body && (
-                            <p className="break-words whitespace-pre-wrap">
-                                {m.body}
-                            </p>
-                        )}
-                        {!m.body && !m.media && (
-                            <p className="italic opacity-80">[{m.type}]</p>
-                        )}
-                        {footer}
-                    </>
                 )}
             </div>
         </li>
@@ -842,6 +1030,11 @@ function ThreadMain({
     const nearBottom = useRef(true);
     const [unseen, setUnseen] = useState(false);
     const [today] = useState(() => Date.now());
+    // Our reactions not yet in the loaded history, by message id ('' =
+    // removed): shown at once, dropped once the history has them.
+    const [ownPending, setOwnPending] = useState<
+        Record<string, { emoji: string; settled: boolean }>
+    >({});
 
     // The API pages newest first; the thread reads oldest first.
     const recentIds = new Set(data.messages.map((m) => m.id));
@@ -866,6 +1059,53 @@ function ThreadMain({
             .map((n) => ({ kind: 'n' as const, n, at: n.created_at })),
     ].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
     const draft = data.drafts.find((d) => d.status === 'pending');
+
+    // A refreshed history (the action's revalidation or a realtime event)
+    // carries our settled reactions; older pages keep their local copy.
+    useEffect(() => {
+        const recent = new Set(data.messages.map((m) => m.id));
+        setOwnPending((p) => {
+            const next = Object.fromEntries(
+                Object.entries(p).filter(
+                    ([id, v]) => !(v.settled && recent.has(id)),
+                ),
+            );
+            return Object.keys(next).length === Object.keys(p).length
+                ? p
+                : next;
+        });
+    }, [data.messages]);
+
+    const meName = users.find((u) => u.id === me)?.name;
+    const reactionsOf = (m: InboxMessage): MessageReaction[] => {
+        const base = m.reactions ?? [];
+        const p = ownPending[m.id];
+        if (!p) return base;
+        return withOwnReaction(
+            base,
+            p.emoji,
+            {
+                type: 'member',
+                member_id: me,
+                ...(meName ? { name: meName } : {}),
+            },
+            new Date().toISOString(),
+        );
+    };
+    const react = (m: InboxMessage, emoji: string) => {
+        setOwnPending((p) => ({ ...p, [m.id]: { emoji, settled: false } }));
+        void reactAction(c.id, m.id, emoji, newIdempotencyKey()).then((r) => {
+            const ok = notify(r);
+            setOwnPending((p) => {
+                const { [m.id]: mine, ...rest } = p;
+                if (!mine || mine.emoji !== emoji) return p; // a newer choice
+                return ok
+                    ? { ...rest, [m.id]: { emoji, settled: true } }
+                    : rest;
+            });
+        });
+    };
+    const contactName = displayName(c.contact);
 
     // Opening a conversation (or a new customer message while it is open)
     // marks it read for the team; the list's badge follows.
@@ -1066,7 +1306,20 @@ function ThreadMain({
                                     day={newDay ? dayLabel(e.at) : null}
                                 >
                                     {e.kind === 'm' ? (
-                                        <Bubble conversationId={c.id} m={e.m} />
+                                        <Bubble
+                                            conversationId={c.id}
+                                            m={e.m}
+                                            me={me}
+                                            contact={contactName}
+                                            reactions={reactionsOf(e.m)}
+                                            onReact={
+                                                canReply &&
+                                                canReact(e.m, c.window_open)
+                                                    ? (emoji) =>
+                                                          react(e.m, emoji)
+                                                    : undefined
+                                            }
+                                        />
                                     ) : (
                                         <NoteBubble n={e.n} />
                                     )}

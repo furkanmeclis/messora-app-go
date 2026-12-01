@@ -60,7 +60,11 @@ export function replyBody(item: OutboxItem, mediaId?: string): ReplyBody {
     const p = item.payload;
     switch (p.type) {
         case 'text':
-            return { type: 'text', text: { body: p.body } };
+            return {
+                type: 'text',
+                text: { body: p.body },
+                ...(p.replyTo ? { reply_to: p.replyTo } : {}),
+            };
         case 'template':
             return {
                 type: 'template',
@@ -86,6 +90,7 @@ export function replyBody(item: OutboxItem, mediaId?: string): ReplyBody {
                         ? { caption: p.media.caption }
                         : {}),
                 },
+                ...(p.replyTo ? { reply_to: p.replyTo } : {}),
             };
     }
 }

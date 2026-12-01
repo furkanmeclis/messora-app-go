@@ -148,6 +148,9 @@ Kapsam ve kararlar: **docs/PHASE-18.md** (P0–P15). Özet:
 - Paylaşılan medya kütüphanesi; OAuth 2.1 MCP sunucusu ve panel içi AI asistanı.
 - status.messora.tech ve izleme; İngilizce adresler ve UTM; yardım merkezi ve Meta inceleme videoları.
 
+## Phase 20 — Bildirim sağlayıcıları (B2B2B)
+Kapsam ve kararlar: **docs/PHASE-20.md** (P1–P3, sırayla). Sağlayıcı kendi numarasından kendi adıyla bilgilendirme gönderir, alt müşterilerine son kullanma tarihli kredi dağıtır; Messora krediyi kontrol eder, kullanımı raporlar, Partner API ve webhook'ları alt müşteri bilgisiyle sunar.
+
 ## Sonraki sürümler (v1.x)
 - Embedded Signup'ın Meta onayıyla açılması
 - Centrifugo Redis engine (çoklu node), `messages` partition ve arşivleme, `campaign_stats` sharding

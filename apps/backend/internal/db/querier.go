@@ -881,6 +881,10 @@ type Querier interface {
 	ListFXRates(ctx context.Context, arg ListFXRatesParams) ([]ListFXRatesRow, error)
 	ListFeedbackAttachments(ctx context.Context, ids []uuid.UUID) ([]SupportAttachment, error)
 	ListIdentitiesOfUser(ctx context.Context, userID uuid.UUID) ([]UserIdentity, error)
+	// ListThreadMessages for the inbox: a reaction whose target message is
+	// stored is left out, it is shown on the target (ListReactionsToWAMIDs).
+	// Reactions to messages older than our history stay as rows.
+	ListInboxThreadMessages(ctx context.Context, arg ListInboxThreadMessagesParams) ([]Message, error)
 	ListInvoices(ctx context.Context, lim int32) ([]ListInvoicesRow, error)
 	ListMarketCountries(ctx context.Context, market string) ([]string, error)
 	ListMediaAssets(ctx context.Context, arg ListMediaAssetsParams) ([]MediaAsset, error)
@@ -943,6 +947,11 @@ type Querier interface {
 	ListPromoCodesForExport(ctx context.Context, batchID *uuid.UUID) ([]ListPromoCodesForExportRow, error)
 	ListPublicPlans(ctx context.Context) ([]Plan, error)
 	ListPushSubscriptions(ctx context.Context, userID uuid.UUID) ([]PushSubscription, error)
+	// The current reaction of each side (direction) to each of the given
+	// messages: the side's latest reaction that was not refused or failed. An
+	// empty emoji means the side removed its reaction. member_name is set for
+	// reactions a person sent from the panel; contact_name for the customer's.
+	ListReactionsToWAMIDs(ctx context.Context, wamids []string) ([]ListReactionsToWAMIDsRow, error)
 	ListRecipients(ctx context.Context, arg ListRecipientsParams) ([]ListRecipientsRow, error)
 	ListRolePermissions(ctx context.Context) ([]ListRolePermissionsRow, error)
 	// ── Roles ───────────────────────────────────────────────────────────────────

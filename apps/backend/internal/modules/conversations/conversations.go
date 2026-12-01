@@ -23,6 +23,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/activity"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
@@ -199,14 +200,18 @@ func (s *Service) Messages(ctx context.Context, p *principal.Principal, id uuid.
 	if err != nil {
 		return nil, ThreadExtras{}, err
 	}
-	rows, err := s.q.ListThreadMessages(ctx, db.ListThreadMessagesParams{ContactID: c.ContactID, PhoneNumberID: c.PhoneNumberID,
+	rows, err := s.q.ListInboxThreadMessages(ctx, db.ListInboxThreadMessagesParams{ContactID: c.ContactID, PhoneNumberID: c.PhoneNumberID,
 		BeforeID: before, Lim: int32(min(limit, 201))}) //nolint:gosec // bounded above
 	if err != nil {
 		return nil, ThreadExtras{}, err
 	}
 	ids := make([]uuid.UUID, len(rows))
+	wamids := make([]string, 0, len(rows))
 	for i, m := range rows {
 		ids[i] = m.ID
+		if m.Wamid != nil && m.Type != "reaction" {
+			wamids = append(wamids, *m.Wamid)
+		}
 	}
 	files, err := s.q.ListMediaForMessages(ctx, ids)
 	if err != nil {
@@ -218,14 +223,19 @@ func (s *Service) Messages(ctx context.Context, p *principal.Principal, id uuid.
 			x.Media[*f.MessageID] = append(x.Media[*f.MessageID], f)
 		}
 	}
+	if x.Reactions, err = messaging.ReactionsTo(ctx, s.q, wamids); err != nil {
+		return nil, ThreadExtras{}, err
+	}
 	x.Templates, err = s.rebuildTemplates(ctx, c.PhoneNumberID, rows)
 	return rows, x, err
 }
 
 // ThreadExtras is what a page of messages shows besides the rows: each
-// message's media files and the rebuilt look of older template messages.
+// message's media files, its reactions (by wamid) and the rebuilt look of
+// older template messages.
 type ThreadExtras struct {
 	Media     map[uuid.UUID][]db.MediaFile
+	Reactions map[string][]api.MessageReaction
 	Templates map[uuid.UUID]messaging.TemplateSnapshot
 }
 
@@ -328,6 +338,13 @@ func (s *Service) Reply(ctx context.Context, p *principal.Principal, id uuid.UUI
 		}
 		in.Template = &tpl
 	}
+	if in.Type == "reaction" && in.Reaction != nil {
+		target, err := s.reactionTarget(ctx, c, in.Reaction.MessageID)
+		if err != nil {
+			return db.Message{}, err
+		}
+		in.Reaction.MessageID = target
+	}
 	in.To, in.PhoneNumberID, in.CreatedBy = ct.PhoneE164, &c.PhoneNumberID, &p.ID
 	in.Source, in.SentBy = "api", string(p.Kind)
 	if p.Kind == principal.KindUser {
@@ -338,8 +355,9 @@ func (s *Service) Reply(ctx context.Context, p *principal.Principal, id uuid.UUI
 		return m, err
 	}
 	// A person answering a conversation the AI owns (or one waiting for a
-	// person) takes it over; their reply replaces the AI's drafts.
-	if p.Kind == principal.KindUser {
+	// person) takes it over; their reply replaces the AI's drafts. A
+	// reaction is not an answer.
+	if p.Kind == principal.KindUser && in.Type != "reaction" {
 		if c.OwnerType == string(OwnerAI) || c.PendingHandoffID != nil {
 			if err := s.TakeOver(ctx, p, id); err != nil {
 				s.log.ErrorContext(ctx, "take over after reply", "conversation_id", id, "err", err)
@@ -350,6 +368,31 @@ func (s *Service) Reply(ctx context.Context, p *principal.Principal, id uuid.UUI
 		}
 	}
 	return m, nil
+}
+
+// reactionTarget resolves the message a reply reacts to (its id) to its
+// WhatsApp message id; it must be a sent message of conversation c.
+func (s *Service) reactionTarget(ctx context.Context, c db.Conversation, messageID string) (string, error) {
+	id, err := uuid.Parse(messageID)
+	if err != nil {
+		return "", apperr.Validation("reaction.message_id", "The message to react to is required.")
+	}
+	m, err := s.q.GetMessage(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (m.ContactID != c.ContactID || m.PhoneNumberID != c.PhoneNumberID || m.Type == "reaction")) {
+		return "", apperr.Validation("reaction.message_id", "This message is not in the conversation.")
+	}
+	if err != nil {
+		return "", err
+	}
+	if m.Wamid == nil {
+		return "", apperr.Validation("reaction.message_id", "This message has not reached WhatsApp yet; react once it is sent.")
+	}
+	return *m.Wamid, nil
+}
+
+// ReactionDetails is messaging.ReactionDetails with the service's queries.
+func (s *Service) ReactionDetails(ctx context.Context, m db.Message) (*api.ReactionDetails, error) {
+	return messaging.ReactionDetails(ctx, s.q, m)
 }
 
 // change applies fn to a visible conversation in a transaction, records the

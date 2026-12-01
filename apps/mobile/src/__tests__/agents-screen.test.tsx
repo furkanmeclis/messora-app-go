@@ -11,14 +11,18 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { writeSession } from '@/auth/token-store';
 import { ThemeProvider } from '@/design/theme';
 import { profileInput, type AIProfile } from '@/features/agents/api';
-import { actionLabels, AgentsScreen } from '@/features/agents/agents-screen';
+import {
+    actionLabels,
+    AgentDetail,
+    AgentsScreen,
+} from '@/features/agents/agents-screen';
 import { ConversationAIModePicker } from '@/features/agents/conversation-ai';
 import { I18nProvider } from '@/i18n/i18n';
 import {
     PreferencesProvider,
     defaultPreferences,
 } from '@/preferences/preferences';
-import { ToastProvider } from '@/ui';
+import { ToastProvider } from '@/ui/kit';
 import { WorkspaceProvider } from '@/workspace/workspaces';
 
 const mockPush = jest.fn();
@@ -29,6 +33,25 @@ jest.mock('expo-router', () => ({
         replace: jest.fn(),
         canGoBack: () => true,
     }),
+    // The native header's options: render the buttons inline.
+    Stack: {
+        Screen: ({
+            options,
+        }: {
+            options?: {
+                headerLeft?: () => ReactNode;
+                headerRight?: () => ReactNode;
+            };
+        }) => {
+            const { View } = jest.requireActual('react-native');
+            return (
+                <View>
+                    {options?.headerLeft?.()}
+                    {options?.headerRight?.()}
+                </View>
+            );
+        },
+    },
 }));
 
 let mockWidth = 1194;
@@ -213,20 +236,40 @@ test('the PUT body repeats the whole profile with the change', () => {
     ]);
 });
 
+// Native (Expo UI) text renders as a plain element whose child is the
+// string in its `text` prop; Testing Library's text queries only see
+// React Native's Text.
+const nativeText = (re: RegExp) =>
+    screen.container.queryAll(
+        (n) => typeof n.props.text === 'string' && re.test(n.props.text),
+    );
+
 test('tablets: opens an agent, edits its instructions and pauses it', async () => {
     mockWidth = 1194;
     await render(wrap(<AgentsScreen />));
     await fireEvent.press(await screen.findByTestId('agent-p1'));
     expect(await screen.findByText('You are friendly.')).toBeTruthy();
-    expect(screen.getByText(/When confidence is below 40%/)).toBeTruthy();
-
-    // The edit button shows once /me says the role may manage AI.
-    await fireEvent.press(await screen.findByTestId('agent-instructions-edit'));
-    await fireEvent.changeText(
-        screen.getByTestId('agent-instructions-input'),
-        'Be brief.',
+    expect(nativeText(/When confidence is below 40%/).length).toBeGreaterThan(
+        0,
     );
-    await fireEvent.press(screen.getByTestId('agent-instructions-save'));
+
+    // The edit row shows once /me says the role may manage AI.
+    await fireEvent(
+        await screen.findByTestId('agent-instructions-edit'),
+        'buttonPress',
+    );
+    await fireEvent(
+        screen.getByTestId('agent-instructions-input'),
+        'textChange',
+        {
+            nativeEvent: { value: 'Be brief.' },
+        },
+    );
+    // Beside the list, Save and Cancel are rows of the form.
+    await fireEvent(
+        screen.getByTestId('agent-instructions-save'),
+        'buttonPress',
+    );
     await waitFor(() => expect(puts).toHaveLength(1));
     expect(puts[0]!.path).toBe('/api/v1/ai/profiles/p1');
     expect(puts[0]!.body).toEqual(
@@ -234,9 +277,39 @@ test('tablets: opens an agent, edits its instructions and pauses it', async () =
     );
     expect(await screen.findByText('Be brief.')).toBeTruthy();
 
-    await fireEvent(screen.getByTestId('agent-status'), 'valueChange', false);
+    await fireEvent(screen.getByTestId('agent-status'), 'isOnChange', {
+        nativeEvent: { isOn: false },
+    });
     await waitFor(() => expect(puts).toHaveLength(2));
     expect(puts[1]!.body).toMatchObject({ status: 'paused' });
+});
+
+test('phones: Save and Cancel of the instructions sit in the header', async () => {
+    mockWidth = 390;
+    await render(wrap(<AgentDetail id="p1" native />));
+    await fireEvent(
+        await screen.findByTestId('agent-instructions-edit'),
+        'buttonPress',
+    );
+    // No form rows for them: the header has the buttons.
+    expect(screen.getAllByTestId('agent-instructions-save')).toHaveLength(1);
+    await fireEvent.press(screen.getByTestId('agent-instructions-cancel'));
+    expect(screen.queryByTestId('agent-instructions-input')).toBeNull();
+    expect(puts).toHaveLength(0);
+    await fireEvent(
+        await screen.findByTestId('agent-instructions-edit'),
+        'buttonPress',
+    );
+    await fireEvent(
+        screen.getByTestId('agent-instructions-input'),
+        'textChange',
+        {
+            nativeEvent: { value: 'Short answers.' },
+        },
+    );
+    await fireEvent.press(screen.getByTestId('agent-instructions-save'));
+    await waitFor(() => expect(puts).toHaveLength(1));
+    expect(puts[0]!.body).toMatchObject({ system_prompt: 'Short answers.' });
 });
 
 test('phones push the agent screen', async () => {

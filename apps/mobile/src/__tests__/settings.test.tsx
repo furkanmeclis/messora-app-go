@@ -1,30 +1,54 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react-native';
+import {
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { Alert } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { writeSession } from '@/auth/token-store';
 import { ThemeProvider } from '@/design/theme';
 import { describeUserAgent } from '@/features/settings/common';
-import { browserSessions } from '@/features/settings/devices';
+import { DevicesScreen, browserSessions } from '@/features/settings/devices';
 import { SettingsHome } from '@/features/settings/home';
-import { profileChanges } from '@/features/settings/profile';
+import { ProfileScreen, profileChanges } from '@/features/settings/profile';
 import { I18nProvider } from '@/i18n/i18n';
 import {
     PreferencesProvider,
     defaultPreferences,
 } from '@/preferences/preferences';
-import { ToastProvider } from '@/ui';
+import { ToastProvider } from '@/ui/kit';
 import { WorkspaceProvider } from '@/workspace/workspaces';
 
+const mockBack = jest.fn();
 jest.mock('expo-router', () => ({
     useRouter: () => ({
         push: jest.fn(),
-        back: jest.fn(),
+        back: mockBack,
         replace: jest.fn(),
         canGoBack: () => true,
     }),
+    // The native header's options: render the buttons inline.
+    Stack: {
+        Screen: ({
+            options,
+        }: {
+            options?: { headerRight?: () => ReactNode };
+        }) => {
+            const { View } = jest.requireActual('react-native');
+            return <View>{options?.headerRight?.()}</View>;
+        },
+    },
 }));
+
+/** Text drawn by native (Expo UI) views, which keep it in a prop. */
+const nativeTexts = () =>
+    screen.container
+        .queryAll((n) => typeof n.props.text === 'string')
+        .map((n) => n.props.text as string);
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
 jest.mock('expo-updates', () => ({
     isEnabled: false,
@@ -107,6 +131,7 @@ describe('settings helpers', () => {
 });
 
 const WS = 'acme.messora.tech~t1';
+let calls: { method: string; path?: string; body?: unknown }[] = [];
 
 function wrap(children: ReactNode, locale: 'en' | 'tr') {
     const client = new QueryClient({
@@ -163,8 +188,58 @@ beforeEach(async () => {
         origin: 'https://acme.messora.tech',
         accessToken: 'msa_test',
     });
+    calls = [];
+    mockBack.mockClear();
     jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
-        const url = new URL((input as Request).url);
+        const req = input as Request;
+        const url = new URL(req.url);
+        const text = req.method === 'GET' ? '' : await req.text();
+        calls.push({
+            method: req.method,
+            path: url.pathname,
+            body: text ? JSON.parse(text) : undefined,
+        });
+        const lists: Record<string, unknown[]> = {
+            '/api/v1/me/devices': [
+                {
+                    id: 'd1',
+                    name: 'iPhone 17',
+                    platform: 'ios',
+                    os_version: 'iOS 26.1',
+                    app_version: '1.0.0',
+                    locale: 'tr',
+                    push: true,
+                    current: true,
+                    created_at: '2026-11-20T00:00:00Z',
+                    last_seen_at: '2026-11-30T00:00:00Z',
+                },
+                {
+                    id: 'd2',
+                    name: 'Pixel 9',
+                    platform: 'android',
+                    os_version: 'Android 16',
+                    app_version: '1.0.0',
+                    locale: 'tr',
+                    push: false,
+                    current: false,
+                    created_at: '2026-11-20T00:00:00Z',
+                    last_seen_at: '2026-11-29T00:00:00Z',
+                },
+            ],
+            '/api/v1/me/sessions': [],
+        };
+        if (req.method === 'DELETE') return new Response(null, { status: 204 });
+        if (lists[url.pathname])
+            return new Response(
+                JSON.stringify({
+                    data: lists[url.pathname],
+                    meta: { request_id: 'r' },
+                }),
+                {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' },
+                },
+            );
         const body = url.pathname.endsWith('/me')
             ? {
                   data: {
@@ -196,11 +271,57 @@ afterEach(() => jest.restoreAllMocks());
 
 test('settings show the account, the workspace row for the role and sign-out, never billing', async () => {
     await render(wrap(<SettingsHome />, 'tr'));
-    expect(await screen.findByText('ayse@acme.com · Agent')).toBeTruthy();
+    await waitFor(() =>
+        expect(nativeTexts()).toContain('ayse@acme.com · Agent'),
+    );
     expect(screen.getByTestId('settings-workspace')).toBeTruthy();
-    expect(screen.getByText('Bu cihazda çıkış yap')).toBeTruthy();
-    expect(screen.getByText('Tüm cihazlarda çıkış yap')).toBeTruthy();
+    expect(nativeTexts()).toContain('Bu cihazda çıkış yap');
+    expect(nativeTexts()).toContain('Tüm cihazlarda çıkış yap');
     expect(
-        screen.queryByText(/fatura|\bplan(?!da)|billing|ödeme|abonelik/i),
-    ).toBeNull();
+        nativeTexts().filter((x) =>
+            /fatura|\bplan(?!da)|billing|ödeme|abonelik/i.test(x),
+        ),
+    ).toEqual([]);
+});
+
+test('the profile validates inline and saves from the header', async () => {
+    await render(wrap(<ProfileScreen />, 'en'));
+    const name = await screen.findByTestId('profile-name');
+    // Nothing changed yet: Save is off.
+    expect(screen.getByTestId('profile-save')).toBeDisabled();
+    await fireEvent(name, 'textChange', { nativeEvent: { value: ' ' } });
+    expect(screen.getByTestId('profile-name-error')).toBeTruthy();
+    expect(screen.getByTestId('profile-save')).toBeDisabled();
+    await fireEvent(name, 'textChange', {
+        nativeEvent: { value: 'Ayşe Y.' },
+    });
+    expect(screen.queryByTestId('profile-name-error')).toBeNull();
+    await fireEvent.press(screen.getByTestId('profile-save'));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    const patch = calls.find((c) => c.method === 'PATCH');
+    expect(patch?.body).toEqual({ name: 'Ayşe Y.' });
+});
+
+test('devices list this one and sign others out by their accessibility action', async () => {
+    jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => {
+        buttons?.find((b) => b.style === 'destructive')?.onPress?.();
+    });
+    await render(wrap(<DevicesScreen />, 'en'));
+    const other = await screen.findByTestId('device-d2');
+    expect(screen.getByTestId('device-d1')).toBeTruthy();
+    // This device has nothing to sign out.
+    expect(screen.getByTestId('device-d1').props.accessibilityActions).toEqual(
+        [],
+    );
+    await fireEvent(other, 'accessibilityAction', {
+        nativeEvent: { actionName: 'revoke' },
+    });
+    await waitFor(() =>
+        expect(
+            calls.some(
+                (c) =>
+                    c.method === 'DELETE' && c.path === '/api/v1/me/devices/d2',
+            ),
+        ).toBe(true),
+    );
 });

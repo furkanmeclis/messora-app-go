@@ -6,19 +6,21 @@ import {
     waitFor,
 } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { Alert } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { writeSession } from '@/auth/token-store';
 import { ThemeProvider } from '@/design/theme';
 import { TemplateSheet } from '@/features/inbox/template-sheet';
 import { TemplateBuilder } from '@/features/templates/builder';
+import { TemplateDetail } from '@/features/templates/template-detail';
 import { TemplatesScreen } from '@/features/templates/templates-screen';
 import { I18nProvider } from '@/i18n/i18n';
 import {
     PreferencesProvider,
     defaultPreferences,
 } from '@/preferences/preferences';
-import { ToastProvider } from '@/ui';
+import { ToastProvider } from '@/ui/kit';
 import { WorkspaceProvider, type Workspace } from '@/workspace/workspaces';
 
 const mockPush = jest.fn();
@@ -29,7 +31,31 @@ jest.mock('expo-router', () => ({
         replace: jest.fn(),
         canGoBack: () => true,
     }),
+    // The native header's options: render the buttons inline.
+    Stack: {
+        Screen: ({
+            options,
+        }: {
+            options?: {
+                headerLeft?: () => ReactNode;
+                headerRight?: () => ReactNode;
+            };
+        }) => {
+            const { View } = jest.requireActual('react-native');
+            return (
+                <View>
+                    {options?.headerLeft?.()}
+                    {options?.headerRight?.()}
+                </View>
+            );
+        },
+    },
 }));
+
+const type = (testID: string, value: string) =>
+    fireEvent(screen.getByTestId(testID), 'textChange', {
+        nativeEvent: { value },
+    });
 
 jest.mock('expo-image-picker', () => ({}));
 jest.mock('expo-document-picker', () => ({}));
@@ -252,6 +278,47 @@ test('lists templates with status, drafts and filters on phones', async () => {
     });
 });
 
+test('a draft is deleted from its swipe action after confirmation', async () => {
+    mockWidth = 390;
+    const alert = jest
+        .spyOn(Alert, 'alert')
+        .mockImplementation((_t, _m, buttons) => buttons?.[1]?.onPress?.());
+    await render(wrap(<TemplatesScreen />));
+    const row = await screen.findByTestId('template-draft-d1');
+    await fireEvent(row, 'accessibilityAction', {
+        nativeEvent: { actionName: 'delete' },
+    });
+    expect(alert).toHaveBeenCalled();
+    await waitFor(() =>
+        expect(
+            calls.some(
+                (c) =>
+                    c.method === 'DELETE' &&
+                    c.url.pathname === '/api/v1/template-drafts/d1',
+            ),
+        ).toBe(true),
+    );
+});
+
+test('a template opens as a native form with copy and delete', async () => {
+    mockWidth = 390;
+    const onCopy = jest.fn();
+    await render(
+        wrap(
+            <TemplateDetail
+                id="t1"
+                header
+                onDeleted={jest.fn()}
+                onCopy={onCopy}
+            />,
+        ),
+    );
+    expect(await screen.findByTestId('template-preview')).toBeTruthy();
+    await fireEvent(screen.getByTestId('template-copy'), 'buttonPress');
+    expect(onCopy).toHaveBeenCalledWith('t1');
+    expect(screen.getByTestId('template-delete')).toBeTruthy();
+});
+
 test('readers see no create button and no drafts', async () => {
     mockWidth = 390;
     permissions = ['templates.read'];
@@ -277,33 +344,26 @@ test('the builder starts from the defaults and submits for review', async () => 
     mockWidth = 390;
     const done = jest.fn();
     await render(wrap(<TemplateBuilder onDone={done} />));
-    const language = await screen.findByTestId('builder-language');
-    expect(language.props.value).toBe('en_US');
-    expect(screen.getByTestId('builder-footer').props.value).toBe('Acme');
+    // The defaults (language en_US, footer Acme) end up in the request.
+    expect(await screen.findByTestId('builder-language')).toBeTruthy();
+    expect(screen.getByTestId('builder-preview')).toBeTruthy();
 
-    // Submitting an empty draft lists the problems.
+    // Submitting an empty draft lists the problems, inline too.
     await fireEvent.press(screen.getByTestId('builder-submit'));
     expect(await screen.findByTestId('builder-problems')).toBeTruthy();
+    expect(screen.getByTestId('builder-name-error')).toBeTruthy();
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
 
-    await fireEvent.changeText(
-        screen.getByTestId('builder-name'),
-        'Order Ready',
+    await type('builder-name', 'Order Ready');
+    await type('builder-body', 'Hi, your order is ready ');
+    await fireEvent(screen.getByTestId('builder-add-variable'), 'buttonPress');
+    expect(await screen.findByTestId('builder-example-b-1')).toBeTruthy();
+    await type('builder-example-b-1', 'Ayşe');
+    await fireEvent(
+        screen.getByTestId('builder-add-QUICK_REPLY'),
+        'buttonPress',
     );
-    await fireEvent.changeText(
-        screen.getByTestId('builder-body'),
-        'Hi, your order is ready ',
-    );
-    await fireEvent.press(screen.getByTestId('builder-add-variable'));
-    await fireEvent.changeText(
-        await screen.findByTestId('builder-example-b-1'),
-        'Ayşe',
-    );
-    await fireEvent.press(screen.getByTestId('builder-add-QUICK_REPLY'));
-    await fireEvent.changeText(
-        screen.getByTestId('builder-button-text-0'),
-        'Thanks',
-    );
+    await type('builder-button-text-0', 'Thanks');
     await fireEvent.press(screen.getByTestId('builder-submit'));
     await waitFor(() => expect(done).toHaveBeenCalledWith('t9'));
     const post = calls.find(
@@ -333,10 +393,8 @@ test('the builder starts from the defaults and submits for review', async () => 
 test('the builder saves a draft', async () => {
     mockWidth = 390;
     await render(wrap(<TemplateBuilder onDone={jest.fn()} />));
-    await fireEvent.changeText(
-        await screen.findByTestId('builder-name'),
-        'order_ready',
-    );
+    expect(await screen.findByTestId('builder-name')).toBeTruthy();
+    await type('builder-name', 'order_ready');
     await fireEvent.press(screen.getByTestId('builder-save-draft'));
     await waitFor(() =>
         expect(

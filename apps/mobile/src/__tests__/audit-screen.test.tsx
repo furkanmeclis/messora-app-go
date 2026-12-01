@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+    act,
     fireEvent,
     render,
     screen,
@@ -16,7 +17,7 @@ import {
     PreferencesProvider,
     defaultPreferences,
 } from '@/preferences/preferences';
-import { ToastProvider } from '@/ui';
+import { ToastProvider } from '@/ui/kit';
 import { WorkspaceProvider } from '@/workspace/workspaces';
 
 const mockPush = jest.fn();
@@ -28,7 +29,28 @@ jest.mock('expo-router', () => ({
         replace: jest.fn(),
         canGoBack: () => true,
     }),
+    // The native header: its search field is driven through the options.
+    Stack: {
+        Screen: ({ options }: { options?: unknown }) => {
+            mockHeader = options;
+            return null;
+        },
+    },
 }));
+let mockHeader: unknown;
+
+/**
+ * A tap inside a native sheet: in tests the sheet's host does not take
+ * touches (pointerEvents none), so call the pressable's click handler.
+ */
+const tapInSheet = (el: { props: { onClick?: (e: object) => void } }) =>
+    act(async () => el.props.onClick?.({ nativeEvent: {} }));
+type SearchOptions = {
+    headerSearchBarOptions: {
+        onSearchButtonPress: (e: { nativeEvent: { text: string } }) => void;
+        onCancelButtonPress: () => void;
+    };
+};
 
 let mockWidth = 390;
 jest.mock('@/design/layout', () => {
@@ -169,7 +191,7 @@ test('lists entries, opens one and filters by its action', async () => {
     await fireEvent.press(screen.getByTestId('audit-l1'));
     expect(await screen.findByTestId('audit-sheet')).toBeTruthy();
     expect(screen.getByText('role: agent → manager')).toBeTruthy();
-    await fireEvent.press(screen.getByText('Show only this action'));
+    await tapInSheet(screen.getByTestId('audit-filter-action'));
     await waitFor(() => expect(screen.queryByText('job.retried')).toBeNull());
     expect(
         calls.some((u) => u.searchParams.get('action') === 'user.updated'),
@@ -185,4 +207,19 @@ test('filters by person', async () => {
     );
     // The chip of the filtered person stays.
     expect(screen.getByTestId('audit-actor-u1')).toBeTruthy();
+});
+
+test('the header search filters by action; the chip clears it', async () => {
+    await render(wrap(<AuditScreen />));
+    expect(await screen.findByText('job.retried')).toBeTruthy();
+    const search = (mockHeader as SearchOptions).headerSearchBarOptions;
+    await act(() =>
+        search.onSearchButtonPress({ nativeEvent: { text: 'job.retried' } }),
+    );
+    await waitFor(() => expect(screen.queryByText('user.updated')).toBeNull());
+    expect(
+        calls.some((u) => u.searchParams.get('action') === 'job.retried'),
+    ).toBe(true);
+    await fireEvent.press(screen.getByTestId('audit-clear-action'));
+    expect(await screen.findByText('user.updated')).toBeTruthy();
 });

@@ -4462,8 +4462,11 @@ paths:
       tags: [conversations]
       summary: Message history, newest first
       description: >-
-        Messages of the conversation in both directions, newest first, with delivery state and
-        media. Paged with `cursor`.
+        Messages of the conversation in both directions, newest first, with delivery state,
+        media and reactions. A reaction is shown on the message it reacts to (`reactions`)
+        and is not listed as a message of its own, unless that message is not stored
+        (older than the history): then it stays in the list with `reaction.target_message_id`
+        null. Paged with `cursor`.
       security:
         - { session: [conversations.read] }
         - { session: [conversations.read_all] }
@@ -13676,8 +13679,10 @@ components:
         pricing_type: free_customer_service
         cost_amount: "0"
         cost_currency: TRY
+        reactions: [{emoji: "👍", direction: inbound, by: {type: contact, name: Ayşe Yılmaz}, at: "2026-11-25T09:31:10Z"}]
+        reaction: null
       type: object
-      required: [id, phone_number_id, contact_id, to, direction, type, body, status, created_at]
+      required: [id, phone_number_id, contact_id, to, direction, type, body, status, created_at, reactions, reaction]
       properties:
         id: { type: string, format: uuid }
         phone_number_id: { type: string, format: uuid }
@@ -13717,6 +13722,61 @@ components:
             Cost as a decimal string, priced from the imported rate card ("0" for free
             messages); null when Meta has not reported the pricing yet or no rate matches.
         cost_currency: { type: [string, "null"], readOnly: true }
+        reactions:
+          type: array
+          maxItems: 2
+          items: { $ref: "#/components/schemas/MessageReaction" }
+          description: >-
+            The reactions on this message, at most one per side (the customer's and the
+            business's), as WhatsApp shows them under the bubble. Empty when none.
+        reaction:
+          description: Reaction messages (type reaction) only, null for other types.
+          oneOf:
+            - { $ref: "#/components/schemas/ReactionDetails" }
+            - { type: "null" }
+
+    MessageReaction:
+      example: {emoji: "❤️", direction: outbound, by: {type: member, name: Mehmet Kaya, member_id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007}, at: "2026-11-25T09:31:10Z"}
+      type: object
+      required: [emoji, direction, by, at]
+      description: >-
+        A side's current reaction to a message. A newer reaction of the same side replaces
+        it; a removal (empty emoji) clears it. Reactions that failed to send do not count.
+      properties:
+        emoji: { type: string, minLength: 1 }
+        direction:
+          type: string
+          enum: [inbound, outbound]
+          description: inbound is the customer's reaction, outbound the business's.
+        by: { $ref: "#/components/schemas/ReactionAuthor" }
+        at: { type: string, format: date-time }
+
+    ReactionAuthor:
+      type: object
+      required: [type]
+      description: Who reacted.
+      properties:
+        type:
+          type: string
+          enum: [contact, member, system]
+          description: >-
+            contact: the customer; member: a person of the workspace (panel or their
+            session); system: an API key, an automation or the AI.
+        name: { type: string, description: "The contact's or the member's name; absent for system." }
+        member_id: { type: string, format: uuid, description: member only. }
+
+    ReactionDetails:
+      example: {target_message_id: 019a8c2e-4f1b-7a12-9c3d-5e7a10000012, target_wamid: wamid.HBgMOTA1MzIxMjM0NTY3FQIAERgSMjU0RkJBQ0E4QjM3QzFGRTlGAA==, emoji: "👍"}
+      type: object
+      required: [target_message_id, target_wamid, emoji]
+      description: What a reaction message reacts to.
+      properties:
+        target_message_id:
+          type: [string, "null"]
+          format: uuid
+          description: The reacted-to message in Messora; null when it is not stored (older than the history).
+        target_wamid: { type: string, description: WhatsApp message ID of the reacted-to message. }
+        emoji: { type: string, description: Empty when the reaction removes the side's previous one. }
 
     AIProviderKind:
       type: string
@@ -15190,9 +15250,11 @@ components:
         read_at: null
         failed_at: null
         created_at: "2026-11-25T08:45:00Z"
+        reactions: [{emoji: "👍", direction: inbound, by: {type: contact, name: Ayşe Yılmaz}, at: "2026-11-25T08:47:12Z"}]
+        reaction: null
       type: object
       required: [id, direction, type, body, status, wamid, reply_to_wamid, source, sent_by, ai_usage_id, error_code, error_title, media,
-                 template, occurred_at, sent_at, delivered_at, read_at, failed_at, created_at]
+                 template, occurred_at, sent_at, delivered_at, read_at, failed_at, created_at, reactions, reaction]
       properties:
         id: { type: string, format: uuid }
         direction: { type: string, enum: [inbound, outbound] }
@@ -15224,6 +15286,21 @@ components:
         read_at: { type: [string, "null"], format: date-time }
         failed_at: { type: [string, "null"], format: date-time }
         created_at: { type: string, format: date-time }
+        reactions:
+          type: array
+          maxItems: 2
+          items: { $ref: "#/components/schemas/MessageReaction" }
+          description: >-
+            The reactions on this message, at most one per side, shown under the bubble.
+            Empty when none.
+        reaction:
+          description: >-
+            Reaction messages (type reaction) only, null for other types. The message
+            history lists a reaction message only when its target is not stored
+            (target_message_id null); the others are in their target's reactions.
+          oneOf:
+            - { $ref: "#/components/schemas/ReactionDetails" }
+            - { type: "null" }
     InboxMessageResponse:
       type: object
       required: [data, meta]
@@ -15242,8 +15319,18 @@ components:
       additionalProperties: false
       required: [type]
       properties:
-        type: { type: string, enum: [text, template, image, video, audio, document] }
+        type: { type: string, enum: [text, template, image, video, audio, document, reaction] }
         reply_to: { type: string, maxLength: 200, description: WhatsApp message ID to quote. }
+        reaction:
+          type: object
+          additionalProperties: false
+          required: [message_id, emoji]
+          description: >-
+            For type reaction: react to a message of the conversation (one reaction per message;
+            a new emoji replaces the previous one, an empty emoji removes it).
+          properties:
+            message_id: { type: string, format: uuid, description: The message to react to (its id in Messora). }
+            emoji: { type: string, maxLength: 16 }
         text:
           type: object
           additionalProperties: false

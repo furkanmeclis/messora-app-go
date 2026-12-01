@@ -1,16 +1,18 @@
+import { RNHostView } from '@expo/ui';
 import * as Clipboard from 'expo-clipboard';
 import {
     Bot,
+    Check,
+    FileText,
     Images,
     Link2,
     Megaphone,
-    FileText,
     Tag,
     Trash2,
     type LucideIcon,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, ScrollView, Share, View } from 'react-native';
+import { Alert, Share, Text, View } from 'react-native';
 
 import { ApiError } from '@/api/errors';
 import { errorMessage } from '@/api/error-message';
@@ -26,20 +28,18 @@ import {
     VideoMedia,
 } from '@/features/inbox/media';
 import { formatWhen } from '@/features/notifications/center';
-import { useT, useI18n } from '@/i18n/i18n';
+import { useI18n, useT } from '@/i18n/i18n';
 import {
-    Badge,
-    Button,
-    EmptyState,
-    ErrorState,
-    ListRow,
-    LoadingState,
-    Section,
-    SwitchRow,
-    Text,
-    TextField,
+    Form,
+    FormItem,
+    FormSection,
+    FormSwitch,
+    FormTextField,
+    MAX_FONT_SCALE,
+    StateView,
+    systemType,
     useToast,
-} from '@/ui';
+} from '@/ui/kit';
 
 import {
     assetContentUrl,
@@ -70,10 +70,12 @@ export function canEditAsset(
 
 export function NoAssetSelected() {
     const t = useT();
-    return <EmptyState icon={Images} title={t('library.selectFile')} />;
+    return (
+        <StateView kind="empty" icon={Images} title={t('library.selectFile')} />
+    );
 }
 
-/** One file: preview, details, sharing, where it is used, delete. */
+/** One file: preview, sharing, details, where it is used, delete. */
 export function AssetDetail({
     id,
     onDeleted,
@@ -83,10 +85,11 @@ export function AssetDetail({
 }) {
     const t = useT();
     const q = useLibraryAsset(id);
-    if (q.isPending) return <LoadingState />;
+    if (q.isPending) return <StateView kind="loading" />;
     if (q.isError || !q.data)
         return (
-            <ErrorState
+            <StateView
+                kind="error"
                 body={errorMessage(t, q.error)}
                 onRetry={() => void q.refetch()}
             />
@@ -135,9 +138,10 @@ function AssetBody({
         folder.trim() !== asset.folder ||
         parseTags(tags).join(',') !== asset.tags.join(',');
     const uri = assetContentUrl(ws, asset.id);
+    // The form's inset rows leave about 40 dp on each side.
     const previewWidth = Math.min(
         480,
-        (split ? width - listWidth : width) - spacing.lg * 2,
+        (split ? width - listWidth : width) - spacing.lg * 2 - 40,
     );
 
     const save = () => {
@@ -235,153 +239,143 @@ function AssetBody({
         t(`library.kinds.${asset.kind}`),
         formatBytes(asset.size_bytes, intl),
         asset.width && asset.height ? `${asset.width}×${asset.height}` : '',
+        t(`library.visibility.${asset.visibility}`),
+        asset.owner_name ? t('library.owner', { name: asset.owner_name }) : '',
     ]
         .filter(Boolean)
         .join(' · ');
+    const shareLocked =
+        !editable ||
+        update.isPending ||
+        (asset.visibility === 'team' && !isOwner);
 
     return (
-        <ScrollView
-            testID="asset-detail"
-            contentContainerStyle={{ paddingBottom: spacing.xxl }}
-            keyboardShouldPersistTaps="handled"
-        >
-            <View
-                style={{
-                    padding: spacing.lg,
-                    gap: spacing.sm,
-                    alignItems: 'flex-start',
-                }}
-            >
-                {asset.kind === 'image' ? (
-                    <ImageMedia
-                        uri={uri}
-                        ws={ws}
-                        headers={headers}
-                        label={asset.name}
-                        width={previewWidth}
-                    />
-                ) : asset.kind === 'video' ? (
-                    <VideoMedia
-                        uri={uri}
-                        ws={ws}
-                        headers={headers}
-                        label={asset.name}
-                    />
-                ) : asset.kind === 'audio' ? (
-                    <AudioMedia uri={uri} ws={ws} headers={headers} />
-                ) : (
-                    <DocumentMedia
-                        uri={uri}
-                        ws={ws}
-                        headers={headers}
-                        filename={asset.name}
-                        mimeType={asset.mime_type}
-                        size={asset.size_bytes}
-                        intl={intl}
-                    />
-                )}
-                <Text variant="heading" role="heading">
-                    {asset.name}
-                </Text>
-                <Text variant="caption" color="textMuted">
-                    {meta}
-                </Text>
-                <View
-                    style={{
-                        flexDirection: 'row',
-                        gap: spacing.xs,
-                        flexWrap: 'wrap',
-                    }}
-                >
-                    <Badge
-                        tone={
-                            asset.visibility === 'team' ? 'primary' : 'neutral'
-                        }
-                        label={t(`library.visibility.${asset.visibility}`)}
-                    />
-                    {asset.owner_name ? (
-                        <Badge
-                            tone="neutral"
-                            label={t('library.owner', {
-                                name: asset.owner_name,
-                            })}
-                        />
-                    ) : null}
-                </View>
-            </View>
+        <Form testID="asset-detail">
+            <FormSection>
+                <RNHostView matchContents>
+                    <View style={{ gap: spacing.sm, paddingVertical: 8 }}>
+                        {asset.kind === 'image' ? (
+                            <ImageMedia
+                                uri={uri}
+                                ws={ws}
+                                headers={headers}
+                                label={asset.name}
+                                width={previewWidth}
+                            />
+                        ) : asset.kind === 'video' ? (
+                            <VideoMedia
+                                uri={uri}
+                                ws={ws}
+                                headers={headers}
+                                label={asset.name}
+                            />
+                        ) : asset.kind === 'audio' ? (
+                            <AudioMedia uri={uri} ws={ws} headers={headers} />
+                        ) : (
+                            <DocumentMedia
+                                uri={uri}
+                                ws={ws}
+                                headers={headers}
+                                filename={asset.name}
+                                mimeType={asset.mime_type}
+                                size={asset.size_bytes}
+                                intl={intl}
+                            />
+                        )}
+                        <Text
+                            role="heading"
+                            selectable
+                            maxFontSizeMultiplier={MAX_FONT_SCALE}
+                            style={[
+                                systemType.headline,
+                                { color: colors.text },
+                            ]}
+                        >
+                            {asset.name}
+                        </Text>
+                        <Text
+                            maxFontSizeMultiplier={MAX_FONT_SCALE}
+                            style={[
+                                systemType.footnote,
+                                { color: colors.textMuted },
+                            ]}
+                        >
+                            {meta}
+                        </Text>
+                    </View>
+                </RNHostView>
+            </FormSection>
 
-            <Section title={t('library.sharing')}>
-                <SwitchRow
+            <FormSection
+                title={t('library.sharing')}
+                footer={
+                    asset.visibility === 'team' && !isOwner
+                        ? t('library.onlyOwnerPrivate')
+                        : t('library.shareHint')
+                }
+            >
+                <FormSwitch
                     testID="asset-share"
-                    title={t('library.shareWithTeam')}
-                    subtitle={
-                        asset.visibility === 'team' && !isOwner
-                            ? t('library.onlyOwnerPrivate')
-                            : t('library.shareHint')
-                    }
+                    label={t('library.shareWithTeam')}
                     value={asset.visibility === 'team'}
-                    disabled={
-                        !editable ||
-                        update.isPending ||
-                        (asset.visibility === 'team' && !isOwner)
-                    }
+                    disabled={shareLocked}
                     onValueChange={setShared}
                 />
-                <ListRow
+                <FormItem
+                    testID="asset-link"
                     title={t('library.link')}
                     subtitle={t('library.linkHint')}
-                    leading={<Link2 size={20} color={colors.textMuted} />}
-                    onPress={shareLink}
+                    leading={<Link2 size={20} color={colors.primary} />}
+                    onPress={link.isPending ? undefined : shareLink}
                 />
-            </Section>
+            </FormSection>
 
             {editable ? (
-                <View
-                    style={{
-                        paddingHorizontal: spacing.lg,
-                        marginTop: spacing.lg,
-                        gap: spacing.md,
-                    }}
-                >
-                    <TextField
+                <FormSection title={t('library.details')}>
+                    <FormTextField
+                        testID="asset-name"
                         label={t('library.name')}
                         value={name}
                         onChangeText={setName}
                         maxLength={240}
-                        testID="asset-name"
+                        error={name.trim() ? null : t('library.nameRequired')}
                     />
-                    <TextField
+                    <FormTextField
+                        testID="asset-folder"
                         label={t('library.folder')}
                         value={folder}
                         onChangeText={setFolder}
                         maxLength={120}
                         placeholder={t('common.optional')}
                     />
-                    <TextField
+                    <FormTextField
+                        testID="asset-tags"
                         label={t('library.tags')}
                         hint={t('library.tagsHint')}
                         value={tags}
                         onChangeText={setTags}
                         placeholder={t('common.optional')}
                     />
-                    <Button
-                        testID="asset-save"
-                        label={t('common.save')}
-                        onPress={save}
-                        disabled={!dirty || !name.trim()}
-                        loading={update.isPending}
-                    />
-                </View>
+                    {dirty && name.trim() ? (
+                        <FormItem
+                            testID="asset-save"
+                            title={t('common.save')}
+                            leading={<Check size={20} color={colors.primary} />}
+                            tone="accent"
+                            onPress={update.isPending ? undefined : save}
+                        />
+                    ) : null}
+                </FormSection>
             ) : null}
 
-            <Section title={t('library.uses')}>
+            <FormSection title={t('library.uses')}>
                 {asset.uses.length === 0 ? (
-                    <ListRow title={t('library.notUsed')} />
+                    <FormItem title={t('library.notUsed')} />
                 ) : (
                     asset.uses.map((u) => {
                         const Icon = USE_ICON[u.kind] ?? FileText;
                         return (
-                            <ListRow
+                            <FormItem
                                 key={`${u.kind}-${u.id}`}
                                 title={u.label}
                                 subtitle={[
@@ -395,31 +389,27 @@ function AssetBody({
                                     <Icon size={20} color={colors.textMuted} />
                                 }
                                 trailing={
-                                    u.active ? (
-                                        <Badge
-                                            tone="warning"
-                                            label={t('library.activeUse')}
-                                        />
-                                    ) : undefined
+                                    u.active
+                                        ? t('library.activeUse')
+                                        : undefined
                                 }
                             />
                         );
                     })
                 )}
-            </Section>
+            </FormSection>
 
             {editable || can('library.manage') ? (
-                <View style={{ padding: spacing.lg }}>
-                    <Button
+                <FormSection>
+                    <FormItem
                         testID="asset-delete"
-                        variant="danger"
-                        icon={Trash2}
-                        label={t('common.delete')}
-                        onPress={confirmDelete}
-                        loading={del.isPending}
+                        title={t('common.delete')}
+                        leading={<Trash2 size={20} color={colors.danger} />}
+                        tone="destructive"
+                        onPress={del.isPending ? undefined : confirmDelete}
                     />
-                </View>
+                </FormSection>
             ) : null}
-        </ScrollView>
+        </Form>
     );
 }

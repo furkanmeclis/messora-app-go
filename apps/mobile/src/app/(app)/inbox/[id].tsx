@@ -1,33 +1,25 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 
 import { useLayout } from '@/design/layout';
 import { ConversationView } from '@/features/inbox/conversation-view';
-import { InboxScreen } from '@/features/inbox/inbox-screen';
-import { ErrorBoundary } from '@/ui';
+import { ErrorBoundary } from '@/ui/error-boundary';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * A conversation (deep links, push, search). Phones show it on its own;
- * wide windows open the inbox with it selected.
+ * A conversation (list taps, deep links, push, search), over the tabs.
+ * Wide windows open the inbox with it selected beside the list instead.
  */
 export default function Conversation() {
     const { id } = useLocalSearchParams<{ id: string }>();
-    const router = useRouter();
     const { split } = useLayout();
     const valid = typeof id === 'string' && UUID.test(id);
-    if (!valid || split)
-        return <InboxScreen initialId={valid ? id : undefined} />;
+    if (!valid) return <Redirect href="/inbox" />;
+    if (split)
+        return <Redirect href={{ pathname: '/inbox', params: { c: id } }} />;
     return (
         <ErrorBoundary>
-            <ConversationView
-                id={id}
-                onBack={() =>
-                    router.canGoBack()
-                        ? router.back()
-                        : router.replace('/inbox')
-                }
-            />
+            <ConversationView id={id} native />
         </ErrorBoundary>
     );
 }

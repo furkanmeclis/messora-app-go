@@ -15,7 +15,7 @@ import {
     Users,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import type { Schemas } from '@/api/client';
 import { errorMessage } from '@/api/error-message';
@@ -25,18 +25,17 @@ import { ConversationAIModePicker } from '@/features/agents/conversation-ai';
 import { useI18n } from '@/i18n/i18n';
 import {
     Avatar,
-    Button,
-    Chip,
-    EmptyState,
-    IconButton,
-    ListRow,
-    LoadingState,
-    SegmentedControl,
-    Sheet,
-    Text,
-    TextField,
+    FilterChip,
+    MAX_FONT_SCALE,
+    NativeSheet,
+    Segmented,
+    SheetButton,
+    SheetField,
+    SheetRow,
+    StateView,
+    systemType,
     useToast,
-} from '@/ui';
+} from '@/ui/kit';
 
 import {
     useContact,
@@ -48,7 +47,8 @@ import {
 import { offerReply } from './offer';
 
 type Conversation = Schemas['Conversation'];
-type View_ = 'menu' | 'assign' | 'handoff' | 'labels' | 'offers';
+export type ActionsView = 'menu' | 'assign' | 'handoff' | 'labels' | 'offers';
+type View_ = ActionsView;
 
 /**
  * Everything that can be done to a conversation: assign, hand off, take
@@ -62,7 +62,10 @@ export function ActionsSheet({
     windowOpen,
     onQueue,
     onOfferTemplate,
+    initialView = 'menu',
 }: {
+    /** Opens straight on one part (the chat's menu and its "+"). */
+    initialView?: ActionsView;
     visible: boolean;
     onClose: () => void;
     c: Conversation;
@@ -78,7 +81,13 @@ export function ActionsSheet({
     const { colors, spacing } = useTheme();
     const can = useCan();
     const me = useMe();
-    const [view, setView] = useState<View_>('menu');
+    const [view, setView] = useState<View_>(initialView);
+    // Each opening starts on the part it was opened for.
+    const [shown, setShown] = useState(visible);
+    if (visible !== shown) {
+        setShown(visible);
+        if (visible) setView(initialView);
+    }
     const action = useConversationAction(c.id);
     const users = useUsers();
     const tags = useTags();
@@ -118,11 +127,38 @@ export function ActionsSheet({
             u.email.toLowerCase().includes(memberQ.trim().toLowerCase()),
     );
     const back = (
-        <IconButton
-            icon={ChevronLeft}
-            label={t('common.back')}
+        <Pressable
+            role="button"
+            accessibilityLabel={t('common.back')}
+            hitSlop={8}
             onPress={() => setView('menu')}
-        />
+            style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                alignSelf: 'flex-start',
+                minHeight: 36,
+                paddingHorizontal: spacing.md,
+            }}
+        >
+            <ChevronLeft color={colors.primary} size={22} />
+            <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[systemType.body, { color: colors.primary }]}
+            >
+                {t('common.back')}
+            </Text>
+        </Pressable>
+    );
+    const muted = (text: string) => (
+        <Text
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
+            style={[
+                systemType.footnote,
+                { color: colors.textMuted, paddingHorizontal: spacing.lg },
+            ]}
+        >
+            {text}
+        </Text>
     );
     const icon = (I: typeof Check) => <I color={colors.primary} size={20} />;
 
@@ -139,7 +175,7 @@ export function ActionsSheet({
         body = (
             <>
                 {canAssign && myId && c.assignee?.id !== myId ? (
-                    <ListRow
+                    <SheetRow
                         testID="action-assign-me"
                         title={t('inbox.actions.assignMe')}
                         leading={icon(UserCheck)}
@@ -154,7 +190,7 @@ export function ActionsSheet({
                     />
                 ) : null}
                 {canAssign ? (
-                    <ListRow
+                    <SheetRow
                         title={t('inbox.actions.assignTo')}
                         subtitle={c.assignee?.name}
                         leading={icon(UserPlus)}
@@ -163,7 +199,7 @@ export function ActionsSheet({
                     />
                 ) : null}
                 {canAssign && c.assignee ? (
-                    <ListRow
+                    <SheetRow
                         title={t('inbox.actions.unassign')}
                         leading={icon(UserMinus)}
                         onPress={() =>
@@ -175,7 +211,7 @@ export function ActionsSheet({
                     />
                 ) : null}
                 {canReply && c.owner_type === 'ai' ? (
-                    <ListRow
+                    <SheetRow
                         title={t('inbox.actions.takeover')}
                         leading={icon(UserRound)}
                         onPress={() =>
@@ -187,7 +223,7 @@ export function ActionsSheet({
                     />
                 ) : null}
                 {canReply ? (
-                    <ListRow
+                    <SheetRow
                         title={t('inbox.actions.handoff')}
                         leading={icon(Users)}
                         chevron
@@ -202,7 +238,7 @@ export function ActionsSheet({
                     />
                 ) : null}
                 {canTag ? (
-                    <ListRow
+                    <SheetRow
                         title={t('inbox.actions.labels')}
                         leading={icon(Tags)}
                         chevron
@@ -210,7 +246,7 @@ export function ActionsSheet({
                     />
                 ) : null}
                 {canReply ? (
-                    <ListRow
+                    <SheetRow
                         title={t('inbox.actions.offer')}
                         leading={icon(Gift)}
                         chevron
@@ -218,7 +254,7 @@ export function ActionsSheet({
                     />
                 ) : null}
                 {c.unread_count > 0 ? (
-                    <ListRow
+                    <SheetRow
                         title={t('inbox.actions.markRead')}
                         leading={icon(CheckCheck)}
                         onPress={() =>
@@ -226,7 +262,7 @@ export function ActionsSheet({
                         }
                     />
                 ) : null}
-                <ListRow
+                <SheetRow
                     title={t('inbox.actions.contact')}
                     leading={icon(UserRound)}
                     chevron
@@ -237,10 +273,11 @@ export function ActionsSheet({
                 />
                 {canReply ? (
                     c.status === 'open' ? (
-                        <ListRow
+                        <SheetRow
                             testID="action-close"
                             title={t('inbox.actions.close')}
                             leading={<Lock color={colors.danger} size={20} />}
+                            destructive
                             onPress={() =>
                                 run(
                                     { kind: 'close' },
@@ -249,7 +286,7 @@ export function ActionsSheet({
                             }
                         />
                     ) : (
-                        <ListRow
+                        <SheetRow
                             title={t('inbox.actions.reopen')}
                             leading={icon(LockOpen)}
                             onPress={() =>
@@ -267,27 +304,23 @@ export function ActionsSheet({
         body = (
             <>
                 {back}
-                <View style={{ paddingHorizontal: spacing.sm }}>
-                    <TextField
+                <View style={{ paddingHorizontal: spacing.lg }}>
+                    <SheetField
                         label={t('inbox.actions.searchMembers')}
                         value={memberQ}
                         onChangeText={setMemberQ}
                         autoCorrect={false}
+                        autoCapitalize="none"
                     />
                 </View>
-                {users.isPending ? <LoadingState /> : null}
+                {users.isPending ? <StateView kind="loading" /> : null}
                 {members.map((u) => (
-                    <ListRow
+                    <SheetRow
                         key={u.id}
                         title={u.name}
                         subtitle={u.role.name}
                         leading={<Avatar name={u.name} size={36} />}
-                        selected={c.assignee?.id === u.id}
-                        trailing={
-                            c.assignee?.id === u.id ? (
-                                <Check color={colors.primary} size={18} />
-                            ) : null
-                        }
+                        checked={c.assignee?.id === u.id}
                         onPress={() =>
                             run(
                                 { kind: 'assign', assigneeId: u.id },
@@ -300,9 +333,9 @@ export function ActionsSheet({
         );
     else if (view === 'handoff')
         body = (
-            <View style={{ gap: spacing.md, paddingHorizontal: spacing.sm }}>
+            <View style={{ gap: spacing.md, paddingHorizontal: spacing.lg }}>
                 {back}
-                <SegmentedControl
+                <Segmented
                     label={t('inbox.actions.handoff')}
                     value={handoffTo}
                     onChange={setHandoffTo}
@@ -322,16 +355,15 @@ export function ActionsSheet({
                             gap: spacing.sm,
                         }}
                     >
-                        <Chip
+                        <FilterChip
                             label={t('inbox.actions.handoffPool')}
-                            icon={Users}
                             selected={handoffAssignee === null}
                             onPress={() => setHandoffAssignee(null)}
                         />
                         {(users.data ?? [])
                             .filter((u) => u.id !== myId)
                             .map((u) => (
-                                <Chip
+                                <FilterChip
                                     key={u.id}
                                     label={u.name}
                                     selected={handoffAssignee === u.id}
@@ -348,21 +380,27 @@ export function ActionsSheet({
                         }}
                     >
                         <Bot color={colors.textMuted} size={18} />
-                        <Text color="textMuted" style={{ flex: 1 }}>
+                        <Text
+                            maxFontSizeMultiplier={MAX_FONT_SCALE}
+                            style={[
+                                systemType.body,
+                                { color: colors.textMuted, flex: 1 },
+                            ]}
+                        >
                             {t('inbox.actions.handoffAi')}
                         </Text>
                     </View>
                 )}
-                <TextField
+                <SheetField
                     label={t('inbox.actions.handoffNote')}
                     value={handoffNote}
                     onChangeText={setHandoffNote}
                     maxLength={500}
                     multiline
                 />
-                <Button
+                <SheetButton
+                    testID="action-handoff-send"
                     label={t('inbox.actions.handoff')}
-                    block
                     loading={action.isPending}
                     onPress={() =>
                         run(
@@ -381,14 +419,15 @@ export function ActionsSheet({
     else if (view === 'labels') {
         const current = picked ?? contact.data?.tags.map((x) => x.id) ?? [];
         body = (
-            <View style={{ gap: spacing.md, paddingHorizontal: spacing.sm }}>
+            <View style={{ gap: spacing.md }}>
                 {back}
-                <Text variant="caption" color="textMuted">
-                    {t('inbox.actions.labelsHint')}
-                </Text>
-                {tags.isPending || contact.isPending ? <LoadingState /> : null}
+                {muted(t('inbox.actions.labelsHint'))}
+                {tags.isPending || contact.isPending ? (
+                    <StateView kind="loading" />
+                ) : null}
                 {tags.data && tags.data.length === 0 ? (
-                    <EmptyState
+                    <StateView
+                        kind="empty"
                         icon={Tags}
                         title={t('inbox.actions.noLabels')}
                     />
@@ -398,15 +437,15 @@ export function ActionsSheet({
                         flexDirection: 'row',
                         flexWrap: 'wrap',
                         gap: spacing.sm,
+                        paddingHorizontal: spacing.lg,
                     }}
                 >
                     {(tags.data ?? []).map((tag) => {
                         const on = current.includes(tag.id);
                         return (
-                            <Chip
+                            <FilterChip
                                 key={tag.id}
                                 label={tag.name}
-                                color={tag.color}
                                 selected={on}
                                 onPress={() =>
                                     setPicked(
@@ -421,9 +460,10 @@ export function ActionsSheet({
                         );
                     })}
                 </View>
-                <Button
+                <SheetButton
+                    testID="action-labels-save"
                     label={t('common.save')}
-                    block
+                    style={{ marginHorizontal: spacing.lg }}
                     disabled={picked === null}
                     loading={setTags.isPending}
                     onPress={() =>
@@ -446,24 +486,17 @@ export function ActionsSheet({
         body = (
             <>
                 {back}
-                {!windowOpen ? (
-                    <Text
-                        variant="caption"
-                        color="textMuted"
-                        style={{ paddingHorizontal: spacing.md }}
-                    >
-                        {t('inbox.actions.offerTemplate')}
-                    </Text>
-                ) : null}
-                {offers.isPending ? <LoadingState /> : null}
+                {!windowOpen ? muted(t('inbox.actions.offerTemplate')) : null}
+                {offers.isPending ? <StateView kind="loading" /> : null}
                 {offers.data && offers.data.length === 0 ? (
-                    <EmptyState
+                    <StateView
+                        kind="empty"
                         icon={Gift}
                         title={t('inbox.actions.offerNone')}
                     />
                 ) : null}
                 {(offers.data ?? []).map((o) => (
-                    <ListRow
+                    <SheetRow
                         key={o.id}
                         title={o.title}
                         subtitle={[o.discount_text, o.product]
@@ -494,8 +527,24 @@ export function ActionsSheet({
         );
 
     return (
-        <Sheet visible={visible} onClose={close} title={titles[view]}>
-            {body}
-        </Sheet>
+        <NativeSheet
+            testID="actions-sheet"
+            visible={visible}
+            onClose={close}
+            title={titles[view]}
+            size={view === 'menu' ? 'auto' : 'full'}
+        >
+            {view === 'menu' ? (
+                // The menu fits its rows; the other parts can be long.
+                body
+            ) : (
+                <ScrollView
+                    keyboardShouldPersistTaps="handled"
+                    contentContainerStyle={{ paddingBottom: spacing.lg }}
+                >
+                    {body}
+                </ScrollView>
+            )}
+        </NativeSheet>
     );
 }
