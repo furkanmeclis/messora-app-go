@@ -370,7 +370,7 @@ export function ThresholdCard({
                     {manage && (
                         <Button
                             type="submit"
-                            disabled={pending || value === threshold}
+                            disabled={pending}
                             className="mb-6"
                         >
                             {pending && <Spinner />}
