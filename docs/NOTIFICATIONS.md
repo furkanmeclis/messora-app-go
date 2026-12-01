@@ -208,7 +208,10 @@ Notifications. A read notification is not e-mailed.
 server-side subscription of the connection token; a subscription token or
 `/realtime/sync` for it is issued only to that user. Events:
 `notification.created` and `notification.read` (`notification_id` or all,
-`unread_count`). The re-sync returns the person's notifications changed
+`unread_count`). Marking a conversation read (`POST /conversations/{id}/read`)
+also reads the person's unread notifications about it (`conversation.message`,
+`conversation.assigned`, `conversation.handoff`, `note.mention`; matched on
+`group_key`), with one `notification.read` per notification. The re-sync returns the person's notifications changed
 since, as `notification.created` (100 at most).
 
 ## API

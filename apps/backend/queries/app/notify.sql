@@ -71,6 +71,15 @@ UPDATE notifications SET read_at = now() WHERE id = @id AND user_id = @user_id A
 -- name: MarkAllNotificationsRead :execrows
 UPDATE notifications SET read_at = now() WHERE user_id = @user_id AND in_app AND read_at IS NULL;
 
+-- name: MarkGroupNotificationsRead :many
+-- The recipient's unread notifications of these kinds about one object
+-- (group_key, e.g. a conversation they just read). Served by
+-- notifications_group_idx (the group_key <> '' term matches its predicate).
+UPDATE notifications SET read_at = now()
+WHERE user_id = @user_id AND kind = ANY(@kinds::text[]) AND group_key = @group_key AND group_key <> ''
+  AND in_app AND read_at IS NULL
+RETURNING id;
+
 -- name: SetNotificationEmailPending :exec
 UPDATE notifications SET email_pending = true WHERE id = @id;
 

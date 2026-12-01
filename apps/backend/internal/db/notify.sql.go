@@ -575,6 +575,42 @@ func (q *Queries) MarkAllNotificationsRead(ctx context.Context, userID uuid.UUID
 	return result.RowsAffected(), nil
 }
 
+const markGroupNotificationsRead = `-- name: MarkGroupNotificationsRead :many
+UPDATE notifications SET read_at = now()
+WHERE user_id = $1 AND kind = ANY($2::text[]) AND group_key = $3 AND group_key <> ''
+  AND in_app AND read_at IS NULL
+RETURNING id
+`
+
+type MarkGroupNotificationsReadParams struct {
+	UserID   uuid.UUID
+	Kinds    []string
+	GroupKey string
+}
+
+// The recipient's unread notifications of these kinds about one object
+// (group_key, e.g. a conversation they just read). Served by
+// notifications_group_idx (the group_key <> ” term matches its predicate).
+func (q *Queries) MarkGroupNotificationsRead(ctx context.Context, arg MarkGroupNotificationsReadParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, markGroupNotificationsRead, arg.UserID, arg.Kinds, arg.GroupKey)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markNotificationRead = `-- name: MarkNotificationRead :execrows
 UPDATE notifications SET read_at = now() WHERE id = $1 AND user_id = $2 AND in_app AND read_at IS NULL
 `

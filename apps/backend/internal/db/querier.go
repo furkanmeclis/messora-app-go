@@ -1045,6 +1045,10 @@ type Querier interface {
 	MarkConversationRead(ctx context.Context, id uuid.UUID) (Conversation, error)
 	MarkDataRequestAlerted(ctx context.Context, id uuid.UUID) error
 	MarkEmailVerified(ctx context.Context, id uuid.UUID) (int64, error)
+	// The recipient's unread notifications of these kinds about one object
+	// (group_key, e.g. a conversation they just read). Served by
+	// notifications_group_idx (the group_key <> '' term matches its predicate).
+	MarkGroupNotificationsRead(ctx context.Context, arg MarkGroupNotificationsReadParams) ([]uuid.UUID, error)
 	MarkMediaAssetUsed(ctx context.Context, id uuid.UUID) error
 	MarkMediaFailed(ctx context.Context, arg MarkMediaFailedParams) error
 	MarkMediaStored(ctx context.Context, arg MarkMediaStoredParams) error

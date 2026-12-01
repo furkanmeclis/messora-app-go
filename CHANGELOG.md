@@ -156,6 +156,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **Reading a conversation reads its notifications:** when a person marks a
+  conversation read (`POST /conversations/{id}/read`, panel and mobile app),
+  their unread notifications about it (new messages, assignment, handover,
+  note mentions) are marked read too, with one `notification.read` event
+  each on their realtime channel, so the bell and the mobile badge drop at
+  once. Other people's notifications are unchanged.
 - **API reference on Fumadocs:** `/docs/api` is a separate small Next.js app
   (`apps/docs`, image `messora-docs`, Compose service `messora-docs`; Caddy
   routes `/docs/api` and below to it on every app host) instead of Scalar
