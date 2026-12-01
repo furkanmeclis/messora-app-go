@@ -101,6 +101,11 @@ const partners: Messages['partners'] = {
         '250k_1m': '250.000–1 milyon',
         gt_1m: '1 milyonun üzerinde',
     },
+    mailStages: {
+        received: 'Başvuru alındı e-postası',
+        approved: 'Onay e-postası',
+        rejected: 'Red e-postası',
+    },
     events: {
         received: 'Başvuru alındı',
         approved: 'Onaylandı',

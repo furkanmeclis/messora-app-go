@@ -99,6 +99,11 @@ const partners = {
         '250k_1m': '250,000–1 million',
         gt_1m: 'Over 1 million',
     },
+    mailStages: {
+        received: 'Application received e-mail',
+        approved: 'Approval e-mail',
+        rejected: 'Rejection e-mail',
+    },
     events: {
         received: 'Application received',
         approved: 'Approved',

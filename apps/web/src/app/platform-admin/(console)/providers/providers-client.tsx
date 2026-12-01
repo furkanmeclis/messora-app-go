@@ -316,7 +316,8 @@ function Detail({
                                     value: (
                                         <a
                                             href={`mailto:${a.email}`}
-                                            className="hover:underline"
+                                            title={a.email}
+                                            className="block truncate hover:underline"
                                         >
                                             {a.email}
                                         </a>
@@ -328,7 +329,20 @@ function Detail({
                                 },
                                 {
                                     label: t('partners.admin.detail.website'),
-                                    value: a.website || null,
+                                    value: a.website ? (
+                                        <a
+                                            href={a.website}
+                                            title={a.website}
+                                            target="_blank"
+                                            rel="noreferrer noopener"
+                                            className="block truncate hover:underline"
+                                        >
+                                            {a.website.replace(
+                                                /^https?:\/\//,
+                                                '',
+                                            )}
+                                        </a>
+                                    ) : null,
                                 },
                                 {
                                     label: t('partners.admin.detail.volume'),
@@ -532,7 +546,13 @@ function Timeline({
                     </span>
                     {e.note && (
                         <p className="mt-0.5 whitespace-pre-line text-muted-foreground">
-                            {e.note}
+                            {/* A sent e-mail's note is its stage (received,
+                                approved, rejected): show the stage's name. */}
+                            {e.event === 'email_sent'
+                                ? t(
+                                      `partners.mailStages.${e.note}` as MessageKey,
+                                  )
+                                : e.note}
                         </p>
                     )}
                 </li>
