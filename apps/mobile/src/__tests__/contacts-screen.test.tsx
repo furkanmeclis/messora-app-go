@@ -126,6 +126,8 @@ function mockApi() {
                 meta,
             });
         switch (url.pathname) {
+            case '/api/v1/contacts/bulk':
+                return json({ data: { matched: 2, affected: 2 }, meta });
             case '/api/v1/me':
                 return json({ data: { permissions, user: {} }, meta });
             case '/api/v1/tags':
@@ -263,6 +265,63 @@ test('lists contacts, filters by tag and opens a contact on phones', async () =>
 
     await fireEvent.press(screen.getByTestId('contact-row-c1'));
     expect(mockPush).toHaveBeenCalledWith('/contacts/c1');
+});
+
+test('selects contacts and applies bulk actions the role allows', async () => {
+    mockWidth = 390;
+    permissions = ['contacts.read', 'contacts.update', 'contacts.delete'];
+    await render(wrap(<ContactsScreen />));
+    expect(await screen.findByText('Ayşe Yılmaz')).toBeTruthy();
+    // A row's long-press menu starts the selection with that row.
+    await fireEvent(menuItem('Select'), 'buttonPress');
+    expect(await screen.findByTestId('contacts-select-done')).toBeTruthy();
+    expect(screen.getByTestId('contact-row-c1')).toHaveProp(
+        'accessibilityState',
+        expect.objectContaining({ selected: true }),
+    );
+    // Without conversations.reply there is no "start a conversation".
+    expect(menuItem('Start a conversation')).toBeUndefined();
+
+    // Tap ticks the second row instead of opening it.
+    await fireEvent.press(screen.getByTestId('contact-row-c2'));
+    expect(mockPush).not.toHaveBeenCalled();
+    await fireEvent(menuItem('Add a tag'), 'buttonPress');
+    await tapInSheet(await screen.findByTestId('bulk-tag-new'));
+    await waitFor(() =>
+        expect(
+            calls.find((c) => c.url.pathname === '/api/v1/contacts/bulk')?.body,
+        ).toEqual({ action: 'add_tag', tag_id: 'new', ids: ['c1', 'c2'] }),
+    );
+    // Done: the selection ends.
+    expect(await screen.findByTestId('contacts-select')).toBeTruthy();
+
+    // Select all with one row unticked: the filter minus that row.
+    await fireEvent.press(screen.getByTestId('contacts-select'));
+    await fireEvent.press(await screen.findByTestId('contacts-select-all'));
+    await fireEvent.press(screen.getByTestId('contact-row-c2'));
+    calls = [];
+    await fireEvent(menuItem('Remove a tag'), 'buttonPress');
+    await tapInSheet(await screen.findByTestId('bulk-tag-vip'));
+    await waitFor(() =>
+        expect(
+            calls.find((c) => c.url.pathname === '/api/v1/contacts/bulk')?.body,
+        ).toEqual({
+            action: 'remove_tag',
+            tag_id: 'vip',
+            filter: {},
+            exclude_ids: ['c2'],
+        }),
+    );
+});
+
+test('a read-only role selects but gets no tag or delete actions', async () => {
+    mockWidth = 390;
+    await render(wrap(<ContactsScreen />));
+    await fireEvent.press(await screen.findByTestId('contacts-select'));
+    expect(await screen.findByTestId('contacts-select-done')).toBeTruthy();
+    expect(menuItem('Add a tag')).toBeUndefined();
+    expect(menuItem('Delete')).toBeUndefined();
+    expect(menuItem('Share as vCard')).toBeTruthy();
 });
 
 test('searches from the header after typing stops', async () => {

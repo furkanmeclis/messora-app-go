@@ -9,6 +9,17 @@ import {
     waveform,
 } from '@/features/inbox/chat/media-logic';
 import {
+    isLooseReaction,
+    looseReactionText,
+    nextReaction,
+    ownReaction,
+    reactInPages,
+    reactionBadge,
+    reactionsLabel,
+    reactorName,
+    withOwnReaction,
+} from '@/features/inbox/chat/reactions';
+import {
     GROUP_GAP_MS,
     buildChat,
     countNewSince,
@@ -310,13 +321,120 @@ describe('quotes', () => {
 });
 
 describe('reactions and message info', () => {
-    it('turns reactions into lines of their own', () => {
+    it('keeps only reactions without a stored message as lines', () => {
         const rows = chat([
             out('a', '2026-11-29T09:00:00Z'),
-            msg('r', '2026-11-29T09:01:00Z', { type: 'reaction', body: '👍' }),
+            msg('r', '2026-11-29T09:01:00Z', {
+                type: 'reaction',
+                body: '👍',
+                reaction: {
+                    emoji: '👍',
+                    target_message_id: 'a',
+                    target_wamid: 'wamid.a',
+                },
+            }),
+            msg('old', '2026-11-29T09:02:00Z', {
+                type: 'reaction',
+                body: '😂',
+                reaction: {
+                    emoji: '😂',
+                    target_message_id: null,
+                    target_wamid: 'wamid.gone',
+                },
+            }),
         ]);
-        expect(rows.filter((r) => r.kind === 'reaction')).toHaveLength(1);
+        const lines = rows.flatMap((r) =>
+            r.kind === 'reaction' ? [r.message.id] : [],
+        );
+        expect(lines).toEqual(['old']);
         expect(bubbles(rows).map((b) => b.id)).toEqual(['a']);
+    });
+
+    const by = { type: 'member' as const, member_id: 'u1', name: 'Mehmet' };
+    const mine = {
+        emoji: '❤️',
+        direction: 'outbound' as const,
+        by,
+        at: '2026-11-29T09:00:00Z',
+    };
+    const theirs = {
+        emoji: '👍',
+        direction: 'inbound' as const,
+        by: { type: 'contact' as const, name: 'Ayşe' },
+        at: '2026-11-29T09:01:00Z',
+    };
+
+    it('builds the badge: the customer first, a count when both reacted', () => {
+        expect(reactionBadge([])).toBeNull();
+        expect(reactionBadge(null)).toBeNull();
+        expect(reactionBadge([{ ...mine, emoji: '' }])).toBeNull();
+        expect(reactionBadge([mine])).toEqual({ emojis: ['❤️'], count: 1 });
+        expect(reactionBadge([mine, theirs])).toEqual({
+            emojis: ['👍', '❤️'],
+            count: 2,
+        });
+        expect(reactionBadge([mine, { ...theirs, emoji: '❤️' }])).toEqual({
+            emojis: ['❤️'],
+            count: 2,
+        });
+    });
+
+    it('toggles and applies our own reaction', () => {
+        expect(ownReaction([theirs])).toBe('');
+        expect(ownReaction([mine, theirs])).toBe('❤️');
+        expect(nextReaction('', '👍')).toBe('👍');
+        expect(nextReaction('❤️', '👍')).toBe('👍');
+        expect(nextReaction('👍', '👍')).toBe('');
+        expect(withOwnReaction([mine, theirs], '😂', by, 'x')).toEqual([
+            theirs,
+            { emoji: '😂', direction: 'outbound', by, at: 'x' },
+        ]);
+        expect(withOwnReaction([mine, theirs], '', by, 'x')).toEqual([theirs]);
+        const pages = [
+            { data: [msg('a', '2026-11-29T09:00:00Z')] },
+            { data: [msg('b', '2026-11-29T08:00:00Z')] },
+        ];
+        const next = reactInPages(pages, 'b', '👍', by, 'x');
+        expect(next[0]).toBe(pages[0]);
+        expect(next[1]!.data[0]!.reactions).toHaveLength(1);
+    });
+
+    it('names who reacted and labels the badge', () => {
+        expect(reactorName(t, theirs, 'Ayşe Yılmaz', 'u1')).toBe('Ayşe');
+        expect(reactorName(t, mine, 'Ayşe Yılmaz', 'u1')).toBe('You');
+        expect(reactorName(t, mine, 'Ayşe Yılmaz', 'u2')).toBe('Mehmet');
+        expect(
+            reactorName(
+                t,
+                { ...mine, by: { type: 'system' } },
+                'Ayşe Yılmaz',
+                'u1',
+            ),
+        ).toBe('Automation');
+        expect(reactionsLabel(t, [mine, theirs], 'Ayşe Yılmaz', 'u1')).toBe(
+            'Reactions: 👍 Ayşe, ❤️ You',
+        );
+    });
+
+    it('describes loose reactions', () => {
+        const loose = (direction: 'inbound' | 'outbound', emoji: string) =>
+            msg('r', '2026-11-29T09:00:00Z', {
+                type: 'reaction',
+                direction,
+                body: emoji,
+                reaction: {
+                    emoji,
+                    target_message_id: null,
+                    target_wamid: 'w',
+                },
+            });
+        expect(isLooseReaction(loose('inbound', '👍'))).toBe(true);
+        expect(looseReactionText(t, loose('inbound', '👍'), 'Ayşe')).toBe(
+            'Ayşe reacted 👍 to an earlier message',
+        );
+        expect(looseReactionText(t, loose('outbound', ''), 'Ayşe')).toBe(
+            'You removed a reaction',
+        );
     });
 
     it('gives the sent, delivered and read times', () => {

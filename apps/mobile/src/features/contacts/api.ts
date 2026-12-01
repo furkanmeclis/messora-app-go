@@ -8,6 +8,7 @@ import {
 
 import { unwrap, unwrapEmpty, type Schemas } from '@/api/client';
 import { qk } from '@/api/keys';
+import { wsKey } from '@/api/query';
 import { useApi } from '@/api/use-api';
 
 import { historyOf, type Contact } from './helpers';
@@ -180,6 +181,29 @@ export function useDeleteContact(id: string) {
         onSuccess: () => {
             queryClient.removeQueries({ queryKey: qk.contact(ws.id, id) });
             invalidate();
+        },
+    });
+}
+
+/**
+ * One action for many contacts (POST /contacts/bulk): add or remove a
+ * tag (contacts.update) or delete (contacts.delete). The lists, the tags'
+ * counts and the open contacts refresh afterwards.
+ */
+export function useBulkContacts() {
+    const { api, ws } = useApi();
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async (body: Schemas['ContactBulkRequest']) =>
+            (await unwrap(api.POST('/contacts/bulk', { body }))).data,
+        onSuccess: () => {
+            for (const queryKey of [
+                qk.contacts(ws.id),
+                qk.tags(ws.id),
+                wsKey(ws.id, 'contact'),
+                wsKey(ws.id, 'tag-contacts'),
+            ])
+                void queryClient.invalidateQueries({ queryKey });
         },
     });
 }

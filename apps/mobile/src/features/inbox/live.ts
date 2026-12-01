@@ -24,7 +24,8 @@ export function debounce(fn: () => void, ms: number) {
 /**
  * What an inbox event changes in the cache (the panel's InboxRealtime):
  * conversation and message events refresh the lists and that thread,
- * delivery ticks only the thread, AI and handoff events its header.
+ * delivery ticks and reaction changes (`message.updated`) only the
+ * thread, AI and handoff events its header.
  */
 export function inboxEffects(
     type: string,
@@ -40,6 +41,8 @@ export function inboxEffects(
                 ? ['lists', 'thread', 'conversation']
                 : ['lists'];
         case 'message.status':
+        // Something visible on a message changed (changed: reactions).
+        case 'message.updated':
             return conversationId ? ['thread'] : [];
         case 'conversation.handoff':
         case 'conversation.activity':

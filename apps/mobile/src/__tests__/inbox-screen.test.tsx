@@ -409,3 +409,103 @@ test('an empty composer offers a voice message', async () => {
     expect(screen.queryByTestId('composer-voice')).toBeNull();
     expect(screen.getByTestId('composer-send')).toBeTruthy();
 });
+
+test('reactions sit on the bubble, open who reacted and send from the menu', async () => {
+    mockWidth = 390;
+    let stored = [
+        {
+            emoji: '❤️',
+            direction: 'outbound',
+            by: { type: 'member', member_id: 'u1', name: 'Mehmet' },
+            at: new Date().toISOString(),
+        },
+        {
+            emoji: '👍',
+            direction: 'inbound',
+            by: { type: 'contact', name: 'Ayşe' },
+            at: new Date().toISOString(),
+        },
+    ];
+    const sent: unknown[] = [];
+    jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+        const req = input as Request;
+        const p = new URL(req.url).pathname.replace('/api/v1', '');
+        if (p === '/me')
+            return json({
+                data: {
+                    permissions: [
+                        'conversations.read_all',
+                        'conversations.reply',
+                        'messages.send',
+                    ],
+                    user: { id: 'u1', name: 'Mehmet' },
+                },
+                meta,
+            });
+        if (p === `/conversations/${CID}`)
+            return json({ data: conversation(true), meta });
+        if (p === `/conversations/${CID}/messages`) {
+            if (req.method === 'POST') {
+                const body = JSON.parse(await req.text());
+                sent.push(body);
+                stored = stored.filter((r) => r.direction !== 'outbound');
+                if (body.reaction.emoji)
+                    stored.push({
+                        emoji: body.reaction.emoji,
+                        direction: 'outbound',
+                        by: { type: 'member', member_id: 'u1', name: 'Mehmet' },
+                        at: new Date().toISOString(),
+                    });
+                return json({ data: message('r1', ''), meta }, 202);
+            }
+            return json({
+                data: [
+                    message('m2', 'Siparişim ne zaman gelir?', {
+                        wamid: 'wamid.m2',
+                        reactions: stored,
+                    }),
+                ],
+                meta,
+            });
+        }
+        return json({ data: [], meta });
+    });
+    await render(wrap(<ConversationView id={CID} native />));
+    const badge = await screen.findByTestId('reaction-badge');
+    // The customer's emoji first, the count when both reacted.
+    expect(badge).toHaveTextContent('👍❤️2');
+    expect(badge.props.accessibilityLabel).toBe('Reactions: 👍 Ayşe, ❤️ You');
+
+    await fireEvent.press(badge);
+    expect(await screen.findByTestId('reaction-row-inbound')).toBeTruthy();
+    expect(screen.getByTestId('reaction-row-outbound')).toHaveTextContent(
+        /You/,
+    );
+
+    // A new emoji replaces ours, optimistically.
+    // Emoji items are choices (a check on ours): toggles.
+    await fireEvent(menuItem('😂'), 'isOnChange', {
+        nativeEvent: { isOn: true },
+    });
+    await waitFor(() =>
+        expect(screen.getByTestId('reaction-badge')).toHaveTextContent('👍😂2'),
+    );
+    expect(sent[0]).toEqual({
+        type: 'reaction',
+        reaction: { message_id: 'm2', emoji: '😂' },
+    });
+    // The same emoji again removes it.
+    // Emoji items are choices (a check on ours): toggles.
+    await fireEvent(menuItem('😂'), 'isOnChange', {
+        nativeEvent: { isOn: true },
+    });
+    await waitFor(() =>
+        expect(sent[1]).toEqual({
+            type: 'reaction',
+            reaction: { message_id: 'm2', emoji: '' },
+        }),
+    );
+    await waitFor(() =>
+        expect(screen.getByTestId('reaction-badge')).toHaveTextContent('👍'),
+    );
+});
