@@ -1,8 +1,10 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { useMemo } from 'react';
-import { Pressable } from 'react-native';
+import { ActivityIndicator, Pressable, Text } from 'react-native';
 
 import { useTheme } from '@/design/theme';
+
+import { MAX_FONT_SCALE, systemType } from './type';
 
 /**
  * Options for a native stack (UINavigationController on iOS, Material top
@@ -87,6 +89,71 @@ export function HeaderButton({
             }}
         >
             <Icon color={colors.primary} size={22} />
+        </Pressable>
+    );
+}
+
+/**
+ * A text button for a native header: Save, Done, Cancel, Send. `prominent`
+ * makes it bold (the confirming action); `loading` shows a spinner in its
+ * place; `disabled` greys it out (an invalid form).
+ */
+export function HeaderTextButton({
+    label,
+    onPress,
+    prominent,
+    disabled,
+    loading,
+    destructive,
+    testID,
+}: {
+    label: string;
+    onPress: () => void;
+    prominent?: boolean;
+    disabled?: boolean;
+    loading?: boolean;
+    destructive?: boolean;
+    testID?: string;
+}) {
+    const { colors } = useTheme();
+    if (loading)
+        return (
+            <ActivityIndicator
+                testID={testID ? `${testID}-loading` : undefined}
+                color={colors.primary}
+                accessibilityLabel={label}
+                style={{ minWidth: 36, minHeight: 36 }}
+            />
+        );
+    const color = disabled
+        ? colors.textMuted
+        : destructive
+          ? colors.danger
+          : colors.primary;
+    return (
+        <Pressable
+            testID={testID}
+            role="button"
+            accessibilityLabel={label}
+            accessibilityState={{ disabled: Boolean(disabled) }}
+            disabled={disabled}
+            hitSlop={8}
+            onPress={onPress}
+            style={{
+                minHeight: 36,
+                paddingHorizontal: 6,
+                justifyContent: 'center',
+            }}
+        >
+            <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[
+                    prominent ? systemType.bodyStrong : systemType.body,
+                    { color },
+                ]}
+            >
+                {label}
+            </Text>
         </Pressable>
     );
 }
