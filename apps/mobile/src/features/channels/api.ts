@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import { unwrap, type Schemas } from '@/api/client';
 import { wsKey } from '@/api/query';
 import { useApi } from '@/api/use-api';
-import type { BadgeTone } from '@/ui';
 
 export type PhoneNumber = Schemas['PhoneNumber'];
 export type WhatsAppAccount = Schemas['WhatsAppAccount'];
@@ -38,7 +37,10 @@ export function qualityOf(raw: string): Quality {
     return q === 'GREEN' || q === 'YELLOW' || q === 'RED' ? q : 'UNKNOWN';
 }
 
-export function qualityTone(q: Quality): BadgeTone {
+/** How a status reads: a colour family for its dot or pill. */
+export type Tone = 'neutral' | 'success' | 'warning' | 'danger';
+
+export function qualityTone(q: Quality): Tone {
     return q === 'GREEN'
         ? 'success'
         : q === 'YELLOW'
