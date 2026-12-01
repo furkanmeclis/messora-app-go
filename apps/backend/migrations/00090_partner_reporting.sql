@@ -35,8 +35,11 @@ CREATE POLICY platform_read ON partner_messages FOR SELECT TO messora_platform U
 -- +goose Down
 DROP POLICY IF EXISTS platform_read ON partner_messages;
 REVOKE SELECT ON partner_messages FROM messora_platform;
+-- squawk-ignore require-concurrent-index-deletion
 DROP INDEX IF EXISTS partner_messages_reserved_idx;
+-- squawk-ignore require-concurrent-index-deletion
 DROP INDEX IF EXISTS partner_credit_entries_tenant_created_idx;
+-- squawk-ignore require-concurrent-index-deletion
 DROP INDEX IF EXISTS partner_messages_tenant_created_idx;
 DELETE FROM role_permissions WHERE permission_key = 'partner.send';
 DELETE FROM permissions WHERE key = 'partner.send';

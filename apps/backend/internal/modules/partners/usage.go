@@ -160,7 +160,9 @@ func parseMicros(s string) (micros, error) {
 	return micros(w*1_000_000 + f), nil
 }
 
-func (m micros) String() string { return fmt.Sprintf("%d.%06d", int64(m)/1_000_000, int64(m)%1_000_000) }
+func (m micros) String() string {
+	return fmt.Sprintf("%d.%06d", int64(m)/1_000_000, int64(m)%1_000_000)
+}
 
 // metaCost is Meta's estimated cost per currency.
 type metaCost struct {
