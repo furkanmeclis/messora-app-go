@@ -483,3 +483,19 @@ test('a media library file is sent by asset id', () => {
         media: { asset_id: 'a2' },
     });
 });
+
+describe('openConversationId', () => {
+    const { openConversationId } =
+        jest.requireActual<typeof import('@/features/inbox/in-app-banner')>(
+            '@/features/inbox/in-app-banner',
+        );
+    it('names the conversation on screen', () => {
+        expect(openConversationId('/inbox/abc-123')).toBe('abc-123');
+    });
+    it('ignores the list and the other inbox screens', () => {
+        expect(openConversationId('/inbox')).toBeNull();
+        expect(openConversationId('/inbox/new')).toBeNull();
+        expect(openConversationId('/inbox/info')).toBeNull();
+        expect(openConversationId('/contacts/abc')).toBeNull();
+    });
+});

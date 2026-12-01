@@ -1,6 +1,7 @@
 import { Redirect, Stack } from 'expo-router';
 
 import { BiometricOffer } from '@/auth/biometric-offer';
+import { InAppMessageBanner } from '@/features/inbox/in-app-banner';
 import { InboxLive } from '@/features/inbox/live';
 import { useT } from '@/i18n/i18n';
 import { usePushRouting } from '@/notifications/routing';
@@ -36,6 +37,7 @@ function Shell() {
                 <Stack.Screen name="assistant/[id]" options={{ title: '' }} />
                 <Stack.Screen name="support/[id]" options={{ title: '' }} />
             </Stack>
+            <InAppMessageBanner />
         </RealtimeProvider>
     );
 }
