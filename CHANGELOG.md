@@ -210,6 +210,28 @@ All notable changes to this project are documented here. The format follows
   itself is unchanged: anonymous, any host, CORS `*`, read by the
   marketing site's pricing.
 
+### Fixed
+
+- **Mobile app on Android: chat time, swipe to reply and layout.**
+  - Every bubble showed a stray "00:00" over its time on Android: the room
+    the last line keeps for the time and ticks was a transparent copy of
+    the time, which Android drew. It is now figure spaces only (U+2007, no
+    glyph), sized to the real time (12-hour times too), the ticks and the
+    offline mark; short last lines still widen the bubble and long ones
+    still wrap before the time.
+  - Swipe to reply grabbed vertical scrolls, so the thread hardly
+    scrolled up on Android. It is now a pan that starts only after 24 pt
+    to the right and gives up after 10 pt up or down; swipeable list cells
+    need 20 pt sideways on Android.
+  - The Android type scale drops the font's extra padding (text sits
+    centred in pills, badges and rows); filter chips and unread badges
+    grow with large text instead of clipping; the chat title leaves room
+    for the back arrow and the menu; React Native rows inside forms and
+    auto-sized sheets take the row's width, so their text wraps instead
+    of running past the edge.
+  - JavaScript only: the build fingerprint is unchanged and it ships as an
+    update.
+
 ## [0.16.1] - 2026-11-30
 
 The repository becomes a monorepo: apps/backend (Go), apps/web (panel and
