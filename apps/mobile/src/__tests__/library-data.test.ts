@@ -6,10 +6,19 @@ import {
     libraryKeys,
     parseTags,
     uploadLibraryAsset,
+    type MediaAsset,
 } from '@/features/library/api';
 import { canEditAsset } from '@/features/library/asset-detail';
-import { columnsFor } from '@/features/library/library-grid';
+import {
+    assetFacts,
+    formatDurationMs,
+    previewSize,
+    shareFilename,
+} from '@/features/library/detail-format';
+import { columnsFor, tileBadge } from '@/features/library/library-grid';
 import { storageShare } from '@/features/library/library-settings';
+import { dictionaries } from '@/i18n/messages';
+import { createTranslator } from '@/i18n/translate';
 import type { Workspace } from '@/workspace/workspaces';
 
 jest.mock('expo-image-picker', () => ({}));
@@ -174,4 +183,112 @@ test('who may change a file', () => {
     expect(
         canEditAsset({ owner_id: 'u2', visibility: 'private' }, 'u1', true),
     ).toBe(false);
+});
+
+describe('the file screen', () => {
+    const t = createTranslator(dictionaries.en, 'en');
+    const file = (extra: Partial<MediaAsset> = {}): MediaAsset => ({
+        id: 'a1',
+        name: 'winter.jpg',
+        kind: 'image',
+        mime_type: 'image/jpeg',
+        size_bytes: 482113,
+        checksum: 'c',
+        folder: '',
+        tags: [],
+        visibility: 'team',
+        has_thumbnail: true,
+        use_count: 0,
+        owner_name: 'Ayşe',
+        width: 1200,
+        height: 600,
+        duration_ms: null,
+        created_at: '2026-11-20T10:00:00Z',
+        updated_at: '2026-11-20T10:00:00Z',
+        ...extra,
+    });
+
+    it('fits the preview to the file and the box', () => {
+        expect(previewSize(file(), 300, 440)).toEqual({
+            width: 300,
+            height: 150,
+        });
+        // Tall photos stop at the height limit.
+        expect(
+            previewSize(file({ width: 600, height: 1200 }), 300, 400),
+        ).toEqual({ width: 200, height: 400 });
+        // Unknown dimensions: a 4:3 box.
+        expect(
+            previewSize(file({ width: null, height: null }), 300, 440),
+        ).toEqual({ width: 300, height: 225 });
+    });
+
+    it('formats durations', () => {
+        expect(formatDurationMs(null)).toBe('');
+        expect(formatDurationMs(0)).toBe('');
+        expect(formatDurationMs(83_000)).toBe('1:23');
+        expect(formatDurationMs(3_723_000)).toBe('1:02:03');
+    });
+
+    it('lists only the facts the API gives', () => {
+        const facts = assetFacts(t, 'en-GB', file());
+        expect(facts.map((f) => f.key)).toEqual([
+            'type',
+            'size',
+            'dimensions',
+            'owner',
+            'created',
+        ]);
+        expect(facts[0]!.value).toBe('Image · image/jpeg');
+        expect(facts[1]!.value).toBe('470.8 KB');
+        expect(facts[2]!.value).toBe('1200 × 600 px');
+        const video = assetFacts(
+            t,
+            'en-GB',
+            file({
+                kind: 'video',
+                mime_type: 'video/mp4',
+                duration_ms: 65_000,
+                folder: 'Ads',
+                tags: ['winter', 'sale'],
+                updated_at: '2026-11-21T10:00:00Z',
+                last_used_at: '2026-11-28T10:00:00Z',
+            }),
+        );
+        expect(
+            Object.fromEntries(video.map((f) => [f.key, f.value])),
+        ).toMatchObject({
+            type: 'Video · video/mp4',
+            duration: '1:05',
+            folder: 'Ads',
+            tags: 'winter, sale',
+        });
+        expect(video.map((f) => f.key)).toContain('updated');
+        expect(video.map((f) => f.key)).toContain('used');
+    });
+
+    it('names shared files safely with their extension', () => {
+        expect(shareFilename('winter.jpg', 'image/jpeg')).toBe('winter.jpg');
+        expect(shareFilename('Kış/kampanya', 'image/png')).toBe(
+            'K_kampanya.png',
+        );
+        expect(shareFilename('notes', 'text/plain')).toBe('notes');
+        expect(shareFilename('', 'application/pdf')).toBe('file.pdf');
+    });
+
+    it('labels grid tiles with a length or a file type', () => {
+        expect(tileBadge(file())).toBe('');
+        expect(tileBadge(file({ kind: 'video', duration_ms: 9_000 }))).toBe(
+            '0:09',
+        );
+        expect(
+            tileBadge(
+                file({
+                    kind: 'document',
+                    name: 'menu.pdf',
+                    mime_type: 'application/pdf',
+                }),
+            ),
+        ).toBe('PDF');
+    });
 });

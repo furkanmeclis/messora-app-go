@@ -1,18 +1,22 @@
 import { RNHostView } from '@expo/ui';
 import * as Clipboard from 'expo-clipboard';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import {
     Bot,
-    Check,
+    Copy,
     FileText,
+    FolderOpen,
     Images,
-    Link2,
     Megaphone,
+    Music,
+    PencilLine,
+    Share as ShareIcon,
     Tag,
     Trash2,
     type LucideIcon,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, Share, Text, View } from 'react-native';
+import { Alert, ScrollView, Text, View } from 'react-native';
 
 import { ApiError } from '@/api/errors';
 import { errorMessage } from '@/api/error-message';
@@ -21,11 +25,12 @@ import { useLayout } from '@/design/layout';
 import { useTheme } from '@/design/theme';
 import {
     AudioMedia,
-    DocumentMedia,
+    downloadAndShare,
+    fileBadge,
     formatBytes,
     ImageMedia,
     useAuthHeaders,
-    VideoMedia,
+    type Headers,
 } from '@/features/inbox/media';
 import { formatWhen } from '@/features/notifications/center';
 import { useI18n, useT } from '@/i18n/i18n';
@@ -34,12 +39,16 @@ import {
     FormItem,
     FormSection,
     FormSwitch,
-    FormTextField,
+    HeaderTextButton,
     MAX_FONT_SCALE,
+    NativeButton,
+    NativeSheet,
+    SheetField,
     StateView,
     systemType,
     useToast,
 } from '@/ui/kit';
+import type { Workspace } from '@/workspace/workspaces';
 
 import {
     assetContentUrl,
@@ -50,6 +59,7 @@ import {
     useUpdateAsset,
     type MediaAssetDetail,
 } from './api';
+import { assetFacts, previewSize, shareFilename } from './detail-format';
 
 const USE_ICON: Record<string, LucideIcon> = {
     campaign: Megaphone,
@@ -57,6 +67,9 @@ const USE_ICON: Record<string, LucideIcon> = {
     offer: Tag,
     template: FileText,
 };
+
+/** The tallest the preview grows on a phone. */
+const PREVIEW_MAX_HEIGHT = 440;
 
 /** Who may change a file: its owner, or library.manage for team files. */
 export function canEditAsset(
@@ -75,7 +88,14 @@ export function NoAssetSelected() {
     );
 }
 
-/** One file: preview, sharing, details, where it is used, delete. */
+/**
+ * One library file, laid out like the contact's screen: a large preview
+ * (photos open full screen with pinch zoom, videos play inline with the
+ * system controls, audio plays in place, documents open in the share
+ * sheet), the name, then native sections: actions (share or save, copy a
+ * link, rename, folder and tags), details, sharing with the team, where
+ * it is used, and delete with a confirmation.
+ */
 export function AssetDetail({
     id,
     onDeleted,
@@ -94,15 +114,155 @@ export function AssetDetail({
                 onRetry={() => void q.refetch()}
             />
         );
-    // A saved change remounts the form with the new values.
+    return <AssetBody asset={q.data} onDeleted={onDeleted} />;
+}
+
+/** A video playing inline with the platform's controls. */
+function InlineVideo({
+    uri,
+    headers,
+    width,
+    height,
+    label,
+}: {
+    uri: string;
+    headers: Headers;
+    width: number;
+    height: number;
+    label: string;
+}) {
+    const player = useVideoPlayer({ uri, headers });
     return (
-        <AssetBody
-            key={`${q.data.name}|${q.data.folder}|${q.data.tags.join(',')}`}
-            asset={q.data}
-            onDeleted={onDeleted}
+        <VideoView
+            player={player}
+            accessibilityLabel={label}
+            style={{ width, height, borderRadius: 12, backgroundColor: '#000' }}
+            contentFit="contain"
+            nativeControls
+            allowsPictureInPicture
+            fullscreenOptions={{ enable: true }}
         />
     );
 }
+
+/** The large preview at the top, by kind. */
+function Preview({
+    asset,
+    ws,
+    headers,
+    width,
+    onOpen,
+    opening,
+}: {
+    asset: MediaAssetDetail;
+    ws: Workspace;
+    headers?: Headers;
+    width: number;
+    onOpen: () => void;
+    opening: boolean;
+}) {
+    const t = useT();
+    const { colors, spacing } = useTheme();
+    const uri = assetContentUrl(ws, asset.id);
+    if (asset.kind === 'image') {
+        const size = previewSize(asset, width, PREVIEW_MAX_HEIGHT);
+        return (
+            <View accessibilityHint={t('library.zoomHint')}>
+                <ImageMedia
+                    uri={uri}
+                    ws={ws}
+                    headers={headers}
+                    label={asset.name}
+                    width={size.width}
+                    height={size.height}
+                    radius={12}
+                />
+            </View>
+        );
+    }
+    if (asset.kind === 'video') {
+        const size = previewSize(
+            asset.width && asset.height ? asset : { width: 16, height: 9 },
+            width,
+            PREVIEW_MAX_HEIGHT,
+        );
+        return headers ? (
+            <InlineVideo
+                uri={uri}
+                headers={headers}
+                width={size.width}
+                height={size.height}
+                label={asset.name}
+            />
+        ) : (
+            <View
+                style={{
+                    ...size,
+                    borderRadius: 12,
+                    backgroundColor: colors.skeleton,
+                }}
+            />
+        );
+    }
+    if (asset.kind === 'audio')
+        return (
+            <View style={{ alignItems: 'center', gap: spacing.md }}>
+                <View
+                    style={{
+                        width: 96,
+                        height: 96,
+                        borderRadius: 24,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: colors.primarySoft,
+                    }}
+                >
+                    <Music color={colors.primary} size={44} />
+                </View>
+                <AudioMedia
+                    uri={uri}
+                    ws={ws}
+                    headers={headers}
+                    seed={asset.id}
+                />
+            </View>
+        );
+    return (
+        <View style={{ alignItems: 'center', gap: spacing.md }}>
+            <View
+                style={{
+                    width: 84,
+                    height: 104,
+                    borderRadius: 12,
+                    backgroundColor: colors.primary,
+                    alignItems: 'center',
+                    justifyContent: 'flex-end',
+                    paddingBottom: 14,
+                }}
+            >
+                <Text
+                    maxFontSizeMultiplier={1}
+                    style={{
+                        color: colors.onPrimary,
+                        fontSize: 17,
+                        fontWeight: '700',
+                    }}
+                >
+                    {fileBadge(asset.name, asset.mime_type)}
+                </Text>
+            </View>
+            <NativeButton
+                testID="asset-open"
+                label={t('library.openFile')}
+                variant="outlined"
+                loading={opening}
+                onPress={onOpen}
+            />
+        </View>
+    );
+}
+
+type EditMode = 'name' | 'organize';
 
 function AssetBody({
     asset,
@@ -123,37 +283,75 @@ function AssetBody({
     const update = useUpdateAsset(asset.id);
     const del = useDeleteAsset();
     const link = useAssetLink();
+    const [sharing, setSharing] = useState(false);
+    const [edit, setEdit] = useState<EditMode | null>(null);
+    const [name, setName] = useState(asset.name);
+    const [folder, setFolder] = useState(asset.folder);
+    const [tags, setTags] = useState(asset.tags.join(', '));
     const editable = canEditAsset(
         asset,
         me.data?.user.id,
         can('library.manage'),
     );
     const isOwner = me.data?.user.id === asset.owner_id;
-    const [name, setName] = useState(asset.name);
-    const [folder, setFolder] = useState(asset.folder);
-    const [tags, setTags] = useState(asset.tags.join(', '));
-
-    const dirty =
-        name.trim() !== asset.name ||
-        folder.trim() !== asset.folder ||
-        parseTags(tags).join(',') !== asset.tags.join(',');
-    const uri = assetContentUrl(ws, asset.id);
-    // The form's inset rows leave about 40 dp on each side.
+    // The form's inset rows leave about 40 pt on each side.
     const previewWidth = Math.min(
-        480,
+        560,
         (split ? width - listWidth : width) - spacing.lg * 2 - 40,
     );
+    const icon = (I: LucideIcon, color = colors.primary) => (
+        <I size={20} color={color} />
+    );
 
-    const save = () => {
-        if (!name.trim()) return;
-        update.mutate(
+    const share = async () => {
+        setSharing(true);
+        try {
+            await downloadAndShare({
+                uri: assetContentUrl(ws, asset.id),
+                ws,
+                headers,
+                filename: shareFilename(asset.name, asset.mime_type),
+                mimeType: asset.mime_type,
+            });
+        } catch {
+            toast.show(t('inbox.media.unavailable'), 'error');
+        } finally {
+            setSharing(false);
+        }
+    };
+    const copyLink = () =>
+        link.mutate(
+            { id: asset.id },
             {
-                name: name.trim(),
-                folder: folder.trim(),
-                tags: parseTags(tags),
+                onSuccess: async (l) => {
+                    await Clipboard.setStringAsync(l.url);
+                    toast.show(
+                        t('library.linkCopied', {
+                            when: formatWhen(l.expires_at, intl),
+                        }),
+                        'success',
+                    );
+                },
+                onError: (err) => toast.show(errorMessage(t, err), 'error'),
             },
+        );
+    const openEdit = (mode: EditMode) => {
+        setName(asset.name);
+        setFolder(asset.folder);
+        setTags(asset.tags.join(', '));
+        setEdit(mode);
+    };
+    const save = () => {
+        if (edit === 'name' && !name.trim()) return;
+        update.mutate(
+            edit === 'name'
+                ? { name: name.trim() }
+                : { folder: folder.trim(), tags: parseTags(tags) },
             {
-                onSuccess: () => toast.show(t('common.saved'), 'success'),
+                onSuccess: () => {
+                    setEdit(null);
+                    toast.show(t('common.saved'), 'success');
+                },
                 onError: (err) => toast.show(errorMessage(t, err), 'error'),
             },
         );
@@ -169,23 +367,6 @@ function AssetBody({
                             : t('library.privateToast'),
                         'success',
                     ),
-                onError: (err) => toast.show(errorMessage(t, err), 'error'),
-            },
-        );
-    const shareLink = () =>
-        link.mutate(
-            { id: asset.id },
-            {
-                onSuccess: async (l) => {
-                    await Clipboard.setStringAsync(l.url);
-                    toast.show(
-                        t('library.linkCopied', {
-                            when: formatWhen(l.expires_at, intl),
-                        }),
-                        'success',
-                    );
-                    void Share.share({ message: l.url }).catch(() => undefined);
-                },
                 onError: (err) => toast.show(errorMessage(t, err), 'error'),
             },
         );
@@ -235,181 +416,250 @@ function AssetBody({
             ],
         );
 
-    const meta = [
-        t(`library.kinds.${asset.kind}`),
-        formatBytes(asset.size_bytes, intl),
-        asset.width && asset.height ? `${asset.width}×${asset.height}` : '',
-        t(`library.visibility.${asset.visibility}`),
-        asset.owner_name ? t('library.owner', { name: asset.owner_name }) : '',
-    ]
-        .filter(Boolean)
-        .join(' · ');
     const shareLocked =
         !editable ||
         update.isPending ||
         (asset.visibility === 'team' && !isOwner);
+    const subtitle = [
+        t(`library.kindOne.${asset.kind}`),
+        formatBytes(asset.size_bytes, intl),
+        t(`library.visibility.${asset.visibility}`),
+    ]
+        .filter(Boolean)
+        .join(' · ');
 
     return (
-        <Form testID="asset-detail">
-            <FormSection>
-                <RNHostView matchContents>
-                    <View style={{ gap: spacing.sm, paddingVertical: 8 }}>
-                        {asset.kind === 'image' ? (
-                            <ImageMedia
-                                uri={uri}
+        <View testID="asset-detail" style={{ flex: 1 }}>
+            <Form>
+                <FormSection>
+                    <RNHostView matchContents={{ vertical: true }}>
+                        <View
+                            style={{
+                                alignItems: 'center',
+                                gap: 4,
+                                paddingVertical: spacing.md,
+                            }}
+                        >
+                            <Preview
+                                asset={asset}
                                 ws={ws}
                                 headers={headers}
-                                label={asset.name}
                                 width={previewWidth}
+                                onOpen={() => void share()}
+                                opening={sharing}
                             />
-                        ) : asset.kind === 'video' ? (
-                            <VideoMedia
-                                uri={uri}
-                                ws={ws}
-                                headers={headers}
-                                label={asset.name}
-                            />
-                        ) : asset.kind === 'audio' ? (
-                            <AudioMedia uri={uri} ws={ws} headers={headers} />
-                        ) : (
-                            <DocumentMedia
-                                uri={uri}
-                                ws={ws}
-                                headers={headers}
-                                filename={asset.name}
-                                mimeType={asset.mime_type}
-                                size={asset.size_bytes}
-                                intl={intl}
-                            />
-                        )}
-                        <Text
-                            role="heading"
-                            selectable
-                            maxFontSizeMultiplier={MAX_FONT_SCALE}
-                            style={[
-                                systemType.headline,
-                                { color: colors.text },
-                            ]}
-                        >
-                            {asset.name}
-                        </Text>
-                        <Text
-                            maxFontSizeMultiplier={MAX_FONT_SCALE}
-                            style={[
-                                systemType.footnote,
-                                { color: colors.textMuted },
-                            ]}
-                        >
-                            {meta}
-                        </Text>
-                    </View>
-                </RNHostView>
-            </FormSection>
+                            <Text
+                                role="heading"
+                                selectable
+                                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                style={[
+                                    systemType.title,
+                                    {
+                                        color: colors.text,
+                                        textAlign: 'center',
+                                        marginTop: spacing.sm,
+                                    },
+                                ]}
+                            >
+                                {asset.name}
+                            </Text>
+                            <Text
+                                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                style={[
+                                    systemType.footnote,
+                                    {
+                                        color: colors.textMuted,
+                                        textAlign: 'center',
+                                    },
+                                ]}
+                            >
+                                {subtitle}
+                            </Text>
+                        </View>
+                    </RNHostView>
+                </FormSection>
 
-            <FormSection
-                title={t('library.sharing')}
-                footer={
-                    asset.visibility === 'team' && !isOwner
-                        ? t('library.onlyOwnerPrivate')
-                        : t('library.shareHint')
-                }
-            >
-                <FormSwitch
-                    testID="asset-share"
-                    label={t('library.shareWithTeam')}
-                    value={asset.visibility === 'team'}
-                    disabled={shareLocked}
-                    onValueChange={setShared}
-                />
-                <FormItem
-                    testID="asset-link"
-                    title={t('library.link')}
-                    subtitle={t('library.linkHint')}
-                    leading={<Link2 size={20} color={colors.primary} />}
-                    onPress={link.isPending ? undefined : shareLink}
-                />
-            </FormSection>
-
-            {editable ? (
-                <FormSection title={t('library.details')}>
-                    <FormTextField
-                        testID="asset-name"
-                        label={t('library.name')}
-                        value={name}
-                        onChangeText={setName}
-                        maxLength={240}
-                        error={name.trim() ? null : t('library.nameRequired')}
+                <FormSection
+                    title={t('library.actions')}
+                    footer={t('library.shareFileHint')}
+                >
+                    <FormItem
+                        testID="asset-share-file"
+                        title={t('library.share')}
+                        tone="accent"
+                        leading={icon(ShareIcon)}
+                        onPress={sharing ? undefined : () => void share()}
                     />
-                    <FormTextField
-                        testID="asset-folder"
-                        label={t('library.folder')}
-                        value={folder}
-                        onChangeText={setFolder}
-                        maxLength={120}
-                        placeholder={t('common.optional')}
+                    <FormItem
+                        testID="asset-link"
+                        title={t('library.copyLink')}
+                        subtitle={t('library.linkHint')}
+                        tone="accent"
+                        leading={icon(Copy)}
+                        onPress={link.isPending ? undefined : copyLink}
                     />
-                    <FormTextField
-                        testID="asset-tags"
-                        label={t('library.tags')}
-                        hint={t('library.tagsHint')}
-                        value={tags}
-                        onChangeText={setTags}
-                        placeholder={t('common.optional')}
-                    />
-                    {dirty && name.trim() ? (
+                    {editable ? (
                         <FormItem
-                            testID="asset-save"
-                            title={t('common.save')}
-                            leading={<Check size={20} color={colors.primary} />}
+                            testID="asset-rename"
+                            title={t('library.rename')}
                             tone="accent"
-                            onPress={update.isPending ? undefined : save}
+                            leading={icon(PencilLine)}
+                            onPress={() => openEdit('name')}
+                        />
+                    ) : null}
+                    {editable ? (
+                        <FormItem
+                            testID="asset-organize"
+                            title={t('library.organize')}
+                            tone="accent"
+                            leading={icon(FolderOpen)}
+                            onPress={() => openEdit('organize')}
                         />
                     ) : null}
                 </FormSection>
-            ) : null}
 
-            <FormSection title={t('library.uses')}>
-                {asset.uses.length === 0 ? (
-                    <FormItem title={t('library.notUsed')} />
-                ) : (
-                    asset.uses.map((u) => {
-                        const Icon = USE_ICON[u.kind] ?? FileText;
-                        return (
-                            <FormItem
-                                key={`${u.kind}-${u.id}`}
-                                title={u.label}
-                                subtitle={[
-                                    t(`library.useKinds.${u.kind}`),
-                                    u.status,
-                                    formatWhen(u.used_at, intl),
-                                ]
-                                    .filter(Boolean)
-                                    .join(' · ')}
-                                leading={
-                                    <Icon size={20} color={colors.textMuted} />
-                                }
-                                trailing={
-                                    u.active
-                                        ? t('library.activeUse')
-                                        : undefined
-                                }
-                            />
-                        );
-                    })
-                )}
-            </FormSection>
+                <FormSection title={t('library.details')}>
+                    {assetFacts(t, intl, asset).map((f) => (
+                        <FormItem
+                            key={f.key}
+                            testID={`asset-fact-${f.key}`}
+                            title={f.label}
+                            trailing={f.value}
+                        />
+                    ))}
+                </FormSection>
 
-            {editable || can('library.manage') ? (
-                <FormSection>
-                    <FormItem
-                        testID="asset-delete"
-                        title={t('common.delete')}
-                        leading={<Trash2 size={20} color={colors.danger} />}
-                        tone="destructive"
-                        onPress={del.isPending ? undefined : confirmDelete}
+                <FormSection
+                    title={t('library.sharing')}
+                    footer={
+                        asset.visibility === 'team' && !isOwner
+                            ? t('library.onlyOwnerPrivate')
+                            : t('library.shareHint')
+                    }
+                >
+                    <FormSwitch
+                        testID="asset-share"
+                        label={t('library.shareWithTeam')}
+                        value={asset.visibility === 'team'}
+                        disabled={shareLocked}
+                        onValueChange={setShared}
                     />
                 </FormSection>
-            ) : null}
-        </Form>
+
+                <FormSection
+                    title={t('library.uses')}
+                    footer={
+                        asset.use_count > 0
+                            ? t('library.useCount', { count: asset.use_count })
+                            : undefined
+                    }
+                >
+                    {asset.uses.length === 0 ? (
+                        <FormItem title={t('library.notUsed')} />
+                    ) : (
+                        asset.uses.map((u) => {
+                            const Icon = USE_ICON[u.kind] ?? FileText;
+                            return (
+                                <FormItem
+                                    key={`${u.kind}-${u.id}`}
+                                    title={u.label}
+                                    subtitle={[
+                                        t(`library.useKinds.${u.kind}`),
+                                        u.status,
+                                        formatWhen(u.used_at, intl),
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · ')}
+                                    leading={icon(Icon, colors.textMuted)}
+                                    trailing={
+                                        u.active
+                                            ? t('library.activeUse')
+                                            : undefined
+                                    }
+                                />
+                            );
+                        })
+                    )}
+                </FormSection>
+
+                {editable || can('library.manage') ? (
+                    <FormSection>
+                        <FormItem
+                            testID="asset-delete"
+                            title={t('common.delete')}
+                            leading={icon(Trash2, colors.danger)}
+                            tone="destructive"
+                            onPress={del.isPending ? undefined : confirmDelete}
+                        />
+                    </FormSection>
+                ) : null}
+            </Form>
+
+            <NativeSheet
+                visible={edit !== null}
+                onClose={() => setEdit(null)}
+                title={
+                    edit === 'organize'
+                        ? t('library.organize')
+                        : t('library.rename')
+                }
+                testID="asset-edit-sheet"
+                headerRight={
+                    <HeaderTextButton
+                        testID="asset-save"
+                        label={t('common.save')}
+                        prominent
+                        loading={update.isPending}
+                        disabled={edit === 'name' && !name.trim()}
+                        onPress={save}
+                    />
+                }
+            >
+                <ScrollView
+                    keyboardShouldPersistTaps="handled"
+                    contentContainerStyle={{
+                        padding: spacing.lg,
+                        gap: spacing.md,
+                    }}
+                >
+                    {edit === 'name' ? (
+                        <SheetField
+                            testID="asset-name"
+                            label={t('library.name')}
+                            value={name}
+                            onChangeText={setName}
+                            maxLength={240}
+                            autoFocus
+                            selectTextOnFocus
+                            returnKeyType="done"
+                            onSubmitEditing={save}
+                            error={
+                                name.trim() ? null : t('library.nameRequired')
+                            }
+                        />
+                    ) : (
+                        <>
+                            <SheetField
+                                testID="asset-folder"
+                                label={t('library.folder')}
+                                value={folder}
+                                onChangeText={setFolder}
+                                maxLength={120}
+                                placeholder={t('common.optional')}
+                            />
+                            <SheetField
+                                testID="asset-tags"
+                                label={t('library.tags')}
+                                hint={t('library.tagsHint')}
+                                value={tags}
+                                onChangeText={setTags}
+                                placeholder={t('common.optional')}
+                                autoCapitalize="none"
+                            />
+                        </>
+                    )}
+                </ScrollView>
+            </NativeSheet>
+        </View>
     );
 }
