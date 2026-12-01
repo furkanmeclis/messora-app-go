@@ -18,13 +18,7 @@ import {
     type LucideIcon,
 } from 'lucide-react-native';
 import { memo, useMemo, useState } from 'react';
-import {
-    Platform,
-    RefreshControl,
-    ScrollView,
-    Text,
-    View,
-} from 'react-native';
+import { Platform, RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import type { Schemas } from '@/api/client';
 import { errorMessage } from '@/api/error-message';
