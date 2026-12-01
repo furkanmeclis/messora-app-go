@@ -38,6 +38,7 @@ FROM conversations c
 JOIN conversation_handoffs h ON h.id = c.pending_handoff_id
 JOIN contacts ct ON ct.id = c.contact_id
 WHERE c.pending_handoff_id IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
   AND (@see_all::bool OR c.assignee_id IS NULL OR c.assignee_id = @viewer_id::uuid)
 ORDER BY h.created_at, c.id
 LIMIT @lim;
@@ -51,6 +52,7 @@ SELECT c.id, c.contact_id, c.last_inbound_at, c.unread_count, c.owner_type,
 FROM conversations c
 JOIN contacts ct ON ct.id = c.contact_id
 WHERE c.status = 'open' AND c.assignee_id IS NULL AND c.owner_type <> 'ai' AND c.pending_handoff_id IS NULL
+  AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
   AND c.last_inbound_at IS NOT NULL AND c.last_inbound_at >= c.last_message_at
 ORDER BY c.last_inbound_at, c.id
 LIMIT @lim;
@@ -66,6 +68,7 @@ FROM conversations c
 JOIN contacts ct ON ct.id = c.contact_id
 LEFT JOIN users u ON u.id = c.assignee_id
 WHERE c.status = 'open' AND c.last_inbound_at IS NOT NULL AND c.last_inbound_at >= c.last_message_at
+  AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
   AND (@see_all::bool OR c.assignee_id IS NULL OR c.assignee_id = @viewer_id::uuid)
 ORDER BY c.last_inbound_at, c.id
 LIMIT @lim;

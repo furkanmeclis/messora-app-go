@@ -1441,18 +1441,58 @@ type PartnerCreditReservation struct {
 }
 
 type PartnerCustomer struct {
-	ID           pgtype.UUID
-	TenantID     pgtype.UUID
-	ExternalID   string
-	Name         string
-	DisplayName  string
-	ContactName  *string
-	ContactEmail *string
-	ContactPhone *string
-	Status       string
-	Metadata     []byte
-	CreatedAt    pgtype.Timestamptz
-	UpdatedAt    pgtype.Timestamptz
+	ID                 pgtype.UUID
+	TenantID           pgtype.UUID
+	ExternalID         string
+	Name               string
+	DisplayName        string
+	ContactName        *string
+	ContactEmail       *string
+	ContactPhone       *string
+	Status             string
+	Metadata           []byte
+	CreatedAt          pgtype.Timestamptz
+	UpdatedAt          pgtype.Timestamptz
+	DailyLimit         *int64
+	CreditLowThreshold *int64
+	CreditLowNotified  bool
+}
+
+type PartnerMessage struct {
+	MessageID      pgtype.UUID
+	TenantID       pgtype.UUID
+	CustomerID     pgtype.UUID
+	ReservationID  pgtype.UUID
+	Credits        int64
+	Settlement     string
+	IdempotencyKey string
+	RequestHash    []byte
+	ContactID      pgtype.UUID
+	PhoneNumberID  pgtype.UUID
+	Recipient      string
+	TemplateName   string
+	Language       string
+	Events         []string
+	CreatedAt      pgtype.Timestamptz
+	SettledAt      pgtype.Timestamptz
+}
+
+type PartnerOptOut struct {
+	ID         pgtype.UUID
+	TenantID   pgtype.UUID
+	PhoneE164  string
+	CustomerID pgtype.UUID
+	Source     string
+	Reason     string
+	ActorType  string
+	ActorID    pgtype.UUID
+	CreatedAt  pgtype.Timestamptz
+}
+
+type PartnerSetting struct {
+	TenantID           pgtype.UUID
+	CreditLowThreshold *int64
+	UpdatedAt          pgtype.Timestamptz
 }
 
 type PartnerTemplateCost struct {
@@ -1464,6 +1504,14 @@ type PartnerTemplateCost struct {
 	UpdatedBy    pgtype.UUID
 	CreatedAt    pgtype.Timestamptz
 	UpdatedAt    pgtype.Timestamptz
+}
+
+type PartnerTemplateSetting struct {
+	TenantID            pgtype.UUID
+	TemplateName        string
+	CompanyNameVariable string
+	UpdatedBy           pgtype.UUID
+	UpdatedAt           pgtype.Timestamptz
 }
 
 type PasswordResetToken struct {
@@ -1518,6 +1566,7 @@ type PhoneNumber struct {
 	ThroughputMps          *int32
 	SignalsCheckedAt       pgtype.Timestamptz
 	TenantID               pgtype.UUID
+	NotificationOnly       bool
 }
 
 type Plan struct {

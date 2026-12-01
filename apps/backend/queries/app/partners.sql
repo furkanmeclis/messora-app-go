@@ -177,3 +177,133 @@ SELECT * FROM partner_template_costs ORDER BY template_name, language;
 
 -- name: GetPartnerTemplateCosts :many
 SELECT * FROM partner_template_costs WHERE template_name = @template_name AND language IN ('', @language::text);
+
+-- ── Sending (Phase 20 P2) ──────────────────────────────────────────────────
+
+-- name: SetPartnerCustomerLimits :one
+UPDATE partner_customers SET daily_limit = sqlc.narg(daily_limit), credit_low_threshold = sqlc.narg(credit_low_threshold),
+    updated_at = now()
+WHERE id = @id
+RETURNING *;
+
+-- name: SetPartnerCustomerLowNotified :exec
+UPDATE partner_customers SET credit_low_notified = @notified WHERE id = @id;
+
+-- name: GetPartnerSettings :one
+SELECT * FROM partner_settings;
+
+-- name: UpsertPartnerSettings :one
+INSERT INTO partner_settings (credit_low_threshold) VALUES (sqlc.narg(credit_low_threshold))
+ON CONFLICT (tenant_id) DO UPDATE SET credit_low_threshold = EXCLUDED.credit_low_threshold, updated_at = now()
+RETURNING *;
+
+-- name: InsertPartnerMessage :one
+INSERT INTO partner_messages (message_id, customer_id, reservation_id, credits, settlement, idempotency_key, request_hash,
+    contact_id, phone_number_id, recipient, template_name, language)
+VALUES (@message_id, @customer_id, sqlc.narg(reservation_id), @credits, @settlement, @idempotency_key, @request_hash,
+    @contact_id, @phone_number_id, @recipient, @template_name, @language)
+RETURNING *;
+
+-- name: GetPartnerMessage :one
+SELECT * FROM partner_messages WHERE message_id = @message_id;
+
+-- name: GetPartnerMessageByKey :one
+SELECT * FROM partner_messages WHERE idempotency_key = @idempotency_key;
+
+-- name: SettlePartnerMessage :one
+-- Settles a send once: the update locks the row, and a second settlement
+-- (a retried webhook) finds it settled and changes nothing.
+UPDATE partner_messages SET settlement = @settlement, settled_at = now()
+WHERE message_id = @message_id AND settlement = 'reserved'
+RETURNING *;
+
+-- name: MarkPartnerMessageEvent :one
+-- Records that the provider is told about a state; nothing when it was.
+UPDATE partner_messages SET events = array_append(events, @event::text)
+WHERE message_id = @message_id AND NOT (@event::text = ANY(events))
+RETURNING *;
+
+-- name: CountPartnerSendsSince :one
+-- A customer's sends since the start of its day; released ones (failed)
+-- do not count.
+SELECT count(*)::bigint FROM partner_messages
+WHERE customer_id = @customer_id AND created_at >= @since AND settlement <> 'released';
+
+-- name: GetPartnerMessageByWAMID :one
+SELECT pm.* FROM partner_messages pm JOIN messages m ON m.id = pm.message_id WHERE m.wamid = @wamid::text;
+
+-- name: LastPartnerMessageTo :one
+-- The newest send to a recipient from a number (reply attribution).
+SELECT * FROM partner_messages
+WHERE contact_id = @contact_id AND phone_number_id = @phone_number_id
+ORDER BY created_at DESC, message_id DESC
+LIMIT 1;
+
+-- name: RecentPartnerCustomersTo :many
+-- The customers that messaged a recipient from a number since a time,
+-- the latest first.
+SELECT customer_id FROM partner_messages
+WHERE contact_id = @contact_id AND phone_number_id = @phone_number_id AND created_at >= @since
+GROUP BY customer_id
+ORDER BY max(created_at) DESC
+LIMIT 50;
+
+-- name: ListPartnerCustomersByID :many
+SELECT * FROM partner_customers WHERE id = ANY(@ids::uuid[]);
+
+-- ── Opt-outs ───────────────────────────────────────────────────────────────
+
+-- name: InsertPartnerOptOut :one
+INSERT INTO partner_opt_outs (phone_e164, customer_id, source, reason, actor_type, actor_id)
+VALUES (@phone_e164, sqlc.narg(customer_id), @source, @reason, @actor_type, sqlc.narg(actor_id))
+ON CONFLICT (tenant_id, phone_e164, customer_id) DO NOTHING
+RETURNING *;
+
+-- name: GetPartnerOptOut :one
+SELECT * FROM partner_opt_outs WHERE phone_e164 = @phone_e164 AND customer_id IS NOT DISTINCT FROM sqlc.narg(customer_id)::uuid;
+
+-- name: PartnerOptedOut :one
+-- Whether a recipient opted out of every customer or of this one.
+SELECT EXISTS (SELECT 1 FROM partner_opt_outs
+    WHERE phone_e164 = @phone_e164 AND (customer_id IS NULL OR customer_id = @customer_id::uuid));
+
+-- name: DeletePartnerOptOut :execrows
+DELETE FROM partner_opt_outs WHERE phone_e164 = @phone_e164 AND customer_id IS NOT DISTINCT FROM sqlc.narg(customer_id)::uuid;
+
+-- name: ListPartnerOptOuts :many
+SELECT * FROM partner_opt_outs
+WHERE (sqlc.narg(phone_e164)::text IS NULL OR phone_e164 = sqlc.narg(phone_e164)::text)
+  AND (sqlc.narg(customer_id)::uuid IS NULL OR customer_id = sqlc.narg(customer_id)::uuid)
+  AND (NOT @only_global::bool OR customer_id IS NULL)
+  AND (sqlc.narg(after)::uuid IS NULL OR id < sqlc.narg(after)::uuid)
+ORDER BY id DESC
+LIMIT @lim;
+
+-- ── Company name variable ──────────────────────────────────────────────────
+
+-- name: UpsertPartnerTemplateSetting :one
+INSERT INTO partner_template_settings (template_name, company_name_variable, updated_by)
+VALUES (@template_name, @company_name_variable, sqlc.narg(updated_by))
+ON CONFLICT (tenant_id, template_name) DO UPDATE SET company_name_variable = EXCLUDED.company_name_variable,
+    updated_by = EXCLUDED.updated_by, updated_at = now()
+RETURNING *;
+
+-- name: DeletePartnerTemplateSetting :exec
+DELETE FROM partner_template_settings WHERE template_name = @template_name;
+
+-- name: GetPartnerTemplateSetting :one
+SELECT * FROM partner_template_settings WHERE template_name = @template_name;
+
+-- name: ListPartnerTemplateSettings :many
+SELECT * FROM partner_template_settings ORDER BY template_name;
+
+-- ── Numbers ────────────────────────────────────────────────────────────────
+
+-- name: SetPhoneNumberNotificationOnly :one
+UPDATE phone_numbers SET notification_only = @notification_only, updated_at = now() WHERE id = @id RETURNING *;
+
+-- name: PhoneNumberNotificationOnly :one
+SELECT notification_only FROM phone_numbers WHERE id = @id;
+
+-- name: ListNotificationNumbers :many
+SELECT * FROM phone_numbers WHERE notification_only ORDER BY is_default DESC, created_at;

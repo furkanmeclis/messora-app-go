@@ -10040,6 +10040,402 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /partner/templates/{templateName}/company-name:
+    put:
+      operationId: setPartnerTemplateCompanyName
+      tags: [partner]
+      summary: Choose the variable that carries the sub-customer's name
+      description: >-
+        Names the template variable that every send fills with the
+        sub-customer's `display_name`, for every language of the template:
+        `header.<key>` or `body.<key>`, where the key is the variable's name
+        (`{{firma}}`) or number (`{{1}}`). `null` removes the choice; then a
+        variable named `company_name` is filled, if the template has one. A
+        value the request gives for that variable always wins.
+      security: [{ session: [partner.manage] }, { apiKey: [partner.manage] }]
+      x-messora-feature: partner
+      parameters:
+        - { $ref: "#/components/parameters/PartnerTemplateName" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PartnerTemplateCompanyNameRequest" }
+      responses:
+        "200":
+          description: Stored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PartnerTemplateCompanyNameResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/PartnerForbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /partner/messages:
+    post:
+      operationId: sendPartnerMessage
+      tags: [partner]
+      summary: Send a template for a sub-customer (credit-checked)
+      description: >-
+        Sends an approved template to `to` on behalf of a sub-customer
+        (`customer_id` or `external_id`). In order: the customer must be
+        active (`409 PARTNER_CUSTOMER_SUSPENDED`); the recipient must not
+        have opted out of every customer or of this one (`422
+        RECIPIENT_OPTED_OUT`); the template must be approved on the sending
+        number's account (`422`); the customer's daily limit must not be
+        reached (`429 PARTNER_DAILY_LIMIT`); then the template's cost in
+        credits is reserved (`402 INSUFFICIENT_CREDITS`) and the message is
+        queued, all in one transaction. The reservation is consumed when Meta
+        reports the message sent (or delivered or read) and released when it
+        fails, exactly once. The customer's `display_name` fills the
+        template's company-name variable unless `variables` gives it. The
+        `Idempotency-Key` header is required and unique per provider for
+        good: the same key returns the first send (`200`), a different
+        request with it is `409 IDEMPOTENCY_KEY_REUSED`.
+      security: [{ session: [partner.manage] }, { apiKey: [partner.manage] }]
+      x-messora-feature: partner
+      parameters:
+        - { $ref: "#/components/parameters/PartnerMessageIdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PartnerMessageCreate" }
+      responses:
+        "200":
+          description: The send made earlier with this Idempotency-Key
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PartnerMessageResponse" }
+        "202":
+          description: Credits reserved and the message queued
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PartnerMessageResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402": { $ref: "#/components/responses/InsufficientCredits" }
+        "403": { $ref: "#/components/responses/PartnerForbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/PartnerSendLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /partner/messages/{messageId}:
+    get:
+      operationId: getPartnerMessage
+      tags: [partner]
+      summary: A send's status and credits
+      description: The send's delivery status, its timestamps and what happened to its credits.
+      security: [{ session: [partner.read] }, { apiKey: [partner.read] }]
+      x-messora-feature: partner
+      parameters:
+        - { $ref: "#/components/parameters/PartnerMessageId" }
+      responses:
+        "200":
+          description: The send
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PartnerMessageResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/PartnerForbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /partner/opt-outs:
+    get:
+      operationId: listPartnerOptOuts
+      tags: [partner]
+      summary: Recipients that opted out, newest first
+      description: >-
+        Opt-outs of every sub-customer (`customer` null, global) and of one,
+        newest first, paged with `cursor`. `phone` and `customer_id` filter;
+        `scope=global` lists only the global ones.
+      security: [{ session: [partner.read] }, { apiKey: [partner.read] }]
+      x-messora-feature: partner
+      parameters:
+        - { name: phone, in: query, schema: { type: string, maxLength: 32 }, description: The recipient (international format). }
+        - { name: customer_id, in: query, schema: { type: string, format: uuid } }
+        - { name: scope, in: query, schema: { type: string, enum: [global] } }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Opt-outs
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PartnerOptOutListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/PartnerForbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createPartnerOptOut
+      tags: [partner]
+      summary: Record an opt-out
+      description: >-
+        Stops sends to `phone` from every sub-customer (no customer given)
+        or from one (`customer_id` or `external_id`). Recording one that
+        exists returns it unchanged (`200`); a new one is `201` and fires
+        `recipient.opted_out`.
+      security: [{ session: [partner.manage] }, { apiKey: [partner.manage] }]
+      x-messora-feature: partner
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PartnerOptOutCreate" }
+      responses:
+        "200":
+          description: Already recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PartnerOptOutResponse" }
+        "201":
+          description: Recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PartnerOptOutResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/PartnerForbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deletePartnerOptOut
+      tags: [partner]
+      summary: Remove an opt-out
+      description: >-
+        Removes the global opt-out of `phone` (no `customer_id`) or its
+        opt-out of one sub-customer. A global opt-out and a customer's own
+        are separate: removing one keeps the other.
+      security: [{ session: [partner.manage] }, { apiKey: [partner.manage] }]
+      x-messora-feature: partner
+      parameters:
+        - { name: phone, in: query, required: true, schema: { type: string, maxLength: 32 }, description: The recipient (international format). }
+        - { name: customer_id, in: query, schema: { type: string, format: uuid }, description: Omit for the global opt-out. }
+      responses:
+        "204": { description: Removed }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/PartnerForbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /partner/settings:
+    get:
+      operationId: getPartnerSettings
+      tags: [partner]
+      summary: The provider's defaults
+      description: "`credit_low_threshold`: the default threshold of `credit.low` (null: off)."
+      security: [{ session: [partner.read] }, { apiKey: [partner.read] }]
+      x-messora-feature: partner
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PartnerSettingsResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/PartnerForbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updatePartnerSettings
+      tags: [partner]
+      summary: Change the provider's defaults
+      description: >-
+        `credit_low_threshold`: `credit.low` fires once when a sub-customer's
+        available credits fall below it (a customer's own threshold wins);
+        `null` switches the default off.
+      security: [{ session: [partner.manage] }, { apiKey: [partner.manage] }]
+      x-messora-feature: partner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PartnerSettings" }
+      responses:
+        "200":
+          description: Changed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PartnerSettingsResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/PartnerForbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /partner/numbers:
+    get:
+      operationId: listPartnerNumbers
+      tags: [partner]
+      summary: The provider's WhatsApp numbers and their notification mode
+      description: >-
+        Every connected number with `notification_only`; use its `id` as
+        `phone_number_id` when sending from one of several numbers.
+      security: [{ session: [partner.read] }, { apiKey: [partner.read] }]
+      x-messora-feature: partner
+      responses:
+        "200":
+          description: Numbers
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PartnerNumberListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/PartnerForbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /partner/numbers/{phoneNumberId}/notification-mode:
+    put:
+      operationId: setPartnerNumberNotificationMode
+      tags: [partner]
+      summary: Switch a number's notification mode
+      description: >-
+        A number in notification mode only sends notifications: its
+        conversations are left out of the inbox, the AI and automations do
+        not answer on it and no auto-reply is sent. Replies and statuses are
+        still stored and reach the webhooks (`reply.received`); a stop word
+        (İPTAL, DUR, STOP, …) records a global opt-out.
+      security: [{ session: [partner.manage] }, { apiKey: [partner.manage] }]
+      x-messora-feature: partner
+      parameters:
+        - { $ref: "#/components/parameters/PhoneNumberId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PartnerNotificationModeRequest" }
+      responses:
+        "200":
+          description: Changed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PartnerNumberResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/PartnerForbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /partner/webhook-events:
+    get:
+      operationId: listPartnerWebhookEventTypes
+      tags: [partner]
+      summary: The Partner API's webhook events
+      description: >-
+        Events of the Partner API an endpoint can subscribe to. Each payload
+        carries `customer` (`id`, `external_id`, `display_name`), null only
+        when no sub-customer can be named.
+      security: [{ session: [webhooks.manage] }, { apiKey: [webhooks.manage] }]
+      x-messora-feature: partner
+      responses:
+        "200":
+          description: Event types
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PartnerWebhookEventTypeListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/PartnerForbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /partner/webhook-endpoints:
+    get:
+      operationId: listPartnerWebhookEndpoints
+      tags: [partner]
+      summary: Webhook endpoints with their Partner API events
+      description: >-
+        Every webhook endpoint of the workspace with the Partner API events it
+        receives (its other events are listed by `GET /webhook-endpoints`).
+      security: [{ session: [webhooks.manage] }, { apiKey: [webhooks.manage] }]
+      x-messora-feature: partner
+      responses:
+        "200":
+          description: Endpoints
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PartnerWebhookSubscriptionListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/PartnerForbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createPartnerWebhookEndpoint
+      tags: [partner]
+      summary: Register an endpoint for Partner API events
+      description: >-
+        Like `POST /webhook-endpoints`, but the endpoint may receive Partner
+        API events (`event_types`), the workspace's other events
+        (`standard_event_types`) or both; at least one in all. The signing
+        secret is returned once.
+      security: [{ session: [webhooks.manage] }, { apiKey: [webhooks.manage] }]
+      x-messora-feature: partner
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PartnerWebhookEndpointCreate" }
+      responses:
+        "201":
+          description: Created; the secret is shown only now
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PartnerWebhookEndpointCreatedResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/PartnerForbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /partner/webhook-endpoints/{endpointId}/events:
+    put:
+      operationId: setPartnerWebhookEvents
+      tags: [partner]
+      summary: Choose an endpoint's Partner API events
+      description: >-
+        Replaces the Partner API events the endpoint receives and, when
+        `standard_event_types` is given, its other events too (otherwise they
+        stay as they are); at least one event must remain. Deliveries are
+        signed like every other event of the endpoint.
+      security: [{ session: [webhooks.manage] }, { apiKey: [webhooks.manage] }]
+      x-messora-feature: partner
+      parameters:
+        - { $ref: "#/components/parameters/EndpointId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PartnerWebhookEventsRequest" }
+      responses:
+        "200":
+          description: Stored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PartnerWebhookSubscriptionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/PartnerForbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   # ── Referral programme (docs/BILLING.md "Referral programme") ─────────────
   /referrals:
     get:
@@ -11439,6 +11835,21 @@ components:
         Required. A grant repeated with the same key returns the first grant
         instead of adding credits again, for as long as the lot exists.
       schema: { type: string, minLength: 8, maxLength: 200 }
+    PartnerMessageIdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: >-
+        Required, unique per provider for good. A send repeated with the same
+        key returns the first send instead of sending again; the same key
+        with a different request is `409 IDEMPOTENCY_KEY_REUSED`.
+      schema: { type: string, minLength: 8, maxLength: 200 }
+    PartnerMessageId:
+      name: messageId
+      in: path
+      required: true
+      description: The id `POST /partner/messages` returned.
+      schema: { type: string, format: uuid }
     TicketId:
       name: ticketId
       in: path
@@ -11806,6 +12217,18 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/ErrorEnvelope" }
           example: {"error": {"code": "INSUFFICIENT_CREDITS", "message": "The customer has 40 credits available", "details": [{"field": "available", "code": "credits", "message": "40"}]}, "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
+    PartnerSendLimited:
+      description: >-
+        The sub-customer reached its daily limit (`PARTNER_DAILY_LIMIT`:
+        details give the limit and when the day ends, `Retry-After` the
+        seconds until then), or the per-key request budget is used up
+        (`RATE_LIMITED`).
+      headers:
+        Retry-After: { $ref: "#/components/headers/Retry-After" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+          example: {"error": {"code": "PARTNER_DAILY_LIMIT", "message": "The customer reached its daily limit of 500 messages", "details": [{"field": "daily_limit", "code": "limit", "message": "500"}, {"field": "resets_at", "code": "time", "message": "2026-12-02T21:00:00Z"}]}, "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
     RateLimited:
       description: Too many requests; the per-key budget is used up. Wait `Retry-After` seconds.
       headers:
@@ -11967,7 +12390,8 @@ components:
       description: "active: may send; suspended: kept with its credits, but may not send."
     PartnerCustomer:
       type: object
-      required: [id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at]
+      required: [id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, daily_limit,
+        credit_low_threshold, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         external_id: { type: string, description: "The provider's own key for the customer (unique per provider)." }
@@ -11977,10 +12401,20 @@ components:
         contact_email: { type: [string, "null"] }
         contact_phone: { type: [string, "null"] }
         status: { $ref: "#/components/schemas/PartnerCustomerStatus" }
+        daily_limit:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            Sends allowed per day (a calendar day in the workspace's time zone); more answer
+            `429 PARTNER_DAILY_LIMIT`. Failed sends do not count. null: no limit.
+        credit_low_threshold:
+          type: [integer, "null"]
+          format: int64
+          description: "`credit.low` fires once when the available credits fall below it; null: the provider's default."
         metadata: { type: object, additionalProperties: true, description: "The provider's own data (at most 16 KB of JSON)." }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
-      example: {"id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000001", "external_id": "acc-1042", "name": "Yıldız Muhasebe Ltd. Şti.", "display_name": "Yıldız Muhasebe", "contact_name": "Mehmet Yıldız", "contact_email": "mehmet@yildizmuhasebe.com.tr", "contact_phone": "+905321234567", "status": "active", "metadata": {"plan": "gold"}, "created_at": "2026-12-01T09:00:00Z", "updated_at": "2026-12-01T09:00:00Z"}
+      example: {"id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000001", "external_id": "acc-1042", "name": "Yıldız Muhasebe Ltd. Şti.", "display_name": "Yıldız Muhasebe", "contact_name": "Mehmet Yıldız", "contact_email": "mehmet@yildizmuhasebe.com.tr", "contact_phone": "+905321234567", "status": "active", "metadata": {"plan": "gold"}, "daily_limit": 500, "credit_low_threshold": null, "created_at": "2026-12-01T09:00:00Z", "updated_at": "2026-12-01T09:00:00Z"}
     PartnerCustomerCreate:
       type: object
       required: [external_id, name]
@@ -11993,6 +12427,8 @@ components:
         contact_phone: { type: string, maxLength: 40 }
         status: { $ref: "#/components/schemas/PartnerCustomerStatus" }
         metadata: { type: object, additionalProperties: true }
+        daily_limit: { type: [integer, "null"], format: int64, minimum: 1, maximum: 10000000 }
+        credit_low_threshold: { type: [integer, "null"], format: int64, minimum: 1, maximum: 1000000000 }
       example: {"external_id": "acc-1042", "name": "Yıldız Muhasebe Ltd. Şti.", "display_name": "Yıldız Muhasebe", "contact_email": "mehmet@yildizmuhasebe.com.tr", "metadata": {"plan": "gold"}}
     PartnerCustomerUpdate:
       type: object
@@ -12004,7 +12440,14 @@ components:
         contact_phone: { type: [string, "null"], maxLength: 40 }
         status: { $ref: "#/components/schemas/PartnerCustomerStatus" }
         metadata: { type: object, additionalProperties: true }
-      example: {"display_name": "Yıldız Mali Müşavirlik", "status": "suspended"}
+        daily_limit: { type: [integer, "null"], format: int64, minimum: 1, maximum: 10000000, description: "null removes the limit." }
+        credit_low_threshold:
+          type: [integer, "null"]
+          format: int64
+          minimum: 1
+          maximum: 1000000000
+          description: "null: the provider's default."
+      example: {"display_name": "Yıldız Mali Müşavirlik", "daily_limit": 500}
     PartnerCustomerResponse:
       type: object
       required: [data, meta]
@@ -12122,7 +12565,7 @@ components:
 
     PartnerTemplate:
       type: object
-      required: [name, language, category, account_id, account_name, variables, credits, cost_source]
+      required: [name, language, category, account_id, account_name, variables, credits, cost_source, company_name]
       properties:
         name: { type: string }
         language: { type: string }
@@ -12141,7 +12584,8 @@ components:
           type: string
           enum: [language, template, default]
           description: "language: the cost set for this language; template: the cost set for every language; default: 1 credit."
-      example: {"name": "invoice_ready", "language": "tr", "category": "UTILITY", "account_id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000401", "account_name": "EasyTrade Haberci", "variables": {"named": false, "header": [], "body": ["1", "2"]}, "credits": 2, "cost_source": "template"}
+        company_name: { $ref: "#/components/schemas/PartnerTemplateCompanyName" }
+      example: {"name": "invoice_ready", "language": "tr", "category": "UTILITY", "account_id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000401", "account_name": "EasyTrade Haberci", "variables": {"named": false, "header": [], "body": ["1", "2"]}, "credits": 2, "cost_source": "template", "company_name": {"variable": "body.1", "source": "mapped"}}
     PartnerTemplateListResponse:
       type: object
       required: [data, meta]
@@ -12168,6 +12612,302 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/PartnerTemplateCost" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    PartnerTemplateCompanyName:
+      type: object
+      required: [variable, source]
+      description: >-
+        The variable every send fills with the sub-customer's display name.
+        mapped: chosen with PUT …/company-name; convention: the template has
+        a variable named company_name; none: nothing is filled.
+      properties:
+        variable: { type: [string, "null"], description: "header.<key> or body.<key>; null when none." }
+        source: { type: string, enum: [mapped, convention, none] }
+      example: {"variable": "body.1", "source": "mapped"}
+    PartnerTemplateCompanyNameRequest:
+      type: object
+      required: [variable]
+      properties:
+        variable:
+          type: [string, "null"]
+          pattern: '^(header|body)\.[A-Za-z0-9_]{1,64}$'
+          description: "header.<key> or body.<key> (the variable's name or number); null removes the choice."
+      example: {"variable": "body.1"}
+    PartnerTemplateCompanyNameResult:
+      type: object
+      required: [template_name, company_name]
+      properties:
+        template_name: { type: string }
+        company_name: { $ref: "#/components/schemas/PartnerTemplateCompanyName" }
+      example: {"template_name": "invoice_ready", "company_name": {"variable": "body.1", "source": "mapped"}}
+    PartnerTemplateCompanyNameResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PartnerTemplateCompanyNameResult" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    PartnerCustomerRef:
+      type: object
+      required: [id, external_id, display_name]
+      description: The sub-customer a send, a reply or an event belongs to.
+      properties:
+        id: { type: string, format: uuid }
+        external_id: { type: string }
+        display_name: { type: string }
+      example: {"id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000001", "external_id": "acc-1042", "display_name": "Yıldız Muhasebe"}
+    PartnerMessageCreate:
+      type: object
+      required: [to, template]
+      description: Give the sub-customer as `customer_id` or `external_id` (one of them).
+      properties:
+        customer_id: { type: string, format: uuid }
+        external_id: { type: string, minLength: 1, maxLength: 128 }
+        to: { type: string, minLength: 7, maxLength: 32, description: "The recipient in international format, e.g. +905551112233." }
+        template:
+          type: object
+          required: [name, language]
+          properties:
+            name: { type: string, pattern: '^[a-z0-9_]{1,512}$' }
+            language: { type: string, pattern: '^[A-Za-z]{2,3}(_[A-Za-z0-9]{2,8})?$' }
+        variables:
+          type: object
+          description: >-
+            Text values of the template's variables by name ({{first_name}}) or
+            number ({{1}}), as GET /partner/templates lists them. The
+            company-name variable may be left out (the customer's display name
+            fills it). `buttons` fills URL buttons with a variable, by button
+            position ("0", "1").
+          properties:
+            header: { type: object, additionalProperties: { type: string, maxLength: 1024 } }
+            body: { type: object, additionalProperties: { type: string, maxLength: 1024 } }
+            buttons: { type: object, additionalProperties: { type: string, maxLength: 2000 } }
+        header_media:
+          type: object
+          required: [link]
+          description: The file of an image, video or document header.
+          properties:
+            link: { type: string, format: uri, maxLength: 2048, description: An https address Meta downloads the file from. }
+            filename: { type: string, maxLength: 240, description: A document header's file name. }
+        phone_number_id:
+          type: string
+          format: uuid
+          description: >-
+            The sending number, when the provider has several (GET /partner/numbers);
+            by default its only number in notification mode, else the default number.
+      example: {"external_id": "acc-1042", "to": "+905551112233", "template": {"name": "invoice_ready", "language": "tr"}, "variables": {"body": {"2": "1 Aralık"}}}
+    PartnerMessageStatus:
+      type: string
+      enum: [queued, accepted, sent, delivered, read, failed, unknown]
+      description: >-
+        queued: waiting to be sent; accepted: Meta took it; sent, delivered,
+        read: Meta's reports; failed: Meta or Messora refused it (its credits
+        are released); unknown: the outcome of the request to Meta is not
+        known yet (the status webhook settles it).
+    PartnerMessageCreditState:
+      type: string
+      enum: [reserved, consumed, released, free]
+      description: "reserved: held while in flight; consumed: charged (sent); released: given back (failed); free: the template costs 0 credits."
+    PartnerMessage:
+      type: object
+      required: [id, customer, to, phone_number_id, template, status, wamid, credits, error, created_at, sent_at, delivered_at, read_at,
+        failed_at]
+      properties:
+        id: { type: string, format: uuid }
+        customer: { $ref: "#/components/schemas/PartnerCustomerRef" }
+        to: { type: string }
+        phone_number_id: { type: string, format: uuid }
+        template:
+          type: object
+          required: [name, language]
+          properties:
+            name: { type: string }
+            language: { type: string }
+        status: { $ref: "#/components/schemas/PartnerMessageStatus" }
+        wamid: { type: [string, "null"], description: "Meta's message id, once accepted." }
+        credits:
+          type: object
+          required: [amount, state]
+          properties:
+            amount: { type: integer, format: int64, description: The template's cost when it was sent. }
+            state: { $ref: "#/components/schemas/PartnerMessageCreditState" }
+        error:
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [code, title]
+              properties:
+                code: { type: [string, "null"] }
+                title: { type: [string, "null"] }
+        created_at: { type: string, format: date-time }
+        sent_at: { type: [string, "null"], format: date-time }
+        delivered_at: { type: [string, "null"], format: date-time }
+        read_at: { type: [string, "null"], format: date-time }
+        failed_at: { type: [string, "null"], format: date-time }
+      example: {"id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000501", "customer": {"id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000001", "external_id": "acc-1042", "display_name": "Yıldız Muhasebe"}, "to": "+905551112233", "phone_number_id": "019a8c2e-4f1b-7a04-9c3d-5e7a10000004", "template": {"name": "invoice_ready", "language": "tr"}, "status": "queued", "wamid": null, "credits": {"amount": 2, "state": "reserved"}, "error": null, "created_at": "2026-12-02T09:00:00Z", "sent_at": null, "delivered_at": null, "read_at": null, "failed_at": null}
+    PartnerMessageResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PartnerMessage" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    PartnerOptOut:
+      type: object
+      required: [id, phone, customer, source, reason, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        phone: { type: string }
+        customer:
+          oneOf: [{ $ref: "#/components/schemas/PartnerCustomerRef" }, { type: "null" }]
+          description: "null: every sub-customer (global)."
+        source: { type: string, enum: [api, keyword], description: "keyword: the recipient sent a stop word to a number in notification mode." }
+        reason: { type: string }
+        created_at: { type: string, format: date-time }
+      example: {"id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000601", "phone": "+905551112233", "customer": null, "source": "keyword", "reason": "Keyword: İPTAL", "created_at": "2026-12-02T09:00:00Z"}
+    PartnerOptOutCreate:
+      type: object
+      required: [phone]
+      properties:
+        phone: { type: string, minLength: 7, maxLength: 32 }
+        customer_id: { type: string, format: uuid, description: Omit both customer fields for a global opt-out. }
+        external_id: { type: string, minLength: 1, maxLength: 128 }
+        reason: { type: string, maxLength: 500 }
+      example: {"phone": "+905551112233", "external_id": "acc-1042", "reason": "Asked by phone"}
+    PartnerOptOutResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PartnerOptOut" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PartnerOptOutListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PartnerOptOut" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+
+    PartnerSettings:
+      type: object
+      required: [credit_low_threshold]
+      properties:
+        credit_low_threshold: { type: [integer, "null"], format: int64, minimum: 1, maximum: 1000000000 }
+      example: {"credit_low_threshold": 100}
+    PartnerSettingsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PartnerSettings" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    PartnerNumber:
+      type: object
+      required: [id, display_phone_number, verified_name, account_name, is_default, notification_only]
+      properties:
+        id: { type: string, format: uuid }
+        display_phone_number: { type: string }
+        verified_name: { type: string }
+        account_name: { type: string }
+        is_default: { type: boolean }
+        notification_only: { type: boolean, description: "No inbox, AI, automations or auto-replies on this number." }
+      example: {"id": "019a8c2e-4f1b-7a04-9c3d-5e7a10000004", "display_phone_number": "+90 212 555 01 23", "verified_name": "EasyTrade Haberci", "account_name": "EasyTrade", "is_default": true, "notification_only": true}
+    PartnerNumberResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PartnerNumber" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PartnerNumberListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PartnerNumber" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    PartnerNotificationModeRequest:
+      type: object
+      required: [enabled]
+      properties:
+        enabled: { type: boolean }
+      example: {"enabled": true}
+
+    PartnerWebhookEventType:
+      type: string
+      enum: [message.sent, message.delivered, message.read, message.failed, credit.low, credit.expired, recipient.opted_out, reply.received]
+      description: The Partner API's webhook events (docs/PARTNERS.md "Webhook events").
+    PartnerWebhookEventTypeInfo:
+      type: object
+      required: [type, description]
+      properties:
+        type: { $ref: "#/components/schemas/PartnerWebhookEventType" }
+        description: { type: string }
+      example: {"type": "reply.received", "description": "A recipient answered a notification."}
+    PartnerWebhookEventTypeListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PartnerWebhookEventTypeInfo" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    PartnerWebhookSubscription:
+      type: object
+      required: [endpoint_id, url, active, event_types]
+      properties:
+        endpoint_id: { type: string, format: uuid }
+        url: { type: string }
+        active: { type: boolean }
+        event_types: { type: array, items: { $ref: "#/components/schemas/PartnerWebhookEventType" } }
+      example: {"endpoint_id": "019a8c2e-4f1b-7a17-9c3d-5e7a10000017", "url": "https://easytrade.example/hooks/messora", "active": true, "event_types": ["message.delivered", "reply.received"]}
+    PartnerWebhookSubscriptionResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PartnerWebhookSubscription" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PartnerWebhookSubscriptionListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PartnerWebhookSubscription" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    PartnerWebhookEventsRequest:
+      type: object
+      required: [event_types]
+      properties:
+        event_types: { type: array, maxItems: 8, uniqueItems: true, items: { $ref: "#/components/schemas/PartnerWebhookEventType" } }
+        standard_event_types:
+          type: array
+          maxItems: 50
+          uniqueItems: true
+          items: { $ref: "#/components/schemas/WebhookEventType" }
+          description: The workspace's other events; omit to keep them.
+      example: {"event_types": ["message.delivered", "message.failed", "reply.received"]}
+    PartnerWebhookEndpointCreate:
+      type: object
+      required: [url]
+      properties:
+        url: { type: string, minLength: 9, maxLength: 2048 }
+        description: { type: string, maxLength: 500 }
+        active: { type: boolean, default: true }
+        event_types: { type: array, maxItems: 8, uniqueItems: true, items: { $ref: "#/components/schemas/PartnerWebhookEventType" } }
+        standard_event_types: { type: array, maxItems: 50, uniqueItems: true, items: { $ref: "#/components/schemas/WebhookEventType" } }
+      example: {"url": "https://easytrade.example/hooks/messora", "event_types": ["message.delivered", "message.failed", "reply.received"]}
+    PartnerWebhookEndpointCreated:
+      type: object
+      example:
+        endpoint:
+          id: 019a8c2e-4f1b-7a17-9c3d-5e7a10000017
+          url: https://easytrade.example/hooks/messora
+          description: ""
+          event_types: []
+          active: true
+          secret_last4: 7b9a
+          disabled_reason: null
+          disabled_at: null
+          failure_streak: 0
+          failing_since: null
+          last_success_at: null
+          last_failure_at: null
+          previous_secret_expires_at: null
+          created_at: "2026-12-02T09:00:00Z"
+          updated_at: "2026-12-02T09:00:00Z"
+        secret: whsec_3f9a1c0e5b7d2a4f6e8c0b1d3a5f7b9a
+        event_types: [message.delivered, message.failed, reply.received]
+      required: [endpoint, secret, event_types]
+      properties:
+        endpoint: { $ref: "#/components/schemas/WebhookEndpoint" }
+        secret: { type: string, description: The signing secret; shown only once. }
+        event_types: { type: array, items: { $ref: "#/components/schemas/PartnerWebhookEventType" } }
+    PartnerWebhookEndpointCreatedResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PartnerWebhookEndpointCreated" }, meta: { $ref: "#/components/schemas/Meta" } }
 
     PartnerApplicationStatus:
       type: string

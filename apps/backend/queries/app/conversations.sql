@@ -55,6 +55,8 @@ JOIN phone_numbers pn ON pn.id = c.phone_number_id
 LEFT JOIN messages m ON m.id = c.last_message_id
 LEFT JOIN users u ON u.id = c.assignee_id
 WHERE (@see_all::bool OR c.assignee_id IS NULL OR c.assignee_id = @viewer_id::uuid)
+  -- Numbers in notification mode have no inbox (docs/PARTNERS.md).
+  AND NOT pn.notification_only
   AND (sqlc.narg(status)::text IS NULL OR c.status = sqlc.narg(status)::text)
   AND (NOT @only_unassigned::bool OR c.assignee_id IS NULL)
   AND (sqlc.narg(assignee_id)::uuid IS NULL OR c.assignee_id = sqlc.narg(assignee_id)::uuid)
@@ -122,13 +124,14 @@ WHERE u.id = @id AND u.status = 'active' AND EXISTS (
 -- Realtime re-sync after missed events: conversations changed at or after
 -- since, oldest change first, limited to what the viewer may read (see
 -- ListConversations) and to one channel's audience.
-SELECT * FROM conversations
-WHERE updated_at >= @since
-  AND (@see_all::bool OR assignee_id IS NULL OR assignee_id = @viewer_id::uuid)
-  AND (NOT @only_unassigned::bool OR assignee_id IS NULL)
-  AND (sqlc.narg(assignee_id)::uuid IS NULL OR assignee_id = sqlc.narg(assignee_id)::uuid)
-  AND (sqlc.narg(id)::uuid IS NULL OR id = sqlc.narg(id)::uuid)
-ORDER BY updated_at, id
+SELECT c.* FROM conversations c
+WHERE c.updated_at >= @since
+  AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
+  AND (@see_all::bool OR c.assignee_id IS NULL OR c.assignee_id = @viewer_id::uuid)
+  AND (NOT @only_unassigned::bool OR c.assignee_id IS NULL)
+  AND (sqlc.narg(assignee_id)::uuid IS NULL OR c.assignee_id = sqlc.narg(assignee_id)::uuid)
+  AND (sqlc.narg(id)::uuid IS NULL OR c.id = sqlc.narg(id)::uuid)
+ORDER BY c.updated_at, c.id
 LIMIT @lim;
 
 -- name: ThreadHasTemplateAsset :one

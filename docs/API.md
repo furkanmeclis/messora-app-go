@@ -12,7 +12,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 **Rate limit**: the default plan's budget; a workspace's plan may set another
 (docs/ENTITLEMENTS.md).
 
-90 operations.
+104 operations.
 
 ## Messaging
 
@@ -176,8 +176,22 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | GET | `/partner/customers/{customerId}/credits` | A sub-customer's credit balance and ledger | `partner.read` | 300/min per key |
 | POST | `/partner/customers/{customerId}/credits` | Grant credits to a sub-customer | `partner.manage` | 300/min per key |
 | POST | `/partner/customers/{customerId}/credits/adjustments` | Correct a sub-customer's credits | `partner.manage` | 300/min per key |
+| POST | `/partner/messages` | Send a template for a sub-customer (credit-checked) | `partner.manage` | 300/min per key |
+| GET | `/partner/messages/{messageId}` | A send's status and credits | `partner.read` | 300/min per key |
+| GET | `/partner/numbers` | The provider's WhatsApp numbers and their notification mode | `partner.read` | 300/min per key |
+| PUT | `/partner/numbers/{phoneNumberId}/notification-mode` | Switch a number's notification mode | `partner.manage` | 300/min per key |
+| GET | `/partner/opt-outs` | Recipients that opted out, newest first | `partner.read` | 300/min per key |
+| POST | `/partner/opt-outs` | Record an opt-out | `partner.manage` | 300/min per key |
+| DELETE | `/partner/opt-outs` | Remove an opt-out | `partner.manage` | 300/min per key |
+| GET | `/partner/settings` | The provider's defaults | `partner.read` | 300/min per key |
+| PATCH | `/partner/settings` | Change the provider's defaults | `partner.manage` | 300/min per key |
 | GET | `/partner/templates` | Approved templates with their credit cost | `partner.read` | 300/min per key |
+| PUT | `/partner/templates/{templateName}/company-name` | Choose the variable that carries the sub-customer's name | `partner.manage` | 300/min per key |
 | PUT | `/partner/templates/{templateName}/cost` | Set a template's credit cost | `partner.manage` | 300/min per key |
+| GET | `/partner/webhook-endpoints` | Webhook endpoints with their Partner API events | `webhooks.manage` | 300/min per key |
+| POST | `/partner/webhook-endpoints` | Register an endpoint for Partner API events | `webhooks.manage` | 300/min per key |
+| PUT | `/partner/webhook-endpoints/{endpointId}/events` | Choose an endpoint's Partner API events | `webhooks.manage` | 300/min per key |
+| GET | `/partner/webhook-events` | The Partner API's webhook events | `webhooks.manage` | 300/min per key |
 
 ### Search
 
