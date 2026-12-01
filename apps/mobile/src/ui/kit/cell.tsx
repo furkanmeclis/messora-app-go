@@ -191,7 +191,8 @@ export function CountBadge({
         <View
             style={{
                 minWidth: 20,
-                height: 20,
+                // Grows with large text instead of clipping the count.
+                minHeight: 20,
                 paddingHorizontal: 6,
                 borderRadius: 10,
                 alignItems: 'center',
@@ -207,6 +208,8 @@ export function CountBadge({
                     lineHeight: 15,
                     fontWeight: '700',
                     fontVariant: ['tabular-nums'],
+                    textAlign: 'center',
+                    includeFontPadding: false,
                 }}
             >
                 {label}
@@ -260,6 +263,9 @@ function ActionButton({
     );
 }
 
+/** How far a cell moves sideways before its swipe starts. */
+const SWIPE_SLOP = Platform.OS === 'android' ? 20 : 10;
+
 /**
  * Swipe actions on a cell, as in Mail and WhatsApp: `leading` actions are
  * revealed by swiping right, `trailing` ones by swiping left. Give the
@@ -283,6 +289,9 @@ export function SwipeCell({
         <ReanimatedSwipeable
             ref={ref}
             friction={1.6}
+            // Android: a clearer sideways move first, so the list scrolls.
+            dragOffsetFromLeft={SWIPE_SLOP}
+            dragOffsetFromRight={-SWIPE_SLOP}
             leftThreshold={48}
             rightThreshold={48}
             overshootLeft={false}

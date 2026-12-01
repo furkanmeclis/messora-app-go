@@ -1,6 +1,7 @@
 import { AA, contrast, parseHex, withAccent } from '@/design/color';
 import { layoutFor } from '@/design/layout';
 import { palettes, type ColorScheme } from '@/design/tokens';
+import type { TextStyle } from 'react-native';
 
 describe('palette contrast (WCAG AA)', () => {
     const pairs: [string, string, number][] = [
@@ -104,5 +105,36 @@ describe('layout breakpoints', () => {
         });
         expect(l.listWidth).toBeGreaterThanOrEqual(300);
         expect(l.listWidth).toBeLessThanOrEqual(420);
+    });
+});
+
+describe('system type scale', () => {
+    function scaleFor(os: 'ios' | 'android') {
+        let scale: Record<string, TextStyle> = {};
+        jest.isolateModules(() => {
+            // eslint-disable-next-line @typescript-eslint/no-require-imports
+            const { Platform } = require('react-native');
+            const was = Platform.OS;
+            Platform.OS = os;
+            // eslint-disable-next-line @typescript-eslint/no-require-imports
+            scale = require('@/ui/kit/type').systemType;
+            Platform.OS = was;
+        });
+        return scale;
+    }
+
+    it('turns off the font padding on Android only', () => {
+        for (const style of Object.values(scaleFor('android')))
+            expect(style.includeFontPadding).toBe(false);
+        for (const style of Object.values(scaleFor('ios')))
+            expect(style.includeFontPadding).toBeUndefined();
+    });
+
+    it('leaves every line room for its text, accents included', () => {
+        for (const os of ['ios', 'android'] as const)
+            for (const style of Object.values(scaleFor(os)))
+                expect(style.lineHeight).toBeGreaterThanOrEqual(
+                    (style.fontSize ?? 0) * 1.18,
+                );
     });
 });

@@ -344,6 +344,44 @@ with `selectionChange`/`change`, checked menu items (choices) with
 in jest, so tests call a pressable's `onClick` inside the sheet (or mock
 `BottomSheet` to render in place). New: `auth-screens.test.tsx`.
 
+### Android notes
+
+Compose and Android's text engine differ from SwiftUI and Core Text in
+ways that only show on a device. Rules the kit follows, so screens do not
+have to:
+
+- **Never hide text with a transparent colour.** Android can draw a
+  nested `<Text>` with `color: 'transparent'` in full; the chat's old time
+  spacer (a transparent "00:00") showed on every bubble. To keep room in a
+  line, use characters with no glyph: the bubble ends its text with
+  figure spaces (U+2007) from `metaSpacer` (`chat/meta-logic.ts`), sized
+  to the real time, the ticks and the offline mark. A figure space is as
+  wide as a digit, never breaks a line and, unlike a normal space, is not
+  trimmed at a line's end on either platform.
+- **Type:** `systemType` on Android is Material 3's roles with
+  `includeFontPadding: false`; Android otherwise adds the font's extra
+  ascent and descent to every text, which pushes text off centre in
+  pills, badges and rows. Each line height leaves at least 1.18 × the size
+  (accents such as İ and Ş fit; a test checks it).
+- **No fixed heights around text.** Android scales fonts up to 200%
+  (non-linearly), more than `maxFontSizeMultiplier` caps on some views: use
+  `minHeight` and padding (chips, badges), not `height`.
+- **`RNHostView` in a `Form` row or an auto sheet:** use
+  `matchContents={{ vertical: true }}` (width from the row, height from the
+  content). With both axes from the content, a row with `flex: 1` children
+  collapses and long text runs past the edge. `NativeSheet` does this on
+  Android for `size="auto"`.
+- **Custom header titles** get a `maxWidth` on Android (the back arrow and
+  one action take about 124 dp), or a long title pushes the actions off
+  the top app bar (`ChatTitle`).
+- **Horizontal gestures inside vertical lists must demand a clear
+  horizontal intent.** Swipe to reply is a `Gesture.Pan` with
+  `activeOffsetX: [-1000, 24]` (right only, after 24 pt) and
+  `failOffsetY: [-10, 10]` (`chat/swipe-logic.ts`), so the thread's scroll
+  always wins; `ReanimatedSwipeable` (3.3) exposes only the horizontal
+  offsets (`dragOffsetFromLeft`/`Right`), not `failOffsetY`, so it is not
+  used there. `SwipeCell` needs 20 pt sideways on Android (10 on iOS).
+
 ## Run locally
 
 ```bash

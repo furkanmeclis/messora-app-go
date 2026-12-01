@@ -32,6 +32,16 @@ import {
     unreadIndex,
     type ChatRow,
 } from '@/features/inbox/chat/thread';
+import {
+    FIGURE_SPACE,
+    metaSpacer,
+    metaTextWidth,
+} from '@/features/inbox/chat/meta-logic';
+import {
+    REPLY_SWIPE,
+    replyDrag,
+    replyTriggered,
+} from '@/features/inbox/chat/swipe-logic';
 import { voiceMedia } from '@/features/inbox/chat/voice';
 import {
     buildTimeline,
@@ -752,5 +762,83 @@ describe('native menus', () => {
                 displayInline: true,
             },
         ]);
+    });
+});
+
+describe('the room for the time in a bubble', () => {
+    const only = (s: string) => [...s].every((c) => c === FIGURE_SPACE);
+
+    it('is figure spaces only: nothing that could ever be drawn', () => {
+        for (const time of ['00:00', '12:34', '9:05 PM', '21.39']) {
+            const room = metaSpacer({ time, ticks: true, fontSize: 16 });
+            expect(only(room)).toBe(true);
+            expect(room).not.toMatch(/[0-9A-Za-z:]/);
+        }
+    });
+
+    it('keeps more room for the ticks on our messages', () => {
+        const theirs = metaSpacer({
+            time: '12:34',
+            ticks: false,
+            fontSize: 16,
+        });
+        const ours = metaSpacer({ time: '12:34', ticks: true, fontSize: 16 });
+        expect(ours.length).toBeGreaterThan(theirs.length);
+        const offline = metaSpacer({
+            time: '12:34',
+            ticks: true,
+            offline: true,
+            fontSize: 16,
+        });
+        expect(offline.length).toBeGreaterThan(ours.length);
+    });
+
+    it('is at least as wide as the time, the ticks and a gap', () => {
+        for (const fontSize of [14, 16, 17]) {
+            for (const time of ['12:34', '09:41 AM']) {
+                const room = metaSpacer({ time, ticks: true, fontSize });
+                // Figure spaces are at least 0.55 em in SF and Roboto.
+                expect(room.length * 0.55 * fontSize).toBeGreaterThanOrEqual(
+                    metaTextWidth(time) + 18 + 6,
+                );
+            }
+        }
+    });
+
+    it('grows with a longer, 12-hour time', () => {
+        expect(
+            metaSpacer({ time: '09:41 AM', ticks: false, fontSize: 16 }).length,
+        ).toBeGreaterThan(
+            metaSpacer({ time: '09:41', ticks: false, fontSize: 16 }).length,
+        );
+    });
+});
+
+describe('swipe to reply', () => {
+    it('starts only after a clear move to the right', () => {
+        const [left, right] = REPLY_SWIPE.activeOffsetX;
+        expect(right).toBeGreaterThanOrEqual(20);
+        // A swipe to the left never starts it.
+        expect(left).toBeLessThanOrEqual(-1000);
+    });
+
+    it('gives up on a vertical move before it starts', () => {
+        const [up, down] = REPLY_SWIPE.failOffsetY;
+        expect(up).toBeGreaterThanOrEqual(-10);
+        expect(down).toBeLessThanOrEqual(10);
+        // Vertical scrolling fails it before a horizontal move starts it.
+        expect(down).toBeLessThan(REPLY_SWIPE.activeOffsetX[1]);
+    });
+
+    it('follows the finger with friction, only to the right, up to a cap', () => {
+        expect(replyDrag(-40)).toBe(0);
+        expect(replyDrag(36)).toBeCloseTo(36 / REPLY_SWIPE.friction);
+        expect(replyDrag(10_000)).toBe(REPLY_SWIPE.max);
+    });
+
+    it('replies only past the threshold', () => {
+        const at = REPLY_SWIPE.threshold * REPLY_SWIPE.friction;
+        expect(replyTriggered(at - 1)).toBe(false);
+        expect(replyTriggered(at)).toBe(true);
     });
 });

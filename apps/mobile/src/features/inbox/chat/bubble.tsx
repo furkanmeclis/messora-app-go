@@ -10,14 +10,15 @@ import {
     UserRound,
     Video,
 } from 'lucide-react-native';
-import { memo, useRef, type ReactNode } from 'react';
+import { memo, useMemo, type ReactNode } from 'react';
 import { Linking, Platform, Pressable, Text, View } from 'react-native';
-import ReanimatedSwipeable, {
-    type SwipeableMethods,
-} from 'react-native-gesture-handler/ReanimatedSwipeable';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
     interpolate,
     useAnimatedStyle,
+    useDerivedValue,
+    useSharedValue,
+    withSpring,
     type SharedValue,
 } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
@@ -44,6 +45,7 @@ import {
 } from '../media';
 import { snapshotView, TemplateMessage } from '../template-view';
 import { WaText } from '../wa-text';
+import { metaSpacer } from './meta-logic';
 import type { ChatPalette } from './palette';
 import {
     looseReactionText,
@@ -52,6 +54,7 @@ import {
     reactionsLabel,
     REACTIONS,
 } from './reactions';
+import { REPLY_SWIPE, replyDrag, replyTriggered } from './swipe-logic';
 import { outboxSnippet, type Bubble, type Quote } from './thread';
 import { TickIcon } from './ticks';
 
@@ -186,22 +189,31 @@ function Meta({
 }
 
 /**
- * Room for the time at the end of a text's last line (WhatsApp's trick): an
- * invisible copy of the time, plus room for the ticks on our messages, so a
- * short last line makes the bubble wide enough and a long one wraps first.
+ * Room for the time at the end of a text's last line (WhatsApp's trick):
+ * figure spaces as wide as the time, plus the ticks on our messages, so a
+ * short last line widens the bubble and a long one wraps before the time.
+ * Spaces only (see `metaSpacer`): nothing in it can ever be drawn.
  */
-function MetaSpacer({ outbound }: { outbound: boolean }) {
+function MetaSpacer({
+    time,
+    ticks,
+    offline,
+    fontSize,
+}: {
+    time: string;
+    ticks: boolean;
+    offline?: boolean;
+    /** The surrounding text's size: the spaces take it. */
+    fontSize?: number;
+}) {
     return (
-        <Text
-            style={[
-                systemType.caption2,
-                { color: 'transparent', fontVariant: ['tabular-nums'] },
-            ]}
-            accessible={false}
-            importantForAccessibility="no"
-        >
-            {'\u2007\u200700:00'}
-            {outbound ? '\u2007\u2007\u2007\u2007' : '\u2007'}
+        <Text accessible={false} importantForAccessibility="no">
+            {metaSpacer({
+                time,
+                ticks,
+                offline,
+                fontSize: fontSize ?? systemType.body.fontSize ?? 17,
+            })}
         </Text>
     );
 }
@@ -376,7 +388,12 @@ function ReplyAction({
     }));
     return (
         <View
+            pointerEvents="none"
             style={{
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                bottom: 0,
                 width: 56,
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -401,7 +418,11 @@ function ReplyAction({
     );
 }
 
-/** Swipe right to reply, as on WhatsApp. */
+/**
+ * Swipe right to reply, as on WhatsApp. A pan of its own (not a
+ * swipeable row) so it can demand a clear move to the right and give up
+ * on any vertical move: the thread's scroll always wins (`REPLY_SWIPE`).
+ */
 function SwipeToReply({
     enabled,
     onReply,
@@ -413,26 +434,45 @@ function SwipeToReply({
     color: string;
     children: ReactNode;
 }) {
-    const ref = useRef<SwipeableMethods>(null);
     const haptics = useHaptics();
+    const drag = useSharedValue(0);
+    const progress = useDerivedValue(() =>
+        Math.min(1, drag.value / REPLY_SWIPE.threshold),
+    );
+    // Past the threshold: a tick of haptics once, a reply on letting go.
+    const armed = useSharedValue(false);
+    const pan = useMemo(
+        () =>
+            Gesture.Pan()
+                .activeOffsetX(REPLY_SWIPE.activeOffsetX)
+                .failOffsetY(REPLY_SWIPE.failOffsetY)
+                .onUpdate((e) => {
+                    drag.set(replyDrag(e.translationX));
+                    const on = replyTriggered(e.translationX);
+                    if (on && !armed.get()) haptics.selection();
+                    armed.set(on);
+                })
+                .onEnd((e) => {
+                    if (replyTriggered(e.translationX)) onReply();
+                })
+                .onFinalize(() => {
+                    armed.set(false);
+                    drag.set(withSpring(0, { damping: 20, stiffness: 260 }));
+                })
+                .runOnJS(true),
+        [drag, armed, haptics, onReply],
+    );
+    const moved = useAnimatedStyle(() => ({
+        transform: [{ translateX: drag.value }],
+    }));
     if (!enabled) return <>{children}</>;
     return (
-        <ReanimatedSwipeable
-            ref={ref}
-            friction={2.2}
-            leftThreshold={56}
-            overshootLeft={false}
-            renderLeftActions={(progress) => (
+        <GestureDetector gesture={pan}>
+            <View>
                 <ReplyAction progress={progress} color={color} />
-            )}
-            onSwipeableWillOpen={() => {
-                haptics.selection();
-                onReply();
-                ref.current?.close();
-            }}
-        >
-            {children}
-        </ReanimatedSwipeable>
+                <Animated.View style={moved}>{children}</Animated.View>
+            </View>
+        </GestureDetector>
     );
 }
 
@@ -453,7 +493,11 @@ function useContent(m: InboxMessage, ctx: BubbleContext) {
     const media = m.media;
     const caption = m.type !== 'text' ? m.body?.trim() : '';
     const inner = Math.min(ctx.maxWidth - 6, 280);
-    const text = (body: string, spacer = true) => (
+    const time = clockTime(m.occurred_at || m.created_at, intl);
+    const spacer = (fontSize?: number) => (
+        <MetaSpacer time={time} ticks={outbound} fontSize={fontSize} />
+    );
+    const text = (body: string, room = true) => (
         <WaText
             text={body}
             system
@@ -461,7 +505,7 @@ function useContent(m: InboxMessage, ctx: BubbleContext) {
             style={{ ...systemType.body, color: palette.onBubble }}
             linkColor={palette.link}
             codeBackground={palette.quoteBg}
-            trailing={spacer ? <MetaSpacer outbound={outbound} /> : null}
+            trailing={room ? spacer() : null}
         />
     );
     if (m.template)
@@ -592,7 +636,7 @@ function useContent(m: InboxMessage, ctx: BubbleContext) {
                     {media.status === 'failed'
                         ? t('inbox.media.failed')
                         : t('inbox.media.unavailable')}
-                    <MetaSpacer outbound={outbound} />
+                    {spacer(systemType.subhead.fontSize)}
                 </Text>
             ),
         };
@@ -683,7 +727,7 @@ function useContent(m: InboxMessage, ctx: BubbleContext) {
                 ]}
             >
                 {kindLabel(t, m.type)} · {t('inbox.chat.unsupported')}
-                <MetaSpacer outbound={outbound} />
+                {spacer(systemType.subhead.fontSize)}
             </Text>
         ),
     };
@@ -1017,7 +1061,7 @@ export const OutboxBubble = memo(function OutboxBubble({
     bubble: Bubble;
     ctx: BubbleContext;
 }) {
-    const { t } = useI18n();
+    const { t, intl } = useI18n();
     const { colors } = useTheme();
     const online = useOnline();
     const failed = item.state === 'failed';
@@ -1118,7 +1162,11 @@ export const OutboxBubble = memo(function OutboxBubble({
                                     ]}
                                 >
                                     {text}
-                                    <MetaSpacer outbound />
+                                    <MetaSpacer
+                                        time={clockTime(item.createdAt, intl)}
+                                        ticks
+                                        offline={!online}
+                                    />
                                 </Text>
                             </View>
                             {failed ? (
