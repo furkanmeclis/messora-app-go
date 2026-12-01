@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+    act,
     fireEvent,
     render,
     screen,
@@ -12,12 +13,13 @@ import { writeSession } from '@/auth/token-store';
 import { ThemeProvider } from '@/design/theme';
 import { LibraryScreen } from '@/features/library/library-screen';
 import { LibraryPicker } from '@/features/library/picker';
+import { LibrarySettingsView } from '@/features/library/library-settings';
 import { I18nProvider } from '@/i18n/i18n';
 import {
     PreferencesProvider,
     defaultPreferences,
 } from '@/preferences/preferences';
-import { ToastProvider } from '@/ui';
+import { ToastProvider } from '@/ui/kit';
 import { WorkspaceProvider } from '@/workspace/workspaces';
 
 jest.mock('expo-image-picker', () => ({}));
@@ -45,6 +47,25 @@ jest.mock('expo-router', () => ({
         replace: jest.fn(),
         canGoBack: () => true,
     }),
+    // The native header's options: render the buttons inline.
+    Stack: {
+        Screen: ({
+            options,
+        }: {
+            options?: {
+                headerLeft?: () => ReactNode;
+                headerRight?: () => ReactNode;
+            };
+        }) => {
+            const { View } = jest.requireActual('react-native');
+            return (
+                <View>
+                    {options?.headerLeft?.()}
+                    {options?.headerRight?.()}
+                </View>
+            );
+        },
+    },
 }));
 
 let mockWidth = 390;
@@ -218,14 +239,36 @@ beforeEach(async () => {
 });
 afterEach(() => jest.restoreAllMocks());
 
+/** A native (SwiftUI) text with this content. */
+const nativeText = (text: string) =>
+    screen.container.queryAll((n) => n.props.text === text)[0];
+
+/** The native menu item (SwiftUI button) with this label. */
+const menuItem = (label: string) =>
+    screen.container.queryAll((n) => n.props.label === label)[0];
+
+/**
+ * Presses a pressable inside a native sheet. Expo UI presents the sheet
+ * from a zero-size host with `pointerEvents="none"`, which the testing
+ * library treats as untouchable, so the press handler is called directly.
+ */
+const tapInSheet = async (testID: string) => {
+    const el = screen.getByTestId(testID);
+    await act(async () => el.props.onClick({ nativeEvent: {} }));
+};
+
 test('phones: the grid filters by kind and opens a file', async () => {
     mockWidth = 390;
     await render(wrap(<LibraryScreen />));
     expect(await screen.findByText('winter.jpg')).toBeTruthy();
     expect(screen.getByText('menu.pdf')).toBeTruthy();
     expect(await screen.findByTestId('library-upload-open')).toBeTruthy();
-    // Folders and tags of the library become filters.
-    expect(await screen.findByText('Campaigns')).toBeTruthy();
+    // Folders and tags of the library become filter menus.
+    expect(await screen.findByTestId('library-folder')).toBeTruthy();
+    expect(menuItem('Campaigns')).toBeTruthy();
+    expect(menuItem('sale')).toBeTruthy();
+    // Adding a file starts from a menu of sources.
+    expect(menuItem('Camera')).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('library-kind-document'));
     await waitFor(() => expect(screen.queryByText('winter.jpg')).toBeNull());
@@ -245,11 +288,13 @@ test('tablets: the file opens beside the grid with where it is used', async () =
     ).toBeTruthy();
     await fireEvent.press(await screen.findByTestId('library-asset-a1'));
     expect(mockPush).not.toHaveBeenCalled();
-    expect(await screen.findByText('Winter sale')).toBeTruthy();
-    expect(screen.getByText('In use')).toBeTruthy();
+    await waitFor(() => expect(nativeText('Winter sale')).toBeTruthy());
+    expect(nativeText('In use')).toBeTruthy();
 
     // The owner makes it private again.
-    await fireEvent(screen.getByTestId('asset-share'), 'valueChange', false);
+    await fireEvent(screen.getByTestId('asset-share'), 'isOnChange', {
+        nativeEvent: { isOn: false },
+    });
     await waitFor(() =>
         expect(
             calls.find(
@@ -280,9 +325,31 @@ test('the picker lists files of the allowed kinds and picks one', async () => {
     expect(calls.some((c) => c.url.searchParams.get('kind') === 'image')).toBe(
         true,
     );
-    await fireEvent.press(screen.getByTestId('library-pick-a1'));
+    // Rows of a native sheet: see tapInSheet.
+    await tapInSheet('library-pick-a1');
     expect(onPick).toHaveBeenCalledWith(
         expect.objectContaining({ id: 'a1', name: 'winter.jpg' }),
     );
     expect(onClose).toHaveBeenCalled();
+});
+
+test('settings show the storage and change the sharing default', async () => {
+    mockWidth = 390;
+    await render(wrap(<LibrarySettingsView />));
+    await fireEvent(
+        await screen.findByTestId('library-share-default'),
+        'isOnChange',
+        {
+            nativeEvent: { isOn: false },
+        },
+    );
+    await waitFor(() =>
+        expect(
+            calls.find(
+                (c) =>
+                    c.method === 'PUT' &&
+                    c.url.pathname === '/api/v1/library/settings',
+            )?.body,
+        ).toBe(JSON.stringify({ share_by_default: false })),
+    );
 });

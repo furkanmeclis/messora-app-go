@@ -1,33 +1,37 @@
 import { Image } from 'expo-image';
 import {
-    Camera,
     FileText,
     Film,
     Images,
     Music,
-    Upload,
     type LucideIcon,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import {
+    ActivityIndicator,
+    Pressable,
+    ScrollView,
+    Text,
+    View,
+} from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useApi, useCan } from '@/api/use-api';
-import { useLayout } from '@/design/layout';
 import { useTheme } from '@/design/theme';
+import { useDebounced } from '@/features/contacts/parts';
 import { useAuthHeaders } from '@/features/inbox/media';
 import { useT } from '@/i18n/i18n';
 import {
-    Button,
-    Chip,
-    ChipRow,
-    EmptyState,
-    PressableScale,
-    Sheet,
-    Text,
-    TextField,
+    ChipBar,
+    FilterChip,
+    MAX_FONT_SCALE,
+    NativeSheet,
+    SheetButton,
+    SheetField,
+    StateView,
+    systemType,
     useToast,
-} from '@/ui';
+} from '@/ui/kit';
 
 import {
     assetContentUrl,
@@ -56,14 +60,14 @@ export function AssetThumb({
 }) {
     const { ws } = useApi();
     const headers = useAuthHeaders(ws);
-    const { colors, radius } = useTheme();
+    const { colors } = useTheme();
     const Icon = KIND_ICON[asset.kind];
     return (
         <View
             style={{
                 width: size,
                 height: size,
-                borderRadius: radius.lg,
+                borderRadius: 10,
                 overflow: 'hidden',
                 backgroundColor: colors.surfaceSunken,
                 alignItems: 'center',
@@ -87,10 +91,19 @@ export function AssetThumb({
     );
 }
 
+/** Columns of the picker's grid for the sheet's width. */
+function pickerColumns(width: number): number {
+    return width >= 720 ? 6 : width >= 480 ? 4 : 3;
+}
+
 /**
  * Picks a file of the media library, or adds a new one (camera, photos,
- * files) and picks it. Used everywhere media is chosen: the inbox, campaign
- * and template headers, offers.
+ * files) and picks it. Used everywhere media is chosen: the inbox's
+ * composer and template sender, campaign and template headers, offers.
+ *
+ * A full-height native sheet (SwiftUI sheet / Material 3 bottom sheet)
+ * with React Native content only (no gesture-handler), so it can be
+ * presented from a screen or from inside another native sheet.
  */
 export function LibraryPicker({
     visible,
@@ -109,9 +122,10 @@ export function LibraryPicker({
     const t = useT();
     const toast = useToast();
     const can = useCan();
-    const { width } = useLayout();
-    const { spacing } = useTheme();
-    const [q, setQ] = useState('');
+    const { colors, spacing } = useTheme();
+    const [search, setSearch] = useState('');
+    const q = useDebounced(search.trim(), 300);
+    const [width, setWidth] = useState(0);
     const allowed = kinds ?? (['image', 'video', 'document'] as const);
     const [kind, setKind] = useState<MediaKind | undefined>(
         allowed.length === 1 ? allowed[0] : undefined,
@@ -121,9 +135,11 @@ export function LibraryPicker({
     const assets = (list.data?.pages.flatMap((p) => p.data) ?? []).filter((a) =>
         allowed.includes(a.kind),
     );
-    const cols = width >= 720 ? 5 : width >= 480 ? 4 : 3;
-    const sheetWidth = Math.min(width, 640) - spacing.lg * 2;
-    const tile = Math.floor((sheetWidth - spacing.sm * (cols - 1)) / cols);
+    const gap = spacing.sm;
+    const inner = Math.max(0, width - spacing.lg * 2);
+    const cols = pickerColumns(width || 390);
+    const tile = inner ? Math.floor((inner - gap * (cols - 1)) / cols) : 96;
+    const media = allowed.some((k) => k === 'image' || k === 'video');
 
     const add = async (source: FileSource) => {
         const res = await pickLocalFile(source, {
@@ -152,89 +168,116 @@ export function LibraryPicker({
     };
 
     return (
-        <Sheet
+        <NativeSheet
             visible={visible}
             onClose={onClose}
+            size="full"
             title={title ?? t('library.pickTitle')}
+            testID="library-picker-sheet"
         >
-            <View testID="library-picker" style={{ gap: spacing.md }}>
-                <TextField
-                    label={t('common.search')}
-                    value={q}
-                    onChangeText={setQ}
-                    placeholder={t('library.searchPlaceholder')}
-                    testID="library-picker-search"
-                />
+            <ScrollView
+                testID="library-picker"
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
+                onLayout={(e) =>
+                    setWidth(Math.round(e.nativeEvent.layout.width))
+                }
+                contentContainerStyle={{ paddingBottom: spacing.xxl }}
+            >
+                <View style={{ paddingHorizontal: spacing.lg }}>
+                    <SheetField
+                        testID="library-picker-search"
+                        label={t('common.search')}
+                        value={search}
+                        onChangeText={setSearch}
+                        placeholder={t('library.searchPlaceholder')}
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        returnKeyType="search"
+                    />
+                </View>
                 {allowed.length > 1 ? (
-                    <ChipRow>
-                        <Chip
+                    <ChipBar label={t('library.filters')}>
+                        <FilterChip
                             label={t('library.kinds.all')}
                             selected={!kind}
                             onPress={() => setKind(undefined)}
                         />
                         {allowed.map((k) => (
-                            <Chip
+                            <FilterChip
                                 key={k}
+                                testID={`library-picker-kind-${k}`}
                                 label={t(`library.kinds.${k}`)}
-                                icon={KIND_ICON[k]}
                                 selected={kind === k}
                                 onPress={() => setKind(k)}
                             />
                         ))}
-                    </ChipRow>
+                    </ChipBar>
                 ) : null}
                 {can('library.upload') ? (
-                    <View
-                        style={{
-                            flexDirection: 'row',
-                            gap: spacing.sm,
-                            flexWrap: 'wrap',
-                        }}
-                    >
-                        {allowed.some((k) => k === 'image' || k === 'video') ? (
+                    <ChipBar label={t('library.uploadFrom')}>
+                        {media ? (
                             <>
-                                <Button
-                                    variant="secondary"
-                                    icon={Camera}
-                                    label={t('library.fromCamera')}
-                                    onPress={() => void add('camera')}
-                                    disabled={upload.isPending}
+                                <FilterChip
                                     testID="library-picker-camera"
+                                    label={`+ ${t('library.fromCamera')}`}
+                                    onPress={() =>
+                                        upload.isPending
+                                            ? undefined
+                                            : void add('camera')
+                                    }
                                 />
-                                <Button
-                                    variant="secondary"
-                                    icon={Images}
-                                    label={t('library.fromPhotos')}
-                                    onPress={() => void add('photos')}
-                                    disabled={upload.isPending}
+                                <FilterChip
+                                    testID="library-picker-photos"
+                                    label={`+ ${t('library.fromPhotos')}`}
+                                    onPress={() =>
+                                        upload.isPending
+                                            ? undefined
+                                            : void add('photos')
+                                    }
                                 />
                             </>
                         ) : null}
-                        <Button
-                            variant="secondary"
-                            icon={Upload}
-                            label={t('library.fromFiles')}
-                            onPress={() => void add('files')}
-                            disabled={upload.isPending}
+                        <FilterChip
+                            testID="library-picker-files"
+                            label={`+ ${t('library.fromFiles')}`}
+                            onPress={() =>
+                                upload.isPending ? undefined : void add('files')
+                            }
                         />
-                    </View>
+                    </ChipBar>
                 ) : null}
                 {upload.isPending ? (
                     <View
+                        accessibilityLiveRegion="polite"
                         style={{
                             flexDirection: 'row',
                             gap: spacing.sm,
                             alignItems: 'center',
+                            paddingHorizontal: spacing.lg,
+                            paddingBottom: spacing.sm,
                         }}
                     >
-                        <ActivityIndicator />
-                        <Text color="textMuted">{t('library.uploading')}</Text>
+                        <ActivityIndicator color={colors.primary} />
+                        <Text
+                            maxFontSizeMultiplier={MAX_FONT_SCALE}
+                            style={[
+                                systemType.subhead,
+                                { color: colors.textMuted },
+                            ]}
+                        >
+                            {t('library.uploading')}
+                        </Text>
                     </View>
                 ) : null}
                 {list.isPending ? (
-                    <ActivityIndicator style={{ margin: spacing.xl }} />
+                    <ActivityIndicator
+                        color={colors.primary}
+                        style={{ margin: spacing.xl }}
+                    />
                 ) : assets.length === 0 ? (
-                    <EmptyState
+                    <StateView
+                        kind="empty"
                         icon={Images}
                         title={t('library.emptyTitle')}
                         body={t('library.emptyPickerBody')}
@@ -244,11 +287,13 @@ export function LibraryPicker({
                         style={{
                             flexDirection: 'row',
                             flexWrap: 'wrap',
-                            gap: spacing.sm,
+                            gap,
+                            paddingHorizontal: spacing.lg,
+                            paddingTop: spacing.xs,
                         }}
                     >
                         {assets.map((a) => (
-                            <PressableScale
+                            <Pressable
                                 key={a.id}
                                 testID={`library-pick-${a.id}`}
                                 role="button"
@@ -257,29 +302,37 @@ export function LibraryPicker({
                                     onPick(a);
                                     onClose();
                                 }}
-                                style={{ width: tile, gap: spacing.xxs }}
+                                style={({ pressed }) => ({
+                                    width: tile,
+                                    gap: 4,
+                                    opacity: pressed ? 0.7 : 1,
+                                })}
                             >
                                 <AssetThumb asset={a} size={tile} />
                                 <Text
-                                    variant="caption"
                                     numberOfLines={1}
-                                    color="textMuted"
+                                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                    style={[
+                                        systemType.caption,
+                                        { color: colors.textMuted },
+                                    ]}
                                 >
                                     {a.name}
                                 </Text>
-                            </PressableScale>
+                            </Pressable>
                         ))}
                     </View>
                 )}
                 {list.hasNextPage ? (
-                    <Button
-                        variant="ghost"
+                    <SheetButton
+                        plain
                         label={t('library.loadMore')}
                         loading={list.isFetchingNextPage}
                         onPress={() => void list.fetchNextPage()}
+                        style={{ marginTop: spacing.md }}
                     />
                 ) : null}
-            </View>
-        </Sheet>
+            </ScrollView>
+        </NativeSheet>
     );
 }

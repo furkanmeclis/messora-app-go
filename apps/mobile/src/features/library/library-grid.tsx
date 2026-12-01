@@ -1,29 +1,38 @@
-import { Folder, Images, Lock, Tag, Users } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { FlashList } from '@shopify/flash-list';
+import * as Clipboard from 'expo-clipboard';
+import { Images, Lock, SearchX } from 'lucide-react-native';
+import { useMemo, useState } from 'react';
 import {
-    ActivityIndicator,
-    FlatList,
+    Pressable,
     RefreshControl,
+    Share,
+    Text,
     View,
     type LayoutChangeEvent,
 } from 'react-native';
 
+import { errorMessage } from '@/api/error-message';
 import { useLayout } from '@/design/layout';
 import { useTheme } from '@/design/theme';
-import { useT } from '@/i18n/i18n';
+import { formatWhen } from '@/features/notifications/center';
+import { useI18n } from '@/i18n/i18n';
+import { OfflineBanner } from '@/ui/error-boundary';
 import {
-    Chip,
-    ChipRow,
-    EmptyState,
-    ErrorState,
-    PressableScale,
-    Skeleton,
-    Text,
-    TextField,
-} from '@/ui';
+    ChipBar,
+    ContextMenu,
+    FilterChip,
+    MAX_FONT_SCALE,
+    MenuChip,
+    StateView,
+    systemType,
+    useBottomSpace,
+    useToast,
+    type MenuItem,
+} from '@/ui/kit';
 
 import {
     flattenPages,
+    useAssetLink,
     useLibrary,
     useLibraryAssets,
     type LibraryFilter,
@@ -40,41 +49,41 @@ export function columnsFor(width: number): number {
 }
 
 /**
- * The library's files as a grid: search, kind, folder and tag filters,
- * cursor pages while scrolling, pull to refresh.
+ * The library's files as a grid on FlashList: kind, sharing, folder and
+ * tag filters (the search comes from the screen's native search bar),
+ * cursor pages while scrolling, pull to refresh, a long-press menu. The
+ * column count grows with the width (tablets, the split view).
  */
 export function LibraryGrid({
     selectedId,
     onSelect,
+    query = '',
 }: {
     selectedId?: string;
     onSelect: (asset: MediaAsset) => void;
+    query?: string;
 }) {
-    const t = useT();
-    const { colors, spacing, radius } = useTheme();
-    const [filter, setFilter] = useState<LibraryFilter>({});
-    const [q, setQ] = useState('');
+    const { t, intl } = useI18n();
+    const toast = useToast();
+    const { colors, spacing } = useTheme();
+    const bottom = useBottomSpace();
+    const [picked, setFilter] = useState<Omit<LibraryFilter, 'q'>>({});
+    const filter = useMemo(
+        () => ({ ...picked, q: query.trim() || undefined }),
+        [picked, query],
+    );
     const [measured, setWidth] = useState(0);
     const layout = useLayout();
     // Until the column is measured, assume the window's list width.
     const width = measured || (layout.split ? layout.listWidth : layout.width);
-    // The search goes out after typing pauses.
-    useEffect(() => {
-        const timer = setTimeout(
-            () => setFilter((f) => (f.q === q ? f : { ...f, q })),
-            350,
-        );
-        return () => clearTimeout(timer);
-    }, [q]);
     const summary = useLibrary();
     const list = useLibraryAssets(filter);
+    const link = useAssetLink();
     const assets = flattenPages(list.data);
     const cols = columnsFor(width || 360);
     const gap = spacing.sm;
     const pad = spacing.lg;
-    const tile = width
-        ? Math.floor((width - pad * 2 - gap * (cols - 1)) / cols)
-        : 0;
+    const tile = Math.floor((width - pad * 2 - gap * (cols - 1)) / cols);
     const set = (patch: Partial<LibraryFilter>) =>
         setFilter((f) => ({ ...f, ...patch }));
     const onLayout = (e: LayoutChangeEvent) => {
@@ -83,25 +92,42 @@ export function LibraryGrid({
     };
     const folders = summary.data?.folders ?? [];
     const tags = summary.data?.tags ?? [];
+    const filtered = Boolean(
+        filter.q ||
+        filter.kind ||
+        filter.visibility ||
+        filter.folder ||
+        filter.tag,
+    );
+
+    const shareLink = (a: MediaAsset) =>
+        link.mutate(
+            { id: a.id },
+            {
+                onSuccess: async (l) => {
+                    await Clipboard.setStringAsync(l.url);
+                    toast.show(
+                        t('library.linkCopied', {
+                            when: formatWhen(l.expires_at, intl),
+                        }),
+                        'success',
+                    );
+                    void Share.share({ message: l.url }).catch(() => undefined);
+                },
+                onError: (err) => toast.show(errorMessage(t, err), 'error'),
+            },
+        );
 
     const header = (
-        <View style={{ gap: spacing.sm, paddingBottom: spacing.md }}>
-            <TextField
-                label={t('common.search')}
-                value={q}
-                onChangeText={setQ}
-                placeholder={t('library.searchPlaceholder')}
-                testID="library-search"
-                returnKeyType="search"
-            />
-            <ChipRow>
-                <Chip
+        <View style={{ marginHorizontal: -pad }}>
+            <ChipBar label={t('library.filters')}>
+                <FilterChip
                     label={t('library.kinds.all')}
                     selected={!filter.kind}
                     onPress={() => set({ kind: undefined })}
                 />
                 {KINDS.map((k) => (
-                    <Chip
+                    <FilterChip
                         key={k}
                         testID={`library-kind-${k}`}
                         label={t(`library.kinds.${k}`)}
@@ -111,200 +137,234 @@ export function LibraryGrid({
                         }
                     />
                 ))}
-                <Chip
-                    icon={Users}
-                    label={t('library.visibility.team')}
-                    selected={filter.visibility === 'team'}
-                    onPress={() =>
-                        set({
-                            visibility:
-                                filter.visibility === 'team'
-                                    ? undefined
-                                    : 'team',
-                        })
-                    }
-                />
-                <Chip
-                    icon={Lock}
-                    label={t('library.visibility.private')}
-                    selected={filter.visibility === 'private'}
-                    onPress={() =>
-                        set({
-                            visibility:
-                                filter.visibility === 'private'
-                                    ? undefined
-                                    : 'private',
-                        })
-                    }
-                />
-            </ChipRow>
-            {folders.length > 0 ? (
-                <ChipRow>
-                    {folders.map((f) => (
-                        <Chip
-                            key={f}
-                            icon={Folder}
-                            label={f}
-                            selected={filter.folder === f}
-                            onPress={() =>
-                                set({
-                                    folder: filter.folder === f ? undefined : f,
-                                })
-                            }
-                        />
-                    ))}
-                </ChipRow>
-            ) : null}
-            {tags.length > 0 ? (
-                <ChipRow>
-                    {tags.map((g) => (
-                        <Chip
-                            key={g}
-                            icon={Tag}
-                            label={g}
-                            selected={filter.tag === g}
-                            onPress={() =>
-                                set({ tag: filter.tag === g ? undefined : g })
-                            }
-                        />
-                    ))}
-                </ChipRow>
-            ) : null}
+                {(['team', 'private'] as const).map((v) => (
+                    <FilterChip
+                        key={v}
+                        testID={`library-visibility-${v}`}
+                        label={t(`library.visibility.${v}`)}
+                        selected={filter.visibility === v}
+                        onPress={() =>
+                            set({
+                                visibility:
+                                    filter.visibility === v ? undefined : v,
+                            })
+                        }
+                    />
+                ))}
+                {folders.length > 0 ? (
+                    <MenuChip
+                        testID="library-folder"
+                        label={t('library.folderFilter')}
+                        value={filter.folder ?? '-'}
+                        options={[
+                            { id: '-', title: t('library.allFolders') },
+                            ...folders.map((f) => ({ id: f, title: f })),
+                        ]}
+                        onChange={(id) =>
+                            set({ folder: id === '-' ? undefined : id })
+                        }
+                    />
+                ) : null}
+                {tags.length > 0 ? (
+                    <MenuChip
+                        testID="library-tag"
+                        label={t('library.tagFilter')}
+                        value={filter.tag ?? '-'}
+                        options={[
+                            { id: '-', title: t('library.allTags') },
+                            ...tags.map((g) => ({ id: g, title: g })),
+                        ]}
+                        onChange={(id) =>
+                            set({ tag: id === '-' ? undefined : id })
+                        }
+                    />
+                ) : null}
+            </ChipBar>
+            <OfflineBanner />
         </View>
     );
 
-    if (list.isError && assets.length === 0)
-        return <ErrorState onRetry={() => void list.refetch()} />;
-
     return (
         <View style={{ flex: 1 }} onLayout={onLayout} testID="library-grid">
-            {tile > 0 ? (
-                <FlatList
-                    key={`cols-${cols}`}
-                    data={assets}
-                    numColumns={cols}
-                    keyExtractor={(a) => a.id}
-                    ListHeaderComponent={header}
-                    contentContainerStyle={{
-                        padding: pad,
-                        paddingBottom: spacing.xxl,
-                    }}
-                    columnWrapperStyle={{ gap }}
-                    ItemSeparatorComponent={() => (
-                        <View style={{ height: gap }} />
-                    )}
-                    keyboardShouldPersistTaps="handled"
-                    refreshControl={
-                        <RefreshControl
-                            refreshing={
-                                list.isRefetching && !list.isFetchingNextPage
-                            }
-                            onRefresh={() => {
-                                void list.refetch();
-                                void summary.refetch();
-                            }}
-                            tintColor={colors.primary}
+            <FlashList
+                data={assets}
+                numColumns={cols}
+                extraData={`${selectedId}|${tile}`}
+                keyExtractor={(a) => a.id}
+                ListHeaderComponent={header}
+                contentInsetAdjustmentBehavior="automatic"
+                contentContainerStyle={{ paddingHorizontal: pad }}
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
+                refreshControl={
+                    <RefreshControl
+                        refreshing={
+                            list.isRefetching && !list.isFetchingNextPage
+                        }
+                        onRefresh={() => {
+                            void list.refetch();
+                            void summary.refetch();
+                        }}
+                        tintColor={colors.primary}
+                        colors={[colors.primary]}
+                    />
+                }
+                onEndReachedThreshold={0.5}
+                onEndReached={() => {
+                    if (list.hasNextPage && !list.isFetchingNextPage)
+                        void list.fetchNextPage();
+                }}
+                ListEmptyComponent={
+                    list.isError && assets.length === 0 ? (
+                        <StateView
+                            kind="error"
+                            body={errorMessage(t, list.error)}
+                            onRetry={() => void list.refetch()}
                         />
-                    }
-                    onEndReachedThreshold={0.5}
-                    onEndReached={() => {
-                        if (list.hasNextPage && !list.isFetchingNextPage)
-                            void list.fetchNextPage();
-                    }}
-                    ListEmptyComponent={
-                        list.isPending ? (
-                            <View
-                                style={{
-                                    flexDirection: 'row',
-                                    flexWrap: 'wrap',
-                                    gap,
-                                }}
-                            >
-                                {Array.from({ length: cols * 2 }, (_, i) => (
-                                    <Skeleton
-                                        key={i}
-                                        width={tile}
-                                        height={tile}
-                                    />
-                                ))}
-                            </View>
-                        ) : (
-                            <EmptyState
-                                icon={Images}
-                                title={t('library.emptyTitle')}
-                                body={t('library.emptyBody')}
-                            />
-                        )
-                    }
-                    ListFooterComponent={
-                        list.isFetchingNextPage ? (
-                            <ActivityIndicator
-                                style={{ margin: spacing.lg }}
-                                color={colors.primary}
-                            />
-                        ) : undefined
-                    }
-                    renderItem={({ item }) => (
-                        <PressableScale
-                            testID={`library-asset-${item.id}`}
-                            role="button"
-                            accessibilityLabel={`${item.name}, ${t(`library.kinds.${item.kind}`)}, ${t(`library.visibility.${item.visibility}`)}`}
-                            accessibilityState={{
-                                selected: item.id === selectedId,
-                            }}
-                            onPress={() => onSelect(item)}
+                    ) : list.isPending ? (
+                        <StateView kind="loading" />
+                    ) : filtered ? (
+                        <StateView
+                            kind="empty"
+                            icon={SearchX}
+                            title={t('library.emptyTitle')}
+                        />
+                    ) : (
+                        <StateView
+                            kind="empty"
+                            icon={Images}
+                            title={t('library.emptyTitle')}
+                            body={t('library.emptyBody')}
+                        />
+                    )
+                }
+                ListFooterComponent={
+                    list.isFetchingNextPage ? (
+                        <Text
+                            maxFontSizeMultiplier={MAX_FONT_SCALE}
+                            style={[
+                                systemType.footnote,
+                                {
+                                    color: colors.textMuted,
+                                    textAlign: 'center',
+                                    padding: spacing.lg,
+                                },
+                            ]}
+                        >
+                            {t('states.loadMore')}
+                        </Text>
+                    ) : (
+                        <View style={{ height: bottom }} />
+                    )
+                }
+                renderItem={({ item, index }) => {
+                    const sel = item.id === selectedId;
+                    const col = index % cols;
+                    const menu: MenuItem[] = [
+                        {
+                            id: 'open',
+                            title: t('common.open'),
+                            icon: 'photo',
+                        },
+                        {
+                            id: 'link',
+                            title: t('library.link'),
+                            icon: 'link',
+                        },
+                    ];
+                    return (
+                        <View
                             style={{
-                                width: tile,
-                                gap: spacing.xxs,
-                                borderRadius: radius.lg,
-                                padding: item.id === selectedId ? 2 : 0,
-                                backgroundColor:
-                                    item.id === selectedId
-                                        ? colors.primary
-                                        : 'transparent',
+                                // Spread the gap so every tile keeps its size.
+                                paddingLeft: (col * gap) / cols,
+                                paddingRight: ((cols - 1 - col) * gap) / cols,
+                                paddingBottom: gap,
                             }}
                         >
-                            <View>
-                                <AssetThumb
-                                    asset={item}
-                                    size={
-                                        item.id === selectedId ? tile - 4 : tile
-                                    }
-                                />
-                                {item.visibility === 'private' ? (
-                                    <View
-                                        style={{
-                                            position: 'absolute',
-                                            top: 6,
-                                            right: 6,
-                                            borderRadius: radius.full,
-                                            backgroundColor: colors.surface,
-                                            padding: 4,
-                                        }}
-                                    >
-                                        <Lock
-                                            color={colors.textMuted}
-                                            size={12}
-                                        />
-                                    </View>
-                                ) : null}
-                            </View>
-                            <Text
-                                variant="caption"
-                                numberOfLines={1}
-                                color={
-                                    item.id === selectedId
-                                        ? 'onPrimary'
-                                        : 'textMuted'
+                            <ContextMenu
+                                items={menu}
+                                title={item.name}
+                                onSelect={(id) =>
+                                    id === 'link'
+                                        ? shareLink(item)
+                                        : onSelect(item)
                                 }
-                                style={{ paddingHorizontal: 2 }}
                             >
-                                {item.name}
-                            </Text>
-                        </PressableScale>
-                    )}
-                />
-            ) : null}
+                                {({ onLongPress }) => (
+                                    <Pressable
+                                        testID={`library-asset-${item.id}`}
+                                        role="button"
+                                        accessibilityLabel={`${item.name}, ${t(`library.kinds.${item.kind}`)}, ${t(`library.visibility.${item.visibility}`)}`}
+                                        accessibilityState={{ selected: sel }}
+                                        onPress={() => onSelect(item)}
+                                        onLongPress={onLongPress}
+                                        delayLongPress={350}
+                                        style={({ pressed }) => ({
+                                            width: tile,
+                                            gap: 4,
+                                            opacity: pressed ? 0.75 : 1,
+                                        })}
+                                    >
+                                        <View
+                                            style={{
+                                                borderRadius: 12,
+                                                borderWidth: 2,
+                                                borderColor: sel
+                                                    ? colors.primary
+                                                    : 'transparent',
+                                                overflow: 'hidden',
+                                            }}
+                                        >
+                                            <AssetThumb
+                                                asset={item}
+                                                size={tile - 4}
+                                            />
+                                            {item.visibility === 'private' ? (
+                                                <View
+                                                    style={{
+                                                        position: 'absolute',
+                                                        top: 6,
+                                                        right: 6,
+                                                        borderRadius: 10,
+                                                        backgroundColor:
+                                                            colors.surface,
+                                                        padding: 4,
+                                                    }}
+                                                >
+                                                    <Lock
+                                                        color={colors.textMuted}
+                                                        size={12}
+                                                    />
+                                                </View>
+                                            ) : null}
+                                        </View>
+                                        <Text
+                                            numberOfLines={1}
+                                            maxFontSizeMultiplier={
+                                                MAX_FONT_SCALE
+                                            }
+                                            style={[
+                                                systemType.caption,
+                                                {
+                                                    color: sel
+                                                        ? colors.primary
+                                                        : colors.textMuted,
+                                                    fontWeight: sel
+                                                        ? '600'
+                                                        : '400',
+                                                    paddingHorizontal: 2,
+                                                },
+                                            ]}
+                                        >
+                                            {item.name}
+                                        </Text>
+                                    </Pressable>
+                                )}
+                            </ContextMenu>
+                        </View>
+                    );
+                }}
+            />
         </View>
     );
 }
