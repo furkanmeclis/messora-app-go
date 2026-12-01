@@ -46,6 +46,7 @@ export {
 export { FormTextField } from './fields';
 export { ChipBar, FilterChip, MenuChip } from './chips';
 export { SheetButton, SheetField, SheetRow } from './sheet-parts';
+export { Notice, Pill, type NoticeTone, type PillTone } from './badges';
 export { GroupBox } from './group';
 export {
     NativeList,

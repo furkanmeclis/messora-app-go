@@ -4,7 +4,6 @@ import {
     ChevronRight,
     Lock,
     ShieldAlert,
-    type LucideIcon,
 } from 'lucide-react-native';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
@@ -22,6 +21,8 @@ import { Kpi, KpiGrid, LineChart, StackedBar } from '@/ui/charts';
 import { OfflineBanner } from '@/ui/error-boundary';
 import {
     CellSeparator,
+    Notice,
+    Pill,
     CountBadge,
     GroupBox,
     MAX_FONT_SCALE,
@@ -50,41 +51,6 @@ function useNow(ms = 30_000): number {
         return () => clearInterval(id);
     }, [ms]);
     return now;
-}
-
-type PillTone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger';
-
-/** A short status label in a soft capsule. */
-function Pill({ label, tone = 'neutral' }: { label: string; tone?: PillTone }) {
-    const { colors } = useTheme();
-    const map: Record<PillTone, { bg: string; fg: string }> = {
-        neutral: { bg: colors.surfaceSunken, fg: colors.textMuted },
-        primary: { bg: colors.primarySoft, fg: colors.onPrimarySoft },
-        success: { bg: colors.success, fg: colors.onSuccess },
-        warning: { bg: colors.warning, fg: colors.onWarning },
-        danger: { bg: colors.danger, fg: colors.onDanger },
-    };
-    return (
-        <View
-            style={{
-                paddingHorizontal: 8,
-                paddingVertical: 2,
-                borderRadius: 10,
-                backgroundColor: map[tone].bg,
-            }}
-        >
-            <Text
-                numberOfLines={1}
-                maxFontSizeMultiplier={1.4}
-                style={[
-                    systemType.caption,
-                    { color: map[tone].fg, fontWeight: '600' },
-                ]}
-            >
-                {label}
-            </Text>
-        </View>
-    );
 }
 
 /** Body text in the system type scale. */
@@ -117,62 +83,6 @@ function Body({
         >
             {children}
         </Text>
-    );
-}
-
-/** An attention box (alerts, the 2FA reminder) with an optional action. */
-function Notice({
-    icon: Icon,
-    tone,
-    title,
-    body,
-    action,
-    testID,
-}: {
-    icon: LucideIcon;
-    tone: 'warning' | 'danger';
-    title: string;
-    body: string;
-    action?: ReactNode;
-    testID?: string;
-}) {
-    const { colors, spacing } = useTheme();
-    const tint = tone === 'danger' ? colors.danger : colors.warning;
-    return (
-        <View
-            testID={testID}
-            role="alert"
-            style={{
-                flexDirection: 'row',
-                gap: spacing.md,
-                padding: spacing.lg,
-                borderRadius: Platform.OS === 'ios' ? 12 : 16,
-                backgroundColor: colors.surface,
-                borderLeftWidth: 4,
-                borderLeftColor: tint,
-            }}
-        >
-            <Icon color={tint} size={22} />
-            <View style={{ flex: 1, gap: spacing.xs }}>
-                <Text
-                    maxFontSizeMultiplier={MAX_FONT_SCALE}
-                    style={[systemType.headline, { color: colors.text }]}
-                >
-                    {title}
-                </Text>
-                <Body muted>{body}</Body>
-                {action ? (
-                    <View
-                        style={{
-                            alignSelf: 'flex-start',
-                            marginTop: spacing.xs,
-                        }}
-                    >
-                        {action}
-                    </View>
-                ) : null}
-            </View>
-        </View>
     );
 }
 

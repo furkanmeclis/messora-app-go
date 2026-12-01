@@ -7,6 +7,7 @@ import { MAX_FONT_SCALE, systemType } from '@/ui/kit';
 
 import type { TicketStatus } from './api';
 
+export { Pill } from '@/ui/kit';
 export type Tone = 'primary' | 'warning' | 'success' | 'neutral' | 'danger';
 
 export const STATUS_TONE: Record<TicketStatus, Tone> = {
@@ -15,45 +16,6 @@ export const STATUS_TONE: Record<TicketStatus, Tone> = {
     resolved: 'success',
     closed: 'neutral',
 };
-
-/** A small rounded status label, readable in light and dark. */
-export function Pill({
-    label,
-    tone = 'neutral',
-}: {
-    label: string;
-    tone?: Tone;
-}) {
-    const { colors } = useTheme();
-    const [bg, fg] =
-        tone === 'primary'
-            ? [colors.primarySoft, colors.onPrimarySoft]
-            : tone === 'success'
-              ? [colors.success, colors.onSuccess]
-              : tone === 'warning'
-                ? [colors.warning, colors.onWarning]
-                : tone === 'danger'
-                  ? [colors.danger, colors.onDanger]
-                  : [colors.surfaceSunken, colors.textMuted];
-    return (
-        <View
-            style={{
-                paddingHorizontal: 8,
-                paddingVertical: 2,
-                borderRadius: 10,
-                backgroundColor: bg,
-            }}
-        >
-            <Text
-                maxFontSizeMultiplier={1.3}
-                numberOfLines={1}
-                style={[systemType.caption, { color: fg, fontWeight: '600' }]}
-            >
-                {label}
-            </Text>
-        </View>
-    );
-}
 
 /** A 44 pt icon button in the brand tint (toolbars, composers). */
 export function IconTap({
