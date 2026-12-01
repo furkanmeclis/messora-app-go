@@ -29,11 +29,12 @@ Provider workspaces are opened only through an application.
    The API limits it again: 10 an hour per client address, 3 a day per
    applicant address. An address with an open application gets that
    application's reference (`PA-XXXXXXXX`) back and nothing is sent twice.
-2. The applicant gets the "received" e-mail; the platform admins get a
-   review e-mail with a link to **Providers** in the admin panel.
+2. The applicant gets the "received" e-mail. The platform admins are not
+   e-mailed: new applications wait in **Providers** in the admin panel.
 3. A platform admin approves or rejects (`/platform/partner-applications`).
    - **Approve** takes a plan that is active and includes the `partner`
-     feature, and a workspace: `new` opens one named after the company (the
+     and `public_api` features (providers work through API keys), and a
+     workspace: `new` opens one named after the company (the
      same path as the admin's "new company": a free internal slug, the
      runtime trial, the owner invited by e-mail, the invitation link shown
      once) or `existing` enables a workspace the applicant's account

@@ -91,12 +91,6 @@ func Sample(kind Kind, locale string) Data {
 	case PartnerApplicationUpdate:
 		return PartnerApplicationUpdateData{Common: Common{Name: "Ayşe"}, Stage: PartnerApplicationApproved, Reference: "PA-7K2M9QXD",
 			Company: "EasyTrade Yazılım A.Ş.", Invited: true, DocsURL: "https://docs.messora.tech"}
-	case PartnerApplicationReview:
-		return PartnerApplicationReviewData{Common: Common{Name: "Deniz"}, Reference: "PA-7K2M9QXD", Company: "EasyTrade Yazılım A.Ş.",
-			Applicant: "Ayşe Demir <ayse@easytrade.com.tr>", Volume: "50k_250k",
-			UseCase: pick("Muhasebe müşterilerimize e-fatura hatırlatmalarını WhatsApp ile göndermek istiyoruz.",
-				"We want to send e-invoice reminders to our accounting customers over WhatsApp."),
-			SubmittedAt: at, ReviewURL: "https://admin.messora.tech/providers"}
 	case DataRequestReview:
 		return DataRequestReviewData{Common: Common{Name: "Deniz"}, Workspace: "Acme Gıda", Kind: DataExport,
 			RequestedBy: "Ayşe Yılmaz <ayse@acmegida.com.tr>", RequestedAt: at, DueAt: at.AddDate(0, 0, 30),

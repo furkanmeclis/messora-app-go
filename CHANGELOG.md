@@ -17,9 +17,10 @@ All notable changes to this project are documented here. The format follows
     **Providers** queue (filters, detail, timeline) approves an application
     by opening the provider workspace and inviting the applicant as its
     owner, or enabling a workspace the applicant already owns, and
-    assigning a plan with the new `partner` feature; or rejects it with a
-    reason. E-mails (TR/EN): received, approved, rejected, and a review
-    notice to the platform admins.
+    assigning a plan with the new `partner` feature and the public API; or
+    rejects it with a reason. The applicant is e-mailed (TR/EN) when the
+    application is received, approved or rejected; the platform admins are
+    not e-mailed.
   - **`partner` plan feature:** edited in the plan editor; off in every
     existing plan and in the built-in default plan, never granted by
     rewards or codes. Without it every `/partner/*` operation answers

@@ -1,6 +1,0 @@
-{{define "content"}}
-<p {{ui "p"}}><strong>{{.D.Company}}</strong> applied to the provider programme on {{datetime .D.SubmittedAt}}.</p>
-{{template "rows" (rows "Reference" .D.Reference "Company" .D.Company "Applicant" .D.Applicant "Expected messages a month" (index (dict "lt_10k" "Under 10,000" "10k_50k" "10,000–50,000" "50k_250k" "50,000–250,000" "250k_1m" "250,000–1,000,000" "gt_1m" "Over 1,000,000") .D.Volume) "Use case" .D.UseCase)}}
-<p {{ui "p"}}>Approve or reject it in the platform admin panel.</p>
-{{template "button" (dict "URL" .D.ReviewURL "Label" "Open provider applications")}}
-{{end}}

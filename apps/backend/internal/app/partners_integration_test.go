@@ -62,8 +62,8 @@ func (h *harness) applicationEvents(id string) []string {
 	return out
 }
 
-// An application from the website: received (with the applicant's and the
-// admins' e-mails), listed with counts, approved into a new workspace with
+// An application from the website: received (with the applicant's e-mail;
+// the admins are not e-mailed), listed with counts, approved into a new workspace with
 // the provider plan and its owner invited; a second approval is refused.
 // An applicant who already owns a workspace gets that one enabled; a
 // rejection e-mails the reason.
@@ -72,6 +72,10 @@ func TestPartnerApplications(t *testing.T) {
 	h.platformSession() // a platform admin to tell
 	h.providerPlan("provider", true)
 	h.providerPlan("plain", false)
+	if _, err := h.owner.Exec(context.Background(), `INSERT INTO plans (key, name_tr, name_en, limits, features, price_monthly, public)
+		VALUES ('no-api', 'no-api', 'no-api', '{}', '{"partner": true, "public_api": false}', 2990, false)`); err != nil {
+		t.Fatal(err)
+	}
 
 	// Validation: a missing consent, a bad volume, a bad e-mail.
 	bad := providerApplication("ayse@easytrade.com.tr", "EasyTrade")
@@ -93,9 +97,10 @@ func TestPartnerApplications(t *testing.T) {
 	if !strings.Contains(m.Body, ref) || !strings.Contains(m.Subject, "başvurunuz alındı") {
 		t.Fatalf("received mail: %s\n%s", m.Subject, m.Body)
 	}
-	admin, _ := h.mailTo("platform-admin@messora.test")
-	if !strings.Contains(admin.Subject, "EasyTrade") || !strings.Contains(admin.Body, "/providers?id=") {
-		t.Fatalf("admin mail: %s\n%s", admin.Subject, admin.Body)
+	// The platform admins are not e-mailed: the queue in the admin panel
+	// is where applications wait.
+	if n := h.countMailTo("platform-admin@messora.test", ""); n != 0 {
+		t.Fatalf("admins got %d e-mails", n)
 	}
 	// The same address again while it is open: the same reference, no
 	// second e-mail.
@@ -136,6 +141,8 @@ func TestPartnerApplications(t *testing.T) {
 		return h.adminDo(call{method: "POST", path: "/partner-applications/" + id + "/approve", body: body})
 	}
 	h.expect(approve(map[string]any{"plan_key": "plain", "workspace": map[string]any{"mode": "new"}}), 422, "VALIDATION_ERROR")
+	// Providers work through API keys: a plan without the public API is refused.
+	h.expect(approve(map[string]any{"plan_key": "no-api", "workspace": map[string]any{"mode": "new"}}), 422, "VALIDATION_ERROR")
 	h.expect(approve(map[string]any{"plan_key": "nope", "workspace": map[string]any{"mode": "new"}}), 422, "VALIDATION_ERROR")
 	h.expect(approve(map[string]any{"plan_key": "provider", "workspace": map[string]any{"mode": "existing", "tenant_id": h.tenantID}}),
 		422, "VALIDATION_ERROR")

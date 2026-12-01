@@ -32,21 +32,6 @@ func (s *Service) mailApplicant(ctx context.Context, a db.PartnerApplication, st
 	}
 }
 
-// mailAdmins tells the platform admins that an application waits.
-func (s *Service) mailAdmins(ctx context.Context, a db.PartnerApplication) {
-	if s.o.Identity == nil {
-		return
-	}
-	ctx = context.WithoutCancel(ctx)
-	who := a.ContactName + " <" + a.Email + ">"
-	to := s.o.Identity.SupportRecipients(ctx, nil)
-	s.o.Identity.NotifySupportTeam(ctx, to, templates.PartnerApplicationReview, func(name, _ string, adminLink func(string) string) templates.Data {
-		return templates.PartnerApplicationReviewData{Common: templates.Common{Name: name}, Reference: a.Reference, Company: a.Company,
-			Applicant: who, Volume: a.ExpectedMonthlyMessages, UseCase: clip(a.UseCase, 600), SubmittedAt: a.CreatedAt,
-			ReviewURL: adminLink(AdminPath + "?id=" + a.ID.String())}
-	})
-}
-
 func firstName(name string) string {
 	for i, r := range name {
 		if r == ' ' {

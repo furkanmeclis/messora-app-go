@@ -54,11 +54,12 @@ const partners = {
             description:
                 'The provider gets a workspace with the chosen plan and the applicant is e-mailed.',
             plan: 'Plan',
-            planHint: 'Only active plans that include the provider programme.',
+            planHint:
+                'Only active plans that include the provider programme and the public API.',
             planPlaceholder: 'Choose a plan',
             noPlan: 'No plan includes the provider programme',
             noPlanHint:
-                'Switch the “Provider programme (Partner API)” feature on in a plan first.',
+                'Switch the “Provider programme (Partner API)” and “Public API” features on in a plan first.',
             openPlans: 'Open plans',
             workspace: 'Workspace',
             name: 'Workspace name',

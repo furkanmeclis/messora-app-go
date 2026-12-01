@@ -64,7 +64,7 @@ var categories = map[Kind]category{
 	Notification: catNotify, NotificationDigest: catNotify,
 	DataRequestUpdate: catPrivacy, DataRequestReview: catPlatform,
 	ReferralUpdate:           catReferral,
-	PartnerApplicationUpdate: catPartner, PartnerApplicationReview: catPlatform,
+	PartnerApplicationUpdate: catPartner,
 }
 
 var chromes = map[string]chrome{

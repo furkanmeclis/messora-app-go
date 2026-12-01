@@ -56,11 +56,11 @@ const partners: Messages['partners'] = {
                 'Sağlayıcıya seçilen planla bir çalışma alanı açılır ve başvurana e-posta gönderilir.',
             plan: 'Plan',
             planHint:
-                'Yalnızca sağlayıcı programını içeren etkin planlar listelenir.',
+                'Yalnızca sağlayıcı programını ve herkese açık API’yi içeren etkin planlar listelenir.',
             planPlaceholder: 'Plan seçin',
             noPlan: 'Sağlayıcı programını içeren plan yok',
             noPlanHint:
-                'Önce bir planda “Sağlayıcı programı (Partner API)” özelliğini açın.',
+                'Önce bir planda “Sağlayıcı programı (Partner API)” ve “Herkese açık API” özelliklerini açın.',
             openPlans: 'Planları aç',
             workspace: 'Çalışma alanı',
             name: 'Çalışma alanının adı',

@@ -7,19 +7,21 @@ const plan = (
     key: string,
     active: boolean,
     partner: boolean | undefined,
+    publicApi = true,
 ): Schemas['PlatformPlan'] =>
     ({
         key,
         active,
-        features: { partner },
+        features: { partner, public_api: publicApi },
     }) as unknown as Schemas['PlatformPlan'];
 
-test('only active plans with the partner feature can approve', () => {
+test('only active plans with the partner feature and the public API can approve', () => {
     const got = partnerPlans([
         plan('provider', true, true),
         plan('old-provider', false, true),
         plan('growth', true, false),
         plan('starter', true, undefined),
+        plan('no-api', true, true, false),
     ]);
     assert.deepEqual(
         got.map((p) => p.key),

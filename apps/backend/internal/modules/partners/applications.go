@@ -171,7 +171,6 @@ func (s *Service) Apply(ctx context.Context, in api.PartnerApplicationRequest) (
 	}
 	if created {
 		s.mailApplicant(ctx, a, templates.PartnerApplicationReceived, "", false, "")
-		s.mailAdmins(ctx, a)
 	}
 	return api.PartnerApplicationReceipt{Reference: a.Reference}, nil
 }
@@ -333,6 +332,9 @@ func (s *Service) Approve(ctx context.Context, id uuid.UUID, in api.PartnerAppli
 		return out, apperr.Validation("plan_key", "This plan is switched off; switch it on first")
 	case !features[string(entitlements.Partner)]:
 		return out, apperr.Validation("plan_key", "The plan does not include the partner feature")
+	case !features[string(entitlements.PublicAPI)]:
+		// Providers work through API keys, which need the public API.
+		return out, apperr.Validation("plan_key", "The plan does not include the public API")
 	}
 	note := strings.TrimSpace(deref(in.Note))
 	if utf8.RuneCountInString(note) > 2000 {

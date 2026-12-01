@@ -93,10 +93,8 @@ const (
 	// signed up, or that a referral reward was granted.
 	ReferralUpdate Kind = "referral_update"
 	// PartnerApplicationUpdate tells a provider programme applicant that
-	// the application was received, approved or rejected;
-	// PartnerApplicationReview asks the platform admins to review one.
+	// the application was received, approved or rejected.
 	PartnerApplicationUpdate Kind = "partner_application_update"
-	PartnerApplicationReview Kind = "partner_application_review"
 )
 
 // kinds lists every kind in a stable order (preview gallery, tests).
@@ -109,7 +107,7 @@ var kinds = []Kind{
 	WebhookDisabled, PlanChangeRequest, ChannelAttention, SMTPTest, CardPaymentFailed,
 	OpsAlert, OpsRecovered, Notification, NotificationDigest,
 	DataRequestUpdate, DataRequestReview, ReferralUpdate,
-	PartnerApplicationUpdate, PartnerApplicationReview,
+	PartnerApplicationUpdate,
 }
 
 // unsubscribable kinds are notifications the recipient may opt out of; only

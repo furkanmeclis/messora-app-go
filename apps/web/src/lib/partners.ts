@@ -14,11 +14,17 @@ export type PartnerApplicationStatus =
     (typeof PARTNER_APPLICATION_STATUSES)[number];
 
 /** The plans an application can be approved with: active ones that
- * include the partner feature. */
+ * include the partner feature and the public API (providers work through
+ * API keys). */
 export function partnerPlans(
     plans: Schemas['PlatformPlan'][],
 ): Schemas['PlatformPlan'][] {
-    return plans.filter((p) => p.active && p.features.partner === true);
+    return plans.filter(
+        (p) =>
+            p.active &&
+            p.features.partner === true &&
+            p.features.public_api === true,
+    );
 }
 
 export type ApprovalDraft = {

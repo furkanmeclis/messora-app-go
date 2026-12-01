@@ -1,10 +1,7 @@
 package templates
 
-import "time"
-
 // The provider programme (internal/modules/partners): the applicant hears
-// that the application was received, approved or rejected; the platform
-// admins that a new one waits for them.
+// that the application was received, approved or rejected.
 
 // Stages of PartnerApplicationUpdateData.
 const (
@@ -45,32 +42,4 @@ func (d PartnerApplicationUpdateData) validate(v *validator) {
 	default:
 		v.fail("Stage is unknown")
 	}
-}
-
-// PartnerApplicationReviewData tells the platform admins that a provider
-// application waits for them.
-type PartnerApplicationReviewData struct {
-	Common
-	Reference   string
-	Company     string
-	Applicant   string // "Name <e-mail>"
-	Volume      string // the expected monthly messages (PartnerExpectedVolume)
-	UseCase     string
-	SubmittedAt time.Time
-	ReviewURL   string // the admin panel's providers page
-}
-
-func (PartnerApplicationReviewData) kind() Kind { return PartnerApplicationReview }
-
-func (d PartnerApplicationReviewData) validate(v *validator) {
-	v.str("Reference", d.Reference)
-	v.str("Company", d.Company)
-	v.str("Applicant", d.Applicant)
-	switch d.Volume {
-	case "lt_10k", "10k_50k", "50k_250k", "250k_1m", "gt_1m":
-	default:
-		v.fail("Volume is unknown")
-	}
-	v.time("SubmittedAt", d.SubmittedAt)
-	v.url("ReviewURL", d.ReviewURL, true)
 }
