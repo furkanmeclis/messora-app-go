@@ -309,6 +309,8 @@ JOIN phone_numbers pn ON pn.id = c.phone_number_id
 LEFT JOIN messages m ON m.id = c.last_message_id
 LEFT JOIN users u ON u.id = c.assignee_id
 WHERE ($1::bool OR c.assignee_id IS NULL OR c.assignee_id = $2::uuid)
+  -- Numbers in notification mode have no inbox (docs/PARTNERS.md).
+  AND NOT pn.notification_only
   AND ($3::text IS NULL OR c.status = $3::text)
   AND (NOT $4::bool OR c.assignee_id IS NULL)
   AND ($5::uuid IS NULL OR c.assignee_id = $5::uuid)
@@ -453,13 +455,14 @@ func (q *Queries) ListConversations(ctx context.Context, arg ListConversationsPa
 }
 
 const listConversationsChangedSince = `-- name: ListConversationsChangedSince :many
-SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id FROM conversations
-WHERE updated_at >= $1
-  AND ($2::bool OR assignee_id IS NULL OR assignee_id = $3::uuid)
-  AND (NOT $4::bool OR assignee_id IS NULL)
-  AND ($5::uuid IS NULL OR assignee_id = $5::uuid)
-  AND ($6::uuid IS NULL OR id = $6::uuid)
-ORDER BY updated_at, id
+SELECT c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id FROM conversations c
+WHERE c.updated_at >= $1
+  AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
+  AND ($2::bool OR c.assignee_id IS NULL OR c.assignee_id = $3::uuid)
+  AND (NOT $4::bool OR c.assignee_id IS NULL)
+  AND ($5::uuid IS NULL OR c.assignee_id = $5::uuid)
+  AND ($6::uuid IS NULL OR c.id = $6::uuid)
+ORDER BY c.updated_at, c.id
 LIMIT $7
 `
 

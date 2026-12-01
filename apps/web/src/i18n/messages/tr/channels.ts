@@ -132,6 +132,17 @@ const channels: Messages['channels'] = {
         default: 'Varsayılan',
         setDefault: 'Varsayılan yap',
         defaultChanged: 'Varsayılan numara değiştirildi.',
+        notificationMode: 'Bildirim modu',
+        notificationOnly: 'Yalnızca bildirim',
+        notificationOffLabel: 'Gelen kutusu',
+        notificationOn: 'Bildirim modu açıldı.',
+        notificationOff:
+            'Bildirim modu kapatıldı; numara yeniden gelen kutusunda.',
+        notificationConfirmTitle:
+            '{number} yalnızca bildirim için mi kullanılsın?',
+        notificationConfirmBody:
+            'Bu numaranın sohbetleri gelen kutusundan çıkar; AI, otomasyonlar ve otomatik yanıtlar bu numarada yanıt vermez. Cevaplar yine kaydedilir ve webhook’larınıza gider (reply.received); İPTAL veya STOP gibi bir durdurma kelimesi alıcının iznini iptal eder.',
+        notificationConfirm: 'Aç',
         qualities: {
             unknown: 'Bilinmiyor',
             high: 'Yüksek',

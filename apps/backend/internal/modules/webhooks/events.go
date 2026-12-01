@@ -57,6 +57,50 @@ var Catalogue = []EventType{
 	{TypeContactOptedIn, "A contact opted back in."},
 }
 
+// The Partner API's events (docs/PARTNERS.md "Webhook events"): only a
+// workspace with the partner feature subscribes to them, through the
+// /partner/webhook-endpoints operations. Their payloads are built by the
+// partners module and carry the sub-customer.
+const (
+	TypePartnerMessageSent      = "message.sent"
+	TypePartnerMessageDelivered = "message.delivered"
+	TypePartnerMessageRead      = "message.read"
+	TypePartnerMessageFailed    = "message.failed"
+	TypeCreditLow               = "credit.low"
+	TypeCreditExpired           = "credit.expired"
+	TypeRecipientOptedOut       = "recipient.opted_out"
+	TypeReplyReceived           = "reply.received"
+)
+
+// PartnerCatalogue lists the Partner API's event types.
+var PartnerCatalogue = []EventType{
+	{TypePartnerMessageSent, "Meta sent a notification of a sub-customer (its credits are charged)."},
+	{TypePartnerMessageDelivered, "A notification was delivered to the recipient's phone."},
+	{TypePartnerMessageRead, "The recipient read a notification."},
+	{TypePartnerMessageFailed, "A notification failed (its credits are given back)."},
+	{TypeCreditLow, "A sub-customer's available credits fell below its threshold (once per crossing)."},
+	{TypeCreditExpired, "Some of a sub-customer's credits expired."},
+	{TypeRecipientOptedOut, "A recipient opted out (a stop word or the API)."},
+	{TypeReplyReceived, "A recipient answered; the reply is attributed to a sub-customer."},
+}
+
+// KnownPartner reports whether t is a Partner API event type.
+func KnownPartner(t string) bool {
+	for _, e := range PartnerCatalogue {
+		if e.Type == t {
+			return true
+		}
+	}
+	return false
+}
+
+// Emit records an event of typ in the caller's transaction when an active
+// endpoint subscribes to it; build makes the payload only then (the
+// partners module's events).
+func Emit(ctx context.Context, tx outbox.DBTX, typ string, build func(q *db.Queries) (any, error)) error {
+	return emit(ctx, tx, typ, build)
+}
+
 // Known reports whether t is a subscribable event type.
 func Known(t string) bool {
 	for _, e := range Catalogue {

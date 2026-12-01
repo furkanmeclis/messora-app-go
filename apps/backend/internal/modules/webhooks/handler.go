@@ -28,8 +28,10 @@ func (h *Handler) fail(w http.ResponseWriter, r *http.Request, err error) {
 }
 
 func endpointToAPI(ep db.WebhookEndpoint) api.WebhookEndpoint {
-	types := make([]api.WebhookEventType, len(ep.EventTypes))
-	for i, t := range ep.EventTypes {
+	// The Partner API's events are listed by /partner/webhook-endpoints.
+	standard, _ := SplitTypes(ep.EventTypes)
+	types := make([]api.WebhookEventType, len(standard))
+	for i, t := range standard {
 		types[i] = api.WebhookEventType(t)
 	}
 	return api.WebhookEndpoint{Id: ep.ID, Url: ep.Url, Description: ep.Description, EventTypes: types, Active: ep.Active,
@@ -251,4 +253,90 @@ func (h *Handler) ListWebhookDeliveries(w http.ResponseWriter, r *http.Request, 
 func (h *Handler) RedeliverWebhook(w http.ResponseWriter, r *http.Request, id api.DeliveryId) {
 	d, err := h.svc.Redeliver(r.Context(), id)
 	h.writeDelivery(w, r, http.StatusOK, d, err)
+}
+
+// ── Partner API events ─────────────────────────────────────────────────────
+
+func partnerSubscription(ep db.WebhookEndpoint) api.PartnerWebhookSubscription {
+	_, partner := SplitTypes(ep.EventTypes)
+	types := make([]api.PartnerWebhookEventType, len(partner))
+	for i, t := range partner {
+		types[i] = api.PartnerWebhookEventType(t)
+	}
+	return api.PartnerWebhookSubscription{EndpointId: ep.ID, Url: ep.Url, Active: ep.Active, EventTypes: types}
+}
+
+func strs[T ~string](in []T) []string {
+	out := make([]string, len(in))
+	for i, v := range in {
+		out[i] = string(v)
+	}
+	return out
+}
+
+// ListPartnerWebhookEventTypes implements api.ServerInterface.
+func (h *Handler) ListPartnerWebhookEventTypes(w http.ResponseWriter, r *http.Request) {
+	out := make([]api.PartnerWebhookEventTypeInfo, len(PartnerCatalogue))
+	for i, e := range PartnerCatalogue {
+		out[i] = api.PartnerWebhookEventTypeInfo{Type: api.PartnerWebhookEventType(e.Type), Description: e.Description}
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// ListPartnerWebhookEndpoints implements api.ServerInterface.
+func (h *Handler) ListPartnerWebhookEndpoints(w http.ResponseWriter, r *http.Request) {
+	eps, err := h.svc.List(r.Context())
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	out := make([]api.PartnerWebhookSubscription, len(eps))
+	for i, ep := range eps {
+		out[i] = partnerSubscription(ep)
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// CreatePartnerWebhookEndpoint implements api.ServerInterface.
+func (h *Handler) CreatePartnerWebhookEndpoint(w http.ResponseWriter, r *http.Request, _ api.CreatePartnerWebhookEndpointParams) {
+	var req api.PartnerWebhookEndpointCreate
+	if err := httpx.Decode(r, &req); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	var partner, standard []string
+	if req.EventTypes != nil {
+		partner = strs(*req.EventTypes)
+	}
+	if req.StandardEventTypes != nil {
+		standard = strs(*req.StandardEventTypes)
+	}
+	ep, secret, err := h.svc.CreatePartner(r.Context(), EndpointInput{URL: &req.Url, Description: req.Description, Active: req.Active},
+		partner, standard, actor(r))
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, r, http.StatusCreated, api.PartnerWebhookEndpointCreated{Endpoint: endpointToAPI(ep), Secret: secret,
+		EventTypes: partnerSubscription(ep).EventTypes})
+}
+
+// SetPartnerWebhookEvents implements api.ServerInterface.
+func (h *Handler) SetPartnerWebhookEvents(w http.ResponseWriter, r *http.Request, id api.EndpointId) {
+	var req api.PartnerWebhookEventsRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	var standard *[]string
+	if req.StandardEventTypes != nil {
+		st := strs(*req.StandardEventTypes)
+		standard = &st
+	}
+	ep, err := h.svc.SetPartnerEvents(r.Context(), id, strs(req.EventTypes), standard)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, partnerSubscription(ep))
 }

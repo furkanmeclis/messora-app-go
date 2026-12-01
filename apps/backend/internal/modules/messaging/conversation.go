@@ -63,8 +63,11 @@ func threadLastInbound(ctx context.Context, q *db.Queries, contactID, phoneNumbe
 
 // recordNew updates the thread of a newly stored message and announces the
 // message and the conversation. A customer message reopens a closed
-// conversation; that is recorded in its history.
-func recordNew(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message) (db.Conversation, error) {
+// conversation; that is recorded in its history. quiet (a number in
+// notification mode) keeps the thread current for the service window but
+// announces nothing to the inbox: no timeline, realtime or assignee
+// notification (the message.received webhook still fires).
+func recordNew(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message, quiet bool) (db.Conversation, error) {
 	inbound := m.Direction == "inbound"
 	reopened := false
 	if inbound {
@@ -84,6 +87,12 @@ func recordNew(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message) (db.
 		MessageID: &m.ID, At: at, OpensWindow: inbound && opensWindow(m.Type), Inbound: inbound})
 	if err != nil {
 		return c, err
+	}
+	if quiet {
+		if inbound {
+			return c, webhooks.MessageReceived(ctx, tx, m, c.ID)
+		}
+		return c, nil
 	}
 	if reopened {
 		if _, err := q.InsertConversationEvent(ctx, db.InsertConversationEventParams{ConversationID: c.ID, Kind: "reopened", ActorType: "system"}); err != nil {
@@ -162,6 +171,16 @@ func announceStatus(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message)
 	}
 	if err := webhooks.MessageStatus(ctx, tx, m, convID); err != nil {
 		return err
+	}
+	if m.CampaignID == nil {
+		// A number in notification mode has no inbox to tell.
+		quiet, err := q.PhoneNumberNotificationOnly(ctx, m.PhoneNumberID)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if quiet {
+			return nil
+		}
 	}
 	ev := realtime.NewMessageEvent(realtime.TypeMessageStatus, m)
 	if m.CampaignID != nil {

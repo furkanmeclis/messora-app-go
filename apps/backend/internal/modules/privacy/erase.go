@@ -53,6 +53,8 @@ var personalTables = []string{
 	"media_asset_uses", "media_asset_meta", "media_assets", "media_files", "whatsapp_account_events",
 	"password_reset_tokens", "email_verification_tokens", "tenant_attribution", "audit_logs",
 	"meta_routes", "meta_webhook_keys", "support_access_grants",
+	// A provider's opt-out list: recipients' numbers only.
+	"partner_opt_outs",
 	// Last: the search queue the statements above filled (the company's
 	// documents are purged instead).
 	"search_outbox",
@@ -89,6 +91,9 @@ var anonymizeStatements = []string{
 	// contact details and the provider's own data go.
 	`UPDATE partner_customers SET contact_name = NULL, contact_email = NULL, contact_phone = NULL, metadata = '{}'::jsonb,
 		updated_at = now() WHERE tenant_id = $1`,
+	// Their sends keep customer, credits and template; the recipient
+	// becomes the contact's placeholder number.
+	`UPDATE partner_messages pm SET recipient = c.phone_e164 FROM contacts c WHERE c.id = pm.contact_id AND pm.tenant_id = $1`,
 }
 
 // billingStatements keep the money records with the personal contact

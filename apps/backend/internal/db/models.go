@@ -1443,18 +1443,58 @@ type PartnerCreditReservation struct {
 }
 
 type PartnerCustomer struct {
-	ID           uuid.UUID
-	TenantID     uuid.UUID
-	ExternalID   string
-	Name         string
-	DisplayName  string
-	ContactName  *string
-	ContactEmail *string
-	ContactPhone *string
-	Status       string
-	Metadata     []byte
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
+	ID                 uuid.UUID
+	TenantID           uuid.UUID
+	ExternalID         string
+	Name               string
+	DisplayName        string
+	ContactName        *string
+	ContactEmail       *string
+	ContactPhone       *string
+	Status             string
+	Metadata           []byte
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+	DailyLimit         *int64
+	CreditLowThreshold *int64
+	CreditLowNotified  bool
+}
+
+type PartnerMessage struct {
+	MessageID      uuid.UUID
+	TenantID       uuid.UUID
+	CustomerID     uuid.UUID
+	ReservationID  *uuid.UUID
+	Credits        int64
+	Settlement     string
+	IdempotencyKey string
+	RequestHash    []byte
+	ContactID      uuid.UUID
+	PhoneNumberID  uuid.UUID
+	Recipient      string
+	TemplateName   string
+	Language       string
+	Events         []string
+	CreatedAt      time.Time
+	SettledAt      *time.Time
+}
+
+type PartnerOptOut struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	PhoneE164  string
+	CustomerID *uuid.UUID
+	Source     string
+	Reason     string
+	ActorType  string
+	ActorID    *uuid.UUID
+	CreatedAt  time.Time
+}
+
+type PartnerSetting struct {
+	TenantID           uuid.UUID
+	CreditLowThreshold *int64
+	UpdatedAt          time.Time
 }
 
 type PartnerTemplateCost struct {
@@ -1466,6 +1506,14 @@ type PartnerTemplateCost struct {
 	UpdatedBy    *uuid.UUID
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
+}
+
+type PartnerTemplateSetting struct {
+	TenantID            uuid.UUID
+	TemplateName        string
+	CompanyNameVariable string
+	UpdatedBy           *uuid.UUID
+	UpdatedAt           time.Time
 }
 
 type PasswordResetToken struct {
@@ -1520,6 +1568,7 @@ type PhoneNumber struct {
 	ThroughputMps          *int32
 	SignalsCheckedAt       *time.Time
 	TenantID               uuid.UUID
+	NotificationOnly       bool
 }
 
 type Plan struct {

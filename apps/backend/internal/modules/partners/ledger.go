@@ -121,7 +121,7 @@ func (s *Service) Reserve(ctx context.Context, tx pgx.Tx, customerID uuid.UUID, 
 		}
 		out.Lots = append(out.Lots, ReservedLot(t))
 	}
-	return out, nil
+	return out, s.balanceChanged(ctx, tx, q, customerID)
 }
 
 // Consume charges a reservation (the send went out), in tx.
@@ -196,7 +196,7 @@ func (s *Service) settle(ctx context.Context, tx pgx.Tx, reservationID uuid.UUID
 		}
 		byID[h.LotID] = l
 	}
-	return nil
+	return s.balanceChanged(ctx, tx, q, r.CustomerID)
 }
 
 // ── Grants and adjustments (the API) ───────────────────────────────────────
@@ -244,7 +244,7 @@ func (s *Service) Grant(ctx context.Context, customerID uuid.UUID, in api.Partne
 		return out, false, err
 	}
 	created := false
-	err = s.tx(ctx, func(_ pgx.Tx, q *db.Queries) error {
+	err = s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		if _, err := q.LockPartnerCustomer(ctx, customerID); noRows(err) {
 			return errCustomerNotFound
 		} else if err != nil {
@@ -268,6 +268,9 @@ func (s *Service) Grant(ctx context.Context, customerID uuid.UUID, in api.Partne
 				return err
 			}
 			out.Lot, created = lotToAPI(l), true
+			if err := s.balanceChanged(ctx, tx, q, customerID); err != nil {
+				return err
+			}
 		default:
 			return err
 		}
@@ -295,7 +298,7 @@ func (s *Service) Adjust(ctx context.Context, customerID uuid.UUID, in api.Partn
 			return out, err
 		}
 	}
-	err = s.tx(ctx, func(_ pgx.Tx, q *db.Queries) error {
+	err = s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		if _, err := q.LockPartnerCustomer(ctx, customerID); noRows(err) {
 			return errCustomerNotFound
 		} else if err != nil {
@@ -337,6 +340,9 @@ func (s *Service) Adjust(ctx context.Context, customerID uuid.UUID, in api.Partn
 				out.Entries = append(out.Entries, entryToAPI(e))
 			}
 		}
+		if err := s.balanceChanged(ctx, tx, q, customerID); err != nil {
+			return err
+		}
 		out.Balance, err = s.balanceTx(ctx, q, customerID)
 		return err
 	})
@@ -351,7 +357,7 @@ func (s *Service) Adjust(ctx context.Context, customerID uuid.UUID, in api.Partn
 // expire when they are released.
 func (s *Service) Expire(ctx context.Context, customerID uuid.UUID) (int64, error) {
 	var total int64
-	err := s.tx(ctx, func(_ pgx.Tx, q *db.Queries) error {
+	err := s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		if _, err := q.LockPartnerCustomer(ctx, customerID); err != nil {
 			return err
 		}
@@ -371,7 +377,13 @@ func (s *Service) Expire(ctx context.Context, customerID uuid.UUID) (int64, erro
 			}
 			total += t.Amount
 		}
-		return nil
+		if total == 0 {
+			return nil
+		}
+		if err := s.emitExpired(ctx, tx, q, customerID, total); err != nil {
+			return err
+		}
+		return s.balanceChanged(ctx, tx, q, customerID)
 	})
 	return total, err
 }

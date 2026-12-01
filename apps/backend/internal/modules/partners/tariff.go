@@ -3,7 +3,10 @@ package partners
 import (
 	"context"
 	"regexp"
+	"slices"
 	"strings"
+
+	"github.com/google/uuid"
 
 	"github.com/jackc/pgx/v5"
 
@@ -12,6 +15,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
 // The template credit tariff (docs/PARTNERS.md "Template tariff"): what
@@ -81,6 +85,14 @@ func (s *Service) Templates(ctx context.Context) ([]api.PartnerTemplate, error) 
 	if err != nil {
 		return nil, err
 	}
+	settings, err := s.q.ListPartnerTemplateSettings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	mapped := map[string]string{}
+	for _, st := range settings {
+		mapped[st.TemplateName] = st.CompanyNameVariable
+	}
 	out := make([]api.PartnerTemplate, 0, len(tpls))
 	for _, t := range tpls {
 		sh := campaigns.ShapeOf(t.Components, t.ParameterFormat, t.Category)
@@ -90,6 +102,7 @@ func (s *Service) Templates(ctx context.Context) ([]api.PartnerTemplate, error) 
 		v.Variables.Named = sh.Named
 		v.Variables.Header = nonNil(sh.Header)
 		v.Variables.Body = nonNil(sh.Body)
+		v.CompanyName = companyToAPI(CompanyVariable(sh, mapped[t.Name]))
 		out = append(out, v)
 	}
 	return out, nil
@@ -135,4 +148,68 @@ func (s *Service) SetTemplateCost(ctx context.Context, name string, in api.Partn
 		out.Language = &row.Language
 	}
 	return out, nil
+}
+
+func companyToAPI(variable, source string) api.PartnerTemplateCompanyName {
+	out := api.PartnerTemplateCompanyName{Source: api.PartnerTemplateCompanyNameSource(source)}
+	if variable != "" {
+		out.Variable = &variable
+	}
+	return out
+}
+
+// SetCompanyName chooses the variable of a template that carries the
+// sub-customer's display name (nil: back to the convention, company_name).
+func (s *Service) SetCompanyName(ctx context.Context, name string, variable *string) (api.PartnerTemplateCompanyNameResult, error) {
+	out := api.PartnerTemplateCompanyNameResult{TemplateName: name}
+	if !templateName.MatchString(name) {
+		return out, apperr.Validation("templateName", "A template name (a-z, 0-9, _)")
+	}
+	if variable != nil {
+		if _, _, ok := splitVariable(*variable); !ok {
+			return out, apperr.Validation("variable", "header.<key> or body.<key>, e.g. body.1 or body.company")
+		}
+	}
+	err := s.tx(ctx, func(_ pgx.Tx, q *db.Queries) error {
+		approved := "APPROVED"
+		tpls, err := q.ListTemplates(ctx, db.ListTemplatesParams{Status: &approved})
+		if err != nil {
+			return err
+		}
+		var shape *campaigns.Shape
+		for _, t := range tpls {
+			if t.Name == name {
+				sh := campaigns.ShapeOf(t.Components, t.ParameterFormat, t.Category)
+				shape = &sh
+				break
+			}
+		}
+		if shape == nil {
+			return apperr.NotFound("No approved template with this name")
+		}
+		mapped := ""
+		if variable == nil {
+			if err := q.DeletePartnerTemplateSetting(ctx, name); err != nil {
+				return err
+			}
+		} else {
+			comp, key, _ := splitVariable(*variable)
+			if !slices.Contains(varsOf(*shape, comp), key) {
+				return apperr.Validation("variable", "The template has no "+comp+" variable "+key)
+			}
+			var by *uuid.UUID
+			if p := principal.From(ctx); p != nil && p.Kind == principal.KindUser {
+				by = &p.ID
+			}
+			if _, err := q.UpsertPartnerTemplateSetting(ctx, db.UpsertPartnerTemplateSettingParams{TemplateName: name,
+				CompanyNameVariable: *variable, UpdatedBy: by}); err != nil {
+				return err
+			}
+			mapped = *variable
+		}
+		out.CompanyName = companyToAPI(CompanyVariable(*shape, mapped))
+		return audit.Record(ctx, q, audit.Entry{Action: "partner_template.company_name", EntityType: "partner_template",
+			Changes: map[string]any{"template_name": name, "variable": variable}})
+	})
+	return out, err
 }

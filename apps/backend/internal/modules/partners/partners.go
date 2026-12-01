@@ -39,6 +39,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/identity"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/ratelimit"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -98,7 +99,12 @@ type Options struct {
 	// DocsURL is the API reference an approved applicant is pointed to
 	// (optional).
 	DocsURL string
-	Logger  *slog.Logger
+	// Messaging queues the Partner API's sends (POST /partner/messages).
+	Messaging *messaging.Service
+	// Timezone is the workspace's time zone (the daily limit's day);
+	// UTC without one.
+	Timezone func(ctx context.Context) string
+	Logger   *slog.Logger
 }
 
 // Service implements the module.

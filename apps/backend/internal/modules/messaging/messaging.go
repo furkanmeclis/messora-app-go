@@ -121,9 +121,41 @@ type CampaignHooks struct {
 // SetCampaignHooks registers the analytics hooks.
 func (s *Service) SetCampaignHooks(h CampaignHooks) { s.hooks = h }
 
+// SourcePartner marks a message the Partner API sent (docs/PARTNERS.md).
+const SourcePartner = "partner"
+
+// PartnerInbound is a new customer message as the Partner API sees it:
+// its number, contact and stored row, the consent keyword it matched (""
+// for none), its media and, for a reaction, the wamid it reacts to.
+type PartnerInbound struct {
+	Number      db.PhoneNumber
+	Contact     db.Contact
+	Message     db.Message
+	Keyword     string
+	Media       *whatsapp.InboundMedia
+	MediaFileID *uuid.UUID
+	ReactionTo  string
+}
+
+// PartnerHooks connect the Partner API (the partners module), inside the
+// transaction that records each change. State is told about a message it
+// sent: after each send attempt (report "") and each status Meta reports
+// (report: sent, delivered, read or failed), with the message as it is
+// now; it settles the credits once and tells the provider once. Inbound
+// is told about every new customer message (reply attribution, opt-out
+// keywords).
+type PartnerHooks struct {
+	State   func(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message, report string) error
+	Inbound func(ctx context.Context, tx pgx.Tx, q *db.Queries, in PartnerInbound) error
+}
+
+// SetPartnerHooks registers the Partner API's hooks.
+func (s *Service) SetPartnerHooks(h PartnerHooks) { s.partner = h }
+
 // Service implements messaging.
 type Service struct {
 	hooks            CampaignHooks
+	partner          PartnerHooks
 	throttle         *Throttle
 	campaignProgress CampaignProgress
 	campaignWithheld CampaignWithheld
@@ -203,6 +235,9 @@ func NormalizePhone(s string) (string, bool) {
 
 // SendInput is a message to queue.
 type SendInput struct {
+	// ID is the new message's id (nil: a new one), for callers that refer
+	// to it before it is queued (the Partner API's credit reservation).
+	ID            *uuid.UUID
 	PhoneNumberID *uuid.UUID // sender; nil = default number
 	To            string
 	Type          string
@@ -410,7 +445,11 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 		if err := s.checkConsent(ctx, q, c, category, lastInbound); err != nil {
 			return err
 		}
-		out, err = q.InsertOutboundMessage(ctx, db.InsertOutboundMessageParams{ID: uuid.Must(uuid.NewV7()), PhoneNumberID: pn.ID,
+		id := uuid.Must(uuid.NewV7())
+		if in.ID != nil {
+			id = *in.ID
+		}
+		out, err = q.InsertOutboundMessage(ctx, db.InsertOutboundMessageParams{ID: id, PhoneNumberID: pn.ID,
 			ContactID: c.ID, Type: in.Type, Body: body, Payload: payload, ReplyToWamid: nonEmpty(in.ReplyTo),
 			Source: in.Source, CreatedBy: in.CreatedBy, ConsentCategory: &category, SentBy: nonEmpty(in.SentBy), AiUsageID: in.AIUsageID,
 			TemplateSnapshot: snapJSON})
@@ -425,7 +464,7 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 				return err
 			}
 		}
-		_, err = recordNew(ctx, tx, q, out)
+		_, err = recordNew(ctx, tx, q, out, pn.NotificationOnly)
 		return err
 	}()
 	if err == nil && s.assets != nil {
@@ -719,6 +758,11 @@ func (s *Service) settle(ctx context.Context, id uuid.UUID, mark func(q *db.Quer
 		}
 		if m.CampaignID != nil && m.ErrorCode != nil && s.hooks.MessageError != nil {
 			if err := s.hooks.MessageError(ctx, tx, q, m); err != nil {
+				return err
+			}
+		}
+		if m.Source == SourcePartner && s.partner.State != nil {
+			if err := s.partner.State(ctx, tx, q, m, ""); err != nil {
 				return err
 			}
 		}

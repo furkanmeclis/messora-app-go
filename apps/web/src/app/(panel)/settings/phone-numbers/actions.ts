@@ -135,6 +135,31 @@ export async function disconnectAccountAction(
     return res;
 }
 
+/**
+ * Switches a number's notification mode (Partner API): no inbox, AI,
+ * automations or auto-replies on it.
+ */
+export async function setNotificationModeAction(
+    id: string,
+    enabled: boolean,
+): Promise<ActionResult> {
+    check(id);
+    const t = await getT();
+    const res = await runAction(
+        () =>
+            api(`/partner/numbers/${id}/notification-mode`, {
+                method: 'PUT',
+                body: { enabled },
+            }).then(() => undefined),
+        enabled
+            ? t('channels.numbers.notificationOn')
+            : t('channels.numbers.notificationOff'),
+    );
+    revalidatePath('/settings/phone-numbers');
+    revalidatePath('/inbox');
+    return res;
+}
+
 export async function setDefaultNumberAction(
     id: string,
 ): Promise<ActionResult> {

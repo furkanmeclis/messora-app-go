@@ -42,6 +42,25 @@ func (q *Queries) CountPartnerApplicationsByStatus(ctx context.Context) ([]Count
 	return items, nil
 }
 
+const countPartnerSendsSince = `-- name: CountPartnerSendsSince :one
+SELECT count(*)::bigint FROM partner_messages
+WHERE customer_id = $1 AND created_at >= $2 AND settlement <> 'released'
+`
+
+type CountPartnerSendsSinceParams struct {
+	CustomerID uuid.UUID
+	Since      time.Time
+}
+
+// A customer's sends since the start of its day; released ones (failed)
+// do not count.
+func (q *Queries) CountPartnerSendsSince(ctx context.Context, arg CountPartnerSendsSinceParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countPartnerSendsSince, arg.CustomerID, arg.Since)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const decidePartnerApplication = `-- name: DecidePartnerApplication :one
 UPDATE partner_applications SET status = $1, tenant_id = $2, workspace_mode = $3,
     plan_key = $4, decided_by = $5, decided_at = now(), decision_reason = $6,
@@ -98,6 +117,32 @@ func (q *Queries) DecidePartnerApplication(ctx context.Context, arg DecidePartne
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const deletePartnerOptOut = `-- name: DeletePartnerOptOut :execrows
+DELETE FROM partner_opt_outs WHERE phone_e164 = $1 AND customer_id IS NOT DISTINCT FROM $2::uuid
+`
+
+type DeletePartnerOptOutParams struct {
+	PhoneE164  string
+	CustomerID *uuid.UUID
+}
+
+func (q *Queries) DeletePartnerOptOut(ctx context.Context, arg DeletePartnerOptOutParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deletePartnerOptOut, arg.PhoneE164, arg.CustomerID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deletePartnerTemplateSetting = `-- name: DeletePartnerTemplateSetting :exec
+DELETE FROM partner_template_settings WHERE template_name = $1
+`
+
+func (q *Queries) DeletePartnerTemplateSetting(ctx context.Context, templateName string) error {
+	_, err := q.db.Exec(ctx, deletePartnerTemplateSetting, templateName)
+	return err
 }
 
 const getPartnerApplication = `-- name: GetPartnerApplication :one
@@ -235,7 +280,7 @@ func (q *Queries) GetPartnerCreditReservation(ctx context.Context, id uuid.UUID)
 }
 
 const getPartnerCustomer = `-- name: GetPartnerCustomer :one
-SELECT id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at FROM partner_customers WHERE id = $1
+SELECT id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at, daily_limit, credit_low_threshold, credit_low_notified FROM partner_customers WHERE id = $1
 `
 
 func (q *Queries) GetPartnerCustomer(ctx context.Context, id uuid.UUID) (PartnerCustomer, error) {
@@ -254,12 +299,15 @@ func (q *Queries) GetPartnerCustomer(ctx context.Context, id uuid.UUID) (Partner
 		&i.Metadata,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DailyLimit,
+		&i.CreditLowThreshold,
+		&i.CreditLowNotified,
 	)
 	return i, err
 }
 
 const getPartnerCustomerByExternalID = `-- name: GetPartnerCustomerByExternalID :one
-SELECT id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at FROM partner_customers WHERE external_id = $1
+SELECT id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at, daily_limit, credit_low_threshold, credit_low_notified FROM partner_customers WHERE external_id = $1
 `
 
 func (q *Queries) GetPartnerCustomerByExternalID(ctx context.Context, externalID string) (PartnerCustomer, error) {
@@ -278,7 +326,131 @@ func (q *Queries) GetPartnerCustomerByExternalID(ctx context.Context, externalID
 		&i.Metadata,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DailyLimit,
+		&i.CreditLowThreshold,
+		&i.CreditLowNotified,
 	)
+	return i, err
+}
+
+const getPartnerMessage = `-- name: GetPartnerMessage :one
+SELECT message_id, tenant_id, customer_id, reservation_id, credits, settlement, idempotency_key, request_hash, contact_id, phone_number_id, recipient, template_name, language, events, created_at, settled_at FROM partner_messages WHERE message_id = $1
+`
+
+func (q *Queries) GetPartnerMessage(ctx context.Context, messageID uuid.UUID) (PartnerMessage, error) {
+	row := q.db.QueryRow(ctx, getPartnerMessage, messageID)
+	var i PartnerMessage
+	err := row.Scan(
+		&i.MessageID,
+		&i.TenantID,
+		&i.CustomerID,
+		&i.ReservationID,
+		&i.Credits,
+		&i.Settlement,
+		&i.IdempotencyKey,
+		&i.RequestHash,
+		&i.ContactID,
+		&i.PhoneNumberID,
+		&i.Recipient,
+		&i.TemplateName,
+		&i.Language,
+		&i.Events,
+		&i.CreatedAt,
+		&i.SettledAt,
+	)
+	return i, err
+}
+
+const getPartnerMessageByKey = `-- name: GetPartnerMessageByKey :one
+SELECT message_id, tenant_id, customer_id, reservation_id, credits, settlement, idempotency_key, request_hash, contact_id, phone_number_id, recipient, template_name, language, events, created_at, settled_at FROM partner_messages WHERE idempotency_key = $1
+`
+
+func (q *Queries) GetPartnerMessageByKey(ctx context.Context, idempotencyKey string) (PartnerMessage, error) {
+	row := q.db.QueryRow(ctx, getPartnerMessageByKey, idempotencyKey)
+	var i PartnerMessage
+	err := row.Scan(
+		&i.MessageID,
+		&i.TenantID,
+		&i.CustomerID,
+		&i.ReservationID,
+		&i.Credits,
+		&i.Settlement,
+		&i.IdempotencyKey,
+		&i.RequestHash,
+		&i.ContactID,
+		&i.PhoneNumberID,
+		&i.Recipient,
+		&i.TemplateName,
+		&i.Language,
+		&i.Events,
+		&i.CreatedAt,
+		&i.SettledAt,
+	)
+	return i, err
+}
+
+const getPartnerMessageByWAMID = `-- name: GetPartnerMessageByWAMID :one
+SELECT pm.message_id, pm.tenant_id, pm.customer_id, pm.reservation_id, pm.credits, pm.settlement, pm.idempotency_key, pm.request_hash, pm.contact_id, pm.phone_number_id, pm.recipient, pm.template_name, pm.language, pm.events, pm.created_at, pm.settled_at FROM partner_messages pm JOIN messages m ON m.id = pm.message_id WHERE m.wamid = $1::text
+`
+
+func (q *Queries) GetPartnerMessageByWAMID(ctx context.Context, wamid string) (PartnerMessage, error) {
+	row := q.db.QueryRow(ctx, getPartnerMessageByWAMID, wamid)
+	var i PartnerMessage
+	err := row.Scan(
+		&i.MessageID,
+		&i.TenantID,
+		&i.CustomerID,
+		&i.ReservationID,
+		&i.Credits,
+		&i.Settlement,
+		&i.IdempotencyKey,
+		&i.RequestHash,
+		&i.ContactID,
+		&i.PhoneNumberID,
+		&i.Recipient,
+		&i.TemplateName,
+		&i.Language,
+		&i.Events,
+		&i.CreatedAt,
+		&i.SettledAt,
+	)
+	return i, err
+}
+
+const getPartnerOptOut = `-- name: GetPartnerOptOut :one
+SELECT id, tenant_id, phone_e164, customer_id, source, reason, actor_type, actor_id, created_at FROM partner_opt_outs WHERE phone_e164 = $1 AND customer_id IS NOT DISTINCT FROM $2::uuid
+`
+
+type GetPartnerOptOutParams struct {
+	PhoneE164  string
+	CustomerID *uuid.UUID
+}
+
+func (q *Queries) GetPartnerOptOut(ctx context.Context, arg GetPartnerOptOutParams) (PartnerOptOut, error) {
+	row := q.db.QueryRow(ctx, getPartnerOptOut, arg.PhoneE164, arg.CustomerID)
+	var i PartnerOptOut
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.PhoneE164,
+		&i.CustomerID,
+		&i.Source,
+		&i.Reason,
+		&i.ActorType,
+		&i.ActorID,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getPartnerSettings = `-- name: GetPartnerSettings :one
+SELECT tenant_id, credit_low_threshold, updated_at FROM partner_settings
+`
+
+func (q *Queries) GetPartnerSettings(ctx context.Context) (PartnerSetting, error) {
+	row := q.db.QueryRow(ctx, getPartnerSettings)
+	var i PartnerSetting
+	err := row.Scan(&i.TenantID, &i.CreditLowThreshold, &i.UpdatedAt)
 	return i, err
 }
 
@@ -318,6 +490,23 @@ func (q *Queries) GetPartnerTemplateCosts(ctx context.Context, arg GetPartnerTem
 		return nil, err
 	}
 	return items, nil
+}
+
+const getPartnerTemplateSetting = `-- name: GetPartnerTemplateSetting :one
+SELECT tenant_id, template_name, company_name_variable, updated_by, updated_at FROM partner_template_settings WHERE template_name = $1
+`
+
+func (q *Queries) GetPartnerTemplateSetting(ctx context.Context, templateName string) (PartnerTemplateSetting, error) {
+	row := q.db.QueryRow(ctx, getPartnerTemplateSetting, templateName)
+	var i PartnerTemplateSetting
+	err := row.Scan(
+		&i.TenantID,
+		&i.TemplateName,
+		&i.CompanyNameVariable,
+		&i.UpdatedBy,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const getPendingPartnerApplicationByEmail = `-- name: GetPendingPartnerApplicationByEmail :one
@@ -594,7 +783,7 @@ INSERT INTO partner_customers (external_id, name, display_name, contact_name, co
 VALUES ($1, $2, $3, $4, $5, $6,
     $7, $8)
 ON CONFLICT (tenant_id, external_id) DO NOTHING
-RETURNING id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at
+RETURNING id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at, daily_limit, credit_low_threshold, credit_low_notified
 `
 
 type InsertPartnerCustomerParams struct {
@@ -634,6 +823,148 @@ func (q *Queries) InsertPartnerCustomer(ctx context.Context, arg InsertPartnerCu
 		&i.Metadata,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DailyLimit,
+		&i.CreditLowThreshold,
+		&i.CreditLowNotified,
+	)
+	return i, err
+}
+
+const insertPartnerMessage = `-- name: InsertPartnerMessage :one
+INSERT INTO partner_messages (message_id, customer_id, reservation_id, credits, settlement, idempotency_key, request_hash,
+    contact_id, phone_number_id, recipient, template_name, language)
+VALUES ($1, $2, $3, $4, $5, $6, $7,
+    $8, $9, $10, $11, $12)
+RETURNING message_id, tenant_id, customer_id, reservation_id, credits, settlement, idempotency_key, request_hash, contact_id, phone_number_id, recipient, template_name, language, events, created_at, settled_at
+`
+
+type InsertPartnerMessageParams struct {
+	MessageID      uuid.UUID
+	CustomerID     uuid.UUID
+	ReservationID  *uuid.UUID
+	Credits        int64
+	Settlement     string
+	IdempotencyKey string
+	RequestHash    []byte
+	ContactID      uuid.UUID
+	PhoneNumberID  uuid.UUID
+	Recipient      string
+	TemplateName   string
+	Language       string
+}
+
+func (q *Queries) InsertPartnerMessage(ctx context.Context, arg InsertPartnerMessageParams) (PartnerMessage, error) {
+	row := q.db.QueryRow(ctx, insertPartnerMessage,
+		arg.MessageID,
+		arg.CustomerID,
+		arg.ReservationID,
+		arg.Credits,
+		arg.Settlement,
+		arg.IdempotencyKey,
+		arg.RequestHash,
+		arg.ContactID,
+		arg.PhoneNumberID,
+		arg.Recipient,
+		arg.TemplateName,
+		arg.Language,
+	)
+	var i PartnerMessage
+	err := row.Scan(
+		&i.MessageID,
+		&i.TenantID,
+		&i.CustomerID,
+		&i.ReservationID,
+		&i.Credits,
+		&i.Settlement,
+		&i.IdempotencyKey,
+		&i.RequestHash,
+		&i.ContactID,
+		&i.PhoneNumberID,
+		&i.Recipient,
+		&i.TemplateName,
+		&i.Language,
+		&i.Events,
+		&i.CreatedAt,
+		&i.SettledAt,
+	)
+	return i, err
+}
+
+const insertPartnerOptOut = `-- name: InsertPartnerOptOut :one
+
+INSERT INTO partner_opt_outs (phone_e164, customer_id, source, reason, actor_type, actor_id)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (tenant_id, phone_e164, customer_id) DO NOTHING
+RETURNING id, tenant_id, phone_e164, customer_id, source, reason, actor_type, actor_id, created_at
+`
+
+type InsertPartnerOptOutParams struct {
+	PhoneE164  string
+	CustomerID *uuid.UUID
+	Source     string
+	Reason     string
+	ActorType  string
+	ActorID    *uuid.UUID
+}
+
+// ── Opt-outs ───────────────────────────────────────────────────────────────
+func (q *Queries) InsertPartnerOptOut(ctx context.Context, arg InsertPartnerOptOutParams) (PartnerOptOut, error) {
+	row := q.db.QueryRow(ctx, insertPartnerOptOut,
+		arg.PhoneE164,
+		arg.CustomerID,
+		arg.Source,
+		arg.Reason,
+		arg.ActorType,
+		arg.ActorID,
+	)
+	var i PartnerOptOut
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.PhoneE164,
+		&i.CustomerID,
+		&i.Source,
+		&i.Reason,
+		&i.ActorType,
+		&i.ActorID,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const lastPartnerMessageTo = `-- name: LastPartnerMessageTo :one
+SELECT message_id, tenant_id, customer_id, reservation_id, credits, settlement, idempotency_key, request_hash, contact_id, phone_number_id, recipient, template_name, language, events, created_at, settled_at FROM partner_messages
+WHERE contact_id = $1 AND phone_number_id = $2
+ORDER BY created_at DESC, message_id DESC
+LIMIT 1
+`
+
+type LastPartnerMessageToParams struct {
+	ContactID     uuid.UUID
+	PhoneNumberID uuid.UUID
+}
+
+// The newest send to a recipient from a number (reply attribution).
+func (q *Queries) LastPartnerMessageTo(ctx context.Context, arg LastPartnerMessageToParams) (PartnerMessage, error) {
+	row := q.db.QueryRow(ctx, lastPartnerMessageTo, arg.ContactID, arg.PhoneNumberID)
+	var i PartnerMessage
+	err := row.Scan(
+		&i.MessageID,
+		&i.TenantID,
+		&i.CustomerID,
+		&i.ReservationID,
+		&i.Credits,
+		&i.Settlement,
+		&i.IdempotencyKey,
+		&i.RequestHash,
+		&i.ContactID,
+		&i.PhoneNumberID,
+		&i.Recipient,
+		&i.TemplateName,
+		&i.Language,
+		&i.Events,
+		&i.CreatedAt,
+		&i.SettledAt,
 	)
 	return i, err
 }
@@ -660,6 +991,48 @@ func (q *Queries) ListDuePartnerCustomers(ctx context.Context, arg ListDuePartne
 			return nil, err
 		}
 		items = append(items, customer_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listNotificationNumbers = `-- name: ListNotificationNumbers :many
+SELECT id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only FROM phone_numbers WHERE notification_only ORDER BY is_default DESC, created_at
+`
+
+func (q *Queries) ListNotificationNumbers(ctx context.Context) ([]PhoneNumber, error) {
+	rows, err := q.db.Query(ctx, listNotificationNumbers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PhoneNumber{}
+	for rows.Next() {
+		var i PhoneNumber
+		if err := rows.Scan(
+			&i.ID,
+			&i.AccountID,
+			&i.PhoneNumberID,
+			&i.DisplayPhoneNumber,
+			&i.VerifiedName,
+			&i.QualityRating,
+			&i.MessagingLimit,
+			&i.ThroughputLevel,
+			&i.CodeVerificationStatus,
+			&i.MetaStatus,
+			&i.IsDefault,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.ThroughputMps,
+			&i.SignalsCheckedAt,
+			&i.TenantID,
+			&i.NotificationOnly,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -904,7 +1277,7 @@ func (q *Queries) ListPartnerCreditEntries(ctx context.Context, arg ListPartnerC
 }
 
 const listPartnerCustomers = `-- name: ListPartnerCustomers :many
-SELECT id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at FROM partner_customers
+SELECT id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at, daily_limit, credit_low_threshold, credit_low_notified FROM partner_customers
 WHERE ($1::text IS NULL OR status = $1::text)
   AND ($2::text IS NULL OR external_id ILIKE '%' || $2::text || '%'
        OR name ILIKE '%' || $2::text || '%' OR display_name ILIKE '%' || $2::text || '%')
@@ -947,6 +1320,103 @@ func (q *Queries) ListPartnerCustomers(ctx context.Context, arg ListPartnerCusto
 			&i.Metadata,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.DailyLimit,
+			&i.CreditLowThreshold,
+			&i.CreditLowNotified,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPartnerCustomersByID = `-- name: ListPartnerCustomersByID :many
+SELECT id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at, daily_limit, credit_low_threshold, credit_low_notified FROM partner_customers WHERE id = ANY($1::uuid[])
+`
+
+func (q *Queries) ListPartnerCustomersByID(ctx context.Context, ids []uuid.UUID) ([]PartnerCustomer, error) {
+	rows, err := q.db.Query(ctx, listPartnerCustomersByID, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PartnerCustomer{}
+	for rows.Next() {
+		var i PartnerCustomer
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.ExternalID,
+			&i.Name,
+			&i.DisplayName,
+			&i.ContactName,
+			&i.ContactEmail,
+			&i.ContactPhone,
+			&i.Status,
+			&i.Metadata,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DailyLimit,
+			&i.CreditLowThreshold,
+			&i.CreditLowNotified,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPartnerOptOuts = `-- name: ListPartnerOptOuts :many
+SELECT id, tenant_id, phone_e164, customer_id, source, reason, actor_type, actor_id, created_at FROM partner_opt_outs
+WHERE ($1::text IS NULL OR phone_e164 = $1::text)
+  AND ($2::uuid IS NULL OR customer_id = $2::uuid)
+  AND (NOT $3::bool OR customer_id IS NULL)
+  AND ($4::uuid IS NULL OR id < $4::uuid)
+ORDER BY id DESC
+LIMIT $5
+`
+
+type ListPartnerOptOutsParams struct {
+	PhoneE164  *string
+	CustomerID *uuid.UUID
+	OnlyGlobal bool
+	After      *uuid.UUID
+	Lim        int32
+}
+
+func (q *Queries) ListPartnerOptOuts(ctx context.Context, arg ListPartnerOptOutsParams) ([]PartnerOptOut, error) {
+	rows, err := q.db.Query(ctx, listPartnerOptOuts,
+		arg.PhoneE164,
+		arg.CustomerID,
+		arg.OnlyGlobal,
+		arg.After,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PartnerOptOut{}
+	for rows.Next() {
+		var i PartnerOptOut
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.PhoneE164,
+			&i.CustomerID,
+			&i.Source,
+			&i.Reason,
+			&i.ActorType,
+			&i.ActorID,
+			&i.CreatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -1017,6 +1487,36 @@ func (q *Queries) ListPartnerTemplateCosts(ctx context.Context) ([]PartnerTempla
 			&i.Credits,
 			&i.UpdatedBy,
 			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPartnerTemplateSettings = `-- name: ListPartnerTemplateSettings :many
+SELECT tenant_id, template_name, company_name_variable, updated_by, updated_at FROM partner_template_settings ORDER BY template_name
+`
+
+func (q *Queries) ListPartnerTemplateSettings(ctx context.Context) ([]PartnerTemplateSetting, error) {
+	rows, err := q.db.Query(ctx, listPartnerTemplateSettings)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PartnerTemplateSetting{}
+	for rows.Next() {
+		var i PartnerTemplateSetting
+		if err := rows.Scan(
+			&i.TenantID,
+			&i.TemplateName,
+			&i.CompanyNameVariable,
+			&i.UpdatedBy,
 			&i.UpdatedAt,
 		); err != nil {
 			return nil, err
@@ -1104,7 +1604,7 @@ func (q *Queries) LockPartnerCreditLots(ctx context.Context, customerID uuid.UUI
 }
 
 const lockPartnerCustomer = `-- name: LockPartnerCustomer :one
-SELECT id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at FROM partner_customers WHERE id = $1 FOR UPDATE
+SELECT id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at, daily_limit, credit_low_threshold, credit_low_notified FROM partner_customers WHERE id = $1 FOR UPDATE
 `
 
 // Every change of a customer's credits locks the customer first, so the
@@ -1125,8 +1625,112 @@ func (q *Queries) LockPartnerCustomer(ctx context.Context, id uuid.UUID) (Partne
 		&i.Metadata,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DailyLimit,
+		&i.CreditLowThreshold,
+		&i.CreditLowNotified,
 	)
 	return i, err
+}
+
+const markPartnerMessageEvent = `-- name: MarkPartnerMessageEvent :one
+UPDATE partner_messages SET events = array_append(events, $1::text)
+WHERE message_id = $2 AND NOT ($1::text = ANY(events))
+RETURNING message_id, tenant_id, customer_id, reservation_id, credits, settlement, idempotency_key, request_hash, contact_id, phone_number_id, recipient, template_name, language, events, created_at, settled_at
+`
+
+type MarkPartnerMessageEventParams struct {
+	Event     string
+	MessageID uuid.UUID
+}
+
+// Records that the provider is told about a state; nothing when it was.
+func (q *Queries) MarkPartnerMessageEvent(ctx context.Context, arg MarkPartnerMessageEventParams) (PartnerMessage, error) {
+	row := q.db.QueryRow(ctx, markPartnerMessageEvent, arg.Event, arg.MessageID)
+	var i PartnerMessage
+	err := row.Scan(
+		&i.MessageID,
+		&i.TenantID,
+		&i.CustomerID,
+		&i.ReservationID,
+		&i.Credits,
+		&i.Settlement,
+		&i.IdempotencyKey,
+		&i.RequestHash,
+		&i.ContactID,
+		&i.PhoneNumberID,
+		&i.Recipient,
+		&i.TemplateName,
+		&i.Language,
+		&i.Events,
+		&i.CreatedAt,
+		&i.SettledAt,
+	)
+	return i, err
+}
+
+const partnerOptedOut = `-- name: PartnerOptedOut :one
+SELECT EXISTS (SELECT 1 FROM partner_opt_outs
+    WHERE phone_e164 = $1 AND (customer_id IS NULL OR customer_id = $2::uuid))
+`
+
+type PartnerOptedOutParams struct {
+	PhoneE164  string
+	CustomerID uuid.UUID
+}
+
+// Whether a recipient opted out of every customer or of this one.
+func (q *Queries) PartnerOptedOut(ctx context.Context, arg PartnerOptedOutParams) (bool, error) {
+	row := q.db.QueryRow(ctx, partnerOptedOut, arg.PhoneE164, arg.CustomerID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const phoneNumberNotificationOnly = `-- name: PhoneNumberNotificationOnly :one
+SELECT notification_only FROM phone_numbers WHERE id = $1
+`
+
+func (q *Queries) PhoneNumberNotificationOnly(ctx context.Context, id uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, phoneNumberNotificationOnly, id)
+	var notification_only bool
+	err := row.Scan(&notification_only)
+	return notification_only, err
+}
+
+const recentPartnerCustomersTo = `-- name: RecentPartnerCustomersTo :many
+SELECT customer_id FROM partner_messages
+WHERE contact_id = $1 AND phone_number_id = $2 AND created_at >= $3
+GROUP BY customer_id
+ORDER BY max(created_at) DESC
+LIMIT 50
+`
+
+type RecentPartnerCustomersToParams struct {
+	ContactID     uuid.UUID
+	PhoneNumberID uuid.UUID
+	Since         time.Time
+}
+
+// The customers that messaged a recipient from a number since a time,
+// the latest first.
+func (q *Queries) RecentPartnerCustomersTo(ctx context.Context, arg RecentPartnerCustomersToParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, recentPartnerCustomersTo, arg.ContactID, arg.PhoneNumberID, arg.Since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var customer_id uuid.UUID
+		if err := rows.Scan(&customer_id); err != nil {
+			return nil, err
+		}
+		items = append(items, customer_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const setPartnerCreditLot = `-- name: SetPartnerCreditLot :exec
@@ -1150,6 +1754,94 @@ func (q *Queries) SetPartnerCreditLot(ctx context.Context, arg SetPartnerCreditL
 		arg.ID,
 	)
 	return err
+}
+
+const setPartnerCustomerLimits = `-- name: SetPartnerCustomerLimits :one
+
+UPDATE partner_customers SET daily_limit = $1, credit_low_threshold = $2,
+    updated_at = now()
+WHERE id = $3
+RETURNING id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at, daily_limit, credit_low_threshold, credit_low_notified
+`
+
+type SetPartnerCustomerLimitsParams struct {
+	DailyLimit         *int64
+	CreditLowThreshold *int64
+	ID                 uuid.UUID
+}
+
+// ── Sending (Phase 20 P2) ──────────────────────────────────────────────────
+func (q *Queries) SetPartnerCustomerLimits(ctx context.Context, arg SetPartnerCustomerLimitsParams) (PartnerCustomer, error) {
+	row := q.db.QueryRow(ctx, setPartnerCustomerLimits, arg.DailyLimit, arg.CreditLowThreshold, arg.ID)
+	var i PartnerCustomer
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.ExternalID,
+		&i.Name,
+		&i.DisplayName,
+		&i.ContactName,
+		&i.ContactEmail,
+		&i.ContactPhone,
+		&i.Status,
+		&i.Metadata,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DailyLimit,
+		&i.CreditLowThreshold,
+		&i.CreditLowNotified,
+	)
+	return i, err
+}
+
+const setPartnerCustomerLowNotified = `-- name: SetPartnerCustomerLowNotified :exec
+UPDATE partner_customers SET credit_low_notified = $1 WHERE id = $2
+`
+
+type SetPartnerCustomerLowNotifiedParams struct {
+	Notified bool
+	ID       uuid.UUID
+}
+
+func (q *Queries) SetPartnerCustomerLowNotified(ctx context.Context, arg SetPartnerCustomerLowNotifiedParams) error {
+	_, err := q.db.Exec(ctx, setPartnerCustomerLowNotified, arg.Notified, arg.ID)
+	return err
+}
+
+const setPhoneNumberNotificationOnly = `-- name: SetPhoneNumberNotificationOnly :one
+
+UPDATE phone_numbers SET notification_only = $1, updated_at = now() WHERE id = $2 RETURNING id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only
+`
+
+type SetPhoneNumberNotificationOnlyParams struct {
+	NotificationOnly bool
+	ID               uuid.UUID
+}
+
+// ── Numbers ────────────────────────────────────────────────────────────────
+func (q *Queries) SetPhoneNumberNotificationOnly(ctx context.Context, arg SetPhoneNumberNotificationOnlyParams) (PhoneNumber, error) {
+	row := q.db.QueryRow(ctx, setPhoneNumberNotificationOnly, arg.NotificationOnly, arg.ID)
+	var i PhoneNumber
+	err := row.Scan(
+		&i.ID,
+		&i.AccountID,
+		&i.PhoneNumberID,
+		&i.DisplayPhoneNumber,
+		&i.VerifiedName,
+		&i.QualityRating,
+		&i.MessagingLimit,
+		&i.ThroughputLevel,
+		&i.CodeVerificationStatus,
+		&i.MetaStatus,
+		&i.IsDefault,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ThroughputMps,
+		&i.SignalsCheckedAt,
+		&i.TenantID,
+		&i.NotificationOnly,
+	)
+	return i, err
 }
 
 const settlePartnerCreditReservation = `-- name: SettlePartnerCreditReservation :one
@@ -1179,12 +1871,49 @@ func (q *Queries) SettlePartnerCreditReservation(ctx context.Context, arg Settle
 	return i, err
 }
 
+const settlePartnerMessage = `-- name: SettlePartnerMessage :one
+UPDATE partner_messages SET settlement = $1, settled_at = now()
+WHERE message_id = $2 AND settlement = 'reserved'
+RETURNING message_id, tenant_id, customer_id, reservation_id, credits, settlement, idempotency_key, request_hash, contact_id, phone_number_id, recipient, template_name, language, events, created_at, settled_at
+`
+
+type SettlePartnerMessageParams struct {
+	Settlement string
+	MessageID  uuid.UUID
+}
+
+// Settles a send once: the update locks the row, and a second settlement
+// (a retried webhook) finds it settled and changes nothing.
+func (q *Queries) SettlePartnerMessage(ctx context.Context, arg SettlePartnerMessageParams) (PartnerMessage, error) {
+	row := q.db.QueryRow(ctx, settlePartnerMessage, arg.Settlement, arg.MessageID)
+	var i PartnerMessage
+	err := row.Scan(
+		&i.MessageID,
+		&i.TenantID,
+		&i.CustomerID,
+		&i.ReservationID,
+		&i.Credits,
+		&i.Settlement,
+		&i.IdempotencyKey,
+		&i.RequestHash,
+		&i.ContactID,
+		&i.PhoneNumberID,
+		&i.Recipient,
+		&i.TemplateName,
+		&i.Language,
+		&i.Events,
+		&i.CreatedAt,
+		&i.SettledAt,
+	)
+	return i, err
+}
+
 const updatePartnerCustomer = `-- name: UpdatePartnerCustomer :one
 UPDATE partner_customers SET name = $1, display_name = $2, contact_name = $3,
     contact_email = $4, contact_phone = $5, status = $6, metadata = $7,
     updated_at = now()
 WHERE id = $8
-RETURNING id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at
+RETURNING id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at, daily_limit, credit_low_threshold, credit_low_notified
 `
 
 type UpdatePartnerCustomerParams struct {
@@ -1223,7 +1952,23 @@ func (q *Queries) UpdatePartnerCustomer(ctx context.Context, arg UpdatePartnerCu
 		&i.Metadata,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DailyLimit,
+		&i.CreditLowThreshold,
+		&i.CreditLowNotified,
 	)
+	return i, err
+}
+
+const upsertPartnerSettings = `-- name: UpsertPartnerSettings :one
+INSERT INTO partner_settings (credit_low_threshold) VALUES ($1)
+ON CONFLICT (tenant_id) DO UPDATE SET credit_low_threshold = EXCLUDED.credit_low_threshold, updated_at = now()
+RETURNING tenant_id, credit_low_threshold, updated_at
+`
+
+func (q *Queries) UpsertPartnerSettings(ctx context.Context, creditLowThreshold *int64) (PartnerSetting, error) {
+	row := q.db.QueryRow(ctx, upsertPartnerSettings, creditLowThreshold)
+	var i PartnerSetting
+	err := row.Scan(&i.TenantID, &i.CreditLowThreshold, &i.UpdatedAt)
 	return i, err
 }
 
@@ -1260,6 +2005,35 @@ func (q *Queries) UpsertPartnerTemplateCost(ctx context.Context, arg UpsertPartn
 		&i.Credits,
 		&i.UpdatedBy,
 		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const upsertPartnerTemplateSetting = `-- name: UpsertPartnerTemplateSetting :one
+
+INSERT INTO partner_template_settings (template_name, company_name_variable, updated_by)
+VALUES ($1, $2, $3)
+ON CONFLICT (tenant_id, template_name) DO UPDATE SET company_name_variable = EXCLUDED.company_name_variable,
+    updated_by = EXCLUDED.updated_by, updated_at = now()
+RETURNING tenant_id, template_name, company_name_variable, updated_by, updated_at
+`
+
+type UpsertPartnerTemplateSettingParams struct {
+	TemplateName        string
+	CompanyNameVariable string
+	UpdatedBy           *uuid.UUID
+}
+
+// ── Company name variable ──────────────────────────────────────────────────
+func (q *Queries) UpsertPartnerTemplateSetting(ctx context.Context, arg UpsertPartnerTemplateSettingParams) (PartnerTemplateSetting, error) {
+	row := q.db.QueryRow(ctx, upsertPartnerTemplateSetting, arg.TemplateName, arg.CompanyNameVariable, arg.UpdatedBy)
+	var i PartnerTemplateSetting
+	err := row.Scan(
+		&i.TenantID,
+		&i.TemplateName,
+		&i.CompanyNameVariable,
+		&i.UpdatedBy,
 		&i.UpdatedAt,
 	)
 	return i, err

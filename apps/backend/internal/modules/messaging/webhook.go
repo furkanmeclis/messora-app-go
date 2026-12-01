@@ -499,30 +499,37 @@ func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.P
 	if err != nil {
 		return uuid.Nil, err
 	}
-	conv, err := recordNew(ctx, tx, q, row)
+	// A number in notification mode (docs/PARTNERS.md) stores the reply
+	// but creates no inbox work: no inbox announcements, no automations,
+	// no AI, no auto-replies.
+	quiet := pn.NotificationOnly
+	conv, err := recordNew(ctx, tx, q, row, quiet)
 	if err != nil {
 		return uuid.Nil, err
 	}
-	ev := trigger.Event{Type: trigger.MessageReceived, Key: "msg:" + m.ID, ContactID: c.ID, ConversationID: &conv.ID,
-		PhoneNumberID: &pn.ID, MessageID: &row.ID, MessageType: m.Type, Body: row.Body}
-	if err := trigger.Emit(ctx, tx, q, ev); err != nil {
-		return uuid.Nil, err
-	}
-	if !known {
-		ev.Type, ev.Key = trigger.NewContact, "contact:"+c.ID.String()
+	if !quiet {
+		ev := trigger.Event{Type: trigger.MessageReceived, Key: "msg:" + m.ID, ContactID: c.ID, ConversationID: &conv.ID,
+			PhoneNumberID: &pn.ID, MessageID: &row.ID, MessageType: m.Type, Body: row.Body}
 		if err := trigger.Emit(ctx, tx, q, ev); err != nil {
 			return uuid.Nil, err
 		}
-	}
-	if err := s.engagementTriggers(ctx, tx, q, pn, c, conv, row, m); err != nil {
-		return uuid.Nil, err
+		if !known {
+			ev.Type, ev.Key = trigger.NewContact, "contact:"+c.ID.String()
+			if err := trigger.Emit(ctx, tx, q, ev); err != nil {
+				return uuid.Nil, err
+			}
+		}
+		if err := s.engagementTriggers(ctx, tx, q, pn, c, conv, row, m); err != nil {
+			return uuid.Nil, err
+		}
 	}
 	if opensWindow(m.Type) {
 		if err := q.TouchContactInbound(ctx, db.TouchContactInboundParams{ID: c.ID, At: &at}); err != nil {
 			return uuid.Nil, err
 		}
 	}
-	if err := s.inboundConsent(ctx, tx, q, pn, c, conv, row); err != nil {
+	keyword, err := s.inboundConsent(ctx, tx, q, pn, c, conv, row, quiet)
+	if err != nil {
 		return uuid.Nil, fmt.Errorf("consent: %w", err)
 	}
 	if s.hooks.Inbound != nil {
@@ -531,20 +538,34 @@ func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.P
 			return uuid.Nil, fmt.Errorf("campaign reply: %w", err)
 		}
 	}
-	if s.inboundHook != nil {
+	if s.inboundHook != nil && !quiet {
 		if err := s.inboundHook(ctx, tx, q, conv, row); err != nil {
 			return uuid.Nil, fmt.Errorf("inbound hook: %w", err)
 		}
 	}
-	if md := m.Media(); md != nil && md.ID != "" {
+	var media uuid.UUID
+	md := m.Media()
+	if md != nil && md.ID != "" {
 		f, err := q.InsertMediaFile(ctx, db.InsertMediaFileParams{MessageID: &row.ID, MetaMediaID: &md.ID,
 			MimeType: md.MimeType, Filename: md.Filename, Sha256: md.SHA256})
 		if err != nil {
 			return uuid.Nil, err
 		}
-		return f.ID, nil
+		media = f.ID
 	}
-	return uuid.Nil, nil
+	if s.partner.Inbound != nil {
+		in := PartnerInbound{Number: pn, Contact: c, Message: row, Keyword: keyword, Media: md}
+		if media != uuid.Nil {
+			in.MediaFileID = &media
+		}
+		if m.Type == "reaction" && m.Reaction != nil {
+			in.ReactionTo = m.Reaction.MessageID
+		}
+		if err := s.partner.Inbound(ctx, tx, q, in); err != nil {
+			return uuid.Nil, fmt.Errorf("partner reply: %w", err)
+		}
+	}
+	return media, nil
 }
 
 // status applies a delivery update and announces an actual change; false
@@ -612,6 +633,14 @@ func (s *Service) status(ctx context.Context, tx pgx.Tx, q *db.Queries, st *what
 			}
 		}
 	}
+	if updated.Source == SourcePartner && s.partner.State != nil {
+		// Every report of Meta (also one that changes nothing here: "sent"
+		// after the request was accepted) settles the send's credits once
+		// and tells the provider once.
+		if err := s.partner.State(ctx, tx, q, updated, status); err != nil {
+			return false, fmt.Errorf("partner state: %w", err)
+		}
+	}
 	if updated.Status != m.Status {
 		if updated.Status == "failed" && p.ErrorCode != nil {
 			// 131050 and 131026 usually arrive here, after Meta accepted
@@ -644,8 +673,13 @@ func (s *Service) status(ctx context.Context, tx pgx.Tx, q *db.Queries, st *what
 				return false, err
 			}
 		}
-		// Statuses of messages an automation sent never trigger automations.
-		if m.Source != "automation" && (updated.Status == "delivered" || updated.Status == "read" || updated.Status == "failed") {
+		// Statuses of messages an automation sent, and of notifications,
+		// never trigger automations.
+		if m.Source != "automation" && m.Source != SourcePartner &&
+			(updated.Status == "delivered" || updated.Status == "read" || updated.Status == "failed") {
+			if quiet, err := q.PhoneNumberNotificationOnly(ctx, m.PhoneNumberID); err != nil || quiet {
+				return err == nil, err
+			}
 			if err := trigger.Emit(ctx, tx, q, trigger.Event{Type: trigger.MessageStatus, Key: "status:" + m.ID.String() + ":" + updated.Status,
 				ContactID: m.ContactID, PhoneNumberID: &m.PhoneNumberID, MessageID: &m.ID, MessageType: m.Type,
 				Status: updated.Status, CampaignID: m.CampaignID}); err != nil {

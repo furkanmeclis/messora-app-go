@@ -95,6 +95,7 @@ const webhooks: Messages['webhooks'] = {
         conversations: 'Konuşmalar',
         campaigns: 'Kampanyalar',
         contacts: 'Kişiler',
+        partner: 'Partner API',
         other: 'Diğer',
     },
     events: {
@@ -113,6 +114,19 @@ const webhooks: Messages['webhooks'] = {
         contact_updated: 'Panelden ya da API ile bir kişi değiştirildi.',
         contact_opted_out: 'Bir kişi pazarlama mesajlarını durdurdu.',
         contact_opted_in: 'Bir kişi pazarlama mesajlarına yeniden izin verdi.',
+        message_sent:
+            'Meta bir alt müşterinin bildirimini gönderdi (kredisi düşülür).',
+        message_delivered: 'Bir bildirim alıcının telefonuna iletildi.',
+        message_read: 'Alıcı bir bildirimi okudu.',
+        message_failed: 'Bir bildirim başarısız oldu (kredisi iade edilir).',
+        credit_low:
+            'Bir alt müşterinin kredisi eşiğin altına düştü (her düşüşte bir kez).',
+        credit_expired:
+            'Bir alt müşterinin kredilerinin bir kısmının süresi doldu.',
+        recipient_opted_out:
+            'Bir alıcı izin iptal etti (durdurma kelimesi ya da API).',
+        reply_received:
+            'Bir alıcı cevap verdi; cevap ait olduğu alt müşteriyi taşır.',
     },
     form: {
         steps: {

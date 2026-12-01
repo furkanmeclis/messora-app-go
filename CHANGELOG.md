@@ -45,6 +45,49 @@ All notable changes to this project are documented here. The format follows
   - The panel's plan page shows when the provider programme is active.
     Migrations 00080–00083.
 
+- **Notification providers: sending and events (Partner API, P2).**
+  Credit-checked notifications for sub-customers, their settlement, webhook
+  events with the sub-customer, reply attribution and opt-outs
+  (docs/PARTNERS.md, docs/PHASE-20.md P2).
+  - **Notification mode** of a WhatsApp number (`PUT
+    /partner/numbers/{id}/notification-mode`, and a "Notification mode"
+    column for providers in Settings → WhatsApp numbers): its conversations
+    leave the inbox and the operations center, the AI, automations and
+    auto-replies stop answering on it; replies and statuses are stored and
+    reach the webhooks; a stop word (İPTAL, DUR, STOP, …) records a global
+    opt-out.
+  - **`POST /partner/messages`**: an approved template for a sub-customer
+    (`customer_id` or `external_id`) with a required `Idempotency-Key`
+    that holds for good. Checks in order: active customer (`409
+    PARTNER_CUSTOMER_SUSPENDED`), not opted out (`422
+    RECIPIENT_OPTED_OUT`), approved template, the daily limit (`429
+    PARTNER_DAILY_LIMIT`), then the template's cost is reserved (`402
+    INSUFFICIENT_CREDITS`) and the message queued through the existing
+    sender, in one transaction. `GET /partner/messages/{id}`: status,
+    timestamps and credits.
+  - **Settlement:** Meta's `sent`, `delivered` or `read` consumes the
+    reservation, a failure releases it, exactly once even with retried
+    webhooks.
+  - **Company name:** the sub-customer's display name fills the template
+    variable the provider chose (`PUT
+    /partner/templates/{name}/company-name`) or one named `company_name`;
+    a value in the request wins.
+  - **Daily limit** per sub-customer (`daily_limit`, refused with 429
+    until the workspace's next day) and **low-credit threshold** per
+    sub-customer or provider default (`/partner/settings`).
+  - **Webhook events** through the signed webhook system, subscribed with
+    `/partner/webhook-endpoints` or the panel's new "Partner API" event
+    group: `message.sent`, `.delivered`, `.read`, `.failed`, `credit.low`
+    (once per crossing), `credit.expired`, `recipient.opted_out`,
+    `reply.received`; every payload carries `customer {id, external_id,
+    display_name}`.
+  - **Reply attribution:** a quoted (or reacted) notification's customer,
+    else the customer that messaged the recipient last, else none;
+    `other_customers` of the last 30 days.
+  - **Opt-out list** (`GET`/`POST`/`DELETE /partner/opt-outs`), global or
+    per sub-customer.
+  - Migrations 00085–00088.
+
 - **Mobile app: native UI (Expo UI) and a WhatsApp-grade chat** (stage A
   of two). The app now runs on Expo UI (`@expo/ui`: SwiftUI on iOS,
   Jetpack Compose on Android) and expo-router's native tabs (Liquid Glass

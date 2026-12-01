@@ -479,7 +479,14 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// The provider programme: approvals open the workspace through the
 	// platform module and assign the plan through the plans module.
 	out.partners = partners.New(pool, partners.Options{Identity: idsvc, Limiter: ratelimit.New(rdb, "messora:rl"), Logger: log,
-		CreateWorkspace: plat.CreateTenant, SetPlan: out.plansSvc.SetTenantPlan, DocsURL: docsURL(hosts),
+		CreateWorkspace: plat.CreateTenant, SetPlan: out.plansSvc.SetTenantPlan, DocsURL: docsURL(hosts), Messaging: msg,
+		Timezone: func(ctx context.Context) string {
+			v, err := st.Get(ctx)
+			if err != nil {
+				return ""
+			}
+			return v.DefaultTimezone
+		},
 		PlanFeatures: func(ctx context.Context, key string) (map[string]bool, bool, error) {
 			p, err := q.GetPlan(tenant.Platform(ctx), key)
 			if err != nil {
@@ -489,6 +496,9 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 			_ = json.Unmarshal(p.Features, &f)
 			return f, p.Active, nil
 		}})
+	// Partner API sends settle their credits and reach the provider's
+	// webhooks in the transactions that record their states and replies.
+	msg.SetPartnerHooks(messaging.PartnerHooks{State: out.partners.OnMessageState, Inbound: out.partners.OnInbound})
 	// /me tells the panel the plan's features, whether AI credits ran out
 	// and the subscription's state (billing banners).
 	out.plansSvc.SetMeBilling(func(ctx context.Context, id uuid.UUID) plans.MeBilling { return plans.MeBilling(bill.Me(ctx, id)) })
