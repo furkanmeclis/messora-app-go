@@ -7199,6 +7199,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/partner/usage': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Usage per sub-customer and per period (JSON or CSV)
+         * @description What the provider's sub-customers sent and spent in a date range (days of the workspace's time zone; the last 30 days by default), with totals, a series by `group_by` period and a page of customers (newest first, paged with `cursor`; customers without sends are listed with zeros). Messages count in the period they were created in, by their current status (`queued`, `sent`, `delivered`, `read`, `failed`, `unknown`; they add up to `total`). Credits are the ledger's entries in the range (`consumed`, `released`, `reserved`, `granted`, `expired` and the net of `adjusted`); a customer's `balance` is its balance now, with `expiring_soon` the available credits that expire in the next 30 days. `meta_cost` is Meta's cost of the sends as Messora estimates it per message (Meta's pricing category × the imported rate card), per currency, always `estimated: true`; `unpriced` counts sends Meta took without a known price. Filter one customer with `customer_id` or `external_id`, or several with `q` and `status`. With `format=csv` (or `Accept: text/csv`) the answer is one CSV row per customer of the filter (no paging, at most 10,000) followed by a totals row.
+         */
+        get: operations['getPartnerUsage'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/partner/messages': {
         parameters: {
             query?: never;
@@ -7206,7 +7226,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Sends, newest first
+         * @description The provider's sends, newest first, paged with `cursor`, each as `GET /partner/messages/{messageId}` returns it. Filter by customer (`customer_id` or `external_id`), by `status` and by the days `from`–`to` (the workspace's time zone).
+         */
+        get: operations['listPartnerMessages'];
         put?: never;
         /**
          * Send a template for a sub-customer (credit-checked)
@@ -8496,6 +8520,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/partners/report': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every provider's usage in a date range
+         * @description The providers (workspaces whose plan includes the partner feature, or that have sub-customers) with their sub-customers, sends by status, credits and Meta cost estimate in the range (UTC days; the last 30 days by default), the totals and a series by `group_by`.
+         */
+        get: operations['getPlatformPartnerReport'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/partners/{tenantId}/report': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components['parameters']['TenantId'];
+            };
+            cookie?: never;
+        };
+        /**
+         * One provider's usage in a date range
+         * @description One provider: its figures, the series by `group_by`, its top customers by sends and why its sends failed (UTC days; the last 30 days by default). 404 for a workspace that is not a provider.
+         */
+        get: operations['getPlatformPartnerProviderReport'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/data-request-settings': {
         parameters: {
             query?: never;
@@ -9352,6 +9418,347 @@ export interface components {
             data: components['schemas']['PartnerMessage'];
             meta: components['schemas']['Meta'];
         };
+        PartnerMessageListResponse: {
+            data: components['schemas']['PartnerMessage'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @description The series' period: a day, a week (from Monday) or a calendar month.
+         * @default day
+         * @enum {string}
+         */
+        PartnerUsageGroupBy: 'day' | 'week' | 'month';
+        /** @description Sends created in the period by their current status (they add up to total). */
+        PartnerUsageMessages: {
+            /** Format: int64 */
+            total: number;
+            /**
+             * Format: int64
+             * @description Not sent to Meta yet.
+             */
+            queued: number;
+            /** Format: int64 */
+            sent: number;
+            /** Format: int64 */
+            delivered: number;
+            /** Format: int64 */
+            read: number;
+            /** Format: int64 */
+            failed: number;
+            /**
+             * Format: int64
+             * @description Meta's answer to the request was lost; the status webhook settles it.
+             */
+            unknown: number;
+        };
+        /** @description The ledger's entries written in the period. */
+        PartnerUsageCredits: {
+            /** Format: int64 */
+            granted: number;
+            /**
+             * Format: int64
+             * @description Charged for sends Meta reported sent.
+             */
+            consumed: number;
+            /**
+             * Format: int64
+             * @description Given back for failed sends and for sends whose outcome stayed unknown for 7 days.
+             */
+            released: number;
+            /**
+             * Format: int64
+             * @description Held for sends when they were made.
+             */
+            reserved: number;
+            /** Format: int64 */
+            expired: number;
+            /**
+             * Format: int64
+             * @description The net of the adjustments (signed).
+             */
+            adjusted: number;
+        };
+        /** @description Meta's cost of the sends as Messora estimates it per message (Meta's pricing category × the imported rate card), one amount per currency. Meta bills the provider directly; this is an estimate, not an invoice. */
+        PartnerMetaCost: {
+            /** @description Always true. */
+            estimated: boolean;
+            amounts: {
+                /** @description The WhatsApp account's billing currency. */
+                currency: string;
+                /** @description Decimal, e.g. "12.345600". */
+                amount: string;
+            }[];
+            /**
+             * Format: int64
+             * @description Sends with a cost (free ones count with 0).
+             */
+            priced: number;
+            /**
+             * Format: int64
+             * @description Sends Meta took without a known price.
+             */
+            unpriced: number;
+        };
+        PartnerUsageFigures: {
+            messages: components['schemas']['PartnerUsageMessages'];
+            credits: components['schemas']['PartnerUsageCredits'];
+            meta_cost: components['schemas']['PartnerMetaCost'];
+        };
+        PartnerUsagePeriod: {
+            /**
+             * Format: date
+             * @description The period's first day.
+             */
+            period: string;
+            messages: components['schemas']['PartnerUsageMessages'];
+            credits: components['schemas']['PartnerUsageCredits'];
+            meta_cost: components['schemas']['PartnerMetaCost'];
+        };
+        PartnerUsageBalance: {
+            /** Format: int64 */
+            available: number;
+            /** Format: int64 */
+            reserved: number;
+            /** Format: date-time */
+            next_expiry: string | null;
+            /** Format: int64 */
+            next_expiry_amount: number;
+            /**
+             * Format: int64
+             * @description Available credits that expire in the next 30 days.
+             */
+            expiring_soon: number;
+        };
+        PartnerUsageCustomer: {
+            customer: components['schemas']['PartnerCustomerRef'];
+            name: string;
+            status: components['schemas']['PartnerCustomerStatus'];
+            /**
+             * Format: date-time
+             * @description The customer's latest send (whenever it was).
+             */
+            last_sent_at: string | null;
+            balance: components['schemas']['PartnerUsageBalance'];
+            messages: components['schemas']['PartnerUsageMessages'];
+            credits: components['schemas']['PartnerUsageCredits'];
+            meta_cost: components['schemas']['PartnerMetaCost'];
+        };
+        /**
+         * @example {
+         *       "from": "2026-11-01",
+         *       "to": "2026-11-30",
+         *       "group_by": "month",
+         *       "timezone": "Europe/Istanbul",
+         *       "customers_total": 1,
+         *       "customers_active": 1,
+         *       "totals": {
+         *         "messages": {
+         *           "total": 120,
+         *           "queued": 0,
+         *           "sent": 4,
+         *           "delivered": 70,
+         *           "read": 40,
+         *           "failed": 6,
+         *           "unknown": 0
+         *         },
+         *         "credits": {
+         *           "granted": 500,
+         *           "consumed": 228,
+         *           "released": 12,
+         *           "reserved": 240,
+         *           "expired": 0,
+         *           "adjusted": 0
+         *         },
+         *         "meta_cost": {
+         *           "estimated": true,
+         *           "amounts": [
+         *             {
+         *               "currency": "USD",
+         *               "amount": "1.218000"
+         *             }
+         *           ],
+         *           "priced": 114,
+         *           "unpriced": 0
+         *         }
+         *       },
+         *       "periods": [
+         *         {
+         *           "period": "2026-11-01",
+         *           "messages": {
+         *             "total": 120,
+         *             "queued": 0,
+         *             "sent": 4,
+         *             "delivered": 70,
+         *             "read": 40,
+         *             "failed": 6,
+         *             "unknown": 0
+         *           },
+         *           "credits": {
+         *             "granted": 500,
+         *             "consumed": 228,
+         *             "released": 12,
+         *             "reserved": 240,
+         *             "expired": 0,
+         *             "adjusted": 0
+         *           },
+         *           "meta_cost": {
+         *             "estimated": true,
+         *             "amounts": [
+         *               {
+         *                 "currency": "USD",
+         *                 "amount": "1.218000"
+         *               }
+         *             ],
+         *             "priced": 114,
+         *             "unpriced": 0
+         *           }
+         *         }
+         *       ],
+         *       "customers": [
+         *         {
+         *           "customer": {
+         *             "id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000001",
+         *             "external_id": "acc-1042",
+         *             "display_name": "Yıldız Muhasebe"
+         *           },
+         *           "name": "Yıldız Mali Müşavirlik",
+         *           "status": "active",
+         *           "last_sent_at": "2026-11-30T15:04:05Z",
+         *           "balance": {
+         *             "available": 260,
+         *             "reserved": 0,
+         *             "next_expiry": "2027-01-31T21:00:00Z",
+         *             "next_expiry_amount": 260,
+         *             "expiring_soon": 0
+         *           },
+         *           "messages": {
+         *             "total": 120,
+         *             "queued": 0,
+         *             "sent": 4,
+         *             "delivered": 70,
+         *             "read": 40,
+         *             "failed": 6,
+         *             "unknown": 0
+         *           },
+         *           "credits": {
+         *             "granted": 500,
+         *             "consumed": 228,
+         *             "released": 12,
+         *             "reserved": 240,
+         *             "expired": 0,
+         *             "adjusted": 0
+         *           },
+         *           "meta_cost": {
+         *             "estimated": true,
+         *             "amounts": [
+         *               {
+         *                 "currency": "USD",
+         *                 "amount": "1.218000"
+         *               }
+         *             ],
+         *             "priced": 114,
+         *             "unpriced": 0
+         *           }
+         *         }
+         *       ]
+         *     }
+         */
+        PartnerUsage: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            group_by: components['schemas']['PartnerUsageGroupBy'];
+            /** @description The days' time zone (IANA). */
+            timezone: string;
+            /**
+             * Format: int64
+             * @description Customers the filter matches.
+             */
+            customers_total: number;
+            /**
+             * Format: int64
+             * @description Those of them with sends in the range.
+             */
+            customers_active: number;
+            totals: components['schemas']['PartnerUsageFigures'];
+            /** @description Every period of the range, oldest first (also empty ones). */
+            periods: components['schemas']['PartnerUsagePeriod'][];
+            /** @description A page of customers, newest first (meta.next_cursor). */
+            customers: components['schemas']['PartnerUsageCustomer'][];
+        };
+        PartnerUsageResponse: {
+            data: components['schemas']['PartnerUsage'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformPartnerProvider: {
+            /** Format: uuid */
+            tenant_id: string;
+            name: string;
+            slug: string;
+            status: string;
+            plan_key: string | null;
+            /** Format: int64 */
+            customers_total: number;
+            /**
+             * Format: int64
+             * @description Sub-customers with sends in the range.
+             */
+            customers_active: number;
+            /** Format: date-time */
+            last_sent_at: string | null;
+            messages: components['schemas']['PartnerUsageMessages'];
+            credits: components['schemas']['PartnerUsageCredits'];
+            meta_cost: components['schemas']['PartnerMetaCost'];
+        };
+        PlatformPartnerReport: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            group_by: components['schemas']['PartnerUsageGroupBy'];
+            /** Format: int64 */
+            providers_total: number;
+            totals: {
+                /** Format: int64 */
+                customers_total: number;
+                /** Format: int64 */
+                customers_active: number;
+                messages: components['schemas']['PartnerUsageMessages'];
+                credits: components['schemas']['PartnerUsageCredits'];
+                meta_cost: components['schemas']['PartnerMetaCost'];
+            };
+            periods: components['schemas']['PartnerUsagePeriod'][];
+            /** @description The most sends first. */
+            providers: components['schemas']['PlatformPartnerProvider'][];
+        };
+        PlatformPartnerReportResponse: {
+            data: components['schemas']['PlatformPartnerReport'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformPartnerProviderReport: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            group_by: components['schemas']['PartnerUsageGroupBy'];
+            provider: components['schemas']['PlatformPartnerProvider'];
+            periods: components['schemas']['PartnerUsagePeriod'][];
+            /** @description Up to 10, the most sends first. */
+            top_customers: components['schemas']['PartnerUsageCustomer'][];
+            /** @description Why sends failed in the range, the most frequent first (up to 10). */
+            failures: {
+                /** @description Meta's or Messora's error code (empty: none recorded). */
+                code: string;
+                title: string;
+                /** Format: int64 */
+                messages: number;
+            }[];
+        };
+        PlatformPartnerProviderReportResponse: {
+            data: components['schemas']['PlatformPartnerProviderReport'];
+            meta: components['schemas']['Meta'];
+        };
         /**
          * @example {
          *       "id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000601",
@@ -9460,6 +9867,7 @@ export interface components {
             | 'message.delivered'
             | 'message.read'
             | 'message.failed'
+            | 'message.unknown'
             | 'credit.low'
             | 'credit.expired'
             | 'recipient.opted_out'
@@ -32904,6 +33312,84 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    getPartnerUsage: {
+        parameters: {
+            query?: {
+                customer_id?: string;
+                external_id?: string;
+                /** @description First day (inclusive); defaults to 29 days before `to`. */
+                from?: string;
+                /** @description Last day (inclusive); defaults to today. At most 366 days after `from`. */
+                to?: string;
+                group_by?: components['schemas']['PartnerUsageGroupBy'];
+                /** @description External id, name or display name contains */
+                q?: string;
+                status?: components['schemas']['PartnerCustomerStatus'];
+                /** @description csv: the CSV export. Without it, `Accept: text/csv` asks for the CSV too. */
+                format?: 'json' | 'csv';
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The usage report, or its CSV */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerUsageResponse'];
+                    'text/csv': string;
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listPartnerMessages: {
+        parameters: {
+            query?: {
+                customer_id?: string;
+                external_id?: string;
+                status?: components['schemas']['PartnerMessageStatus'];
+                from?: string;
+                to?: string;
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sends */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerMessageListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
     sendPartnerMessage: {
         parameters: {
             query?: never;
@@ -34931,6 +35417,58 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PartnerApplicationResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformPartnerReport: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                group_by?: components['schemas']['PartnerUsageGroupBy'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The overview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformPartnerReportResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformPartnerProviderReport: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                group_by?: components['schemas']['PartnerUsageGroupBy'];
+            };
+            header?: never;
+            path: {
+                tenantId: components['parameters']['TenantId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The provider's report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformPartnerProviderReportResponse'];
                 };
             };
             default: components['responses']['Error'];
