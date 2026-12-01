@@ -15,6 +15,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, type ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { QueryProvider } from '@/api/query';
@@ -22,7 +23,7 @@ import { LockGate } from '@/auth/biometric';
 import { ThemeProvider, useTheme } from '@/design/theme';
 import { I18nProvider } from '@/i18n/i18n';
 import { PreferencesProvider, usePreferences } from '@/preferences/preferences';
-import { ToastProvider } from '@/ui';
+import { ToastProvider } from '@/ui/kit';
 import { useWorkspaceBrand } from '@/workspace/brand';
 import { WorkspaceProvider, useWorkspaces } from '@/workspace/workspaces';
 
@@ -61,11 +62,12 @@ function Shell({ fontsReady }: { fontsReady: boolean }) {
                 }}
             >
                 <Stack.Screen name="(app)" />
-                <Stack.Screen name="welcome" />
                 <Stack.Screen name="sign-in" />
+                {/* The header is on from the start: a modal can't switch
+                    it on later without remounting the screen. */}
                 <Stack.Screen
                     name="workspace/add"
-                    options={{ presentation: 'modal' }}
+                    options={{ presentation: 'modal', headerShown: true }}
                 />
             </Stack>
         </>
@@ -84,26 +86,28 @@ export default function RootLayout() {
     return (
         <GestureHandlerRootView style={{ flex: 1 }}>
             <SafeAreaProvider>
-                <PreferencesProvider>
-                    <QueryProvider>
-                        <WorkspaceProvider>
-                            <BrandedTheme>
-                                <I18nProvider>
-                                    <ToastProvider>
-                                        <LockGate>
-                                            <Shell
-                                                fontsReady={
-                                                    fontsLoaded ||
-                                                    Boolean(fontError)
-                                                }
-                                            />
-                                        </LockGate>
-                                    </ToastProvider>
-                                </I18nProvider>
-                            </BrandedTheme>
-                        </WorkspaceProvider>
-                    </QueryProvider>
-                </PreferencesProvider>
+                <KeyboardProvider>
+                    <PreferencesProvider>
+                        <QueryProvider>
+                            <WorkspaceProvider>
+                                <BrandedTheme>
+                                    <I18nProvider>
+                                        <ToastProvider>
+                                            <LockGate>
+                                                <Shell
+                                                    fontsReady={
+                                                        fontsLoaded ||
+                                                        Boolean(fontError)
+                                                    }
+                                                />
+                                            </LockGate>
+                                        </ToastProvider>
+                                    </I18nProvider>
+                                </BrandedTheme>
+                            </WorkspaceProvider>
+                        </QueryProvider>
+                    </PreferencesProvider>
+                </KeyboardProvider>
             </SafeAreaProvider>
         </GestureHandlerRootView>
     );

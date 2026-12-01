@@ -16,7 +16,7 @@ import {
     PreferencesProvider,
     defaultPreferences,
 } from '@/preferences/preferences';
-import { ToastProvider } from '@/ui';
+import { ToastProvider } from '@/ui/kit';
 import { WorkspaceProvider } from '@/workspace/workspaces';
 
 const mockPush = jest.fn();
@@ -28,6 +28,17 @@ jest.mock('expo-router', () => ({
         replace: jest.fn(),
         canGoBack: () => true,
     }),
+    // The native header's options: render the buttons inline.
+    Stack: {
+        Screen: ({
+            options,
+        }: {
+            options?: { headerRight?: () => ReactNode };
+        }) => {
+            const { View } = jest.requireActual('react-native');
+            return <View>{options?.headerRight?.()}</View>;
+        },
+    },
 }));
 
 let mockWidth = 390;
@@ -212,6 +223,8 @@ test('shows KPIs, live campaign progress and the waiting customers', async () =>
         ),
     ).toBeTruthy();
     expect(screen.getByText('Ayşe Yılmaz')).toBeTruthy();
+    // The live state sits in the native header.
+    expect(screen.getByTestId('dashboard-live')).toBeTruthy();
     // No billing or credits anywhere.
     expect(screen.queryByText(/billing|invoice|credit/i)).toBeNull();
 
@@ -224,10 +237,16 @@ test('shows KPIs, live campaign progress and the waiting customers', async () =>
 test('pauses a sending campaign and reminds about 2FA', async () => {
     await render(wrap(<DashboardScreen />));
     expect(await screen.findByTestId('dashboard-protect')).toBeTruthy();
-    await fireEvent.press(screen.getByText('Open security'));
+    await fireEvent(
+        screen.getByTestId('dashboard-protect-open'),
+        'buttonPress',
+    );
     expect(mockPush).toHaveBeenCalledWith('/settings/security');
 
-    await fireEvent.press(await screen.findByTestId('ops-pause-camp1'));
+    await fireEvent(
+        await screen.findByTestId('ops-pause-camp1'),
+        'buttonPress',
+    );
     await waitFor(() =>
         expect(
             calls.some(

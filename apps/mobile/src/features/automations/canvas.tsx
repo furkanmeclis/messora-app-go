@@ -6,15 +6,15 @@ import {
     ZoomOut,
 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import Svg, { G, Path, Text as SvgText } from 'react-native-svg';
 
 import { useTheme } from '@/design/theme';
 import { useI18n } from '@/i18n/i18n';
-import { IconButton, Text } from '@/ui';
 
 import type { Automation } from './api';
 import { stepLabel, triggerDetail, triggerLabel } from './format';
+import { Line } from './parts';
 import {
     buildFlow,
     edgePath,
@@ -185,19 +185,19 @@ export function FlowCanvas({
                     borderColor: colors.border,
                 }}
             >
-                <IconButton
+                <ZoomButton
                     testID="canvas-zoom-out"
                     icon={ZoomOut}
                     label={t('automations.canvas.zoomOut')}
                     disabled={zi === 0}
                     onPress={() => setZi((z) => Math.max(0, z - 1))}
                 />
-                <IconButton
+                <ZoomButton
                     icon={Maximize2}
                     label={t('automations.canvas.fit')}
                     onPress={() => setZi(4)}
                 />
-                <IconButton
+                <ZoomButton
                     testID="canvas-zoom-in"
                     icon={ZoomIn}
                     label={t('automations.canvas.zoomIn')}
@@ -276,31 +276,22 @@ function NodeCard({
                         }
                     />
                 ) : null}
-                <Text
-                    variant="caption"
-                    color="textMuted"
-                    numberOfLines={1}
-                    maxFontSizeMultiplier={1}
-                >
+                <Line role="caption" muted numberOfLines={1} maxScale={1}>
                     {trigger ? t('automations.when') : t('automations.then')}
-                </Text>
+                </Line>
             </View>
-            <Text
-                variant="bodyStrong"
-                numberOfLines={1}
-                maxFontSizeMultiplier={1}
-            >
+            <Line role="bodyStrong" numberOfLines={1} maxScale={1}>
                 {title}
-            </Text>
+            </Line>
             {detail ? (
-                <Text
-                    variant="caption"
-                    color="textMuted"
+                <Line
+                    role="caption"
+                    muted
                     numberOfLines={cond ? 3 : 2}
-                    maxFontSizeMultiplier={1}
+                    maxScale={1}
                 >
                     {detail}
-                </Text>
+                </Line>
             ) : null}
         </View>
     );
@@ -365,25 +356,62 @@ export function StepOutline({
                         }}
                     >
                         {o.branch ? (
-                            <Text variant="caption" color="textMuted">
+                            <Line role="caption" muted>
                                 {t(
                                     o.branch === 'yes'
                                         ? 'automations.canvas.branchYes'
                                         : 'automations.canvas.branchNo',
                                 )}
-                            </Text>
+                            </Line>
                         ) : null}
-                        <Text variant="bodyStrong">
+                        <Line role="bodyStrong">
                             {`${i + 1}. ${stepLabel(t, o.step.type)}`}
-                        </Text>
+                        </Line>
                         {detail ? (
-                            <Text variant="caption" color="textMuted">
+                            <Line role="footnote" muted>
                                 {detail}
-                            </Text>
+                            </Line>
                         ) : null}
                     </View>
                 );
             })}
         </View>
+    );
+}
+
+/** A round icon button of the canvas's zoom bar. */
+function ZoomButton({
+    icon: Icon,
+    label,
+    onPress,
+    disabled,
+    testID,
+}: {
+    icon: typeof ZoomIn;
+    label: string;
+    onPress: () => void;
+    disabled?: boolean;
+    testID?: string;
+}) {
+    const { colors } = useTheme();
+    return (
+        <Pressable
+            testID={testID}
+            role="button"
+            accessibilityLabel={label}
+            accessibilityState={{ disabled: Boolean(disabled) }}
+            disabled={disabled}
+            onPress={onPress}
+            hitSlop={4}
+            style={{
+                width: 40,
+                height: 40,
+                alignItems: 'center',
+                justifyContent: 'center',
+                opacity: disabled ? 0.4 : 1,
+            }}
+        >
+            <Icon color={colors.primary} size={20} />
+        </Pressable>
     );
 }

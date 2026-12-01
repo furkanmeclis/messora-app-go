@@ -1,25 +1,54 @@
-import { Pencil, Plus, Trash2, Zap } from 'lucide-react-native';
+import { Pencil, Trash2, Zap } from 'lucide-react-native';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { useTheme } from '@/design/theme';
 import { useI18n } from '@/i18n/i18n';
 import {
-    Button,
-    EmptyState,
-    IconButton,
-    ListRow,
-    Sheet,
-    Text,
-    TextField,
+    MAX_FONT_SCALE,
+    NativeSheet,
+    SheetButton,
+    SheetField,
+    SheetRow,
+    StateView,
+    systemType,
     useToast,
-} from '@/ui';
+} from '@/ui/kit';
 
 import {
     normalizeShortcut,
     useQuickReplies,
     type QuickReply,
 } from './quick-replies';
+
+/** A small icon action inside a row. */
+function RowAction({
+    icon: Icon,
+    label,
+    onPress,
+}: {
+    icon: typeof Pencil;
+    label: string;
+    onPress: () => void;
+}) {
+    const { colors } = useTheme();
+    return (
+        <Pressable
+            role="button"
+            accessibilityLabel={label}
+            hitSlop={6}
+            onPress={onPress}
+            style={{
+                width: 36,
+                height: 36,
+                alignItems: 'center',
+                justifyContent: 'center',
+            }}
+        >
+            <Icon color={colors.textMuted} size={18} />
+        </Pressable>
+    );
+}
 
 /** Lists the workspace's quick replies; tap inserts, edit and delete in place. */
 export function QuickRepliesSheet({
@@ -51,8 +80,10 @@ export function QuickRepliesSheet({
     };
 
     return (
-        <Sheet
+        <NativeSheet
+            testID="quick-replies-sheet"
             visible={visible}
+            size="half"
             onClose={() => {
                 setEditing(null);
                 onClose();
@@ -65,10 +96,22 @@ export function QuickRepliesSheet({
                     : t('inbox.quick.title')
             }
         >
-            <View style={{ paddingHorizontal: spacing.md, gap: spacing.md }}>
+            <ScrollView
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={{
+                    gap: spacing.md,
+                    paddingBottom: spacing.xl,
+                }}
+            >
                 {editing ? (
-                    <>
-                        <TextField
+                    <View
+                        style={{
+                            gap: spacing.md,
+                            paddingHorizontal: spacing.lg,
+                        }}
+                    >
+                        <SheetField
+                            testID="quick-shortcut"
                             label={t('inbox.quick.shortcut')}
                             hint={t('inbox.quick.shortcutHint')}
                             value={editing.shortcut ?? ''}
@@ -81,48 +124,42 @@ export function QuickRepliesSheet({
                                 }))
                             }
                         />
-                        <TextField
+                        <SheetField
+                            testID="quick-text"
                             label={t('inbox.quick.text')}
                             value={editing.text ?? ''}
                             multiline
-                            style={{ minHeight: 110, textAlignVertical: 'top' }}
                             onChangeText={(text) =>
                                 setEditing((e) => ({ ...e, text }))
                             }
                         />
-                        <View
-                            style={{
-                                flexDirection: 'row',
-                                gap: spacing.sm,
-                                justifyContent: 'flex-end',
-                            }}
-                        >
-                            <Button
-                                label={t('common.cancel')}
-                                variant="ghost"
-                                onPress={() => setEditing(null)}
-                            />
-                            <Button
-                                label={t('common.save')}
-                                disabled={
-                                    !editing.shortcut?.trim() ||
-                                    !editing.text?.trim()
-                                }
-                                onPress={() => void save()}
-                            />
-                        </View>
-                    </>
+                        <SheetButton
+                            testID="quick-save"
+                            label={t('common.save')}
+                            disabled={
+                                !editing.shortcut?.trim() ||
+                                !editing.text?.trim()
+                            }
+                            onPress={() => void save()}
+                        />
+                        <SheetButton
+                            plain
+                            label={t('common.cancel')}
+                            onPress={() => setEditing(null)}
+                        />
+                    </View>
                 ) : (
                     <>
                         {quick.list.length === 0 ? (
-                            <EmptyState
+                            <StateView
+                                kind="empty"
                                 icon={Zap}
                                 title={t('inbox.quick.empty')}
                                 body={t('inbox.quick.emptyBody')}
                             />
                         ) : (
                             quick.list.map((r) => (
-                                <ListRow
+                                <SheetRow
                                     key={r.id}
                                     title={`/${r.shortcut}`}
                                     subtitle={r.text}
@@ -132,18 +169,14 @@ export function QuickRepliesSheet({
                                     }}
                                     trailing={
                                         <View style={{ flexDirection: 'row' }}>
-                                            <IconButton
+                                            <RowAction
                                                 icon={Pencil}
                                                 label={t('common.edit')}
-                                                tone="textMuted"
-                                                size={16}
                                                 onPress={() => setEditing(r)}
                                             />
-                                            <IconButton
+                                            <RowAction
                                                 icon={Trash2}
                                                 label={t('common.delete')}
-                                                tone="textMuted"
-                                                size={16}
                                                 onPress={() =>
                                                     void quick
                                                         .remove(r.id)
@@ -162,31 +195,30 @@ export function QuickRepliesSheet({
                                 />
                             ))
                         )}
-                        <Button
+                        <SheetButton
+                            testID="quick-add"
                             label={t('inbox.quick.add')}
-                            icon={Plus}
-                            variant="secondary"
-                            block
+                            style={{ marginHorizontal: spacing.lg }}
                             onPress={() =>
                                 setEditing({ shortcut: '', text: '' })
                             }
                         />
                         <Text
-                            variant="caption"
-                            color="textMuted"
-                            align="center"
+                            maxFontSizeMultiplier={MAX_FONT_SCALE}
+                            style={[
+                                systemType.footnote,
+                                {
+                                    color: colors.textMuted,
+                                    textAlign: 'center',
+                                    paddingHorizontal: spacing.lg,
+                                },
+                            ]}
                         >
                             {t('inbox.quick.local')}
                         </Text>
                     </>
                 )}
-            </View>
-            <View
-                style={{
-                    height: spacing.md,
-                    backgroundColor: colors.surfaceRaised,
-                }}
-            />
-        </Sheet>
+            </ScrollView>
+        </NativeSheet>
     );
 }

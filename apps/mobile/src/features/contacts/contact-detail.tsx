@@ -1,20 +1,16 @@
+import { RNHostView } from '@expo/ui';
 import { useRouter } from 'expo-router';
 import {
     BellOff,
     MessageCircle,
     Pencil,
+    StickyNote,
     Tag as TagIcon,
-    Trash2,
+    UserRound,
     UserX,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import {
-    Alert,
-    RefreshControl,
-    ScrollView,
-    TextInput,
-    View,
-} from 'react-native';
+import { Alert, Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useCan, useTags } from '@/api/use-api';
@@ -23,20 +19,17 @@ import { useT } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
 import {
     Avatar,
-    Badge,
-    Banner,
-    Button,
-    Card,
-    Chip,
-    EmptyState,
-    ErrorState,
-    IconButton,
-    ListRow,
-    LoadingState,
-    Section,
-    Text,
+    Form,
+    FormItem,
+    FormSection,
+    HeaderTextButton,
+    MAX_FONT_SCALE,
+    NativeSheet,
+    SheetField,
+    StateView,
+    systemType,
     useToast,
-} from '@/ui';
+} from '@/ui/kit';
 
 import {
     useAddNote,
@@ -54,13 +47,13 @@ import {
     VAR_KEYS,
     type Contact,
 } from './helpers';
-import { InfoRow, useFormatDate } from './parts';
+import { useFormatDate } from './parts';
 import { TagSheet } from './tag-picker';
 
 /**
- * Everything about one contact: who they are, consent, tags, custom
- * fields, their conversations and the team's notes, with the actions the
- * member's role allows.
+ * Everything about one contact as a native grouped list: who they are,
+ * consent, tags, custom fields, their conversations and the team's notes,
+ * with the actions the member's role allows.
  */
 export function ContactDetail({
     id,
@@ -72,33 +65,23 @@ export function ContactDetail({
 }) {
     const t = useT();
     const contact = useContact(id);
-    if (contact.isPending) return <LoadingState />;
+    if (contact.isPending) return <StateView kind="loading" />;
     if (!contact.data)
         return (
-            <ErrorState
+            <StateView
+                kind="error"
                 body={errorMessage(t, contact.error)}
                 onRetry={() => void contact.refetch()}
             />
         );
-    return (
-        <Loaded
-            contact={contact.data}
-            refreshing={contact.isRefetching}
-            onRefresh={() => void contact.refetch()}
-            onDeleted={onDeleted}
-        />
-    );
+    return <Loaded contact={contact.data} onDeleted={onDeleted} />;
 }
 
 function Loaded({
     contact: c,
-    refreshing,
-    onRefresh,
     onDeleted,
 }: {
     contact: Contact;
-    refreshing: boolean;
-    onRefresh: () => void;
     onDeleted?: () => void;
 }) {
     const t = useT();
@@ -119,8 +102,12 @@ function Loaded({
     const tags = useTags();
     const [tagSheet, setTagSheet] = useState(false);
     const [tagDraft, setTagDraft] = useState<string[]>([]);
+    const [noteSheet, setNoteSheet] = useState(false);
     const [note, setNote] = useState('');
     const name = displayName(c);
+    const icon = (I: typeof Pencil, color = colors.primary) => (
+        <I color={color} size={20} />
+    );
 
     const message = () => {
         const target = messageTarget(c.id, history.data ?? []);
@@ -176,6 +163,7 @@ function Loaded({
         addNote.mutate(body, {
             onSuccess: () => {
                 setNote('');
+                setNoteSheet(false);
                 toast.show(t('contacts.noteAdded'), 'success');
             },
             onError: (err) => toast.show(errorMessage(t, err), 'error'),
@@ -202,346 +190,271 @@ function Loaded({
     const vars = VAR_KEYS.filter((k) => c[k]);
     const consentLabel = (s: string) =>
         t(`contacts.consentStatus.${s}` as MessageKey);
+    const conversations = history.data ?? [];
+    const noteList = notes.data ?? [];
 
     return (
-        <ScrollView
-            testID="contact-detail"
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ paddingBottom: spacing.xxxl }}
-            refreshControl={
-                <RefreshControl
-                    refreshing={refreshing}
-                    onRefresh={onRefresh}
-                    tintColor={colors.primary}
-                    colors={[colors.primary]}
-                />
-            }
-        >
-            <View
-                style={{
-                    alignItems: 'center',
-                    gap: spacing.sm,
-                    paddingHorizontal: spacing.lg,
-                    paddingTop: spacing.lg,
-                }}
-            >
-                <Avatar name={name} size={72} />
-                <Text variant="title" align="center" selectable>
-                    {name}
-                </Text>
-                <Text color="textMuted" selectable>
-                    {formatPhone(c.phone)}
-                </Text>
-                {c.email ? (
-                    <Text variant="caption" color="textMuted" selectable>
-                        {c.email}
-                    </Text>
-                ) : null}
-                <View
-                    style={{
-                        flexDirection: 'row',
-                        gap: spacing.sm,
-                        marginTop: spacing.sm,
-                    }}
-                >
-                    {canInbox ? (
-                        <Button
-                            testID="contact-message"
-                            label={t('contacts.message')}
-                            icon={MessageCircle}
-                            accessibilityHint={t('contacts.messageHint')}
-                            onPress={message}
-                        />
-                    ) : null}
-                    {canUpdate ? (
-                        <Button
-                            testID="contact-edit"
-                            label={t('common.edit')}
-                            icon={Pencil}
-                            variant="secondary"
-                            onPress={() =>
-                                router.push({
-                                    pathname: '/contacts/edit',
-                                    params: { id: c.id },
-                                } as never)
-                            }
-                        />
-                    ) : null}
-                </View>
-            </View>
-
-            {c.opted_out ? (
-                <View
-                    style={{
-                        paddingHorizontal: spacing.lg,
-                        marginTop: spacing.lg,
-                    }}
-                >
-                    <Banner
-                        testID="contact-opted-out"
-                        tone="warning"
-                        icon={BellOff}
-                        title={t('contacts.optedOut')}
-                        body={t('contacts.optedOutBody')}
-                    />
-                </View>
-            ) : null}
-
-            <Section title={t('contacts.tags')}>
-                <View
-                    style={{
-                        flexDirection: 'row',
-                        flexWrap: 'wrap',
-                        alignItems: 'center',
-                        gap: spacing.sm,
-                        paddingHorizontal: spacing.lg,
-                        paddingVertical: spacing.sm,
-                    }}
-                >
-                    {c.tags.length === 0 ? (
-                        <Text
-                            variant="caption"
-                            color="textMuted"
-                            style={{ flex: 1 }}
+        <View testID="contact-detail" style={{ flex: 1 }}>
+            <Form>
+                <FormSection>
+                    <RNHostView matchContents={{ vertical: true }}>
+                        <View
+                            style={{
+                                alignItems: 'center',
+                                gap: 4,
+                                paddingVertical: spacing.md,
+                            }}
                         >
-                            {t('contacts.noTags')}
-                        </Text>
-                    ) : (
-                        c.tags.map((tag) => (
-                            <Chip
-                                key={tag.id}
-                                label={tag.name}
-                                color={tag.color}
+                            <Avatar name={name} size={84} />
+                            <Text
+                                role="heading"
+                                selectable
+                                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                style={[
+                                    systemType.title,
+                                    {
+                                        color: colors.text,
+                                        textAlign: 'center',
+                                        marginTop: spacing.sm,
+                                    },
+                                ]}
+                            >
+                                {name}
+                            </Text>
+                            <Text
+                                selectable
+                                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                style={[
+                                    systemType.callout,
+                                    { color: colors.textMuted },
+                                ]}
+                            >
+                                {formatPhone(c.phone)}
+                            </Text>
+                            {c.email ? (
+                                <Text
+                                    selectable
+                                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                    style={[
+                                        systemType.footnote,
+                                        { color: colors.textMuted },
+                                    ]}
+                                >
+                                    {c.email}
+                                </Text>
+                            ) : null}
+                        </View>
+                    </RNHostView>
+                </FormSection>
+
+                {c.opted_out ? (
+                    <FormSection>
+                        <FormItem
+                            testID="contact-opted-out"
+                            title={t('contacts.optedOut')}
+                            subtitle={t('contacts.optedOutBody')}
+                            leading={icon(BellOff, colors.warning)}
+                        />
+                    </FormSection>
+                ) : null}
+
+                {canInbox || canUpdate ? (
+                    <FormSection>
+                        {canInbox ? (
+                            <FormItem
+                                testID="contact-message"
+                                title={t('contacts.message')}
+                                tone="accent"
+                                leading={icon(MessageCircle)}
+                                onPress={message}
                             />
-                        ))
-                    )}
+                        ) : null}
+                        {canUpdate ? (
+                            <FormItem
+                                testID="contact-edit"
+                                title={t('common.edit')}
+                                tone="accent"
+                                leading={icon(Pencil)}
+                                onPress={() =>
+                                    router.push({
+                                        pathname: '/contacts/edit',
+                                        params: { id: c.id },
+                                    } as never)
+                                }
+                            />
+                        ) : null}
+                    </FormSection>
+                ) : null}
+
+                <FormSection title={t('contacts.tags')}>
+                    <FormItem
+                        title={
+                            c.tags.length
+                                ? c.tags.map((tag) => tag.name).join(', ')
+                                : t('contacts.noTags')
+                        }
+                        leading={icon(TagIcon, colors.textMuted)}
+                    />
                     {canUpdate ? (
-                        <IconButton
+                        <FormItem
                             testID="contact-edit-tags"
-                            icon={TagIcon}
-                            label={t('contacts.editTags')}
-                            tone="primary"
+                            title={t('contacts.editTags')}
+                            tone="accent"
                             onPress={() => {
                                 setTagDraft(c.tags.map((tag) => tag.id));
                                 setTagSheet(true);
                             }}
                         />
                     ) : null}
-                </View>
-            </Section>
+                </FormSection>
 
-            <Section title={t('contacts.consent')}>
-                <InfoRow
-                    label={t('contacts.marketing')}
-                    value={consentLabel(c.consent.marketing.status)}
-                />
-                <InfoRow
-                    label={t('contacts.service')}
-                    value={consentLabel(c.consent.service.status)}
-                />
-            </Section>
-
-            <Section title={t('contacts.customFields')}>
-                {attributes.length === 0 && vars.length === 0 ? (
-                    <Text
-                        variant="caption"
-                        color="textMuted"
-                        style={{ padding: spacing.lg }}
-                    >
-                        {t('contacts.noCustomFields')}
-                    </Text>
-                ) : null}
-                {attributes.map(([k, v]) => (
-                    <InfoRow key={k} label={k} value={v} />
-                ))}
-                {vars.map((k) => (
-                    <InfoRow
-                        key={k}
-                        label={t('contacts.variable', { n: k.slice(3) })}
-                        value={c[k] ?? ''}
+                <FormSection title={t('contacts.consent')}>
+                    <FormItem
+                        title={t('contacts.marketing')}
+                        trailing={consentLabel(c.consent.marketing.status)}
                     />
-                ))}
-            </Section>
+                    <FormItem
+                        title={t('contacts.service')}
+                        trailing={consentLabel(c.consent.service.status)}
+                    />
+                </FormSection>
 
-            {canInbox ? (
-                <Section title={t('contacts.history')}>
-                    {history.isPending ? (
-                        <LoadingState />
-                    ) : (history.data ?? []).length === 0 ? (
-                        <Text
-                            variant="caption"
-                            color="textMuted"
-                            style={{ padding: spacing.lg }}
-                        >
-                            {t('contacts.noHistory')}
-                        </Text>
+                <FormSection
+                    title={t('contacts.customFields')}
+                    footer={
+                        attributes.length === 0 && vars.length === 0
+                            ? t('contacts.noCustomFields')
+                            : undefined
+                    }
+                >
+                    {attributes.map(([k, v]) => (
+                        <FormItem key={k} title={k} trailing={v} />
+                    ))}
+                    {vars.map((k) => (
+                        <FormItem
+                            key={k}
+                            title={t('contacts.variable', { n: k.slice(3) })}
+                            trailing={c[k] ?? ''}
+                        />
+                    ))}
+                </FormSection>
+
+                {canInbox ? (
+                    <FormSection
+                        title={t('contacts.history')}
+                        footer={
+                            !history.isPending && conversations.length === 0
+                                ? t('contacts.noHistory')
+                                : undefined
+                        }
+                    >
+                        {history.isPending ? (
+                            <FormItem title={t('common.loading')} />
+                        ) : (
+                            conversations.map((conv) => (
+                                <FormItem
+                                    key={conv.id}
+                                    testID={`contact-conversation-${conv.id}`}
+                                    title={
+                                        conv.last_message?.body ||
+                                        conv.phone_number.verified_name
+                                    }
+                                    subtitle={`${conv.phone_number.display_phone_number} · ${formatDate(conv.last_message_at, true)} · ${
+                                        conv.status === 'open'
+                                            ? t('contacts.conversationOpen')
+                                            : t('contacts.conversationClosed')
+                                    }`}
+                                    chevron
+                                    onPress={() =>
+                                        router.push(
+                                            `/inbox/${conv.id}` as never,
+                                        )
+                                    }
+                                />
+                            ))
+                        )}
+                    </FormSection>
+                ) : null}
+
+                <FormSection
+                    title={t('contacts.notes')}
+                    footer={
+                        !notes.isPending && noteList.length === 0
+                            ? t('contacts.noNotes')
+                            : canUpdate && noteList.length > 0
+                              ? t('contacts.noteDeleteHint')
+                              : undefined
+                    }
+                >
+                    {notes.isPending ? (
+                        <FormItem title={t('common.loading')} />
                     ) : (
-                        history.data!.map((conv) => (
-                            <ListRow
-                                key={conv.id}
-                                testID={`contact-conversation-${conv.id}`}
-                                title={
-                                    conv.last_message?.body ||
-                                    conv.phone_number.verified_name
-                                }
-                                subtitle={`${conv.phone_number.display_phone_number} · ${formatDate(conv.last_message_at, true)}`}
-                                trailing={
-                                    <Badge
-                                        tone={
-                                            conv.status === 'open'
-                                                ? 'primary'
-                                                : 'neutral'
-                                        }
-                                        label={
-                                            conv.status === 'open'
-                                                ? t('contacts.conversationOpen')
-                                                : t(
-                                                      'contacts.conversationClosed',
-                                                  )
-                                        }
-                                    />
-                                }
-                                chevron
-                                onPress={() =>
-                                    router.push(`/inbox/${conv.id}` as never)
+                        noteList.map((n) => (
+                            <FormItem
+                                key={n.id}
+                                testID={`contact-note-${n.id}`}
+                                title={n.body}
+                                subtitle={t('contacts.noteBy', {
+                                    name: n.author_name,
+                                    time: formatDate(n.created_at, true),
+                                })}
+                                onPress={
+                                    canUpdate
+                                        ? () => confirmDeleteNote(n.id)
+                                        : undefined
                                 }
                             />
                         ))
                     )}
-                </Section>
-            ) : null}
-
-            <Section title={t('contacts.notes')}>
-                {notes.isPending ? (
-                    <LoadingState />
-                ) : (notes.data ?? []).length === 0 ? (
-                    <Text
-                        variant="caption"
-                        color="textMuted"
-                        style={{ padding: spacing.lg }}
-                    >
-                        {t('contacts.noNotes')}
-                    </Text>
-                ) : (
-                    notes.data!.map((n) => (
-                        <View
-                            key={n.id}
-                            style={{
-                                flexDirection: 'row',
-                                gap: spacing.sm,
-                                paddingLeft: spacing.lg,
-                                paddingVertical: spacing.sm,
-                                borderBottomWidth: 1,
-                                borderBottomColor: colors.border,
-                            }}
-                        >
-                            <View style={{ flex: 1, gap: spacing.xxs }}>
-                                <Text selectable>{n.body}</Text>
-                                <Text variant="caption" color="textMuted">
-                                    {t('contacts.noteBy', {
-                                        name: n.author_name,
-                                        time: formatDate(n.created_at, true),
-                                    })}
-                                </Text>
-                            </View>
-                            {canUpdate ? (
-                                <IconButton
-                                    icon={Trash2}
-                                    label={t('contacts.deleteNote')}
-                                    tone="textMuted"
-                                    size={18}
-                                    onPress={() => confirmDeleteNote(n.id)}
-                                />
-                            ) : null}
-                        </View>
-                    ))
-                )}
-                {canUpdate ? (
-                    <View style={{ padding: spacing.md, gap: spacing.sm }}>
-                        <TextInput
-                            testID="contact-note-input"
-                            accessibilityLabel={t('contacts.addNote')}
-                            value={note}
-                            onChangeText={setNote}
-                            placeholder={t('contacts.notePlaceholder')}
-                            placeholderTextColor={colors.textMuted}
-                            selectionColor={colors.primary}
-                            multiline
-                            maxLength={5000}
-                            style={{
-                                minHeight: 64,
-                                color: colors.text,
-                                backgroundColor: colors.surfaceSunken,
-                                borderRadius: 12,
-                                padding: spacing.md,
-                                fontFamily: 'Inter_400Regular',
-                                fontSize: 15,
-                                textAlignVertical: 'top',
-                            }}
-                        />
-                        <Button
+                    {canUpdate ? (
+                        <FormItem
                             testID="contact-note-add"
-                            label={t('contacts.addNote')}
-                            variant="secondary"
-                            loading={addNote.isPending}
-                            disabled={!note.trim()}
-                            onPress={submitNote}
-                            style={{ alignSelf: 'flex-end' }}
+                            title={t('contacts.addNote')}
+                            tone="accent"
+                            leading={icon(StickyNote)}
+                            onPress={() => setNoteSheet(true)}
                         />
-                    </View>
-                ) : null}
-            </Section>
+                    ) : null}
+                </FormSection>
 
-            <Section>
-                <InfoRow
-                    label={t('contacts.source')}
-                    value={t(`contacts.sources.${c.source}` as MessageKey)}
-                />
-                <InfoRow
-                    label={t('contacts.addedLabel')}
-                    value={formatDate(c.created_at)}
-                />
-                {c.last_inbound_at ? (
-                    <InfoRow
-                        label={t('contacts.lastMessageLabel')}
-                        value={formatDate(c.last_inbound_at, true)}
-                    />
-                ) : null}
-            </Section>
-
-            {!canUpdate && !canDelete ? (
-                <View
-                    style={{
-                        paddingHorizontal: spacing.lg,
-                        marginTop: spacing.lg,
-                    }}
+                <FormSection
+                    footer={
+                        !canUpdate && !canDelete
+                            ? t('contacts.readOnly')
+                            : undefined
+                    }
                 >
-                    <Card>
-                        <Text variant="caption" color="textMuted">
-                            {t('contacts.readOnly')}
-                        </Text>
-                    </Card>
-                </View>
-            ) : null}
-
-            {canDelete ? (
-                <View
-                    style={{
-                        paddingHorizontal: spacing.lg,
-                        marginTop: spacing.xl,
-                    }}
-                >
-                    <Button
-                        testID="contact-delete"
-                        label={t('contacts.delete')}
-                        icon={UserX}
-                        variant="danger"
-                        block
-                        loading={remove.isPending}
-                        onPress={confirmDelete}
+                    <FormItem
+                        title={t('contacts.source')}
+                        leading={icon(UserRound, colors.textMuted)}
+                        trailing={t(
+                            `contacts.sources.${c.source}` as MessageKey,
+                        )}
                     />
-                </View>
-            ) : null}
+                    <FormItem
+                        title={t('contacts.addedLabel')}
+                        trailing={formatDate(c.created_at)}
+                    />
+                    {c.last_inbound_at ? (
+                        <FormItem
+                            title={t('contacts.lastMessageLabel')}
+                            trailing={formatDate(c.last_inbound_at, true)}
+                        />
+                    ) : null}
+                </FormSection>
+
+                {canDelete ? (
+                    <FormSection>
+                        <FormItem
+                            testID="contact-delete"
+                            title={t('contacts.delete')}
+                            tone="destructive"
+                            leading={icon(UserX, colors.danger)}
+                            onPress={confirmDelete}
+                        />
+                    </FormSection>
+                ) : null}
+            </Form>
 
             <TagSheet
                 visible={tagSheet}
@@ -552,12 +465,47 @@ function Loaded({
                 onSave={saveTags}
                 saving={update.isPending}
             />
-        </ScrollView>
+
+            <NativeSheet
+                visible={noteSheet}
+                onClose={() => setNoteSheet(false)}
+                title={t('contacts.addNote')}
+                testID="note-sheet"
+                headerRight={
+                    <HeaderTextButton
+                        testID="contact-note-save"
+                        label={t('common.save')}
+                        prominent
+                        disabled={!note.trim()}
+                        loading={addNote.isPending}
+                        onPress={submitNote}
+                    />
+                }
+            >
+                <View style={{ paddingHorizontal: spacing.lg }}>
+                    <SheetField
+                        testID="contact-note-input"
+                        label={t('contacts.notes')}
+                        value={note}
+                        onChangeText={setNote}
+                        placeholder={t('contacts.notePlaceholder')}
+                        multiline
+                        maxLength={5000}
+                    />
+                </View>
+            </NativeSheet>
+        </View>
     );
 }
 
 /** The tablet detail pane before a contact is chosen. */
 export function NoContactSelected() {
     const t = useT();
-    return <EmptyState title={t('contacts.selectContact')} />;
+    return (
+        <StateView
+            kind="empty"
+            icon={UserRound}
+            title={t('contacts.selectContact')}
+        />
+    );
 }

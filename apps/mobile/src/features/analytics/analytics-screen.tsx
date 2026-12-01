@@ -1,37 +1,31 @@
-import { BarChart3, ChevronDown } from 'lucide-react-native';
+import { Stack } from 'expo-router';
+import { BarChart3, ChevronDown, Info } from 'lucide-react-native';
 import { useMemo, useState, type ReactNode } from 'react';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useLayout } from '@/design/layout';
 import { useTheme } from '@/design/theme';
+import { Line, Note, Pill } from '@/features/automations/parts';
 import {
     useCampaign,
     useCampaignList,
     useCampaignsLive,
 } from '@/features/campaigns/api';
-import { CampaignRow } from '@/features/campaigns/campaign-list';
 import { count, percent } from '@/features/campaigns/model';
 import { useI18n } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
 import { ModuleGate } from '@/navigation/use-modules';
+import { Donut, Kpi, KpiGrid, LineChart, StackedBar } from '@/ui/charts';
+import { OfflineBanner } from '@/ui/error-boundary';
 import {
-    Badge,
-    Banner,
-    Donut,
-    EmptyState,
-    ErrorState,
-    Kpi,
-    KpiGrid,
-    LineChart,
-    LoadingState,
-    PressableScale,
-    Screen,
-    SegmentedControl,
-    Sheet,
-    StackedBar,
-    Text,
-} from '@/ui';
+    GroupBox,
+    NativeSheet,
+    ScrollBody,
+    Segmented,
+    SheetRow,
+    StateView,
+} from '@/ui/kit';
 
 import {
     useCampaignAnalytics,
@@ -50,34 +44,25 @@ import {
     type BreakdownDimension,
 } from './model';
 
+/** A titled group; on tablets the groups sit in columns. */
 function Card({ title, children }: { title: string; children: ReactNode }) {
-    const { colors, spacing, radius } = useTheme();
+    const { spacing } = useTheme();
     const { split } = useLayout();
     return (
-        <View
-            style={{
-                flexGrow: 1,
-                flexBasis: split ? 360 : '100%',
-                padding: spacing.md,
-                gap: spacing.md,
-                borderRadius: radius.xl,
-                borderWidth: 1,
-                borderColor: colors.border,
-                backgroundColor: colors.surface,
-            }}
+        <GroupBox
+            title={title}
+            style={{ flexGrow: 1, flexBasis: split ? 360 : '100%' }}
         >
-            <Text variant="overline" color="textMuted" role="heading">
-                {title}
-            </Text>
-            {children}
-        </View>
+            <View style={{ gap: spacing.md }}>{children}</View>
+        </GroupBox>
     );
 }
 
 /**
- * The analysis center of one campaign: KPIs and rates, the funnel, reach,
+ * The analysis center of one campaign under a large native title: the
+ * campaign picker (a native sheet), KPIs and rates, the funnel, reach,
  * reactions, the hourly timeline, breakdowns and forecast vs actual. On
- * tablets the cards sit in columns.
+ * tablets the groups sit in columns.
  */
 export function AnalyticsScreen({ initialId }: { initialId?: string }) {
     const { t } = useI18n();
@@ -100,73 +85,89 @@ export function AnalyticsScreen({ initialId }: { initialId?: string }) {
     let body: ReactNode;
     if (!id) {
         body = list.isPending ? (
-            <LoadingState />
+            <StateView kind="loading" />
         ) : list.isError ? (
-            <ErrorState
+            <StateView
+                kind="error"
                 body={errorMessage(t, list.error)}
                 onRetry={() => void list.refetch()}
             />
         ) : (
-            <EmptyState
+            <StateView
+                kind="empty"
                 icon={BarChart3}
                 title={t('campaigns.analytics.noCampaigns')}
             />
         );
-    } else body = <CampaignAnalytics id={id} status={c?.status} />;
-
-    return (
-        <ModuleGate module="analytics">
-            <Screen
-                testID="analytics-screen"
-                title={t('campaigns.analytics.title')}
-                scroll={false}
-            >
-                {id ? (
-                    <PressableScale
+    } else
+        body = (
+            <CampaignAnalytics
+                id={id}
+                status={c?.status}
+                header={
+                    <Pressable
                         testID="analytics-pick"
                         role="button"
                         accessibilityLabel={`${t('campaigns.analytics.pick')}: ${c?.name ?? ''}`}
                         accessibilityHint={t('campaigns.analytics.pickTitle')}
                         onPress={() => setPicker(true)}
-                        style={{
-                            marginHorizontal: spacing.lg,
-                            minHeight: 44,
+                        android_ripple={{ color: colors.border }}
+                        style={({ pressed }) => ({
+                            minHeight: 56,
                             flexDirection: 'row',
                             alignItems: 'center',
                             gap: spacing.sm,
-                            padding: spacing.md,
-                            borderRadius: 12,
-                            borderWidth: 1,
-                            borderColor: colors.border,
-                            backgroundColor: colors.surface,
-                        }}
+                            paddingHorizontal: spacing.lg,
+                            paddingVertical: spacing.md,
+                            borderRadius: Platform.OS === 'ios' ? 12 : 16,
+                            backgroundColor:
+                                pressed && Platform.OS === 'ios'
+                                    ? colors.surfaceSunken
+                                    : colors.surface,
+                        })}
                     >
-                        <View style={{ flex: 1 }}>
-                            <Text variant="caption" color="textMuted">
+                        <View style={{ flex: 1, gap: 2 }}>
+                            <Line role="footnote" muted>
                                 {t('campaigns.analytics.pick')}
-                            </Text>
-                            <Text variant="label" numberOfLines={1}>
+                            </Line>
+                            <Line role="bodyStrong" numberOfLines={1}>
                                 {c?.name ?? '…'}
-                            </Text>
+                            </Line>
                         </View>
                         {c ? (
-                            <Badge label={t(`campaigns.status.${c.status}`)} />
+                            <Pill label={t(`campaigns.status.${c.status}`)} />
                         ) : null}
                         <ChevronDown color={colors.textMuted} size={20} />
-                    </PressableScale>
-                ) : null}
+                    </Pressable>
+                }
+            />
+        );
+
+    return (
+        <ModuleGate module="analytics">
+            <View testID="analytics-screen" style={{ flex: 1 }}>
+                <Stack.Screen
+                    options={{
+                        title: t('campaigns.analytics.title'),
+                        headerLargeTitle: Platform.OS === 'ios',
+                    }}
+                />
+                <OfflineBanner />
                 {body}
-                <Sheet
+                <NativeSheet
                     visible={picker}
                     onClose={() => setPicker(false)}
                     title={t('campaigns.analytics.pickTitle')}
+                    size="half"
                 >
                     <View testID="analytics-picker">
                         {candidates.map((x) => (
-                            <CampaignRow
+                            <SheetRow
                                 key={x.id}
-                                campaign={x}
-                                selected={x.id === id}
+                                testID={`analytics-campaign-${x.id}`}
+                                title={x.name}
+                                subtitle={t(`campaigns.status.${x.status}`)}
+                                checked={x.id === id}
                                 onPress={() => {
                                     setPicked(x.id);
                                     setPicker(false);
@@ -174,8 +175,8 @@ export function AnalyticsScreen({ initialId }: { initialId?: string }) {
                             />
                         ))}
                     </View>
-                </Sheet>
-            </Screen>
+                </NativeSheet>
+            </View>
         </ModuleGate>
     );
 }
@@ -183,9 +184,11 @@ export function AnalyticsScreen({ initialId }: { initialId?: string }) {
 function CampaignAnalytics({
     id,
     status,
+    header,
 }: {
     id: string;
     status?: Parameters<typeof useCampaignAnalytics>[1];
+    header: ReactNode;
 }) {
     const { t, intl } = useI18n();
     const { spacing, colors } = useTheme();
@@ -197,12 +200,13 @@ function CampaignAnalytics({
     if (!a) {
         if (q.isError)
             return (
-                <ErrorState
+                <StateView
+                    kind="error"
                     body={errorMessage(t, q.error)}
                     onRetry={() => void q.refetch()}
                 />
             );
-        return <LoadingState />;
+        return <StateView kind="loading" />;
     }
     const m = (k: string) => t(`campaigns.analytics.metric.${k}` as MessageKey);
     const reachLabel = (k: string) =>
@@ -228,25 +232,15 @@ function CampaignAnalytics({
     const maxRecipients = Math.max(1, ...bars.map((b) => b.recipients));
     const rows = fva.data ? forecastRows(fva.data.metrics) : [];
     return (
-        <ScrollView
+        <ScrollBody
             testID="analytics-body"
-            contentContainerStyle={{
-                padding: spacing.lg,
-                gap: spacing.md,
-                paddingBottom: spacing.xxl,
-            }}
-            refreshControl={
-                <RefreshControl
-                    refreshing={q.isRefetching}
-                    onRefresh={() => void q.refetch()}
-                    tintColor={colors.primary}
-                    colors={[colors.primary]}
-                />
-            }
+            refreshing={q.isRefetching}
+            onRefresh={() => void q.refetch()}
         >
+            {header}
             {status && status !== 'completed' && status !== 'cancelled' ? (
-                <Banner
-                    tone="info"
+                <Note
+                    icon={Info}
                     title={t('campaigns.analytics.provisional')}
                 />
             ) : null}
@@ -295,9 +289,9 @@ function CampaignAnalytics({
                         label={t('campaigns.analytics.funnel')}
                         segments={funnel}
                     />
-                    <Text variant="caption" color="textMuted">
+                    <Line role="footnote" muted>
                         {t('campaigns.analytics.metaSource')}
-                    </Text>
+                    </Line>
                 </Card>
                 {reach.length ? (
                     <Card title={t('campaigns.analytics.reach')}>
@@ -323,9 +317,9 @@ function CampaignAnalytics({
                             segments={reactions}
                             center={count(metricValue(a, 'replied'), intl)}
                         />
-                        <Text variant="caption" color="textMuted">
+                        <Line role="footnote" muted>
                             {t('campaigns.analytics.systemSource')}
-                        </Text>
+                        </Line>
                     </Card>
                 ) : null}
                 {hourly.sent.length > 1 ? (
@@ -359,7 +353,7 @@ function CampaignAnalytics({
                     </Card>
                 ) : null}
                 <Card title={t('campaigns.analytics.breakdown')}>
-                    <SegmentedControl<BreakdownDimension>
+                    <Segmented<BreakdownDimension>
                         testID="analytics-dimension"
                         label={t('campaigns.analytics.breakdown')}
                         value={dim}
@@ -370,11 +364,11 @@ function CampaignAnalytics({
                         }))}
                     />
                     {breakdown.isPending ? (
-                        <Text color="textMuted">{t('common.loading')}</Text>
+                        <Line muted>{t('common.loading')}</Line>
                     ) : bars.length === 0 ? (
-                        <Text color="textMuted">
+                        <Line muted>
                             {t('campaigns.analytics.noBreakdown')}
-                        </Text>
+                        </Line>
                     ) : (
                         bars.slice(0, 12).map((b) => (
                             <View
@@ -390,17 +384,15 @@ function CampaignAnalytics({
                                         gap: spacing.sm,
                                     }}
                                 >
-                                    <Text
-                                        variant="label"
-                                        numberOfLines={1}
-                                        style={{ flex: 1 }}
-                                    >
-                                        {b.label}
-                                    </Text>
-                                    <Text variant="caption" color="textMuted">
+                                    <View style={{ flex: 1 }}>
+                                        <Line role="subhead" numberOfLines={1}>
+                                            {b.label}
+                                        </Line>
+                                    </View>
+                                    <Line role="footnote" muted>
                                         {count(b.recipients, intl)} ·{' '}
                                         {percent(b.readRatio, intl)}
-                                    </Text>
+                                    </Line>
                                 </View>
                                 <View
                                     style={{
@@ -424,11 +416,11 @@ function CampaignAnalytics({
                 </Card>
                 <Card title={t('campaigns.analytics.forecast')}>
                     {fva.isPending ? (
-                        <Text color="textMuted">{t('common.loading')}</Text>
+                        <Line muted>{t('common.loading')}</Line>
                     ) : rows.length === 0 ? (
-                        <Text color="textMuted" testID="analytics-no-forecast">
+                        <Line muted testID="analytics-no-forecast">
                             {t('campaigns.analytics.noForecast')}
-                        </Text>
+                        </Line>
                     ) : (
                         rows.map((r) => (
                             <View
@@ -440,7 +432,7 @@ function CampaignAnalytics({
                                 }}
                             >
                                 <View style={{ flex: 1 }}>
-                                    <Text variant="label">
+                                    <Line role="subhead">
                                         {[
                                             'total',
                                             'eligible',
@@ -455,8 +447,8 @@ function CampaignAnalytics({
                                         ].includes(r.metric)
                                             ? m(r.metric)
                                             : r.metric}
-                                    </Text>
-                                    <Text variant="caption" color="textMuted">
+                                    </Line>
+                                    <Line role="footnote" muted>
                                         {t(
                                             'campaigns.analytics.forecastValue',
                                             {
@@ -467,10 +459,10 @@ function CampaignAnalytics({
                                                 actual: count(r.actual, intl),
                                             },
                                         )}
-                                    </Text>
+                                    </Line>
                                 </View>
                                 {r.deltaPct !== null ? (
-                                    <Badge
+                                    <Pill
                                         tone={
                                             Math.abs(r.deltaPct) < 5
                                                 ? 'neutral'
@@ -487,18 +479,18 @@ function CampaignAnalytics({
                     )}
                 </Card>
                 <Card title={t('campaigns.analytics.quality')}>
-                    <Text>
+                    <Line>
                         {t('campaigns.analytics.numberQuality', {
                             value: a.number_quality || '–',
                         })}
-                    </Text>
-                    <Text>
+                    </Line>
+                    <Line>
                         {t('campaigns.analytics.templateQuality', {
                             value: a.template_quality || '–',
                         })}
-                    </Text>
+                    </Line>
                 </Card>
             </View>
-        </ScrollView>
+        </ScrollBody>
     );
 }

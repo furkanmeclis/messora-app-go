@@ -1,141 +1,121 @@
-import { useRouter } from 'expo-router';
-import { Building2, Server } from 'lucide-react-native';
+import { Stack, useRouter } from 'expo-router';
+import { Globe } from 'lucide-react-native';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Text, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
-import { config } from '@/config';
 import { useTheme } from '@/design/theme';
+import { AuthButton, AuthField } from '@/features/auth/auth-ui';
 import { useT } from '@/i18n/i18n';
-import { Button, Card, ListRow, Text, TextField } from '@/ui';
+import {
+    HeaderTextButton,
+    MAX_FONT_SCALE,
+    systemType,
+    useStackOptions,
+} from '@/ui/kit';
 import { verifyWorkspaceHost } from '@/workspace/verify';
 
 /**
- * Step one of signing in: where the workspace lives. The shared app host
- * is one tap; a company address, custom domain or staging server is typed.
+ * Signing in on a company's own address (a Messora subdomain or a custom
+ * domain). Opened from the link at the bottom of the sign-in screen; the
+ * shared address never needs this step.
  */
 export default function AddWorkspace() {
     const t = useT();
     const router = useRouter();
-    const insets = useSafeAreaInsets();
+    const stack = useStackOptions();
     const { colors, spacing } = useTheme();
-    const [custom, setCustom] = useState(false);
     const [value, setValue] = useState('');
     const [error, setError] = useState<string | null>(null);
-    const [busy, setBusy] = useState<string | null>(null);
+    const [busy, setBusy] = useState(false);
 
-    const go = async (input: string) => {
-        setBusy(input);
+    const go = async () => {
+        const input = value.trim();
+        if (!input || busy) return;
+        setBusy(true);
         setError(null);
         const res = await verifyWorkspaceHost(input);
-        setBusy(null);
+        setBusy(false);
         if (!res.ok) {
             setError(
                 res.reason === 'invalid'
                     ? t('workspace.hostInvalid')
-                    : t('workspace.hostUnreachable', { host: input.trim() }),
+                    : t('workspace.hostUnreachable', { host: input }),
             );
-            if (!custom) {
-                setCustom(true);
-                setValue(input);
-            }
             return;
         }
-        router.push({
+        router.dismiss();
+        router.replace({
             pathname: '/sign-in',
             params: { origin: res.host.origin },
         });
     };
 
     return (
-        <KeyboardAvoidingView
+        <View
+            testID="workspace-add-screen"
             style={{ flex: 1, backgroundColor: colors.background }}
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-            <ScrollView
+            <Stack.Screen
+                options={{
+                    ...stack,
+                    title: t('auth.ownDomain'),
+                    headerLeft: () => (
+                        <HeaderTextButton
+                            testID="workspace-cancel"
+                            label={t('common.cancel')}
+                            onPress={() => router.back()}
+                        />
+                    ),
+                }}
+            />
+            <KeyboardAwareScrollView
+                bottomOffset={spacing.xl}
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={{
                     padding: spacing.xl,
-                    paddingTop: insets.top + spacing.xl,
-                    paddingBottom: insets.bottom + spacing.xl,
                     gap: spacing.lg,
-                    width: '100%',
-                    maxWidth: 520,
-                    alignSelf: 'center',
+                    alignItems: 'center',
                 }}
             >
-                <Text variant="title">{t('workspace.addTitle')}</Text>
-                <Text color="textMuted">{t('workspace.addBody')}</Text>
-                <Card style={{ padding: spacing.xs }}>
-                    <ListRow
-                        testID="workspace-shared"
-                        title={t('auth.sharedHost', {
-                            host: config.defaultHost,
-                        })}
-                        subtitle={t('auth.sharedHostHint', {
-                            host: config.defaultHost,
-                        })}
-                        leading={<Building2 color={colors.primary} size={22} />}
-                        trailing={
-                            busy === config.defaultHost ? (
-                                <Text variant="caption" color="textMuted">
-                                    {t('workspace.checking')}
-                                </Text>
-                            ) : null
-                        }
-                        chevron
-                        onPress={() => void go(config.defaultHost)}
-                    />
-                    <ListRow
-                        testID="workspace-custom"
-                        title={t('auth.otherAddress')}
-                        subtitle={t('auth.advancedHint')}
-                        leading={<Server color={colors.textMuted} size={22} />}
-                        selected={custom}
-                        onPress={() => setCustom(true)}
-                    />
-                </Card>
-                {custom ? (
-                    <View style={{ gap: spacing.md }}>
-                        <TextField
-                            testID="workspace-host"
-                            label={t('workspace.hostLabel')}
-                            placeholder={t('workspace.hostPlaceholder')}
-                            value={value}
-                            onChangeText={setValue}
-                            error={error}
-                            autoCapitalize="none"
-                            autoCorrect={false}
-                            keyboardType="url"
-                            textContentType="URL"
-                            returnKeyType="go"
-                            onSubmitEditing={() => void go(value)}
-                            autoFocus
-                        />
-                        <Button
-                            testID="workspace-continue"
-                            label={
-                                busy && busy === value
-                                    ? t('workspace.checking')
-                                    : t('common.continue')
-                            }
-                            loading={Boolean(busy) && busy === value}
-                            disabled={!value.trim()}
-                            block
-                            onPress={() => void go(value)}
-                        />
-                    </View>
-                ) : error ? (
-                    <Text color="danger" role="alert">
-                        {error}
+                <View style={{ width: '100%', maxWidth: 420, gap: spacing.lg }}>
+                    <Text
+                        maxFontSizeMultiplier={MAX_FONT_SCALE}
+                        style={[
+                            systemType.subhead,
+                            { color: colors.textMuted },
+                        ]}
+                    >
+                        {t('workspace.addBody')}
                     </Text>
-                ) : null}
-                <Button
-                    label={t('common.cancel')}
-                    variant="ghost"
-                    onPress={() => router.back()}
-                />
-            </ScrollView>
-        </KeyboardAvoidingView>
+                    <AuthField
+                        testID="workspace-host"
+                        label={t('workspace.hostLabel')}
+                        placeholder={t('workspace.hostPlaceholder')}
+                        icon={<Globe color={colors.textMuted} size={18} />}
+                        value={value}
+                        onChangeText={(v) => {
+                            setValue(v);
+                            setError(null);
+                        }}
+                        error={error}
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        keyboardType="url"
+                        textContentType="URL"
+                        returnKeyType="go"
+                        onSubmitEditing={() => void go()}
+                        autoFocus
+                    />
+                    <AuthButton
+                        testID="workspace-continue"
+                        label={t('common.continue')}
+                        loading={busy}
+                        disabled={!value.trim()}
+                        onPress={() => void go()}
+                    />
+                </View>
+            </KeyboardAwareScrollView>
+        </View>
     );
 }

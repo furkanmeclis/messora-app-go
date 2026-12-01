@@ -139,3 +139,48 @@ export function templatePreview(
     const body = fillVariables(p.body, v.body).trim();
     return body || t.name;
 }
+
+/** Why a value cannot be sent (Meta's rules for template parameters). */
+export type FieldError = 'required' | 'newline' | 'spaces' | 'tooLong' | 'url';
+
+/** Meta: header parameters are short; body parameters at most 1024. */
+export const HEADER_PARAM_MAX = 60;
+export const BODY_PARAM_MAX = 1024;
+
+function textError(v: string | undefined, max: number): FieldError | null {
+    const s = v?.trim() ?? '';
+    if (!s) return 'required';
+    if (/[\n\t]/.test(s)) return 'newline';
+    if (/ {5,}/.test(s)) return 'spaces';
+    if (s.length > max) return 'tooLong';
+    return null;
+}
+
+/**
+ * Every field's problem, keyed like `missingSlots` ("body.1", "header.1",
+ * "button.0", "header.media"). Meta refuses parameters with line breaks,
+ * tabs or more than four spaces in a row; a URL button takes the part of
+ * the link after the template's fixed prefix, so no spaces.
+ */
+export function fieldErrors(
+    slots: TemplateSlots,
+    v: TemplateValues,
+): Record<string, FieldError> {
+    const out: Record<string, FieldError> = {};
+    for (const k of slots.header) {
+        const e = textError(v.header[k], HEADER_PARAM_MAX);
+        if (e) out[`header.${k}`] = e;
+    }
+    for (const k of slots.body) {
+        const e = textError(v.body[k], BODY_PARAM_MAX);
+        if (e) out[`body.${k}`] = e;
+    }
+    for (const i of slots.urlButtons) {
+        const s = v.buttons[i]?.trim() ?? '';
+        if (!s) out[`button.${i}`] = 'required';
+        else if (/\s/.test(s)) out[`button.${i}`] = 'url';
+    }
+    if (slots.headerMediaKind && v.headerMedia?.type !== slots.headerMediaKind)
+        out['header.media'] = 'required';
+    return out;
+}

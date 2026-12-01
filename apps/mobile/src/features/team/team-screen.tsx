@@ -1,7 +1,24 @@
 import * as Clipboard from 'expo-clipboard';
-import { Check, Mail, ShieldCheck, UserPlus, X } from 'lucide-react-native';
-import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Stack } from 'expo-router';
+import {
+    Check,
+    ChevronDown,
+    ChevronUp,
+    Mail,
+    ShieldCheck,
+    UserPlus,
+    Users,
+    X,
+} from 'lucide-react-native';
+import { useState, type ReactNode } from 'react';
+import {
+    Alert,
+    Platform,
+    Pressable,
+    ScrollView,
+    Text,
+    View,
+} from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useCan, useMe } from '@/api/use-api';
@@ -10,27 +27,26 @@ import { useTheme } from '@/design/theme';
 import { formatWhen } from '@/features/notifications/center';
 import { useI18n } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
+import { OfflineBanner } from '@/ui/error-boundary';
 import {
     Avatar,
-    Badge,
-    Banner,
-    Button,
-    Card,
-    Chip,
-    EmptyState,
-    ErrorState,
-    IconButton,
-    ListRow,
-    LoadingState,
-    OfflineBanner,
-    Screen,
-    Section,
-    SegmentedControl,
-    Sheet,
-    Text,
-    TextField,
+    Cell,
+    ContextMenu,
+    GroupBox,
+    HeaderButton,
+    MAX_FONT_SCALE,
+    NativeList,
+    NativeSheet,
+    ScrollBody,
+    Segmented,
+    SheetButton,
+    SheetField,
+    SheetRow,
+    StateView,
+    SwipeCell,
+    systemType,
     useToast,
-} from '@/ui';
+} from '@/ui/kit';
 
 import {
     EMAIL_RE,
@@ -41,11 +57,57 @@ import {
     useMembers,
     useRevokeInvitation,
     useRoles,
+    type Invitation,
     type Member,
     type RoleKey,
 } from './api';
 
 type Tab = 'members' | 'invitations' | 'roles';
+
+/** A small rounded label (a role, a status). */
+function Pill({ label, muted }: { label: string; muted?: boolean }) {
+    const { colors } = useTheme();
+    return (
+        <View
+            style={{
+                paddingHorizontal: 8,
+                paddingVertical: 2,
+                borderRadius: 10,
+                backgroundColor: muted
+                    ? colors.surfaceSunken
+                    : colors.primarySoft,
+            }}
+        >
+            <Text
+                maxFontSizeMultiplier={1.3}
+                style={[
+                    systemType.caption,
+                    {
+                        color: muted ? colors.textMuted : colors.onPrimarySoft,
+                        fontWeight: '600',
+                    },
+                ]}
+            >
+                {label}
+            </Text>
+        </View>
+    );
+}
+
+function Note({ children }: { children: ReactNode }) {
+    const { colors, spacing } = useTheme();
+    return (
+        <Text
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
+            style={[
+                systemType.footnote,
+                { color: colors.textMuted, paddingHorizontal: spacing.lg },
+            ]}
+        >
+            {children}
+        </Text>
+    );
+}
 
 /**
  * Team: members with their role, 2FA and last sign-in; pending
@@ -55,51 +117,58 @@ type Tab = 'members' | 'invitations' | 'roles';
 export function TeamScreen() {
     const { t } = useI18n();
     const can = useCan();
+    const { spacing } = useTheme();
     const manage = can('users.manage');
     const [tab, setTab] = useState<Tab>('members');
     const [inviting, setInviting] = useState(false);
-    return (
-        <Screen
-            testID="team-screen"
-            title={t('team.title')}
-            actions={
-                manage ? (
-                    <IconButton
-                        testID="team-invite"
-                        icon={UserPlus}
-                        tone="primary"
-                        label={t('team.invite.button')}
-                        onPress={() => setInviting(true)}
-                    />
-                ) : null
-            }
-        >
+    const tabs = (
+        <View style={{ gap: spacing.sm, paddingTop: spacing.xs }}>
             <OfflineBanner />
             {manage ? (
-                <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
-                    <SegmentedControl<Tab>
-                        label={t('team.title')}
-                        value={tab}
-                        onChange={setTab}
-                        options={[
-                            { value: 'members', label: t('team.tabs.members') },
-                            {
-                                value: 'invitations',
-                                label: t('team.tabs.invitations'),
-                            },
-                            { value: 'roles', label: t('team.tabs.roles') },
-                        ]}
-                    />
-                </View>
+                <Segmented<Tab>
+                    testID="team-tabs"
+                    label={t('team.title')}
+                    value={tab}
+                    onChange={setTab}
+                    style={{ marginHorizontal: spacing.lg }}
+                    options={[
+                        { value: 'members', label: t('team.tabs.members') },
+                        {
+                            value: 'invitations',
+                            label: t('team.tabs.invitations'),
+                        },
+                        { value: 'roles', label: t('team.tabs.roles') },
+                    ]}
+                />
             ) : null}
+        </View>
+    );
+    return (
+        <View testID="team-screen" style={{ flex: 1 }}>
+            <Stack.Screen
+                options={{
+                    title: t('team.title'),
+                    headerLargeTitle: Platform.OS === 'ios',
+                    headerRight: manage
+                        ? () => (
+                              <HeaderButton
+                                  testID="team-invite"
+                                  icon={UserPlus}
+                                  label={t('team.invite.button')}
+                                  onPress={() => setInviting(true)}
+                              />
+                          )
+                        : undefined,
+                }}
+            />
             {!manage ? (
-                <OwnCard />
+                <OwnCard header={tabs} />
             ) : tab === 'members' ? (
-                <Members />
+                <Members header={tabs} />
             ) : tab === 'invitations' ? (
-                <Invitations onInvite={() => setInviting(true)} />
+                <Invitations header={tabs} onInvite={() => setInviting(true)} />
             ) : (
-                <Roles />
+                <Roles header={tabs} />
             )}
             {manage ? (
                 <InviteSheet
@@ -107,46 +176,75 @@ export function TeamScreen() {
                     onClose={() => setInviting(false)}
                 />
             ) : null}
-        </Screen>
+        </View>
     );
 }
 
-function OwnCard() {
+function OwnCard({ header }: { header: ReactNode }) {
     const { t } = useI18n();
     const me = useMe();
-    const { spacing } = useTheme();
+    const { colors, spacing } = useTheme();
     const user = me.data?.user;
     return (
-        <View style={{ padding: spacing.lg, gap: spacing.lg }}>
-            {user ? (
-                <Card>
-                    <View
-                        style={{
-                            flexDirection: 'row',
-                            gap: spacing.md,
-                            alignItems: 'center',
-                        }}
-                    >
-                        <Avatar name={user.name} size={48} />
-                        <View style={{ flex: 1 }}>
-                            <Text variant="bodyStrong">{user.name}</Text>
-                            <Text variant="caption" color="textMuted">
-                                {user.email}
-                            </Text>
+        <ScrollBody padded={false}>
+            {header}
+            <View style={{ padding: spacing.lg, gap: spacing.lg }}>
+                {user ? (
+                    <GroupBox title={t('team.yourRole')}>
+                        <View
+                            style={{
+                                flexDirection: 'row',
+                                gap: spacing.md,
+                                alignItems: 'center',
+                            }}
+                        >
+                            <Avatar name={user.name} size={48} />
+                            <View style={{ flex: 1 }}>
+                                <Text
+                                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                    style={[
+                                        systemType.bodyStrong,
+                                        { color: colors.text },
+                                    ]}
+                                >
+                                    {user.name}
+                                </Text>
+                                <Text
+                                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                    style={[
+                                        systemType.footnote,
+                                        { color: colors.textMuted },
+                                    ]}
+                                >
+                                    {user.email}
+                                </Text>
+                            </View>
+                            <Pill label={user.role.name} />
                         </View>
-                        <Badge tone="primary" label={user.role.name} />
-                    </View>
-                    <Text variant="caption" color="textMuted">
-                        {t(`team.roleSummary.${user.role.key}`)}
+                        <Text
+                            maxFontSizeMultiplier={MAX_FONT_SCALE}
+                            style={[
+                                systemType.footnote,
+                                {
+                                    color: colors.textMuted,
+                                    marginTop: spacing.sm,
+                                },
+                            ]}
+                        >
+                            {t(`team.roleSummary.${user.role.key}`)}
+                        </Text>
+                    </GroupBox>
+                ) : null}
+                <GroupBox testID="team-hidden" title={t('team.tabs.members')}>
+                    <Text
+                        maxFontSizeMultiplier={MAX_FONT_SCALE}
+                        style={[systemType.subhead, { color: colors.text }]}
+                    >
+                        {t('team.membersHidden')}
                     </Text>
-                </Card>
-            ) : null}
-            <Banner
-                testID="team-hidden"
-                title={t('team.tabs.members')}
-                body={t('team.membersHidden')}
-            />
-        </View>
+                </GroupBox>
+            </View>
+        </ScrollBody>
     );
 }
 
@@ -163,61 +261,57 @@ function memberSubtitle(
     ].join(' · ');
 }
 
-function Members() {
+function Members({ header }: { header: ReactNode }) {
     const { t, intl } = useI18n();
+    const { spacing } = useTheme();
     const me = useMe();
     const members = useMembers();
     const [now] = useState(() => Date.now());
     const [open, setOpen] = useState<Member | null>(null);
-    if (members.isPending) return <LoadingState />;
-    if (members.isError)
-        return (
-            <ErrorState
-                body={errorMessage(t, members.error)}
-                onRetry={() => void members.refetch()}
-            />
-        );
-    if (members.data.length === 0)
-        return <EmptyState title={t('team.empty')} />;
     return (
         <>
-            <Section>
-                {members.data.map((m) => (
-                    <ListRow
-                        key={m.id}
-                        testID={`member-${m.id}`}
-                        title={
-                            m.id === me.data?.user.id
-                                ? `${m.name} (${t('team.you')})`
-                                : m.name
-                        }
-                        subtitle={memberSubtitle(m, t, intl)}
-                        leading={<Presence member={m} now={now} />}
-                        trailing={
-                            <Badge
-                                tone={
-                                    m.status === 'active'
-                                        ? 'primary'
-                                        : 'neutral'
-                                }
-                                label={
-                                    m.status === 'active'
-                                        ? m.role.name
-                                        : t('team.status.disabled')
-                                }
-                            />
-                        }
-                        onPress={() => setOpen(m)}
-                    />
-                ))}
-            </Section>
-            <Text
-                variant="caption"
-                color="textMuted"
-                style={{ paddingHorizontal: 20, paddingTop: 8 }}
-            >
-                {t('team.activityHint')}
-            </Text>
+            <NativeList
+                testID="team-members"
+                query={members}
+                data={members.data ?? []}
+                keyExtractor={(m) => m.id}
+                separatorInset={16 + 40 + 12}
+                header={
+                    <View
+                        style={{ paddingBottom: spacing.sm, gap: spacing.sm }}
+                    >
+                        {header}
+                        <Note>{t('team.activityHint')}</Note>
+                    </View>
+                }
+                empty={{ icon: Users, title: t('team.empty') }}
+                renderItem={({ item: m }) => {
+                    const name =
+                        m.id === me.data?.user.id
+                            ? `${m.name} (${t('team.you')})`
+                            : m.name;
+                    const role =
+                        m.status === 'active'
+                            ? m.role.name
+                            : t('team.status.disabled');
+                    return (
+                        <Cell
+                            testID={`member-${m.id}`}
+                            title={name}
+                            subtitle={memberSubtitle(m, t, intl)}
+                            leading={<Presence member={m} now={now} />}
+                            accessories={
+                                <Pill
+                                    label={role}
+                                    muted={m.status !== 'active'}
+                                />
+                            }
+                            onPress={() => setOpen(m)}
+                            accessibilityLabel={`${name}, ${role}, ${memberSubtitle(m, t, intl)}`}
+                        />
+                    );
+                }}
+            />
             <MemberSheet member={open} onClose={() => setOpen(null)} />
         </>
     );
@@ -245,7 +339,7 @@ function Presence({ member, now }: { member: Member; now: number }) {
                     height: 12,
                     borderRadius: 6,
                     borderWidth: 2,
-                    borderColor: colors.surface,
+                    borderColor: colors.background,
                     backgroundColor: recent
                         ? colors.success
                         : colors.borderStrong,
@@ -263,18 +357,19 @@ function MemberSheet({
     onClose: () => void;
 }) {
     const { t, intl } = useI18n();
-    const { spacing } = useTheme();
+    const { colors, spacing } = useTheme();
     const m = member;
     return (
-        <Sheet visible={m !== null} onClose={onClose} title={m?.name}>
+        <NativeSheet visible={m !== null} onClose={onClose} title={m?.name}>
             {m ? (
-                <View testID="member-sheet" style={{ gap: spacing.md }}>
-                    <Row label={t('team.email')} value={m.email} />
-                    <Row label={t('team.role')} value={m.role.name} />
-                    <Text variant="caption" color="textMuted">
-                        {t(`team.roleSummary.${m.role.key}`)}
-                    </Text>
-                    <Row
+                <View
+                    testID="member-sheet"
+                    style={{ paddingHorizontal: spacing.lg, gap: spacing.md }}
+                >
+                    <Fact label={t('team.email')} value={m.email} />
+                    <Fact label={t('team.role')} value={m.role.name} />
+                    <Note>{t(`team.roleSummary.${m.role.key}`)}</Note>
+                    <Fact
                         label={t('team.activity')}
                         value={
                             m.last_login_at
@@ -284,7 +379,7 @@ function MemberSheet({
                                 : t('team.neverSignedIn')
                         }
                     />
-                    <Row
+                    <Fact
                         label="2FA"
                         value={
                             m.mfa_enabled
@@ -292,8 +387,14 @@ function MemberSheet({
                                 : t('team.twoFactorOff')
                         }
                     />
-                    <Row label={t('team.timezone')} value={m.timezone} />
-                    <Text variant="caption" color="textMuted">
+                    <Fact label={t('team.timezone')} value={m.timezone} />
+                    <Text
+                        maxFontSizeMultiplier={MAX_FONT_SCALE}
+                        style={[
+                            systemType.footnote,
+                            { color: colors.textMuted },
+                        ]}
+                    >
                         {t('team.memberSince', {
                             date: new Intl.DateTimeFormat(intl, {
                                 dateStyle: 'medium',
@@ -302,218 +403,346 @@ function MemberSheet({
                     </Text>
                 </View>
             ) : null}
-        </Sheet>
+        </NativeSheet>
     );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
-    const { spacing } = useTheme();
+function Fact({ label, value }: { label: string; value: string }) {
+    const { colors, spacing } = useTheme();
     return (
         <View
             accessible
+            accessibilityLabel={`${label}: ${value}`}
             style={{ flexDirection: 'row', gap: spacing.md, minHeight: 24 }}
         >
-            <Text color="textMuted" style={{ width: 110 }}>
+            <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[
+                    systemType.subhead,
+                    { color: colors.textMuted, width: 110 },
+                ]}
+            >
                 {label}
             </Text>
-            <Text style={{ flex: 1 }}>{value}</Text>
+            <Text
+                selectable
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[systemType.subhead, { color: colors.text, flex: 1 }]}
+            >
+                {value}
+            </Text>
         </View>
     );
 }
 
-function Invitations({ onInvite }: { onInvite: () => void }) {
+function Invitations({
+    header,
+    onInvite,
+}: {
+    header: ReactNode;
+    onInvite: () => void;
+}) {
     const { t, intl } = useI18n();
     const toast = useToast();
+    const { colors, spacing } = useTheme();
     const list = useInvitations();
     const revoke = useRevokeInvitation();
-    if (list.isPending) return <LoadingState />;
-    if (list.isError)
-        return (
-            <ErrorState
-                body={errorMessage(t, list.error)}
-                onRetry={() => void list.refetch()}
-            />
+    const ask = (i: Invitation) =>
+        Alert.alert(
+            t('team.invitation.revokeConfirm', { email: i.email }),
+            undefined,
+            [
+                { text: t('common.cancel'), style: 'cancel' },
+                {
+                    text: t('team.invitation.revoke'),
+                    style: 'destructive',
+                    onPress: () =>
+                        revoke.mutate(i.id, {
+                            onSuccess: () =>
+                                toast.show(
+                                    t('team.invitation.revoked'),
+                                    'success',
+                                ),
+                            onError: (err) =>
+                                toast.show(errorMessage(t, err), 'error'),
+                        }),
+                },
+            ],
         );
-    if (list.data.length === 0)
-        return (
-            <EmptyState
-                icon={Mail}
-                title={t('team.invitation.empty')}
-                action={
-                    <Button
-                        label={t('team.invite.button')}
-                        icon={UserPlus}
-                        onPress={onInvite}
-                    />
-                }
-            />
-        );
-    const ask = (id: string, email: string) =>
-        Alert.alert(t('team.invitation.revokeConfirm', { email }), undefined, [
-            { text: t('common.cancel'), style: 'cancel' },
-            {
-                text: t('team.invitation.revoke'),
-                style: 'destructive',
-                onPress: () =>
-                    revoke.mutate(id, {
-                        onSuccess: () =>
-                            toast.show(t('team.invitation.revoked'), 'success'),
-                        onError: (err) =>
-                            toast.show(errorMessage(t, err), 'error'),
-                    }),
-            },
-        ]);
     return (
-        <Section>
-            {list.data.map((i) => (
-                <ListRow
-                    key={i.id}
-                    testID={`invitation-${i.id}`}
-                    title={i.email}
-                    subtitle={`${i.role.name} · ${
-                        i.status === 'expired'
-                            ? t('team.invitation.expired')
-                            : t('team.invitation.expires', {
-                                  when: formatWhen(i.expires_at, intl),
-                              })
-                    }`}
-                    trailing={
-                        <IconButton
-                            testID={`revoke-${i.id}`}
-                            icon={X}
-                            tone="danger"
-                            label={`${t('team.invitation.revoke')}: ${i.email}`}
-                            onPress={() => ask(i.id, i.email)}
-                        />
-                    }
-                />
-            ))}
-        </Section>
+        <NativeList
+            testID="team-invitations"
+            query={list}
+            data={list.data ?? []}
+            keyExtractor={(i) => i.id}
+            header={<View style={{ paddingBottom: spacing.sm }}>{header}</View>}
+            empty={{
+                icon: Mail,
+                title: t('team.invitation.empty'),
+                action: { label: t('team.invite.button'), onPress: onInvite },
+            }}
+            renderItem={({ item: i }) => {
+                const subtitle = `${i.role.name} · ${
+                    i.status === 'expired'
+                        ? t('team.invitation.expired')
+                        : t('team.invitation.expires', {
+                              when: formatWhen(i.expires_at, intl),
+                          })
+                }`;
+                const label = t('team.invitation.revoke');
+                return (
+                    <SwipeCell
+                        trailing={[
+                            {
+                                key: 'revoke',
+                                label,
+                                icon: X,
+                                color: colors.danger,
+                                onPress: () => ask(i),
+                            },
+                        ]}
+                    >
+                        <ContextMenu
+                            title={i.email}
+                            items={[
+                                {
+                                    id: 'revoke',
+                                    title: label,
+                                    icon: 'xmark.circle',
+                                    destructive: true,
+                                },
+                            ]}
+                            onSelect={() => ask(i)}
+                        >
+                            {({ onLongPress }) => (
+                                <Cell
+                                    testID={`invitation-${i.id}`}
+                                    leading={
+                                        <Mail
+                                            color={colors.primary}
+                                            size={22}
+                                        />
+                                    }
+                                    title={i.email}
+                                    subtitle={subtitle}
+                                    onLongPress={onLongPress}
+                                    accessibilityLabel={`${i.email}, ${subtitle}`}
+                                    accessibilityActions={[
+                                        {
+                                            name: 'revoke',
+                                            label: `${label}: ${i.email}`,
+                                        },
+                                    ]}
+                                    onAccessibilityAction={() => ask(i)}
+                                />
+                            )}
+                        </ContextMenu>
+                    </SwipeCell>
+                );
+            }}
+        />
     );
 }
 
-function Roles() {
+function Roles({ header }: { header: ReactNode }) {
     const { t } = useI18n();
     const roles = useRoles();
     const { split } = useLayout();
     const { spacing, colors } = useTheme();
     const [open, setOpen] = useState<RoleKey | null>(null);
-    if (roles.isPending) return <LoadingState />;
-    if (roles.isError)
-        return (
-            <ErrorState
+    let body: ReactNode;
+    if (roles.isPending) body = <StateView kind="loading" />;
+    else if (roles.isError)
+        body = (
+            <StateView
+                kind="error"
                 body={errorMessage(t, roles.error)}
                 onRetry={() => void roles.refetch()}
             />
         );
-    const total = roles.data.permissions.length;
-    return (
-        <View
-            style={{
-                padding: spacing.lg,
-                gap: spacing.md,
-                flexDirection: split ? 'row' : 'column',
-                flexWrap: 'wrap',
-            }}
-        >
-            {[...roles.data.roles]
-                .sort((a, b) => a.rank - b.rank)
-                .map((r) => {
-                    const expanded = open === r.key;
-                    return (
-                        <Card
-                            key={r.key}
-                            testID={`role-${r.key}`}
-                            style={
-                                split
-                                    ? { flexBasis: '48%', flexGrow: 1 }
-                                    : undefined
-                            }
-                        >
-                            <View
-                                style={{
-                                    flexDirection: 'row',
-                                    alignItems: 'center',
-                                    gap: spacing.sm,
-                                }}
+    else {
+        const total = roles.data.permissions.length;
+        body = (
+            <View
+                style={{
+                    padding: spacing.lg,
+                    gap: spacing.lg,
+                    flexDirection: split ? 'row' : 'column',
+                    flexWrap: 'wrap',
+                }}
+            >
+                {[...roles.data.roles]
+                    .sort((a, b) => a.rank - b.rank)
+                    .map((r) => {
+                        const expanded = open === r.key;
+                        const Chevron = expanded ? ChevronUp : ChevronDown;
+                        return (
+                            <GroupBox
+                                key={r.key}
+                                testID={`role-${r.key}`}
+                                padded={false}
+                                style={
+                                    split
+                                        ? { flexBasis: '48%', flexGrow: 1 }
+                                        : undefined
+                                }
                             >
-                                <ShieldCheck color={colors.primary} size={20} />
-                                <Text variant="heading" style={{ flex: 1 }}>
-                                    {r.name}
-                                </Text>
-                                <Badge
-                                    label={t('team.permissionCount', {
-                                        count: r.permissions.length,
-                                        total,
-                                    })}
-                                />
-                            </View>
-                            <Text variant="caption" color="textMuted">
-                                {t(`team.roleSummary.${r.key}` as MessageKey)}
-                            </Text>
-                            <Button
-                                variant="ghost"
-                                label={t(
-                                    expanded ? 'common.close' : 'common.open',
-                                )}
-                                onPress={() => setOpen(expanded ? null : r.key)}
-                            />
-                            {expanded
-                                ? permissionsByArea(
-                                      roles.data.permissions,
-                                      r.permissions,
-                                  ).map((g) => (
-                                      <View key={g.area} style={{ gap: 4 }}>
-                                          <Text
-                                              variant="overline"
-                                              color="textMuted"
-                                          >
-                                              {g.area}
-                                          </Text>
-                                          {g.items.map((p) => (
-                                              <View
-                                                  key={p.key}
-                                                  accessible
-                                                  accessibilityLabel={`${p.description}: ${p.on ? t('common.yes') : t('common.no')}`}
-                                                  style={{
-                                                      flexDirection: 'row',
-                                                      gap: spacing.sm,
-                                                      alignItems: 'center',
-                                                  }}
-                                              >
-                                                  {p.on ? (
-                                                      <Check
-                                                          color={colors.success}
-                                                          size={16}
-                                                      />
-                                                  ) : (
-                                                      <X
-                                                          color={
-                                                              colors.textMuted
-                                                          }
-                                                          size={16}
-                                                      />
-                                                  )}
-                                                  <Text
-                                                      variant="caption"
-                                                      color={
-                                                          p.on
-                                                              ? 'text'
-                                                              : 'textMuted'
-                                                      }
-                                                      style={{ flex: 1 }}
-                                                  >
-                                                      {p.description || p.key}
-                                                  </Text>
-                                              </View>
-                                          ))}
-                                      </View>
-                                  ))
-                                : null}
-                        </Card>
-                    );
-                })}
-        </View>
+                                <Pressable
+                                    testID={`role-toggle-${r.key}`}
+                                    role="button"
+                                    accessibilityLabel={r.name}
+                                    accessibilityState={{ expanded }}
+                                    onPress={() =>
+                                        setOpen(expanded ? null : r.key)
+                                    }
+                                    style={{
+                                        padding: spacing.lg,
+                                        gap: spacing.xs,
+                                    }}
+                                >
+                                    <View
+                                        style={{
+                                            flexDirection: 'row',
+                                            alignItems: 'center',
+                                            gap: spacing.sm,
+                                        }}
+                                    >
+                                        <ShieldCheck
+                                            color={colors.primary}
+                                            size={20}
+                                        />
+                                        <Text
+                                            maxFontSizeMultiplier={
+                                                MAX_FONT_SCALE
+                                            }
+                                            style={[
+                                                systemType.headline,
+                                                { color: colors.text, flex: 1 },
+                                            ]}
+                                        >
+                                            {r.name}
+                                        </Text>
+                                        <Pill
+                                            muted
+                                            label={t('team.permissionCount', {
+                                                count: r.permissions.length,
+                                                total,
+                                            })}
+                                        />
+                                        <Chevron
+                                            color={colors.textMuted}
+                                            size={18}
+                                        />
+                                    </View>
+                                    <Text
+                                        maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                        style={[
+                                            systemType.footnote,
+                                            { color: colors.textMuted },
+                                        ]}
+                                    >
+                                        {t(
+                                            `team.roleSummary.${r.key}` as MessageKey,
+                                        )}
+                                    </Text>
+                                </Pressable>
+                                {expanded ? (
+                                    <View
+                                        style={{
+                                            paddingHorizontal: spacing.lg,
+                                            paddingBottom: spacing.lg,
+                                            gap: spacing.md,
+                                        }}
+                                    >
+                                        {permissionsByArea(
+                                            roles.data.permissions,
+                                            r.permissions,
+                                        ).map((g) => (
+                                            <View
+                                                key={g.area}
+                                                style={{ gap: 4 }}
+                                            >
+                                                <Text
+                                                    maxFontSizeMultiplier={
+                                                        MAX_FONT_SCALE
+                                                    }
+                                                    style={[
+                                                        systemType.caption,
+                                                        {
+                                                            color: colors.textMuted,
+                                                            textTransform:
+                                                                'uppercase',
+                                                        },
+                                                    ]}
+                                                >
+                                                    {g.area}
+                                                </Text>
+                                                {g.items.map((p) => (
+                                                    <View
+                                                        key={p.key}
+                                                        accessible
+                                                        accessibilityLabel={`${p.description}: ${p.on ? t('common.yes') : t('common.no')}`}
+                                                        style={{
+                                                            flexDirection:
+                                                                'row',
+                                                            gap: spacing.sm,
+                                                            alignItems:
+                                                                'center',
+                                                        }}
+                                                    >
+                                                        {p.on ? (
+                                                            <Check
+                                                                color={
+                                                                    colors.success
+                                                                }
+                                                                size={16}
+                                                            />
+                                                        ) : (
+                                                            <X
+                                                                color={
+                                                                    colors.textMuted
+                                                                }
+                                                                size={16}
+                                                            />
+                                                        )}
+                                                        <Text
+                                                            maxFontSizeMultiplier={
+                                                                MAX_FONT_SCALE
+                                                            }
+                                                            style={[
+                                                                systemType.footnote,
+                                                                {
+                                                                    flex: 1,
+                                                                    color: p.on
+                                                                        ? colors.text
+                                                                        : colors.textMuted,
+                                                                },
+                                                            ]}
+                                                        >
+                                                            {p.description ||
+                                                                p.key}
+                                                        </Text>
+                                                    </View>
+                                                ))}
+                                            </View>
+                                        ))}
+                                    </View>
+                                ) : null}
+                            </GroupBox>
+                        );
+                    })}
+            </View>
+        );
+    }
+    return (
+        <ScrollBody
+            padded={false}
+            onRefresh={() => void roles.refetch()}
+            refreshing={roles.isRefetching}
+        >
+            {header}
+            {body}
+        </ScrollBody>
     );
 }
 
@@ -528,7 +757,7 @@ function InviteSheet({
     const toast = useToast();
     const me = useMe();
     const invite = useInvite();
-    const { spacing } = useTheme();
+    const { colors, spacing } = useTheme();
     const [email, setEmail] = useState('');
     const [role, setRole] = useState<RoleKey>('agent');
     const [touched, setTouched] = useState(false);
@@ -542,10 +771,21 @@ function InviteSheet({
         invite.reset();
     };
     return (
-        <Sheet visible={visible} onClose={close} title={t('team.invite.title')}>
+        <NativeSheet
+            visible={visible}
+            onClose={close}
+            title={t('team.invite.title')}
+            size="full"
+        >
             {done ? (
-                <View testID="invite-done" style={{ gap: spacing.md }}>
-                    <Text>
+                <View
+                    testID="invite-done"
+                    style={{ padding: spacing.lg, gap: spacing.md }}
+                >
+                    <Text
+                        maxFontSizeMultiplier={MAX_FONT_SCALE}
+                        style={[systemType.body, { color: colors.text }]}
+                    >
                         {done.email_sent
                             ? t('team.invite.emailed', {
                                   email: done.invitation.email,
@@ -554,11 +794,16 @@ function InviteSheet({
                                   email: done.invitation.email,
                               })}
                     </Text>
-                    <Text variant="caption" selectable>
+                    <Text
+                        selectable
+                        maxFontSizeMultiplier={MAX_FONT_SCALE}
+                        style={[systemType.footnote, { color: colors.text }]}
+                    >
                         {done.accept_url}
                     </Text>
-                    <Button
-                        variant="secondary"
+                    <SheetButton
+                        testID="invite-copy"
+                        plain
                         label={t('team.invite.copyLink')}
                         onPress={() =>
                             void Clipboard.setStringAsync(done.accept_url).then(
@@ -566,18 +811,29 @@ function InviteSheet({
                             )
                         }
                     />
-                    <Button label={t('common.done')} onPress={close} />
+                    <SheetButton
+                        testID="invite-close"
+                        label={t('common.done')}
+                        onPress={close}
+                    />
                 </View>
             ) : (
-                <View style={{ gap: spacing.md }}>
-                    <Text color="textMuted">{t('team.invite.body')}</Text>
-                    <TextField
+                <ScrollView
+                    keyboardShouldPersistTaps="handled"
+                    contentContainerStyle={{
+                        paddingVertical: spacing.sm,
+                        gap: spacing.md,
+                    }}
+                >
+                    <Note>{t('team.invite.body')}</Note>
+                    <SheetField
                         testID="invite-email"
                         label={t('team.invite.email')}
                         value={email}
                         onChangeText={setEmail}
                         onBlur={() => setTouched(true)}
                         autoCapitalize="none"
+                        autoCorrect={false}
                         autoComplete="email"
                         keyboardType="email-address"
                         error={
@@ -585,34 +841,40 @@ function InviteSheet({
                                 ? t('team.invite.emailInvalid')
                                 : undefined
                         }
+                        style={{ paddingHorizontal: spacing.lg }}
                     />
-                    <Text variant="label">{t('team.invite.role')}</Text>
-                    <View
-                        role="radiogroup"
-                        style={{
-                            flexDirection: 'row',
-                            flexWrap: 'wrap',
-                            gap: spacing.sm,
-                        }}
-                    >
+                    <View role="radiogroup">
+                        <Text
+                            role="heading"
+                            maxFontSizeMultiplier={MAX_FONT_SCALE}
+                            style={[
+                                systemType.footnote,
+                                {
+                                    color: colors.textMuted,
+                                    paddingHorizontal: spacing.lg,
+                                    paddingBottom: spacing.xs,
+                                },
+                            ]}
+                        >
+                            {t('team.invite.role')}
+                        </Text>
                         {roles.map((r) => (
-                            <Chip
+                            <SheetRow
                                 key={r}
                                 testID={`invite-role-${r}`}
-                                label={t(`team.roles.${r}` as MessageKey)}
-                                selected={role === r}
+                                title={t(`team.roles.${r}` as MessageKey)}
+                                subtitle={t(`team.roleSummary.${r}`)}
+                                checked={role === r}
                                 onPress={() => setRole(r)}
                             />
                         ))}
                     </View>
-                    <Text variant="caption" color="textMuted">
-                        {t(`team.roleSummary.${role}`)}
-                    </Text>
-                    <Button
+                    <SheetButton
                         testID="invite-send"
                         label={t('team.invite.send')}
                         loading={invite.isPending}
                         disabled={!valid}
+                        style={{ marginHorizontal: spacing.lg }}
                         onPress={() =>
                             invite.mutate(
                                 { email: email.trim(), role },
@@ -626,8 +888,8 @@ function InviteSheet({
                             )
                         }
                     />
-                </View>
+                </ScrollView>
             )}
-        </Sheet>
+        </NativeSheet>
     );
 }

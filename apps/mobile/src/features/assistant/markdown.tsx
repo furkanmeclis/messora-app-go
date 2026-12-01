@@ -1,10 +1,48 @@
 import { Fragment, useMemo } from 'react';
-import { Linking, ScrollView, View } from 'react-native';
+import {
+    Linking,
+    ScrollView,
+    Text as RNText,
+    View,
+    type TextProps,
+} from 'react-native';
 
 import { useTheme } from '@/design/theme';
-import { Text } from '@/ui';
+import { MAX_FONT_SCALE, systemType } from '@/ui/kit';
 
 import { parseMarkdown, type Inline } from './logic';
+
+type Variant = 'body' | 'bodyStrong' | 'caption' | 'label';
+
+/** Text in the system type scale; nested texts inherit the outer style. */
+function Text({
+    variant,
+    color,
+    style,
+    ...rest
+}: TextProps & {
+    variant?: Variant;
+    color?: 'text' | 'textMuted' | 'primary';
+}) {
+    const { colors } = useTheme();
+    const type =
+        variant === 'bodyStrong'
+            ? systemType.bodyStrong
+            : variant === 'caption'
+              ? systemType.footnote
+              : variant === 'label'
+                ? [systemType.subhead, { fontWeight: '600' as const }]
+                : variant === 'body'
+                  ? systemType.body
+                  : undefined;
+    return (
+        <RNText
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
+            {...rest}
+            style={[type, color ? { color: colors[color] } : undefined, style]}
+        />
+    );
+}
 
 function Spans({ inline }: { inline: Inline[] }) {
     const { colors } = useTheme();
@@ -70,13 +108,23 @@ export function Markdown({ text }: { text: string }) {
                 switch (b.kind) {
                     case 'heading':
                         return (
-                            <Text key={i} variant="bodyStrong" role="heading">
+                            <Text
+                                key={i}
+                                variant="bodyStrong"
+                                color="text"
+                                role="heading"
+                            >
                                 <Spans inline={b.inline} />
                             </Text>
                         );
                     case 'paragraph':
                         return (
-                            <Text key={i} selectable>
+                            <Text
+                                key={i}
+                                variant="body"
+                                color="text"
+                                selectable
+                            >
                                 <Spans inline={b.inline} />
                             </Text>
                         );
@@ -91,10 +139,15 @@ export function Markdown({ text }: { text: string }) {
                                             gap: spacing.xs,
                                         }}
                                     >
-                                        <Text color="textMuted">
+                                        <Text variant="body" color="textMuted">
                                             {b.ordered ? `${j + 1}.` : '•'}
                                         </Text>
-                                        <Text style={{ flex: 1 }} selectable>
+                                        <Text
+                                            variant="body"
+                                            color="text"
+                                            style={{ flex: 1 }}
+                                            selectable
+                                        >
                                             <Spans inline={item} />
                                         </Text>
                                     </View>
@@ -114,6 +167,8 @@ export function Markdown({ text }: { text: string }) {
                             >
                                 <Text
                                     selectable
+                                    variant="caption"
+                                    color="text"
                                     style={{ fontFamily: 'monospace' }}
                                 >
                                     {b.text}
@@ -148,6 +203,7 @@ export function Markdown({ text }: { text: string }) {
                                                     variant={
                                                         r ? 'caption' : 'label'
                                                     }
+                                                    color="text"
                                                     style={{
                                                         width: 140,
                                                         padding: spacing.xs,

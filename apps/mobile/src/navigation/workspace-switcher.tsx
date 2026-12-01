@@ -1,15 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import {
-    Check,
-    ChevronsUpDown,
-    LogIn,
-    Plus,
-    Trash2,
-} from 'lucide-react-native';
+import { ChevronsUpDown, LogIn, Plus, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { unwrap } from '@/api/client';
 import { errorMessage } from '@/api/error-message';
@@ -20,13 +14,13 @@ import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
 import {
     Avatar,
-    ListRow,
-    MessoraMark,
-    PressableScale,
-    Sheet,
-    Text,
+    MAX_FONT_SCALE,
+    NativeSheet,
+    SheetRow,
+    systemType,
     useToast,
-} from '@/ui';
+} from '@/ui/kit';
+import { MessoraMark } from '@/ui/logo';
 import { useWorkspaceBrand } from '@/workspace/brand';
 import { useWorkspaces, type Workspace } from '@/workspace/workspaces';
 
@@ -78,7 +72,7 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
     const t = useT();
     const router = useRouter();
     const toast = useToast();
-    const { colors, spacing, radius } = useTheme();
+    const { colors, spacing } = useTheme();
     const { workspaces, active, switchTo } = useWorkspaces();
     const { switchToMembership, signOut } = useAuthActions();
     const brand = useWorkspaceBrand(active);
@@ -149,33 +143,44 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
 
     return (
         <>
-            <PressableScale
+            <Pressable
                 testID="workspace-switcher"
                 role="button"
                 accessibilityLabel={`${t('workspace.current')}: ${name}`}
                 accessibilityHint={t('workspace.switcher')}
                 onPress={() => setOpen(true)}
-                style={{
+                style={({ pressed }) => ({
                     flexDirection: 'row',
                     alignItems: 'center',
-                    gap: spacing.sm,
+                    gap: spacing.md,
                     padding: spacing.sm,
-                    borderRadius: radius.lg,
+                    borderRadius: 10,
+                    opacity: pressed ? 0.6 : 1,
                     justifyContent: compact ? 'center' : 'flex-start',
-                }}
+                })}
             >
-                <WorkspaceLogo size={compact ? 36 : 32} />
+                <WorkspaceLogo size={compact ? 36 : 40} />
                 {!compact ? (
                     <>
                         <View style={{ flex: 1 }}>
-                            <Text variant="bodyStrong" numberOfLines={1}>
+                            <Text
+                                numberOfLines={1}
+                                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                style={[
+                                    systemType.headline,
+                                    { color: colors.text },
+                                ]}
+                            >
                                 {name}
                             </Text>
                             {active ? (
                                 <Text
-                                    variant="caption"
-                                    color="textMuted"
                                     numberOfLines={1}
+                                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                    style={[
+                                        systemType.footnote,
+                                        { color: colors.textMuted },
+                                    ]}
                                 >
                                     {active.user?.email ?? active.host}
                                 </Text>
@@ -184,127 +189,128 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
                         <ChevronsUpDown color={colors.textMuted} size={16} />
                     </>
                 ) : null}
-            </PressableScale>
-            <Sheet
+            </Pressable>
+            <NativeSheet
                 visible={open}
                 onClose={() => setOpen(false)}
+                size="half"
                 title={t('workspace.switcher')}
             >
-                {workspaces.map((ws) => {
-                    const current = ws.id === active?.id;
-                    return (
-                        <ListRow
-                            key={ws.id}
-                            testID={`workspace-${ws.slug ?? ws.host}`}
-                            title={ws.name}
-                            subtitle={
-                                ws.signedIn
-                                    ? [ws.user?.email, ws.host]
-                                          .filter(Boolean)
-                                          .join(' · ')
-                                    : t('auth.signInAgain')
-                            }
-                            selected={current}
-                            leading={<WorkspaceAvatar ws={ws} />}
-                            accessibilityHint={
-                                current
-                                    ? undefined
-                                    : t('workspace.switchTo', { name: ws.name })
-                            }
-                            trailing={
-                                <View
-                                    style={{
-                                        flexDirection: 'row',
-                                        alignItems: 'center',
-                                        gap: spacing.md,
-                                    }}
-                                >
-                                    {current ? (
-                                        <Check
-                                            color={colors.primary}
-                                            size={18}
-                                        />
-                                    ) : !ws.signedIn ? (
-                                        <LogIn
-                                            color={colors.textMuted}
-                                            size={18}
-                                        />
-                                    ) : null}
-                                    <PressableScale
-                                        role="button"
-                                        accessibilityLabel={`${t('common.remove')} ${ws.name}`}
-                                        hitSlop={12}
-                                        onPress={() => confirmRemove(ws)}
+                <ScrollView
+                    contentContainerStyle={{ paddingBottom: spacing.xl }}
+                >
+                    {workspaces.map((ws) => {
+                        const current = ws.id === active?.id;
+                        return (
+                            <SheetRow
+                                key={ws.id}
+                                testID={`workspace-${ws.slug ?? ws.host}`}
+                                title={ws.name}
+                                subtitle={
+                                    ws.signedIn
+                                        ? (ws.user?.email ?? ws.host)
+                                        : t('auth.signInAgain')
+                                }
+                                checked={current}
+                                leading={<WorkspaceAvatar ws={ws} />}
+                                trailing={
+                                    <View
+                                        style={{
+                                            flexDirection: 'row',
+                                            alignItems: 'center',
+                                            gap: spacing.md,
+                                        }}
                                     >
-                                        <Trash2
-                                            color={colors.textMuted}
-                                            size={18}
-                                        />
-                                    </PressableScale>
-                                </View>
-                            }
-                            onPress={() => pick(ws)}
-                        />
-                    );
-                })}
-                {others.length > 0 ? (
-                    <Text
-                        variant="overline"
-                        color="textMuted"
-                        style={{
-                            paddingHorizontal: spacing.lg,
-                            paddingTop: spacing.md,
-                            paddingBottom: spacing.xs,
-                        }}
-                    >
-                        {t('auth.otherWorkspaces')}
-                    </Text>
-                ) : null}
-                {others.map((m) => (
-                    <ListRow
-                        key={m.tenant.id}
-                        title={m.tenant.name}
-                        subtitle={
-                            busy === m.tenant.id
-                                ? t('auth.switching', { name: m.tenant.name })
-                                : m.role.name
-                        }
-                        leading={
-                            <WorkspaceAvatar
-                                ws={{
-                                    name: m.tenant.name,
-                                    logoUrl: m.tenant.logo_url,
-                                }}
+                                        {!current && !ws.signedIn ? (
+                                            <LogIn
+                                                color={colors.textMuted}
+                                                size={18}
+                                            />
+                                        ) : null}
+                                        <Pressable
+                                            testID={`workspace-remove-${ws.slug ?? ws.host}`}
+                                            role="button"
+                                            accessibilityLabel={`${t('common.remove')} ${ws.name}`}
+                                            hitSlop={12}
+                                            onPress={() => confirmRemove(ws)}
+                                        >
+                                            <Trash2
+                                                color={colors.textMuted}
+                                                size={18}
+                                            />
+                                        </Pressable>
+                                    </View>
+                                }
+                                onPress={() => pick(ws)}
                             />
-                        }
-                        onPress={() =>
-                            void openMembership(m.tenant.id, m.tenant.name)
-                        }
-                    />
-                ))}
-                <ListRow
-                    testID="workspace-add"
-                    title={t('workspace.add')}
-                    leading={
-                        <View
-                            style={{
-                                width: 36,
-                                height: 36,
-                                borderRadius: radius.full,
-                                backgroundColor: colors.primarySoft,
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                            }}
+                        );
+                    })}
+                    {others.length > 0 ? (
+                        <Text
+                            role="heading"
+                            maxFontSizeMultiplier={MAX_FONT_SCALE}
+                            style={[
+                                systemType.footnote,
+                                {
+                                    color: colors.textMuted,
+                                    textTransform: 'uppercase',
+                                    paddingHorizontal: spacing.lg,
+                                    paddingTop: spacing.md,
+                                    paddingBottom: spacing.xs,
+                                },
+                            ]}
                         >
-                            <Plus color={colors.primary} size={18} />
-                        </View>
-                    }
-                    onPress={() => {
-                        setOpen(false);
-                        router.push('/workspace/add');
-                    }}
-                />
-            </Sheet>
+                            {t('auth.otherWorkspaces')}
+                        </Text>
+                    ) : null}
+                    {others.map((m) => (
+                        <SheetRow
+                            key={m.tenant.id}
+                            title={m.tenant.name}
+                            subtitle={
+                                busy === m.tenant.id
+                                    ? t('auth.switching', {
+                                          name: m.tenant.name,
+                                      })
+                                    : m.role.name
+                            }
+                            leading={
+                                <WorkspaceAvatar
+                                    ws={{
+                                        name: m.tenant.name,
+                                        logoUrl: m.tenant.logo_url,
+                                    }}
+                                />
+                            }
+                            onPress={() =>
+                                void openMembership(m.tenant.id, m.tenant.name)
+                            }
+                        />
+                    ))}
+                    <SheetRow
+                        testID="workspace-add"
+                        title={t('workspace.add')}
+                        leading={
+                            <View
+                                style={{
+                                    width: 36,
+                                    height: 36,
+                                    borderRadius: 18,
+                                    backgroundColor: colors.primarySoft,
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                }}
+                            >
+                                <Plus color={colors.primary} size={18} />
+                            </View>
+                        }
+                        onPress={() => {
+                            setOpen(false);
+                            router.push('/sign-in');
+                        }}
+                    />
+                </ScrollView>
+            </NativeSheet>
         </>
     );
 }

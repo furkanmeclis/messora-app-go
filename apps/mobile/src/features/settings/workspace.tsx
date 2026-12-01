@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, Lock } from 'lucide-react-native';
-import { View } from 'react-native';
+import type { ReactNode } from 'react';
 
 import { unwrap } from '@/api/client';
 import { errorMessage } from '@/api/error-message';
@@ -9,18 +9,10 @@ import { useApi, useCan } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
 import { localeNames, isLocale } from '@/i18n/config';
 import { useT } from '@/i18n/i18n';
-import {
-    Banner,
-    Button,
-    EmptyState,
-    ErrorState,
-    LoadingState,
-    Screen,
-    Section,
-} from '@/ui';
 import { WorkspaceAvatar } from '@/navigation/workspace-switcher';
+import { Form, FormItem, FormSection, StateView } from '@/ui/kit';
 
-import { InfoRow, openWeb, useBack, useContentStyle } from './common';
+import { InfoRow, openWeb, SettingsPage } from './common';
 
 const cap = (s: string) => (s ? s[0]!.toLocaleUpperCase() + s.slice(1) : s);
 
@@ -31,11 +23,9 @@ const cap = (s: string) => (s ? s[0]!.toLocaleUpperCase() + s.slice(1) : s);
  */
 export function WorkspaceSettingsScreen() {
     const t = useT();
-    const back = useBack();
     const can = useCan();
     const { api, ws } = useApi();
-    const content = useContentStyle();
-    const { spacing } = useTheme();
+    const { colors } = useTheme();
     const allowed = can('settings.read');
     const editable = can('settings.update');
     const settings = useQuery({
@@ -44,49 +34,48 @@ export function WorkspaceSettingsScreen() {
         queryFn: async () => (await unwrap(api.GET('/settings'))).data,
     });
 
-    const frame = (children: React.ReactNode) => (
-        <Screen
+    const frame = (children: ReactNode) => (
+        <SettingsPage
             title={t('settings.workspace')}
-            onBack={back}
             testID="settings-workspace-screen"
-            contentContainerStyle={content}
         >
             {children}
-        </Screen>
+        </SettingsPage>
     );
     if (!allowed)
         return frame(
-            <EmptyState icon={Lock} title={t('settings.workspaceForbidden')} />,
+            <StateView
+                kind="empty"
+                icon={Lock}
+                title={t('settings.workspaceForbidden')}
+            />,
         );
-    if (settings.isPending) return frame(<LoadingState />);
+    if (settings.isPending) return frame(<StateView kind="loading" />);
     if (!settings.data)
         return frame(
-            <ErrorState
+            <StateView
+                kind="error"
                 body={errorMessage(t, settings.error)}
                 onRetry={() => void settings.refetch()}
             />,
         );
     const s = settings.data;
     return frame(
-        <>
-            <View
-                style={{
-                    padding: spacing.lg,
-                    gap: spacing.md,
-                    alignItems: 'flex-start',
-                }}
+        <Form>
+            <FormSection
+                footer={
+                    editable
+                        ? t('settings.workspaceEditable')
+                        : t('settings.workspaceReadOnly')
+                }
             >
-                <WorkspaceAvatar ws={ws} size={56} />
-                <Banner
-                    tone="info"
-                    title={
-                        editable
-                            ? t('settings.workspaceEditable')
-                            : t('settings.workspaceReadOnly')
-                    }
+                <FormItem
+                    title={s.organization_name || ws.name}
+                    subtitle={ws.host}
+                    leading={<WorkspaceAvatar ws={ws} size={44} />}
                 />
-            </View>
-            <Section>
+            </FormSection>
+            <FormSection>
                 <InfoRow
                     label={t('settings.organizationName')}
                     value={s.organization_name || ws.name}
@@ -112,8 +101,8 @@ export function WorkspaceSettingsScreen() {
                     label={t('settings.timeFormat')}
                     value={String(s.time_format)}
                 />
-            </Section>
-            <Section title={t('settings.security')}>
+            </FormSection>
+            <FormSection title={t('settings.security')}>
                 <InfoRow
                     label={t('settings.sessionLifetime')}
                     value={t('settings.sessionLifetimeValue', {
@@ -134,19 +123,20 @@ export function WorkspaceSettingsScreen() {
                             : t('settings.mfaRolesNone')
                     }
                 />
-            </Section>
+            </FormSection>
             {editable ? (
-                <View style={{ padding: spacing.lg }}>
-                    <Button
+                <FormSection>
+                    <FormItem
                         testID="workspace-edit-web"
-                        label={t('settings.editInWeb')}
-                        icon={ExternalLink}
-                        variant="secondary"
-                        block
+                        title={t('settings.editInWeb')}
+                        tone="accent"
+                        leading={
+                            <ExternalLink color={colors.primary} size={18} />
+                        }
                         onPress={() => void openWeb(ws, '/settings')}
                     />
-                </View>
+                </FormSection>
             ) : null}
-        </>,
+        </Form>,
     );
 }

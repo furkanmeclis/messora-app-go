@@ -1,5 +1,5 @@
 import type { Schemas } from '@/api/client';
-import type { Point, Segment, Tone } from '@/ui';
+import type { Point, Segment, Tone } from '@/ui/charts';
 
 /**
  * Pure helpers for the campaign analysis center (the panel's analysis

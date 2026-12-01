@@ -1,5 +1,5 @@
 import { Workflow } from 'lucide-react-native';
-import { FlatList, RefreshControl, Switch, View } from 'react-native';
+import { Switch } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useCan, useMe } from '@/api/use-api';
@@ -7,14 +7,7 @@ import { useTheme } from '@/design/theme';
 import { formatWhen } from '@/features/notifications/center';
 import { planReadOnly } from '@/features/gates/gates';
 import { useI18n } from '@/i18n/i18n';
-import {
-    Badge,
-    EmptyState,
-    ErrorState,
-    ListRow,
-    SkeletonRow,
-    useToast,
-} from '@/ui';
+import { Cell, NativeList, useToast } from '@/ui/kit';
 
 import {
     canEnable,
@@ -23,6 +16,7 @@ import {
     type Automation,
 } from './api';
 import { triggerLabel } from './format';
+import { Pill } from './parts';
 
 /** The automations with their trigger, last run and an on/off switch. */
 export function AutomationList({
@@ -35,77 +29,42 @@ export function AutomationList({
     header?: React.ReactElement;
 }) {
     const { t, intl } = useI18n();
-    const { colors, spacing } = useTheme();
     const list = useAutomations();
-    const items = list.data ?? [];
-
-    let empty;
-    if (list.isPending)
-        empty = (
-            <View testID="automations-loading">
-                <SkeletonRow />
-                <SkeletonRow />
-                <SkeletonRow />
-            </View>
-        );
-    else if (list.isError)
-        empty = (
-            <ErrorState
-                body={errorMessage(t, list.error)}
-                onRetry={() => void list.refetch()}
-            />
-        );
-    else
-        empty = (
-            <EmptyState
-                icon={Workflow}
-                title={t('automations.emptyTitle')}
-                body={t('automations.emptyBody')}
-            />
-        );
-
     return (
-        <FlatList
+        <NativeList
             testID="automations-list"
-            data={items}
+            query={list}
+            data={list.data ?? []}
             keyExtractor={(a) => a.id}
-            ListHeaderComponent={header}
-            ListEmptyComponent={empty}
-            contentContainerStyle={{
-                paddingBottom: spacing.xxl,
-                gap: spacing.xxs,
-                flexGrow: 1,
+            header={header}
+            extraData={selectedId}
+            empty={{
+                icon: Workflow,
+                title: t('automations.emptyTitle'),
+                body: t('automations.emptyBody'),
             }}
-            refreshControl={
-                <RefreshControl
-                    refreshing={list.isRefetching}
-                    onRefresh={() => void list.refetch()}
-                    tintColor={colors.primary}
-                    colors={[colors.primary]}
-                />
-            }
-            renderItem={({ item }) => (
-                <View style={{ paddingHorizontal: spacing.sm }}>
-                    <ListRow
+            renderItem={({ item }) => {
+                const subtitle = [
+                    triggerLabel(t, item.trigger_type),
+                    item.last_run_at
+                        ? t('automations.lastRun', {
+                              when: formatWhen(item.last_run_at, intl),
+                          })
+                        : t('automations.neverRun'),
+                    t('automations.runCount', { count: item.run_count }),
+                ].join(' · ');
+                return (
+                    <Cell
                         testID={`automation-row-${item.id}`}
                         title={item.name}
-                        subtitle={[
-                            triggerLabel(t, item.trigger_type),
-                            item.last_run_at
-                                ? t('automations.lastRun', {
-                                      when: formatWhen(item.last_run_at, intl),
-                                  })
-                                : t('automations.neverRun'),
-                            t('automations.runCount', {
-                                count: item.run_count,
-                            }),
-                        ].join(' · ')}
+                        subtitle={subtitle}
                         selected={item.id === selectedId}
+                        accessibilityLabel={`${item.name}, ${subtitle}`}
                         onPress={() => onSelect(item)}
-                        trailing={<ActiveSwitch automation={item} />}
+                        accessories={<ActiveSwitch automation={item} />}
                     />
-                </View>
-            )}
+                );
+            }}
         />
     );
 }
@@ -124,7 +83,7 @@ export function ActiveSwitch({ automation: a }: { automation: Automation }) {
     const manage = can('automations.manage');
     if (!manage)
         return (
-            <Badge
+            <Pill
                 tone={a.active ? 'success' : 'neutral'}
                 label={a.active ? t('automations.on') : t('automations.off')}
             />

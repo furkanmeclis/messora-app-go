@@ -1,62 +1,54 @@
-import { Copy, LayoutTemplate, Trash2 } from 'lucide-react-native';
-import { Alert, ScrollView, View } from 'react-native';
+import { RNHostView } from '@expo/ui';
+import { Stack } from 'expo-router';
+import {
+    Copy,
+    LayoutTemplate,
+    Trash2,
+    TriangleAlert,
+} from 'lucide-react-native';
+import { Alert, Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useApi, useCan, useMe } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
+import { Notice, StatusPill } from '@/features/campaigns/pills';
 import { planReadOnly } from '@/features/gates/gates';
 import { useAuthHeaders } from '@/features/inbox/media';
-import {
-    definitionView,
-    TemplateMessage,
-} from '@/features/inbox/template-view';
+import { definitionView } from '@/features/inbox/template-view';
 import { formatWhen } from '@/features/notifications/center';
 import { useI18n } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
 import {
-    Badge,
-    Banner,
-    Button,
-    EmptyState,
-    ErrorState,
-    LoadingState,
-    Text,
+    Form,
+    FormItem,
+    FormSection,
+    MAX_FONT_SCALE,
+    StateView,
+    systemType,
     useToast,
-} from '@/ui';
+} from '@/ui/kit';
 
 import { useDeleteTemplate, useTemplate } from './api';
 import { rejectionOf, statusTone } from './draft';
+import { TemplatePreviewBubble } from './preview';
 import { categoryLabel, statusLabel } from './template-list';
 
-function Row({ label, value }: { label: string; value: string }) {
-    const { spacing } = useTheme();
-    return (
-        <View
-            accessible
-            accessibilityLabel={`${label}: ${value}`}
-            style={{
-                flexDirection: 'row',
-                justifyContent: 'space-between',
-                gap: spacing.md,
-                paddingVertical: spacing.xs,
-            }}
-        >
-            <Text color="textMuted">{label}</Text>
-            <Text style={{ flexShrink: 1, textAlign: 'right' }}>{value}</Text>
-        </View>
-    );
-}
-
-/** One template: status, Meta's verdict, and the message as it looks. */
+/**
+ * One template as a native grouped list: status and Meta's verdict, its
+ * facts, the message as the customer sees it, and copy or delete. With
+ * `header` (phones) its name is the native header's title.
+ */
 export function TemplateDetail({
     id,
     onDeleted,
     onCopy,
+    header,
 }: {
     id: string;
     onDeleted: () => void;
     /** Opens the builder with this template's content. */
     onCopy?: (id: string) => void;
+    header?: boolean;
 }) {
     const { t, intl } = useI18n();
     const { ws } = useApi();
@@ -64,15 +56,16 @@ export function TemplateDetail({
     const can = useCan();
     const me = useMe();
     const toast = useToast();
-    const { colors, spacing, radius } = useTheme();
+    const { colors, spacing } = useTheme();
     const tpl = useTemplate(id);
     const del = useDeleteTemplate();
     const manage = can('templates.manage') && !planReadOnly(me.data);
 
-    if (tpl.isPending) return <LoadingState />;
+    if (tpl.isPending) return <StateView kind="loading" />;
     if (tpl.isError || !tpl.data)
         return (
-            <ErrorState
+            <StateView
+                kind="error"
                 body={errorMessage(t, tpl.error)}
                 onRetry={() => void tpl.refetch()}
             />
@@ -106,134 +99,143 @@ export function TemplateDetail({
         );
 
     return (
-        <ScrollView
-            testID="template-detail"
-            contentContainerStyle={{
-                padding: spacing.lg,
-                gap: spacing.lg,
-                paddingBottom: spacing.xxl,
-            }}
-        >
-            <View style={{ gap: spacing.xs }}>
-                <View
-                    style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: spacing.sm,
-                    }}
-                >
-                    <LayoutTemplate color={colors.primary} size={22} />
-                    <Text variant="heading" style={{ flex: 1 }} selectable>
-                        {x.name}
-                    </Text>
-                    <Badge
-                        tone={statusTone(x.status)}
-                        label={statusLabel(t, x.status)}
-                    />
-                </View>
-            </View>
-            {rejected ? (
-                <Banner
-                    tone="danger"
-                    title={t('templates.detail.rejected')}
-                    body={rejected}
-                />
-            ) : null}
-            <View
-                style={{
-                    padding: spacing.md,
-                    borderRadius: radius.xl,
-                    borderWidth: 1,
-                    borderColor: colors.border,
-                    backgroundColor: colors.surface,
-                }}
-            >
-                {x.account_name ? (
-                    <Row
-                        label={t('templates.detail.account')}
-                        value={x.account_name}
-                    />
-                ) : null}
-                <Row
-                    label={t('templates.detail.language')}
-                    value={x.language}
-                />
-                <Row
-                    label={t('templates.detail.category')}
-                    value={categoryLabel(t, x.category)}
-                />
-                <Row
-                    label={t('templates.detail.format')}
-                    value={
-                        x.parameter_format?.toUpperCase() === 'NAMED'
-                            ? t('templates.builder.named')
-                            : t('templates.builder.positional')
-                    }
-                />
-                {quality &&
-                ['GREEN', 'YELLOW', 'RED', 'UNKNOWN'].includes(quality) ? (
-                    <Row
-                        label={t('templates.detail.quality')}
-                        value={t(`templates.quality.${quality}` as MessageKey)}
-                    />
-                ) : null}
-            </View>
-            <View style={{ gap: spacing.sm }}>
-                <Text variant="overline" color="textMuted">
-                    {t('templates.detail.preview')}
-                </Text>
-                <View
-                    style={{
-                        padding: spacing.md,
-                        borderRadius: radius.xl,
-                        backgroundColor: colors.surfaceSunken,
-                    }}
-                >
-                    <View style={{ alignSelf: 'flex-end', maxWidth: '92%' }}>
-                        <TemplateMessage
-                            v={definitionView(x, {})}
-                            ws={ws}
-                            headers={headers}
-                        />
-                    </View>
-                </View>
-                {x.synced_at ? (
-                    <Text variant="caption" color="textMuted">
-                        {t('templates.detail.synced', {
-                            time: formatWhen(x.synced_at, intl),
-                        })}
-                    </Text>
-                ) : null}
-            </View>
-            {manage ? (
-                <View style={{ gap: spacing.sm }}>
-                    <Text variant="caption" color="textMuted">
-                        {t('templates.detail.noEdit')}
-                    </Text>
-                    {onCopy ? (
-                        <Button
-                            testID="template-copy"
-                            variant="secondary"
-                            icon={Copy}
-                            label={t('templates.detail.copy')}
-                            onPress={() => onCopy(x.id)}
+        <View testID="template-detail" style={{ flex: 1 }}>
+            {header ? <Stack.Screen options={{ title: x.name }} /> : null}
+            <Form>
+                <FormSection>
+                    <RNHostView matchContents={{ vertical: true }}>
+                        <View style={{ gap: spacing.sm, paddingVertical: 4 }}>
+                            <View
+                                style={{
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    gap: spacing.sm,
+                                }}
+                            >
+                                <LayoutTemplate
+                                    color={colors.primary}
+                                    size={22}
+                                />
+                                <Text
+                                    role="heading"
+                                    selectable
+                                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                    style={[
+                                        systemType.headline,
+                                        { color: colors.text, flex: 1 },
+                                    ]}
+                                >
+                                    {x.name}
+                                </Text>
+                                <StatusPill
+                                    tone={statusTone(x.status)}
+                                    label={statusLabel(t, x.status)}
+                                />
+                            </View>
+                            {rejected ? (
+                                <Notice
+                                    tone="danger"
+                                    icon={TriangleAlert}
+                                    title={t('templates.detail.rejected')}
+                                    body={rejected}
+                                />
+                            ) : null}
+                        </View>
+                    </RNHostView>
+                </FormSection>
+                <FormSection>
+                    {x.account_name ? (
+                        <FormItem
+                            title={t('templates.detail.account')}
+                            trailing={x.account_name}
                         />
                     ) : null}
-                    <Button
-                        testID="template-delete"
-                        variant="danger"
-                        icon={Trash2}
-                        label={t('templates.delete.action')}
-                        loading={del.isPending}
-                        onPress={confirmDelete}
+                    <FormItem
+                        title={t('templates.detail.language')}
+                        trailing={x.language}
                     />
-                </View>
-            ) : null}
-        </ScrollView>
+                    <FormItem
+                        title={t('templates.detail.category')}
+                        trailing={categoryLabel(t, x.category)}
+                    />
+                    <FormItem
+                        title={t('templates.detail.format')}
+                        trailing={
+                            x.parameter_format?.toUpperCase() === 'NAMED'
+                                ? t('templates.builder.named')
+                                : t('templates.builder.positional')
+                        }
+                    />
+                    {quality &&
+                    ['GREEN', 'YELLOW', 'RED', 'UNKNOWN'].includes(quality) ? (
+                        <FormItem
+                            title={t('templates.detail.quality')}
+                            trailing={t(
+                                `templates.quality.${quality}` as MessageKey,
+                            )}
+                        />
+                    ) : null}
+                </FormSection>
+                <FormSection
+                    title={t('templates.detail.preview')}
+                    footer={
+                        x.synced_at
+                            ? t('templates.detail.synced', {
+                                  time: formatWhen(x.synced_at, intl),
+                              })
+                            : undefined
+                    }
+                >
+                    <RNHostView matchContents>
+                        <View style={{ paddingVertical: 4 }}>
+                            <TemplatePreviewBubble
+                                testID="template-preview"
+                                label={t('templates.detail.preview')}
+                                view={definitionView(x, {})}
+                                ws={ws}
+                                headers={headers}
+                            />
+                        </View>
+                    </RNHostView>
+                </FormSection>
+                {manage ? (
+                    <FormSection footer={t('templates.detail.noEdit')}>
+                        {onCopy ? (
+                            <FormItem
+                                testID="template-copy"
+                                title={t('templates.detail.copy')}
+                                leading={
+                                    <Copy color={colors.primary} size={20} />
+                                }
+                                tone="accent"
+                                onPress={() => onCopy(x.id)}
+                            />
+                        ) : null}
+                        <FormItem
+                            testID="template-delete"
+                            title={
+                                del.isPending
+                                    ? `${t('templates.delete.action')}…`
+                                    : t('templates.delete.action')
+                            }
+                            leading={<Trash2 color={colors.danger} size={20} />}
+                            tone="destructive"
+                            onPress={del.isPending ? undefined : confirmDelete}
+                        />
+                    </FormSection>
+                ) : null}
+            </Form>
+        </View>
     );
 }
 
 export function NoTemplateSelected() {
     const { t } = useI18n();
-    return <EmptyState icon={LayoutTemplate} title={t('templates.select')} />;
+    return (
+        <StateView
+            kind="empty"
+            icon={LayoutTemplate}
+            title={t('templates.select')}
+        />
+    );
 }

@@ -48,6 +48,12 @@ const offers = {
         ends: 'The end must be after the start.',
     },
     empty: 'No offers yet',
+    searchPlaceholder: 'Title or discount',
+    statusFilter: 'Status',
+    allStatuses: 'All',
+    noResults: 'No matching offers',
+    details: 'Details',
+    manage: 'Manage',
     emptyHint:
         'Create an offer, link it to a campaign and it stops the campaign when it ends.',
     selectTitle: 'Select an offer to see it.',

@@ -1,33 +1,25 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 
 import { useLayout } from '@/design/layout';
-import { SupportScreen } from '@/features/support/support-screen';
 import { TicketView } from '@/features/support/ticket-view';
-import { useT } from '@/i18n/i18n';
 import { ModuleGate } from '@/navigation/use-modules';
-import { OfflineBanner, Screen } from '@/ui';
+import { ErrorBoundary } from '@/ui/error-boundary';
 
-/** A support ticket: its own screen on phones, the split view on tablets. */
+/**
+ * A support ticket's thread, over the tabs like a conversation so its
+ * composer sits on the keyboard and the screen's bottom edge. Wide windows
+ * open the module with the ticket beside the list.
+ */
 export default function TicketRoute() {
     const { id } = useLocalSearchParams<{ id: string }>();
-    const router = useRouter();
     const { split } = useLayout();
-    const t = useT();
-    if (split) return <SupportScreen initialId={id} />;
+    if (split)
+        return <Redirect href={{ pathname: '/support', params: { c: id } }} />;
     return (
-        <ModuleGate module="support">
-            <Screen
-                title={t('support.title')}
-                onBack={() =>
-                    router.canGoBack()
-                        ? router.back()
-                        : router.replace('/support')
-                }
-                scroll={false}
-            >
-                <OfflineBanner />
+        <ErrorBoundary>
+            <ModuleGate module="support">
                 <TicketView id={id} />
-            </Screen>
-        </ModuleGate>
+            </ModuleGate>
+        </ErrorBoundary>
     );
 }

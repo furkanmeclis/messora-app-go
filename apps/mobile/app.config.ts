@@ -13,6 +13,10 @@ const EAS_PROJECT_ID = '13c1f783-8eec-4d66-86df-127cc61247b0';
 const BRAND_NIGHT = '#0B1220';
 const BRAND_FOG = '#F4F6FB';
 
+// One text for both plugins that ask for the microphone (iOS keeps one).
+const MICROPHONE =
+    'Messora records the voice messages and videos you send in conversations.';
+
 const config: ExpoConfig = {
     name: 'Messora',
     slug: 'messora',
@@ -89,12 +93,16 @@ const config: ExpoConfig = {
                     'Messora attaches the photos and videos you choose to WhatsApp replies.',
                 cameraPermission:
                     'Messora uses the camera to send photos and videos in conversations.',
-                microphonePermission:
-                    'Messora records sound with the videos you send in conversations.',
+                microphonePermission: MICROPHONE,
             },
         ],
-        // Voice messages are only played, never recorded.
-        ['expo-audio', { microphonePermission: false }],
+        // Voice messages: hold the mic in the chat's composer to record.
+        [
+            'expo-audio',
+            {
+                microphonePermission: MICROPHONE,
+            },
+        ],
     ],
     extra: { eas: { projectId: EAS_PROJECT_ID } },
 };

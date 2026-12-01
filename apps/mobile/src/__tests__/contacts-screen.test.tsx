@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+    act,
     fireEvent,
     render,
     screen,
@@ -10,23 +11,59 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { writeSession } from '@/auth/token-store';
 import { ThemeProvider } from '@/design/theme';
+import { ContactDetail } from '@/features/contacts/contact-detail';
+import { ContactFormScreen } from '@/features/contacts/contact-form';
 import { ContactsScreen } from '@/features/contacts/contacts-screen';
 import { I18nProvider } from '@/i18n/i18n';
 import {
     PreferencesProvider,
     defaultPreferences,
 } from '@/preferences/preferences';
-import { ToastProvider } from '@/ui';
+import { ToastProvider } from '@/ui/kit';
 import { WorkspaceProvider } from '@/workspace/workspaces';
 
 const mockPush = jest.fn();
+const mockReplace = jest.fn();
 jest.mock('expo-router', () => ({
     useRouter: () => ({
         push: mockPush,
         back: jest.fn(),
-        replace: jest.fn(),
+        replace: mockReplace,
         canGoBack: () => true,
     }),
+    // The native header: its buttons inline, the search bar as a field.
+    Stack: {
+        Screen: ({
+            options,
+        }: {
+            options?: {
+                headerLeft?: () => ReactNode;
+                headerRight?: () => ReactNode;
+                headerSearchBarOptions?: {
+                    onChangeText: (e: {
+                        nativeEvent: { text: string };
+                    }) => void;
+                };
+            };
+        }) => {
+            const { TextInput, View } = jest.requireActual('react-native');
+            const search = options?.headerSearchBarOptions;
+            return (
+                <View>
+                    {options?.headerLeft?.()}
+                    {options?.headerRight?.()}
+                    {search ? (
+                        <TextInput
+                            testID="header-search"
+                            onChangeText={(text: string) =>
+                                search.onChangeText({ nativeEvent: { text } })
+                            }
+                        />
+                    ) : null}
+                </View>
+            );
+        },
+    },
 }));
 
 let mockWidth = 390;
@@ -65,27 +102,32 @@ const json = (body: unknown, status = 200) =>
         headers: { 'Content-Type': 'application/json' },
     });
 
-let calls: URL[] = [];
+type Call = { url: URL; method: string; body: unknown };
+let calls: Call[] = [];
+let permissions = ['contacts.read', 'contacts.create'];
 
 function mockApi() {
     calls = [];
     jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
         const req = input as Request;
         const url = new URL(req.url);
-        calls.push(url);
+        const text = req.method === 'GET' ? '' : await req.text();
+        calls.push({
+            url,
+            method: req.method,
+            body: text ? JSON.parse(text) : undefined,
+        });
         expect(req.headers.get('Authorization')).toBe('Bearer tok');
         const meta = { request_id: 'r' };
         const one = /^\/api\/v1\/contacts\/(c\d)$/.exec(url.pathname);
-        if (one) return json({ data: contact(one[1]!, 'Mehmet Kaya'), meta });
+        if (one)
+            return json({
+                data: contact(one[1]!, 'Mehmet Kaya', ['vip']),
+                meta,
+            });
         switch (url.pathname) {
             case '/api/v1/me':
-                return json({
-                    data: {
-                        permissions: ['contacts.read', 'contacts.create'],
-                        user: {},
-                    },
-                    meta,
-                });
+                return json({ data: { permissions, user: {} }, meta });
             case '/api/v1/tags':
                 return json({
                     data: [
@@ -95,10 +137,21 @@ function mockApi() {
                             color: '#f00',
                             contact_count: 1,
                         },
+                        {
+                            id: 'new',
+                            name: 'New',
+                            color: '#0f0',
+                            contact_count: 0,
+                        },
                     ],
                     meta,
                 });
             case '/api/v1/contacts': {
+                if (req.method === 'POST')
+                    return json(
+                        { data: contact('c9', 'Zeynep Ak'), meta },
+                        201,
+                    );
                 const tag = url.searchParams.get('tag_id');
                 const q = url.searchParams.get('q');
                 const all = [
@@ -165,8 +218,21 @@ function wrap(children: ReactNode) {
     );
 }
 
+/**
+ * A tap inside a native sheet: in tests the sheet's host does not take
+ * touches (pointerEvents none), so call the pressable's click handler.
+ */
+const tapInSheet = (el: { props: { onClick?: (e: object) => void } }) =>
+    act(async () => el.props.onClick?.({ nativeEvent: {} }));
+
+/** A native menu's item (rendered as plain elements in jest). */
+const menuItem = (label: string) =>
+    screen.container.queryAll((n) => n.props.label === label)[0]!;
+
 beforeEach(async () => {
     mockPush.mockClear();
+    mockReplace.mockClear();
+    permissions = ['contacts.read', 'contacts.create'];
     await writeSession(WS, {
         origin: 'https://app.messora.tech',
         accessToken: 'tok',
@@ -183,11 +249,15 @@ test('lists contacts, filters by tag and opens a contact on phones', async () =>
     expect(screen.getByText('Mehmet Kaya')).toBeTruthy();
     expect(screen.getByText('2 contacts')).toBeTruthy();
     // The role may create contacts.
-    expect(await screen.findByTestId('contacts-add')).toBeTruthy();
+    await fireEvent.press(await screen.findByTestId('contacts-add'));
+    expect(mockPush).toHaveBeenCalledWith('/contacts/new');
 
-    await fireEvent.press(await screen.findByTestId('contacts-tag-vip'));
+    // Checked choices are toggles in the native menu.
+    await fireEvent(menuItem('VIP'), 'isOnChange', {
+        nativeEvent: { isOn: true },
+    });
     await waitFor(() => expect(screen.queryByText('Mehmet Kaya')).toBeNull());
-    expect(calls.some((u) => u.searchParams.get('tag_id') === 'vip')).toBe(
+    expect(calls.some((c) => c.url.searchParams.get('tag_id') === 'vip')).toBe(
         true,
     );
 
@@ -195,18 +265,20 @@ test('lists contacts, filters by tag and opens a contact on phones', async () =>
     expect(mockPush).toHaveBeenCalledWith('/contacts/c1');
 });
 
-test('searches after typing stops', async () => {
+test('searches from the header after typing stops', async () => {
     mockWidth = 390;
     await render(wrap(<ContactsScreen />));
     expect(await screen.findByText('Ayşe Yılmaz')).toBeTruthy();
-    await fireEvent.changeText(screen.getByTestId('contacts-search'), 'Meh');
+    await fireEvent.changeText(screen.getByTestId('header-search'), 'Meh');
     // Nothing is sent while typing; the search goes out after a pause.
-    expect(calls.some((u) => u.searchParams.get('q') === 'Meh')).toBe(false);
+    expect(calls.some((c) => c.url.searchParams.get('q') === 'Meh')).toBe(
+        false,
+    );
     await waitFor(() => expect(screen.queryByText('Ayşe Yılmaz')).toBeNull(), {
         timeout: 2000,
     });
     expect(screen.getByText('Mehmet Kaya')).toBeTruthy();
-    expect(calls.some((u) => u.searchParams.get('q') === 'Meh')).toBe(true);
+    expect(calls.some((c) => c.url.searchParams.get('q') === 'Meh')).toBe(true);
 });
 
 test('tablets keep the list and the selected contact side by side', async () => {
@@ -218,4 +290,51 @@ test('tablets keep the list and the selected contact side by side', async () => 
     await fireEvent.press(await screen.findByTestId('contact-row-c2'));
     expect(mockPush).not.toHaveBeenCalled();
     expect(await screen.findByTestId('contact-detail')).toBeTruthy();
+});
+
+test('the detail edits tags in a sheet and saves them at once', async () => {
+    permissions = ['contacts.read', 'contacts.update'];
+    await render(wrap(<ContactDetail id="c2" />));
+    expect(await screen.findByTestId('contact-detail')).toBeTruthy();
+    await fireEvent(
+        await screen.findByTestId('contact-edit-tags'),
+        'buttonPress',
+    );
+    await tapInSheet(screen.getByTestId('tag-toggle-new'));
+    await tapInSheet(screen.getByTestId('tags-save'));
+    await waitFor(() =>
+        expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({
+            tags: ['vip', 'new'],
+        }),
+    );
+    await fireEvent(screen.getByTestId('contact-edit'), 'buttonPress');
+    expect(mockPush).toHaveBeenCalledWith({
+        pathname: '/contacts/edit',
+        params: { id: 'c2' },
+    });
+});
+
+test('the new contact form validates inline and saves from the header', async () => {
+    await render(wrap(<ContactFormScreen />));
+    await fireEvent(screen.getByTestId('contact-phone'), 'textChange', {
+        nativeEvent: { value: '0532' },
+    });
+    await fireEvent.press(screen.getByTestId('contact-save'));
+    expect(await screen.findByTestId('contact-phone-error')).toBeTruthy();
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+
+    await fireEvent(screen.getByTestId('contact-phone'), 'textChange', {
+        nativeEvent: { value: '+90 532 111 22 33' },
+    });
+    await fireEvent(screen.getByTestId('contact-name'), 'textChange', {
+        nativeEvent: { value: 'Zeynep Ak' },
+    });
+    await fireEvent.press(screen.getByTestId('contact-save'));
+    await waitFor(() =>
+        expect(mockReplace).toHaveBeenCalledWith('/contacts/c9'),
+    );
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({
+        phone: '+905321112233',
+        name: 'Zeynep Ak',
+    });
 });

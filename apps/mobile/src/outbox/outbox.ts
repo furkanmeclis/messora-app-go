@@ -23,8 +23,13 @@ export type OutboxMedia = {
 };
 
 export type OutboxPayload =
-    | { type: 'text'; body: string }
-    | { type: 'media'; media: OutboxMedia }
+    | {
+          type: 'text';
+          body: string;
+          /** The quoted message's wamid (a swipe reply). */
+          replyTo?: string;
+      }
+    | { type: 'media'; media: OutboxMedia; replyTo?: string }
     | {
           type: 'template';
           name: string;

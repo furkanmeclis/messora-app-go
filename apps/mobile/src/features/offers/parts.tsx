@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { Gift } from 'lucide-react-native';
-import { View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { useApi } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
@@ -8,14 +8,15 @@ import { minTouchTarget } from '@/design/tokens';
 import { useAuthHeaders } from '@/features/inbox/media';
 import { assetContentUrl } from '@/features/library/api';
 import { useI18n } from '@/i18n/i18n';
-import { Badge, PressableScale, Text } from '@/ui';
+import { MAX_FONT_SCALE, systemType } from '@/ui/kit';
 
 import { shiftIso, statusTone, type Offer } from './form';
+import { Pill } from './pill';
 
 export function OfferStatusBadge({ status }: { status: Offer['status'] }) {
     const t = useI18n().t;
     return (
-        <Badge
+        <Pill
             tone={statusTone(status)}
             label={t(`offers.statuses.${status}`)}
         />
@@ -52,7 +53,7 @@ export function OfferImage({
 }) {
     const { ws } = useApi();
     const headers = useAuthHeaders(ws);
-    const { colors, radius } = useTheme();
+    const { colors } = useTheme();
     const uri = assetId
         ? assetContentUrl(ws, assetId, { thumbnail: true })
         : url || undefined;
@@ -61,7 +62,7 @@ export function OfferImage({
             style={{
                 width: size,
                 height: size,
-                borderRadius: radius.lg,
+                borderRadius: Math.min(12, size / 4),
                 overflow: 'hidden',
                 backgroundColor: colors.surfaceSunken,
                 alignItems: 'center',
@@ -82,7 +83,10 @@ export function OfferImage({
     );
 }
 
-/** A date and time moved with buttons (no native picker needed). */
+/**
+ * A date and time moved with buttons (no native picker needed). Drawn in
+ * React Native; inside a `Form` it sits in an `RNHostView`.
+ */
 export function DateStepper({
     label,
     value,
@@ -97,7 +101,7 @@ export function DateStepper({
     testID?: string;
 }) {
     const { t, intl } = useI18n();
-    const { colors, spacing, radius } = useTheme();
+    const { colors, spacing } = useTheme();
     const d = new Date(value);
     const shown = Number.isNaN(d.getTime())
         ? '—'
@@ -111,8 +115,16 @@ export function DateStepper({
           }).format(d);
     const step = (min: number) => onChange(shiftIso(value, min));
     return (
-        <View testID={testID} style={{ gap: spacing.xs }}>
-            <Text variant="label">{label}</Text>
+        <View testID={testID} style={{ gap: spacing.xs, paddingVertical: 4 }}>
+            <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[
+                    systemType.footnote,
+                    { color: error ? colors.danger : colors.textMuted },
+                ]}
+            >
+                {label}
+            </Text>
             <View
                 accessible
                 accessibilityLabel={`${label}: ${shown}`}
@@ -124,14 +136,7 @@ export function DateStepper({
                 onAccessibilityAction={(e) =>
                     step(e.nativeEvent.actionName === 'increment' ? 60 : -60)
                 }
-                style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    borderRadius: radius.lg,
-                    borderWidth: 1,
-                    borderColor: error ? colors.danger : colors.borderStrong,
-                    paddingHorizontal: spacing.xs,
-                }}
+                style={{ flexDirection: 'row', alignItems: 'center' }}
             >
                 <StepButton
                     label={t('offers.stepper.minusDay')}
@@ -144,8 +149,12 @@ export function DateStepper({
                     onPress={() => step(-60)}
                 />
                 <Text
-                    style={{ flex: 1, textAlign: 'center' }}
                     numberOfLines={2}
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                    style={[
+                        systemType.subhead,
+                        { flex: 1, textAlign: 'center', color: colors.text },
+                    ]}
                 >
                     {shown}
                 </Text>
@@ -162,7 +171,11 @@ export function DateStepper({
                 />
             </View>
             {error ? (
-                <Text variant="caption" color="danger" role="alert">
+                <Text
+                    role="alert"
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                    style={[systemType.footnote, { color: colors.danger }]}
+                >
                     {error}
                 </Text>
             ) : null}
@@ -181,24 +194,31 @@ function StepButton({
     onPress: () => void;
     testID?: string;
 }) {
-    const { colors, radius } = useTheme();
+    const { colors } = useTheme();
     return (
-        <PressableScale
+        <Pressable
             testID={testID}
             role="button"
             accessibilityLabel={label}
             onPress={onPress}
-            style={{
+            style={({ pressed }) => ({
                 minWidth: minTouchTarget,
                 height: minTouchTarget,
-                borderRadius: radius.full,
+                borderRadius: minTouchTarget / 2,
                 alignItems: 'center',
                 justifyContent: 'center',
-            }}
+                backgroundColor: pressed ? colors.primarySoft : 'transparent',
+            })}
         >
-            <Text variant="label" style={{ color: colors.primary }}>
+            <Text
+                maxFontSizeMultiplier={1.3}
+                style={[
+                    systemType.subhead,
+                    { color: colors.primary, fontWeight: '600' },
+                ]}
+            >
                 {text}
             </Text>
-        </PressableScale>
+        </Pressable>
     );
 }

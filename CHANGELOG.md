@@ -8,6 +8,58 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Mobile app: native UI (Expo UI) and a WhatsApp-grade chat** (stage A
+  of two). The app now runs on Expo UI (`@expo/ui`: SwiftUI on iOS,
+  Jetpack Compose on Android) and expo-router's native tabs (Liquid Glass
+  on iOS 26, Material 3 bottom navigation on Android) with native stack
+  headers, large titles and search bars.
+  - **UI kit** (`apps/mobile/src/ui/kit`): native forms and rows, context
+    and action menus, sheets, buttons, segmented controls, list cells
+    with swipe actions, empty, loading and error states, and the stack
+    options every module uses. The other modules move to it in stage B.
+  - **Inbox:** WhatsApp-style rows (avatar with the AI or assignee badge,
+    last message with ticks and a kind icon, unread count), chips (all,
+    unread, mine, unassigned), label and status menus, the native search
+    bar, swipe actions and a long-press menu.
+  - **Chat:** bubbles with tails and groups over Messora's own wallpaper,
+    sticky day pills, the "unread messages" line, ticks (clock, sent,
+    delivered, read in blue, failed with retry), swipe right to reply with
+    the quote in the bubble (tap to jump), a native long-press menu
+    (reply, react, copy, message info), photos with pinch zoom, video
+    thumbnails, voice messages with a waveform bar, file cards, location
+    and contact cards, reactions, jump to the latest with a count, the
+    window countdown in the header and the contact panel. The composer
+    sits on the keyboard (interactive dismissal, edge-to-edge insets) with
+    "+" attachments, quick replies, internal notes and hold-to-record voice
+    messages (AAC); with the window closed it becomes the template sender.
+  - **Template sender:** a native sheet with search and categories, a live
+    preview bubble, Meta's rules for every value and the category note.
+  - New native modules (a new native build is needed; OTA cannot deliver
+    them): `@expo/ui`, `@shopify/flash-list`,
+    `react-native-keyboard-controller`, `expo-symbols`; `expo-audio` now
+    asks for the microphone.
+
+- **Mobile app: every module on the native UI kit** (stage B). Contacts,
+  notifications, search, overview, campaigns, templates, automations, AI
+  agents, the assistant, analytics, offers, the library, support, team,
+  channels, audit, developer tools, settings and the welcome, sign-in and
+  add-workspace screens now use native stack headers (large titles,
+  search bars, header buttons), native lists with swipe actions, context
+  menus and pull to refresh, native forms with inline validation and
+  Save/Cancel in the header, native sheets and segmented controls.
+  - Modules under More share the More tab's stack, so the system back
+    button works everywhere; assistant and support chats cover the tab bar
+    like a conversation, with the inbox's keyboard-aware composer.
+  - The media-library picker is a native sheet that also opens from inside
+    the composer's and the template sender's sheets.
+  - The template builder keeps its live preview, now the chat's template
+    bubble, beside the form on tablets.
+  - New kit pieces: header text buttons, native text fields, a list
+    wrapper with every state, scroll and grouped boxes, filter chips,
+    sheet rows, fields and buttons, status pills and notices. The old
+    screen primitives are removed.
+  - UI only: no API or OpenAPI change, and no new native module.
+
 - **Company data requests (export, anonymization, deletion):** a workspace
   owner (new permission `privacy.manage`, owner role only) asks for them in
   Settings → Data and privacy after entering the account password (and a

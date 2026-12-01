@@ -1,8 +1,15 @@
+import { RNHostView } from '@expo/ui';
 import { useQuery } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
-import { LayoutTemplate, MessageSquare, Phone } from 'lucide-react-native';
+import { Stack, useRouter } from 'expo-router';
+import {
+    Check,
+    Info,
+    MessageSquare,
+    Phone,
+    TriangleAlert,
+} from 'lucide-react-native';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { unwrap } from '@/api/client';
 import { errorMessage } from '@/api/error-message';
@@ -12,15 +19,14 @@ import { useTheme } from '@/design/theme';
 import { useI18n } from '@/i18n/i18n';
 import {
     Avatar,
-    Banner,
-    Button,
-    ListRow,
-    LoadingState,
-    Screen,
-    Section,
-    Text,
+    Form,
+    FormItem,
+    FormSection,
+    MAX_FONT_SCALE,
+    StateView,
+    systemType,
     useToast,
-} from '@/ui';
+} from '@/ui/kit';
 
 import { useContact } from './api';
 import { useAuthHeaders } from './media';
@@ -67,101 +73,140 @@ export function NewConversation({ contactId }: { contactId?: string }) {
         list.find((n) => n.is_default) ??
         list[0];
 
-    const back = () =>
-        router.canGoBack() ? router.back() : router.replace('/inbox');
+    const header = <Stack.Screen options={{ title: t('inbox.new.title') }} />;
 
     if (!contactId)
         return (
-            <Screen title={t('inbox.new.title')} onBack={back}>
-                <Banner tone="info" title={t('inbox.new.body')} />
-            </Screen>
+            <>
+                {header}
+                <StateView
+                    kind="empty"
+                    icon={Info}
+                    title={t('inbox.new.body')}
+                />
+            </>
         );
     if (contact.isPending || numbers.isPending)
         return (
-            <Screen title={t('inbox.new.title')} onBack={back} scroll={false}>
-                <LoadingState />
-            </Screen>
+            <>
+                {header}
+                <StateView kind="loading" />
+            </>
         );
     const c = contact.data;
     const name = c?.name || c?.profile_name || c?.phone || '';
+    const canSend = Boolean(number && c && !c.opted_out) && !busy;
 
     return (
-        <Screen
-            title={t('inbox.new.title')}
-            onBack={back}
-            testID="new-conversation"
-        >
-            <View style={{ padding: spacing.lg, gap: spacing.md }}>
-                <View
-                    style={{
-                        flexDirection: 'row',
-                        gap: spacing.md,
-                        alignItems: 'center',
-                    }}
-                >
-                    <Avatar name={name} size={48} />
-                    <View style={{ flex: 1 }}>
-                        <Text variant="heading">{name}</Text>
-                        <Text variant="caption" color="textMuted">
-                            {c?.phone}
-                        </Text>
-                    </View>
-                </View>
-                <Text color="textMuted">{t('inbox.new.body')}</Text>
-                {existing.data ? (
-                    <Button
-                        label={t('inbox.new.existing')}
-                        icon={MessageSquare}
-                        variant="secondary"
-                        block
-                        onPress={() =>
-                            router.replace(`/inbox/${existing.data!.id}`)
-                        }
-                    />
-                ) : null}
-            </View>
-            <Section title={t('inbox.new.number')}>
-                {list.length === 0 ? (
-                    <View style={{ padding: spacing.md }}>
-                        <Banner
-                            tone="warning"
+        <View testID="new-conversation" style={{ flex: 1 }}>
+            {header}
+            <Form>
+                <FormSection footer={t('inbox.new.body')}>
+                    <RNHostView matchContents>
+                        <View
+                            accessible
+                            accessibilityLabel={`${name}, ${c?.phone ?? ''}`}
+                            style={{
+                                flexDirection: 'row',
+                                gap: spacing.md,
+                                alignItems: 'center',
+                                paddingVertical: spacing.xs,
+                            }}
+                        >
+                            <Avatar name={name} size={48} />
+                            <View style={{ flex: 1 }}>
+                                <Text
+                                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                    style={[
+                                        systemType.headline,
+                                        { color: colors.text },
+                                    ]}
+                                >
+                                    {name}
+                                </Text>
+                                <Text
+                                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                    style={[
+                                        systemType.subhead,
+                                        { color: colors.textMuted },
+                                    ]}
+                                >
+                                    {c?.phone}
+                                </Text>
+                            </View>
+                        </View>
+                    </RNHostView>
+                    {existing.data ? (
+                        <FormItem
+                            testID="new-existing"
+                            title={t('inbox.new.existing')}
+                            leading={
+                                <MessageSquare
+                                    color={colors.primary}
+                                    size={20}
+                                />
+                            }
+                            tone="accent"
+                            chevron
+                            onPress={() =>
+                                router.replace(`/inbox/${existing.data!.id}`)
+                            }
+                        />
+                    ) : null}
+                </FormSection>
+                <FormSection title={t('inbox.new.number')}>
+                    {list.length === 0 ? (
+                        <FormItem
                             title={t('inbox.new.noNumbers')}
+                            leading={
+                                <TriangleAlert
+                                    color={colors.warning}
+                                    size={20}
+                                />
+                            }
                         />
-                    </View>
-                ) : (
-                    list.map((n) => (
-                        <ListRow
-                            key={n.id}
-                            title={n.verified_name || n.display_phone_number}
-                            subtitle={`${n.display_phone_number} · ${n.account_name}`}
-                            leading={<Phone color={colors.primary} size={20} />}
-                            selected={number?.id === n.id}
-                            onPress={() => setNumberId(n.id)}
-                        />
-                    ))
-                )}
-            </Section>
-            <View style={{ padding: spacing.lg }}>
-                <Button
-                    testID="new-template"
-                    label={t('inbox.thread.sendTemplate')}
-                    icon={LayoutTemplate}
-                    size="lg"
-                    block
-                    loading={busy}
-                    disabled={!number || !c || c.opted_out}
-                    onPress={() => setSheet(true)}
-                />
-                {c?.opted_out ? (
-                    <Text
-                        variant="caption"
-                        color="danger"
-                        style={{ marginTop: spacing.sm }}
-                    >
-                        {t('inbox.thread.optedOut')}
-                    </Text>
-                ) : null}
-            </View>
+                    ) : (
+                        list.map((n) => (
+                            <FormItem
+                                key={n.id}
+                                testID={`new-number-${n.id}`}
+                                title={
+                                    n.verified_name || n.display_phone_number
+                                }
+                                subtitle={`${n.display_phone_number} · ${n.account_name}`}
+                                leading={
+                                    <Phone color={colors.primary} size={20} />
+                                }
+                                trailing={
+                                    number?.id === n.id ? (
+                                        <Check
+                                            color={colors.primary}
+                                            size={18}
+                                        />
+                                    ) : undefined
+                                }
+                                onPress={() => setNumberId(n.id)}
+                            />
+                        ))
+                    )}
+                </FormSection>
+                <FormSection
+                    footer={
+                        c?.opted_out ? t('inbox.thread.optedOut') : undefined
+                    }
+                >
+                    <FormItem
+                        testID="new-template"
+                        title={
+                            busy
+                                ? t('common.loading')
+                                : t('inbox.thread.sendTemplate')
+                        }
+                        tone={canSend ? 'accent' : 'default'}
+                        onPress={canSend ? () => setSheet(true) : undefined}
+                    />
+                </FormSection>
+            </Form>
             <TemplateSheet
                 visible={sheet}
                 onClose={() => setSheet(false)}
@@ -205,6 +250,6 @@ export function NewConversation({ contactId }: { contactId?: string }) {
                         .finally(() => setBusy(false));
                 }}
             />
-        </Screen>
+        </View>
     );
 }
