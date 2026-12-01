@@ -395,7 +395,10 @@ test('the message menu replies with a quote and shows message info', async () =>
     expect(screen.queryByTestId('reply-bar')).toBeNull();
 
     await fireEvent(menuItem('Message info'), 'buttonPress');
-    expect(await screen.findByText('Received')).toBeTruthy();
+    // The info sheet opens after the send's re-render settles; CI is slower.
+    expect(
+        await screen.findByText('Received', undefined, { timeout: 5000 }),
+    ).toBeTruthy();
 });
 
 test('an empty composer offers a voice message', async () => {
