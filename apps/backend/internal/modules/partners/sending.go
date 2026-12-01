@@ -399,7 +399,7 @@ func (s *Service) OnMessageState(ctx context.Context, tx pgx.Tx, q *db.Queries, 
 		return err
 	}
 	if to := settlementOf(state); to != "" && pm.Settlement == SettleReserved && pm.ReservationID != nil {
-		settled, err := q.SettlePartnerMessage(ctx, db.SettlePartnerMessageParams{MessageID: m.ID, Settlement: to})
+		_, err := q.SettlePartnerMessage(ctx, db.SettlePartnerMessageParams{MessageID: m.ID, Settlement: to})
 		switch {
 		case noRows(err):
 			// Settled meanwhile by another transaction.
@@ -417,7 +417,6 @@ func (s *Service) OnMessageState(ctx context.Context, tx pgx.Tx, q *db.Queries, 
 			if err != nil {
 				return err
 			}
-			pm = settled
 		}
 	}
 	marked, err := q.MarkPartnerMessageEvent(ctx, db.MarkPartnerMessageEventParams{MessageID: m.ID, Event: state})

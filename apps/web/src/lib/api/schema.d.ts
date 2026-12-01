@@ -9555,7 +9555,7 @@ export interface components {
          *         "created_at": "2026-12-02T09:00:00Z",
          *         "updated_at": "2026-12-02T09:00:00Z"
          *       },
-         *       "secret": "whsec_3f9a1c0e5b7d2a4f6e8c0b1d3a5f7b9a",
+         *       "secret": "whsec_example-signing-secret",
          *       "event_types": [
          *         "message.delivered",
          *         "message.failed",

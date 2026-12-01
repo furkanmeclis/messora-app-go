@@ -41,7 +41,7 @@ type BalanceData struct {
 }
 
 func balanceData(b Balance) BalanceData {
-	return BalanceData{Available: b.Available, Reserved: b.Reserved, NextExpiry: b.NextExpiry, NextExpiryAmount: b.NextExpiryAmount}
+	return BalanceData(b)
 }
 
 // CreditLowData is the payload of credit.low.
