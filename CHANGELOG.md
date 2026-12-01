@@ -102,6 +102,32 @@ All notable changes to this project are documented here. The format follows
     (TR/EN).
   - Migration 00071 adds a partial index for the reaction lookup; existing
     reactions already name their target in the stored payload.
+- **Panel inbox: reply to a message (quoted replies):** like WhatsApp, a
+  message's hover menu and right-click menu have "Reply". The quote
+  (sender, a line of the text or the media kind) sits above the composer
+  until the message is sent or the quote is closed (× or Escape), and the
+  message goes out as a WhatsApp reply to it (Meta `context.message_id`).
+  Quoted replies show the quote in their bubble, for the customer's
+  replies and ours; clicking it scrolls to the original and marks it for a
+  moment, loading older pages when needed (up to 1,000 messages), or says
+  the message is not available. Text and media can quote, templates
+  cannot; "Reply" is only offered while the 24-hour window is open, to
+  members who may reply, for messages that reached WhatsApp (TR/EN).
+  - No API change: `POST /conversations/{id}/messages` already takes
+    `reply_to` (the quoted message's WhatsApp id) and messages return it as
+    `reply_to_wamid`.
+- **Full emoji picker for reactions and the composer:** "+" after the six
+  quick reactions opens a full picker (frimousse, MIT, lazy loaded with
+  Emojibase's data bundled; nothing is fetched from a CDN): categories with
+  tabs, search with English and Turkish words, the recently used row, skin
+  tones, keyboard navigation (arrows and Enter from the search field), the
+  panel's light and dark themes. The composer gets an emoji button with the
+  same picker that types at the caret. The quick six stay fixed, as in
+  WhatsApp, so they are always where the hand expects them; an emoji chosen
+  from the picker shows after them while it is our reaction, and recent
+  emojis lead the picker. Recent emojis and the skin tone are kept per
+  browser. Emojis newer than Emoji 15.0 are left out, as many systems do
+  not draw them yet.
 
 - **Company data requests (export, anonymization, deletion):** a workspace
   owner (new permission `privacy.manage`, owner role only) asks for them in

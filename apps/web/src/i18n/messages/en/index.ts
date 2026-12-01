@@ -50,6 +50,7 @@ import editor from './editor';
 import guide from './guide';
 import gates from './gates';
 import settingsNav from './settings-nav';
+import emoji from './emoji';
 
 /**
  * The English dictionary defines the shape every language must match.
@@ -102,6 +103,7 @@ export const en = {
     guide,
     gates,
     settingsNav,
+    emoji,
     auth,
     overview,
     inbox,
