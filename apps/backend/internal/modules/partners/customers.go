@@ -101,6 +101,19 @@ func validMetadata(m map[string]any) ([]byte, error) {
 	return b, nil
 }
 
+// MaxDailyLimit bounds a customer's daily limit.
+const MaxDailyLimit = 10_000_000
+
+func validLimits(daily, threshold *int64) error {
+	if daily != nil && (*daily < 1 || *daily > MaxDailyLimit) {
+		return apperr.Validation("daily_limit", "Between 1 and 10,000,000 messages a day, or null")
+	}
+	if threshold != nil && (*threshold < 1 || *threshold > MaxThreshold) {
+		return apperr.Validation("credit_low_threshold", "Between 1 and 1,000,000,000 credits, or null")
+	}
+	return nil
+}
+
 func validStatus(v *api.PartnerCustomerStatus, def string) (string, error) {
 	if v == nil {
 		return def, nil
@@ -146,6 +159,9 @@ func (s *Service) CreateCustomer(ctx context.Context, in api.PartnerCustomerCrea
 	if f.metadata, err = validMetadata(deref(in.Metadata)); err != nil {
 		return api.PartnerCustomer{}, false, err
 	}
+	if err := validLimits(in.DailyLimit, in.CreditLowThreshold); err != nil {
+		return api.PartnerCustomer{}, false, err
+	}
 	var c db.PartnerCustomer
 	created := false
 	err = s.tx(ctx, func(_ pgx.Tx, q *db.Queries) error {
@@ -160,6 +176,12 @@ func (s *Service) CreateCustomer(ctx context.Context, in api.PartnerCustomerCrea
 			return err
 		}
 		created = true
+		if in.DailyLimit != nil || in.CreditLowThreshold != nil {
+			if c, err = q.SetPartnerCustomerLimits(ctx, db.SetPartnerCustomerLimitsParams{ID: c.ID, DailyLimit: in.DailyLimit,
+				CreditLowThreshold: in.CreditLowThreshold}); err != nil {
+				return err
+			}
+		}
 		return audit.Record(ctx, q, audit.Entry{Action: "partner_customer.create", EntityType: "partner_customer", EntityID: &c.ID,
 			Changes: map[string]any{"external_id": c.ExternalID, "name": c.Name, "display_name": c.DisplayName, "status": c.Status}})
 	})
@@ -170,16 +192,17 @@ func (s *Service) CreateCustomer(ctx context.Context, in api.PartnerCustomerCrea
 }
 
 // CustomerPatch is a partial change; the Set flags say which nullable
-// contact fields were sent (null clears them).
+// fields were sent (null clears them).
 type CustomerPatch struct {
 	api.PartnerCustomerUpdate
 	SetContactName, SetContactEmail, SetContactPhone bool
+	SetDailyLimit, SetCreditLowThreshold             bool
 }
 
 // UpdateCustomer changes the fields of p.
 func (s *Service) UpdateCustomer(ctx context.Context, id uuid.UUID, p CustomerPatch) (api.PartnerCustomer, error) {
 	var c db.PartnerCustomer
-	err := s.tx(ctx, func(_ pgx.Tx, q *db.Queries) error {
+	err := s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		cur, err := q.LockPartnerCustomer(ctx, id)
 		if noRows(err) {
 			return errCustomerNotFound
@@ -227,7 +250,36 @@ func (s *Service) UpdateCustomer(ctx context.Context, id uuid.UUID, p CustomerPa
 		if err != nil {
 			return err
 		}
+		daily, threshold := cur.DailyLimit, cur.CreditLowThreshold
+		if p.SetDailyLimit {
+			daily = p.DailyLimit
+		}
+		if p.SetCreditLowThreshold {
+			threshold = p.CreditLowThreshold
+		}
+		if p.SetDailyLimit || p.SetCreditLowThreshold {
+			if err := validLimits(daily, threshold); err != nil {
+				return err
+			}
+			if c, err = q.SetPartnerCustomerLimits(ctx, db.SetPartnerCustomerLimitsParams{ID: id, DailyLimit: daily,
+				CreditLowThreshold: threshold}); err != nil {
+				return err
+			}
+		}
 		changes := map[string]any{}
+		if p.SetDailyLimit {
+			changes["daily_limit"] = daily
+		}
+		if p.SetCreditLowThreshold {
+			changes["credit_low_threshold"] = threshold
+			// A new threshold may make the balance low now (or no more).
+			if err := s.balanceChanged(ctx, tx, q, id); err != nil {
+				return err
+			}
+			if c, err = q.GetPartnerCustomer(ctx, id); err != nil {
+				return err
+			}
+		}
 		if cur.Name != c.Name {
 			changes["name"] = []string{cur.Name, c.Name}
 		}
@@ -294,5 +346,5 @@ func customerToAPI(c db.PartnerCustomer) api.PartnerCustomer {
 	_ = json.Unmarshal(c.Metadata, &md)
 	return api.PartnerCustomer{Id: c.ID, ExternalId: c.ExternalID, Name: c.Name, DisplayName: c.DisplayName, ContactName: c.ContactName,
 		ContactEmail: c.ContactEmail, ContactPhone: c.ContactPhone, Status: api.PartnerCustomerStatus(c.Status), Metadata: md,
-		CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt}
+		DailyLimit: c.DailyLimit, CreditLowThreshold: c.CreditLowThreshold, CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt}
 }

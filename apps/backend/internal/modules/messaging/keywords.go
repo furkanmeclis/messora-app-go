@@ -24,24 +24,33 @@ import (
 //     notifies the assignee (or the owners and admins).
 //
 // Each keyword also raises the subscription_request automation trigger.
+// quiet (a number in notification mode) applies the consent change only:
+// no confirmation reply, no request notification, no trigger. It returns
+// the keyword kind the message matched ("" for none).
 func (s *Service) inboundConsent(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.PhoneNumber, c db.Contact,
-	conv db.Conversation, row db.Message) error {
+	conv db.Conversation, row db.Message, quiet bool) (string, error) {
 	if opensWindow(row.Type) {
 		if _, err := consent.ClearUndeliverable(ctx, q, c.ID); err != nil {
-			return err
+			return "", err
 		}
 	}
 	if row.Type != "text" && row.Type != "button" {
-		return nil
+		return "", nil
 	}
 	set, err := consent.CachedSettings(ctx, q)
 	if err != nil {
-		return err
+		return "", err
 	}
 	kind := set.Keywords.Match(row.Body)
 	if kind == "" {
-		return nil
+		return "", nil
 	}
+	return kind, s.applyKeyword(ctx, tx, q, pn, c, conv, row, set, kind, quiet)
+}
+
+func (s *Service) applyKeyword(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.PhoneNumber, c db.Contact,
+	conv db.Conversation, row db.Message, set consent.Settings, kind string, quiet bool) error {
+	var err error
 	reason := "Keyword: " + truncate(row.Body, 200)
 	cur := consent.StateOf(c)
 	var res consent.Result
@@ -69,6 +78,9 @@ func (s *Service) inboundConsent(ctx context.Context, tx pgx.Tx, q *db.Queries, 
 	}
 	if err != nil {
 		return err
+	}
+	if quiet {
+		return nil
 	}
 	if len(res.Changed) > 0 {
 		if _, err := q.InsertConversationEvent(ctx, db.InsertConversationEventParams{ConversationID: conv.ID, Kind: event, ActorType: "system"}); err != nil {

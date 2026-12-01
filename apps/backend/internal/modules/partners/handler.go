@@ -106,8 +106,10 @@ func (h *Handler) UpdatePartnerCustomer(w http.ResponseWriter, r *http.Request, 
 	_, name := keys["contact_name"]
 	_, email := keys["contact_email"]
 	_, phone := keys["contact_phone"]
+	_, daily := keys["daily_limit"]
+	_, threshold := keys["credit_low_threshold"]
 	v, err := h.svc.UpdateCustomer(r.Context(), id, CustomerPatch{PartnerCustomerUpdate: req, SetContactName: name, SetContactEmail: email,
-		SetContactPhone: phone})
+		SetContactPhone: phone, SetDailyLimit: daily, SetCreditLowThreshold: threshold})
 	respond(h, w, r, http.StatusOK, v, err)
 }
 
@@ -186,5 +188,96 @@ func (h *Handler) RejectPlatformPartnerApplication(w http.ResponseWriter, r *htt
 		return
 	}
 	v, err := h.svc.Reject(r.Context(), id, req.Reason)
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// SetPartnerTemplateCompanyName implements api.ServerInterface.
+func (h *Handler) SetPartnerTemplateCompanyName(w http.ResponseWriter, r *http.Request, name api.PartnerTemplateName) {
+	req, ok := decode[api.PartnerTemplateCompanyNameRequest](h, w, r)
+	if !ok {
+		return
+	}
+	v, err := h.svc.SetCompanyName(r.Context(), name, req.Variable)
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// SendPartnerMessage implements api.ServerInterface.
+func (h *Handler) SendPartnerMessage(w http.ResponseWriter, r *http.Request, p api.SendPartnerMessageParams) {
+	req, ok := decode[api.PartnerMessageCreate](h, w, r)
+	if !ok {
+		return
+	}
+	v, isNew, err := h.svc.Send(r.Context(), req, p.IdempotencyKey)
+	status := http.StatusOK
+	if isNew {
+		status = http.StatusAccepted
+	}
+	respond(h, w, r, status, v, err)
+}
+
+// GetPartnerMessage implements api.ServerInterface.
+func (h *Handler) GetPartnerMessage(w http.ResponseWriter, r *http.Request, id api.PartnerMessageId) {
+	v, err := h.svc.Message(r.Context(), id)
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// ListPartnerOptOuts implements api.ServerInterface.
+func (h *Handler) ListPartnerOptOuts(w http.ResponseWriter, r *http.Request, p api.ListPartnerOptOutsParams) {
+	v, next, err := h.svc.OptOuts(r.Context(), p)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSONPage(w, r, http.StatusOK, v, next)
+}
+
+// CreatePartnerOptOut implements api.ServerInterface.
+func (h *Handler) CreatePartnerOptOut(w http.ResponseWriter, r *http.Request, _ api.CreatePartnerOptOutParams) {
+	req, ok := decode[api.PartnerOptOutCreate](h, w, r)
+	if !ok {
+		return
+	}
+	v, isNew, err := h.svc.CreateOptOut(r.Context(), req)
+	respond(h, w, r, created(isNew), v, err)
+}
+
+// DeletePartnerOptOut implements api.ServerInterface.
+func (h *Handler) DeletePartnerOptOut(w http.ResponseWriter, r *http.Request, p api.DeletePartnerOptOutParams) {
+	if err := h.svc.DeleteOptOut(r.Context(), p.Phone, p.CustomerId); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.NoContent(w)
+}
+
+// GetPartnerSettings implements api.ServerInterface.
+func (h *Handler) GetPartnerSettings(w http.ResponseWriter, r *http.Request) {
+	v, err := h.svc.Settings(r.Context())
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// UpdatePartnerSettings implements api.ServerInterface.
+func (h *Handler) UpdatePartnerSettings(w http.ResponseWriter, r *http.Request) {
+	req, ok := decode[api.PartnerSettings](h, w, r)
+	if !ok {
+		return
+	}
+	v, err := h.svc.UpdateSettings(r.Context(), req)
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// ListPartnerNumbers implements api.ServerInterface.
+func (h *Handler) ListPartnerNumbers(w http.ResponseWriter, r *http.Request) {
+	v, err := h.svc.Numbers(r.Context())
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// SetPartnerNumberNotificationMode implements api.ServerInterface.
+func (h *Handler) SetPartnerNumberNotificationMode(w http.ResponseWriter, r *http.Request, id api.PhoneNumberId) {
+	req, ok := decode[api.PartnerNotificationModeRequest](h, w, r)
+	if !ok {
+		return
+	}
+	v, err := h.svc.SetNotificationMode(r.Context(), id, req.Enabled)
 	respond(h, w, r, http.StatusOK, v, err)
 }
