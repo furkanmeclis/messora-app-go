@@ -6,12 +6,17 @@ own number and under its own name. Its customers are **sub-customers**:
 records inside the provider's workspace, not workspaces of their own. The
 provider gives each sub-customer **credits** that expire, and each send of a
 template costs the sub-customer credits from the provider's **tariff**.
-Phase 20 (docs/PHASE-20.md): P1 is the foundation described here; P2 adds
-sending, message status, webhooks and replies; P3 usage reports, the panel
-screens and the public Partner API section of the documentation.
+Phase 20 (docs/PHASE-20.md): P1 is the foundation (admission, customers,
+ledger, tariff); P2 adds the number's notification mode, credit-checked
+sending, settlement, webhook events, reply attribution and opt-outs; P3
+usage reports, the panel screens and the public Partner API section of the
+documentation.
 
 Code: `apps/backend/internal/modules/partners` (applications, customers,
-ledger, tariff, the expiry job), migrations `00080`–`00083`, queries
+ledger, tariff, the expiry job; P2: `sending.go`, `compose.go`,
+`attribution.go`, `optouts.go`, `numbers.go`, `lowcredit.go`, `events.go`),
+the hooks in `internal/modules/messaging` (`PartnerHooks`), migrations
+`00080`–`00083` and `00085`–`00088`, queries
 `apps/backend/queries/app/partners.sql`, admin page
 `apps/web/src/app/platform-admin/(console)/providers`, website page
 `apps/website/src/views/Providers.astro` (`/provider-programme`,
@@ -171,11 +176,11 @@ func (s *Service) InTx(ctx context.Context, fn func(tx pgx.Tx) error) error
 ```
 
 `Reservation` carries its id, customer, amount, reference, status and the
-lots it holds credits from (`[]ReservedLot{LotID, Amount}`). P2 is expected
-to reserve in the transaction that queues the message, store the
-reservation id on the message, consume it on Meta's `sent`/`delivered` and
-release it on `failed`. Lock order for P2: never lock a customer's lots
-before its row (the ledger takes the customer row first).
+lots it holds credits from (`[]ReservedLot{LotID, Amount}`). The sending
+path (below) reserves in the transaction that queues the message and
+settles through `OnMessageState`. Lock order: a customer's row, then its
+lots; a send's `partner_messages` row is locked (settled) before the
+customer's row, and no path locks them the other way round.
 
 ## Template tariff
 
@@ -190,12 +195,231 @@ over the template's cost for every language; without either a send costs 1.
   the template's components) and their cost with its source (`language`,
   `template`, `default`).
 
+## Notification mode
+
+A WhatsApp number can be switched to **notification mode**
+(`phone_numbers.notification_only`): it only sends notifications.
+
+- Its conversations are left out of the inbox (`GET /conversations`, the
+  realtime re-sync) and the operations center's queues; the inbox gets no
+  realtime events and no assignee notification for it.
+- The AI never answers on it (the inbound hook is skipped) and automations
+  never run for its messages or their statuses.
+- No auto-reply: a stop word changes consent, but no confirmation is sent
+  and nobody is notified.
+- Replies and statuses are still stored (the conversation row keeps the
+  service window) and still reach the webhooks: `message.received` and
+  `reply.received`.
+- A stop word (the consent keywords: İPTAL, DUR, STOP, … — case and
+  Turkish letters do not matter, see `consent.Normalize`) records a
+  **global** opt-out in the provider's list (`recipient.opted_out`, `source:
+  "keyword"`). The same happens on a number not in notification mode when a
+  sub-customer had messaged the recipient from it.
+
+The provider switches it with `PUT /partner/numbers/{phoneNumberId}/notification-mode`
+(`{"enabled": true}`; `GET /partner/numbers` lists the numbers with their
+mode) or in the panel under Settings → WhatsApp numbers (the "Notification
+mode" column, shown to provider workspaces only; turning it on asks for
+confirmation). The column is not part of the shared `PhoneNumber` schema,
+so the mobile app's API subset is unchanged.
+
+## Sending
+
+`POST /partner/messages` (`partner.manage`) with a required
+`Idempotency-Key` header:
+
+```json
+{"external_id": "acc-1042", "to": "+905551112233",
+ "template": {"name": "invoice_ready", "language": "tr"},
+ "variables": {"header": {"1": "Fatura"}, "body": {"2": "1 Aralık"}, "buttons": {"0": "inv-1042"}},
+ "header_media": {"link": "https://…/fatura.pdf", "filename": "fatura.pdf"},
+ "phone_number_id": "…"}
+```
+
+The customer is `customer_id` or `external_id` (exactly one). `variables`
+holds text values by variable name (`{{first_name}}`) or number (`{{1}}`), as
+`GET /partner/templates` lists them; `buttons` fills URL buttons with a
+variable by position; `header_media` is the https file of an image, video
+or document header. Templates that need what the Partner API does not
+send (an OTP, a copy code, a Flow, a limited-time offer, a carousel, a
+location header) are refused with `422`. Without `phone_number_id` the send
+goes from the provider's only number in notification mode, else the default
+number.
+
+In one transaction, in this order:
+
+1. the customer's row is locked (the ledger's lock order) and the
+   Idempotency-Key is looked up: a send made earlier with it is returned
+   (`200`) when the request is the same (SHA-256 of the body), otherwise
+   `409 IDEMPOTENCY_KEY_REUSED`. The key is unique per provider for good
+   (`partner_messages`), on top of the API's own 24-hour replay;
+2. the customer is active, else `409 PARTNER_CUSTOMER_SUSPENDED`;
+3. the recipient is not on the opt-out list, globally or for this
+   customer, else `422 RECIPIENT_OPTED_OUT`;
+4. the template is approved on the sending number's account (`422`), and
+   every variable gets a value (`422` names the missing one);
+5. the cost is `TemplateCost`;
+6. the daily limit (below): `429 PARTNER_DAILY_LIMIT`;
+7. `Reserve` (`402 INSUFFICIENT_CREDITS`; a template that costs 0 reserves
+   nothing: credits `free`);
+8. the message is queued through the existing sender
+   (`messaging.QueueTx`, source `partner`: consent, contact quota, the send
+   gate, the queue, the per-number pacing and Meta's errors apply as for
+   every send) and the send is recorded in `partner_messages`.
+
+Any refusal rolls everything back: nothing is reserved or queued. The
+answer is `202` with the send:
+
+```json
+{"id": "…", "customer": {"id": "…", "external_id": "acc-1042", "display_name": "Yıldız Muhasebe"},
+ "to": "+905551112233", "phone_number_id": "…", "template": {"name": "invoice_ready", "language": "tr"},
+ "status": "queued", "wamid": null, "credits": {"amount": 2, "state": "reserved"}, "error": null,
+ "created_at": "…", "sent_at": null, "delivered_at": null, "read_at": null, "failed_at": null}
+```
+
+`GET /partner/messages/{id}` returns the same object later. `status` is
+`queued`, `accepted`, `sent`, `delivered`, `read`, `failed` or `unknown`;
+`credits.state` is `reserved`, `consumed`, `released` or `free`.
+
+### Company name
+
+Every send fills one template variable with the sub-customer's
+`display_name`, so one template carries every customer's own name:
+
+1. a value the request gives for that variable always wins;
+2. the variable is the one the provider chose for the template,
+   `PUT /partner/templates/{templateName}/company-name` with
+   `{"variable": "body.1"}` (`header.<key>` or `body.<key>`, the key being
+   the variable's name or number; for every language of the template;
+   `null` removes the choice; a variable the template does not have is
+   `422`);
+3. without a choice, a header or body variable named `company_name` (the
+   body's first) is filled;
+4. otherwise nothing is filled (and the request must give every value).
+
+`GET /partner/templates` shows each template's `company_name`
+(`{"variable": "body.1", "source": "mapped" | "convention" | "none"}`).
+
+### Daily limit
+
+`daily_limit` on a sub-customer (`PATCH /partner/customers/{id}`, `null`
+removes it; 1–10,000,000) caps its sends per calendar day in the
+workspace's time zone (UTC without one). A send over it is **refused**
+with `429 PARTNER_DAILY_LIMIT` (details `daily_limit` and `resets_at`, the
+start of the next day; `Retry-After` the seconds until then); it is not
+queued for later (a fair queue is Phase 2 of the programme). Sends whose
+credits were released (failed) do not count. The count runs under the
+customer's row lock, so concurrent sends cannot pass the limit together.
+
+### Settlement
+
+A send's reservation is settled by Meta's reports, exactly once:
+
+- Meta reports it `sent`, `delivered` or `read` (or `played`): **consumed**.
+  Meta accepting the request (Messora's own "sent" state) is not a report:
+  nothing is charged until Meta's status webhook says so.
+- Meta reports it `failed`, or the send attempt fails (a permanent Graph
+  API error, a consent block at send time, the account in error):
+  **released**. A failure reported after delivery changes nothing
+  (statuses only move forward).
+- `SettlePartnerMessage` moves `partner_messages.settlement` from
+  `reserved` only, under the row's lock, in the transaction that records
+  the status: a retried or concurrent webhook finds it settled and charges
+  or refunds nothing; the ledger's reservation is a second guard (`409
+  PARTNER_RESERVATION_SETTLED` is treated as settled).
+- A send whose outcome stays unknown (no status from Meta) keeps its
+  credits reserved.
+
+`messaging.PartnerHooks.State` is called after every send attempt and on
+every status Meta reports for a `partner` message (also one that does not
+change the message, such as `sent` after acceptance).
+
+## Replies and attribution
+
+Every customer message is attributed to a sub-customer (the owner's rule):
+
+- a reply that **quotes** a send (swipe to reply) or reacts to one belongs
+  to that send's customer: `attribution: "quoted"`, `in_reply_to` the
+  send's id;
+- otherwise it belongs to the customer whose send reached the recipient
+  **last** from the same number: `"last_sent"`;
+- if no customer messaged the recipient from that number: no customer,
+  `"none"`.
+
+`other_customers` lists the other customers that messaged the recipient
+from the number in the last 30 days, the latest first. The reply goes to
+the `reply.received` webhook with its text and media metadata.
+
+## Opt-outs
+
+`partner_opt_outs` (tenant-scoped): a recipient (`phone`, E.164) the
+provider may no longer message, from every customer (`customer` null,
+global) or from one. Sends check both.
+
+- `POST /partner/opt-outs` `{"phone": "+905551112233", "external_id":
+  "acc-1042", "reason": "…"}` (no customer: global); an existing one is
+  returned with `200`, a new one is `201` and fires `recipient.opted_out`.
+- `GET /partner/opt-outs` (`phone`, `customer_id`, `scope=global`, cursor
+  paging, newest first).
+- `DELETE /partner/opt-outs?phone=…[&customer_id=…]` removes the global
+  one, or the customer's; the other stays.
+- A stop word records a global opt-out (`source: "keyword"`), see
+  Notification mode.
+
+## Low credit
+
+`credit.low` fires once when a customer's available credits fall **below**
+its threshold: its own `credit_low_threshold` (`PATCH
+/partner/customers/{id}`), else the provider's default (`PATCH
+/partner/settings` `{"credit_low_threshold": 100}`; `null` is off).
+`credit_low_notified` remembers the crossing until the balance is back at
+or above the threshold, so a balance that stays low fires nothing more and
+the next fall fires again. Every ledger operation (reserve, consume,
+release, grant, adjustment, expiry, a new threshold) checks it in its
+transaction, under the customer's row lock.
+
+## Webhook events
+
+The Partner API's events go through the outgoing webhook system (signed,
+retried, in the delivery log) like every other event. An endpoint receives
+them when the provider subscribes it through the Partner API operations:
+
+- `GET /partner/webhook-events`: the catalogue;
+- `POST /partner/webhook-endpoints`: a new endpoint with Partner API events
+  (`event_types`), the workspace's other events (`standard_event_types`) or
+  both; the secret is returned once;
+- `PUT /partner/webhook-endpoints/{endpointId}/events`: replaces an
+  endpoint's Partner API events (and, with `standard_event_types`, its
+  other events);
+- `GET /partner/webhook-endpoints`: every endpoint with its Partner API
+  events.
+
+They are stored with the endpoint's other event types, so fan-out and
+delivery are the same; `GET /webhook-endpoints` lists only the other ones
+(its enum is shared with the mobile app), and an update through it keeps
+the Partner API's events. In the panel (Settings → Webhooks) a provider
+sees them as a "Partner API" group of the endpoint form.
+
+Every payload carries `customer: {id, external_id, display_name}` (null
+only when no customer can be named):
+
+| Event | When | `data` |
+| --- | --- | --- |
+| `message.sent`, `message.delivered`, `message.read` | Meta reports the state (each once per send) | The send, as `GET /partner/messages/{id}`, with `credits.state` after settlement. |
+| `message.failed` | Meta reports a failure or the attempt failed | The send with `error {code, title}` and `credits.state: "released"`. |
+| `credit.low` | The available credits fell below the threshold | `customer`, `threshold`, `balance {available, reserved, next_expiry, next_expiry_amount}`. |
+| `credit.expired` | The expiry job wrote credits off | `customer`, `expired`, `balance`. |
+| `recipient.opted_out` | A new opt-out (API or stop word) | `customer` (the API's, or the one a stop word answered), `phone`, `scope` (`global`/`customer`), `source` (`api`/`keyword`), `reason`, `opted_out_at`, `attribution` (keyword). |
+| `reply.received` | A customer message | `customer`, `attribution` (`quoted`/`last_sent`/`none`), `in_reply_to`, `other_customers`, `message_id`, `wamid`, `phone_number_id`, `from`, `profile_name`, `message_type`, `text`, `media {file_id, mime_type, filename, sha256, caption}`, `reply_to_wamid`, `reaction_to`, `received_at`. |
+
 ## Data requests
 
 An anonymization of a provider keeps its sub-customers' keys, names and
 credits but clears their contact details and metadata, and masks the
 applicant's details on the application that opened or enabled the
-workspace; a deletion removes them with the rest of the company's rows.
+workspace; it removes the opt-out list and gives each send's recipient the
+contact's placeholder number. A deletion removes them with the rest of the
+company's rows.
 
 ## Error codes
 
@@ -204,6 +428,9 @@ workspace; a deletion removes them with the rest of the company's rows.
 | `PARTNER_NOT_ENABLED` | 403 | The workspace's plan does not include the partner feature. |
 | `INSUFFICIENT_CREDITS` | 402 | A reservation or negative adjustment exceeds the available credits. |
 | `CREDIT_EXPIRY_REQUIRED` | 422 | A grant or positive adjustment without a future `expires_at`. |
-| `PARTNER_CUSTOMER_SUSPENDED` | 409 | A reservation for a suspended customer. |
+| `PARTNER_CUSTOMER_SUSPENDED` | 409 | A send or reservation for a suspended customer. |
+| `RECIPIENT_OPTED_OUT` | 422 | A send to a recipient that opted out of every customer or of this one. |
+| `PARTNER_DAILY_LIMIT` | 429 | A send over the customer's daily limit (details: `daily_limit`, `resets_at`; `Retry-After`). |
+| `IDEMPOTENCY_KEY_REUSED` | 409 | A send (or grant) with an Idempotency-Key used for a different request. |
 | `PARTNER_RESERVATION_SETTLED` | 409 | A reservation consumed or released a second time. |
 | `PARTNER_APPLICATION_DECIDED` | 409 | An approval or rejection of an application that was already decided. |
