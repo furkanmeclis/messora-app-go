@@ -9832,7 +9832,6 @@ paths:
         default: { $ref: "#/components/responses/Error" }
 
   /partner/customers/{customerId}:
-    parameters: [{ $ref: "#/components/parameters/PartnerCustomerId" }]
     get:
       operationId: getPartnerCustomer
       tags: [partner]
@@ -9840,6 +9839,8 @@ paths:
       description: The sub-customer with its contact details, status and metadata.
       security: [{ session: [partner.read] }, { apiKey: [partner.read] }]
       x-messora-feature: partner
+      parameters:
+        - { $ref: "#/components/parameters/PartnerCustomerId" }
       responses:
         "200":
           description: The customer
@@ -9862,6 +9863,8 @@ paths:
         `external_id` cannot change.
       security: [{ session: [partner.manage] }, { apiKey: [partner.manage] }]
       x-messora-feature: partner
+      parameters:
+        - { $ref: "#/components/parameters/PartnerCustomerId" }
       requestBody:
         required: true
         content:
@@ -9881,7 +9884,6 @@ paths:
         default: { $ref: "#/components/responses/Error" }
 
   /partner/customers/{customerId}/credits:
-    parameters: [{ $ref: "#/components/parameters/PartnerCustomerId" }]
     get:
       operationId: getPartnerCustomerCredits
       tags: [partner]
@@ -9893,6 +9895,7 @@ paths:
       security: [{ session: [partner.read] }, { apiKey: [partner.read] }]
       x-messora-feature: partner
       parameters:
+        - { $ref: "#/components/parameters/PartnerCustomerId" }
         - { $ref: "#/components/parameters/Cursor" }
         - { $ref: "#/components/parameters/Limit" }
       responses:
@@ -9921,6 +9924,7 @@ paths:
       security: [{ session: [partner.manage] }, { apiKey: [partner.manage] }]
       x-messora-feature: partner
       parameters:
+        - { $ref: "#/components/parameters/PartnerCustomerId" }
         - { $ref: "#/components/parameters/PartnerIdempotencyKey" }
       requestBody:
         required: true
@@ -9947,7 +9951,6 @@ paths:
         default: { $ref: "#/components/responses/Error" }
 
   /partner/customers/{customerId}/credits/adjustments:
-    parameters: [{ $ref: "#/components/parameters/PartnerCustomerId" }]
     post:
       operationId: adjustPartnerCredits
       tags: [partner]
@@ -9961,6 +9964,7 @@ paths:
       security: [{ session: [partner.manage] }, { apiKey: [partner.manage] }]
       x-messora-feature: partner
       parameters:
+        - { $ref: "#/components/parameters/PartnerCustomerId" }
         - { $ref: "#/components/parameters/IdempotencyKey" }
       requestBody:
         required: true
@@ -10005,7 +10009,6 @@ paths:
         default: { $ref: "#/components/responses/Error" }
 
   /partner/templates/{templateName}/cost:
-    parameters: [{ $ref: "#/components/parameters/PartnerTemplateName" }]
     put:
       operationId: setPartnerTemplateCost
       tags: [partner]
@@ -10017,6 +10020,8 @@ paths:
         it wins over the general one).
       security: [{ session: [partner.manage] }, { apiKey: [partner.manage] }]
       x-messora-feature: partner
+      parameters:
+        - { $ref: "#/components/parameters/PartnerTemplateName" }
       requestBody:
         required: true
         content:

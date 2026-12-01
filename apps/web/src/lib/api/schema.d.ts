@@ -7075,10 +7075,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                /** @description The sub-customer's id (not its external_id). */
-                customerId: components['parameters']['PartnerCustomerId'];
-            };
+            path?: never;
             cookie?: never;
         };
         /**
@@ -7102,10 +7099,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                /** @description The sub-customer's id (not its external_id). */
-                customerId: components['parameters']['PartnerCustomerId'];
-            };
+            path?: never;
             cookie?: never;
         };
         /**
@@ -7129,10 +7123,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                /** @description The sub-customer's id (not its external_id). */
-                customerId: components['parameters']['PartnerCustomerId'];
-            };
+            path?: never;
             cookie?: never;
         };
         get?: never;
@@ -7172,10 +7163,7 @@ export interface paths {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                /** @description The template's name in Meta. */
-                templateName: components['parameters']['PartnerTemplateName'];
-            };
+            path?: never;
             cookie?: never;
         };
         get?: never;
