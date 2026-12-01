@@ -1,10 +1,11 @@
+import { Stack } from 'expo-router';
 import { ShieldOff } from 'lucide-react-native';
 import { useMemo, type ReactNode } from 'react';
 
 import { useMe } from '@/api/use-api';
 import { LockedFeature } from '@/features/gates/locked';
 import { useT } from '@/i18n/i18n';
-import { EmptyState, Screen } from '@/ui';
+import { StateView } from '@/ui/kit';
 
 import {
     findModule,
@@ -52,19 +53,22 @@ export function ModuleGate({
     const a = moduleAccess(m, me.data);
     if (!a.visible)
         return (
-            <Screen title={t(m.title)}>
-                <EmptyState
+            <>
+                <Stack.Screen options={{ title: t(m.title) }} />
+                <StateView
+                    kind="empty"
                     icon={ShieldOff}
                     title={t('errors.FORBIDDEN')}
                     body={t('states.noAccess')}
                 />
-            </Screen>
+            </>
         );
     if (a.locked)
         return (
-            <Screen title={t(m.title)}>
+            <>
+                <Stack.Screen options={{ title: t(m.title) }} />
                 <LockedFeature feature={a.locked} />
-            </Screen>
+            </>
         );
     return <>{children}</>;
 }
