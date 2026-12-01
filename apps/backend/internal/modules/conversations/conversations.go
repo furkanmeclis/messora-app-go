@@ -30,6 +30,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation/trigger"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
@@ -471,7 +472,9 @@ func (s *Service) SetStatus(ctx context.Context, p *principal.Principal, id uuid
 	})
 }
 
-// MarkRead resets the unread counter.
+// MarkRead resets the unread counter. A person reading the conversation
+// also reads their notifications about it (new messages, assignment,
+// handover, mentions), even when a colleague already reset the counter.
 func (s *Service) MarkRead(ctx context.Context, p *principal.Principal, id uuid.UUID) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
@@ -480,15 +483,29 @@ func (s *Service) MarkRead(ctx context.Context, p *principal.Principal, id uuid.
 	defer func() { _ = tx.Rollback(ctx) }()
 	q := db.New(tx)
 	c, err := s.load(ctx, q, p, id)
-	if err != nil || c.UnreadCount == 0 {
-		return err
-	}
-	updated, err := q.MarkConversationRead(ctx, id)
 	if err != nil {
 		return err
 	}
-	if err := realtime.PublishConversation(ctx, tx, updated); err != nil {
-		return err
+	changed := false
+	if c.UnreadCount > 0 {
+		updated, err := q.MarkConversationRead(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := realtime.PublishConversation(ctx, tx, updated); err != nil {
+			return err
+		}
+		changed = true
+	}
+	if p != nil && p.Kind == principal.KindUser {
+		n, err := notify.ReadConversation(ctx, tx, p.ID, id)
+		if err != nil {
+			return err
+		}
+		changed = changed || n > 0
+	}
+	if !changed {
+		return nil
 	}
 	return tx.Commit(ctx)
 }

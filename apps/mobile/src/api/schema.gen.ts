@@ -2045,7 +2045,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Mark the customer's messages as read for the team */
+        /**
+         * Mark the customer's messages as read for the team
+         * @description Resets the conversation's unread counter for the team. For the signed-in person it also marks their unread notifications about this conversation read (new messages, assignment, handover and note mentions), even when a colleague already reset the counter, and sends `notification.read` (one per notification, with `unread_count`) on their realtime channel `user:<user_id>`. Other people's notifications stay as they are.
+         */
         post: operations["markConversationRead"];
         delete?: never;
         options?: never;
