@@ -1,11 +1,23 @@
 import { Stack } from 'expo-router';
+import { createContext, useContext } from 'react';
 
 import { useTheme } from '@/design/theme';
-import { ErrorBoundary } from '@/ui';
+import { ErrorBoundary } from '@/ui/error-boundary';
 
 /**
- * The stack inside a tab (list → detail on phones). Headers are drawn by
- * each screen (Screen with onBack), so the native header stays hidden.
+ * True inside the More tab's stack: a module's first screen was pushed
+ * from More, so `Screen` gives it a back button.
+ */
+export const PushedModuleContext = createContext(false);
+
+export function usePushedModule(): boolean {
+    return useContext(PushedModuleContext);
+}
+
+/**
+ * The stack inside a module (list → detail). Its screens still draw their
+ * own headers (`Screen`), so the native header stays hidden until each
+ * module moves to the native kit.
  */
 export function TabStack() {
     const { colors } = useTheme();

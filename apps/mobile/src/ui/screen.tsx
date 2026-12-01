@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { ScrollView, View, type ScrollViewProps } from 'react-native';
@@ -6,19 +7,21 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLayout } from '@/design/layout';
 import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
+import { usePushedModule } from '@/navigation/stack-layout';
 
 import { IconButton } from './controls';
 import { Text } from './text';
 
 /**
  * A top-level screen: page background, safe areas, and a large title. The
- * bottom inset is left to the tab bar on phones.
+ * bottom inset is left to the tab bar on phones. Modules pushed from the
+ * More tab get a back button.
  */
 export function Screen({
     title,
     subtitle,
     actions,
-    onBack,
+    onBack: onBackProp,
     children,
     scroll = true,
     contentContainerStyle,
@@ -38,6 +41,9 @@ export function Screen({
     const t = useT();
     const insets = useSafeAreaInsets();
     const { navigation } = useLayout();
+    // A module's first screen pushed from the More tab goes back to it.
+    const pushed = usePushedModule();
+    const onBack = onBackProp ?? (pushed ? () => router.back() : undefined);
     const header = title ? (
         <View
             style={{
@@ -100,6 +106,9 @@ export function Screen({
                         contentContainerStyle,
                     ]}
                     keyboardShouldPersistTaps="handled"
+                    // iOS: room for the native tab bar (Liquid Glass floats
+                    // over the content).
+                    contentInsetAdjustmentBehavior="automatic"
                 >
                     {children}
                 </ScrollView>

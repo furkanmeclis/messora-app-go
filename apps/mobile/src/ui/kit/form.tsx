@@ -1,0 +1,193 @@
+import {
+    FieldGroup,
+    ListItem,
+    Picker,
+    Switch,
+    Text as NativeText,
+    type PickerItemValue,
+} from '@expo/ui';
+import { ChevronRight } from 'lucide-react-native';
+import type { ReactNode } from 'react';
+import { Platform } from 'react-native';
+
+import { useTheme } from '@/design/theme';
+
+import { NativeHost } from './host';
+
+/**
+ * A grouped, scrollable settings-style screen body: a SwiftUI `Form` on iOS
+ * and Material 3 grouped lists on Android. Its children are `FormSection`s;
+ * every row inside is a native view, so text follows dynamic type and the
+ * system's contrast settings.
+ *
+ * ```tsx
+ * <Form>
+ *   <FormSection title={t('settings.account')}>
+ *     <FormItem title={t('settings.profile')} chevron onPress={open} />
+ *     <FormSwitch label={t('settings.haptics')} value={on} onValueChange={set} />
+ *   </FormSection>
+ * </Form>
+ * ```
+ */
+export function Form({
+    children,
+    testID,
+}: {
+    children: ReactNode;
+    testID?: string;
+}) {
+    return (
+        <NativeHost style={{ flex: 1 }} useViewportSizeMeasurement>
+            <FieldGroup testID={testID}>{children}</FieldGroup>
+        </NativeHost>
+    );
+}
+
+/** A titled group of rows with an optional footer note. */
+export function FormSection({
+    title,
+    footer,
+    children,
+    testID,
+}: {
+    title?: string;
+    footer?: string;
+    children: ReactNode;
+    testID?: string;
+}) {
+    return (
+        <FieldGroup.Section title={title} testID={testID}>
+            {children}
+            {footer ? (
+                <FieldGroup.SectionFooter>
+                    <NativeText>{footer}</NativeText>
+                </FieldGroup.SectionFooter>
+            ) : null}
+        </FieldGroup.Section>
+    );
+}
+
+export type FormItemTone = 'default' | 'accent' | 'destructive';
+
+/**
+ * One row: a title, an optional subtitle, a leading icon (any React Native
+ * node, e.g. a lucide icon or an avatar) and a trailing value or node.
+ * `chevron` marks rows that push a screen.
+ */
+export function FormItem({
+    title,
+    subtitle,
+    leading,
+    trailing,
+    chevron,
+    tone = 'default',
+    onPress,
+    testID,
+}: {
+    title: string;
+    subtitle?: string;
+    leading?: ReactNode;
+    /** A short value (shown muted) or a node. */
+    trailing?: ReactNode;
+    chevron?: boolean;
+    tone?: FormItemTone;
+    onPress?: () => void;
+    testID?: string;
+}) {
+    const { colors } = useTheme();
+    const color =
+        tone === 'destructive'
+            ? colors.danger
+            : tone === 'accent'
+              ? colors.primary
+              : undefined;
+    const trailingNode =
+        typeof trailing === 'string' ? (
+            <NativeText textStyle={{ color: colors.textMuted }}>
+                {trailing}
+            </NativeText>
+        ) : (
+            trailing
+        );
+    return (
+        <ListItem
+            testID={testID}
+            onPress={onPress}
+            leading={leading}
+            supportingText={subtitle}
+            trailing={
+                chevron && Platform.OS === 'ios' ? (
+                    <ChevronRight color={colors.textMuted} size={16} />
+                ) : (
+                    trailingNode
+                )
+            }
+        >
+            <NativeText textStyle={color ? { color } : undefined}>
+                {title}
+            </NativeText>
+        </ListItem>
+    );
+}
+
+/** An on/off row (SwiftUI `Toggle`, Material 3 `Switch`). */
+export function FormSwitch({
+    label,
+    value,
+    onValueChange,
+    disabled,
+    testID,
+}: {
+    label: string;
+    value: boolean;
+    onValueChange: (value: boolean) => void;
+    disabled?: boolean;
+    testID?: string;
+}) {
+    return (
+        <Switch
+            label={label}
+            value={value}
+            onValueChange={onValueChange}
+            disabled={disabled}
+            testID={testID}
+        />
+    );
+}
+
+/**
+ * A choice among a few options, shown as the platform's menu picker. Put
+ * it in a section whose title names the choice.
+ */
+export function FormPicker<T extends PickerItemValue>({
+    value,
+    options,
+    onChange,
+    label,
+    testID,
+}: {
+    value: T;
+    options: readonly { value: T; label: string }[];
+    onChange: (value: T) => void;
+    /** Read by screen readers. */
+    label: string;
+    testID?: string;
+}) {
+    return (
+        <Picker<T>
+            selectedValue={value}
+            onValueChange={onChange}
+            appearance="menu"
+            accessibilityLabel={label}
+            testID={testID}
+        >
+            {options.map((o) => (
+                <Picker.Item
+                    key={String(o.value)}
+                    label={o.label}
+                    value={o.value}
+                />
+            ))}
+        </Picker>
+    );
+}
