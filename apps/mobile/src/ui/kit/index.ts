@@ -45,6 +45,7 @@ export {
 } from './stack';
 export { FormTextField } from './fields';
 export { ChipBar, FilterChip, MenuChip } from './chips';
+export { SheetButton, SheetField, SheetRow } from './sheet-parts';
 export { GroupBox } from './group';
 export {
     NativeList,

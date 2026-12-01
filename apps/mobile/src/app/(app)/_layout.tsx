@@ -30,7 +30,7 @@ function Shell() {
                 />
                 <Stack.Screen
                     name="inbox/new"
-                    options={{ headerShown: false }}
+                    options={{ title: t('inbox.new.title') }}
                 />
             </Stack>
         </RealtimeProvider>
