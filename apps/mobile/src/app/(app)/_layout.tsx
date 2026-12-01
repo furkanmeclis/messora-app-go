@@ -32,6 +32,9 @@ function Shell() {
                     name="inbox/new"
                     options={{ title: t('inbox.new.title') }}
                 />
+                {/* The assistant's and support's chats cover it too. */}
+                <Stack.Screen name="assistant/[id]" options={{ title: '' }} />
+                <Stack.Screen name="support/[id]" options={{ title: '' }} />
             </Stack>
         </RealtimeProvider>
     );
