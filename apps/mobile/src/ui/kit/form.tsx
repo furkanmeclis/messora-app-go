@@ -57,8 +57,8 @@ export const GROUPED_BACKGROUND = {
 /**
  * On iOS the navigation bar takes the Form's grouped grey, so the large
  * title and the sections sit on one surface instead of a white band over
- * grey. Applied after every render: the screen's own Stack.Screen options
- * (set while rendering) would otherwise paint the bar white again.
+ * grey. Screens set only their title themselves (the stack layouts set the
+ * colours), so this is applied once, and again when the theme changes.
  */
 function useGroupedHeader() {
     // The context, not useNavigation: a Form outside a navigator (tests,
@@ -73,7 +73,7 @@ function useGroupedHeader() {
             headerLargeStyle: { backgroundColor: bg },
             contentStyle: { backgroundColor: bg },
         });
-    });
+    }, [navigation, scheme]);
 }
 
 /** A titled group of rows with an optional footer note. */
