@@ -1,5 +1,7 @@
+import { FlashList } from '@shopify/flash-list';
 import * as Clipboard from 'expo-clipboard';
 import {
+    ArrowUp,
     Ban,
     Check,
     CircleAlert,
@@ -7,37 +9,36 @@ import {
     Copy,
     Loader,
     PencilLine,
-    SendHorizontal,
     Sparkles,
     Square,
     Wrench,
     type LucideIcon,
 } from 'lucide-react-native';
-import { useRef, useState } from 'react';
+import { createContext, forwardRef, useContext, useState } from 'react';
 import {
-    FlatList,
-    KeyboardAvoidingView,
     Platform,
+    Pressable,
+    Text,
     TextInput,
     View,
+    type ScrollViewProps,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+    KeyboardChatScrollView,
+    KeyboardGestureArea,
+    KeyboardStickyView,
+    type KeyboardChatScrollViewRef,
+} from 'react-native-keyboard-controller';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useMe } from '@/api/use-api';
-import { useLayout } from '@/design/layout';
 import { useTheme } from '@/design/theme';
 import type { Palette } from '@/design/tokens';
+import { Note } from '@/features/automations/parts';
 import { useT } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
-import {
-    Banner,
-    Button,
-    IconButton,
-    LoadingState,
-    PressableScale,
-    Text,
-    useToast,
-} from '@/ui';
+import { OfflineBanner } from '@/ui/error-boundary';
+import { MAX_FONT_SCALE, StateView, systemType, useToast } from '@/ui/kit';
 
 import { useAssistantInfo } from './api';
 import {
@@ -62,6 +63,54 @@ const STATE: Record<string, { icon: LucideIcon; tone: keyof Palette }> = {
     cancelled: { icon: Ban, tone: 'textMuted' },
 };
 
+/** A capsule button for a tool's approval (React Native, inside a list). */
+function PillButton({
+    label,
+    onPress,
+    filled,
+    disabled,
+    icon: Icon,
+    testID,
+}: {
+    label: string;
+    onPress: () => void;
+    filled?: boolean;
+    disabled?: boolean;
+    icon?: LucideIcon;
+    testID?: string;
+}) {
+    const { colors } = useTheme();
+    const fg = filled ? colors.onPrimary : colors.primary;
+    return (
+        <Pressable
+            testID={testID}
+            role="button"
+            accessibilityLabel={label}
+            accessibilityState={{ disabled: Boolean(disabled) }}
+            disabled={disabled}
+            onPress={onPress}
+            style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                minHeight: 40,
+                paddingHorizontal: 16,
+                borderRadius: 20,
+                backgroundColor: filled ? colors.primary : colors.primarySoft,
+                opacity: disabled ? 0.45 : pressed ? 0.8 : 1,
+            })}
+        >
+            {Icon ? <Icon color={fg} size={16} /> : null}
+            <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[systemType.subhead, { color: fg, fontWeight: '600' }]}
+            >
+                {label}
+            </Text>
+        </Pressable>
+    );
+}
+
 /** A tool call: what runs, with which arguments, and how it went. */
 export function ToolCard({
     part,
@@ -73,7 +122,7 @@ export function ToolCard({
     onDecide: (callId: string, approve: boolean) => void;
 }) {
     const t = useT();
-    const { colors, spacing, radius } = useTheme();
+    const { colors, spacing } = useTheme();
     const state = part.state ?? 'running';
     const look = STATE[state] ?? { icon: Wrench, tone: 'textMuted' };
     const Icon = look.icon;
@@ -84,16 +133,20 @@ export function ToolCard({
         state === 'done' && summary.count !== undefined
             ? t('assistant.tool.items', { count: summary.count })
             : t(`assistant.tool.${state}` as MessageKey);
+    const small = (color: string, lines?: number) => ({
+        numberOfLines: lines,
+        maxFontSizeMultiplier: MAX_FONT_SCALE,
+        style: [systemType.footnote, { color }],
+    });
     return (
         <View
             testID="assistant-tool"
             accessible={state !== 'pending'}
             accessibilityLabel={`${title}, ${status}${args ? `, ${args}` : ''}`}
             style={{
-                borderWidth: 1,
-                borderColor:
-                    state === 'pending' ? colors.warning : colors.border,
-                borderRadius: radius.lg,
+                borderWidth: state === 'pending' ? 1 : 0,
+                borderColor: colors.warning,
+                borderRadius: 14,
                 backgroundColor: colors.surface,
                 padding: spacing.md,
                 gap: spacing.xs,
@@ -107,7 +160,14 @@ export function ToolCard({
                 }}
             >
                 <Icon color={colors[look.tone]} size={16} />
-                <Text variant="label" style={{ flex: 1 }} numberOfLines={2}>
+                <Text
+                    numberOfLines={2}
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                    style={[
+                        systemType.subhead,
+                        { color: colors.text, fontWeight: '600', flex: 1 },
+                    ]}
+                >
                     {title}
                 </Text>
                 {part.write ? (
@@ -118,28 +178,23 @@ export function ToolCard({
                     />
                 ) : null}
             </View>
-            <Text variant="caption" color={look.tone}>
-                {status}
-            </Text>
-            {args ? (
-                <Text variant="caption" color="textMuted" numberOfLines={3}>
-                    {args}
-                </Text>
-            ) : null}
+            <Text {...small(colors[look.tone])}>{status}</Text>
+            {args ? <Text {...small(colors.textMuted, 3)}>{args}</Text> : null}
             {state === 'error' && summary.message ? (
-                <Text variant="caption" color="danger">
-                    {summary.message}
-                </Text>
+                <Text {...small(colors.danger)}>{summary.message}</Text>
             ) : null}
             {state === 'pending' && part.id ? (
                 <View
                     testID="assistant-approval"
                     style={{ gap: spacing.sm, marginTop: spacing.xs }}
                 >
-                    <Text variant="bodyStrong">
+                    <Text
+                        maxFontSizeMultiplier={MAX_FONT_SCALE}
+                        style={[systemType.bodyStrong, { color: colors.text }]}
+                    >
                         {t('assistant.approval.title')}
                     </Text>
-                    <Text variant="caption" color="textMuted">
+                    <Text {...small(colors.textMuted)}>
                         {t('assistant.approval.body', { tool: title })}
                     </Text>
                     <View
@@ -149,16 +204,16 @@ export function ToolCard({
                             flexWrap: 'wrap',
                         }}
                     >
-                        <Button
+                        <PillButton
                             testID="assistant-approve"
                             label={t('assistant.approval.approve')}
                             icon={Check}
+                            filled
                             disabled={busy}
                             onPress={() => onDecide(part.id!, true)}
                         />
-                        <Button
+                        <PillButton
                             testID="assistant-deny"
-                            variant="secondary"
                             label={t('assistant.approval.deny')}
                             disabled={busy}
                             onPress={() => onDecide(part.id!, false)}
@@ -183,7 +238,7 @@ function MessageView({
 }) {
     const t = useT();
     const toast = useToast();
-    const { colors, spacing, radius } = useTheme();
+    const { colors, spacing } = useTheme();
     const mine = message.role === 'user';
     if (mine)
         return (
@@ -193,18 +248,26 @@ function MessageView({
                     alignSelf: 'flex-end',
                     maxWidth: '85%',
                     backgroundColor: colors.primary,
-                    borderRadius: radius.xl,
-                    borderBottomRightRadius: radius.sm,
-                    paddingHorizontal: spacing.md,
-                    paddingVertical: spacing.sm,
+                    borderRadius: 18,
+                    borderBottomRightRadius: 6,
+                    paddingHorizontal: 14,
+                    paddingVertical: 8,
                 }}
             >
-                <Text selectable style={{ color: colors.onPrimary }}>
+                <Text
+                    selectable
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                    style={[systemType.body, { color: colors.onPrimary }]}
+                >
                     {messageText(message)}
                 </Text>
             </View>
         );
     const text = messageText(message);
+    const muted = {
+        maxFontSizeMultiplier: MAX_FONT_SCALE,
+        style: [systemType.footnote, { color: colors.textMuted }],
+    };
     return (
         <View
             testID="assistant-answer"
@@ -219,12 +282,10 @@ function MessageView({
                 }}
             >
                 <Sparkles color={colors.primary} size={16} />
-                <Text variant="caption" color="textMuted">
-                    {t('assistant.title')}
-                </Text>
+                <Text {...muted}>{t('assistant.title')}</Text>
             </View>
             {message.parts.length === 0 && streaming ? (
-                <Text color="textMuted">{t('assistant.thinking')}</Text>
+                <Text {...muted}>{t('assistant.thinking')}</Text>
             ) : null}
             {message.parts.map((p, i) =>
                 p.type === 'tool' ? (
@@ -239,26 +300,34 @@ function MessageView({
                 ) : null,
             )}
             {message.status === 'cancelled' ? (
-                <Text variant="caption" color="textMuted">
-                    {t('assistant.status.cancelled')}
-                </Text>
+                <Text {...muted}>{t('assistant.status.cancelled')}</Text>
             ) : null}
             {message.status === 'error' && message.error_code ? (
-                <Text variant="caption" color="danger">
+                <Text
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                    style={[systemType.footnote, { color: colors.danger }]}
+                >
                     {errorText(t, message.error_code)}
                 </Text>
             ) : null}
             {!streaming && text ? (
-                <IconButton
-                    icon={Copy}
-                    size={16}
-                    tone="textMuted"
-                    label={t('assistant.copy')}
+                <Pressable
+                    role="button"
+                    accessibilityLabel={t('assistant.copy')}
+                    hitSlop={8}
                     onPress={() => {
                         void Clipboard.setStringAsync(text);
                         toast.show(t('assistant.copied'), 'success');
                     }}
-                />
+                    style={{
+                        width: 32,
+                        height: 32,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                    }}
+                >
+                    <Copy color={colors.textMuted} size={16} />
+                </Pressable>
             ) : null}
         </View>
     );
@@ -275,20 +344,41 @@ export function Unavailable({ info }: { info: AssistantInfo }) {
     const t = useT();
     const reason = info.reason ?? 'not_configured';
     return (
-        <Banner
+        <Note
             testID="assistant-unavailable"
             tone="warning"
+            icon={CircleAlert}
             title={t(`assistant.unavailable.${reason}.title` as MessageKey)}
             body={t(`assistant.unavailable.${reason}.body` as MessageKey)}
         />
     );
 }
 
+// The thread's scroll view lifts the answers with the keyboard (and follows
+// the interactive swipe-down on iOS), as in the inbox's chat.
+const ChatOffset = createContext(0);
+const ChatScrollView = forwardRef<KeyboardChatScrollViewRef, ScrollViewProps>(
+    function ChatScrollView(props, ref) {
+        const offset = useContext(ChatOffset);
+        return (
+            <KeyboardChatScrollView
+                ref={ref}
+                {...props}
+                offset={offset}
+                keyboardLiftBehavior="always"
+            />
+        );
+    },
+);
+
 /**
- * A chat with the assistant: the messages (answers stream in), tool cards
- * with approve and deny for write tools, suggested first questions and
- * the composer. Without a thread id it starts a new chat on the first
- * question and reports the new id.
+ * A chat with the assistant, laid out like the inbox's chat: the answers
+ * on a FlashList that starts at the bottom and follows the stream, tool
+ * cards with approve and deny for write tools, suggested first questions,
+ * and the composer riding the keyboard. The tab bar stays under it (the
+ * More tab), so the composer sits on the safe area the tab bar leaves.
+ * Without a thread id it starts a new chat on the first question and
+ * reports the new id.
  */
 export function AssistantChat({
     threadId,
@@ -299,16 +389,17 @@ export function AssistantChat({
 }) {
     const t = useT();
     const me = useMe();
-    const { colors, spacing, radius, typography } = useTheme();
-    const insets = useSafeAreaInsets();
-    const { split } = useLayout();
+    const { colors, spacing } = useTheme();
     const info = useAssistantInfo();
     const chat = useAssistantChat(threadId, onThreadCreated);
     const [text, setText] = useState('');
-    const list = useRef<FlatList<AssistantMessage>>(null);
+    // The tab bar's (and home indicator's) inset under the composer,
+    // measured from the native safe area, so the keyboard can cover it.
+    const [outer, setOuter] = useState(0);
+    const [inner, setInner] = useState(0);
+    const bottom = Math.max(0, outer - inner);
     const available = info.data?.available ?? false;
     const maxLen = info.data?.limits.max_message_length ?? 4000;
-    const { maxScale, ...type } = typography.body;
 
     const submit = (value = text) => {
         const body = value.trim();
@@ -327,7 +418,7 @@ export function AssistantChat({
                 style={{
                     width: 56,
                     height: 56,
-                    borderRadius: radius.xxl,
+                    borderRadius: 28,
                     backgroundColor: colors.primarySoft,
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -335,173 +426,276 @@ export function AssistantChat({
             >
                 <Sparkles color={colors.primary} size={26} />
             </View>
-            <Text variant="heading">
+            <Text
+                role="heading"
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[systemType.title, { color: colors.text }]}
+            >
                 {t('assistant.welcome.title', { name: firstName })}
             </Text>
-            <Text color="textMuted">{t('assistant.welcome.body')}</Text>
+            <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[systemType.subhead, { color: colors.textMuted }]}
+            >
+                {t('assistant.welcome.body')}
+            </Text>
             {available
-                ? suggestions.map((k) => (
-                      <PressableScale
-                          key={k}
-                          testID={`assistant-suggestion-${k}`}
-                          role="button"
-                          accessibilityLabel={t(
-                              `assistant.suggestions.${k}.prompt` as MessageKey,
-                          )}
-                          onPress={() =>
-                              submit(
-                                  t(
-                                      `assistant.suggestions.${k}.prompt` as MessageKey,
-                                  ),
-                              )
-                          }
-                          style={{
-                              minHeight: 44,
-                              justifyContent: 'center',
-                              borderWidth: 1,
-                              borderColor: colors.border,
-                              borderRadius: radius.lg,
-                              backgroundColor: colors.surface,
-                              padding: spacing.md,
-                              gap: spacing.xxs,
-                          }}
-                      >
-                          <Text variant="label">
-                              {t(
-                                  `assistant.suggestions.${k}.title` as MessageKey,
-                              )}
-                          </Text>
-                          <Text variant="caption" color="textMuted">
-                              {t(
-                                  `assistant.suggestions.${k}.prompt` as MessageKey,
-                              )}
-                          </Text>
-                      </PressableScale>
-                  ))
+                ? suggestions.map((k) => {
+                      const prompt = t(
+                          `assistant.suggestions.${k}.prompt` as MessageKey,
+                      );
+                      return (
+                          <Pressable
+                              key={k}
+                              testID={`assistant-suggestion-${k}`}
+                              role="button"
+                              accessibilityLabel={prompt}
+                              onPress={() => submit(prompt)}
+                              android_ripple={{ color: colors.border }}
+                              style={({ pressed }) => ({
+                                  minHeight: 44,
+                                  justifyContent: 'center',
+                                  borderRadius: 14,
+                                  backgroundColor:
+                                      pressed && Platform.OS === 'ios'
+                                          ? colors.surfaceSunken
+                                          : colors.surface,
+                                  padding: spacing.md,
+                                  gap: 2,
+                              })}
+                          >
+                              <Text
+                                  maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                  style={[
+                                      systemType.subhead,
+                                      {
+                                          color: colors.text,
+                                          fontWeight: '600',
+                                      },
+                                  ]}
+                              >
+                                  {t(
+                                      `assistant.suggestions.${k}.title` as MessageKey,
+                                  )}
+                              </Text>
+                              <Text
+                                  maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                  style={[
+                                      systemType.footnote,
+                                      { color: colors.textMuted },
+                                  ]}
+                              >
+                                  {prompt}
+                              </Text>
+                          </Pressable>
+                      );
+                  })
                 : null}
         </View>
     );
 
-    return (
-        <KeyboardAvoidingView
-            testID="assistant-chat"
-            style={{ flex: 1 }}
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-            {info.data && !info.data.available ? (
-                <View style={{ padding: spacing.md }}>
-                    <Unavailable info={info.data} />
-                </View>
-            ) : null}
-            {chat.loading ? (
-                <LoadingState />
-            ) : (
-                <FlatList
-                    ref={list}
-                    data={messages}
-                    keyExtractor={(m) => m.id}
-                    contentContainerStyle={{
-                        padding: spacing.lg,
-                        gap: spacing.lg,
-                        flexGrow: 1,
-                    }}
-                    ListEmptyComponent={welcome}
-                    renderItem={({ item }) => (
-                        <MessageView
-                            message={item}
-                            streaming={chat.live.streaming === item.id}
-                            busy={chat.running}
-                            onDecide={chat.decide}
-                        />
-                    )}
-                    onContentSizeChange={() =>
-                        messages.length
-                            ? list.current?.scrollToEnd({ animated: false })
-                            : undefined
-                    }
-                    keyboardDismissMode="interactive"
-                    keyboardShouldPersistTaps="handled"
+    const thread = (
+        <FlashList
+            testID="assistant-thread"
+            accessibilityLabel={t('assistant.title')}
+            data={messages}
+            keyExtractor={(m) => m.id}
+            extraData={`${chat.live.streaming}-${chat.running}`}
+            renderScrollComponent={ChatScrollView}
+            maintainVisibleContentPosition={{
+                startRenderingFromBottom: true,
+                autoscrollToBottomThreshold: 0.2,
+                animateAutoScrollToBottom: true,
+            }}
+            contentContainerStyle={{
+                paddingHorizontal: spacing.lg,
+                paddingTop: spacing.md,
+            }}
+            ItemSeparatorComponent={() => <View style={{ height: 16 }} />}
+            ListEmptyComponent={welcome}
+            ListFooterComponent={<View style={{ height: spacing.md }} />}
+            renderItem={({ item }) => (
+                <MessageView
+                    message={item}
+                    streaming={chat.live.streaming === item.id}
+                    busy={chat.running}
+                    onDecide={chat.decide}
                 />
             )}
-            {chat.live.error ? (
-                <View style={{ paddingHorizontal: spacing.md }}>
-                    <Banner
-                        testID="assistant-error"
-                        tone="danger"
-                        title={errorText(t, chat.live.error.code)}
-                    />
-                </View>
-            ) : null}
-            <View
-                style={{
-                    flexDirection: 'row',
-                    alignItems: 'flex-end',
-                    gap: spacing.xs,
-                    padding: spacing.sm,
-                    paddingBottom: split
-                        ? spacing.sm
-                        : Math.max(spacing.sm, insets.bottom),
-                    borderTopWidth: 1,
-                    borderTopColor: colors.border,
-                    backgroundColor: colors.surface,
-                }}
-            >
-                <TextInput
-                    testID="assistant-input"
-                    value={text}
-                    onChangeText={setText}
-                    placeholder={t('assistant.placeholder')}
-                    placeholderTextColor={colors.textMuted}
-                    accessibilityLabel={t('assistant.placeholder')}
-                    editable={available}
-                    multiline
-                    maxLength={maxLen}
-                    maxFontSizeMultiplier={maxScale}
-                    selectionColor={colors.primary}
-                    style={[
-                        type,
-                        {
-                            flex: 1,
-                            minHeight: 44,
-                            maxHeight: 140,
-                            color: colors.text,
-                            backgroundColor: colors.surfaceSunken,
-                            borderRadius: radius.lg,
-                            paddingHorizontal: spacing.md,
-                            paddingVertical: spacing.sm,
-                        },
-                    ]}
-                />
-                {chat.running ? (
-                    <IconButton
-                        testID="assistant-stop"
-                        icon={Square}
-                        label={t('assistant.stop')}
-                        onPress={chat.stop}
-                    />
+            keyboardDismissMode="interactive"
+            keyboardShouldPersistTaps="handled"
+        />
+    );
+
+    return (
+        <View
+            testID="assistant-chat"
+            style={{ flex: 1, backgroundColor: colors.background }}
+        >
+            <View style={{ flex: 1 }}>
+                <OfflineBanner />
+                {info.data && !info.data.available ? (
+                    <View style={{ padding: spacing.md }}>
+                        <Unavailable info={info.data} />
+                    </View>
+                ) : null}
+                {chat.loading ? (
+                    <StateView kind="loading" />
                 ) : (
-                    <IconButton
-                        testID="assistant-send"
-                        icon={SendHorizontal}
-                        label={t('assistant.send')}
-                        filled
-                        disabled={!available || !text.trim()}
-                        onPress={() => submit()}
-                    />
+                    <ChatOffset.Provider value={bottom}>
+                        {Platform.OS === 'android' ? (
+                            <KeyboardGestureArea
+                                interpolator="ios"
+                                offset={60}
+                                style={{ flex: 1 }}
+                            >
+                                {thread}
+                            </KeyboardGestureArea>
+                        ) : (
+                            thread
+                        )}
+                    </ChatOffset.Provider>
                 )}
+                {chat.live.error ? (
+                    <View style={{ paddingHorizontal: spacing.md }}>
+                        <Note
+                            testID="assistant-error"
+                            tone="danger"
+                            icon={CircleAlert}
+                            title={errorText(t, chat.live.error.code)}
+                        />
+                    </View>
+                ) : null}
             </View>
-            <Text
-                variant="caption"
-                color="textMuted"
-                align="center"
-                style={{
-                    paddingHorizontal: spacing.md,
-                    paddingBottom: spacing.xs,
-                    backgroundColor: colors.surface,
-                }}
-            >
-                {t('assistant.disclaimer')}
-            </Text>
-        </KeyboardAvoidingView>
+            <KeyboardStickyView offset={{ closed: 0, opened: bottom }}>
+                <SafeAreaView
+                    edges={['bottom']}
+                    onLayout={(e) => setOuter(e.nativeEvent.layout.height)}
+                    style={{
+                        backgroundColor: colors.background,
+                        borderTopWidth: Platform.OS === 'ios' ? 0.5 : 1,
+                        borderTopColor: colors.border,
+                    }}
+                >
+                    <View
+                        onLayout={(e) => setInner(e.nativeEvent.layout.height)}
+                    >
+                        <View
+                            style={{
+                                flexDirection: 'row',
+                                alignItems: 'flex-end',
+                                gap: spacing.sm,
+                                paddingHorizontal: spacing.md,
+                                paddingTop: spacing.sm,
+                            }}
+                        >
+                            <TextInput
+                                testID="assistant-input"
+                                value={text}
+                                onChangeText={setText}
+                                placeholder={t('assistant.placeholder')}
+                                placeholderTextColor={colors.textMuted}
+                                accessibilityLabel={t('assistant.placeholder')}
+                                editable={available}
+                                multiline
+                                maxLength={maxLen}
+                                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                selectionColor={colors.primary}
+                                cursorColor={colors.primary}
+                                style={[
+                                    systemType.body,
+                                    {
+                                        flex: 1,
+                                        minHeight: 40,
+                                        maxHeight: 140,
+                                        color: colors.text,
+                                        backgroundColor: colors.surfaceSunken,
+                                        borderRadius: 20,
+                                        paddingHorizontal: 14,
+                                        paddingTop: 9,
+                                        paddingBottom: 9,
+                                    },
+                                ]}
+                            />
+                            {chat.running ? (
+                                <RoundButton
+                                    testID="assistant-stop"
+                                    icon={Square}
+                                    label={t('assistant.stop')}
+                                    onPress={chat.stop}
+                                />
+                            ) : (
+                                <RoundButton
+                                    testID="assistant-send"
+                                    icon={ArrowUp}
+                                    label={t('assistant.send')}
+                                    disabled={!available || !text.trim()}
+                                    onPress={() => submit()}
+                                />
+                            )}
+                        </View>
+                        <Text
+                            maxFontSizeMultiplier={MAX_FONT_SCALE}
+                            style={[
+                                systemType.caption2,
+                                {
+                                    color: colors.textMuted,
+                                    textAlign: 'center',
+                                    paddingHorizontal: spacing.md,
+                                    paddingVertical: spacing.xs,
+                                },
+                            ]}
+                        >
+                            {t('assistant.disclaimer')}
+                        </Text>
+                    </View>
+                </SafeAreaView>
+            </KeyboardStickyView>
+        </View>
+    );
+}
+
+/** The composer's round send or stop button in the brand colour. */
+function RoundButton({
+    icon: Icon,
+    label,
+    onPress,
+    disabled,
+    testID,
+}: {
+    icon: LucideIcon;
+    label: string;
+    onPress: () => void;
+    disabled?: boolean;
+    testID?: string;
+}) {
+    const { colors } = useTheme();
+    return (
+        <Pressable
+            testID={testID}
+            role="button"
+            accessibilityLabel={label}
+            accessibilityState={{ disabled: Boolean(disabled) }}
+            disabled={disabled}
+            onPress={onPress}
+            hitSlop={6}
+            style={({ pressed }) => ({
+                width: 40,
+                height: 40,
+                borderRadius: 20,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: disabled
+                    ? colors.surfaceSunken
+                    : colors.primary,
+                opacity: pressed ? 0.8 : 1,
+            })}
+        >
+            <Icon
+                color={disabled ? colors.textMuted : colors.onPrimary}
+                size={20}
+                fill={Icon === Square ? colors.onPrimary : 'none'}
+            />
+        </Pressable>
     );
 }
