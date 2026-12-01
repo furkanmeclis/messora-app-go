@@ -8,7 +8,7 @@ import {
 } from '@expo/ui';
 import { ChevronRight } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { useTheme } from '@/design/theme';
 
@@ -37,9 +37,12 @@ export function Form({
     testID?: string;
 }) {
     return (
-        <NativeHost style={{ flex: 1 }} useViewportSizeMeasurement>
-            <FieldGroup testID={testID}>{children}</FieldGroup>
-        </NativeHost>
+        // The testID sits on a wrapper: Expo UI turns it into a modifier.
+        <View testID={testID} style={{ flex: 1 }}>
+            <NativeHost style={{ flex: 1 }} useViewportSizeMeasurement>
+                <FieldGroup>{children}</FieldGroup>
+            </NativeHost>
+        </View>
     );
 }
 
