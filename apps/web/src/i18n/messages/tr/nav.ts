@@ -13,6 +13,7 @@ const nav: Messages['nav'] = {
     channels: 'Kanallar',
     automations: 'Otomasyonlar',
     users: 'Kullanıcılar',
+    partner: 'Müşterilerim',
     apiKeys: 'API anahtarları',
     audit: 'Denetim kaydı',
     failedJobs: 'Başarısız işler',

@@ -24,6 +24,7 @@ import { myMemberships } from '@/lib/server/memberships';
 import { lockOf, locksFor } from '@/lib/feature-gates';
 import { AssistantSheet } from '@/components/assistant/assistant-sheet';
 import { NAV } from '@/lib/navigation';
+import { partnerEnabled } from '@/lib/server/partner';
 
 export default async function PanelLayout({
     children,
@@ -42,9 +43,10 @@ export default async function PanelLayout({
     // The help center the help menu and empty states link to (the
     // platform's branding.help_url). Without one the API answers the support
     // page, which is not a help center: then nothing links to it.
-    const [appearance, caps] = await Promise.all([
+    const [appearance, caps, partner] = await Promise.all([
         getAppearance(),
         getCapabilities(),
+        partnerEnabled(me),
     ]);
     const helpCenter =
         caps.links.help !== caps.links.support ? caps.links.help : '';
@@ -114,6 +116,7 @@ export default async function PanelLayout({
                             logoVersion={appearance.logo?.version}
                             restricted={me.mfa_required}
                             workspaces={workspaces}
+                            features={partner ? ['partner'] : []}
                             locks={locksFor(
                                 me,
                                 NAV.map((i) => i.id),

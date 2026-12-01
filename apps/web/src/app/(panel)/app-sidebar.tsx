@@ -95,6 +95,7 @@ export function AppSidebar({
     restricted,
     workspaces = [],
     locks = {},
+    features = [],
 }: {
     user: User;
     permissions: string[];
@@ -105,6 +106,8 @@ export function AppSidebar({
     workspaces?: Membership[];
     /** Modules the plan does not include (nav id → feature). */
     locks?: Record<string, GatedFeature>;
+    /** Features that show their own sections (the provider programme). */
+    features?: string[];
 }) {
     const [intro, setIntro] = useState<GatedFeature | null>(null);
     const t = useT();
@@ -113,7 +116,7 @@ export function AppSidebar({
     const pathname = usePathname();
     const { theme, setTheme } = useTheme();
     const [switching, startSwitch] = useTransition();
-    const items = visibleNav(permissions, restricted);
+    const items = visibleNav(permissions, restricted, features);
     const active = activeNav(pathname)?.id;
 
     const group = (key: NavItem['group']) => {

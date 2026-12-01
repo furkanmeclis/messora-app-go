@@ -7,6 +7,7 @@ import type { Schemas } from '@/lib/types';
 import { Heading } from '../heading';
 import { apiQuery } from '../table-params';
 import { ProvidersAdmin } from './providers-client';
+import { ProvidersTabs } from './providers-tabs';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -55,6 +56,7 @@ export default async function ProvidersPage({
                 title={t('partners.admin.title')}
                 description={t('partners.admin.description')}
             />
+            <ProvidersTabs />
             <ProvidersAdmin
                 applications={list.applications}
                 counts={list.counts}

@@ -11,6 +11,7 @@ const nav = {
     channels: 'Channels',
     automations: 'Automations',
     users: 'Users',
+    partner: 'My customers',
     apiKeys: 'API keys',
     audit: 'Audit log',
     failedJobs: 'Failed jobs',
