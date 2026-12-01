@@ -7,8 +7,8 @@ import {
     type PickerItemValue,
 } from '@expo/ui';
 import { ChevronRight } from 'lucide-react-native';
-import { useNavigation } from 'expo-router';
-import { useEffect, type ReactNode } from 'react';
+import { NavigationContext } from 'expo-router/react-navigation';
+import { useContext, useEffect, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 
 import { useTheme } from '@/design/theme';
@@ -61,10 +61,12 @@ export const GROUPED_BACKGROUND = {
  * (set while rendering) would otherwise paint the bar white again.
  */
 function useGroupedHeader() {
-    const navigation = useNavigation();
+    // The context, not useNavigation: a Form outside a navigator (tests,
+    // previews) simply keeps the default bar.
+    const navigation = useContext(NavigationContext);
     const { scheme } = useTheme();
     useEffect(() => {
-        if (Platform.OS !== 'ios') return;
+        if (Platform.OS !== 'ios' || !navigation) return;
         const bg = GROUPED_BACKGROUND[scheme];
         navigation.setOptions({
             headerStyle: { backgroundColor: bg },
