@@ -50,6 +50,7 @@ import editor from './editor';
 import guide from './guide';
 import gates from './gates';
 import settingsNav from './settings-nav';
+import emoji from './emoji';
 
 export const tr: Messages = {
     common,
@@ -98,6 +99,7 @@ export const tr: Messages = {
     guide,
     gates,
     settingsNav,
+    emoji,
     auth,
     overview,
     inbox,
