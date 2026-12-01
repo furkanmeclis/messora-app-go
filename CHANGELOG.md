@@ -39,6 +39,27 @@ All notable changes to this project are documented here. The format follows
     `react-native-keyboard-controller`, `expo-symbols`; `expo-audio` now
     asks for the microphone.
 
+- **Mobile app: every module on the native UI kit** (stage B). Contacts,
+  notifications, search, overview, campaigns, templates, automations, AI
+  agents, the assistant, analytics, offers, the library, support, team,
+  channels, audit, developer tools, settings and the welcome, sign-in and
+  add-workspace screens now use native stack headers (large titles,
+  search bars, header buttons), native lists with swipe actions, context
+  menus and pull to refresh, native forms with inline validation and
+  Save/Cancel in the header, native sheets and segmented controls.
+  - Modules under More share the More tab's stack, so the system back
+    button works everywhere; assistant and support chats cover the tab bar
+    like a conversation, with the inbox's keyboard-aware composer.
+  - The media-library picker is a native sheet that also opens from inside
+    the composer's and the template sender's sheets.
+  - The template builder keeps its live preview, now the chat's template
+    bubble, beside the form on tablets.
+  - New kit pieces: header text buttons, native text fields, a list
+    wrapper with every state, scroll and grouped boxes, filter chips,
+    sheet rows, fields and buttons, status pills and notices. The old
+    screen primitives are removed.
+  - UI only: no API or OpenAPI change, and no new native module.
+
 - **Company data requests (export, anonymization, deletion):** a workspace
   owner (new permission `privacy.manage`, owner role only) asks for them in
   Settings → Data and privacy after entering the account password (and a
