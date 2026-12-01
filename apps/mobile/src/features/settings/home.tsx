@@ -2,14 +2,13 @@ import { useRouter } from 'expo-router';
 import {
     Bell,
     Building2,
-    Check,
     Info,
     LogOut,
     MonitorSmartphone,
     ShieldCheck,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useCan, useMe } from '@/api/use-api';
@@ -29,23 +28,21 @@ import {
 } from '@/preferences/preferences';
 import {
     Avatar,
-    Button,
-    ListRow,
-    Screen,
-    Section,
-    SegmentedControl,
-    SwitchRow,
-    Text,
+    Form,
+    FormItem,
+    FormPicker,
+    FormSection,
+    FormSwitch,
     useToast,
-} from '@/ui';
+} from '@/ui/kit';
 import { useActiveWorkspace } from '@/workspace/workspaces';
 
-import { useContentStyle } from './common';
+import { SettingsPage } from './common';
 
 /**
  * Settings: the account, the app (appearance, language, lock), security,
- * the workspace as far as the role may see it, and signing out. There is
- * no billing here, by design.
+ * the workspace as far as the role may see it, and signing out, as a
+ * native grouped form. There is no billing here, by design.
  */
 export function SettingsHome() {
     const t = useT();
@@ -54,8 +51,7 @@ export function SettingsHome() {
     const ws = useActiveWorkspace();
     const me = useMe();
     const can = useCan();
-    const { colors, spacing } = useTheme();
-    const content = useContentStyle();
+    const { colors } = useTheme();
     const { preferences, setPreference } = usePreferences();
     const support = useBiometricSupport();
     const { signOut, signOutEverywhere } = useAuthActions();
@@ -106,32 +102,35 @@ export function SettingsHome() {
             ],
         );
 
-    const check = <Check color={colors.primary} size={18} />;
+    const icon = (I: typeof Bell) => <I color={colors.primary} size={20} />;
+    const busy = (kind: 'device' | 'all', color: string) =>
+        leaving === kind ? <ActivityIndicator color={color} /> : undefined;
     return (
-        <Screen
+        <SettingsPage
             title={t('settings.title')}
+            large={Platform.OS === 'ios'}
             testID="settings-screen"
-            contentContainerStyle={content}
         >
-            <Section>
-                <ListRow
-                    testID="settings-profile"
-                    title={user?.name ?? ws.name}
-                    subtitle={[user?.email, me.data?.user.role.name]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    leading={<Avatar name={user?.name ?? ws.name} size={44} />}
-                    chevron
-                    onPress={() => router.push('/settings/profile' as never)}
-                />
-            </Section>
+            <Form>
+                <FormSection>
+                    <FormItem
+                        testID="settings-profile"
+                        title={user?.name ?? ws.name}
+                        subtitle={[user?.email, me.data?.user.role.name]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        leading={
+                            <Avatar name={user?.name ?? ws.name} size={44} />
+                        }
+                        chevron
+                        onPress={() =>
+                            router.push('/settings/profile' as never)
+                        }
+                    />
+                </FormSection>
 
-            <Section title={t('settings.appearance')}>
-                <View style={{ padding: spacing.md, gap: spacing.sm }}>
-                    <Text variant="label" color="textMuted">
-                        {t('settings.theme')}
-                    </Text>
-                    <SegmentedControl<ThemePreference>
+                <FormSection title={t('settings.theme')}>
+                    <FormPicker<ThemePreference>
                         testID="settings-theme"
                         label={t('settings.theme')}
                         value={preferences.theme}
@@ -145,121 +144,123 @@ export function SettingsHome() {
                             { value: 'dark', label: t('settings.themeDark') },
                         ]}
                     />
-                </View>
-                <SwitchRow
-                    title={t('settings.haptics')}
-                    subtitle={t('settings.hapticsHint')}
-                    value={preferences.haptics}
-                    onValueChange={(v) => setPreference('haptics', v)}
-                />
-            </Section>
+                </FormSection>
 
-            <Section title={t('settings.language')}>
-                {languages.map((o) => (
-                    <ListRow
-                        key={o.value}
-                        testID={`locale-${o.value}`}
-                        title={o.label}
-                        selected={preferences.locale === o.value}
-                        trailing={preferences.locale === o.value ? check : null}
-                        onPress={() => setPreference('locale', o.value)}
+                <FormSection title={t('settings.language')}>
+                    <FormPicker<LocalePreference>
+                        testID="settings-locale"
+                        label={t('settings.language')}
+                        value={preferences.locale}
+                        onChange={(v) => setPreference('locale', v)}
+                        options={languages}
                     />
-                ))}
-            </Section>
+                </FormSection>
 
-            <Section title={t('settings.appLock')}>
-                {support?.available ? (
-                    <SwitchRow
-                        testID="settings-app-lock"
-                        title={t('settings.appLockTitle', { method })}
-                        subtitle={t('settings.appLockHint', { method })}
-                        value={preferences.biometricLock}
-                        onValueChange={toggleLock}
+                <FormSection
+                    title={t('settings.appearance')}
+                    footer={t('settings.hapticsHint')}
+                >
+                    <FormSwitch
+                        testID="settings-haptics"
+                        label={t('settings.haptics')}
+                        value={preferences.haptics}
+                        onValueChange={(v) => setPreference('haptics', v)}
                     />
-                ) : (
-                    <ListRow
-                        title={t('settings.appLockEnable')}
-                        subtitle={t('settings.appLockUnavailable')}
-                    />
-                )}
-            </Section>
+                </FormSection>
 
-            <Section title={t('settings.account')}>
-                <ListRow
-                    testID="settings-notifications"
-                    title={t('notifications.preferences')}
-                    leading={<Bell color={colors.primary} size={20} />}
-                    chevron
-                    onPress={() =>
-                        router.push('/notifications/preferences' as never)
+                <FormSection
+                    title={t('settings.appLock')}
+                    footer={
+                        support?.available
+                            ? t('settings.appLockHint', { method })
+                            : t('settings.appLockUnavailable')
                     }
-                />
-                <ListRow
-                    testID="settings-security"
-                    title={t('settings.security')}
-                    subtitle={t('settings.securityHint')}
-                    leading={<ShieldCheck color={colors.primary} size={20} />}
-                    chevron
-                    onPress={() => router.push('/settings/security' as never)}
-                />
-                <ListRow
-                    testID="settings-devices"
-                    title={t('settings.devices')}
-                    subtitle={t('settings.devicesHint')}
-                    leading={
-                        <MonitorSmartphone color={colors.primary} size={20} />
-                    }
-                    chevron
-                    onPress={() => router.push('/settings/devices' as never)}
-                />
-                {can('settings.read') ? (
-                    <ListRow
-                        testID="settings-workspace"
-                        title={t('settings.workspace')}
-                        subtitle={t('settings.workspaceHint')}
-                        leading={<Building2 color={colors.primary} size={20} />}
+                >
+                    {support?.available ? (
+                        <FormSwitch
+                            testID="settings-app-lock"
+                            label={t('settings.appLockTitle', { method })}
+                            value={preferences.biometricLock}
+                            onValueChange={toggleLock}
+                        />
+                    ) : (
+                        <FormItem title={t('settings.appLockEnable')} />
+                    )}
+                </FormSection>
+
+                <FormSection title={t('settings.account')}>
+                    <FormItem
+                        testID="settings-notifications"
+                        title={t('notifications.preferences')}
+                        leading={icon(Bell)}
                         chevron
                         onPress={() =>
-                            router.push('/settings/workspace' as never)
+                            router.push('/notifications/preferences' as never)
                         }
                     />
-                ) : null}
-                <ListRow
-                    testID="settings-about"
-                    title={t('settings.about')}
-                    subtitle={t('settings.aboutHint')}
-                    leading={<Info color={colors.primary} size={20} />}
-                    chevron
-                    onPress={() => router.push('/settings/about' as never)}
-                />
-            </Section>
+                    <FormItem
+                        testID="settings-security"
+                        title={t('settings.security')}
+                        subtitle={t('settings.securityHint')}
+                        leading={icon(ShieldCheck)}
+                        chevron
+                        onPress={() =>
+                            router.push('/settings/security' as never)
+                        }
+                    />
+                    <FormItem
+                        testID="settings-devices"
+                        title={t('settings.devices')}
+                        subtitle={t('settings.devicesHint')}
+                        leading={icon(MonitorSmartphone)}
+                        chevron
+                        onPress={() =>
+                            router.push('/settings/devices' as never)
+                        }
+                    />
+                    {can('settings.read') ? (
+                        <FormItem
+                            testID="settings-workspace"
+                            title={t('settings.workspace')}
+                            subtitle={t('settings.workspaceHint')}
+                            leading={icon(Building2)}
+                            chevron
+                            onPress={() =>
+                                router.push('/settings/workspace' as never)
+                            }
+                        />
+                    ) : null}
+                    <FormItem
+                        testID="settings-about"
+                        title={t('settings.about')}
+                        subtitle={t('settings.aboutHint')}
+                        leading={icon(Info)}
+                        chevron
+                        onPress={() => router.push('/settings/about' as never)}
+                    />
+                </FormSection>
 
-            <Section title={t('settings.signOutSection')}>
-                <View style={{ padding: spacing.md, gap: spacing.sm }}>
-                    <Text variant="caption" color="textMuted">
-                        {[ws.name, ws.host].join(' · ')}
-                    </Text>
-                    <Button
+                <FormSection
+                    title={t('settings.signOutSection')}
+                    footer={[ws.name, ws.host].join(' · ')}
+                >
+                    <FormItem
                         testID="settings-sign-out"
-                        label={t('auth.signOutDevice')}
-                        icon={LogOut}
-                        variant="secondary"
-                        block
-                        loading={leaving === 'device'}
-                        disabled={leaving !== null}
-                        onPress={() => leave(false)}
+                        title={t('auth.signOutDevice')}
+                        tone="accent"
+                        leading={icon(LogOut)}
+                        trailing={busy('device', colors.primary)}
+                        onPress={leaving ? undefined : () => leave(false)}
                     />
-                    <Button
+                    <FormItem
                         testID="settings-sign-out-all"
-                        label={t('auth.signOutAll')}
-                        variant="danger"
-                        block
-                        loading={leaving === 'all'}
-                        disabled={leaving !== null}
-                        onPress={() => leave(true)}
+                        title={t('auth.signOutAll')}
+                        tone="destructive"
+                        trailing={busy('all', colors.danger)}
+                        onPress={leaving ? undefined : () => leave(true)}
                     />
-                </View>
-            </Section>
-        </Screen>
+                </FormSection>
+            </Form>
+        </SettingsPage>
     );
 }

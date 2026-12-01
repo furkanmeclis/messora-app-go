@@ -18,14 +18,7 @@ import {
     type LucideIcon,
 } from 'lucide-react-native';
 import { memo, useMemo, useState } from 'react';
-import {
-    Platform,
-    Pressable,
-    RefreshControl,
-    ScrollView,
-    Text,
-    View,
-} from 'react-native';
+import { Platform, RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import type { Schemas } from '@/api/client';
 import { errorMessage } from '@/api/error-message';
@@ -41,6 +34,7 @@ import {
     Avatar,
     Cell,
     CellSeparator,
+    FilterChip,
     ContextMenu,
     CountBadge,
     StateView,
@@ -281,8 +275,13 @@ const Row = memo(function Row({
         </View>
     );
 
+    // Android: no swipe actions; the horizontal drag fought the list's
+    // scroll and the tab pager. The long-press menu and the accessibility
+    // actions keep the same actions.
+    const swipeLeading = Platform.OS === 'android' ? [] : leading;
+    const swipeTrailing = Platform.OS === 'android' ? [] : trailing;
     return (
-        <SwipeCell leading={leading} trailing={trailing}>
+        <SwipeCell leading={swipeLeading} trailing={swipeTrailing}>
             <ContextMenu items={menu} onSelect={onMenu} title={name}>
                 {({ onLongPress }) => (
                     <Cell
@@ -319,67 +318,6 @@ const Row = memo(function Row({
         </SwipeCell>
     );
 });
-
-/** A pill of the filter row (WhatsApp's chips, in the brand's colours). */
-function Chip({
-    label,
-    selected,
-    onPress,
-    testID,
-    trailing,
-}: {
-    label: string;
-    selected?: boolean;
-    onPress?: () => void;
-    testID?: string;
-    trailing?: React.ReactNode;
-}) {
-    const { colors } = useTheme();
-    const body = (
-        <View
-            style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 4,
-                height: 32,
-                paddingHorizontal: 14,
-                borderRadius: 16,
-                backgroundColor: selected
-                    ? colors.primarySoft
-                    : colors.surfaceSunken,
-            }}
-        >
-            <Text
-                maxFontSizeMultiplier={1.4}
-                style={[
-                    systemType.subhead,
-                    {
-                        color: selected
-                            ? colors.onPrimarySoft
-                            : colors.textMuted,
-                        fontWeight: selected ? '600' : '500',
-                    },
-                ]}
-            >
-                {label}
-            </Text>
-            {trailing}
-        </View>
-    );
-    if (!onPress) return body;
-    return (
-        <Pressable
-            testID={testID}
-            role="button"
-            accessibilityLabel={label}
-            accessibilityState={{ selected }}
-            onPress={onPress}
-            hitSlop={{ top: 6, bottom: 6 }}
-        >
-            {body}
-        </Pressable>
-    );
-}
 
 function LiveDot() {
     const state = useRealtimeState();
@@ -486,7 +424,7 @@ export function ConversationList({
                 accessibilityLabel={t('inbox.chips.filters')}
             >
                 {chips.map((c) => (
-                    <Chip
+                    <FilterChip
                         key={c}
                         testID={`inbox-chip-${c}`}
                         label={t(`inbox.chips.${c}`)}
@@ -522,7 +460,7 @@ export function ConversationList({
                     }
                     onSelect={(id) => setTagId(id === '-' ? undefined : id)}
                 >
-                    <Chip
+                    <FilterChip
                         label={tagName ?? t('inbox.chips.labels')}
                         selected={Boolean(tagId)}
                         trailing={
@@ -548,7 +486,7 @@ export function ConversationList({
                     }))}
                     onSelect={(id) => setStatus(id as Status)}
                 >
-                    <Chip
+                    <FilterChip
                         label={statusLabel(status)}
                         selected={status !== 'open'}
                         trailing={

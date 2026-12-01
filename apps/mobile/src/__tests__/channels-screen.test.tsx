@@ -1,5 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react-native';
+import {
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -11,7 +16,7 @@ import {
     PreferencesProvider,
     defaultPreferences,
 } from '@/preferences/preferences';
-import { ToastProvider } from '@/ui';
+import { ToastProvider } from '@/ui/kit';
 import { WorkspaceProvider } from '@/workspace/workspaces';
 
 const mockPush = jest.fn();
@@ -23,6 +28,14 @@ jest.mock('expo-router', () => ({
         replace: jest.fn(),
         canGoBack: () => true,
     }),
+    // The native header: render its buttons inline.
+    Stack: {
+        Screen: ({
+            options,
+        }: {
+            options?: { headerRight?: () => ReactNode };
+        }) => options?.headerRight?.() ?? null,
+    },
 }));
 
 let mockWidth = 390;
@@ -158,16 +171,40 @@ beforeEach(async () => {
 });
 afterEach(() => jest.restoreAllMocks());
 
+/** A native (SwiftUI / Compose) view showing this text as a title, value or subtitle. */
+const native = (text: string | RegExp) =>
+    screen.container.queryAll((n) =>
+        ['text', 'children', 'supportingText', 'title'].some((k) => {
+            const v = (n.props as Record<string, unknown>)[k];
+            return (
+                typeof v === 'string' &&
+                (typeof text === 'string' ? v === text : text.test(v))
+            );
+        }),
+    );
+
 test('shows numbers under their account, read-only', async () => {
     await render(wrap(<ChannelsScreen />));
-    expect(await screen.findByText('+90 212 555 01 23')).toBeTruthy();
-    expect(screen.getByText('Acme WABA')).toBeTruthy();
-    expect(screen.getByText('Error')).toBeTruthy();
-    expect(screen.getByText('Token revoked')).toBeTruthy();
-    expect(screen.getByText('Medium')).toBeTruthy();
-    expect(screen.getByText('10K customers / 24 h')).toBeTruthy();
-    expect(screen.getByText('80 msg/s')).toBeTruthy();
+    await waitFor(() =>
+        expect(native('+90 212 555 01 23').length).toBeGreaterThan(0),
+    );
+    expect(native('Acme WABA').length).toBeGreaterThan(0);
+    expect(native('Error').length).toBeGreaterThan(0);
+    expect(native('Token revoked').length).toBeGreaterThan(0);
+    expect(native('Medium').length).toBeGreaterThan(0);
+    expect(native('10K customers / 24 h').length).toBeGreaterThan(0);
+    expect(native('80 msg/s').length).toBeGreaterThan(0);
+    expect(native(/Own Meta app|Through Messora/).length).toBeGreaterThan(0);
     expect(screen.getByLabelText('Default')).toBeTruthy();
     // Nothing to connect or disconnect in the app.
     expect(screen.queryByRole('button', { name: /connect/i })).toBeNull();
+    expect(native(/^(connect|disconnect)/i)).toHaveLength(0);
+});
+
+test('the header refreshes both lists', async () => {
+    await render(wrap(<ChannelsScreen />));
+    await waitFor(() => expect(native('Acme WABA').length).toBeGreaterThan(0));
+    const before = (globalThis.fetch as jest.Mock).mock.calls.length;
+    await fireEvent.press(screen.getByTestId('channels-refresh'));
+    expect((globalThis.fetch as jest.Mock).mock.calls.length).toBe(before + 2);
 });

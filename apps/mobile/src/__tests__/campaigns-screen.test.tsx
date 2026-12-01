@@ -20,7 +20,7 @@ import {
     PreferencesProvider,
     defaultPreferences,
 } from '@/preferences/preferences';
-import { ToastProvider } from '@/ui';
+import { ToastProvider } from '@/ui/kit';
 import { WorkspaceProvider } from '@/workspace/workspaces';
 
 const mockPush = jest.fn();
@@ -31,6 +31,25 @@ jest.mock('expo-router', () => ({
         replace: jest.fn(),
         canGoBack: () => true,
     }),
+    // The native header's options: render the buttons inline.
+    Stack: {
+        Screen: ({
+            options,
+        }: {
+            options?: {
+                headerLeft?: () => ReactNode;
+                headerRight?: () => ReactNode;
+            };
+        }) => {
+            const { View } = jest.requireActual('react-native');
+            return (
+                <View>
+                    {options?.headerLeft?.()}
+                    {options?.headerRight?.()}
+                </View>
+            );
+        },
+    },
 }));
 jest.mock('expo-image-picker', () => ({}));
 jest.mock('expo-document-picker', () => ({}));
@@ -257,6 +276,12 @@ function mockApi() {
     });
 }
 
+/** Text drawn by a native view (a form row's title or subtitle). */
+const nativeText = (re: RegExp) =>
+    screen.container.queryAll(
+        (n) => typeof n.props.text === 'string' && re.test(n.props.text),
+    )[0];
+
 const clients: QueryClient[] = [];
 
 function wrap(children: ReactNode) {
@@ -363,13 +388,13 @@ test('a running campaign shows live stats, failed recipients and pauses', async 
     expect(await screen.findByTestId('campaign-progress')).toBeTruthy();
     expect(screen.getByTestId('kpi-sent')).toBeTruthy();
     expect(await screen.findByTestId('failed-r1')).toBeTruthy();
-    expect(screen.getByText(/131026/)).toBeTruthy();
+    expect(nativeText(/131026/)).toBeTruthy();
     const search = calls.find((c) => c.url.pathname.endsWith('/search'));
     expect(search?.body).toMatchObject({
         filter: { status: ['failed', 'rejected', 'blocked'] },
     });
 
-    await fireEvent.press(await screen.findByTestId('campaign-pause'));
+    await fireEvent(await screen.findByTestId('campaign-pause'), 'buttonPress');
     await waitFor(() =>
         expect(
             calls.some(
@@ -388,7 +413,7 @@ test('a draft starts after confirmation', async () => {
         .spyOn(Alert, 'alert')
         .mockImplementation((_t, _m, buttons) => buttons?.[1]?.onPress?.());
     await render(wrap(<CampaignDetail id="c2" />));
-    await fireEvent.press(await screen.findByTestId('campaign-start'));
+    await fireEvent(await screen.findByTestId('campaign-start'), 'buttonPress');
     expect(alert).toHaveBeenCalled();
     await waitFor(() =>
         expect(
@@ -399,6 +424,50 @@ test('a draft starts after confirmation', async () => {
             ),
         ).toBe(true),
     );
+});
+
+test('the header menu on phones runs the same controls', async () => {
+    mockWidth = 390;
+    await render(wrap(<CampaignDetail id="c1" header />));
+    expect(await screen.findByTestId('campaign-menu')).toBeTruthy();
+    const item = screen.container.queryAll(
+        (n) => n.props.label === 'Pause' || n.props.title === 'Pause',
+    )[0];
+    expect(item).toBeTruthy();
+    await fireEvent(screen.getByTestId('campaign-menu'), 'pressAction', {
+        nativeEvent: { event: 'pause' },
+    });
+    await waitFor(() =>
+        expect(
+            calls.some(
+                (c) =>
+                    c.method === 'POST' &&
+                    c.url.pathname === '/api/v1/campaigns/c1/pause',
+            ),
+        ).toBe(true),
+    );
+});
+
+test('the wizard steps back and shows what is missing', async () => {
+    mockWidth = 390;
+    await render(wrap(<CampaignWizard onDone={jest.fn()} />));
+    expect(await screen.findByTestId('wizard-number-pn1')).toBeTruthy();
+    expect(screen.queryByTestId('wizard-back')).toBeNull();
+    await fireEvent.press(screen.getByTestId('wizard-next'));
+    expect(await screen.findByTestId('wizard-back')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('wizard-next'));
+    await fireEvent.press(screen.getByTestId('wizard-next'));
+    expect(await screen.findByTestId('wizard-problem')).toBeTruthy();
+    // Sending without a name goes back to the first step and says why.
+    await fireEvent.press(screen.getByTestId('wizard-submit'));
+    expect(await screen.findByTestId('wizard-name-error')).toBeTruthy();
+    expect(screen.queryByTestId('wizard-back')).toBeNull();
+    expect(
+        calls.some(
+            (c) =>
+                c.method === 'POST' && c.url.pathname === '/api/v1/campaigns',
+        ),
+    ).toBe(false);
 });
 
 test('viewers see no controls', async () => {
@@ -412,21 +481,23 @@ test('the wizard creates and starts a campaign', async () => {
     mockWidth = 390;
     const onDone = jest.fn();
     await render(wrap(<CampaignWizard onDone={onDone} />));
-    await fireEvent.changeText(
-        await screen.findByTestId('wizard-name'),
-        'Winter sale',
-    );
+    await fireEvent(await screen.findByTestId('wizard-name'), 'textChange', {
+        nativeEvent: { value: 'Winter sale' },
+    });
     expect(await screen.findByTestId('wizard-number-pn1')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('wizard-next'));
-    await fireEvent.press(await screen.findByTestId('wizard-audience-vip'));
+    await fireEvent(
+        await screen.findByTestId('wizard-audience-vip'),
+        'buttonPress',
+    );
     await fireEvent.press(screen.getByTestId('wizard-next'));
-    await fireEvent.press(
+    await fireEvent(
         await screen.findByTestId('wizard-template-winter_sale'),
+        'buttonPress',
     );
-    await fireEvent.changeText(
-        await screen.findByTestId('wizard-body-1'),
-        '{{first_name}}',
-    );
+    await fireEvent(await screen.findByTestId('wizard-body-1'), 'textChange', {
+        nativeEvent: { value: '{{first_name}}' },
+    });
     await fireEvent.press(screen.getByTestId('wizard-next'));
     expect(await screen.findByTestId('preflight-eligible')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('wizard-submit'));

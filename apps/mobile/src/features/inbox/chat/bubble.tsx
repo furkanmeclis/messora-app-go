@@ -15,6 +15,11 @@ import { Linking, Platform, Pressable, Text, View } from 'react-native';
 import ReanimatedSwipeable, {
     type SwipeableMethods,
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
+import Animated, {
+    interpolate,
+    useAnimatedStyle,
+    type SharedValue,
+} from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import type { Schemas } from '@/api/client';
@@ -171,12 +176,23 @@ function Meta({
     );
 }
 
-/** Room for the time at the end of a text's last line (WhatsApp's trick). */
+/**
+ * Room for the time at the end of a text's last line (WhatsApp's trick): an
+ * invisible copy of the time, plus room for the ticks on our messages, so a
+ * short last line makes the bubble wide enough and a long one wraps first.
+ */
 function MetaSpacer({ outbound }: { outbound: boolean }) {
     return (
-        <Text style={[systemType.caption2]} accessible={false}>
-            {'   '}
-            {outbound ? '  ' : ''}
+        <Text
+            style={[
+                systemType.caption2,
+                { color: 'transparent', fontVariant: ['tabular-nums'] },
+            ]}
+            accessible={false}
+            importantForAccessibility="no"
+        >
+            {'\u2007\u200700:00'}
+            {outbound ? '\u2007\u2007\u2007\u2007' : '\u2007'}
         </Text>
     );
 }
@@ -328,6 +344,54 @@ function Frame({
     );
 }
 
+/** The reply arrow behind a bubble: hidden until the bubble is dragged. */
+function ReplyAction({
+    progress,
+    color,
+}: {
+    progress: SharedValue<number>;
+    color: string;
+}) {
+    const style = useAnimatedStyle(() => ({
+        opacity: interpolate(
+            progress.value,
+            [0, 0.35, 1],
+            [0, 0.4, 1],
+            'clamp',
+        ),
+        transform: [
+            {
+                scale: interpolate(progress.value, [0, 1], [0.6, 1], 'clamp'),
+            },
+        ],
+    }));
+    return (
+        <View
+            style={{
+                width: 56,
+                alignItems: 'center',
+                justifyContent: 'center',
+            }}
+        >
+            <Animated.View
+                style={[
+                    {
+                        width: 30,
+                        height: 30,
+                        borderRadius: 15,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: 'rgba(0,0,0,0.12)',
+                    },
+                    style,
+                ]}
+            >
+                <Reply color={color} size={16} />
+            </Animated.View>
+        </View>
+    );
+}
+
 /** Swipe right to reply, as on WhatsApp. */
 function SwipeToReply({
     enabled,
@@ -349,27 +413,8 @@ function SwipeToReply({
             friction={2.2}
             leftThreshold={56}
             overshootLeft={false}
-            renderLeftActions={() => (
-                <View
-                    style={{
-                        width: 56,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                    }}
-                >
-                    <View
-                        style={{
-                            width: 30,
-                            height: 30,
-                            borderRadius: 15,
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            backgroundColor: 'rgba(0,0,0,0.12)',
-                        }}
-                    >
-                        <Reply color={color} size={16} />
-                    </View>
-                </View>
+            renderLeftActions={(progress) => (
+                <ReplyAction progress={progress} color={color} />
             )}
             onSwipeableWillOpen={() => {
                 haptics.selection();

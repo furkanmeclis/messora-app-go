@@ -2,6 +2,7 @@ import type { Messages } from '../en';
 
 const channels: Messages['channels'] = {
     title: 'Telefon numaraları',
+    refresh: 'Yenile',
     readOnly:
         'Numaralar ve WhatsApp hesapları web panelinden bağlanır ve değiştirilir.',
     empty: 'Henüz bağlı bir WhatsApp numarası yok.',

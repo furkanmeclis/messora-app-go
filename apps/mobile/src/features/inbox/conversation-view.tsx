@@ -226,6 +226,25 @@ export function ConversationView({
     );
     const sticky = useMemo(() => stickyIndices(rows), [rows]);
 
+    // Follow new messages only while the end is in view, as WhatsApp does:
+    // a new last row (a message arrived or was sent) scrolls to the end
+    // when the person was already there; otherwise the jump button counts it.
+    const atEndRef = useRef(true);
+    useEffect(() => {
+        atEndRef.current = atEnd;
+    }, [atEnd]);
+    const lastKey = rows.length ? rows[rows.length - 1]!.key : null;
+    const prevLastKey = useRef(lastKey);
+    useEffect(() => {
+        if (lastKey === prevLastKey.current) return;
+        const first = prevLastKey.current === null;
+        prevLastKey.current = lastKey;
+        if (!first && atEndRef.current)
+            requestAnimationFrame(
+                () => void list?.scrollToEnd({ animated: true }),
+            );
+    }, [lastKey, list]);
+
     const newBelow = atEnd ? 0 : countNewSince(loaded, leftAt);
     const onEndVisible = useCallback((visible: boolean) => {
         setAtEnd(visible);
@@ -513,10 +532,12 @@ export function ConversationView({
             extraData={highlight}
             stickyHeaderIndices={sticky}
             renderScrollComponent={ChatScrollView}
+            // No autoscrollToBottomThreshold: bubbles measured while
+            // scrolling up change the content height, and the threshold took
+            // that for a new message and pulled the thread back down. New
+            // messages scroll to the end in the effect above instead.
             maintainVisibleContentPosition={{
                 startRenderingFromBottom: true,
-                autoscrollToBottomThreshold: 0.2,
-                animateAutoScrollToBottom: true,
             }}
             onStartReachedThreshold={0.4}
             onStartReached={() => {

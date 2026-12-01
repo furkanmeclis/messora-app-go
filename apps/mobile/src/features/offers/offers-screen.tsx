@@ -1,69 +1,136 @@
-import { useRouter } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { Gift, Plus } from 'lucide-react-native';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { useCan } from '@/api/use-api';
 import { useLayout } from '@/design/layout';
+import { useTheme } from '@/design/theme';
+import { useDebounced } from '@/features/contacts/parts';
 import { useT } from '@/i18n/i18n';
-import { EmptyState, IconButton, OfflineBanner, Screen, SplitView } from '@/ui';
+import { OfflineBanner } from '@/ui/error-boundary';
+import {
+    ChipBar,
+    HeaderButton,
+    MenuChip,
+    StateView,
+    searchBarOptions,
+} from '@/ui/kit';
 
 import { OfferDetail } from './offer-detail';
-import { OfferList } from './offer-list';
+import { OfferList, type OfferStatusFilter } from './offer-list';
 
-/** The offers module: list, and the selected offer beside it on tablets. */
+const STATUSES = ['active', 'scheduled', 'draft', 'expired'] as const;
+
+/**
+ * The offers module: a native large title with a search bar and the new
+ * offer action, a status filter, the list; on wide windows the selected
+ * offer beside it.
+ */
 export function OffersScreen({ initialId }: { initialId?: string }) {
     const t = useT();
     const router = useRouter();
     const can = useCan();
-    const { split } = useLayout();
+    const { colors } = useTheme();
+    const { split, listWidth } = useLayout();
     const [selected, setSelected] = useState<string | undefined>(initialId);
-    return (
-        <Screen
-            testID="offers-screen"
-            title={t('offers.title')}
-            scroll={false}
-            actions={
-                can('templates.manage') ? (
-                    <IconButton
-                        testID="offers-add"
-                        icon={Plus}
-                        label={t('offers.new')}
-                        tone="primary"
-                        onPress={() => router.push('/offers/new' as never)}
-                    />
-                ) : null
-            }
-        >
-            <OfflineBanner />
-            <View style={{ flex: 1 }}>
-                <SplitView
-                    list={
-                        <OfferList
-                            selectedId={split ? selected : undefined}
-                            onSelect={(o) =>
-                                split
-                                    ? setSelected(o.id)
-                                    : router.push(`/offers/${o.id}` as never)
-                            }
-                        />
+    const [q, setQ] = useState('');
+    const query = useDebounced(q, 200);
+    const [status, setStatus] = useState<OfferStatusFilter>('all');
+
+    const header = (
+        <View>
+            <ChipBar label={t('offers.statusFilter')}>
+                <MenuChip
+                    testID="offers-status"
+                    label={t('offers.statusFilter')}
+                    value={status === 'all' ? '-' : status}
+                    options={[
+                        { id: '-', title: t('offers.allStatuses') },
+                        ...STATUSES.map((s) => ({
+                            id: s,
+                            title: t(`offers.statuses.${s}`),
+                        })),
+                    ]}
+                    onChange={(id) =>
+                        setStatus(
+                            id === '-' ? 'all' : (id as OfferStatusFilter),
+                        )
                     }
-                    detail={
-                        selected ? (
+                />
+            </ChipBar>
+            <OfflineBanner />
+        </View>
+    );
+    const list = (
+        <OfferList
+            selectedId={split ? selected : undefined}
+            query={query}
+            status={status}
+            header={header}
+            onSelect={(o) =>
+                split
+                    ? setSelected(o.id)
+                    : router.push(`/offers/${o.id}` as never)
+            }
+        />
+    );
+
+    return (
+        <View testID="offers-screen" style={{ flex: 1 }}>
+            <Stack.Screen
+                options={{
+                    title: t('offers.title'),
+                    headerLargeTitle: Platform.OS === 'ios',
+                    headerSearchBarOptions: searchBarOptions({
+                        placeholder: t('offers.searchPlaceholder'),
+                        onChange: setQ,
+                    }),
+                    headerRight: can('templates.manage')
+                        ? () => (
+                              <HeaderButton
+                                  testID="offers-add"
+                                  icon={Plus}
+                                  label={t('offers.new')}
+                                  onPress={() =>
+                                      router.push('/offers/new' as never)
+                                  }
+                              />
+                          )
+                        : undefined,
+                }}
+            />
+            {split ? (
+                <View style={{ flex: 1, flexDirection: 'row' }}>
+                    <View
+                        testID="split-list"
+                        style={{
+                            width: listWidth,
+                            borderRightWidth: 1,
+                            borderRightColor: colors.border,
+                        }}
+                    >
+                        {list}
+                    </View>
+                    <View testID="split-detail" style={{ flex: 1 }}>
+                        {selected ? (
                             <OfferDetail
                                 key={selected}
                                 id={selected}
                                 onDeleted={() => setSelected(undefined)}
                             />
                         ) : (
-                            <EmptyState
+                            <StateView
+                                kind="empty"
                                 icon={Gift}
                                 title={t('offers.selectTitle')}
                             />
-                        )
-                    }
-                />
-            </View>
-        </Screen>
+                        )}
+                    </View>
+                </View>
+            ) : (
+                list
+            )}
+        </View>
     );
 }

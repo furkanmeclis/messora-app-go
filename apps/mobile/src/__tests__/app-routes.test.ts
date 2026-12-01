@@ -32,9 +32,12 @@ test('every module of the More stack is declared', () => {
 });
 
 test('the screens above the tabs are declared', () => {
-    expect(routes(app)).toEqual(['(tabs)', 'inbox']);
+    const covers = ['assistant', 'inbox', 'support'];
+    expect(routes(app)).toEqual(['(tabs)', ...covers]);
     expect([...COVER_ROUTES].sort()).toEqual(
-        routes(join(app, 'inbox')).map((r) => `inbox/${r}`),
+        covers
+            .flatMap((d) => routes(join(app, d)).map((r) => `${d}/${r}`))
+            .sort(),
     );
 });
 

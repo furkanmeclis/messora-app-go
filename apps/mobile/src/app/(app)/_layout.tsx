@@ -1,6 +1,7 @@
 import { Redirect, Stack } from 'expo-router';
 
 import { BiometricOffer } from '@/auth/biometric-offer';
+import { InAppMessageBanner } from '@/features/inbox/in-app-banner';
 import { InboxLive } from '@/features/inbox/live';
 import { useT } from '@/i18n/i18n';
 import { usePushRouting } from '@/notifications/routing';
@@ -30,9 +31,13 @@ function Shell() {
                 />
                 <Stack.Screen
                     name="inbox/new"
-                    options={{ headerShown: false }}
+                    options={{ title: t('inbox.new.title') }}
                 />
+                {/* The assistant's and support's chats cover it too. */}
+                <Stack.Screen name="assistant/[id]" options={{ title: '' }} />
+                <Stack.Screen name="support/[id]" options={{ title: '' }} />
             </Stack>
+            <InAppMessageBanner />
         </RealtimeProvider>
     );
 }
@@ -45,7 +50,7 @@ function Shell() {
  */
 export default function AppLayout() {
     const { active } = useWorkspaces();
-    if (!active) return <Redirect href="/welcome" />;
+    if (!active) return <Redirect href="/sign-in" />;
     if (!active.signedIn)
         return (
             <Redirect

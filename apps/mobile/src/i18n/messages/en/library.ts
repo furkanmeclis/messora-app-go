@@ -74,5 +74,16 @@ const library = {
     shareByDefaultHint:
         'New uploads are shared unless the uploader chooses otherwise.',
     manageOnly: 'Only members who manage the library can change this.',
+    filters: 'Filters',
+    folderFilter: 'Folder',
+    tagFilter: 'Tag',
+    allFolders: 'All folders',
+    allTags: 'All tags',
+    details: 'Details',
+    preview: 'Preview',
+    storage: 'Storage',
+    uploadFrom: 'Add a file from',
+    changeFile: 'Choose another file',
+    nameRequired: 'Give the file a name.',
 };
 export default library;

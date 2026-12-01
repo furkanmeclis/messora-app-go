@@ -50,6 +50,9 @@ const inbox = {
         button: 'Button reply',
         unknown: 'Message',
     },
+    banner: {
+        open: 'Opens the conversation',
+    },
     thread: {
         messages: 'Messages',
         loadOlder: 'Loading earlier messages…',

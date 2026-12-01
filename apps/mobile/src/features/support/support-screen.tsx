@@ -1,28 +1,23 @@
-import { useRouter } from 'expo-router';
-import { LifeBuoy, MessageSquareHeart, Plus } from 'lucide-react-native';
+import { Stack, useRouter } from 'expo-router';
+import { LifeBuoy, MessageSquareHeart, SquarePen } from 'lucide-react-native';
 import { useState } from 'react';
-import { FlatList, RefreshControl, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 
-import { errorMessage } from '@/api/error-message';
 import { useLayout } from '@/design/layout';
 import { useTheme } from '@/design/theme';
 import { formatWhen } from '@/features/notifications/center';
 import { useI18n, useT } from '@/i18n/i18n';
 import { ModuleGate } from '@/navigation/use-modules';
+import { OfflineBanner } from '@/ui/error-boundary';
 import {
-    Badge,
-    Chip,
-    ChipRow,
-    EmptyState,
-    ErrorState,
-    IconButton,
-    ListRow,
-    OfflineBanner,
-    Screen,
-    SkeletonRow,
-    SplitView,
-    Text,
-} from '@/ui';
+    Cell,
+    ChipBar,
+    FilterChip,
+    HeaderButton,
+    MAX_FONT_SCALE,
+    NativeList,
+    systemType,
+} from '@/ui/kit';
 
 import {
     useSupportSummary,
@@ -31,7 +26,8 @@ import {
     type TicketStatus,
 } from './api';
 import { FeedbackSheet } from './feedback-sheet';
-import { NoTicketSelected, STATUS_TONE, TicketView } from './ticket-view';
+import { Pill, STATUS_TONE } from './parts';
+import { NoTicketSelected, TicketView } from './ticket-view';
 
 const STATUSES: TicketStatus[] = ['open', 'pending', 'resolved', 'closed'];
 
@@ -50,12 +46,19 @@ function TicketList({
     const summary = useSupportSummary();
     const list = useTickets({ status, mine });
     const header = (
-        <View style={{ padding: spacing.lg, gap: spacing.sm }}>
+        <View style={{ paddingTop: spacing.xs }}>
+            <OfflineBanner />
             {summary.data ? (
                 <Text
-                    variant="caption"
-                    color="textMuted"
                     testID="support-summary"
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                    style={[
+                        systemType.footnote,
+                        {
+                            color: colors.textMuted,
+                            paddingHorizontal: spacing.lg,
+                        },
+                    ]}
                 >
                     {t('support.summary', {
                         open: summary.data.open,
@@ -63,14 +66,14 @@ function TicketList({
                     })}
                 </Text>
             ) : null}
-            <ChipRow>
-                <Chip
+            <ChipBar label={t('support.filter.all')}>
+                <FilterChip
                     label={t('support.filter.all')}
                     selected={!status}
                     onPress={() => setStatus(undefined)}
                 />
                 {STATUSES.map((s) => (
-                    <Chip
+                    <FilterChip
                         key={s}
                         testID={`support-status-${s}`}
                         label={t(`support.status.${s}`)}
@@ -78,78 +81,77 @@ function TicketList({
                         onPress={() => setStatus(status === s ? undefined : s)}
                     />
                 ))}
-                <Chip
+                <FilterChip
+                    testID="support-mine"
                     label={t('support.filter.mine')}
                     selected={mine}
                     onPress={() => setMine((m) => !m)}
                 />
-            </ChipRow>
+            </ChipBar>
         </View>
     );
-    if (list.isError && !list.data)
-        return (
-            <ErrorState
-                body={errorMessage(t, list.error)}
-                onRetry={() => void list.refetch()}
-            />
-        );
     return (
-        <FlatList
+        <NativeList
             testID="ticket-list"
+            query={{
+                ...list,
+                refetch: () => {
+                    void summary.refetch();
+                    return list.refetch();
+                },
+            }}
             data={list.data ?? []}
             keyExtractor={(x) => x.id}
-            ListHeaderComponent={header}
-            refreshControl={
-                <RefreshControl
-                    refreshing={list.isRefetching}
-                    onRefresh={() => {
-                        void list.refetch();
-                        void summary.refetch();
-                    }}
-                    tintColor={colors.primary}
-                />
-            }
-            ListEmptyComponent={
-                list.isPending ? (
-                    <View>
-                        <SkeletonRow />
-                        <SkeletonRow />
-                        <SkeletonRow />
-                    </View>
-                ) : (
-                    <EmptyState
-                        icon={LifeBuoy}
-                        title={t('support.emptyTitle')}
-                        body={t('support.emptyBody')}
+            extraData={selectedId}
+            header={header}
+            empty={{
+                icon: LifeBuoy,
+                title: t('support.emptyTitle'),
+                body: t('support.emptyBody'),
+            }}
+            renderItem={({ item }) => {
+                const statusLabel = t(`support.status.${item.status}`);
+                return (
+                    <Cell
+                        testID={`ticket-${item.id}`}
+                        title={item.subject}
+                        strong={item.unread}
+                        meta={formatWhen(item.last_activity_at, intl)}
+                        metaAccent={item.unread}
+                        subtitle={item.number}
+                        selected={item.id === selectedId}
+                        onPress={() => onSelect(item)}
+                        accessibilityLabel={[
+                            item.subject,
+                            item.number,
+                            statusLabel,
+                            item.unread ? t('support.new') : '',
+                        ]
+                            .filter(Boolean)
+                            .join(', ')}
+                        accessories={
+                            <View
+                                style={{
+                                    flexDirection: 'row',
+                                    gap: spacing.xs,
+                                    alignItems: 'center',
+                                }}
+                            >
+                                {item.unread ? (
+                                    <Pill
+                                        tone="danger"
+                                        label={t('support.new')}
+                                    />
+                                ) : null}
+                                <Pill
+                                    tone={STATUS_TONE[item.status]}
+                                    label={statusLabel}
+                                />
+                            </View>
+                        }
                     />
-                )
-            }
-            renderItem={({ item }) => (
-                <ListRow
-                    testID={`ticket-${item.id}`}
-                    title={item.subject}
-                    subtitle={`${item.number} · ${formatWhen(item.last_activity_at, intl)}`}
-                    selected={item.id === selectedId}
-                    onPress={() => onSelect(item)}
-                    trailing={
-                        <View
-                            style={{
-                                flexDirection: 'row',
-                                gap: spacing.xs,
-                                alignItems: 'center',
-                            }}
-                        >
-                            {item.unread ? (
-                                <Badge tone="danger" label={t('support.new')} />
-                            ) : null}
-                            <Badge
-                                tone={STATUS_TONE[item.status]}
-                                label={t(`support.status.${item.status}`)}
-                            />
-                        </View>
-                    }
-                />
-            )}
+                );
+            }}
         />
     );
 }
@@ -161,63 +163,80 @@ function TicketList({
 export function SupportScreen({ initialId }: { initialId?: string }) {
     const t = useT();
     const router = useRouter();
-    const { split } = useLayout();
+    const { split, listWidth } = useLayout();
+    const { colors } = useTheme();
     const [selected, setSelected] = useState<string | undefined>(initialId);
     const [feedback, setFeedback] = useState(false);
+    const list = (
+        <TicketList
+            selectedId={split ? selected : undefined}
+            onSelect={(x) =>
+                split
+                    ? setSelected(x.id)
+                    : router.push(`/support/${x.id}` as never)
+            }
+        />
+    );
     return (
         <ModuleGate module="support">
-            <Screen
-                testID="support-screen"
-                title={t('support.title')}
-                scroll={false}
-                actions={
-                    <View style={{ flexDirection: 'row' }}>
-                        <IconButton
-                            testID="support-feedback"
-                            icon={MessageSquareHeart}
-                            label={t('support.feedback.title')}
-                            onPress={() => setFeedback(true)}
-                        />
-                        <IconButton
-                            testID="support-new"
-                            icon={Plus}
-                            label={t('support.newTicket')}
-                            tone="primary"
-                            onPress={() => router.push('/support/new' as never)}
-                        />
-                    </View>
-                }
-            >
-                <OfflineBanner />
-                <View style={{ flex: 1 }}>
-                    <SplitView
-                        list={
-                            <TicketList
-                                selectedId={split ? selected : undefined}
-                                onSelect={(x) =>
-                                    split
-                                        ? setSelected(x.id)
-                                        : router.push(
-                                              `/support/${x.id}` as never,
-                                          )
-                                }
-                            />
-                        }
-                        detail={
-                            selected ? (
-                                <TicketView key={selected} id={selected} />
+            <View testID="support-screen" style={{ flex: 1 }}>
+                <Stack.Screen
+                    options={{
+                        title: t('support.title'),
+                        headerLargeTitle: Platform.OS === 'ios' && !split,
+                        headerRight: () => (
+                            <View style={{ flexDirection: 'row', gap: 4 }}>
+                                <HeaderButton
+                                    testID="support-feedback"
+                                    icon={MessageSquareHeart}
+                                    label={t('support.feedback.title')}
+                                    onPress={() => setFeedback(true)}
+                                />
+                                <HeaderButton
+                                    testID="support-new"
+                                    icon={SquarePen}
+                                    label={t('support.newTicket')}
+                                    onPress={() =>
+                                        router.push('/support/new' as never)
+                                    }
+                                />
+                            </View>
+                        ),
+                    }}
+                />
+                {split ? (
+                    <View style={{ flex: 1, flexDirection: 'row' }}>
+                        <View
+                            testID="split-list"
+                            style={{
+                                width: listWidth,
+                                borderRightWidth: 1,
+                                borderRightColor: colors.border,
+                            }}
+                        >
+                            {list}
+                        </View>
+                        <View testID="split-detail" style={{ flex: 1 }}>
+                            {selected ? (
+                                <TicketView
+                                    key={selected}
+                                    id={selected}
+                                    embedded
+                                />
                             ) : (
                                 <NoTicketSelected />
-                            )
-                        }
-                    />
-                </View>
+                            )}
+                        </View>
+                    </View>
+                ) : (
+                    list
+                )}
                 <FeedbackSheet
                     visible={feedback}
                     onClose={() => setFeedback(false)}
                     fromRoute="/support"
                 />
-            </Screen>
+            </View>
         </ModuleGate>
     );
 }

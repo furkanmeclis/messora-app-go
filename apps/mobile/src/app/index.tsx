@@ -4,7 +4,7 @@ import { useWorkspaces } from '@/workspace/workspaces';
 
 export default function Index() {
     const { active } = useWorkspaces();
-    if (!active) return <Redirect href="/welcome" />;
+    if (!active) return <Redirect href="/sign-in" />;
     if (!active.signedIn)
         return (
             <Redirect

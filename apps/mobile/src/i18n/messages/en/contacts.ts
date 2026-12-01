@@ -79,5 +79,7 @@ const contacts = {
     noteAdded: 'Note added',
     readOnly: 'Your role can view contacts but not change them.',
     limitTitle: 'Contact limit reached',
+    call: 'Call',
+    noteDeleteHint: 'Tap a note to delete it.',
 };
 export default contacts;

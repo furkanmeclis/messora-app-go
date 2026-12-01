@@ -21,8 +21,9 @@ export default function More() {
     return (
         <Form testID="more-screen">
             <FormSection>
-                <RNHostView matchContents>
-                    <View style={{ paddingVertical: 4 }}>
+                {/* The row's full width, so the chevron sits at the edge. */}
+                <RNHostView matchContents={{ vertical: true }}>
+                    <View style={{ width: '100%' }}>
                         <WorkspaceSwitcher />
                     </View>
                 </RNHostView>

@@ -52,6 +52,9 @@ const inbox: Messages['inbox'] = {
         button: 'Düğme yanıtı',
         unknown: 'İleti',
     },
+    banner: {
+        open: 'Konuşmayı açar',
+    },
     thread: {
         messages: 'İletiler',
         loadOlder: 'Önceki iletiler yükleniyor…',

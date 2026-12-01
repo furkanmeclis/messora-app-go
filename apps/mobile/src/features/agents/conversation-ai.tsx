@@ -1,12 +1,11 @@
-import { Check } from 'lucide-react-native';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 import { ApiError } from '@/api/errors';
 import { errorMessage } from '@/api/error-message';
 import { useTheme } from '@/design/theme';
 import { useFeature } from '@/features/gates/locked';
 import { useT } from '@/i18n/i18n';
-import { ListRow, Text, useToast } from '@/ui';
+import { MAX_FONT_SCALE, SheetRow, systemType, useToast } from '@/ui/kit';
 
 import { useSetConversationAIMode, type ConversationAIMode } from './api';
 
@@ -46,16 +45,27 @@ export function ConversationAIModePicker({
             role="radiogroup"
             style={{ gap: spacing.xs }}
         >
-            <Text variant="overline" color="textMuted">
+            <Text
+                role="heading"
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[
+                    systemType.footnote,
+                    {
+                        color: colors.textMuted,
+                        textTransform: 'uppercase',
+                        paddingHorizontal: spacing.lg,
+                    },
+                ]}
+            >
                 {t('agents.conversation.title')}
             </Text>
             {AI_MODES.map((m) => (
-                <ListRow
+                <SheetRow
                     key={m}
                     testID={`ai-mode-${m}`}
                     title={t(`agents.conversation.modes.${m}`)}
                     subtitle={t(`agents.conversation.hints.${m}`)}
-                    selected={m === mode}
+                    checked={m === mode}
                     onPress={() =>
                         m !== mode &&
                         !set.isPending &&
@@ -79,9 +89,7 @@ export function ConversationAIModePicker({
                     }
                     trailing={
                         pending === m ? (
-                            <ActivityIndicator />
-                        ) : m === mode ? (
-                            <Check color={colors.primary} size={18} />
+                            <ActivityIndicator color={colors.primary} />
                         ) : undefined
                     }
                 />

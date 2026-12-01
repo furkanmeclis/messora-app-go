@@ -108,7 +108,7 @@ function Panel({ c }: { c: Schemas['Conversation'] }) {
         <>
             <Form testID="contact-panel">
                 <FormSection>
-                    <RNHostView matchContents>
+                    <RNHostView matchContents={{ vertical: true }}>
                         <View
                             style={{
                                 alignItems: 'center',

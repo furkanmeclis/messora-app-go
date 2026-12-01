@@ -1,6 +1,6 @@
 import { Camera, FileText, ImagePlus, Paperclip, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useApi } from '@/api/use-api';
@@ -12,7 +12,7 @@ import {
 } from '@/features/inbox/media';
 import { pickLocalFile, type FileSource } from '@/features/library/pick-file';
 import { useI18n, useT } from '@/i18n/i18n';
-import { IconButton, Text, useToast } from '@/ui';
+import { MAX_FONT_SCALE, systemType, useToast } from '@/ui/kit';
 
 import {
     attachmentUrl,
@@ -21,25 +21,24 @@ import {
     useSupportOptions,
     type SupportAttachment,
 } from './api';
+import { IconTap } from './parts';
 
 /**
- * Screenshots and files for a ticket, a reply or feedback: each one is
+ * Picks and uploads files for a ticket, a reply or feedback: each one is
  * uploaded as soon as it is picked, within the platform's limits.
  */
-export function AttachmentPicker({
+export function useAttachmentUpload({
     value,
     onChange,
     max,
 }: {
     value: SupportAttachment[];
     onChange: (next: SupportAttachment[]) => void;
-    /** Overrides the platform's files per message (feedback takes 3). */
     max?: number;
 }) {
     const t = useT();
     const toast = useToast();
     const { ws } = useApi();
-    const { colors, spacing, radius } = useTheme();
     const options = useSupportOptions();
     const limits = options.data?.attachments;
     const limit = Math.min(max ?? 10, limits?.max_files ?? 10);
@@ -74,7 +73,91 @@ export function AttachmentPicker({
             setBusy(false);
         }
     };
+    const remove = (id: string) => onChange(value.filter((x) => x.id !== id));
+    return { add, remove, busy, limit };
+}
 
+/** The picked files as removable chips (forms and the reply composer). */
+export function AttachmentChips({
+    value,
+    onRemove,
+}: {
+    value: SupportAttachment[];
+    onRemove: (id: string) => void;
+}) {
+    const t = useT();
+    const { colors, spacing } = useTheme();
+    if (value.length === 0) return null;
+    return (
+        <View
+            style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}
+        >
+            {value.map((a) => (
+                <View
+                    key={a.id}
+                    style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        maxWidth: '100%',
+                        paddingLeft: spacing.md,
+                        borderRadius: 18,
+                        backgroundColor: colors.surfaceSunken,
+                    }}
+                >
+                    <Paperclip color={colors.textMuted} size={14} />
+                    <Text
+                        numberOfLines={1}
+                        maxFontSizeMultiplier={MAX_FONT_SCALE}
+                        style={[
+                            systemType.footnote,
+                            {
+                                color: colors.text,
+                                marginLeft: 6,
+                                flexShrink: 1,
+                            },
+                        ]}
+                    >
+                        {a.filename}
+                    </Text>
+                    <Pressable
+                        role="button"
+                        accessibilityLabel={t('support.attach.remove', {
+                            name: a.filename,
+                        })}
+                        hitSlop={6}
+                        onPress={() => onRemove(a.id)}
+                        style={{
+                            width: 36,
+                            height: 36,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                        }}
+                    >
+                        <X color={colors.textMuted} size={16} />
+                    </Pressable>
+                </View>
+            ))}
+        </View>
+    );
+}
+
+/**
+ * Screenshots and files for a ticket or feedback: the picker buttons
+ * (photos, camera, files) and the uploaded files.
+ */
+export function AttachmentPicker({
+    value,
+    onChange,
+    max,
+}: {
+    value: SupportAttachment[];
+    onChange: (next: SupportAttachment[]) => void;
+    /** Overrides the platform's files per message (feedback takes 3). */
+    max?: number;
+}) {
+    const t = useT();
+    const { colors, spacing } = useTheme();
+    const up = useAttachmentUpload({ value, onChange, max });
     return (
         <View style={{ gap: spacing.xs }} testID="support-attachments">
             <View
@@ -84,62 +167,45 @@ export function AttachmentPicker({
                     gap: spacing.xxs,
                 }}
             >
-                <Paperclip color={colors.textMuted} size={16} />
-                <Text variant="label" style={{ flex: 1 }}>
+                <Text
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                    style={[
+                        systemType.footnote,
+                        { color: colors.textMuted, flex: 1 },
+                    ]}
+                >
                     {t('support.attach.title')}
                 </Text>
-                {busy ? <ActivityIndicator color={colors.primary} /> : null}
-                <IconButton
+                {up.busy ? <ActivityIndicator color={colors.primary} /> : null}
+                <IconTap
                     testID="attach-photos"
                     icon={ImagePlus}
                     label={t('support.attach.screenshot')}
-                    disabled={busy}
-                    onPress={() => void add('photos')}
+                    disabled={up.busy}
+                    onPress={() => void up.add('photos')}
                 />
-                <IconButton
+                <IconTap
                     icon={Camera}
                     label={t('library.fromCamera')}
-                    disabled={busy}
-                    onPress={() => void add('camera')}
+                    disabled={up.busy}
+                    onPress={() => void up.add('camera')}
                 />
-                <IconButton
+                <IconTap
                     icon={FileText}
                     label={t('library.fromFiles')}
-                    disabled={busy}
-                    onPress={() => void add('files')}
+                    disabled={up.busy}
+                    onPress={() => void up.add('files')}
                 />
             </View>
             {value.length === 0 ? (
-                <Text variant="caption" color="textMuted">
+                <Text
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                    style={[systemType.footnote, { color: colors.textMuted }]}
+                >
                     {t('support.attach.hint')}
                 </Text>
             ) : (
-                value.map((a) => (
-                    <View
-                        key={a.id}
-                        style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: spacing.sm,
-                            paddingLeft: spacing.md,
-                            borderRadius: radius.lg,
-                            backgroundColor: colors.surfaceSunken,
-                        }}
-                    >
-                        <Text numberOfLines={1} style={{ flex: 1 }}>
-                            {a.filename}
-                        </Text>
-                        <IconButton
-                            icon={X}
-                            label={t('support.attach.remove', {
-                                name: a.filename,
-                            })}
-                            onPress={() =>
-                                onChange(value.filter((x) => x.id !== a.id))
-                            }
-                        />
-                    </View>
-                ))
+                <AttachmentChips value={value} onRemove={up.remove} />
             )}
         </View>
     );

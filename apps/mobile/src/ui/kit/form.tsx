@@ -7,8 +7,9 @@ import {
     type PickerItemValue,
 } from '@expo/ui';
 import { ChevronRight } from 'lucide-react-native';
-import type { ReactNode } from 'react';
-import { Platform } from 'react-native';
+import { NavigationContext } from 'expo-router/react-navigation';
+import { useContext, useEffect, type ReactNode } from 'react';
+import { Platform, View } from 'react-native';
 
 import { useTheme } from '@/design/theme';
 
@@ -36,11 +37,43 @@ export function Form({
     children: ReactNode;
     testID?: string;
 }) {
+    useGroupedHeader();
     return (
-        <NativeHost style={{ flex: 1 }} useViewportSizeMeasurement>
-            <FieldGroup testID={testID}>{children}</FieldGroup>
-        </NativeHost>
+        // The testID sits on a wrapper: Expo UI turns it into a modifier.
+        <View testID={testID} style={{ flex: 1 }}>
+            <NativeHost style={{ flex: 1 }} useViewportSizeMeasurement>
+                <FieldGroup>{children}</FieldGroup>
+            </NativeHost>
+        </View>
     );
+}
+
+/** iOS's grouped background, behind a SwiftUI Form's sections. */
+export const GROUPED_BACKGROUND = {
+    light: '#F2F2F7',
+    dark: '#000000',
+} as const;
+
+/**
+ * On iOS the navigation bar takes the Form's grouped grey, so the large
+ * title and the sections sit on one surface instead of a white band over
+ * grey. Screens set only their title themselves (the stack layouts set the
+ * colours), so this is applied once, and again when the theme changes.
+ */
+function useGroupedHeader() {
+    // The context, not useNavigation: a Form outside a navigator (tests,
+    // previews) simply keeps the default bar.
+    const navigation = useContext(NavigationContext);
+    const { scheme } = useTheme();
+    useEffect(() => {
+        if (Platform.OS !== 'ios' || !navigation) return;
+        const bg = GROUPED_BACKGROUND[scheme];
+        navigation.setOptions({
+            headerStyle: { backgroundColor: bg },
+            headerLargeStyle: { backgroundColor: bg },
+            contentStyle: { backgroundColor: bg },
+        });
+    }, [navigation, scheme]);
 }
 
 /** A titled group of rows with an optional footer note. */

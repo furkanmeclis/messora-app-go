@@ -168,11 +168,22 @@ kit.
   the SwiftUI tint, and a Material 3 palette generated from it.
 - **Keyboard:** `react-native-keyboard-controller`'s `KeyboardProvider` wraps
   the app.
-- Modules not yet converted keep drawing their own headers inside the More
-  stack; `Screen` gives a module's first screen a back button there
-  (`PushedModuleContext`). The custom tab bar, rail and sidebar
-  (`app-navigation.tsx`) were removed; the older `src/ui` components stay
-  until stage B has moved the modules that use them.
+- **One native stack per tab.** The modules under More have no stacks of
+  their own: their screens are pushed in the More tab's stack, so the
+  system back button leads from a module's first screen back to More
+  (stage A's `Screen` back button and `PushedModuleContext` are gone).
+  Contacts, notifications and search have native stacks like the inbox.
+  Every screen sets its own `title`, large title, search bar and header
+  buttons with `<Stack.Screen options>`.
+- **Chats cover the tabs.** A conversation, an assistant chat and a support
+  ticket are pushed above the tab bar (`src/app/(app)/inbox`, `assistant`,
+  `support`), so their composers sit on the keyboard and the screen's
+  bottom edge instead of under the floating iOS 26 tab bar. On wide
+  windows the route redirects to the module with `?c=` and the chat opens
+  beside the list.
+- The custom tab bar, rail and sidebar (`app-navigation.tsx`) were removed
+  in stage A; stage B removed the old `src/ui` screen primitives (see
+  "Stage B" below).
 
 ### UI kit
 
@@ -197,13 +208,14 @@ scale (`systemType`).
 | `StateView` | `kind`: `empty` (icon, title, body, action), `loading`, `error` (retry) | Every list and screen state. |
 | `useStackOptions`, `searchBarOptions`, `HeaderButton` | Native header options, the header search bar, an icon button for `headerRight` | Every stack layout and screen header. |
 | `useToast`, `Avatar`, `systemType`, `MAX_FONT_SCALE` | Toasts, initials avatars, the system type scale | Feedback and text next to native controls. |
-
-How stage B converts a module: give its stack `useStackOptions()` and
-native headers (drop `Screen`'s header and the `PushedModuleContext` back
-button), lists become FlashList with `Cell`/`SwipeCell`/`StateView`, detail
-and settings screens become `Form`s, the old `Sheet`s become `NativeSheet`,
-segmented controls `Segmented`, and `ActionMenu`/`ContextMenu` replace
-action sheets. Then delete what in `src/ui` nothing uses any more.
+| `HeaderTextButton` (stage B) | A text button for the native header (`prominent`, `disabled`, `loading`, `destructive`) | Save, Cancel, Done, Send, Next. |
+| `FormTextField` (stage B) | A native text field row (SwiftUI `TextField`/`SecureField`, M3 text field) with a label and an inline error or hint | Edit forms. The field keeps its text natively: `value` is the starting text; remount with a `key` to reset it. |
+| `NativeList` (stage B) | FlashList with the header's insets, pull to refresh, the next page, loading/error/empty `StateView`s and room under the floating tab bar | Every live list (pass the TanStack query). |
+| `ScrollBody`, `GroupBox` (stage B) | A scroll view with the native header's insets, the bottom space and a readable width (`READABLE_WIDTH`, centred on tablets); an inset-grouped box for React Native content | Dashboards, charts, the automation canvas, previews. |
+| `FilterChip`, `MenuChip`, `ChipBar` (stage B) | The inbox's filter pills, a chip that opens a menu of choices, and their scrolling row | Filters above lists. |
+| `SheetRow`, `SheetField`, `SheetButton` (stage B) | React Native rows (check, chevron), fields and buttons in the platform's metrics | The inside of a `NativeSheet`. |
+| `Pill`, `Notice` (stage B) | A status capsule; an attention box with an icon and an optional action | Statuses in cells and headers; warnings and errors above content. |
+| `useBottomSpace` (stage B) | The home indicator plus air | Custom scroll views. |
 
 ### Chat screen
 
@@ -261,6 +273,71 @@ the closed window with notes and the template sender); `navigation.test.tsx`
 renders the More tab. In jest, Expo UI renders its native views as plain
 elements (find them by `testID`, fire `buttonPress`), keyboard-controller and
 gesture handler use their own mocks (`jest.setup.ts`).
+
+### Stage B: every module
+
+Every screen now uses the kit; none draws its own header.
+
+| Module | Converted | Notes |
+|---|---|---|
+| Contacts (list, detail, new, edit) | ✓ | Header search, tag `MenuChip`, cells with a long-press menu (open, edit, call), the tablet split view. The contact is a `Form` (notes and tags in native sheets); new and edit are `Form`s with `FormTextField`s, inline errors and Save/Cancel in the header. No pull to refresh on the detail (native forms have none). |
+| Notifications (list, preferences) | ✓ | All/Unread `Segmented`, sticky day headers, swipe and long press to mark read, mark all and settings in the header. Preferences are a `Form`; quiet hours are two pickers in 15-minute steps; each event's channels open in a sheet. |
+| Search | ✓ | The tab's native header search bar; recent searches, quick actions and grouped results in one FlashList. |
+| More | ✓ (stage A) | |
+| Overview | ✓ | `ScrollBody` + `GroupBox`es, the live state in the header, two columns from 900 pt. |
+| Campaigns (list, detail, new) | ✓ | Status chips, live progress, a long-press control menu (start, pause, resume, cancel, delete); the detail is a `Form` with a header menu; the wizard is a `Form` per step with Next/Back and Start/Schedule in the header and inline errors. The search bar filters loaded campaigns (the API has no search). |
+| Templates (list, detail, new) | ✓ | Status, category and account chips, drafts with swipe delete; the builder is a `Form` with native pickers whose live preview (`templates/preview.tsx`, the chat's template bubble on the wallpaper) sits under the form on phones and beside it on tablets. |
+| Automations (list, detail, presets, run) | ✓ | The detail is a `ScrollBody` with grouped boxes, `Segmented` tabs (flow, steps, runs, failures) and the read-only canvas; run detail shows the trace on the canvas. |
+| AI agents (list, detail) | ✓ | The agent is a `Form`; instructions are edited in place with Save/Cancel in the header. |
+| Assistant (threads, chat) | ✓ | Swipe or long press to delete, rename in a sheet; the chat uses the inbox's FlashList thread, `KeyboardChatScrollView` and a sticky composer, and covers the tabs. |
+| Analytics | ✓ | Grouped boxes, the campaign picker in a sheet, `Segmented` breakdown; the charts stay (`src/ui/charts.tsx`). |
+| Offers (list, detail, new, edit) | ✓ | Header search and a status chip (both on the loaded list), swipe and long-press actions; detail, new and edit are `Form`s; the template is a `FormPicker`; sending is a native sheet. |
+| Library (grid, detail, settings) | ✓ | The grid's columns grow with the width; uploads start from a header menu; the file and the settings are `Form`s. The **picker** is now a full-height `NativeSheet` with React Native content only (no RN `Modal`, no gesture handler), so it opens from a screen and from inside the composer's and template sender's sheets. |
+| Support (list, ticket, new) | ✓ | Status chips and the split view; a ticket is a chat thread (Markdown, attachments, a "+" menu with the formatting toolbar) that covers the tabs; close and reopen in the header; feedback in a sheet. |
+| Team | ✓ | Members, invitations and roles behind `Segmented`; invitations revoke by swipe or menu; invites in a sheet. |
+| Channels | ✓ | A `Form`: a section per account and per number; refresh in the header (forms have no pull to refresh). |
+| Audit | ✓ | The header search filters by action; person chips; a long-press filter menu; details in a sheet. |
+| Developer (hub, API keys, MCP, webhooks, endpoint) | ✓ | `Form`s; keys and endpoints are created in sheets, the one-time secret has a copy button; webhooks are a `NativeList`; deliveries open in a sheet. |
+| Settings (index, profile, security, devices, workspace, about) | ✓ | `Form`s with `FormPicker` (theme, language) and `FormSwitch` (haptics, app lock); profile saves from the header; devices sign out by swipe, menu or accessibility action. |
+| Auth (welcome, sign-in, add workspace) | ✓ | A centred brand mark, native fields and buttons, the Google button as an outlined native button, the MFA step; adding a workspace is a modal with Cancel and Continue in its header. |
+| Inbox leftovers | ✓ | The conversation actions and quick replies are native sheets; a new conversation is a `Form`. |
+
+Gates (`ModuleGate`, `LockedFeature`) draw their locked and no-access
+states under the native header with the module's title, and the
+workspace switcher opens a native sheet.
+
+**Removed** from `src/ui`: `Screen`, `Section`, `Button`, `Badge`, the old
+controls (`Card`, `Chip`, `ChipRow`, `Banner`, `IconButton`,
+`SegmentedControl`, `SwitchRow`), `ListRow`, `Sheet`, `Skeleton`,
+`SplitView`, `EmptyState`/`ErrorState`/`LoadingState`, `TextField`, the
+`@/ui` index and `navigation/stack-layout.tsx` (`TabStack`,
+`PushedModuleContext`). **Kept:** `Text` and `PressableScale` (chat
+internals, charts, toasts), `Avatar`, `Toast`, the charts, the logo and the
+error boundary (which now shows the kit's error state).
+
+**Deferred:**
+
+- Dates and times stay typed fields or React Native steppers (campaign
+  schedule, offer period): the universal Expo UI set has no date picker,
+  and a native one means per-platform `swift-ui`/`jetpack-compose` code.
+- Campaign and offer search work on the loaded list (no API parameter).
+- Native `Form`s have no pull to refresh: contact, campaign and template
+  details rely on live updates or a header refresh (channels).
+- Team role changes and member removal: no API operation in the mobile
+  subset.
+- The chat bubbles still use the brand `Text` (Inter) inside; moving them
+  to the system font is a design decision for later.
+
+**Tests (stage B):** every converted screen's test renders the native
+header through a `Stack.Screen` mock (title, `headerLeft`, `headerRight`,
+search bar). Native views keep their text in a `text` prop, so tests find
+it with `screen.container.queryAll((n) => n.props.text === '…')`; native
+text fields change with `fireEvent(el, 'textChange', { nativeEvent: {
+value } })`, switches with `isOnChange`, pickers and segmented controls
+with `selectionChange`/`change`, checked menu items (choices) with
+`isOnChange`. A presented `NativeSheet`'s host has `pointerEvents="none"`
+in jest, so tests call a pressable's `onClick` inside the sheet (or mock
+`BottomSheet` to render in place). New: `auth-screens.test.tsx`.
 
 ## Run locally
 

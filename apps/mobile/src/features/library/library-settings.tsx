@@ -1,21 +1,19 @@
+import { RNHostView } from '@expo/ui';
 import { View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useCan } from '@/api/use-api';
-import { useTheme } from '@/design/theme';
 import { formatBytes } from '@/features/inbox/media';
 import { useI18n, useT } from '@/i18n/i18n';
+import { StackedBar } from '@/ui/charts';
 import {
-    ErrorState,
-    Kpi,
-    KpiGrid,
-    LoadingState,
-    Section,
-    StackedBar,
-    SwitchRow,
-    Text,
+    Form,
+    FormItem,
+    FormSection,
+    FormSwitch,
+    StateView,
     useToast,
-} from '@/ui';
+} from '@/ui/kit';
 
 import { useLibrary, useUpdateLibrarySettings } from './api';
 
@@ -27,81 +25,84 @@ export function storageShare(used: number, limit: number | null | undefined) {
 
 /**
  * What the library stores and the workspace's storage against the plan
- * (numbers only, no upgrade), and the sharing default for new uploads.
+ * (numbers only, no upgrade), and the sharing default for new uploads,
+ * as a native grouped list.
  */
 export function LibrarySettingsView() {
     const t = useT();
     const { intl } = useI18n();
     const toast = useToast();
     const can = useCan();
-    const { spacing } = useTheme();
     const q = useLibrary();
     const update = useUpdateLibrarySettings();
-    if (q.isPending) return <LoadingState />;
+    if (q.isPending) return <StateView kind="loading" />;
     if (q.isError || !q.data)
         return (
-            <ErrorState
+            <StateView
+                kind="error"
                 body={errorMessage(t, q.error)}
                 onRetry={() => void q.refetch()}
             />
         );
     const s = q.data;
     const share = storageShare(s.storage_used, s.storage_limit);
+    const full = share !== null && share >= 0.9;
     return (
-        <View testID="library-settings" style={{ paddingBottom: spacing.xl }}>
-            <View style={{ padding: spacing.lg, gap: spacing.md }}>
-                <KpiGrid>
-                    <Kpi
-                        label={t('library.files')}
-                        value={new Intl.NumberFormat(intl).format(s.assets)}
-                    />
-                    <Kpi
-                        label={t('library.libraryBytes')}
-                        value={formatBytes(s.library_bytes, intl) || '0 B'}
-                    />
-                    <Kpi
-                        label={t('library.storageUsed')}
-                        value={formatBytes(s.storage_used, intl) || '0 B'}
-                        hint={
-                            s.storage_limit
-                                ? t('library.storageOf', {
-                                      limit: formatBytes(s.storage_limit, intl),
-                                  })
-                                : t('library.unlimited')
-                        }
-                        tone={
-                            share !== null && share >= 0.9 ? 'danger' : 'text'
-                        }
-                    />
-                </KpiGrid>
-                {share !== null ? (
-                    <StackedBar
-                        label={t('library.storageUsed')}
-                        total={s.storage_limit ?? undefined}
-                        segments={[
-                            {
-                                label: t('library.storageUsed'),
-                                value: s.storage_used,
-                                tone: share >= 0.9 ? 'danger' : 'primary',
-                            },
-                        ]}
-                    />
-                ) : null}
-                {share !== null && share >= 0.9 ? (
-                    <Text variant="caption" color="textMuted">
-                        {t('library.storageNearlyFull')}
-                    </Text>
-                ) : null}
-            </View>
-            <Section title={t('library.settings')}>
-                <SwitchRow
-                    testID="library-share-default"
-                    title={t('library.shareByDefault')}
+        <Form testID="library-settings">
+            <FormSection
+                title={t('library.storage')}
+                footer={full ? t('library.storageNearlyFull') : undefined}
+            >
+                <FormItem
+                    title={t('library.files')}
+                    trailing={new Intl.NumberFormat(intl).format(s.assets)}
+                />
+                <FormItem
+                    title={t('library.libraryBytes')}
+                    trailing={formatBytes(s.library_bytes, intl) || '0 B'}
+                />
+                <FormItem
+                    testID="library-storage-used"
+                    title={t('library.storageUsed')}
                     subtitle={
-                        can('library.manage')
-                            ? t('library.shareByDefaultHint')
-                            : t('library.manageOnly')
+                        s.storage_limit
+                            ? t('library.storageOf', {
+                                  limit: formatBytes(s.storage_limit, intl),
+                              })
+                            : t('library.unlimited')
                     }
+                    trailing={formatBytes(s.storage_used, intl) || '0 B'}
+                    tone={full ? 'destructive' : 'default'}
+                />
+                {share !== null ? (
+                    <RNHostView matchContents>
+                        <View style={{ paddingVertical: 8 }}>
+                            <StackedBar
+                                label={t('library.storageUsed')}
+                                total={s.storage_limit ?? undefined}
+                                segments={[
+                                    {
+                                        label: t('library.storageUsed'),
+                                        value: s.storage_used,
+                                        tone: full ? 'danger' : 'primary',
+                                    },
+                                ]}
+                            />
+                        </View>
+                    </RNHostView>
+                ) : null}
+            </FormSection>
+            <FormSection
+                title={t('library.settings')}
+                footer={
+                    can('library.manage')
+                        ? t('library.shareByDefaultHint')
+                        : t('library.manageOnly')
+                }
+            >
+                <FormSwitch
+                    testID="library-share-default"
+                    label={t('library.shareByDefault')}
                     value={s.settings.share_by_default}
                     disabled={!can('library.manage') || update.isPending}
                     onValueChange={(v) =>
@@ -116,7 +117,7 @@ export function LibrarySettingsView() {
                         )
                     }
                 />
-            </Section>
-        </View>
+            </FormSection>
+        </Form>
     );
 }

@@ -23,7 +23,7 @@ import { LockGate } from '@/auth/biometric';
 import { ThemeProvider, useTheme } from '@/design/theme';
 import { I18nProvider } from '@/i18n/i18n';
 import { PreferencesProvider, usePreferences } from '@/preferences/preferences';
-import { ToastProvider } from '@/ui';
+import { ToastProvider } from '@/ui/kit';
 import { useWorkspaceBrand } from '@/workspace/brand';
 import { WorkspaceProvider, useWorkspaces } from '@/workspace/workspaces';
 
@@ -62,11 +62,12 @@ function Shell({ fontsReady }: { fontsReady: boolean }) {
                 }}
             >
                 <Stack.Screen name="(app)" />
-                <Stack.Screen name="welcome" />
                 <Stack.Screen name="sign-in" />
+                {/* The header is on from the start: a modal can't switch
+                    it on later without remounting the screen. */}
                 <Stack.Screen
                     name="workspace/add"
-                    options={{ presentation: 'modal' }}
+                    options={{ presentation: 'modal', headerShown: true }}
                 />
             </Stack>
         </>

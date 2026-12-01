@@ -1,9 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { View } from 'react-native';
 
 import { TemplateBuilder } from '@/features/templates/builder';
-import { useT } from '@/i18n/i18n';
 import { ModuleGate } from '@/navigation/use-modules';
-import { OfflineBanner, Screen } from '@/ui';
+import { OfflineBanner } from '@/ui/error-boundary';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -14,16 +14,11 @@ export default function NewTemplateRoute() {
         from?: string;
     }>();
     const router = useRouter();
-    const t = useT();
     const back = () =>
         router.canGoBack() ? router.back() : router.replace('/templates');
     return (
         <ModuleGate module="templates">
-            <Screen
-                title={t('templates.builder.title')}
-                onBack={back}
-                scroll={false}
-            >
+            <View style={{ flex: 1 }}>
                 <OfflineBanner />
                 <TemplateBuilder
                     draftId={draft && UUID.test(draft) ? draft : undefined}
@@ -34,7 +29,7 @@ export default function NewTemplateRoute() {
                             : back()
                     }
                 />
-            </Screen>
+            </View>
         </ModuleGate>
     );
 }

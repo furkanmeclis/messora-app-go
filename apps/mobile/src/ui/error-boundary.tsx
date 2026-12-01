@@ -9,7 +9,7 @@ import { View } from 'react-native';
 import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
 
-import { ErrorState } from './states';
+import { StateView } from './kit/states';
 import { Text } from './text';
 
 type Props = {
@@ -53,7 +53,8 @@ export function ErrorBoundary({ children }: { children: ReactNode }) {
         <Boundary
             onReset={reset}
             fallback={(retry) => (
-                <ErrorState
+                <StateView
+                    kind="error"
                     title={t('states.crashTitle')}
                     body={t('states.crashBody')}
                     onRetry={retry}

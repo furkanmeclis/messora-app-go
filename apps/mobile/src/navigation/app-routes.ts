@@ -34,8 +34,18 @@ export const MORE_ROUTES = [
     'settings',
 ] as const;
 
-/** Screens above the tabs (src/app/(app)/inbox): a conversation and its panel. */
-export const COVER_ROUTES = ['inbox/[id]', 'inbox/info', 'inbox/new'] as const;
+/**
+ * Screens above the tabs (src/app/(app)/*): a conversation, its panel and
+ * a new one, and the other chats (the assistant's, a support ticket), whose
+ * composers belong on the screen's bottom edge, not under the tab bar.
+ */
+export const COVER_ROUTES = [
+    'inbox/[id]',
+    'inbox/info',
+    'inbox/new',
+    'assistant/[id]',
+    'support/[id]',
+] as const;
 
 /** A tab badge's text: nothing for zero, "99+" past 99. */
 export function tabBadge(count: number): string | undefined {

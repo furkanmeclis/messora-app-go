@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+    act,
     fireEvent,
     render,
     screen,
@@ -18,13 +19,14 @@ import {
     supportUserAgent,
 } from '@/features/support/api';
 import { NewTicketForm } from '@/features/support/new-ticket';
+import { TicketView } from '@/features/support/ticket-view';
 import { SupportScreen } from '@/features/support/support-screen';
 import { I18nProvider } from '@/i18n/i18n';
 import {
     PreferencesProvider,
     defaultPreferences,
 } from '@/preferences/preferences';
-import { ToastProvider } from '@/ui';
+import { ToastProvider } from '@/ui/kit';
 import { WorkspaceProvider } from '@/workspace/workspaces';
 
 jest.mock('expo-image-picker', () => ({}));
@@ -61,6 +63,14 @@ jest.mock('expo-router', () => ({
         replace: jest.fn(),
         canGoBack: () => true,
     }),
+    // The native header: render its buttons inline.
+    Stack: {
+        Screen: ({
+            options,
+        }: {
+            options?: { headerRight?: () => ReactNode };
+        }) => options?.headerRight?.() ?? null,
+    },
 }));
 
 let mockWidth = 390;
@@ -342,7 +352,7 @@ test('tablets: the thread, a reply, closing and the rating', async () => {
     await fireEvent.press(screen.getByTestId('ticket-toggle'));
     expect(await screen.findByTestId('ticket-rating')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('rating-5'));
-    await fireEvent.press(screen.getByTestId('rating-send'));
+    await fireEvent(screen.getByTestId('rating-send'), 'buttonPress');
     await waitFor(() =>
         expect(
             calls.find((c) => c.url.pathname.endsWith('/t1/rating'))?.body,
@@ -395,4 +405,44 @@ test('new ticket: validation, then the body with context and the app', async () 
     expect(post.headers.get('User-Agent')).toBe(
         'MessoraMobile/1.2.0 (12) (Android 15; Pixel 8)',
     );
+});
+
+/**
+ * A tap inside a native sheet: in tests the sheet's host takes no touches
+ * (pointerEvents none), so call the pressable's click handler.
+ */
+const tapInSheet = (el: { props: { onClick?: (e: object) => void } }) =>
+    act(async () => el.props.onClick?.({ nativeEvent: {} }));
+
+test('phones: the ticket is a chat with close in the header', async () => {
+    mockWidth = 390;
+    await render(wrap(<TicketView id="t1" />));
+    // Your message on the right, support's on the left; the composer below.
+    expect(await screen.findByTestId('ticket-message-m1')).toBeTruthy();
+    expect(screen.getByTestId('ticket-composer')).toBeTruthy();
+    expect(screen.getByTestId('ticket-reply-send')).toBeDisabled();
+    await fireEvent.press(screen.getByTestId('ticket-toggle'));
+    await waitFor(() =>
+        expect(calls.some((c) => c.url.pathname.endsWith('/t1/close'))).toBe(
+            true,
+        ),
+    );
+});
+
+test('feedback: a mood, then send', async () => {
+    mockWidth = 390;
+    await render(wrap(<SupportScreen />));
+    await fireEvent.press(await screen.findByTestId('support-feedback'));
+    expect(await screen.findByTestId('feedback-sheet')).toBeTruthy();
+    await tapInSheet(screen.getByTestId('feedback-4'));
+    await tapInSheet(screen.getByTestId('feedback-send'));
+    await waitFor(() =>
+        expect(
+            calls.find((c) => c.url.pathname === '/api/v1/support/feedback'),
+        ).toBeTruthy(),
+    );
+    const body = JSON.parse(
+        calls.find((c) => c.url.pathname === '/api/v1/support/feedback')!.body!,
+    );
+    expect(body).toMatchObject({ rating: 4 });
 });

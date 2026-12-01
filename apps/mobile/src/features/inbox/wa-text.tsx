@@ -7,7 +7,7 @@ import {
 
 import { useTheme } from '@/design/theme';
 import type { Palette } from '@/design/tokens';
-import { Text } from '@/ui';
+import { Text } from '@/ui/text';
 
 import { parseWhatsApp, safeHref, type WaNode } from './wa-format';
 
