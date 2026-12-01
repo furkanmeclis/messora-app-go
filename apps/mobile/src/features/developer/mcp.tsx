@@ -1,6 +1,6 @@
-import { Plug, Unplug } from 'lucide-react-native';
+import { Plug, Wrench } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { ActivityIndicator, Alert, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useCan } from '@/api/use-api';
@@ -8,16 +8,13 @@ import { useTheme } from '@/design/theme';
 import { LockedFeature } from '@/features/gates/locked';
 import { useT } from '@/i18n/i18n';
 import {
-    Badge,
-    Button,
-    Card,
-    EmptyState,
-    ErrorState,
-    LoadingState,
-    SegmentedControl,
-    Text,
+    Form,
+    FormItem,
+    FormPicker,
+    FormSection,
+    StateView,
     useToast,
-} from '@/ui';
+} from '@/ui/kit';
 
 import {
     useMcpConnections,
@@ -26,7 +23,7 @@ import {
     type McpConnection,
     type McpScope,
 } from './api';
-import { CopyValue, ExistingLockedBanner, useWhen } from './parts';
+import { CopyItem, ExistingLockedItem, useWhen } from './parts';
 
 /**
  * Connected AI apps: the MCP address to add to an AI client and the apps
@@ -37,15 +34,16 @@ import { CopyValue, ExistingLockedBanner, useWhen } from './parts';
 export function McpSection() {
     const t = useT();
     const can = useCan();
-    const { spacing } = useTheme();
+    const { colors } = useTheme();
     const admin = can('api_keys.manage');
     const [scope, setScope] = useState<McpScope>('mine');
     const info = useMcpInfo();
     const conns = useMcpConnections(admin ? scope : 'mine');
-    if (info.isPending || conns.isPending) return <LoadingState />;
+    if (info.isPending || conns.isPending) return <StateView kind="loading" />;
     if (info.isError || conns.isError)
         return (
-            <ErrorState
+            <StateView
+                kind="error"
                 body={errorMessage(t, info.error ?? conns.error)}
                 onRetry={() => {
                     void info.refetch();
@@ -58,61 +56,74 @@ export function McpSection() {
     if (locked && list.length === 0 && scope === 'mine')
         return <LockedFeature feature="mcp_server" compact />;
     return (
-        <View testID="mcp" style={{ padding: spacing.lg, gap: spacing.lg }}>
-            <Text color="textMuted">{t('developer.mcp.description')}</Text>
-            {locked ? <ExistingLockedBanner /> : null}
-            <Card>
-                <Text variant="heading">
-                    {t('developer.mcp.endpointTitle')}
-                </Text>
-                <Text variant="caption" color="textMuted">
-                    {t('developer.mcp.endpointHint')}
-                </Text>
-                <CopyValue
-                    value={info.data.endpoint}
-                    label={t('developer.mcp.copy')}
-                    copiedText={t('developer.mcp.copied')}
-                    testID="mcp-endpoint"
-                />
-                <Text variant="caption" color="textMuted">
-                    {t('developer.mcp.tools', { count: info.data.tools })}
-                </Text>
-            </Card>
-            {admin ? (
-                <SegmentedControl
-                    label={t('developer.mcp.title')}
-                    value={scope}
-                    onChange={setScope}
-                    options={[
-                        { value: 'mine', label: t('developer.mcp.mine') },
-                        {
-                            value: 'workspace',
-                            label: t('developer.mcp.workspace'),
-                        },
-                    ]}
-                    testID="mcp-scope"
-                />
-            ) : null}
-            {list.length === 0 ? (
-                <EmptyState
-                    icon={Plug}
-                    title={t('developer.mcp.empty')}
-                    body={t('developer.mcp.emptyHint')}
-                />
-            ) : (
-                list.map((c) => (
-                    <ConnectionCard
-                        key={c.id}
-                        c={c}
-                        showMember={scope === 'workspace'}
+        <View testID="mcp" style={{ flex: 1 }}>
+            <Form>
+                {locked ? (
+                    <FormSection>
+                        <ExistingLockedItem />
+                    </FormSection>
+                ) : null}
+                <FormSection
+                    title={t('developer.mcp.endpointTitle')}
+                    footer={`${t('developer.mcp.endpointHint')} ${t('developer.mcp.description')}`}
+                >
+                    <CopyItem
+                        testID="mcp-endpoint"
+                        title={t('developer.mcp.copy')}
+                        value={info.data.endpoint}
+                        copiedText={t('developer.mcp.copied')}
                     />
-                ))
-            )}
+                    <FormItem
+                        title={t('developer.mcp.tools', {
+                            count: info.data.tools,
+                        })}
+                        leading={<Wrench color={colors.textMuted} size={18} />}
+                    />
+                </FormSection>
+                {admin ? (
+                    <FormSection title={t('developer.mcp.title')}>
+                        <FormPicker<McpScope>
+                            testID="mcp-scope"
+                            label={t('developer.mcp.title')}
+                            value={scope}
+                            onChange={setScope}
+                            options={[
+                                {
+                                    value: 'mine',
+                                    label: t('developer.mcp.mine'),
+                                },
+                                {
+                                    value: 'workspace',
+                                    label: t('developer.mcp.workspace'),
+                                },
+                            ]}
+                        />
+                    </FormSection>
+                ) : null}
+                {list.length === 0 ? (
+                    <FormSection footer={t('developer.mcp.emptyHint')}>
+                        <FormItem
+                            title={t('developer.mcp.empty')}
+                            leading={
+                                <Plug color={colors.textMuted} size={18} />
+                            }
+                        />
+                    </FormSection>
+                ) : (
+                    list.map((c) => (
+                        <ConnectionSection
+                            key={c.id}
+                            c={c}
+                            showMember={scope === 'workspace'}
+                        />
+                    ))
+                )}
+            </Form>
         </View>
     );
 }
 
-function ConnectionCard({
+function ConnectionSection({
     c,
     showMember,
 }: {
@@ -122,7 +133,7 @@ function ConnectionCard({
     const t = useT();
     const toast = useToast();
     const when = useWhen();
-    const { spacing } = useTheme();
+    const { colors } = useTheme();
     const revoke = useRevokeMcp();
     const live = !c.revoked_at;
     const confirm = () =>
@@ -147,53 +158,42 @@ function ConnectionCard({
                 },
             ],
         );
+    const flags = [
+        !c.client.verified ? t('developer.mcp.unverified') : null,
+        !live ? t('developer.mcp.revoked') : null,
+    ]
+        .filter(Boolean)
+        .join(' · ');
     return (
-        <Card testID={`mcp-${c.id}`}>
-            <View
-                style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: spacing.sm,
-                }}
-            >
-                <Text variant="heading" style={{ flex: 1 }} numberOfLines={1}>
-                    {c.client.name}
-                </Text>
-                {!c.client.verified ? (
-                    <Badge
-                        tone="warning"
-                        label={t('developer.mcp.unverified')}
-                    />
-                ) : null}
-                {!live ? (
-                    <Badge tone="neutral" label={t('developer.mcp.revoked')} />
-                ) : null}
-            </View>
-            {showMember ? (
-                <Text variant="caption" color="textMuted">
-                    {c.user.name} · {c.user.email}
-                </Text>
-            ) : null}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                {c.scopes.map((s) => (
-                    <Badge key={s} tone="neutral" label={s} />
-                ))}
-            </View>
-            <Text variant="caption" color="textMuted">
-                {t('developer.mcp.connected', { when: when(c.created_at) })} ·{' '}
-                {t('developer.mcp.lastUsed', { when: when(c.last_used_at) })} ·{' '}
-                {t('developer.mcp.calls', { count: c.tool_calls })}
-            </Text>
+        <FormSection testID={`mcp-${c.id}`}>
+            <FormItem
+                title={c.client.name}
+                subtitle={
+                    showMember ? `${c.user.name} · ${c.user.email}` : undefined
+                }
+                trailing={flags || undefined}
+            />
+            <FormItem
+                title={c.scopes.join(', ')}
+                subtitle={[
+                    t('developer.mcp.connected', { when: when(c.created_at) }),
+                    t('developer.mcp.lastUsed', { when: when(c.last_used_at) }),
+                    t('developer.mcp.calls', { count: c.tool_calls }),
+                ].join(' · ')}
+            />
             {live ? (
-                <Button
-                    variant="danger"
-                    icon={Unplug}
-                    label={t('developer.mcp.disconnect')}
-                    loading={revoke.isPending}
-                    onPress={confirm}
+                <FormItem
                     testID={`mcp-revoke-${c.id}`}
+                    title={t('developer.mcp.disconnect')}
+                    tone="destructive"
+                    trailing={
+                        revoke.isPending ? (
+                            <ActivityIndicator color={colors.danger} />
+                        ) : undefined
+                    }
+                    onPress={revoke.isPending ? undefined : confirm}
                 />
             ) : null}
-        </Card>
+        </FormSection>
     );
 }

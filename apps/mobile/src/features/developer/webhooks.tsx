@@ -1,8 +1,7 @@
-import { Plus, Webhook } from 'lucide-react-native';
+import { Lock, Plus, Webhook } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { ActivityIndicator, Switch, Text, View } from 'react-native';
 
-import { errorMessage } from '@/api/error-message';
 import { useMe } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
 import { planHas } from '@/features/gates/gates';
@@ -10,21 +9,18 @@ import { LockedFeature } from '@/features/gates/locked';
 import { useT } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
 import {
-    Badge,
-    Banner,
-    Button,
-    Chip,
-    EmptyState,
-    ErrorState,
-    ListRow,
-    LoadingState,
-    Section,
-    Sheet,
-    SwitchRow,
-    Text,
-    TextField,
+    Cell,
+    MAX_FONT_SCALE,
+    NativeList,
+    NativeSheet,
+    SheetButton,
+    SheetField,
+    SheetRow,
+    StateView,
+    systemType,
     useToast,
-} from '@/ui';
+} from '@/ui/kit';
+import { errorMessage } from '@/api/error-message';
 
 import {
     checkWebhookUrl,
@@ -38,7 +34,14 @@ import {
     type EndpointDraft,
     type WebhookEndpoint,
 } from './api';
-import { ExistingLockedBanner, SecretSheet } from './parts';
+import { SheetScopeGroup } from './api-keys';
+import {
+    LinkButton,
+    Note,
+    SecretSheet,
+    SheetHeading,
+    SheetScroll,
+} from './parts';
 
 export type EndpointState = 'active' | 'inactive' | 'disabled';
 
@@ -47,11 +50,60 @@ export function endpointState(e: WebhookEndpoint): EndpointState {
     return e.active ? 'active' : 'inactive';
 }
 
-export function EndpointStatusBadge({ e }: { e: WebhookEndpoint }) {
+/** The endpoint state's name ("Active", "Disabled"). */
+export function useEndpointStateLabel() {
     const t = useT();
+    return (e: WebhookEndpoint) => {
+        const s = endpointState(e);
+        return s === 'active'
+            ? t('developer.webhooks.statusActive')
+            : s === 'disabled'
+              ? t('developer.webhooks.statusDisabled')
+              : t('developer.webhooks.statusInactive');
+    };
+}
+
+/** A small coloured pill for a list cell. */
+export function Pill({
+    label,
+    tone,
+}: {
+    label: string;
+    tone: 'success' | 'danger' | 'warning' | 'neutral' | 'primary';
+}) {
+    const { colors } = useTheme();
+    const map: Record<typeof tone, [string, string]> = {
+        success: [colors.success, colors.onSuccess],
+        danger: [colors.danger, colors.onDanger],
+        warning: [colors.warning, colors.onWarning],
+        primary: [colors.primarySoft, colors.onPrimarySoft],
+        neutral: [colors.surfaceSunken, colors.textMuted],
+    };
+    const [bg, fg] = map[tone];
+    return (
+        <View
+            style={{
+                paddingHorizontal: 8,
+                paddingVertical: 2,
+                borderRadius: 999,
+                backgroundColor: bg,
+            }}
+        >
+            <Text
+                maxFontSizeMultiplier={1.3}
+                style={[systemType.caption, { color: fg, fontWeight: '600' }]}
+            >
+                {label}
+            </Text>
+        </View>
+    );
+}
+
+export function EndpointStatusBadge({ e }: { e: WebhookEndpoint }) {
+    const label = useEndpointStateLabel();
     const s = endpointState(e);
     return (
-        <Badge
+        <Pill
             tone={
                 s === 'active'
                     ? 'success'
@@ -59,14 +111,27 @@ export function EndpointStatusBadge({ e }: { e: WebhookEndpoint }) {
                       ? 'danger'
                       : 'neutral'
             }
-            label={
-                s === 'active'
-                    ? t('developer.webhooks.statusActive')
-                    : s === 'disabled'
-                      ? t('developer.webhooks.statusDisabled')
-                      : t('developer.webhooks.statusInactive')
-            }
+            label={label(e)}
         />
+    );
+}
+
+function HeaderNote({ text }: { text: string }) {
+    const { colors, spacing } = useTheme();
+    return (
+        <Text
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
+            style={[
+                systemType.subhead,
+                {
+                    color: colors.textMuted,
+                    paddingHorizontal: spacing.lg,
+                    paddingTop: spacing.sm,
+                },
+            ]}
+        >
+            {text}
+        </Text>
     );
 }
 
@@ -84,63 +149,60 @@ export function WebhooksSection({
 }) {
     const t = useT();
     const me = useMe();
-    const { spacing } = useTheme();
+    const { colors } = useTheme();
     const list = useEndpoints();
     const [adding, setAdding] = useState(false);
     const [secret, setSecret] = useState<string | null>(null);
     const locked = !planHas(me.data, 'webhooks');
-    if (list.isPending) return <LoadingState />;
-    if (list.isError)
-        return (
-            <ErrorState
-                body={errorMessage(t, list.error)}
-                onRetry={() => void list.refetch()}
-            />
-        );
-    if (locked && list.data.length === 0)
+    if (locked && list.data && list.data.length === 0)
         return <LockedFeature feature="webhooks" compact />;
-    return (
-        <View testID="webhooks" style={{ paddingBottom: spacing.lg }}>
-            <View style={{ padding: spacing.lg, gap: spacing.md }}>
-                <Text color="textMuted">
-                    {t('developer.webhooks.description')}
-                </Text>
-                {locked ? (
-                    <ExistingLockedBanner />
-                ) : (
-                    <Button
-                        icon={Plus}
-                        label={t('developer.webhooks.add')}
-                        onPress={() => setAdding(true)}
-                        testID="webhook-add"
-                    />
-                )}
-            </View>
-            {list.data.length === 0 ? (
-                <EmptyState
-                    icon={Webhook}
-                    title={t('developer.webhooks.empty')}
-                    body={t('developer.webhooks.emptyHint')}
+    const header = (
+        <View style={{ paddingBottom: 8 }}>
+            <HeaderNote text={t('developer.webhooks.description')} />
+            {locked ? (
+                <SheetRow
+                    testID="existing-locked"
+                    title={t('gates.locked')}
+                    subtitle={t('developer.existingLocked')}
+                    leading={<Lock color={colors.textMuted} size={18} />}
                 />
             ) : (
-                <Section>
-                    {list.data.map((e) => (
-                        <ListRow
-                            key={e.id}
-                            testID={`webhook-${e.id}`}
-                            title={e.description || e.url}
-                            subtitle={`${e.description ? `${e.url} · ` : ''}${t(
-                                'developer.webhooks.eventsCount',
-                                { count: e.event_types.length },
-                            )}`}
-                            trailing={<EndpointStatusBadge e={e} />}
-                            selected={e.id === selectedId}
-                            chevron
-                            onPress={() => onSelect(e)}
-                        />
-                    ))}
-                </Section>
+                <SheetRow
+                    testID="webhook-add"
+                    title={t('developer.webhooks.add')}
+                    leading={<Plus color={colors.primary} size={20} />}
+                    onPress={() => setAdding(true)}
+                />
             )}
+        </View>
+    );
+    return (
+        <View testID="webhooks" style={{ flex: 1 }}>
+            <NativeList
+                query={list}
+                data={list.data ?? []}
+                keyExtractor={(e) => e.id}
+                header={header}
+                extraData={selectedId}
+                empty={{
+                    icon: Webhook,
+                    title: t('developer.webhooks.empty'),
+                    body: t('developer.webhooks.emptyHint'),
+                }}
+                renderItem={({ item: e }) => (
+                    <Cell
+                        testID={`webhook-${e.id}`}
+                        title={e.description || e.url}
+                        subtitle={`${e.description ? `${e.url} · ` : ''}${t(
+                            'developer.webhooks.eventsCount',
+                            { count: e.event_types.length },
+                        )}`}
+                        accessories={<EndpointStatusBadge e={e} />}
+                        selected={e.id === selectedId}
+                        onPress={() => onSelect(e)}
+                    />
+                )}
+            />
             <EndpointEditor
                 visible={adding}
                 onClose={() => setAdding(false)}
@@ -184,7 +246,7 @@ export function EndpointEditor({
 }) {
     const t = useT();
     const toast = useToast();
-    const { spacing } = useTheme();
+    const { colors } = useTheme();
     const types = useEventTypes(visible);
     const initial: EndpointDraft = endpoint
         ? {
@@ -257,17 +319,18 @@ export function EndpointEditor({
         }
     };
     return (
-        <Sheet
+        <NativeSheet
             visible={visible}
             onClose={close}
+            size="full"
             title={
                 endpoint
                     ? t('developer.webhooks.editTitle')
                     : t('developer.webhooks.addTitle')
             }
         >
-            <View testID="webhook-form" style={{ gap: spacing.md }}>
-                <TextField
+            <SheetScroll testID="webhook-form">
+                <SheetField
                     label={t('developer.webhooks.url')}
                     placeholder={t('developer.webhooks.urlPlaceholder')}
                     hint={t('developer.webhooks.urlHint')}
@@ -286,12 +349,11 @@ export function EndpointEditor({
                     testID="webhook-url"
                 />
                 {insecure ? (
-                    <Banner
-                        tone="warning"
-                        title={t('developer.webhooks.insecure')}
-                    />
+                    <Note tone="warning" icon>
+                        {t('developer.webhooks.insecure')}
+                    </Note>
                 ) : null}
-                <TextField
+                <SheetField
                     label={t('developer.webhooks.descriptionLabel')}
                     placeholder={t('developer.webhooks.descriptionPlaceholder')}
                     value={draft.description}
@@ -301,73 +363,65 @@ export function EndpointEditor({
                     maxLength={500}
                     testID="webhook-description"
                 />
-                <View
-                    style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                    }}
+                <SheetHeading
+                    right={
+                        <LinkButton
+                            label={t('developer.webhooks.selectAll')}
+                            onPress={() =>
+                                setDraft((d) => ({
+                                    ...d,
+                                    events:
+                                        d.events.length === allTypes.length
+                                            ? []
+                                            : allTypes,
+                                }))
+                            }
+                        />
+                    }
                 >
-                    <Text variant="label">
-                        {t('developer.webhooks.events')} ·{' '}
-                        {t('developer.webhooks.eventsCount', {
-                            count: draft.events.length,
-                        })}
-                    </Text>
-                    <Button
-                        variant="ghost"
-                        label={t('developer.webhooks.selectAll')}
-                        onPress={() =>
-                            setDraft((d) => ({
-                                ...d,
-                                events:
-                                    d.events.length === allTypes.length
-                                        ? []
-                                        : allTypes,
-                            }))
+                    {`${t('developer.webhooks.events')} · ${t(
+                        'developer.webhooks.eventsCount',
+                        { count: draft.events.length },
+                    )}`}
+                </SheetHeading>
+                {types.isPending ? (
+                    <ActivityIndicator color={colors.primary} />
+                ) : null}
+                {grouped.map((g) => (
+                    <SheetScopeGroup
+                        key={g.group}
+                        title={t(`developer.webhooks.groups.${g.group}`)}
+                        items={g.items.map((e) => ({ key: e.type }))}
+                        selected={draft.events}
+                        onToggle={toggle}
+                        testPrefix="event"
+                    />
+                ))}
+                {tried && draft.events.length === 0 ? (
+                    <Note tone="danger">
+                        {t('developer.webhooks.noneSelected')}
+                    </Note>
+                ) : null}
+                <View style={{ marginHorizontal: -16 }}>
+                    <SheetRow
+                        title={t('developer.webhooks.active')}
+                        subtitle={t('developer.webhooks.activeHint')}
+                        trailing={
+                            <Switch
+                                testID="webhook-active"
+                                accessibilityLabel={t(
+                                    'developer.webhooks.active',
+                                )}
+                                value={draft.active}
+                                onValueChange={(active) =>
+                                    setDraft((d) => ({ ...d, active }))
+                                }
+                                trackColor={{ true: colors.primary }}
+                            />
                         }
                     />
                 </View>
-                {types.isPending ? <LoadingState /> : null}
-                {grouped.map((g) => (
-                    <View key={g.group} style={{ gap: spacing.xs }}>
-                        <Text variant="overline" color="textMuted">
-                            {t(`developer.webhooks.groups.${g.group}`)}
-                        </Text>
-                        <View
-                            style={{
-                                flexDirection: 'row',
-                                flexWrap: 'wrap',
-                                gap: spacing.xs,
-                            }}
-                        >
-                            {g.items.map((e) => (
-                                <Chip
-                                    key={e.type}
-                                    testID={`event-${e.type}`}
-                                    label={e.type}
-                                    selected={draft.events.includes(e.type)}
-                                    onPress={() => toggle(e.type)}
-                                />
-                            ))}
-                        </View>
-                    </View>
-                ))}
-                {tried && draft.events.length === 0 ? (
-                    <Text color="danger" role="alert">
-                        {t('developer.webhooks.noneSelected')}
-                    </Text>
-                ) : null}
-                <SwitchRow
-                    title={t('developer.webhooks.active')}
-                    subtitle={t('developer.webhooks.activeHint')}
-                    value={draft.active}
-                    onValueChange={(active) =>
-                        setDraft((d) => ({ ...d, active }))
-                    }
-                    testID="webhook-active"
-                />
-                <Button
+                <SheetButton
                     label={
                         endpoint
                             ? t('developer.webhooks.save')
@@ -377,7 +431,15 @@ export function EndpointEditor({
                     onPress={submit}
                     testID="webhook-submit"
                 />
-            </View>
-        </Sheet>
+            </SheetScroll>
+        </NativeSheet>
+    );
+}
+
+/** Shown while the hub has no section for this member. */
+export function NoWebhookSelected() {
+    const t = useT();
+    return (
+        <StateView kind="empty" icon={Webhook} title={t('states.selectItem')} />
     );
 }

@@ -2,13 +2,12 @@ import {
     Pencil,
     Power,
     RefreshCw,
-    RotateCcw,
     Send,
     Trash2,
-    Webhook,
+    TriangleAlert,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { ActivityIndicator, Alert, Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useMe } from '@/api/use-api';
@@ -16,25 +15,20 @@ import { useTheme } from '@/design/theme';
 import { planHas } from '@/features/gates/gates';
 import { useT } from '@/i18n/i18n';
 import {
-    Badge,
-    Banner,
-    Button,
-    Card,
-    Chip,
-    ChipRow,
-    EmptyState,
-    ErrorState,
-    ListRow,
-    LoadingState,
-    Section,
-    SegmentedControl,
-    Sheet,
-    Text,
+    Form,
+    FormItem,
+    FormPicker,
+    FormSection,
+    MAX_FONT_SCALE,
+    NativeSheet,
+    SheetButton,
+    SheetRow,
+    StateView,
+    systemType,
     useToast,
-} from '@/ui';
+} from '@/ui/kit';
 
 import {
-    deliveryTone,
     useDeleteEndpoint,
     useDeliveries,
     useEndpoint,
@@ -45,8 +39,15 @@ import {
     type DeliveryStatus,
     type WebhookDelivery,
 } from './api';
-import { Field, SecretSheet, useWhen } from './parts';
-import { EndpointEditor, EndpointStatusBadge } from './webhooks';
+import {
+    Field,
+    Note,
+    SecretSheet,
+    SheetHeading,
+    SheetScroll,
+    useWhen,
+} from './parts';
+import { EndpointEditor, useEndpointStateLabel } from './webhooks';
 
 const STATUSES: DeliveryStatus[] = [
     'succeeded',
@@ -57,7 +58,8 @@ const STATUSES: DeliveryStatus[] = [
 
 /**
  * One endpoint: its URL, events and health, the actions (edit, enable or
- * disable, send a test, rotate the secret, delete) and its delivery log.
+ * disable, send a test, rotate the secret, delete) and its delivery log,
+ * as a native grouped form.
  */
 export function WebhookDetail({
     id,
@@ -70,7 +72,8 @@ export function WebhookDetail({
     const toast = useToast();
     const when = useWhen();
     const me = useMe();
-    const { spacing } = useTheme();
+    const stateLabel = useEndpointStateLabel();
+    const { colors } = useTheme();
     const ep = useEndpoint(id);
     const update = useUpdateEndpoint(id);
     const test = useSendTest(id);
@@ -78,13 +81,17 @@ export function WebhookDetail({
     const [editing, setEditing] = useState(false);
     const [rotating, setRotating] = useState(false);
     const [secret, setSecret] = useState<string | null>(null);
+    const [status, setStatus] = useState<DeliveryStatus | 'all'>('all');
+    const [open, setOpen] = useState<WebhookDelivery | null>(null);
+    const deliveries = useDeliveries(id, status === 'all' ? undefined : status);
     const locked = !planHas(me.data, 'webhooks');
     const onError = (e: unknown) => toast.show(errorMessage(t, e), 'error');
 
-    if (ep.isPending) return <LoadingState />;
+    if (ep.isPending) return <StateView kind="loading" />;
     if (ep.isError)
         return (
-            <ErrorState
+            <StateView
+                kind="error"
                 body={errorMessage(t, ep.error)}
                 onRetry={() => void ep.refetch()}
             />
@@ -127,139 +134,227 @@ export function WebhookDetail({
                 },
             ],
         );
+    const spinner = (busy: boolean, color = colors.primary) =>
+        busy ? <ActivityIndicator color={color} /> : undefined;
+    const icon = (I: typeof Pencil, color = colors.primary) => (
+        <I color={color} size={20} />
+    );
+    const items = deliveries.data?.pages.flatMap((p) => p.data) ?? [];
 
     return (
-        <View
-            testID="webhook-detail"
-            style={{ padding: spacing.lg, gap: spacing.lg }}
-        >
-            <Card>
-                <View
-                    style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: spacing.sm,
-                    }}
-                >
-                    <Text variant="heading" style={{ flex: 1 }} selectable>
-                        {e.description || e.url}
-                    </Text>
-                    <EndpointStatusBadge e={e} />
-                </View>
-                {e.description ? (
-                    <Text color="textMuted" selectable>
-                        {e.url}
-                    </Text>
-                ) : null}
-                <Text variant="caption" color="textMuted">
-                    {t('developer.webhooks.secretEnds', {
-                        last4: e.secret_last4,
-                    })}
-                    {e.last_success_at
-                        ? ` · ${t('developer.webhooks.lastSuccess', { when: when(e.last_success_at) })}`
-                        : ''}
-                </Text>
-                {e.previous_secret_expires_at ? (
-                    <Text variant="caption" color="textMuted">
-                        {t('developer.webhooks.previousUntil', {
-                            when: when(e.previous_secret_expires_at),
-                        })}
-                    </Text>
-                ) : null}
-                <View
-                    style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}
-                >
-                    {e.event_types.map((x) => (
-                        <Badge key={x} tone="neutral" label={x} />
-                    ))}
-                </View>
-            </Card>
-            {e.disabled_at ? (
-                <Banner
-                    tone="danger"
-                    title={t('developer.webhooks.disabledAt', {
-                        when: when(e.disabled_at),
-                    })}
-                    body={
-                        e.disabled_reason
-                            ? t('developer.webhooks.disabledReason', {
-                                  reason: e.disabled_reason,
-                              })
-                            : undefined
-                    }
-                />
-            ) : e.failure_streak > 0 ? (
-                <Banner
-                    tone="warning"
-                    title={t('developer.webhooks.failing', {
-                        count: e.failure_streak,
-                    })}
-                />
-            ) : null}
-            <View
-                style={{
-                    flexDirection: 'row',
-                    flexWrap: 'wrap',
-                    gap: spacing.sm,
-                }}
-            >
-                {!locked ? (
-                    <>
-                        <Button
-                            variant="secondary"
-                            icon={Pencil}
-                            label={t('developer.webhooks.edit')}
-                            onPress={() => setEditing(true)}
-                            testID="webhook-edit"
+        <>
+            <View testID="webhook-detail" style={{ flex: 1 }}>
+                <Form>
+                    <FormSection>
+                        <FormItem
+                            title={e.description || e.url}
+                            subtitle={e.description ? e.url : undefined}
+                            trailing={stateLabel(e)}
                         />
-                        <Button
-                            variant="secondary"
-                            icon={Power}
-                            label={
-                                e.active && !e.disabled_at
-                                    ? t('developer.webhooks.disable')
-                                    : t('developer.webhooks.enable')
+                        <FormItem
+                            title={t('developer.webhooks.secretEnds', {
+                                last4: e.secret_last4,
+                            })}
+                            subtitle={
+                                [
+                                    e.last_success_at
+                                        ? t('developer.webhooks.lastSuccess', {
+                                              when: when(e.last_success_at),
+                                          })
+                                        : null,
+                                    e.previous_secret_expires_at
+                                        ? t(
+                                              'developer.webhooks.previousUntil',
+                                              {
+                                                  when: when(
+                                                      e.previous_secret_expires_at,
+                                                  ),
+                                              },
+                                          )
+                                        : null,
+                                ]
+                                    .filter(Boolean)
+                                    .join('\n') || undefined
                             }
-                            loading={update.isPending}
-                            onPress={toggle}
-                            testID="webhook-toggle"
                         />
-                        <Button
-                            variant="secondary"
-                            icon={Send}
-                            label={t('developer.webhooks.sendTest')}
-                            loading={test.isPending}
-                            onPress={() =>
-                                test.mutate(undefined, {
-                                    onSuccess: () =>
-                                        toast.show(
-                                            t('developer.webhooks.testQueued'),
-                                            'success',
-                                        ),
-                                    onError,
-                                })
+                    </FormSection>
+                    {e.disabled_at ? (
+                        <FormSection>
+                            <FormItem
+                                leading={icon(TriangleAlert, colors.danger)}
+                                title={t('developer.webhooks.disabledAt', {
+                                    when: when(e.disabled_at),
+                                })}
+                                subtitle={
+                                    e.disabled_reason
+                                        ? t(
+                                              'developer.webhooks.disabledReason',
+                                              {
+                                                  reason: e.disabled_reason,
+                                              },
+                                          )
+                                        : undefined
+                                }
+                            />
+                        </FormSection>
+                    ) : e.failure_streak > 0 ? (
+                        <FormSection>
+                            <FormItem
+                                leading={icon(TriangleAlert, colors.warning)}
+                                title={t('developer.webhooks.failing', {
+                                    count: e.failure_streak,
+                                })}
+                            />
+                        </FormSection>
+                    ) : null}
+                    <FormSection title={t('developer.webhooks.events')}>
+                        {e.event_types.map((x) => (
+                            <FormItem key={x} title={x} />
+                        ))}
+                    </FormSection>
+                    <FormSection>
+                        {!locked ? (
+                            <>
+                                <FormItem
+                                    testID="webhook-edit"
+                                    leading={icon(Pencil)}
+                                    title={t('developer.webhooks.edit')}
+                                    onPress={() => setEditing(true)}
+                                />
+                                <FormItem
+                                    testID="webhook-toggle"
+                                    leading={icon(Power)}
+                                    title={
+                                        e.active && !e.disabled_at
+                                            ? t('developer.webhooks.disable')
+                                            : t('developer.webhooks.enable')
+                                    }
+                                    trailing={spinner(update.isPending)}
+                                    onPress={
+                                        update.isPending ? undefined : toggle
+                                    }
+                                />
+                                <FormItem
+                                    testID="webhook-test"
+                                    leading={icon(Send)}
+                                    title={t('developer.webhooks.sendTest')}
+                                    trailing={spinner(test.isPending)}
+                                    onPress={
+                                        test.isPending
+                                            ? undefined
+                                            : () =>
+                                                  test.mutate(undefined, {
+                                                      onSuccess: () =>
+                                                          toast.show(
+                                                              t(
+                                                                  'developer.webhooks.testQueued',
+                                                              ),
+                                                              'success',
+                                                          ),
+                                                      onError,
+                                                  })
+                                    }
+                                />
+                                <FormItem
+                                    testID="webhook-rotate"
+                                    leading={icon(RefreshCw)}
+                                    title={t('developer.webhooks.rotate')}
+                                    onPress={() => setRotating(true)}
+                                />
+                            </>
+                        ) : null}
+                        <FormItem
+                            testID="webhook-delete"
+                            leading={icon(Trash2, colors.danger)}
+                            title={t('developer.webhooks.delete')}
+                            tone="destructive"
+                            trailing={spinner(remove.isPending, colors.danger)}
+                            onPress={
+                                remove.isPending ? undefined : confirmDelete
                             }
-                            testID="webhook-test"
                         />
-                        <Button
-                            variant="secondary"
-                            icon={RefreshCw}
-                            label={t('developer.webhooks.rotate')}
-                            onPress={() => setRotating(true)}
-                            testID="webhook-rotate"
+                    </FormSection>
+                    <FormSection title={t('developer.deliveries.status')}>
+                        <FormPicker<DeliveryStatus | 'all'>
+                            testID="delivery-status"
+                            label={t('developer.deliveries.status')}
+                            value={status}
+                            onChange={setStatus}
+                            options={[
+                                {
+                                    value: 'all',
+                                    label: t('developer.deliveries.all'),
+                                },
+                                ...STATUSES.map((s) => ({
+                                    value: s,
+                                    label: t(
+                                        `developer.deliveries.statuses.${s}`,
+                                    ),
+                                })),
+                            ]}
                         />
-                    </>
-                ) : null}
-                <Button
-                    variant="danger"
-                    icon={Trash2}
-                    label={t('developer.webhooks.delete')}
-                    loading={remove.isPending}
-                    onPress={confirmDelete}
-                    testID="webhook-delete"
-                />
+                    </FormSection>
+                    <FormSection title={t('developer.deliveries.title')}>
+                        {deliveries.isPending ? (
+                            <FormItem
+                                title={t('common.loading')}
+                                trailing={spinner(true)}
+                            />
+                        ) : deliveries.isError ? (
+                            <FormItem
+                                title={errorMessage(t, deliveries.error)}
+                                subtitle={t('common.retry')}
+                                tone="destructive"
+                                onPress={() => void deliveries.refetch()}
+                            />
+                        ) : items.length === 0 ? (
+                            <FormItem title={t('developer.deliveries.empty')} />
+                        ) : (
+                            items.map((d) => (
+                                <FormItem
+                                    key={d.id}
+                                    testID={`delivery-${d.id}`}
+                                    title={d.event_type}
+                                    subtitle={[
+                                        when(d.last_attempt_at ?? d.created_at),
+                                        t('developer.deliveries.attempts', {
+                                            count: d.attempts,
+                                        }),
+                                        d.last_status_code
+                                            ? `HTTP ${d.last_status_code}`
+                                            : null,
+                                        d.last_duration_ms != null
+                                            ? t(
+                                                  'developer.deliveries.duration',
+                                                  {
+                                                      ms: d.last_duration_ms,
+                                                  },
+                                              )
+                                            : null,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · ')}
+                                    trailing={t(
+                                        `developer.deliveries.statuses.${d.status}`,
+                                    )}
+                                    onPress={() => setOpen(d)}
+                                />
+                            ))
+                        )}
+                        {deliveries.hasNextPage ? (
+                            <FormItem
+                                testID="deliveries-more"
+                                title={t('developer.deliveries.loadMore')}
+                                tone="accent"
+                                trailing={spinner(
+                                    deliveries.isFetchingNextPage,
+                                )}
+                                onPress={() => void deliveries.fetchNextPage()}
+                            />
+                        ) : null}
+                    </FormSection>
+                </Form>
             </View>
-            <DeliveryLog endpointId={e.id} canRedeliver={!locked} />
             <EndpointEditor
                 visible={editing}
                 endpoint={e}
@@ -280,7 +375,13 @@ export function WebhookDetail({
                 body={t('developer.webhooks.secretBody')}
                 onClose={() => setSecret(null)}
             />
-        </View>
+            <DeliverySheet
+                delivery={open}
+                endpointId={e.id}
+                canRedeliver={!locked}
+                onClose={() => setOpen(null)}
+            />
+        </>
     );
 }
 
@@ -308,27 +409,26 @@ function RotateSheet({
     const [grace, setGrace] = useState(24);
     const rotate = useRotateSecret(id);
     return (
-        <Sheet
+        <NativeSheet
             visible={visible}
             onClose={onClose}
             title={t('developer.webhooks.rotateTitle')}
         >
-            <View style={{ gap: spacing.md }}>
-                <Text color="textMuted">
-                    {t('developer.webhooks.rotateBody')}
-                </Text>
-                <Text variant="label">{t('developer.webhooks.grace')}</Text>
-                <ChipRow>
+            <View style={{ paddingHorizontal: spacing.lg, gap: spacing.sm }}>
+                <Note>{t('developer.webhooks.rotateBody')}</Note>
+                <SheetHeading>{t('developer.webhooks.grace')}</SheetHeading>
+                <View style={{ marginHorizontal: -spacing.lg }}>
                     {GRACE.map((g) => (
-                        <Chip
+                        <SheetRow
                             key={g.hours}
-                            label={t(g.label)}
-                            selected={grace === g.hours}
+                            testID={`grace-${g.hours}`}
+                            title={t(g.label)}
+                            checked={grace === g.hours}
                             onPress={() => setGrace(g.hours)}
                         />
                     ))}
-                </ChipRow>
-                <Button
+                </View>
+                <SheetButton
                     label={t('developer.webhooks.rotate')}
                     loading={rotate.isPending}
                     testID="webhook-rotate-confirm"
@@ -341,109 +441,7 @@ function RotateSheet({
                     }
                 />
             </View>
-        </Sheet>
-    );
-}
-
-function DeliveryLog({
-    endpointId,
-    canRedeliver,
-}: {
-    endpointId: string;
-    canRedeliver: boolean;
-}) {
-    const t = useT();
-    const when = useWhen();
-    const { spacing } = useTheme();
-    const [status, setStatus] = useState<DeliveryStatus | 'all'>('all');
-    const [open, setOpen] = useState<WebhookDelivery | null>(null);
-    const list = useDeliveries(
-        endpointId,
-        status === 'all' ? undefined : status,
-    );
-    const items = list.data?.pages.flatMap((p) => p.data) ?? [];
-    return (
-        <View style={{ gap: spacing.sm }}>
-            <Text variant="heading" role="heading">
-                {t('developer.deliveries.title')}
-            </Text>
-            <SegmentedControl
-                label={t('developer.deliveries.status')}
-                value={status}
-                onChange={setStatus}
-                options={[
-                    { value: 'all', label: t('developer.deliveries.all') },
-                    ...STATUSES.map((s) => ({
-                        value: s,
-                        label: t(`developer.deliveries.statuses.${s}`),
-                    })),
-                ]}
-            />
-            {list.isPending ? (
-                <LoadingState />
-            ) : list.isError ? (
-                <ErrorState
-                    body={errorMessage(t, list.error)}
-                    onRetry={() => void list.refetch()}
-                />
-            ) : items.length === 0 ? (
-                <EmptyState
-                    icon={Webhook}
-                    title={t('developer.deliveries.empty')}
-                />
-            ) : (
-                <View style={{ marginHorizontal: -spacing.lg }}>
-                    <Section>
-                        {items.map((d) => (
-                            <ListRow
-                                key={d.id}
-                                testID={`delivery-${d.id}`}
-                                title={d.event_type}
-                                subtitle={[
-                                    when(d.last_attempt_at ?? d.created_at),
-                                    t('developer.deliveries.attempts', {
-                                        count: d.attempts,
-                                    }),
-                                    d.last_status_code
-                                        ? `HTTP ${d.last_status_code}`
-                                        : null,
-                                    d.last_duration_ms != null
-                                        ? t('developer.deliveries.duration', {
-                                              ms: d.last_duration_ms,
-                                          })
-                                        : null,
-                                ]
-                                    .filter(Boolean)
-                                    .join(' · ')}
-                                trailing={
-                                    <Badge
-                                        tone={deliveryTone(d.status)}
-                                        label={t(
-                                            `developer.deliveries.statuses.${d.status}`,
-                                        )}
-                                    />
-                                }
-                                onPress={() => setOpen(d)}
-                            />
-                        ))}
-                    </Section>
-                </View>
-            )}
-            {list.hasNextPage ? (
-                <Button
-                    variant="ghost"
-                    label={t('developer.deliveries.loadMore')}
-                    loading={list.isFetchingNextPage}
-                    onPress={() => void list.fetchNextPage()}
-                />
-            ) : null}
-            <DeliverySheet
-                delivery={open}
-                endpointId={endpointId}
-                canRedeliver={canRedeliver}
-                onClose={() => setOpen(null)}
-            />
-        </View>
+        </NativeSheet>
     );
 }
 
@@ -461,16 +459,17 @@ function DeliverySheet({
     const t = useT();
     const toast = useToast();
     const when = useWhen();
-    const { colors, spacing, radius } = useTheme();
+    const { colors, spacing } = useTheme();
     const redeliver = useRedeliver(endpointId);
     return (
-        <Sheet
+        <NativeSheet
             visible={d !== null}
             onClose={onClose}
+            size="half"
             title={t('developer.deliveries.detailTitle')}
         >
             {d ? (
-                <View testID="delivery-sheet" style={{ gap: spacing.md }}>
+                <SheetScroll testID="delivery-sheet">
                     <Field
                         label={t('developer.deliveries.event')}
                         value={d.event_type}
@@ -524,20 +523,26 @@ function DeliverySheet({
                             value={d.last_error}
                         />
                     ) : null}
-                    <Text variant="caption" color="textMuted">
+                    <SheetHeading>
                         {t('developer.deliveries.response')}
-                    </Text>
+                    </SheetHeading>
                     <View
                         style={{
                             padding: spacing.md,
-                            borderRadius: radius.lg,
+                            borderRadius: 10,
                             backgroundColor: colors.surfaceSunken,
                         }}
                     >
                         <Text
                             selectable
-                            variant="caption"
-                            style={{ fontFamily: 'monospace' }}
+                            maxFontSizeMultiplier={MAX_FONT_SCALE}
+                            style={[
+                                systemType.footnote,
+                                {
+                                    color: colors.text,
+                                    fontFamily: 'monospace',
+                                },
+                            ]}
                         >
                             {d.last_response_body ||
                                 t('developer.deliveries.noBody')}
@@ -546,8 +551,7 @@ function DeliverySheet({
                     {canRedeliver &&
                     d.status !== 'pending' &&
                     d.status !== 'delivering' ? (
-                        <Button
-                            icon={RotateCcw}
+                        <SheetButton
                             label={t('developer.deliveries.redeliver')}
                             loading={redeliver.isPending}
                             testID="delivery-redeliver"
@@ -568,8 +572,8 @@ function DeliverySheet({
                             }
                         />
                     ) : null}
-                </View>
+                </SheetScroll>
             ) : null}
-        </Sheet>
+        </NativeSheet>
     );
 }
