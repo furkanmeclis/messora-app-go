@@ -9,7 +9,6 @@ import type { ReactNode } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import SignIn from '@/app/sign-in';
-import Welcome from '@/app/welcome';
 import AddWorkspace from '@/app/workspace/add';
 import { ThemeProvider } from '@/design/theme';
 import { I18nProvider } from '@/i18n/i18n';
@@ -22,15 +21,17 @@ import { WorkspaceProvider } from '@/workspace/workspaces';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
+let mockParams: { origin?: string } = { origin: 'https://acme.messora.tech' };
 jest.mock('expo-router', () => ({
     useRouter: () => ({
         push: mockPush,
         back: mockBack,
         replace: jest.fn(),
+        dismiss: jest.fn(),
         dismissAll: jest.fn(),
         canGoBack: () => true,
     }),
-    useLocalSearchParams: () => ({ origin: 'https://acme.messora.tech' }),
+    useLocalSearchParams: () => mockParams,
     Redirect: () => null,
     // The native header's options: render its buttons inline.
     Stack: {
@@ -105,6 +106,7 @@ function wrap(children: ReactNode) {
 beforeEach(() => {
     mockPush.mockClear();
     mockBack.mockClear();
+    mockParams = { origin: 'https://acme.messora.tech' };
     calls = [];
     jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
         const req = input as Request;
@@ -134,26 +136,25 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-const tap = (id: string) => fireEvent(screen.getByTestId(id), 'buttonPress');
+const tap = (id: string) => fireEvent.press(screen.getByTestId(id));
 const type = (id: string, value: string) =>
-    fireEvent(screen.getByTestId(id), 'textChange', {
-        nativeEvent: { value },
-    });
+    fireEvent.changeText(screen.getByTestId(id), value);
 
-test('welcome starts adding a workspace', async () => {
-    await render(wrap(<Welcome />));
-    await tap('welcome-start');
+test('the shared address signs in straight away; own address is a link', async () => {
+    mockParams = {};
+    await render(wrap(<SignIn />));
+    expect(await screen.findByTestId('sign-in-email')).toBeTruthy();
+    expect(screen.queryByTestId('sign-in-host-chip')).toBeNull();
+    await tap('sign-in-other');
     expect(mockPush).toHaveBeenCalledWith('/workspace/add');
 });
 
 test('adding a workspace checks a typed address inline', async () => {
     await render(wrap(<AddWorkspace />));
-    expect(screen.queryByTestId('workspace-host')).toBeNull();
-    await tap('workspace-custom');
     // Continue waits for an address.
     expect(screen.getByTestId('workspace-continue')).toBeDisabled();
     await type('workspace-host', 'not a host');
-    await fireEvent.press(screen.getByTestId('workspace-continue'));
+    await tap('workspace-continue');
     expect(await screen.findByTestId('workspace-host-error')).toBeTruthy();
     expect(mockPush).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('workspace-cancel'));
@@ -163,6 +164,7 @@ test('adding a workspace checks a typed address inline', async () => {
 test('signing in with a password moves on to the authenticator code', async () => {
     await render(wrap(<SignIn />));
     expect(await screen.findByTestId('sign-in-forgot')).toBeTruthy();
+    expect(screen.getByTestId('sign-in-host-chip')).toBeTruthy();
     await type('sign-in-email', ' ayse@acme.com ');
     await type('sign-in-password', 'secret');
     await tap('sign-in-submit');

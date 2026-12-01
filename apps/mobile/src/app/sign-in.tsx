@@ -1,16 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { RNHostView } from '@expo/ui';
-import {
-    ArrowLeftRight,
-    Eye,
-    EyeOff,
-    KeyRound,
-    RotateCcw,
-} from 'lucide-react-native';
-import { useMemo, useState, type ReactNode } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Eye, EyeOff, KeyRound, Lock, Mail, Server } from 'lucide-react-native';
+import { useMemo, useRef, useState } from 'react';
+import { Pressable, Text, View, type TextInputInstance } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { errorMessage } from '@/api/error-message';
@@ -22,19 +16,17 @@ import {
     type SignInOutcome,
     type SignInTarget,
 } from '@/auth/use-auth';
+import { config } from '@/config';
 import { useTheme } from '@/design/theme';
+import {
+    AuthButton,
+    AuthDivider,
+    AuthField,
+    AuthLink,
+} from '@/features/auth/auth-ui';
 import { useT } from '@/i18n/i18n';
 import { WorkspaceAvatar } from '@/navigation/workspace-switcher';
-import {
-    Form,
-    FormItem,
-    FormSection,
-    FormTextField,
-    MAX_FONT_SCALE,
-    NativeButton,
-    systemType,
-    useToast,
-} from '@/ui/kit';
+import { MAX_FONT_SCALE, systemType, useToast } from '@/ui/kit';
 import { MessoraMark } from '@/ui/logo';
 import type { Workspace } from '@/workspace/workspaces';
 
@@ -43,8 +35,9 @@ type Step =
     | { kind: 'mfa'; mfaToken: string; recovery: boolean };
 
 /**
- * Signing in to a host: e-mail and password or Google, then the
- * authenticator code when two-factor authentication is on.
+ * Signing in. Without an `origin` the shared Messora address is used, so a
+ * new user sees the e-mail and password form straight away; a company
+ * address or custom domain is chosen from the link at the bottom.
  */
 export default function SignIn() {
     const t = useT();
@@ -54,11 +47,12 @@ export default function SignIn() {
     const { colors, spacing } = useTheme();
     const params = useLocalSearchParams<{ origin?: string }>();
     const target = useMemo<SignInTarget | null>(() => {
-        const h = parseWorkspaceHost(params.origin ?? '', {
+        const h = parseWorkspaceHost(params.origin || config.defaultHost, {
             allowInsecure: __DEV__,
         });
         return h ? { host: h.host, origin: h.origin } : null;
     }, [params.origin]);
+    const shared = !params.origin || target?.host === config.defaultHost;
     const auth = useAuthActions();
     const caps = useQuery({
         queryKey: ['public', target?.origin ?? '-', 'mobile-capabilities'],
@@ -74,8 +68,9 @@ export default function SignIn() {
     const [code, setCode] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const passwordRef = useRef<TextInputInstance>(null);
 
-    if (!target) return <Redirect href="/workspace/add" />;
+    if (!target) return null;
     const workspace = caps.data?.workspace ?? null;
     const showGoogle =
         Boolean(caps.data?.google.enabled) && Boolean(googleClientId());
@@ -110,224 +105,270 @@ export default function SignIn() {
         }
     };
 
-    const submitPassword = () =>
-        handle(() =>
+    const canSubmit = Boolean(email.trim()) && Boolean(password);
+    const submitPassword = () => {
+        if (!canSubmit || busy) return;
+        void handle(() =>
             auth.signInWithPassword(target, email, password, workspace?.id),
         );
+    };
 
+    const codeOk =
+        step.kind === 'mfa' &&
+        (step.recovery
+            ? code.trim().length >= 10
+            : code.replace(/\D/g, '').length === 6);
     const submitMfa = () => {
-        if (step.kind !== 'mfa') return;
+        if (step.kind !== 'mfa' || !codeOk || busy) return;
         const answer = step.recovery
             ? { recovery_code: code.trim().toLowerCase() }
             : { code: code.replace(/\D/g, '') };
-        return handle(() => auth.completeMfa(target, step.mfaToken, answer));
+        void handle(() => auth.completeMfa(target, step.mfaToken, answer));
     };
 
-    const icon = (I: typeof Eye) => <I color={colors.primary} size={18} />;
-    const header = (
-        <FormSection>
-            <RNHostView matchContents>
-                <View
-                    style={{
-                        alignItems: 'center',
-                        gap: spacing.sm,
-                        paddingVertical: spacing.lg,
-                    }}
-                >
-                    {workspace ? (
-                        <WorkspaceAvatar
-                            ws={{
-                                name: workspace.name,
-                                logoUrl: workspace.logo_url,
-                            }}
-                            size={64}
-                        />
-                    ) : (
-                        <MessoraMark size={64} title={t('common.appName')} />
-                    )}
-                    <Text
-                        role="heading"
-                        maxFontSizeMultiplier={MAX_FONT_SCALE}
-                        style={[
-                            systemType.title,
-                            { color: colors.text, textAlign: 'center' },
-                        ]}
-                    >
-                        {step.kind === 'mfa'
-                            ? t('auth.mfaTitle')
-                            : t('auth.signInTo', {
-                                  host: workspace?.name ?? target.host,
-                              })}
-                    </Text>
-                    <Text
-                        maxFontSizeMultiplier={MAX_FONT_SCALE}
-                        style={[
-                            systemType.subhead,
-                            { color: colors.textMuted, textAlign: 'center' },
-                        ]}
-                    >
-                        {step.kind === 'mfa'
-                            ? step.recovery
-                                ? t('auth.mfaRecoveryBody')
-                                : t('auth.mfaBody')
-                            : t('auth.signInBody')}
-                    </Text>
-                </View>
-            </RNHostView>
-        </FormSection>
-    );
+    const muted = colors.textMuted;
+    const iconSize = 18;
 
-    /** Full-width native buttons in a form row of their own. */
-    const action = (node: ReactNode) => (
-        <FormSection>
-            <RNHostView matchContents>
-                <View style={{ gap: spacing.md, paddingVertical: spacing.xs }}>
-                    {node}
-                </View>
-            </RNHostView>
-        </FormSection>
-    );
+    const title =
+        step.kind === 'mfa'
+            ? t('auth.mfaTitle')
+            : workspace && !shared
+              ? t('auth.signInTo', { host: workspace.name })
+              : t('auth.signInHeadline');
+    const body =
+        step.kind === 'mfa'
+            ? step.recovery
+                ? t('auth.mfaRecoveryBody')
+                : t('auth.mfaBody')
+            : t('auth.signInBody');
 
     return (
         <View
             testID="sign-in-screen"
-            style={{
-                flex: 1,
-                backgroundColor: colors.background,
-                // SwiftUI keeps the form out of the status bar itself.
-                paddingTop: Platform.OS === 'android' ? insets.top : 0,
-            }}
+            style={{ flex: 1, backgroundColor: colors.background }}
         >
-            <Form>
-                {header}
-                {step.kind === 'credentials' ? (
-                    <>
-                        <FormSection>
-                            <FormTextField
+            <KeyboardAwareScrollView
+                bottomOffset={spacing.xl}
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={{
+                    flexGrow: 1,
+                    paddingTop: insets.top + spacing.xxl,
+                    paddingBottom: insets.bottom + spacing.lg,
+                    paddingHorizontal: spacing.xl,
+                    alignItems: 'center',
+                }}
+            >
+                <View style={{ width: '100%', maxWidth: 420, flexGrow: 1 }}>
+                    {/* Brand and title */}
+                    <View
+                        style={{
+                            alignItems: 'center',
+                            gap: spacing.md,
+                            marginTop: spacing.xl,
+                            marginBottom: spacing.xxl,
+                        }}
+                    >
+                        {workspace && !shared ? (
+                            <WorkspaceAvatar
+                                ws={{
+                                    name: workspace.name,
+                                    logoUrl: workspace.logo_url,
+                                }}
+                                size={72}
+                            />
+                        ) : (
+                            <MessoraMark
+                                size={72}
+                                title={t('common.appName')}
+                            />
+                        )}
+                        <Text
+                            role="heading"
+                            maxFontSizeMultiplier={MAX_FONT_SCALE}
+                            style={[
+                                systemType.title,
+                                {
+                                    fontSize: 26,
+                                    lineHeight: 32,
+                                    color: colors.text,
+                                    textAlign: 'center',
+                                },
+                            ]}
+                        >
+                            {title}
+                        </Text>
+                        <Text
+                            maxFontSizeMultiplier={MAX_FONT_SCALE}
+                            style={[
+                                systemType.subhead,
+                                { color: muted, textAlign: 'center' },
+                            ]}
+                        >
+                            {body}
+                        </Text>
+                        {!shared ? (
+                            <Pressable
+                                testID="sign-in-host-chip"
+                                accessibilityRole="button"
+                                accessibilityLabel={t('auth.changeAddress')}
+                                onPress={() =>
+                                    router.replace({ pathname: '/sign-in' })
+                                }
+                                style={({ pressed }) => ({
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    gap: 6,
+                                    paddingHorizontal: spacing.md,
+                                    paddingVertical: 6,
+                                    borderRadius: 999,
+                                    backgroundColor: colors.primarySoft,
+                                    opacity: pressed ? 0.7 : 1,
+                                })}
+                            >
+                                <Server
+                                    color={colors.onPrimarySoft}
+                                    size={14}
+                                />
+                                <Text
+                                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                    style={[
+                                        systemType.footnote,
+                                        {
+                                            color: colors.onPrimarySoft,
+                                            fontWeight: '600',
+                                        },
+                                    ]}
+                                >
+                                    {target.host} · {t('auth.change')}
+                                </Text>
+                            </Pressable>
+                        ) : null}
+                    </View>
+
+                    {step.kind === 'credentials' ? (
+                        <View style={{ gap: spacing.lg }}>
+                            <AuthField
                                 testID="sign-in-email"
                                 label={t('auth.email')}
                                 placeholder={t('auth.emailPlaceholder')}
+                                icon={<Mail color={muted} size={iconSize} />}
                                 value={email}
-                                onChangeText={setEmail}
+                                onChangeText={(v) => {
+                                    setEmail(v);
+                                    setError(null);
+                                }}
                                 autoCapitalize="none"
                                 autoCorrect={false}
                                 autoComplete="email"
+                                textContentType="username"
                                 keyboardType="email-address"
                                 returnKeyType="next"
-                            />
-                            <FormTextField
-                                testID="sign-in-password"
-                                label={t('auth.password')}
-                                value={password}
-                                onChangeText={setPassword}
-                                secureTextEntry={!showPassword}
-                                autoCapitalize="none"
-                                autoCorrect={false}
-                                autoComplete="current-password"
-                                returnKeyType="go"
-                                onSubmitEditing={() => void submitPassword()}
-                                error={error}
-                            />
-                            <FormItem
-                                testID="sign-in-show-password"
-                                title={
-                                    showPassword
-                                        ? t('auth.hidePassword')
-                                        : t('auth.showPassword')
+                                submitBehavior="submit"
+                                onSubmitEditing={() =>
+                                    passwordRef.current?.focus()
                                 }
-                                tone="accent"
-                                leading={icon(showPassword ? EyeOff : Eye)}
-                                onPress={() => setShowPassword((v) => !v)}
                             />
-                        </FormSection>
-                        {action(
-                            <>
-                                <NativeButton
-                                    testID="sign-in-submit"
-                                    label={
-                                        busy
-                                            ? t('auth.signingIn')
-                                            : t('auth.signIn')
+                            <View style={{ gap: spacing.sm }}>
+                                <AuthField
+                                    ref={passwordRef}
+                                    testID="sign-in-password"
+                                    label={t('auth.password')}
+                                    placeholder="••••••••"
+                                    icon={
+                                        <Lock color={muted} size={iconSize} />
                                     }
-                                    block
-                                    loading={busy}
-                                    disabled={!email.trim() || !password}
-                                    onPress={() => void submitPassword()}
-                                />
-                                {showGoogle ? (
-                                    <>
-                                        <Text
-                                            maxFontSizeMultiplier={
-                                                MAX_FONT_SCALE
+                                    trailing={
+                                        <Pressable
+                                            testID="sign-in-show-password"
+                                            accessibilityRole="button"
+                                            accessibilityLabel={
+                                                showPassword
+                                                    ? t('auth.hidePassword')
+                                                    : t('auth.showPassword')
                                             }
-                                            style={[
-                                                systemType.footnote,
-                                                {
-                                                    color: colors.textMuted,
-                                                    textAlign: 'center',
-                                                },
-                                            ]}
+                                            hitSlop={12}
+                                            onPress={() =>
+                                                setShowPassword((v) => !v)
+                                            }
                                         >
-                                            {t('auth.or')}
-                                        </Text>
-                                        <GoogleSignInButton
-                                            webClientId={
-                                                caps.data?.google
-                                                    .web_client_id ?? null
-                                            }
-                                            disabled={busy}
-                                            getNonce={async () =>
-                                                (await auth.googleNonce(target))
-                                                    .nonce
-                                            }
-                                            onIdToken={(idToken, nonce) =>
-                                                handle(() =>
-                                                    auth.signInWithGoogle(
-                                                        target,
-                                                        idToken,
-                                                        nonce,
-                                                    ),
-                                                )
-                                            }
-                                            onError={(err) =>
-                                                setError(errorMessage(t, err))
-                                            }
-                                        />
-                                    </>
-                                ) : null}
-                            </>,
-                        )}
-                        <FormSection>
-                            {caps.data?.password_reset ? (
-                                <FormItem
-                                    testID="sign-in-forgot"
-                                    title={t('auth.forgot')}
-                                    tone="accent"
-                                    leading={icon(KeyRound)}
-                                    onPress={() =>
-                                        void WebBrowser.openBrowserAsync(
-                                            `${target.origin}/forgot-password`,
-                                        )
+                                            {showPassword ? (
+                                                <EyeOff
+                                                    color={muted}
+                                                    size={20}
+                                                />
+                                            ) : (
+                                                <Eye color={muted} size={20} />
+                                            )}
+                                        </Pressable>
                                     }
+                                    value={password}
+                                    onChangeText={(v) => {
+                                        setPassword(v);
+                                        setError(null);
+                                    }}
+                                    secureTextEntry={!showPassword}
+                                    autoCapitalize="none"
+                                    autoCorrect={false}
+                                    autoComplete="current-password"
+                                    textContentType="password"
+                                    returnKeyType="go"
+                                    onSubmitEditing={submitPassword}
+                                    error={error}
                                 />
+                                {caps.data?.password_reset ? (
+                                    <AuthLink
+                                        testID="sign-in-forgot"
+                                        align="flex-end"
+                                        label={t('auth.forgot')}
+                                        onPress={() =>
+                                            void WebBrowser.openBrowserAsync(
+                                                `${target.origin}/forgot-password`,
+                                            )
+                                        }
+                                    />
+                                ) : null}
+                            </View>
+                            <View style={{ marginTop: spacing.sm }}>
+                                <AuthButton
+                                    testID="sign-in-submit"
+                                    label={t('auth.signIn')}
+                                    loading={busy}
+                                    disabled={!canSubmit}
+                                    onPress={submitPassword}
+                                />
+                            </View>
+                            {showGoogle ? (
+                                <>
+                                    <AuthDivider label={t('auth.or')} />
+                                    <GoogleSignInButton
+                                        webClientId={
+                                            caps.data?.google.web_client_id ??
+                                            null
+                                        }
+                                        disabled={busy}
+                                        getNonce={async () =>
+                                            (await auth.googleNonce(target))
+                                                .nonce
+                                        }
+                                        onIdToken={(idToken, nonce) =>
+                                            handle(() =>
+                                                auth.signInWithGoogle(
+                                                    target,
+                                                    idToken,
+                                                    nonce,
+                                                ),
+                                            )
+                                        }
+                                        onError={(err) =>
+                                            setError(errorMessage(t, err))
+                                        }
+                                    />
+                                </>
                             ) : null}
-                            <FormItem
-                                testID="sign-in-other"
-                                title={t('auth.otherAddress')}
-                                tone="accent"
-                                leading={icon(ArrowLeftRight)}
-                                onPress={() =>
-                                    router.canGoBack()
-                                        ? router.back()
-                                        : router.replace('/workspace/add')
-                                }
-                            />
-                        </FormSection>
-                    </>
-                ) : (
-                    <>
-                        <FormSection>
-                            <FormTextField
+                        </View>
+                    ) : (
+                        <View style={{ gap: spacing.lg }}>
+                            <AuthField
                                 key={step.recovery ? 'recovery' : 'code'}
                                 testID="sign-in-code"
                                 label={
@@ -335,8 +376,14 @@ export default function SignIn() {
                                         ? t('auth.mfaRecovery')
                                         : t('auth.mfaCode')
                                 }
+                                icon={
+                                    <KeyRound color={muted} size={iconSize} />
+                                }
                                 value={code}
-                                onChangeText={setCode}
+                                onChangeText={(v) => {
+                                    setCode(v);
+                                    setError(null);
+                                }}
                                 keyboardType={
                                     step.recovery ? 'default' : 'number-pad'
                                 }
@@ -345,61 +392,91 @@ export default function SignIn() {
                                 autoComplete={
                                     step.recovery ? 'off' : 'one-time-code'
                                 }
+                                textContentType={
+                                    step.recovery ? 'none' : 'oneTimeCode'
+                                }
                                 maxLength={step.recovery ? 11 : 6}
+                                style={
+                                    step.recovery
+                                        ? undefined
+                                        : { letterSpacing: 6, fontSize: 20 }
+                                }
                                 error={error}
                                 autoFocus
                                 returnKeyType="go"
-                                onSubmitEditing={() => void submitMfa()}
+                                onSubmitEditing={submitMfa}
                             />
-                        </FormSection>
-                        {action(
-                            <NativeButton
+                            <AuthButton
                                 testID="sign-in-verify"
                                 label={t('auth.verify')}
-                                block
                                 loading={busy}
-                                disabled={
-                                    step.recovery
-                                        ? code.trim().length < 10
-                                        : code.replace(/\D/g, '').length !== 6
-                                }
-                                onPress={() => void submitMfa()}
-                            />,
-                        )}
-                        <FormSection>
-                            <FormItem
-                                testID="sign-in-recovery"
-                                title={
-                                    step.recovery
-                                        ? t('auth.useCode')
-                                        : t('auth.useRecovery')
-                                }
-                                tone="accent"
-                                leading={icon(KeyRound)}
-                                onPress={() => {
-                                    setCode('');
-                                    setError(null);
-                                    setStep({
-                                        ...step,
-                                        recovery: !step.recovery,
-                                    });
-                                }}
+                                disabled={!codeOk}
+                                onPress={submitMfa}
                             />
-                            <FormItem
-                                testID="sign-in-start-over"
-                                title={t('auth.startOver')}
-                                tone="accent"
-                                leading={icon(RotateCcw)}
-                                onPress={() => {
-                                    setCode('');
-                                    setError(null);
-                                    setStep({ kind: 'credentials' });
+                            <View
+                                style={{
+                                    gap: spacing.md,
+                                    marginTop: spacing.xs,
                                 }}
+                            >
+                                <AuthLink
+                                    testID="sign-in-recovery"
+                                    label={
+                                        step.recovery
+                                            ? t('auth.useCode')
+                                            : t('auth.useRecovery')
+                                    }
+                                    onPress={() => {
+                                        setCode('');
+                                        setError(null);
+                                        setStep({
+                                            ...step,
+                                            recovery: !step.recovery,
+                                        });
+                                    }}
+                                />
+                                <AuthLink
+                                    testID="sign-in-start-over"
+                                    label={t('auth.startOver')}
+                                    onPress={() => {
+                                        setCode('');
+                                        setError(null);
+                                        setStep({ kind: 'credentials' });
+                                    }}
+                                />
+                            </View>
+                        </View>
+                    )}
+
+                    {/* Own address, kept out of the way at the bottom. */}
+                    {step.kind === 'credentials' && shared ? (
+                        <View
+                            style={{
+                                flexGrow: 1,
+                                justifyContent: 'flex-end',
+                                alignItems: 'center',
+                                gap: 4,
+                                marginTop: spacing.xxl,
+                            }}
+                        >
+                            <Text
+                                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                style={[
+                                    systemType.footnote,
+                                    { color: muted, textAlign: 'center' },
+                                ]}
+                            >
+                                {t('auth.ownDomainHint')}
+                            </Text>
+                            <AuthLink
+                                testID="sign-in-other"
+                                label={t('auth.ownDomain')}
+                                onPress={() => router.push('/workspace/add')}
                             />
-                        </FormSection>
-                    </>
-                )}
-            </Form>
+                        </View>
+                    ) : null}
+                </View>
+            </KeyboardAwareScrollView>
         </View>
     );
 }

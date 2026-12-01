@@ -1,62 +1,51 @@
-import { RNHostView } from '@expo/ui';
 import { Stack, useRouter } from 'expo-router';
-import { Building2, Server } from 'lucide-react-native';
+import { Globe } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
-import { config } from '@/config';
 import { useTheme } from '@/design/theme';
+import { AuthButton, AuthField } from '@/features/auth/auth-ui';
 import { useT } from '@/i18n/i18n';
 import {
-    Form,
-    FormItem,
-    FormSection,
-    FormTextField,
     HeaderTextButton,
     MAX_FONT_SCALE,
     systemType,
     useStackOptions,
 } from '@/ui/kit';
-import { MessoraMark } from '@/ui/logo';
 import { verifyWorkspaceHost } from '@/workspace/verify';
 
 /**
- * Step one of signing in: where the workspace lives, as a modal with a
- * native header (Cancel, and Continue for a typed address). The shared
- * app host is one tap; a company address, custom domain or staging server
- * is typed.
+ * Signing in on a company's own address (a Messora subdomain or a custom
+ * domain). Opened from the link at the bottom of the sign-in screen; the
+ * shared address never needs this step.
  */
 export default function AddWorkspace() {
     const t = useT();
     const router = useRouter();
     const stack = useStackOptions();
     const { colors, spacing } = useTheme();
-    const [custom, setCustom] = useState(false);
     const [value, setValue] = useState('');
-    // The address field keeps its own text; a new key starts it again.
-    const [fieldKey, setFieldKey] = useState(0);
     const [error, setError] = useState<string | null>(null);
-    const [busy, setBusy] = useState<string | null>(null);
+    const [busy, setBusy] = useState(false);
 
-    const go = async (input: string) => {
-        setBusy(input);
+    const go = async () => {
+        const input = value.trim();
+        if (!input || busy) return;
+        setBusy(true);
         setError(null);
         const res = await verifyWorkspaceHost(input);
-        setBusy(null);
+        setBusy(false);
         if (!res.ok) {
             setError(
                 res.reason === 'invalid'
                     ? t('workspace.hostInvalid')
-                    : t('workspace.hostUnreachable', { host: input.trim() }),
+                    : t('workspace.hostUnreachable', { host: input }),
             );
-            if (!custom) {
-                setCustom(true);
-                setValue(input);
-                setFieldKey((k) => k + 1);
-            }
             return;
         }
-        router.push({
+        router.dismiss();
+        router.replace({
             pathname: '/sign-in',
             params: { origin: res.host.origin },
         });
@@ -71,7 +60,7 @@ export default function AddWorkspace() {
                 options={{
                     ...stack,
                     headerShown: true,
-                    title: t('workspace.addTitle'),
+                    title: t('auth.ownDomain'),
                     headerLeft: () => (
                         <HeaderTextButton
                             testID="workspace-cancel"
@@ -79,106 +68,55 @@ export default function AddWorkspace() {
                             onPress={() => router.back()}
                         />
                     ),
-                    headerRight: custom
-                        ? () => (
-                              <HeaderTextButton
-                                  testID="workspace-continue"
-                                  label={t('common.continue')}
-                                  prominent
-                                  disabled={!value.trim()}
-                                  loading={Boolean(busy) && busy === value}
-                                  onPress={() => void go(value)}
-                              />
-                          )
-                        : undefined,
                 }}
             />
-            <Form>
-                <FormSection>
-                    <RNHostView matchContents>
-                        <View
-                            style={{
-                                alignItems: 'center',
-                                gap: spacing.sm,
-                                paddingVertical: spacing.md,
-                            }}
-                        >
-                            <MessoraMark
-                                size={56}
-                                title={t('common.appName')}
-                            />
-                            <Text
-                                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                                style={[
-                                    systemType.subhead,
-                                    {
-                                        color: colors.textMuted,
-                                        textAlign: 'center',
-                                    },
-                                ]}
-                            >
-                                {t('workspace.addBody')}
-                            </Text>
-                        </View>
-                    </RNHostView>
-                </FormSection>
-                <FormSection footer={!custom && error ? error : undefined}>
-                    <FormItem
-                        testID="workspace-shared"
-                        title={t('auth.sharedHost', {
-                            host: config.defaultHost,
-                        })}
-                        subtitle={t('auth.sharedHostHint', {
-                            host: config.defaultHost,
-                        })}
-                        leading={<Building2 color={colors.primary} size={22} />}
-                        trailing={
-                            busy === config.defaultHost ? (
-                                <ActivityIndicator
-                                    color={colors.primary}
-                                    accessibilityLabel={t('workspace.checking')}
-                                />
-                            ) : undefined
-                        }
-                        chevron={busy !== config.defaultHost}
-                        onPress={() => void go(config.defaultHost)}
+            <KeyboardAwareScrollView
+                bottomOffset={spacing.xl}
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={{
+                    padding: spacing.xl,
+                    gap: spacing.lg,
+                    alignItems: 'center',
+                }}
+            >
+                <View style={{ width: '100%', maxWidth: 420, gap: spacing.lg }}>
+                    <Text
+                        maxFontSizeMultiplier={MAX_FONT_SCALE}
+                        style={[
+                            systemType.subhead,
+                            { color: colors.textMuted },
+                        ]}
+                    >
+                        {t('workspace.addBody')}
+                    </Text>
+                    <AuthField
+                        testID="workspace-host"
+                        label={t('workspace.hostLabel')}
+                        placeholder={t('workspace.hostPlaceholder')}
+                        icon={<Globe color={colors.textMuted} size={18} />}
+                        value={value}
+                        onChangeText={(v) => {
+                            setValue(v);
+                            setError(null);
+                        }}
+                        error={error}
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        keyboardType="url"
+                        textContentType="URL"
+                        returnKeyType="go"
+                        onSubmitEditing={() => void go()}
+                        autoFocus
                     />
-                    <FormItem
-                        testID="workspace-custom"
-                        title={t('auth.otherAddress')}
-                        subtitle={t('auth.advancedHint')}
-                        tone={custom ? 'accent' : 'default'}
-                        leading={
-                            <Server
-                                color={
-                                    custom ? colors.primary : colors.textMuted
-                                }
-                                size={22}
-                            />
-                        }
-                        onPress={() => setCustom(true)}
+                    <AuthButton
+                        testID="workspace-continue"
+                        label={t('common.continue')}
+                        loading={busy}
+                        disabled={!value.trim()}
+                        onPress={() => void go()}
                     />
-                </FormSection>
-                {custom ? (
-                    <FormSection>
-                        <FormTextField
-                            key={fieldKey}
-                            testID="workspace-host"
-                            label={t('workspace.hostLabel')}
-                            placeholder={t('workspace.hostPlaceholder')}
-                            value={value}
-                            onChangeText={setValue}
-                            error={error}
-                            autoCapitalize="none"
-                            autoCorrect={false}
-                            keyboardType="url"
-                            returnKeyType="go"
-                            onSubmitEditing={(text) => void go(text)}
-                            autoFocus
-                        />
-                    </FormSection>
-                ) : null}
-            </Form>
+                </View>
+            </KeyboardAwareScrollView>
         </View>
     );
 }

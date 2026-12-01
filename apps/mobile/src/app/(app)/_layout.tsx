@@ -48,7 +48,7 @@ function Shell() {
  */
 export default function AppLayout() {
     const { active } = useWorkspaces();
-    if (!active) return <Redirect href="/welcome" />;
+    if (!active) return <Redirect href="/sign-in" />;
     if (!active.signedIn)
         return (
             <Redirect

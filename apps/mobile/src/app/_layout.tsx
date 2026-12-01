@@ -62,7 +62,6 @@ function Shell({ fontsReady }: { fontsReady: boolean }) {
                 }}
             >
                 <Stack.Screen name="(app)" />
-                <Stack.Screen name="welcome" />
                 <Stack.Screen name="sign-in" />
                 <Stack.Screen
                     name="workspace/add"

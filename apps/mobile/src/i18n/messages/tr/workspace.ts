@@ -7,10 +7,10 @@ const workspace: Messages['workspace'] = {
     add: 'Çalışma alanı ekle',
     addTitle: 'Bir çalışma alanına bağlanın',
     addBody:
-        'Messora’yı tarayıcıda açtığınız adresi girin; örneğin app.messora.tech ya da şirketinizin kendi adresi.',
+        'Şirketinizin Messora’yı açtığı adresi girin; örneğin sirketiniz.messora.tech ya da kendi alan adınız.',
     hostLabel: 'Çalışma alanı adresi',
-    hostPlaceholder: 'app.messora.tech',
-    hostInvalid: 'app.messora.tech gibi bir adres girin.',
+    hostPlaceholder: 'sirketiniz.messora.tech',
+    hostInvalid: 'sirketiniz.messora.tech gibi bir adres girin.',
     hostUnreachable:
         '{host} adresinde Messora yanıt vermedi. Adresi kontrol edin.',
     checking: 'Adres kontrol ediliyor…',

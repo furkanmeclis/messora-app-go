@@ -307,7 +307,7 @@ test('lists conversations with unread badges and opens one on phones', async () 
     mockWidth = 390;
     await render(wrap(<InboxScreen />));
     expect(await screen.findByText('Ayşe Yılmaz')).toBeTruthy();
-    expect(screen.getByText('Siparişim ne zaman gelir?')).toBeTruthy();
+    expect(screen.getByText(/^Siparişim ne zaman gelir\?/)).toBeTruthy();
     expect(screen.getByText('2')).toBeTruthy();
     // read_all shows the "All" filter.
     expect(await screen.findByTestId('inbox-chip-all')).toBeTruthy();
@@ -378,7 +378,7 @@ const menuItem = (label: string) =>
 test('the message menu replies with a quote and shows message info', async () => {
     mockWidth = 390;
     await render(wrap(<ConversationView id={CID} native />));
-    expect(await screen.findByText('Siparişim ne zaman gelir?')).toBeTruthy();
+    expect(await screen.findByText(/^Siparişim ne zaman gelir\?/)).toBeTruthy();
     // The header: name and the window countdown.
     expect(screen.getByTestId('chat-title')).toBeTruthy();
     expect(screen.getByTestId('window-state')).toHaveTextContent(

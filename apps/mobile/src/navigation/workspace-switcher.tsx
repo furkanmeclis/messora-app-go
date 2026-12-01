@@ -308,7 +308,7 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
                         }
                         onPress={() => {
                             setOpen(false);
-                            router.push('/workspace/add');
+                            router.push('/sign-in');
                         }}
                     />
                 </ScrollView>
