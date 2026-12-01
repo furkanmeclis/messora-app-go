@@ -71,6 +71,8 @@ import {
 import { ChatComposer } from './chat/composer';
 import { ChatMenu, ChatTitle } from './chat/header';
 import { MessageInfoSheet } from './chat/info-sheet';
+import { nextReaction, ownReaction } from './chat/reactions';
+import { ReactionsSheet } from './chat/reactions-sheet';
 import { chatPalette } from './chat/palette';
 import {
     buildChat,
@@ -148,7 +150,7 @@ export function ConversationView({
     const pending = useOutboxItems(ws.id, id);
     const headers = useAuthHeaders(ws);
     const action = useConversationAction(id);
-    const react = useSendReaction(conversation.data);
+    const react = useSendReaction(id);
     const palette = useMemo(
         () => chatPalette(scheme, colors),
         [scheme, colors],
@@ -159,6 +161,7 @@ export function ConversationView({
     const [unreadAtOpen, setUnreadAtOpen] = useState<number | null>(null);
     const [replyTo, setReplyTo] = useState<Quote | null>(null);
     const [info, setInfo] = useState<InboxMessage | null>(null);
+    const [reactionsOf, setReactionsOf] = useState<InboxMessage | null>(null);
     const [actions, setActions] = useState<ActionsView | null>(null);
     const [templateOpen, setTemplateOpen] = useState(false);
     const [templateId, setTemplateId] = useState<string | undefined>();
@@ -278,6 +281,27 @@ export function ConversationView({
 
     const canReact = replyOpen && can('messages.send');
     const reactMutate = react.mutate;
+    const meId = me.data?.user.id;
+    const meName = me.data?.user.name;
+    // Sends a reaction ('' removes it); the bubble changes at once.
+    const sendReaction = useCallback(
+        (m: InboxMessage, emoji: string) =>
+            reactMutate(
+                {
+                    messageId: m.id,
+                    emoji,
+                    by: {
+                        type: 'member',
+                        ...(meId ? { member_id: meId } : {}),
+                        ...(meName ? { name: meName } : {}),
+                    },
+                },
+                {
+                    onError: (err) => toast.show(errorMessage(t, err), 'error'),
+                },
+            ),
+        [reactMutate, meId, meName, toast, t],
+    );
     // Stable while nothing it depends on changes: bubbles are memoised.
     const ctx = useMemo<BubbleContext | null>(
         () =>
@@ -292,6 +316,7 @@ export function ConversationView({
                           Math.min(560, Math.round((width || 360) * 0.8)),
                       ),
                       contactName: name,
+                      myId: meId,
                       canReply: replyOpen,
                       canReact,
                       onReply: (m) =>
@@ -309,21 +334,14 @@ export function ConversationView({
                                     }
                                   : null,
                           ),
-                      onReact: (m, emoji) => {
-                          if (!m.wamid) return;
-                          reactMutate(
-                              { wamid: m.wamid, emoji },
-                              {
-                                  onSuccess: () =>
-                                      toast.show(
-                                          t('inbox.chat.reactionSent'),
-                                          'success',
-                                      ),
-                                  onError: (err) =>
-                                      toast.show(errorMessage(t, err), 'error'),
-                              },
-                          );
-                      },
+                      // The same emoji again (or "remove") clears it.
+                      onReact: (m, emoji) =>
+                          sendReaction(
+                              m,
+                              emoji &&
+                                  nextReaction(ownReaction(m.reactions), emoji),
+                          ),
+                      onReactions: setReactionsOf,
                       onInfo: setInfo,
                       onCopy: (text) =>
                           void Clipboard.setStringAsync(text).then(() =>
@@ -344,10 +362,11 @@ export function ConversationView({
             palette,
             width,
             name,
+            meId,
             replyOpen,
             canReact,
             t,
-            reactMutate,
+            sendReaction,
             toast,
             jumpTo,
         ],
@@ -366,7 +385,7 @@ export function ConversationView({
     const queue = (payload: Parameters<typeof queueMessage>[2]) =>
         queueMessage(ws.id, id, payload, c.phone_number.id);
 
-    const myId = me.data?.user.id;
+    const myId = meId;
     const menu: MenuItem[] = [
         {
             id: 'info',
@@ -787,6 +806,20 @@ export function ConversationView({
                 message={info}
                 onClose={() => setInfo(null)}
                 palette={palette}
+            />
+            <ReactionsSheet
+                // The loaded copy: realtime updates show while it is open.
+                message={
+                    reactionsOf
+                        ? (loaded.find((m) => m.id === reactionsOf.id) ??
+                          reactionsOf)
+                        : null
+                }
+                onClose={() => setReactionsOf(null)}
+                contactName={name}
+                myId={meId}
+                canReact={canReact}
+                onRemove={(m) => sendReaction(m, '')}
             />
         </View>
     );
