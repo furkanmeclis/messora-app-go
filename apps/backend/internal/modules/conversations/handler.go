@@ -68,8 +68,14 @@ func preview(s string) string {
 	return s
 }
 
-func messageToAPI(m db.Message, files []db.MediaFile, rebuilt *messaging.TemplateSnapshot) api.InboxMessage {
-	out := api.InboxMessage{Id: m.ID, Direction: api.InboxMessageDirection(m.Direction), Type: m.Type, Body: m.Body,
+// messageToAPI converts a message of the history; reactions are the ones
+// to m, reaction what m reacts to (reaction messages).
+func messageToAPI(m db.Message, files []db.MediaFile, rebuilt *messaging.TemplateSnapshot,
+	reactions []api.MessageReaction, reaction *api.ReactionDetails) api.InboxMessage {
+	if reactions == nil {
+		reactions = []api.MessageReaction{}
+	}
+	out := api.InboxMessage{Reactions: reactions, Reaction: reaction, Id: m.ID, Direction: api.InboxMessageDirection(m.Direction), Type: m.Type, Body: m.Body,
 		Status: api.InboxMessageStatus(m.Status), Wamid: m.Wamid, ReplyToWamid: m.ReplyToWamid, Source: api.InboxMessageSource(m.Source),
 		ErrorCode: m.ErrorCode, ErrorTitle: m.ErrorTitle, OccurredAt: m.OccurredAt, SentAt: m.SentAt, DeliveredAt: m.DeliveredAt,
 		ReadAt: m.ReadAt, FailedAt: m.FailedAt, CreatedAt: m.CreatedAt, FailureClass: (*api.FailureClass)(m.FailureClass),
@@ -237,7 +243,12 @@ func (h *Handler) ListConversationMessages(w http.ResponseWriter, r *http.Reques
 		if t, ok := extras.Templates[m.ID]; ok {
 			rebuilt = &t
 		}
-		out[i] = messageToAPI(m, extras.Media[m.ID], rebuilt)
+		var reactions []api.MessageReaction
+		if m.Wamid != nil {
+			reactions = extras.Reactions[*m.Wamid]
+		}
+		// The history lists a reaction only when its target is not stored.
+		out[i] = messageToAPI(m, extras.Media[m.ID], rebuilt, reactions, messaging.UnresolvedReactionDetails(m))
 	}
 	httpx.JSONPage(w, r, http.StatusOK, out, next)
 }
@@ -259,7 +270,12 @@ func (h *Handler) ReplyToConversation(w http.ResponseWriter, r *http.Request, id
 		h.fail(w, r, err)
 		return
 	}
-	httpx.JSON(w, r, http.StatusAccepted, messageToAPI(m, nil, nil))
+	reaction, err := h.svc.ReactionDetails(r.Context(), m)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, r, http.StatusAccepted, messageToAPI(m, nil, nil, nil, reaction))
 }
 
 // replyInput maps the request onto messaging's input; validation of the
@@ -294,6 +310,10 @@ func replyInput(req api.ReplyRequest) (messaging.SendInput, *campaigns.Params, e
 		if m.AssetId != nil {
 			in.Media.AssetID = m.AssetId.String()
 		}
+	}
+	if x := req.Reaction; x != nil {
+		// The message's id here; Service.Reply resolves it to its wamid.
+		in.Reaction = &whatsapp.Reaction{MessageID: x.MessageId.String(), Emoji: x.Emoji}
 	}
 	return in, params, nil
 }

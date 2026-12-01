@@ -1241,6 +1241,64 @@ func (q *Queries) ListPhoneNumbers(ctx context.Context) ([]ListPhoneNumbersRow, 
 	return items, nil
 }
 
+const listReactionsToWAMIDs = `-- name: ListReactionsToWAMIDs :many
+SELECT DISTINCT ON (m.payload -> 'reaction' ->> 'message_id', m.direction)
+    (m.payload -> 'reaction' ->> 'message_id')::text AS target_wamid,
+    m.id, m.direction, coalesce(m.payload -> 'reaction' ->> 'emoji', '')::text AS emoji,
+    m.occurred_at, m.created_by, u.name AS member_name,
+    coalesce(nullif(c.name, ''), nullif(c.profile_name, ''), c.phone_e164)::text AS contact_name
+FROM messages m
+JOIN contacts c ON c.id = m.contact_id
+LEFT JOIN users u ON u.id = m.created_by
+WHERE m.type = 'reaction' AND (m.payload -> 'reaction' ->> 'message_id') = ANY($1::text[])
+  AND m.status NOT IN ('failed', 'cancelled', 'skipped')
+ORDER BY m.payload -> 'reaction' ->> 'message_id', m.direction, m.occurred_at DESC, m.id DESC
+`
+
+type ListReactionsToWAMIDsRow struct {
+	TargetWamid string
+	ID          uuid.UUID
+	Direction   string
+	Emoji       string
+	OccurredAt  time.Time
+	CreatedBy   *uuid.UUID
+	MemberName  *string
+	ContactName string
+}
+
+// The current reaction of each side (direction) to each of the given
+// messages: the side's latest reaction that was not refused or failed. An
+// empty emoji means the side removed its reaction. member_name is set for
+// reactions a person sent from the panel; contact_name for the customer's.
+func (q *Queries) ListReactionsToWAMIDs(ctx context.Context, wamids []string) ([]ListReactionsToWAMIDsRow, error) {
+	rows, err := q.db.Query(ctx, listReactionsToWAMIDs, wamids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListReactionsToWAMIDsRow{}
+	for rows.Next() {
+		var i ListReactionsToWAMIDsRow
+		if err := rows.Scan(
+			&i.TargetWamid,
+			&i.ID,
+			&i.Direction,
+			&i.Emoji,
+			&i.OccurredAt,
+			&i.CreatedBy,
+			&i.MemberName,
+			&i.ContactName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTemplates = `-- name: ListTemplates :many
 SELECT t.id, t.account_id, t.meta_template_id, t.name, t.language, t.category, t.status, t.parameter_format, t.components, t.rejected_reason, t.quality_score, t.synced_at, t.created_at, t.updated_at, t.tenant_id, a.name AS account_name FROM message_templates t JOIN whatsapp_accounts a ON a.id = t.account_id
 WHERE ($1::uuid IS NULL OR t.account_id = $1::uuid)

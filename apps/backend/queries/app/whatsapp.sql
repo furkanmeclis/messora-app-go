@@ -159,6 +159,23 @@ SELECT * FROM messages WHERE id = @id;
 -- name: GetMessageByWAMID :one
 SELECT * FROM messages WHERE wamid = @wamid;
 
+-- name: ListReactionsToWAMIDs :many
+-- The current reaction of each side (direction) to each of the given
+-- messages: the side's latest reaction that was not refused or failed. An
+-- empty emoji means the side removed its reaction. member_name is set for
+-- reactions a person sent from the panel; contact_name for the customer's.
+SELECT DISTINCT ON (m.payload -> 'reaction' ->> 'message_id', m.direction)
+    (m.payload -> 'reaction' ->> 'message_id')::text AS target_wamid,
+    m.id, m.direction, coalesce(m.payload -> 'reaction' ->> 'emoji', '')::text AS emoji,
+    m.occurred_at, m.created_by, u.name AS member_name,
+    coalesce(nullif(c.name, ''), nullif(c.profile_name, ''), c.phone_e164)::text AS contact_name
+FROM messages m
+JOIN contacts c ON c.id = m.contact_id
+LEFT JOIN users u ON u.id = m.created_by
+WHERE m.type = 'reaction' AND (m.payload -> 'reaction' ->> 'message_id') = ANY(@wamids::text[])
+  AND m.status NOT IN ('failed', 'cancelled', 'skipped')
+ORDER BY m.payload -> 'reaction' ->> 'message_id', m.direction, m.occurred_at DESC, m.id DESC;
+
 -- name: ClaimMessageForSend :one
 -- Only a pending message, or a deferred one whose time has come, can be
 -- sent. A message left in "sending" means a previous attempt died
