@@ -1,188 +1,183 @@
+import { useRouter } from 'expo-router';
 import { Contact as ContactIcon, SearchX } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
-import {
-    ActivityIndicator,
-    FlatList,
-    RefreshControl,
-    View,
-} from 'react-native';
+import { memo, useMemo, useState } from 'react';
+import { Linking, Text, View } from 'react-native';
 
-import { errorMessage } from '@/api/error-message';
-import { useTags } from '@/api/use-api';
+import { useCan, useTags } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
+import { OfflineBanner } from '@/ui/error-boundary';
 import {
     Avatar,
-    Chip,
-    ChipRow,
-    EmptyState,
-    ErrorState,
-    ListRow,
-    SkeletonRow,
-    Text,
-} from '@/ui';
+    Cell,
+    ChipBar,
+    ContextMenu,
+    MAX_FONT_SCALE,
+    MenuChip,
+    NativeList,
+    systemType,
+    type MenuItem,
+} from '@/ui/kit';
 
 import { useContactList } from './api';
 import { displayName, formatPhone, type Contact } from './helpers';
-import { SearchField, useDebounced } from './parts';
+
+const AVATAR = 44;
+
+const Row = memo(function Row({
+    c,
+    selected,
+    canUpdate,
+    onPress,
+}: {
+    c: Contact;
+    selected: boolean;
+    canUpdate: boolean;
+    onPress: (c: Contact) => void;
+}) {
+    const t = useT();
+    const router = useRouter();
+    const name = displayName(c);
+    const phone = formatPhone(c.phone);
+    const tags = c.tags.slice(0, 3).map((tag) => tag.name);
+    const menu: MenuItem[] = [
+        { id: 'open', title: t('common.open'), icon: 'person.crop.circle' },
+        {
+            id: 'edit',
+            title: t('common.edit'),
+            icon: 'pencil',
+            hidden: !canUpdate,
+        },
+        { id: 'call', title: t('contacts.call'), icon: 'phone' },
+    ];
+    const onMenu = (id: string) => {
+        if (id === 'open') onPress(c);
+        else if (id === 'edit')
+            router.push({
+                pathname: '/contacts/edit',
+                params: { id: c.id },
+            } as never);
+        else if (id === 'call') void Linking.openURL(`tel:${c.phone}`);
+    };
+    return (
+        <ContextMenu items={menu} onSelect={onMenu} title={name}>
+            {({ onLongPress }) => (
+                <Cell
+                    testID={`contact-row-${c.id}`}
+                    leading={<Avatar name={name} size={AVATAR} />}
+                    title={name}
+                    subtitle={[phone, ...tags].join(' · ')}
+                    selected={selected}
+                    onPress={() => onPress(c)}
+                    onLongPress={onLongPress}
+                    accessibilityLabel={[name, phone, ...tags].join(', ')}
+                />
+            )}
+        </ContextMenu>
+    );
+});
 
 /**
- * Searchable, tag-filtered contact list with infinite scroll and pull to
- * refresh. `selectedId` highlights the row shown beside it on tablets.
+ * The contact list: a tag filter, the total, rows with the phone and the
+ * first tags, a long-press menu, pull to refresh and cursor pages. The
+ * search text comes from the screen's native search bar.
+ * `selectedId` highlights the row shown beside it on tablets.
  */
 export function ContactList({
+    query = '',
     selectedId,
     onSelect,
 }: {
+    query?: string;
     selectedId?: string;
     onSelect: (c: Contact) => void;
 }) {
     const t = useT();
+    const can = useCan();
     const { colors, spacing } = useTheme();
-    const [search, setSearch] = useState('');
-    const [tagId, setTagId] = useState<string | undefined>();
-    const q = useDebounced(search.trim(), 300);
+    const [tagId, setTagId] = useState<string>('-');
     const tags = useTags();
-    const list = useContactList({ q, tagId });
+    const list = useContactList({
+        q: query,
+        tagId: tagId === '-' ? undefined : tagId,
+    });
     const items = useMemo(
         () => list.data?.pages.flatMap((p) => p.data) ?? [],
         [list.data],
     );
     const total = list.data?.pages[0]?.meta.total;
-    const filtered = Boolean(q || tagId);
+    const filtered = Boolean(query || tagId !== '-');
+    const canUpdate = can('contacts.update');
 
     const header = (
-        <View style={{ gap: spacing.sm, paddingTop: spacing.xs }}>
-            <View style={{ paddingHorizontal: spacing.lg }}>
-                <SearchField
-                    testID="contacts-search"
-                    value={search}
-                    onChangeText={setSearch}
-                    label={t('contacts.searchLabel')}
-                    placeholder={t('contacts.searchPlaceholder')}
-                />
-            </View>
-            {tags.data && tags.data.length > 0 ? (
-                <View accessibilityLabel={t('contacts.tagsFilter')}>
-                    <ChipRow>
-                        <Chip
-                            label={t('contacts.allTags')}
-                            selected={!tagId}
-                            onPress={() => setTagId(undefined)}
+        <View>
+            <OfflineBanner />
+            {(tags.data && tags.data.length > 0) ||
+            typeof total === 'number' ? (
+                <ChipBar label={t('contacts.tagsFilter')}>
+                    {tags.data && tags.data.length > 0 ? (
+                        <MenuChip
+                            testID="contacts-tags"
+                            label={t('contacts.tags')}
+                            value={tagId}
+                            options={[
+                                { id: '-', title: t('contacts.allTags') },
+                                ...tags.data.slice(0, 60).map((tag) => ({
+                                    id: tag.id,
+                                    title: tag.name,
+                                })),
+                            ]}
+                            onChange={setTagId}
                         />
-                        {tags.data.map((tag) => (
-                            <Chip
-                                key={tag.id}
-                                testID={`contacts-tag-${tag.id}`}
-                                label={tag.name}
-                                color={tag.color}
-                                selected={tagId === tag.id}
-                                onPress={() =>
-                                    setTagId(
-                                        tagId === tag.id ? undefined : tag.id,
-                                    )
-                                }
-                            />
-                        ))}
-                    </ChipRow>
-                </View>
-            ) : null}
-            {typeof total === 'number' ? (
-                <Text
-                    variant="caption"
-                    color="textMuted"
-                    style={{ paddingHorizontal: spacing.lg }}
-                >
-                    {t('contacts.count', { count: total })}
-                </Text>
+                    ) : null}
+                    {typeof total === 'number' ? (
+                        <Text
+                            maxFontSizeMultiplier={MAX_FONT_SCALE}
+                            style={[
+                                systemType.footnote,
+                                {
+                                    color: colors.textMuted,
+                                    marginLeft: spacing.xs,
+                                },
+                            ]}
+                        >
+                            {t('contacts.count', { count: total })}
+                        </Text>
+                    ) : null}
+                </ChipBar>
             ) : null}
         </View>
     );
 
-    let empty;
-    if (list.isPending)
-        empty = (
-            <View testID="contacts-loading">
-                <SkeletonRow />
-                <SkeletonRow />
-                <SkeletonRow />
-                <SkeletonRow />
-            </View>
-        );
-    else if (list.isError && items.length === 0)
-        empty = (
-            <ErrorState
-                body={errorMessage(t, list.error)}
-                onRetry={() => void list.refetch()}
-            />
-        );
-    else
-        empty = filtered ? (
-            <EmptyState
-                icon={SearchX}
-                title={t('contacts.noResults')}
-                body={t('contacts.noResultsBody')}
-            />
-        ) : (
-            <EmptyState
-                icon={ContactIcon}
-                title={t('contacts.emptyTitle')}
-                body={t('contacts.emptyBody')}
-            />
-        );
-
     return (
-        <FlatList
+        <NativeList
             testID="contacts-list"
+            query={list}
             data={items}
             keyExtractor={(c) => c.id}
-            ListHeaderComponent={header}
-            ListEmptyComponent={empty}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
-            contentContainerStyle={{
-                paddingBottom: spacing.xxl,
-                gap: spacing.xxs,
-                flexGrow: 1,
-            }}
-            onEndReachedThreshold={0.4}
-            onEndReached={() => {
-                if (list.hasNextPage && !list.isFetchingNextPage)
-                    void list.fetchNextPage();
-            }}
-            refreshControl={
-                <RefreshControl
-                    refreshing={list.isRefetching && !list.isFetchingNextPage}
-                    onRefresh={() => void list.refetch()}
-                    tintColor={colors.primary}
-                    colors={[colors.primary]}
-                />
-            }
-            ListFooterComponent={
-                list.isFetchingNextPage ? (
-                    <View
-                        accessibilityLabel={t('states.loadMore')}
-                        style={{ padding: spacing.lg }}
-                    >
-                        <ActivityIndicator color={colors.primary} />
-                    </View>
-                ) : undefined
+            extraData={selectedId}
+            header={header}
+            separatorInset={spacing.lg + AVATAR + 12}
+            empty={
+                filtered
+                    ? {
+                          icon: SearchX,
+                          title: t('contacts.noResults'),
+                          body: t('contacts.noResultsBody'),
+                      }
+                    : {
+                          icon: ContactIcon,
+                          title: t('contacts.emptyTitle'),
+                          body: t('contacts.emptyBody'),
+                      }
             }
             renderItem={({ item }) => (
-                <View style={{ paddingHorizontal: spacing.sm }}>
-                    <ListRow
-                        testID={`contact-row-${item.id}`}
-                        title={displayName(item)}
-                        subtitle={[
-                            formatPhone(item.phone),
-                            ...item.tags.slice(0, 3).map((tag) => tag.name),
-                        ].join(' · ')}
-                        leading={<Avatar name={displayName(item)} size={40} />}
-                        selected={item.id === selectedId}
-                        chevron={!selectedId}
-                        onPress={() => onSelect(item)}
-                    />
-                </View>
+                <Row
+                    c={item}
+                    selected={item.id === selectedId}
+                    canUpdate={canUpdate}
+                    onPress={onSelect}
+                />
             )}
         />
     );
