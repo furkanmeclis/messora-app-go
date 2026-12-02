@@ -13,6 +13,7 @@ const provider: Messages['provider'] = {
         credits: '{count} kredi',
         never: 'Hiç',
         none: '—',
+        unlimited: 'Sınırsız',
         estimated: 'Tahmin',
         estimatedHint:
             'Meta size doğrudan fatura keser. Bu, Messora’nın mesaj başına tahminidir (Meta’nın fiyat kategorisi × içe aktarılan fiyat kartı).',
@@ -33,6 +34,8 @@ const provider: Messages['provider'] = {
             consumed: 'Düşüldü',
             released: 'İade edildi',
             free: 'Ücretsiz',
+            unlimited: 'Sınırsız',
+            uncounted: 'Sayılmadı',
         },
     },
     customers: {
@@ -84,6 +87,7 @@ const provider: Messages['provider'] = {
             optOuts: 'İzin iptalleri',
         },
         stats: {
+            unlimitedHint: '{count} kredi bakiyede duruyor',
             available: 'Kullanılabilir',
             reserved: 'Rezerve',
             nextExpiry: 'En yakın son kullanma',
@@ -103,6 +107,9 @@ const provider: Messages['provider'] = {
             thresholdHint:
                 'Kullanılabilir kredi bunun altına düşünce credit.low webhook olayı gönderilir. Boş bırakırsanız varsayılanınız ({value}) geçerli olur.',
             thresholdOff: 'kapalı',
+            unlimited: 'Sınırsız kredi',
+            unlimitedHint:
+                'Açıkken gönderimler kredi kontrolünden geçmez ve bakiyeden düşülmez. Kullanım raporda yine sayılır, günlük sınır geçerli kalır. Kapatınca mevcut bakiye kaldığı yerden kullanılır.',
             save: 'Kaydet',
             saved: 'Müşteri kaydedildi.',
             unchanged: 'Değişiklik yok.',
@@ -254,6 +261,7 @@ const provider: Messages['provider'] = {
             deliveryHint: '{failed} başarısız',
             consumed: 'Düşülen kredi',
             consumedHint: '{released} iade · {granted} yüklendi',
+            unlimitedHint: '{count} sınırsız müşterilerden',
             cost: 'Meta maliyeti (tahmin)',
         },
         chart: {
@@ -279,6 +287,7 @@ const provider: Messages['provider'] = {
                 failed: 'Başarısız',
                 consumed: 'Düşülen',
                 released: 'İade',
+                unlimited: 'Sınırsız kullanım',
                 cost: 'Meta maliyeti',
                 balance: 'Bakiye',
             },

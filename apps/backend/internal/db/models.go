@@ -1458,6 +1458,7 @@ type PartnerCustomer struct {
 	DailyLimit         *int64
 	CreditLowThreshold *int64
 	CreditLowNotified  bool
+	UnlimitedCredits   bool
 }
 
 type PartnerMessage struct {
@@ -1477,6 +1478,7 @@ type PartnerMessage struct {
 	Events         []string
 	CreatedAt      time.Time
 	SettledAt      *time.Time
+	Unlimited      bool
 }
 
 type PartnerOptOut struct {

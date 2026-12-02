@@ -123,17 +123,18 @@ func (a messageCounts) api() api.PartnerUsageMessages {
 		Unknown: a.Unknown}
 }
 
-// creditSums are ledger entries by kind.
-type creditSums struct{ Granted, Consumed, Released, Reserved, Expired, Adjusted int64 }
+// creditSums are ledger entries by kind, and Unlimited: the cost of sends
+// that were exempt from credits (no ledger entries).
+type creditSums struct{ Granted, Consumed, Released, Reserved, Expired, Adjusted, Unlimited int64 }
 
 func (a creditSums) add(b creditSums) creditSums {
 	return creditSums{a.Granted + b.Granted, a.Consumed + b.Consumed, a.Released + b.Released, a.Reserved + b.Reserved,
-		a.Expired + b.Expired, a.Adjusted + b.Adjusted}
+		a.Expired + b.Expired, a.Adjusted + b.Adjusted, a.Unlimited + b.Unlimited}
 }
 
 func (a creditSums) api() api.PartnerUsageCredits {
 	return api.PartnerUsageCredits{Granted: a.Granted, Consumed: a.Consumed, Released: a.Released, Reserved: a.Reserved, Expired: a.Expired,
-		Adjusted: a.Adjusted}
+		Adjusted: a.Adjusted, Unlimited: a.Unlimited}
 }
 
 // micros is an amount in millionths (Meta's cost, numeric(12,6) per
@@ -284,6 +285,7 @@ func dayKey(t time.Time) time.Time {
 // tenant).
 func (s *Service) periods(ctx context.Context, q *db.Queries, r usageRange, f usageFilter) ([]api.PartnerUsagePeriod, figures, error) {
 	msgs := map[time.Time]messageCounts{}
+	credits := map[time.Time]creditSums{}
 	mrows, err := q.PartnerUsageMessagePeriods(ctx, db.PartnerUsageMessagePeriodsParams{Unit: r.unit, Tz: r.tz(), FromAt: r.fromAt, ToAt: r.toAt,
 		CustomerID: f.customer, Status: f.status, Q: f.q})
 	if err != nil {
@@ -291,15 +293,16 @@ func (s *Service) periods(ctx context.Context, q *db.Queries, r usageRange, f us
 	}
 	for _, m := range mrows {
 		msgs[dayKey(m.Period.Time)] = messageCounts{m.Total, m.Queued, m.Sent, m.Delivered, m.Read, m.Failed, m.Unknown}
+		credits[dayKey(m.Period.Time)] = creditSums{Unlimited: m.UnlimitedCredits}
 	}
-	credits := map[time.Time]creditSums{}
 	crows, err := q.PartnerUsageCreditPeriods(ctx, db.PartnerUsageCreditPeriodsParams{Unit: r.unit, Tz: r.tz(), FromAt: r.fromAt, ToAt: r.toAt,
 		CustomerID: f.customer, Status: f.status, Q: f.q})
 	if err != nil {
 		return nil, figures{}, err
 	}
 	for _, c := range crows {
-		credits[dayKey(c.Period.Time)] = creditSums{c.Granted, c.Consumed, c.Released, c.Reserved, c.Expired, c.Adjusted}
+		key := dayKey(c.Period.Time)
+		credits[key] = credits[key].add(creditSums{c.Granted, c.Consumed, c.Released, c.Reserved, c.Expired, c.Adjusted, 0})
 	}
 	costs := map[time.Time]metaCost{}
 	krows, err := q.PartnerUsageCostPeriods(ctx, db.PartnerUsageCostPeriodsParams{Unit: r.unit, Tz: r.tz(), FromAt: r.fromAt, ToAt: r.toAt,
@@ -342,14 +345,17 @@ func (s *Service) customerRows(ctx context.Context, q *db.Queries, r usageRange,
 		return nil, err
 	}
 	for _, m := range mrows {
-		get(m.CustomerID).messages = messageCounts{m.Total, m.Queued, m.Sent, m.Delivered, m.Read, m.Failed, m.Unknown}
+		f := get(m.CustomerID)
+		f.messages = messageCounts{m.Total, m.Queued, m.Sent, m.Delivered, m.Read, m.Failed, m.Unknown}
+		f.credits.Unlimited = m.UnlimitedCredits
 	}
 	crows, err := q.PartnerUsageCreditsByCustomer(ctx, db.PartnerUsageCreditsByCustomerParams{Ids: ids, FromAt: r.fromAt, ToAt: r.toAt})
 	if err != nil {
 		return nil, err
 	}
 	for _, c := range crows {
-		get(c.CustomerID).credits = creditSums{c.Granted, c.Consumed, c.Released, c.Reserved, c.Expired, c.Adjusted}
+		f := get(c.CustomerID)
+		f.credits = f.credits.add(creditSums{c.Granted, c.Consumed, c.Released, c.Reserved, c.Expired, c.Adjusted, 0})
 	}
 	krows, err := q.PartnerUsageCostByCustomer(ctx, db.PartnerUsageCostByCustomerParams{Ids: ids, FromAt: r.fromAt, ToAt: r.toAt})
 	if err != nil {
@@ -381,6 +387,7 @@ func (s *Service) customerRows(ctx context.Context, q *db.Queries, r usageRange,
 		f := get(c.ID)
 		b := balanceOf(lots[c.ID], now)
 		row := api.PartnerUsageCustomer{Customer: refToAPI(c), Name: c.Name, Status: api.PartnerCustomerStatus(c.Status),
+			UnlimitedCredits: c.UnlimitedCredits,
 			Balance: api.PartnerUsageBalance{Available: b.Available, Reserved: b.Reserved, NextExpiry: b.NextExpiry,
 				NextExpiryAmount: b.NextExpiryAmount, ExpiringSoon: expiringSoon(lots[c.ID], now, expiringWindow)},
 			Messages: f.messages.api(), Credits: f.credits.api(), MetaCost: f.cost.api()}
@@ -481,7 +488,7 @@ var usageCSVHeader = []string{"customer_id", "external_id", "name", "display_nam
 	"messages_queued", "messages_sent", "messages_delivered", "messages_read", "messages_failed", "messages_unknown", "credits_granted",
 	"credits_consumed", "credits_released", "credits_reserved", "credits_expired", "credits_adjusted", "balance_available",
 	"balance_reserved", "balance_expiring_soon", "next_expiry", "last_sent_at", "meta_cost_estimate", "meta_cost_currency",
-	"meta_cost_unpriced"}
+	"meta_cost_unpriced", "unlimited_credits", "credits_unlimited"}
 
 // WriteUsageCSV writes the report of p as CSV: one row per customer of the
 // filter (at most usageCSVMax) and the totals row.
@@ -545,7 +552,7 @@ func (s *Service) WriteUsageCSV(ctx context.Context, w http.ResponseWriter, p ap
 		}
 	}
 	tot := usageCSVRow(api.PartnerUsageCustomer{Messages: total.messages.api(), Credits: total.credits.api(), MetaCost: total.cost.api()}, from, to)
-	tot[0], tot[4] = "total", ""
+	tot[0], tot[4], tot[len(tot)-2] = "total", "", ""
 	for i := 20; i <= 24; i++ { // balances are per customer
 		tot[i] = ""
 	}
@@ -579,7 +586,8 @@ func usageCSVRow(c api.PartnerUsageCustomer, from, to string) []string {
 		i(m.Total), i(m.Queued), i(m.Sent), i(m.Delivered), i(m.Read), i(m.Failed), i(m.Unknown),
 		i(k.Granted), i(k.Consumed), i(k.Released), i(k.Reserved), i(k.Expired), i(k.Adjusted),
 		i(b.Available), i(b.Reserved), i(b.ExpiringSoon), ts(b.NextExpiry), ts(c.LastSentAt),
-		strings.Join(amounts, "|"), strings.Join(currencies, "|"), i(c.MetaCost.Unpriced)}
+		strings.Join(amounts, "|"), strings.Join(currencies, "|"), i(c.MetaCost.Unpriced),
+		strconv.FormatBool(c.UnlimitedCredits), i(k.Unlimited)}
 }
 
 // csvSafe defuses spreadsheet formulas in values the provider chose.

@@ -238,6 +238,30 @@ its threshold: its own \`credit_low_threshold\`
 (\`PATCH /partner/settings\` with \`{"credit_low_threshold": 100}\`; \`null\`
 turns it off). It fires again only after the balance went back to or above
 the threshold and fell below it once more.
+
+## Unlimited credits
+
+For a customer you bill afterwards, or do not bill at all, switch the credit
+check off:
+
+\`\`\`http
+PATCH /partner/customers/{customerId}
+
+{"unlimited_credits": true}
+\`\`\`
+
+You can also send \`unlimited_credits\` when you create the customer.
+
+- Sends are never refused with \`402 INSUFFICIENT_CREDITS\`, and nothing is
+  taken from the balance. Credits the customer already has are kept, but
+  still expire.
+- Every send keeps its cost and its state, with
+  \`credits.unlimited: true\`. The usage report adds up the cost of what Meta
+  sent in \`credits.unlimited\`, so you can invoice by usage.
+- \`credit.low\` does not fire. The daily limit, opt-outs and a suspension
+  still apply, so set a \`daily_limit\` if you want a ceiling.
+- Send \`{"unlimited_credits": false}\` to charge the balance again from the
+  next send on.
 `,
     },
     {
@@ -271,7 +295,7 @@ newest first (filter by customer, status and days).
 \`\`\`json
 {"id": "019a8c2e-…", "customer": {"id": "019a8c2e-…", "external_id": "acc-1042", "display_name": "Yıldız Muhasebe"},
  "to": "+905551112233", "phone_number_id": "019a8c2e-…", "template": {"name": "invoice_ready", "language": "tr"},
- "status": "queued", "wamid": null, "credits": {"amount": 2, "state": "reserved"}, "error": null,
+ "status": "queued", "wamid": null, "credits": {"amount": 2, "state": "reserved", "unlimited": false}, "error": null,
  "created_at": "2026-12-02T09:00:00Z", "sent_at": null, "delivered_at": null, "read_at": null, "failed_at": null}
 \`\`\`
 
@@ -427,7 +451,7 @@ returns it, with \`credits.state\` after settlement.
  "customer": {"id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000001", "external_id": "acc-1042", "display_name": "Yıldız Muhasebe"},
  "to": "+905551112233", "phone_number_id": "019a8c2e-4f1b-7a04-9c3d-5e7a10000004",
  "template": {"name": "invoice_ready", "language": "tr"},
- "status": "failed", "wamid": "wamid.HBgM…", "credits": {"amount": 2, "state": "released"},
+ "status": "failed", "wamid": "wamid.HBgM…", "credits": {"amount": 2, "state": "released", "unlimited": false},
  "error": {"code": "131026", "title": "Message undeliverable"},
  "created_at": "2026-12-02T09:00:00Z", "sent_at": null, "delivered_at": null, "read_at": null,
  "failed_at": "2026-12-02T09:00:04Z"}

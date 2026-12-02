@@ -6,7 +6,8 @@
 -- A send counts in the period it was created in; its status is the
 -- message's current one. Ledger entries count in the period they were
 -- written in. The customer filter (customer_id, status, q) applies to
--- every figure.
+-- every figure. unlimited_credits is what the sends of customers with
+-- unlimited credits would have cost; they have no ledger entries.
 
 -- name: PartnerUsageMessagePeriods :many
 SELECT date_trunc(@unit::text, pm.created_at AT TIME ZONE @tz::text)::date AS period,
@@ -16,7 +17,8 @@ SELECT date_trunc(@unit::text, pm.created_at AT TIME ZONE @tz::text)::date AS pe
     count(*) FILTER (WHERE m.status = 'delivered')::bigint AS delivered,
     count(*) FILTER (WHERE m.status = 'read')::bigint AS read,
     count(*) FILTER (WHERE m.status IN ('failed', 'cancelled'))::bigint AS failed,
-    count(*) FILTER (WHERE m.status = 'unknown')::bigint AS unknown
+    count(*) FILTER (WHERE m.status = 'unknown')::bigint AS unknown,
+    coalesce(sum(pm.credits) FILTER (WHERE pm.unlimited AND pm.settlement = 'consumed'), 0)::bigint AS unlimited_credits
 FROM partner_messages pm
 JOIN messages m ON m.id = pm.message_id
 JOIN partner_customers pc ON pc.id = pm.customer_id
@@ -87,7 +89,8 @@ SELECT pm.customer_id,
     count(*) FILTER (WHERE m.status = 'delivered')::bigint AS delivered,
     count(*) FILTER (WHERE m.status = 'read')::bigint AS read,
     count(*) FILTER (WHERE m.status IN ('failed', 'cancelled'))::bigint AS failed,
-    count(*) FILTER (WHERE m.status = 'unknown')::bigint AS unknown
+    count(*) FILTER (WHERE m.status = 'unknown')::bigint AS unknown,
+    coalesce(sum(pm.credits) FILTER (WHERE pm.unlimited AND pm.settlement = 'consumed'), 0)::bigint AS unlimited_credits
 FROM partner_messages pm
 JOIN messages m ON m.id = pm.message_id
 WHERE pm.customer_id = ANY(@ids::uuid[]) AND pm.created_at >= @from_at AND pm.created_at < @to_at

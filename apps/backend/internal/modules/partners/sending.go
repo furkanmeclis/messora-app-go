@@ -224,7 +224,11 @@ func (s *Service) Send(ctx context.Context, in api.PartnerMessageCreate, key str
 		id := uuid.Must(uuid.NewV7())
 		var reservation *uuid.UUID
 		settlement := SettleFree
-		if cost > 0 {
+		unlimited := c.UnlimitedCredits && cost > 0
+		switch {
+		case unlimited: // counted like any send, nothing held in the ledger
+			settlement = SettleReserved
+		case cost > 0:
 			r, err := s.Reserve(ctx, tx, c.ID, cost, "message:"+id.String())
 			if err != nil {
 				return err
@@ -246,7 +250,7 @@ func (s *Service) Send(ctx context.Context, in api.PartnerMessageCreate, key str
 		}
 		pm, err := q.InsertPartnerMessage(ctx, db.InsertPartnerMessageParams{MessageID: m.ID, CustomerID: c.ID, ReservationID: reservation,
 			Credits: cost, Settlement: settlement, IdempotencyKey: key, RequestHash: hash, ContactID: m.ContactID, PhoneNumberID: m.PhoneNumberID,
-			Recipient: to, TemplateName: t.Name, Language: t.Language})
+			Recipient: to, TemplateName: t.Name, Language: t.Language, Unlimited: unlimited})
 		if err != nil {
 			return err
 		}
@@ -333,6 +337,7 @@ func messageToAPI(m db.Message, pm db.PartnerMessage, c db.PartnerCustomer) api.
 		Wamid: m.Wamid, CreatedAt: m.CreatedAt, SentAt: m.SentAt, DeliveredAt: m.DeliveredAt, ReadAt: m.ReadAt, FailedAt: m.FailedAt}
 	out.Template.Name, out.Template.Language = pm.TemplateName, pm.Language
 	out.Credits.Amount, out.Credits.State = pm.Credits, api.PartnerMessageCreditState(pm.Settlement)
+	out.Credits.Unlimited = pm.Unlimited
 	if m.ErrorCode != nil || m.ErrorTitle != nil {
 		out.Error = &struct {
 			Code  *string `json:"code"`
@@ -398,13 +403,15 @@ func (s *Service) OnMessageState(ctx context.Context, tx pgx.Tx, q *db.Queries, 
 	if err != nil {
 		return err
 	}
-	if to := settlementOf(state); to != "" && pm.Settlement == SettleReserved && pm.ReservationID != nil {
+	if to := settlementOf(state); to != "" && pm.Settlement == SettleReserved {
 		_, err := q.SettlePartnerMessage(ctx, db.SettlePartnerMessageParams{MessageID: m.ID, Settlement: to})
 		switch {
 		case noRows(err):
 			// Settled meanwhile by another transaction.
 		case err != nil:
 			return err
+		case pm.ReservationID == nil:
+			// Unlimited credits: counted, nothing in the ledger.
 		default:
 			if to == SettleConsumed {
 				err = s.Consume(ctx, tx, *pm.ReservationID)
