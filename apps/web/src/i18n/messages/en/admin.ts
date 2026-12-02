@@ -171,7 +171,7 @@ const admin = {
         showTenants: 'Companies on this plan',
         empty: 'No plans yet.',
         editHint:
-            'Key {key} · {count} companies on it. Changes reach them within 30 seconds.',
+            'Key {key} · 1 company on it. Changes reach it within 30 seconds.|Key {key} · {count} companies on it. Changes reach them within 30 seconds.',
         saved: 'All changes saved',
         fixErrors: 'Fix the marked fields first.',
         publicHint:

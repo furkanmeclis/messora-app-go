@@ -45,7 +45,7 @@ const consent: Messages['consent'] = {
             'Mesajları durdurmak istedi. Bir temsilci çıkışı onaylayana ya da talebi kaldırana kadar pazarlama mesajı gönderilmez.',
         consent_unknown: 'Pazarlama mesajlarına izin verdiğine dair kayıt yok.',
         replied_after_opt_out:
-            'Abonelikten çıktı ama yeniden yazdı; o görüşmede yanıt verilebilir.',
+            'Abonelikten çıktı ama yeniden yazdı; o konuşmada yanıt verilebilir.',
     },
     events: {
         opt_in: 'İzin verdi',
@@ -132,8 +132,8 @@ const consent: Messages['consent'] = {
         hardNote:
             'Abonelikten çıkanlara, WhatsApp’ta pazarlamanızı durduranlara ve ulaşılamayan numaralara asla mesaj gönderilmez: hiçbir ayar, API çağrısı ya da otomasyon bunu değiştiremez.',
         unknownPolicy: {
-            allow: 'Şirketiniz kayıtlı izni olmayan kişilere pazarlama mesajını uyarıyla gönderiyor.',
-            block: 'Şirketiniz kayıtlı izni olmayan kişilere pazarlama mesajı göndermiyor.',
+            allow: 'Firmanız kayıtlı izni olmayan kişilere pazarlama mesajını uyarıyla gönderiyor.',
+            block: 'Firmanız kayıtlı izni olmayan kişilere pazarlama mesajı göndermiyor.',
         },
         changePolicy: 'İzin ayarlarından değiştir',
         noneEligible: 'Bu kitlede bu şablonu alabilecek kimse yok.',
@@ -184,7 +184,7 @@ const consent: Messages['consent'] = {
     },
     notification: {
         optOutRequested: 'Bir müşteri mesajları durdurmak istedi.',
-        open: 'Görüşmeyi aç',
+        open: 'Konuşmayı aç',
     },
     failureClasses: {
         rejected_by_meta: 'Meta reddetti',

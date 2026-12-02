@@ -38,10 +38,10 @@ const notifications: Messages['notifications'] = {
         security: 'Güvenlik',
     },
     kinds: {
-        'conversation.assigned': 'Bana bir sohbet atandığında',
-        'conversation.message': 'Sohbetime yeni mesaj geldiğinde',
+        'conversation.assigned': 'Bana bir konuşma atandığında',
+        'conversation.message': 'Konuşmalarıma yeni mesaj geldiğinde',
         'note.mention': 'Bir notta benden bahsedildiğinde',
-        'conversation.handoff': 'Bir sohbet bana devredildiğinde',
+        'conversation.handoff': 'Bir konuşma bana devredildiğinde',
         'campaign.finished': 'Bir kampanya tamamlandığında',
         'campaign.failed': 'Bir kampanya hatayla durduğunda',
         'import.finished': 'Kişi içe aktarma bittiğinde',

@@ -6,7 +6,8 @@ const library = {
     dropHint:
         'Drop files here or browse — images, videos, audio and documents up to 100 MB',
     uploading: 'Uploading {done} of {total}…',
-    uploaded: '{count} files added to the library.',
+    uploaded:
+        '1 file added to the library.|{count} files added to the library.',
     uploadedOne: '"{name}" added to the library.',
     alreadyThere: '"{name}" is already in the library.',
     uploadFailed: '"{name}" could not be uploaded: {message}',
@@ -14,7 +15,7 @@ const library = {
     folderForUpload: 'Folder for new uploads',
     usage: {
         title: 'Storage',
-        library: 'Library: {size} in {count} files',
+        library: 'Library: {size} in 1 file|Library: {size} in {count} files',
         workspace: '{used} of {limit} used by the workspace',
         unlimited: '{used} used by the workspace (no limit)',
     },
@@ -88,7 +89,7 @@ const library = {
         owner: 'Uploaded by',
         created: 'Added',
         lastUsed: 'Last used',
-        useCount: 'Used {count} times',
+        useCount: 'Used once|Used {count} times',
         neverUsed: 'Not used yet',
         checksum: 'SHA-256',
         uses: 'Where it is used',

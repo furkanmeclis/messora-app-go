@@ -26,5 +26,7 @@ const nav = {
     finishSetup: 'Finish setting up {organization}',
     finishSetupHint: '{done} of {total} steps done.',
     resumeSetup: 'Resume setup',
+    sidebar: 'Menu',
+    sidebarHint: 'The pages of the panel.',
 };
 export default nav;

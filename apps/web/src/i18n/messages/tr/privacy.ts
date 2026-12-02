@@ -8,7 +8,7 @@ const privacy: Messages['privacy'] = {
         exportApproval: 'Dışa aktarmalar Messora onayladıktan sonra başlar.',
         erase: 'Anonimleştirme ve silme her zaman Messora’nın onayını gerektirir. Onaydan sonra {days} günlük cayma süresi başlar; bu süre bitene kadar talebi iptal edebilirsiniz. Sonrasında çalışma alanı kapatılır ve işlem geri alınamaz.',
         invoices:
-            'Faturalar, proformalar ve ödemeler hiçbir zaman silinmez: vergi mevzuatı gereği 10 yıl boyunca anonimleştirilmiş hâlde saklanır.',
+            'Faturalar, proformalar ve ödemeler hiçbir zaman silinmez: vergi mevzuatı gereği 10 yıl boyunca anonimleştirilmiş halde saklanır.',
         backups:
             'Silinen veya anonimleştirilen veriler, {days} günlük yedek döngüsü bitene kadar şifreli yedeklerde kalır.',
         deadline: 'Talepler en geç {days} gün içinde yanıtlanır.',

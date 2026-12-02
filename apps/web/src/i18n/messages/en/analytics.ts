@@ -70,6 +70,18 @@ const analytics = {
         add: 'Add',
     },
     cost: {
+        categories: {
+            marketing: 'Marketing',
+            utility: 'Utility',
+            authentication: 'Authentication',
+            authentication_international: 'Authentication (international)',
+            service: 'Service',
+        },
+        types: {
+            regular: 'Charged',
+            free_customer_service: 'Free: customer service',
+            free_entry_point: 'Free: entry point',
+        },
         ai: 'AI cost',
         aiHint: 'AI requests attributed to the campaign (replies to it within the attribution window).',
         aiUsage:
@@ -148,7 +160,8 @@ const analytics = {
         limitFits: 'Fits the messaging limit ({remaining} left).',
         noLimit: 'No messaging limit.',
         cost: 'Estimated Meta cost',
-        notInRateCard: '{count} recipients: not in the rate card',
+        notInRateCard:
+            '1 recipient: not in the rate card|{count} recipients: not in the rate card',
         free: '{count} free (utility inside an open window, before 2026-10-01)',
         costHint:
             'Recipient country × template category × the rate card valid at the start. Since 2026-10-01 utility templates inside an open window are charged.',
@@ -201,8 +214,9 @@ const analytics = {
         addTag: 'Add tag',
         addToGroup: 'Add to group',
         followUp: 'Follow-up campaign',
-        followUpCreated: 'Follow-up draft created for {count} contacts.',
-        bulkDone: '{count} contacts updated.',
+        followUpCreated:
+            'Follow-up draft created for 1 contact.|Follow-up draft created for {count} contacts.',
+        bulkDone: '1 contact updated.|{count} contacts updated.',
         export: 'Export',
         exportCsv: 'CSV',
         exportXlsx: 'Excel',
