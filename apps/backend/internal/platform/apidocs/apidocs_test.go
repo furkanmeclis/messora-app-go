@@ -459,7 +459,7 @@ func TestPartnerDocument(t *testing.T) {
 	body, _ := json.Marshal(send["requestBody"])
 	resp, _ := json.Marshal(send["responses"].(map[string]any)["202"])
 	if !strings.Contains(string(body), `"example":{"external_id":"acc-1042"`) ||
-		!strings.Contains(string(resp), `"example":{"data":{"created_at":"2026-12-02T09:00:00Z","credits":{"amount":2,"state":"reserved"}`) ||
+		!strings.Contains(string(resp), `"example":{"data":{"created_at":"2026-12-02T09:00:00Z","credits":{"amount":2,"state":"reserved","unlimited":false}`) ||
 		!strings.Contains(string(resp), `"meta":{"request_id":`) {
 		t.Fatalf("samples:\n%s\n%s", body, resp)
 	}
