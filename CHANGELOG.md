@@ -25,8 +25,23 @@ All notable changes to this project are documented here. The format follows
   endpoints subscribe to it as a standard event. The panel's webhook form
   shows it in a new "Templates" group.
 
+- **Website: optional Google Tag Manager container** (`GTM_ID`) for pixels of
+  other companies. It loads only after marketing consent, with a data layer of
+  its own, and its GA4 tags are blocked: GA4 stays with the site's own tag.
+- **Website: search checks in the build.** The link check fails when the
+  sitemaps and the indexable pages differ, when no link leads to a page and
+  when two pages share a title or a description.
+
 ### Changed
 
+- **Website measurement.** Google Ads and GA4 each run only with the consent
+  of their own category, events before consent are dropped, and withdrawing
+  consent deletes the Google cookies. The Content-Security-Policy allows Google
+  only for the tags that are configured. A data protection request no longer
+  counts as a lead. The cookie, privacy, KVKK and sub-processor pages (1.1)
+  describe what loads, including Tag Manager and the media CDN.
+- **Website sitemaps** give a `lastmod` only for pages that state a date;
+  every page used to carry the build's date.
 - **Partner API reference at its own address.** The notification
   providers' documentation moved out of the main API reference to
   `/docs/partner`, with its own navigation, search, introduction and
@@ -51,6 +66,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Website:** the cookie banner showed "Manage preferences" and "Save my
+  choice" together and its top was out of reach on small phones; the plans'
+  structured data had no image.
 - **Media library: large phone photos work as WhatsApp images.** Library
   images over 4096 px, over 5 MB or in WebP were greyed out in the picker
   and refused as template headers, inbox images, offer images and template

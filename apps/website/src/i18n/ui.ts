@@ -33,7 +33,7 @@ export const ui = {
       policy: 'Çerez Politikası',
       accept: 'Tümünü kabul et', reject: 'Yalnızca gerekli', customize: 'Tercihleri yönet', save: 'Seçimimi kaydet',
       necessary: 'Zorunlu', necessaryText: 'Tercihinizi ve form güvenliğini saklar. Kapatılamaz.',
-      analytics: 'Analiz', analyticsText: 'Google Analytics ile hangi sayfaların işe yaradığını anonim olarak ölçer.',
+      analytics: 'Analiz', analyticsText: 'Google Analytics ile hangi sayfaların işe yaradığını ölçer.',
       ads: 'Reklam ölçümü', adsText: 'Google Ads dönüşümlerini ölçer ve reklamlarımızı ilgili kişilere göstermemize yardım eder.',
       always: 'Her zaman açık',
     },

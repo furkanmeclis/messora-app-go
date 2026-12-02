@@ -1,8 +1,8 @@
 ---
 title: "Privacy Policy"
 description: "How personal data are protected on the Messora website and WhatsApp Business API service: our roles, the data we collect, security measures and your rights."
-updated: 2026-11-28
-version: "1.0"
+updated: 2026-12-03
+version: "1.1"
 ---
 
 This Privacy Policy explains in general terms how personal data are processed and protected when you use the {{web}} website operated by {{unvan}} ("**{{marka}}**", "**we**") and the {{marka}} software service built on the official WhatsApp Business Cloud API (the "**Service**").
@@ -32,7 +32,7 @@ WhatsApp messages are delivered by Meta Platforms Ireland Ltd. (WhatsApp) under 
 
 ## 3. Data we collect
 
-- **Visit data:** IP address, browser and device information, time of visit, request logs. Usage data collected through analytics and marketing cookies are processed only if you give consent.
+- **Visit data:** IP address, browser and device information, time of visit, request logs. Usage data collected through analytics and marketing cookies (Google Analytics, Google Ads, Google Tag Manager) are processed only if you give consent. The product film on the home page is loaded from a content delivery network (bunny.net); your IP address reaches this provider in the process.
 - **Form and contact data:** first name, last name, e-mail, telephone, company, job title, message content.
 - **Account data:** first name, last name, e-mail, role, password hash, two-factor authentication data, session and login records.
 - **Commercial data:** plan, order, invoice details (legal name, tax office and number, address; for sole proprietorships, Turkish national identity number), payment records.
@@ -112,7 +112,7 @@ Our website and the Service are intended for businesses; they are not intended f
 
 ## 12. Cookies
 
-The cookies used on our website, their purposes and durations are explained in the [Cookie Policy](/en/legal/cookie-policy). Non-essential cookies run only if you give consent.
+The cookies used on our website, their purposes and durations are explained in the [Cookie Policy](/en/legal/cookie-policy). Non-essential cookies run only if you give consent; Google's code is not loaded on the site before you do.
 
 ## 13. Changes
 

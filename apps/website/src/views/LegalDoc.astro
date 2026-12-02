@@ -5,7 +5,7 @@ import Icon from '../components/Icon.astro';
 import type { Lang } from '../data/types';
 import { legalRoutes, type LegalKey } from '../data/routes';
 import { t } from '../i18n/ui';
-import { r, fmtDate } from '../lib/site';
+import { abs, r, fmtDate } from '../lib/site';
 import { getEntry, render } from 'astro:content';
 interface Props { lang: Lang; k: LegalKey }
 const { lang, k } = Astro.props;
@@ -15,9 +15,11 @@ const entry = (await getEntry('legal', `${lang}/${k}`))!;
 const { Content, headings } = await render(entry);
 const h2 = headings.filter((h) => h.depth === 2);
 const path = legalRoutes[k][lang];
+// dateModified is also the page's lastmod in the sitemap (scripts/postbuild.mjs).
+const ld = [{ '@type': 'WebPage', '@id': abs(path), url: abs(path), name: entry.data.title, inLanguage: tr ? 'tr-TR' : 'en', dateModified: entry.data.updated.toISOString() }];
 const crumbs = [{ name: u.footer.legal, path: r(lang, 'legal') }, { name: entry.data.title, path }];
 ---
-<Base lang={lang} title={entry.data.title} description={entry.data.description} path={path} alt={legalRoutes[k]} crumbs={crumbs}>
+<Base lang={lang} title={entry.data.title} description={entry.data.description} path={path} alt={legalRoutes[k]} crumbs={crumbs} jsonLd={ld}>
   <PageHero lang={lang} eyebrow={u.footer.legal} title={entry.data.title} crumbs={crumbs}>
     <p class="docmeta"><span>{u.updated}: {fmtDate(entry.data.updated, lang)}</span>{entry.data.version && <span>{u.version} {entry.data.version}</span>}</p>
   </PageHero>
