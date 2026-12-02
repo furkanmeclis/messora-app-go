@@ -43,7 +43,7 @@ Bir numaranın yanındaki **Varsayılan** işareti, gönderen belirtilmeyen iste
 
 Messora kalite puanını, mesajlaşma limitini ve hız seviyesini Meta'dan düzenli olarak okur; Meta'nın gönderdiği değişiklik bildirimleri de bu değerleri arada günceller. Hemen yenilemek için hesabın yanındaki **Eşitle** düğmesini kullanın: numaralar ve şablonlar Meta'dan yeniden alınır.
 
-**Bağlantıyı kontrol et** ise hesabın erişim belirtecini Meta ile yeniden doğrular. Meta hesabı reddederse **Son hata** kutusu çıkar; token değiştirilene ya da kontrol başarılı olana kadar gönderimler başarısız olur.
+**Bağlantıyı kontrol et** ise hesabın erişim token'ını Meta ile yeniden doğrular. Meta hesabı reddederse **Son hata** kutusu çıkar; token değiştirilene ya da kontrol başarılı olana kadar gönderimler başarısız olur.
 
 ## Kalite puanı
 

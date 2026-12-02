@@ -99,14 +99,14 @@ Son ekranda **Hazırsınız** mesajı ve önerilen sonraki adımlar görünür. 
 
 **Genel bakış**, o an ilgilenmeniz gerekenleri canlı olarak gösterir.
 
-{{shot:overview|Genel bakış panosunda kampanya, sohbet ve otomasyon özetleri ile uyarılar.}}
+{{shot:overview|Genel bakış panosunda kampanya, konuşma ve otomasyon özetleri ile uyarılar.}}
 
 | Bölüm | Ne gösterir |
 |---|---|
-| Sayaçlar | Gönderen, duran ve zamanlanmış kampanyalar; temsilci bekleyen, atanmamış ve cevap bekleyen sohbetler; hatalı otomasyonlar. |
+| Sayaçlar | Gönderen, duran ve zamanlanmış kampanyalar; temsilci bekleyen, atanmamış ve cevap bekleyen konuşmalar; hatalı otomasyonlar. |
 | **Uyarılar** | WhatsApp hesabı sorunları, numara kalitesi düşüşleri, erişim anahtarının süresinin dolması gibi durumlar. |
 | **Kampanyalar** | Gönderimi süren, duraklatılmış ya da zamanlanmış kampanyalar, ilerleme ve hızları. |
-| Sohbet listeleri | Temsilci bekleyenler, atanmamış olanlar ve cevap bekleyenler; **Bana ata** ya da **Devral** ile hemen üstlenebilirsiniz. |
+| Konuşma listeleri | Temsilci bekleyenler, atanmamış olanlar ve cevap bekleyenler; **Bana ata** ya da **Devral** ile hemen üstlenebilirsiniz. |
 | **Mesajlar, son 24 saat** | Gelen ve giden mesaj etkinliği. |
 
 Sektörünüzü seçtiyseniz panoda **Sektörünüz için öneriler** kartı da görünür; **Önerileri gör** ile sektör rehberini istediğiniz zaman yeniden açabilirsiniz. İki adımlı doğrulamayı açmadıysanız panonun üstünde **Hesabınızı koruyun** uyarısı çıkar.
