@@ -31,6 +31,7 @@ const CATALOGUE = [
     'contact.updated',
     'contact.opted_out',
     'contact.opted_in',
+    'template.status',
 ].map((type) => ({ type, description: `about ${type}` }));
 
 test('every catalogue event has a group and an example', () => {
@@ -53,7 +54,14 @@ test('groups keep a fixed order and drop empty groups', () => {
     ]);
     assert.deepEqual(
         g.map((x) => x.group),
-        ['messages', 'conversations', 'campaigns', 'contacts', 'other'],
+        [
+            'messages',
+            'conversations',
+            'campaigns',
+            'contacts',
+            'templates',
+            'other',
+        ],
     );
     assert.equal(g[3]!.events.length, 4);
     const only = groupEvents(CATALOGUE, (e) => e.type.startsWith('campaign'));

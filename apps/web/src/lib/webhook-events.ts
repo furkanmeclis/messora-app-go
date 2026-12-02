@@ -9,6 +9,7 @@ export const EVENT_GROUPS = [
     'conversations',
     'campaigns',
     'contacts',
+    'templates',
     'partner',
     'other',
 ] as const;
@@ -52,6 +53,7 @@ const PREFIX_GROUP: Record<string, EventGroup> = {
     conversation: 'conversations',
     campaign: 'campaigns',
     contact: 'contacts',
+    template: 'templates',
 };
 
 /** The group of an event type; types of a new family land in "other". */
@@ -202,6 +204,8 @@ const ID = {
     user: '01a207bd-9b11-7c41-8a6e-3f0e2d1c0a05',
     campaign: '01a207bd-9b11-7c41-8a6e-3f0e2d1c0a06',
     endpoint: '01a207bd-9b11-7c41-8a6e-3f0e2d1c0a07',
+    template: '01a207bd-9b11-7c41-8a6e-3f0e2d1c0a08',
+    account: '01a207bd-9b11-7c41-8a6e-3f0e2d1c0a09',
 };
 const AT = '2026-11-23T09:30:05.123Z';
 const contact = { id: ID.contact, phone: '+905551112233', name: 'Ali' };
@@ -286,6 +290,21 @@ const DATA: Record<string, unknown> = {
     'contact.updated': contactData(false, 'manual'),
     'contact.opted_out': contactData(true, 'manual'),
     'contact.opted_in': contactData(false, 'manual'),
+    'template.status': {
+        template_id: ID.template,
+        meta_template_id: '1203948576612345',
+        account_id: ID.account,
+        waba_id: '104996745859234',
+        name: 'order_shipped',
+        language: 'tr',
+        category: 'UTILITY',
+        status: 'REJECTED',
+        previous_status: 'PENDING',
+        reason: 'INVALID_FORMAT',
+        detail: null,
+        source: 'meta',
+        occurred_at: '2026-11-23T09:30:04Z',
+    },
     'webhook.test': {
         endpoint_id: ID.endpoint,
         message: 'This is a test event from Messora.',

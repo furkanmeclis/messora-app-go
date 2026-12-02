@@ -328,11 +328,18 @@ WHERE t.id = @id;
 SELECT * FROM message_templates
 WHERE account_id = @account_id AND name = @name AND language = @language;
 
--- name: UpdateTemplateStatusByMetaID :execrows
-UPDATE message_templates SET status = @status,
-    rejected_reason = CASE WHEN @status::text = 'REJECTED' THEN @reason ELSE rejected_reason END,
+-- name: UpdateTemplateStatusByMetaID :many
+-- Meta's message_template_status_update: the changed rows with the status
+-- they had before (the template.status webhook event reports both).
+WITH prev AS (
+    SELECT m.id, m.status FROM message_templates m WHERE m.meta_template_id = @meta_template_id FOR UPDATE
+)
+UPDATE message_templates t SET status = @status,
+    rejected_reason = CASE WHEN @status::text = 'REJECTED' THEN @reason::text ELSE t.rejected_reason END,
     updated_at = now()
-WHERE meta_template_id = @meta_template_id;
+FROM prev WHERE t.id = prev.id
+RETURNING t.id, t.account_id, t.meta_template_id, t.name, t.language, t.category, t.status, t.rejected_reason,
+          prev.status AS previous_status;
 
 -- name: DeleteTemplate :execrows
 DELETE FROM message_templates WHERE id = @id;

@@ -295,6 +295,34 @@ announced by `message.received`; CSV/Excel imports do not emit per-contact
 events. `contact.opted_out` and `contact.opted_in` are sent only when the
 consent state actually changes.
 
+### `template.status`
+
+A message template's review status changed: Meta approved, rejected, paused,
+disabled or reinstated it (any value of Meta's
+`message_template_status_update` event: `APPROVED`, `REJECTED`, `PAUSED`,
+`DISABLED`, `PENDING_DELETION`, …).
+
+```json
+{
+  "template_id": "01a2…", "meta_template_id": "1203948576612345",
+  "account_id": "01a2…", "waba_id": "104996745859234",
+  "name": "order_shipped", "language": "tr", "category": "UTILITY",
+  "status": "REJECTED", "previous_status": "PENDING",
+  "reason": "INVALID_FORMAT", "detail": null,
+  "source": "meta", "occurred_at": "2026-11-23T09:30:04Z"
+}
+```
+
+`template_id` is the id of `GET /templates/{templateId}`; templates belong to
+a WhatsApp Business account (`account_id`, Meta's `waba_id`), so every number
+of the account can send them. `reason` is Meta's rejection reason
+(`INVALID_FORMAT`, `TAG_CONTENT_MISMATCH`, …) or, for a pause or a disable,
+Meta's title (`FIRST_PAUSE`, …); `detail` is Meta's explanation when it sends
+one; both are `null` otherwise. `source` is `meta` for Meta's webhook and
+`sync` when a template sync (connecting or syncing the account) found the
+new status. Only actual changes are sent; the status a new template gets
+when it is submitted is in the `POST /templates` response, not an event.
+
 ### `webhook.test`
 
 Sent by "send test event"; cannot be subscribed to.
@@ -313,7 +341,9 @@ days; the credits are released), `credit.low`, `credit.expired`,
 only; replies to other numbers are `message.received`). They are set through
 `/partner/webhook-endpoints` (or the "Partner API" group of the panel's
 endpoint form), signed and delivered like the events above, and every
-payload names the sub-customer. `GET /webhook-endpoints` lists only the
+payload names the sub-customer. The events of this page (for example
+`template.status`) are set on the same endpoints as
+`standard_event_types`. `GET /webhook-endpoints` lists only the
 events of this page. Payloads and rules: docs/PARTNERS.md "Webhook
 events".
 

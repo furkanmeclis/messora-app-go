@@ -93,6 +93,7 @@ const webhooks = {
         conversations: 'Conversations',
         campaigns: 'Campaigns',
         contacts: 'Contacts',
+        templates: 'Templates',
         partner: 'Partner API',
         other: 'Other',
     },
@@ -113,6 +114,8 @@ const webhooks = {
             'A contact was changed in the panel or through the API.',
         contact_opted_out: 'A contact stopped marketing messages.',
         contact_opted_in: 'A contact agreed to marketing messages again.',
+        template_status:
+            'Meta approved, rejected, paused or disabled a message template.',
         message_sent:
             'Meta sent a sub-customer’s notification (its credits are charged).',
         message_delivered:
