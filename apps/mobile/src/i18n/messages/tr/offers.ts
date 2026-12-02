@@ -72,18 +72,18 @@ const offers: Messages['offers'] = {
         'Teklifi kullanan kampanyalar kendi değerlerini korur; hiçbir şey yeniden gönderilmez.',
     deleted: 'Teklif silindi.',
     send: {
-        action: 'Bir görüşmede gönder',
+        action: 'Bir konuşmada gönder',
         title: '{title} gönder',
-        searchLabel: 'Görüşmelerde ara',
+        searchLabel: 'Konuşmalarda ara',
         searchPlaceholder: 'Ad ya da telefon',
-        hint: 'Açık görüşmeler. 24 saatlik pencere içinde teklif mesaj olarak gider; pencere kapalıysa görüşme şablonuyla açılır.',
+        hint: 'Açık konuşmalar. 24 saatlik pencere içinde teklif mesaj olarak gider; pencere kapalıysa konuşma şablonuyla açılır.',
         windowOpen: 'Pencere açık',
         windowClosed: 'Pencere kapalı',
         sent: 'Teklif {name} kişisine gönderildi.',
         noTemplate:
             'Pencere kapalı ve teklifin şablonu yok. Göndermek için bir şablon bağlayın.',
         openTemplate: 'Pencere kapalı: teklifin şablonunu oradan gönderin.',
-        empty: 'Açık görüşme yok',
+        empty: 'Açık konuşma yok',
         notActive: 'Yalnızca etkin teklifler gönderilebilir.',
     },
 };

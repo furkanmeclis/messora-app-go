@@ -11,7 +11,7 @@ const agents: Messages['agents'] = {
     status: { active: 'Etkin', paused: 'Duraklatıldı' },
     active: 'Etkin',
     activeHint: 'Duraklatılan ajanlar yanıt vermez ve öneri yazmaz.',
-    companyDefault: 'Şirket varsayılanı',
+    companyDefault: 'Firma varsayılanı',
     noNumber: 'Numara yok',
     number: 'WhatsApp numarası',
     model: 'Model',

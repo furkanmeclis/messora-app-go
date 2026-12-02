@@ -1,3 +1,4 @@
+import { beforeUppercase } from '@/i18n/text';
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
@@ -11,7 +12,7 @@ import { qk } from '@/api/keys';
 import { clientFor } from '@/api/use-api';
 import { useAuthActions } from '@/auth/use-auth';
 import { useTheme } from '@/design/theme';
-import { useT } from '@/i18n/i18n';
+import { useI18n } from '@/i18n/i18n';
 import {
     Avatar,
     MAX_FONT_SCALE,
@@ -69,7 +70,7 @@ export function WorkspaceLogo({ size = 32 }: { size?: number }) {
  * the logo only (the navigation rail).
  */
 export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
-    const t = useT();
+    const { t, locale } = useI18n();
     const router = useRouter();
     const toast = useToast();
     const { colors, spacing } = useTheme();
@@ -260,7 +261,7 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
                                 },
                             ]}
                         >
-                            {t('auth.otherWorkspaces')}
+                            {beforeUppercase(t('auth.otherWorkspaces'), locale)}
                         </Text>
                     ) : null}
                     {others.map((m) => (

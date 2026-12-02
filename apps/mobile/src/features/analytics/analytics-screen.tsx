@@ -468,10 +468,7 @@ function CampaignAnalytics({
                                                 ? 'neutral'
                                                 : 'primary'
                                         }
-                                        label={`${r.deltaPct > 0 ? '+' : ''}${new Intl.NumberFormat(
-                                            intl,
-                                            { maximumFractionDigits: 1 },
-                                        ).format(r.deltaPct)}%`}
+                                        label={`${r.deltaPct > 0 ? '+' : ''}${percent(r.deltaPct / 100, intl)}`}
                                     />
                                 ) : null}
                             </View>

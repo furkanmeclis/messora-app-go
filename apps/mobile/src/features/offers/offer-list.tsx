@@ -1,3 +1,4 @@
+import { fold } from '@/i18n/text';
 import { Gift, SearchX, Trash2 } from 'lucide-react-native';
 import { useMemo } from 'react';
 
@@ -27,12 +28,11 @@ export function matchesOffer(
     status: OfferStatusFilter,
 ): boolean {
     if (status !== 'all' && o.status !== status) return false;
-    const needle = q.trim().toLocaleLowerCase();
+    const needle = fold(q.trim());
     if (!needle) return true;
-    return [o.title, o.discount_text, o.product, o.coupon_code ?? '']
-        .join(' ')
-        .toLocaleLowerCase()
-        .includes(needle);
+    return fold(
+        [o.title, o.discount_text, o.product, o.coupon_code ?? ''].join(' '),
+    ).includes(needle);
 }
 
 const CELL_INSET_OFFER = 16 + 52 + 12;
