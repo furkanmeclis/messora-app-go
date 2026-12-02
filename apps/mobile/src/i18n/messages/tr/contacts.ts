@@ -106,5 +106,24 @@ const contacts: Messages['contacts'] = {
     shareNotLoaded: 'Yalnızca ekranda yüklenen kişiler paylaşılır ({count}).',
     checked: 'Seçili',
     notChecked: 'Seçili değil',
+    bulkPickedTags: '{count} etiket seçildi|{count} etiket seçildi',
+    bulkNewTag: 'Yeni etiket',
+    bulkNewTagHint: 'Oluşturulur ve seçili kişilere eklenir.',
+    bulkTagsApply: 'Ekle',
+    bulkTagsRemove: 'Kaldır',
+    bulkNothing: 'Değişecek bir şey yok: seçili kişiler zaten bu durumdaydı.',
+    bulkTagsAdded:
+        'Seçili kişiye {tags} etiket eklendi|{count} kişiye {tags} etiket eklendi',
+    bulkTagsRemoved:
+        'Seçili kişiden {tags} etiket kaldırıldı|{count} kişiden {tags} etiket kaldırıldı',
+    bulkTagsPartial:
+        '{total} etiketten yalnızca {done} tanesi uygulandı. {reason}',
+    more: 'Diğer işlemler',
+    exportCsv: 'CSV olarak dışa aktar',
+    exportCsvCount:
+        '{count} kişiyi CSV olarak dışa aktar|{count} kişiyi CSV olarak dışa aktar',
+    exporting: 'Dosya hazırlanıyor…',
+    exportFailed: 'Dosya hazırlanamadı. Tekrar deneyin.',
+    shareUnavailable: 'Bu cihaz dosya paylaşamıyor.',
 };
 export default contacts;

@@ -40,6 +40,31 @@ function sql(query: string): string {
     ).trim();
 }
 
+/**
+ * Gives the session its request budget back. The walk below opens more
+ * pages a minute than a person does, so it can use up the session's 600
+ * requests a minute; the answer (429) would show up as a browser error in
+ * whichever test runs then.
+ */
+function resetRateLimits() {
+    execFileSync(
+        'docker',
+        [
+            'compose',
+            '-p',
+            PROJECT,
+            'exec',
+            '-T',
+            'redis',
+            'sh',
+            '-c',
+            `export REDISCLI_AUTH="$(sed -n 's/^requirepass //p' /usr/local/etc/redis/redis.conf)"
+             redis-cli --scan --pattern '*rl:api:*' | xargs -r redis-cli del`,
+        ],
+        { cwd: '../..', encoding: 'utf8' },
+    );
+}
+
 test.describe.configure({ mode: 'serial' });
 
 let context: BrowserContext;
@@ -216,6 +241,7 @@ test('failed jobs page is reachable and lists the dead letter', async () => {
 // sidebar now prefetches on intent and /me is shared per session for a few
 // seconds, so a page view no longer fans out into background renders.
 test('a page view does not prefetch the whole sidebar', async () => {
+    resetRateLimits();
     const prefetches: string[] = [];
     const onRequest = (r: {
         headers(): Record<string, string>;

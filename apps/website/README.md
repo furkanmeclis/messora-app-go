@@ -31,11 +31,13 @@ src/
   scripts/ui.ts          header states, mega menu, mobile sheet, reveals, spotlight, count-ups,
                          FAQ animation, sticky feature story, hero animation, reading progress
   scripts/site.ts        consent + Google tag, attribution cookie + signup links, forms
+  scripts/consent.ts     what may load and receive events for a consent choice (pure; consent.test.ts)
   scripts/attribution.ts first/last-touch attribution (pure; attribution.test.ts)
 scripts/postbuild.mjs    sitemaps with hreflang, robots.txt, favicons, link check, gzip/brotli
 scripts/linkcheck.mjs    link checker: dist/ (links, anchors, hreflang, redirects) or a live crawl
 server/server.mjs        static server, www → apex redirect, 301s, /api/forms/<type>, /api/config.js
 server/redirects.mjs     retired path → new path (301)
+server/tags.mjs        measurement settings from the environment and the CSP that goes with them
 server/forms-spec.mjs    form fields (used by the page markup and the server validation)
 server/plans-core.mjs    plan data shape check, formatting and HTML blocks (build + server)
 server/plans-live.mjs    live plans cache and page re-rendering
@@ -48,14 +50,16 @@ server/mail.mjs          notification and confirmation e-mails
 npm ci
 npm run dev           # http://localhost:4321 (forms need the server, see below)
 npm run build         # dist/ + postbuild (fails on broken links/anchors, see Link check)
-npm test              # unit tests (attribution)
+npm test              # unit tests (attribution, consent, CSP, help search, provider form)
 PORT=4321 RESEND_API_KEY=… FORMS_TO=… npm start
 ```
 
 ## Link check
 
 `npm run build` checks `dist/`: every internal link and `#anchor` resolves, hreflang
-pairs link back, canonicals are pages, redirects point at pages, paths are English.
+pairs link back, canonicals are pages, redirects point at pages, paths are English; the
+sitemaps list exactly the indexable pages under their canonical address; every indexable
+page can be reached by links and has its own title and description.
 `npm run linkcheck:serve` starts the server on `dist/` and crawls it;
 `npm run linkcheck:crawl -- <url>` crawls a running server
 from `/`, `/en`, the sitemaps and the ad landing pages: every internal answer must be 200,
@@ -166,6 +170,7 @@ The legal texts must be reviewed by a lawyer before they are relied on.
 | `FORMS_TO` | Inbox that receives submissions (never shown on the site) |
 | `FORMS_FROM` | Sender, default `Messora <no-reply@messora.tech>` |
 | `GTAG_ID` | GA4 measurement ID (`G-…`); empty → no Google tag at all |
+| `GTM_ID` | Google Tag Manager container (`GTM-…`) for pixels of other companies; empty → no container |
 | `ADS_ID` | Google Ads ID (`AW-…`) |
 | `ADS_LEAD_LABEL` | Conversion label for `generate_lead` (contact/demo/partner/landing forms) |
 | `ADS_SIGNUP_LABEL` | Conversion label for `sign_up_click` (links to app.messora.tech/signup) |
@@ -176,6 +181,32 @@ The legal texts must be reviewed by a lawyer before they are relied on.
 Consent Mode v2 defaults everything to `denied`; the cookie banner appears only
 when a tag ID is configured. Signup links carry the attribution (see Attribution) and
 use the cross-domain linker for app.messora.tech.
+
+## Measurement and consent
+
+- **What loads when** (`src/scripts/consent.ts`, basic mode): GA4 with analytics consent,
+  Google Ads and the GTM container with marketing consent, nothing before a choice. An
+  event before consent is dropped, not queued. Withdrawing a category switches its tags
+  off and deletes its Google cookies (with a GTM container loaded, the page reloads).
+- **Events:** `sign_up_click` (links to the app's sign-up) and `generate_lead` (a form was
+  accepted; parameter `form_type`; not the data protection request form).
+- **GA4 is loaded by the site's own tag, never by GTM.** The container has its own data
+  layer (`gtmLayer`) and its Google tag and GA4 event tags are blocked there
+  (`gtm.blocklist`), so GA4 cannot be counted twice. Triggers in the container can use
+  the custom events `sign_up_click` and `generate_lead`.
+- **Adding a pixel to the container:** (1) allow its hosts in `server/tags.mjs` (the CSP
+  blocks everything that is not listed, and lists Google only for the configured tags),
+  (2) add it to the cookie policy, the KVKK notice and the sub-processor list (TR/EN),
+  (3) raise `CONSENT_VERSION` so that the banner asks again.
+- **Advanced mode** sends cookieless pings to Google before consent. The cookie and privacy
+  policies say that nothing is sent before consent: change them first.
+
+## Search engines
+
+- `sitemap.xml` (index of pages, blog and help) is built from the pages' own canonical and
+  hreflang tags. `lastmod` is the date a page states (`updated` of articles, help and legal
+  texts); other pages have none. Change `updated` when a text really changes.
+- The sitemap is submitted in Search Console (property `sc-domain:messora.tech`).
 
 ## Forms
 

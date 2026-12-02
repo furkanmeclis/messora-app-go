@@ -260,6 +260,7 @@ export function teaser(plans, lang) {
 
 // ── Structured data ────────────────────────────────────────
 const pricingUrl = (lang) => `${SITE}${lang === 'tr' ? '/pricing' : '/en/pricing'}`;
+const pricingImage = (lang) => `${SITE}/og/${lang === 'tr' ? 'pricing' : 'en--pricing'}.png`;
 export function softwareLd(plans, lang) {
   const pp = plans.filter((p) => p.monthly);
   return {
@@ -274,7 +275,7 @@ export function softwareLd(plans, lang) {
 }
 export function productsLd(plans, lang) {
   return plans.filter((p) => p.monthly).map((p) => ({
-    '@type': 'Product', name: `Messora ${p.name[lang]}`, description: p.desc[lang], brand: { '@type': 'Brand', name: 'Messora' },
+    '@type': 'Product', name: `Messora ${p.name[lang]}`, description: p.desc[lang], image: pricingImage(lang), brand: { '@type': 'Brand', name: 'Messora' },
     offers: {
       '@type': 'Offer', url: pricingUrl(lang), priceCurrency: 'TRY', price: p.monthly, availability: 'https://schema.org/InStock',
       priceSpecification: { '@type': 'UnitPriceSpecification', price: p.monthly, priceCurrency: 'TRY', unitCode: 'MON', valueAddedTaxIncluded: false, ...(p.custom ? { minPrice: p.monthly } : {}) },

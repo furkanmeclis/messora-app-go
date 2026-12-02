@@ -6,6 +6,8 @@ import {
     screen,
     waitFor,
 } from '@testing-library/react-native';
+import { File } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 import type { ReactNode } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -15,12 +17,18 @@ import { ContactDetail } from '@/features/contacts/contact-detail';
 import { ContactFormScreen } from '@/features/contacts/contact-form';
 import { ContactsScreen } from '@/features/contacts/contacts-screen';
 import { I18nProvider } from '@/i18n/i18n';
+import { dictionaries } from '@/i18n/messages';
 import {
     PreferencesProvider,
     defaultPreferences,
 } from '@/preferences/preferences';
 import { ToastProvider } from '@/ui/kit';
 import { WorkspaceProvider } from '@/workspace/workspaces';
+
+jest.mock('expo-sharing', () => ({
+    isAvailableAsync: jest.fn(async () => true),
+    shareAsync: jest.fn(async () => undefined),
+}));
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
@@ -105,6 +113,8 @@ const json = (body: unknown, status = 200) =>
 type Call = { url: URL; method: string; body: unknown };
 let calls: Call[] = [];
 let permissions = ['contacts.read', 'contacts.create'];
+let exportStatus = 200;
+let bulkAnswers: Response[] = [];
 
 function mockApi() {
     calls = [];
@@ -127,7 +137,19 @@ function mockApi() {
             });
         switch (url.pathname) {
             case '/api/v1/contacts/bulk':
-                return json({ data: { matched: 2, affected: 2 }, meta });
+                return (
+                    bulkAnswers.shift() ??
+                    json({ data: { matched: 2, affected: 2 }, meta })
+                );
+            case '/api/v1/contact-exports':
+                return exportStatus === 200
+                    ? new Response('phone,name\n+905321234561,Ayşe Yılmaz\n', {
+                          headers: { 'Content-Type': 'text/csv' },
+                      })
+                    : json(
+                          { error: { code: 'FORBIDDEN', message: 'No' } },
+                          exportStatus,
+                      );
             case '/api/v1/me':
                 return json({ data: { permissions, user: {} }, meta });
             case '/api/v1/tags':
@@ -235,6 +257,9 @@ beforeEach(async () => {
     mockPush.mockClear();
     mockReplace.mockClear();
     permissions = ['contacts.read', 'contacts.create'];
+    exportStatus = 200;
+    bulkAnswers = [];
+    jest.mocked(Sharing.shareAsync).mockClear();
     await writeSession(WS, {
         origin: 'https://app.messora.tech',
         accessToken: 'tok',
@@ -287,6 +312,7 @@ test('selects contacts and applies bulk actions the role allows', async () => {
     expect(mockPush).not.toHaveBeenCalled();
     await fireEvent(menuItem('Add a tag'), 'buttonPress');
     await tapInSheet(await screen.findByTestId('bulk-tag-new'));
+    await tapInSheet(screen.getByTestId('bulk-tags-apply'));
     await waitFor(() =>
         expect(
             calls.find((c) => c.url.pathname === '/api/v1/contacts/bulk')?.body,
@@ -302,6 +328,7 @@ test('selects contacts and applies bulk actions the role allows', async () => {
     calls = [];
     await fireEvent(menuItem('Remove a tag'), 'buttonPress');
     await tapInSheet(await screen.findByTestId('bulk-tag-vip'));
+    await tapInSheet(screen.getByTestId('bulk-tags-apply'));
     await waitFor(() =>
         expect(
             calls.find((c) => c.url.pathname === '/api/v1/contacts/bulk')?.body,
@@ -312,6 +339,121 @@ test('selects contacts and applies bulk actions the role allows', async () => {
             exclude_ids: ['c2'],
         }),
     );
+});
+
+const bulkBodies = () =>
+    calls
+        .filter((c) => c.url.pathname === '/api/v1/contacts/bulk')
+        .map((c) => c.body);
+
+test('adds several tags at once, also a new one', async () => {
+    mockWidth = 390;
+    permissions = ['contacts.read', 'contacts.update'];
+    await render(wrap(<ContactsScreen />));
+    expect(await screen.findByText('Ayşe Yılmaz')).toBeTruthy();
+    await fireEvent(menuItem('Select'), 'buttonPress');
+    await fireEvent(menuItem('Add a tag'), 'buttonPress');
+    // Nothing picked yet: nothing to apply.
+    expect(
+        (await screen.findByTestId('bulk-tags-apply')).props.accessibilityState,
+    ).toMatchObject({ disabled: true });
+    await tapInSheet(screen.getByTestId('bulk-tag-vip'));
+    await tapInSheet(screen.getByTestId('bulk-tag-new'));
+    await act(async () =>
+        screen.getByTestId('bulk-tag-name').props.onChangeText(' Fuar '),
+    );
+    expect(screen.getByText('3 tags selected')).toBeTruthy();
+    await tapInSheet(screen.getByTestId('bulk-tags-apply'));
+    await waitFor(() =>
+        expect(bulkBodies()).toEqual([
+            { action: 'add_tag', tag_id: 'vip', ids: ['c1'] },
+            { action: 'add_tag', tag_id: 'new', ids: ['c1'] },
+            { action: 'add_tag', tag_name: 'Fuar', ids: ['c1'] },
+        ]),
+    );
+    expect(
+        await screen.findByText('3 tags added to the selected contact'),
+    ).toBeTruthy();
+    expect(await screen.findByTestId('contacts-select')).toBeTruthy();
+});
+
+test('a failed tag keeps the selection and says how far it got', async () => {
+    mockWidth = 390;
+    permissions = ['contacts.read', 'contacts.update'];
+    bulkAnswers = [
+        json({
+            data: { matched: 1, affected: 1 },
+            meta: { request_id: 'r' },
+        }),
+        json({ error: { code: 'RATE_LIMITED', message: 'Slow down' } }, 429),
+    ];
+    await render(wrap(<ContactsScreen />));
+    expect(await screen.findByText('Ayşe Yılmaz')).toBeTruthy();
+    await fireEvent(menuItem('Select'), 'buttonPress');
+    await fireEvent(menuItem('Remove a tag'), 'buttonPress');
+    // A new name makes no sense when removing.
+    expect(screen.queryByTestId('bulk-tag-name')).toBeNull();
+    await tapInSheet(await screen.findByTestId('bulk-tag-vip'));
+    await tapInSheet(screen.getByTestId('bulk-tag-new'));
+    await tapInSheet(screen.getByTestId('bulk-tags-apply'));
+    expect(
+        await screen.findByText(/^Only 1 of 2 tags were applied\./),
+    ).toBeTruthy();
+    expect(screen.getByTestId('contacts-select-done')).toBeTruthy();
+});
+
+test('exports the filtered list as CSV to the share sheet', async () => {
+    mockWidth = 390;
+    permissions = ['contacts.read', 'contacts.export'];
+    const write = jest.spyOn(File.prototype, 'write');
+    await render(wrap(<ContactsScreen />));
+    expect(await screen.findByText('Ayşe Yılmaz')).toBeTruthy();
+    expect(
+        await waitFor(() => {
+            const item = menuItem('Export 2 contacts as CSV');
+            expect(item).toBeTruthy();
+            return item;
+        }),
+    ).toBeTruthy();
+    await fireEvent(menuItem('VIP'), 'isOnChange', {
+        nativeEvent: { isOn: true },
+    });
+    await waitFor(() => expect(screen.queryByText('Mehmet Kaya')).toBeNull());
+    await fireEvent(menuItem('Export 1 contact as CSV'), 'buttonPress');
+    await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledTimes(1));
+    const call = calls.find((c) => c.url.pathname.endsWith('/contact-exports'));
+    expect(Object.fromEntries(call!.url.searchParams)).toEqual({
+        format: 'csv',
+        tag_id: 'vip',
+    });
+    expect(write).toHaveBeenCalledWith(expect.stringContaining('Ayşe Yılmaz'));
+    expect(Sharing.shareAsync).toHaveBeenCalledWith(
+        expect.stringMatching(
+            /contact-exports\/messora-contacts-\d{4}-\d\d-\d\d\.csv$/,
+        ),
+        expect.objectContaining({ mimeType: 'text/csv' }),
+    );
+});
+
+test('a refused export says why and shares nothing', async () => {
+    mockWidth = 390;
+    permissions = ['contacts.read', 'contacts.export'];
+    exportStatus = 403;
+    await render(wrap(<ContactsScreen />));
+    expect(await screen.findByText('Ayşe Yılmaz')).toBeTruthy();
+    await screen.findByTestId('contacts-more');
+    await fireEvent(menuItem('Export 2 contacts as CSV'), 'buttonPress');
+    expect(
+        await screen.findByText(dictionaries.en.errors.FORBIDDEN),
+    ).toBeTruthy();
+    expect(Sharing.shareAsync).not.toHaveBeenCalled();
+});
+
+test('without contacts.export there is no export', async () => {
+    mockWidth = 390;
+    await render(wrap(<ContactsScreen />));
+    expect(await screen.findByTestId('contacts-add')).toBeTruthy();
+    expect(screen.queryByTestId('contacts-more')).toBeNull();
 });
 
 test('a read-only role selects but gets no tag or delete actions', async () => {

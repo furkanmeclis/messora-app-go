@@ -1,8 +1,8 @@
 ---
 title: "Gizlilik Politikası"
 description: "Messora web sitesi ve WhatsApp Business API hizmetinde kişisel verilerin nasıl korunduğunu, rollerimizi, güvenlik önlemlerini ve haklarınızı açıklar."
-updated: 2026-11-28
-version: "1.0"
+updated: 2026-12-03
+version: "1.1"
 ---
 
 Bu Gizlilik Politikası, {{unvan}} ("**{{marka}}**", "**biz**") tarafından işletilen {{web}} web sitesi ile resmi WhatsApp Business Cloud API üzerine kurulu {{marka}} yazılım hizmetinin ("**Hizmet**") kullanımı sırasında kişisel verilerin nasıl işlendiğini ve korunduğunu genel hatlarıyla açıklar.
@@ -30,7 +30,7 @@ WhatsApp mesajlarının iletimi Meta Platforms Ireland Ltd. (WhatsApp) tarafınd
 
 ## 3. Topladığımız veriler
 
-- **Ziyaret verileri:** IP adresi, tarayıcı ve cihaz bilgisi, ziyaret zamanı, istek kayıtları. Analitik ve pazarlama çerezleriyle toplanan kullanım verileri yalnızca onay vermeniz hâlinde işlenir.
+- **Ziyaret verileri:** IP adresi, tarayıcı ve cihaz bilgisi, ziyaret zamanı, istek kayıtları. Analitik ve pazarlama çerezleriyle (Google Analytics, Google Ads, Google Etiket Yöneticisi) toplanan kullanım verileri yalnızca onay vermeniz hâlinde işlenir. Ana sayfadaki tanıtım filmi bir içerik dağıtım ağından (bunny.net) yüklenir; bu sırada IP adresiniz bu sağlayıcıya ulaşır.
 - **Form ve iletişim verileri:** ad, soyad, e-posta, telefon, şirket, unvan, mesaj içeriği.
 - **Hesap verileri:** ad, soyad, e-posta, rol, parola özeti, iki adımlı doğrulama bilgisi, oturum ve giriş kayıtları.
 - **Ticari veriler:** plan, sipariş, fatura bilgileri (unvan, vergi dairesi ve numarası, adres; şahıs şirketlerinde T.C. kimlik numarası), ödeme kayıtları.
@@ -110,7 +110,7 @@ Web sitemiz ve Hizmet işletmelere yöneliktir; 18 yaşından küçüklere yöne
 
 ## 12. Çerezler
 
-Web sitemizde kullanılan çerezler, amaçları ve süreleri [Çerez Politikası](/legal/cookie-policy)'nda açıklanmıştır. Zorunlu olmayan çerezler yalnızca onay vermeniz hâlinde çalışır.
+Web sitemizde kullanılan çerezler, amaçları ve süreleri [Çerez Politikası](/legal/cookie-policy)'nda açıklanmıştır. Zorunlu olmayan çerezler yalnızca onay vermeniz hâlinde çalışır; onay vermeden önce Google'ın kodu siteye yüklenmez.
 
 ## 13. Değişiklikler
 

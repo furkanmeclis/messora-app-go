@@ -1,10 +1,28 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
  * The public API reference (apps/docs, Fumadocs): reachable without signing
  * in, rendered from /api/v1/openapi.json, and loading nothing from other
  * origins (no CDN, fonts or telemetry) under its CSP.
  */
+
+/**
+ * Opens the search from scope and types into its field. The button does
+ * nothing before the page is hydrated, and keys typed before the dialog has
+ * the focus are lost.
+ */
+async function search(page: Page, scope: Page | Locator, text: string) {
+    const field = page.getByRole('dialog').getByRole('combobox');
+    await expect(async () => {
+        if (!(await field.isVisible()))
+            await scope
+                .getByRole('button', { name: /^Search/ })
+                .first()
+                .click({ timeout: 2_000 });
+        await expect(field).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+    await field.fill(text);
+}
 
 test('the public OpenAPI document is anonymous and API-key only', async ({
     request,
@@ -112,11 +130,7 @@ test('the API reference renders, searches and shows code samples', async ({
     await page.keyboard.press('Escape');
 
     // Search finds the messages operations.
-    await nav
-        .getByRole('button', { name: /^Search/ })
-        .first()
-        .click();
-    await page.keyboard.type('Queue a WhatsApp message');
+    await search(page, nav, 'Queue a WhatsApp message');
     const hit = page
         .getByRole('option')
         .filter({ hasText: 'Queue a WhatsApp message' });
@@ -173,15 +187,13 @@ test('the Partner API has its own reference, document and search', async ({
     await expect(nav.getByText('Messaging', { exact: true })).toHaveCount(0);
 
     // Search stays inside the Partner API.
-    await nav
-        .getByRole('button', { name: /^Search/ })
-        .first()
-        .click();
-    await page.keyboard.type('Send a template');
+    await search(page, nav, 'Send a template');
     const hit = page.getByRole('option').filter({ hasText: 'Send a template' });
     await expect(hit.first()).toBeVisible();
     await hit.first().click();
-    await expect(page).toHaveURL(/\/docs\/partner\/sending\/messages\/send-message/);
+    await expect(page).toHaveURL(
+        /\/docs\/partner\/sending\/messages\/send-message/,
+    );
     const sample = page
         .locator('pre')
         .filter({ hasText: 'curl -X POST' })
@@ -192,5 +204,7 @@ test('the Partner API has its own reference, document and search', async ({
     await page.goto('/docs/api/partner-api/credits');
     await expect(page).toHaveURL(/\/docs\/partner\/guides\/credits$/);
     await page.goto('/docs/api/partner-api/partner/send-partner-message');
-    await expect(page).toHaveURL(/\/docs\/partner\/sending\/messages\/send-message$/);
+    await expect(page).toHaveURL(
+        /\/docs\/partner\/sending\/messages\/send-message$/,
+    );
 });
