@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { ClientDataTable } from '@/components/client-data-table';
 import { useFormatDateTime } from '@/components/display-preferences';
+import { usePlanName } from '@/components/plan-usage';
 import {
     CostValue,
     fmtNumber,
@@ -111,8 +112,21 @@ export function RangeControls({
     );
 }
 
-export function ProviderReport({ report }: { report: Report }) {
+export function ProviderReport({
+    report,
+    plans,
+}: {
+    report: Report;
+    /** The plans, for their names (the report has the keys). */
+    plans: Schemas['PlatformPlan'][];
+}) {
     const t = useT();
+    const planName = usePlanName();
+    const planLabel = (key?: string | null) => {
+        if (!key) return '—';
+        const plan = plans.find((x) => x.key === key);
+        return plan ? planName(plan) : key;
+    };
     const router = useRouter();
     const formatDateTime = useFormatDateTime();
     const tot = report.totals;
@@ -226,10 +240,10 @@ export function ProviderReport({ report }: { report: Report }) {
                     {
                         id: 'plan',
                         header: t('provider.admin.columns.plan'),
-                        sortValue: (p) => p.plan_key ?? '',
+                        sortValue: (p) => planLabel(p.plan_key),
                         cell: (p) => (
                             <span className="text-sm text-muted-foreground">
-                                {p.plan_key ?? '—'}
+                                {planLabel(p.plan_key)}
                             </span>
                         ),
                     },

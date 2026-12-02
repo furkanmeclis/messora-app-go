@@ -70,7 +70,6 @@ export function ProviderDetailReport({ report }: { report: Report }) {
                     hint={t('provider.admin.totals.messagesHint', {
                         failed: fmtNumber(p.messages.failed),
                     })}
-                    tone={p.messages.failed > 0 ? 'warn' : undefined}
                     testId="provider-detail-messages"
                 />
                 <Kpi
@@ -98,11 +97,15 @@ export function ProviderDetailReport({ report }: { report: Report }) {
                     <SendsChart
                         periods={report.periods}
                         groupBy={report.group_by}
+                        testId="provider-detail-chart"
                     />
                 </CardContent>
             </Card>
             <div className="grid gap-6 xl:grid-cols-2">
-                <section className="space-y-3">
+                <section
+                    className="space-y-3"
+                    data-testid="provider-detail-top"
+                >
                     <h2 className="text-base font-semibold">
                         {t('provider.admin.detail.topCustomers')}
                     </h2>
