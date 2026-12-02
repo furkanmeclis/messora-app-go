@@ -13,6 +13,11 @@ import { Platform, View } from 'react-native';
 
 import { useTheme } from '@/design/theme';
 
+import {
+    AndroidForm,
+    AndroidFormItem,
+    AndroidFormSection,
+} from './form-android';
 import { NativeHost } from './host';
 
 /**
@@ -38,6 +43,8 @@ export function Form({
     testID?: string;
 }) {
     useGroupedHeader();
+    if (Platform.OS === 'android')
+        return <AndroidForm testID={testID}>{children}</AndroidForm>;
     return (
         // The testID sits on a wrapper: Expo UI turns it into a modifier.
         <View testID={testID} style={{ flex: 1 }}>
@@ -88,6 +95,12 @@ export function FormSection({
     children: ReactNode;
     testID?: string;
 }) {
+    if (Platform.OS === 'android')
+        return (
+            <AndroidFormSection title={title} footer={footer} testID={testID}>
+                {children}
+            </AndroidFormSection>
+        );
     return (
         <FieldGroup.Section title={title} testID={testID}>
             {children}
@@ -106,6 +119,10 @@ export type FormItemTone = 'default' | 'accent' | 'destructive';
  * One row: a title, an optional subtitle, a leading icon (any React Native
  * node, e.g. a lucide icon or an avatar) and a trailing value or node.
  * `chevron` marks rows that push a screen.
+ *
+ * Android: a long string value (or one with line breaks) goes under the
+ * title instead of beside it, and a short one keeps a capped share of the
+ * row (`valuePlacement`), so the title never wraps letter by letter.
  */
 export function FormItem({
     title,
@@ -134,6 +151,18 @@ export function FormItem({
             : tone === 'accent'
               ? colors.primary
               : undefined;
+    if (Platform.OS === 'android')
+        return (
+            <AndroidFormItem
+                title={title}
+                subtitle={subtitle}
+                leading={leading}
+                trailing={trailing}
+                color={color}
+                onPress={onPress}
+                testID={testID}
+            />
+        );
     const trailingNode =
         typeof trailing === 'string' ? (
             <NativeText textStyle={{ color: colors.textMuted }}>
