@@ -232,6 +232,7 @@ export function PriceDialog({
                                 maxLength={3}
                                 value={currency}
                                 onChange={(e) => setCurrency(e.target.value)}
+                                lang="en"
                                 className="font-mono uppercase"
                             />
                             {err('currency')}

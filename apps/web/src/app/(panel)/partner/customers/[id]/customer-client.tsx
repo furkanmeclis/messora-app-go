@@ -55,7 +55,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useCursorRows } from '@/hooks/use-cursor-rows';
-import { useT } from '@/i18n/client';
+import { useNumbers, useT } from '@/i18n/client';
 import {
     addDays,
     adjustBody,
@@ -73,7 +73,7 @@ import {
     removeOptOutAction,
     updateCustomerAction,
 } from '../../actions';
-import { CustomerStatus, fmtNumber, Kpi, SendStatus } from '../../partner-ui';
+import { CustomerStatus, Kpi, SendStatus } from '../../partner-ui';
 
 type Customer = Schemas['PartnerCustomer'];
 type Statement = Schemas['PartnerCreditStatement'];
@@ -102,6 +102,7 @@ export function CustomerDetail({
     manage: boolean;
 }) {
     const t = useT();
+    const { number: fmtNumber } = useNumbers();
     const formatDate = useFormatDate();
     const b = statement.balance;
     const suspended = customer.status === 'suspended';
@@ -179,7 +180,7 @@ export function CustomerDetail({
                     hint={
                         b.next_expiry
                             ? t('provider.detail.stats.nextExpiryHint', {
-                                  count: fmtNumber(b.next_expiry_amount),
+                                  count: b.next_expiry_amount,
                                   date: formatDate(b.next_expiry),
                               })
                             : month && month.balance.expiring_soon > 0
@@ -274,6 +275,7 @@ function ProfileCard({
     manage: boolean;
 }) {
     const t = useT();
+    const { number: fmtNumber } = useNumbers();
     const [display, setDisplay] = useState(customer.display_name);
     const [limit, setLimit] = useState<number | null>(
         customer.daily_limit ?? null,
@@ -698,6 +700,7 @@ function AdjustDialog(props: { customer: Customer; today: string }) {
 
 function LotsCard({ lots }: { lots: Schemas['PartnerCreditLot'][] }) {
     const t = useT();
+    const { number: fmtNumber } = useNumbers();
     const formatDate = useFormatDate();
     const formatDateTime = useFormatDateTime();
     return (
@@ -818,6 +821,7 @@ function EntriesCard({
     cursor?: string;
 }) {
     const t = useT();
+    const { number: fmtNumber } = useNumbers();
     const formatDateTime = useFormatDateTime();
     const { rows, paging } = useCursorRows({
         initial,
@@ -954,6 +958,7 @@ function SendsCard({
     cursor?: string;
 }) {
     const t = useT();
+    const { number: fmtNumber } = useNumbers();
     const formatDateTime = useFormatDateTime();
     const { rows, paging } = useCursorRows({
         initial,

@@ -34,6 +34,7 @@ function Calendar({
     min?: Ymd | null;
     max?: Ymd | null;
 }) {
+    const t = useT();
     const locale = intlLocale(useLocale());
     const [view, setView] = React.useState(() => {
         const s = selected ?? todayYmd();
@@ -95,7 +96,7 @@ function Calendar({
             <div className="mb-2 flex items-center justify-between">
                 <button
                     type="button"
-                    aria-label="Previous month"
+                    aria-label={t('common.previousMonth')}
                     onClick={() => shift(-1)}
                     className="flex size-7 items-center justify-center rounded-md hover:bg-accent"
                 >
@@ -104,7 +105,7 @@ function Calendar({
                 <span className="text-sm font-medium capitalize">{title}</span>
                 <button
                     type="button"
-                    aria-label="Next month"
+                    aria-label={t('common.nextMonth')}
                     onClick={() => shift(1)}
                     className="flex size-7 items-center justify-center rounded-md hover:bg-accent"
                 >

@@ -17,8 +17,7 @@ import {
 } from '@/components/ui/empty';
 import { Switch } from '@/components/ui/switch';
 import { useFormatDateTime } from '@/components/display-preferences';
-import { useT } from '@/i18n/client';
-import { NUMBER_LOCALE } from '@/lib/format';
+import { useNumbers, useT } from '@/i18n/client';
 import { ClientDataTable } from '@/components/client-data-table';
 import type { Automation } from '@/lib/types';
 import { deleteAutomationAction, setActiveAction } from './actions';
@@ -45,6 +44,7 @@ export function AutomationTable({
     canManage: boolean;
 }) {
     const t = useT();
+    const { number: fmt } = useNumbers();
     const router = useRouter();
     const formatDateTime = useFormatDateTime();
     const names = {
@@ -149,9 +149,7 @@ export function AutomationTable({
                     className: 'text-right',
                     sortValue: (a) => a.run_count,
                     cell: (a) => (
-                        <span className="tabular-nums">
-                            {a.run_count.toLocaleString(NUMBER_LOCALE)}
-                        </span>
+                        <span className="tabular-nums">{fmt(a.run_count)}</span>
                     ),
                 },
                 {

@@ -1,5 +1,6 @@
 'use client';
 
+import { fold } from '@/i18n/text';
 import {
     createContext,
     useContext,
@@ -157,13 +158,6 @@ const COMMANDS: Command[] = [
         run: (_e, ui) => ui.requestImage(),
     },
 ];
-
-const fold = (s: string) =>
-    s
-        .toLocaleLowerCase('tr')
-        .normalize('NFD')
-        .replace(/[̀-ͯ]/g, '')
-        .replace(/ı/g, 'i');
 
 /**
  * The slash menu: typing "/" puts this inline input in the text; it lists

@@ -1,3 +1,5 @@
+import { fold } from '../i18n/text.ts';
+
 /**
  * Media library helpers (docs/LIBRARY.md): WhatsApp's media
  * limits checked when a file is chosen, and the upload choice of the
@@ -254,9 +256,9 @@ export function matchesFilter(
     if (f.tag && !a.tags.includes(f.tag)) return false;
     if (f.folder && a.folder !== f.folder) return false;
     if (f.owner && a.owner_id !== f.owner) return false;
-    const q = f.q?.trim().toLowerCase();
+    const q = fold(f.q?.trim() ?? '');
     if (q) {
-        const hay = `${a.name} ${a.tags.join(' ')} ${a.folder}`.toLowerCase();
+        const hay = fold(`${a.name} ${a.tags.join(' ')} ${a.folder}`);
         if (!hay.includes(q)) return false;
     }
     return true;

@@ -1,5 +1,6 @@
 'use client';
 
+import { fold } from '@/i18n/text';
 import { useId, useRef, useState } from 'react';
 import { Braces, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -252,13 +253,9 @@ export function SuggestInput({
     const listId = useId();
     const [open, setOpen] = useState(false);
     const [active, setActive] = useState(0);
-    const q = value.trim().toLocaleLowerCase();
+    const q = fold(value.trim());
     const matches = suggestions
-        .filter(
-            (s) =>
-                s.toLocaleLowerCase().includes(q) &&
-                s.toLocaleLowerCase() !== q,
-        )
+        .filter((s) => fold(s).includes(q) && fold(s) !== q)
         .slice(0, 8);
     const show = open && !readOnly && matches.length > 0;
     const pick = (s: string) => {

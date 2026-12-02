@@ -234,6 +234,13 @@ export function TechProviderCard({
                         text: t('channels.meta.tp.coexistence'),
                     });
                     break;
+                case 'no_number':
+                    setPhase({
+                        kind: 'message',
+                        tone: 'error',
+                        text: t('channels.meta.tp.noNumber'),
+                    });
+                    break;
                 case 'cancel':
                     setPhase({
                         kind: 'message',

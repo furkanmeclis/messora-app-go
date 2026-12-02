@@ -1,5 +1,6 @@
 'use client';
 
+import { inSentence } from '@/i18n/text';
 import { FileAudio, FileText, Image as ImageIcon, Play } from 'lucide-react';
 import type { Translate } from '@/i18n/translate';
 import { librarySummaryAction } from '@/app/(panel)/library/actions';
@@ -55,8 +56,8 @@ export function limitMessage(t: Translate, p: LimitProblem): string {
     switch (p.code) {
         case 'kind':
             return t('library.limits.kind', {
-                have: t(`library.kinds.${p.have}`).toLowerCase(),
-                want: t(`library.kinds.${p.want}`).toLowerCase(),
+                have: inSentence(t(`library.kinds.${p.have}`)),
+                want: inSentence(t(`library.kinds.${p.want}`)),
             });
         case 'type':
             return t(`library.limits.type.${p.want}`);
@@ -64,7 +65,7 @@ export function limitMessage(t: Translate, p: LimitProblem): string {
             return t('library.limits.size', {
                 size: p.sizeMb,
                 max: p.maxMb,
-                kind: t(`library.kinds.${p.want}`).toLowerCase(),
+                kind: inSentence(t(`library.kinds.${p.want}`)),
             });
         case 'edge':
             return t('library.limits.edge', { max: p.max });

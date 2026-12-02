@@ -40,9 +40,9 @@ import {
     ChartTooltipContent,
     type ChartConfig,
 } from '@/components/ui/chart';
-import { useT } from '@/i18n/client';
+import { useLocale, useNumbers, useT } from '@/i18n/client';
+import { intlLocale } from '@/i18n/config';
 import type { MessageKey, Translate } from '@/i18n/translate';
-import { NUMBER_LOCALE } from '@/lib/format';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { controlCampaignAction } from './campaigns/actions';
@@ -100,27 +100,24 @@ function maybe(t: Translate, key: string, raw: string): string {
     return text === key ? raw : text;
 }
 
-const fmt = (n: number) => n.toLocaleString(NUMBER_LOCALE);
-
-function money(micros: number, currency: string): string {
+function money(locale: string, micros: number, currency: string): string {
     const v = micros / 1_000_000;
+    const fmt = (o: Intl.NumberFormatOptions = {}) =>
+        new Intl.NumberFormat(locale, {
+            maximumFractionDigits: 2,
+            ...o,
+        }).format(v);
     try {
-        return currency
-            ? v.toLocaleString(NUMBER_LOCALE, {
-                  style: 'currency',
-                  currency,
-                  maximumFractionDigits: 2,
-              })
-            : fmt(Math.round(v * 100) / 100);
+        return currency ? fmt({ style: 'currency', currency }) : fmt();
     } catch {
-        return `${fmt(Math.round(v * 100) / 100)} ${currency}`;
+        return `${fmt()} ${currency}`;
     }
 }
 
-function age(iso: string, now: number): string {
+function age(t: Translate, iso: string, now: number): string {
     // Unknown until mounted: the server and the browser would disagree.
     if (!now) return '';
-    return formatDuration((now - new Date(iso).getTime()) / 1000);
+    return formatDuration(t, (now - new Date(iso).getTime()) / 1000);
 }
 
 /**
@@ -357,6 +354,7 @@ function Kpi({
     tone?: 'warn' | 'bad';
     testId: string;
 }) {
+    const { number: fmt } = useNumbers();
     return (
         <div
             className="flex min-w-0 items-center gap-3 rounded-lg border bg-card px-3 py-2 sm:min-w-36"
@@ -632,6 +630,9 @@ function CampaignsSection({
     onChanged: () => void;
 }) {
     const t = useT();
+    const numbers = useNumbers();
+    const { number: fmt } = numbers;
+    const locale = intlLocale(useLocale());
     const formatDateTime = useFormatDateTime();
     const columns: ClientColumn<OpsCampaign>[] = [
         {
@@ -696,7 +697,7 @@ function CampaignsSection({
                 <span className="tabular-nums" data-testid="ops-rate">
                     {c.send_rate
                         ? t('overview.ops.campaigns.perSecond', {
-                              rate: formatRate(c.send_rate),
+                              rate: formatRate(numbers, c.send_rate),
                           })
                         : '—'}
                 </span>
@@ -709,7 +710,7 @@ function CampaignsSection({
             cell: (c) => (
                 <span className="tabular-nums">
                     {c.eta_seconds != null
-                        ? formatDuration(c.eta_seconds)
+                        ? formatDuration(t, c.eta_seconds)
                         : '—'}
                 </span>
             ),
@@ -720,7 +721,7 @@ function CampaignsSection({
             sortValue: (c) => c.cost_micros,
             cell: (c) => (
                 <span className="tabular-nums">
-                    {money(c.cost_micros, c.currency)}
+                    {money(locale, c.cost_micros, c.currency)}
                 </span>
             ),
         },
@@ -818,6 +819,7 @@ function CampaignsSection({
                                             rate: fmt(n.rate_mps),
                                             ceiling: fmt(n.ceiling_mps),
                                             capacity: formatRate(
+                                                numbers,
                                                 n.campaign_capacity_mps,
                                             ),
                                         })}
@@ -864,6 +866,7 @@ function Sparkline({
     timezone: string;
 }) {
     const t = useT();
+    const locale = intlLocale(useLocale());
     const config: ChartConfig = {
         outbound: {
             label: t('overview.ops.activity.outbound'),
@@ -875,7 +878,7 @@ function Sparkline({
         },
     };
     const data = hours.map((h) => ({
-        label: new Date(h.hour).toLocaleTimeString(NUMBER_LOCALE, {
+        label: new Date(h.hour).toLocaleTimeString(locale, {
             hour: '2-digit',
             minute: '2-digit',
             timeZone: timezone,
@@ -1012,7 +1015,9 @@ function ConversationsSection({
             header: t('overview.ops.conversations.waiting'),
             sortValue: (e) => e.escalated_at,
             cell: (e) => (
-                <span className="tabular-nums">{age(e.escalated_at, now)}</span>
+                <span className="tabular-nums">
+                    {age(t, e.escalated_at, now)}
+                </span>
             ),
         },
     ];
@@ -1031,7 +1036,7 @@ function ConversationsSection({
             sortValue: (w) => w.waiting_since,
             cell: (w) => (
                 <span className="tabular-nums">
-                    {age(w.waiting_since, now)}
+                    {age(t, w.waiting_since, now)}
                 </span>
             ),
         },

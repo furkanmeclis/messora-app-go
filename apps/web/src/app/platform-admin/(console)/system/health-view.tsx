@@ -17,7 +17,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { useT } from '@/i18n/client';
+import { useNumbers, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
 import type { Schemas } from '@/lib/types';
 import { LevelBadge, ToneBadge } from '../ops-ui';
@@ -50,6 +50,7 @@ function summary(detail: unknown): string {
 
 export function SystemHealthView({ health: h }: { health: Health }) {
     const t = useT();
+    const { number } = useNumbers();
     const fmt = useFormatDateTime();
     const names = Object.keys(h.components).sort(
         (a, b) =>
@@ -177,7 +178,9 @@ export function SystemHealthView({ health: h }: { health: Health }) {
                                             {q.archived}
                                         </TableCell>
                                         <TableCell>
-                                            {q.latency_seconds.toFixed(1)} s
+                                            {t('common.duration.seconds', {
+                                                n: number(q.latency_seconds, 1),
+                                            })}
                                         </TableCell>
                                     </TableRow>
                                 ))}

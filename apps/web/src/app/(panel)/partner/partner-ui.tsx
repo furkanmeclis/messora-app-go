@@ -8,7 +8,7 @@ import { useT } from '@/i18n/client';
 import { statusTone } from '@/lib/partner-panel';
 import type { Schemas } from '@/lib/types';
 
-export { CostValue, fmtNumber, Kpi } from '@/components/partner-usage';
+export { CostValue, Kpi } from '@/components/partner-usage';
 
 /** Section tabs of the provider pages. */
 export function PartnerNav() {

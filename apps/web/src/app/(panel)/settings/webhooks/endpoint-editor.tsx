@@ -43,9 +43,8 @@ import {
 } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
-import { useT } from '@/i18n/client';
+import { useNumbers, useT } from '@/i18n/client';
 import type { MessageKey, Translate } from '@/i18n/translate';
-import { NUMBER_LOCALE } from '@/lib/format';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import {
@@ -972,6 +971,7 @@ const POLL_FOR_MS = 30_000;
  */
 export function TestPanel({ endpointId }: { endpointId: string }) {
     const t = useT();
+    const { number: fmt } = useNumbers();
     const [state, setState] = useState<TestState>({ kind: 'idle' });
     const alive = useRef(true);
     useEffect(() => {
@@ -1102,7 +1102,7 @@ export function TestPanel({ endpointId }: { endpointId: string }) {
                                     data-testid="webhook-test-latency"
                                 >
                                     {d.last_duration_ms != null
-                                        ? `${d.last_duration_ms.toLocaleString(NUMBER_LOCALE)} ms`
+                                        ? `${fmt(d.last_duration_ms)} ms`
                                         : '—'}
                                 </dd>
                             </div>

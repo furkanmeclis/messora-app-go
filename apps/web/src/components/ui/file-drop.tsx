@@ -1,9 +1,10 @@
 'use client';
 
+import { formatBytes } from '@/lib/plan';
 import * as React from 'react';
 import { cn } from 'cn';
 import { FileUp, X } from 'lucide-react';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
 
 /**
  * Drop area for one file. The browser's file control stays hidden (it only
@@ -32,6 +33,7 @@ function FileDrop({
     compact?: boolean;
 }) {
     const t = useT();
+    const locale = useLocale();
     const local = React.useRef<HTMLInputElement>(null);
     const [over, setOver] = React.useState(false);
     const [inner, setInner] = React.useState<File | null>(null);
@@ -88,10 +90,7 @@ function FileDrop({
                     <FileUp className="size-4 shrink-0 text-primary" />
                     <span className="truncate font-medium">{current.name}</span>
                     <span className="shrink-0 text-xs text-muted-foreground">
-                        {(current.size / 1024).toFixed(
-                            current.size > 102400 ? 0 : 1,
-                        )}{' '}
-                        KB
+                        {formatBytes(current.size, locale)}
                     </span>
                     <button
                         type="button"

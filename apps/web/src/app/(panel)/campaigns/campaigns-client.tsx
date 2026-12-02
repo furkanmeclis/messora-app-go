@@ -231,7 +231,7 @@ export function CampaignList({
                         <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
                             {c.eta_seconds != null
                                 ? t('campaigns.engine.etaValue', {
-                                      value: formatDuration(c.eta_seconds),
+                                      value: formatDuration(t, c.eta_seconds),
                                   })
                                 : '—'}
                         </span>

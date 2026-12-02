@@ -27,7 +27,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
-import { useLocale, useT } from '@/i18n/client';
+import { useLocale, useNumbers, useT } from '@/i18n/client';
 import { RATING_EMOJI } from '@/lib/support';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -49,6 +49,7 @@ export function FeedbackBoard({
     status: string;
 }) {
     const t = useT();
+    const { number } = useNumbers();
     const router = useRouter();
     const fmt = useFormatDateTime();
     const [editing, setEditing] = useState<Item | null>(null);
@@ -90,7 +91,7 @@ export function FeedbackBoard({
                         data-testid="feedback-average"
                     >
                         {RATING_EMOJI[Math.max(0, Math.round(avg) - 1)]}{' '}
-                        {avg.toFixed(1)} / 5 · {items.length}
+                        {number(avg, 1)} / 5 · {items.length}
                     </span>
                 )}
             </div>

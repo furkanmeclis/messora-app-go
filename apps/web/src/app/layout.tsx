@@ -6,7 +6,7 @@ import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { I18nProvider } from '@/i18n/client';
-import { getLocale } from '@/i18n/server';
+import { getLocale, getT } from '@/i18n/server';
 import { getAppearance } from '@/lib/server/appearance';
 import './globals.css';
 
@@ -28,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
                 },
             ],
         },
-        description: 'WhatsApp Business Cloud API platform',
+        description: (await getT())('common.appDescription'),
         robots: { index: false, follow: false },
     };
 }
