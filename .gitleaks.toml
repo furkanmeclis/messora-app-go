@@ -52,10 +52,6 @@ regexes = [
   # Custom-domain TXT verification prefix: the random part is generated at
   # run time, the literal is just the record's label.
   '''messora-verify=''',
-  # Made-up pixel ids of the Tag Manager template tests (public ids anyway).
-  '''^.?[gG]-(abc|ABC)1234567.?$''',
-  '''^.?AW-123456789.?$''',
-  '''^.?C9ABC123DEF456GHI789.?$''',
   # Internal service address of the API (host:port), not a credential.
   '''9100/internal/(tls/allow|edge/traefik)''',
 ]
