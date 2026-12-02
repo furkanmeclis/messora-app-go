@@ -1,8 +1,8 @@
 ---
 title: "Çerez Politikası"
 description: "Messora web sitesinde kullanılan zorunlu, analitik ve pazarlama çerezleri, süreleri ve çerez tercihlerinizi nasıl değiştirebileceğiniz hakkında bilgi."
-updated: 2026-11-28
-version: "1.0"
+updated: 2026-12-03
+version: "1.1"
 ---
 
 Bu Çerez Politikası, {{unvan}} ("**{{marka}}**") tarafından işletilen {{web}} web sitesinde kullanılan çerezler ve benzeri teknolojiler hakkında sizi bilgilendirmek amacıyla, 6698 sayılı Kişisel Verilerin Korunması Kanunu ve Kişisel Verileri Koruma Kurumu'nun 2022 yılında yayımladığı Çerez Uygulamaları Hakkında Rehber dikkate alınarak hazırlanmıştır. Çerezler aracılığıyla işlenen kişisel verilere ilişkin ayrıntılı bilgi [KVKK Aydınlatma Metni](/legal/kvkk-notice)'nde yer alır.
@@ -25,15 +25,15 @@ Web sitesinin güvenli ve düzgün çalışması için gereklidir; kapatılamazl
 
 ### 2.2. Analitik çerezler
 
-Web sitesinin nasıl kullanıldığını (ziyaret edilen sayfalar, oturum süresi, yönlendiren kaynak gibi) toplu olarak ölçmemize ve siteyi iyileştirmemize yardımcı olur. Bu amaçla Google Analytics 4 kullanılır. **Analitik çerezler yalnızca açık rıza vermeniz hâlinde çalışır.**
+Web sitesinin nasıl kullanıldığını (ziyaret edilen sayfalar, oturum süresi, yönlendiren kaynak gibi) toplu olarak ölçmemize ve siteyi iyileştirmemize yardımcı olur. Bu amaçla Google Analytics 4 kullanılır. Google'a; gezdiğiniz sayfaların adresi ve başlığı, sizi yönlendiren sayfa, tarayıcı, cihaz, ekran ve dil bilgisi, yaklaşık konum, rastgele ziyaretçi tanımlayıcısı ve sitedeki bazı işlemler (kayıt bağlantısına tıklanması, bir formun gönderilmesi) iletilir. Formlara yazdığınız bilgiler gönderilmez. **Analitik çerezler yalnızca açık rıza vermeniz hâlinde çalışır.**
 
 ### 2.3. Pazarlama ve reklam çerezleri
 
-Google Ads reklamlarımızın sonucunda web sitesinde gerçekleşen dönüşümleri (örneğin bir formun doldurulmasını) ölçmek için kullanılır. **Pazarlama çerezleri yalnızca açık rıza vermeniz hâlinde çalışır.**
+Google Ads reklamlarımızın sonucunda web sitesinde gerçekleşen dönüşümleri (örneğin bir formun doldurulmasını) ölçmek ve reklamlarımızı ilgili kişilere göstermek için kullanılır. Bu kategoriye onay verdiğinizde Google Etiket Yöneticisi (Google Tag Manager) de yüklenir; bu araç, reklam ölçümü etiketlerini yönetmeye yarar ve kendisi çerez yerleştirmez. Şu anda bu araçla yüklenen, başka bir şirkete ait reklam etiketi yoktur; eklenmeden önce bu politika güncellenir ve onayınız yeniden istenir. **Pazarlama çerezleri yalnızca açık rıza vermeniz hâlinde çalışır.**
 
 ## 3. Google Onay Modu (Consent Mode v2)
 
-Web sitemiz Google etiketlerini (gtag) Google Onay Modu'nun ikinci sürümüyle kullanır. Siteyi ilk açtığınızda analitik ve reklam depolama izinleri varsayılan olarak **reddedilmiş** durumdadır (`analytics_storage`, `ad_storage`, `ad_user_data`, `ad_personalization`). Bu durumda Google çerezleri cihazınıza yazılmaz. Analitik veya pazarlama kategorisine onay verdiğinizde yalnızca onay verdiğiniz kategoriye ait izinler açılır. Onayınızı geri aldığınızda izinler yeniden kapatılır ve yeni Google çerezi yerleştirilmez.
+Web sitemiz Google etiketini (gtag) ve Google Etiket Yöneticisi'ni Google Onay Modu'nun ikinci sürümüyle kullanır. Siteyi ilk açtığınızda analitik ve reklam depolama izinleri varsayılan olarak **reddedilmiş** durumdadır (`analytics_storage`, `ad_storage`, `ad_user_data`, `ad_personalization`). Bu durumda Google'ın kodu siteye yüklenmez, Google'a istek gönderilmez ve Google çerezleri cihazınıza yazılmaz. Analitik veya pazarlama kategorisine onay verdiğinizde yalnızca onay verdiğiniz kategoriye ait etiketler yüklenir ve izinler açılır. Onayınızı geri aldığınızda izinler yeniden kapatılır, ilgili kategorinin sitemizdeki Google çerezleri (`_ga` ile `_gcl` ve `_gac` ile başlayanlar) silinir ve yenisi yerleştirilmez.
 
 ## 4. Çerez tablosu
 
@@ -41,13 +41,19 @@ Web sitemiz Google etiketlerini (gtag) Google Onay Modu'nun ikinci sürümüyle 
 |---|---|---|---|---|
 | `msr_consent` | {{marka}} (birinci taraf) | Zorunlu | Çerez tercihlerinizi (hangi kategorilere onay verdiğinizi) ve tercih tarihini saklar | 12 ay |
 | `msr_attr` | {{marka}} (birinci taraf) | İşlevsel | Siteye hangi kampanya bağlantısı (utm_* parametreleri), hangi sayfa ve hangi siteden (yalnızca alan adı) geldiğinizi ilk ve son ziyaret için saklar; kayıt olduğunuzda Messora hesabınıza aktarılır. Kimlik bilgisi içermez, üçüncü taraflarla paylaşılmaz. Reklam tıklama kimlikleri (gclid, gbraid, wbraid, fbclid) yalnızca pazarlama çerezlerine onay verirseniz eklenir. Tüm isteğe bağlı çerezleri reddederseniz bu çerez silinir ve yazılmaz. | 90 gün |
+| `msr_invite` (tarayıcı oturum depolaması) | {{marka}} (birinci taraf) | Zorunlu | Siteye bir davet bağlantısıyla geldiyseniz davet kodunu, kayıt sayfasına aktarmak için saklar | Sekme kapatılana kadar |
 | `_ga` | Google LLC (birinci taraf olarak yerleştirilir) | Analitik — yalnızca onay verirseniz | Ziyaretçileri ayırt etmek için rastgele bir tanımlayıcı atar | 2 yıl |
 | `_ga_<ID>` | Google LLC (birinci taraf olarak yerleştirilir) | Analitik — yalnızca onay verirseniz | Google Analytics 4 oturum durumunu saklar (`<ID>`, ölçüm kimliğimizdir) | 2 yıl |
-| `_gcl_au` | Google LLC (birinci taraf olarak yerleştirilir) | Pazarlama — yalnızca onay verirseniz | Google Ads reklam tıklamalarından gelen dönüşümleri ölçer | 90 gün |
+| `_gcl_au` | Google LLC (birinci taraf olarak yerleştirilir) | Pazarlama — yalnızca onay verirseniz ve Google Ads ölçümü etkinse | Google Ads reklam tıklamalarından gelen dönüşümleri ölçer | 90 gün |
+| `_gcl_aw`, `_gcl_gb` | Google LLC (birinci taraf olarak yerleştirilir) | Pazarlama — yalnızca onay verirseniz ve siteye bir Google reklamından gelirseniz | Reklam tıklama kimliğini saklar | 90 gün |
 
 Google çerezlerinin süreleri, son ziyaretinizde yenilenebilir. Google'ın verileri nasıl kullandığı hakkında bilgiyi Google'ın gizlilik politikasında bulabilirsiniz. Google LLC'nin sunucuları Amerika Birleşik Devletleri'nde bulunduğundan, onay vermeniz hâlinde bu çerezler aracılığıyla toplanan veriler yurt dışına aktarılır; aktarım KVKK'nın 9. maddesi çerçevesinde yapılır.
 
-Panelde (app.messora.tech ve Müşterilere ait adresler) yalnızca oturumu yönetmek ve güvenliği sağlamak için zorunlu çerezler kullanılır; panelde analitik veya reklam çerezi kullanılmaz.
+Panelde (app.messora.tech ve Müşterilere ait adresler) yalnızca oturumu yönetmek ve güvenliği sağlamak için zorunlu çerezler kullanılır; panelde analitik veya reklam çerezi kullanılmaz. Web sitesinde onay verdiğiniz Google çerezleri `.messora.tech` alan adına yazıldığından tarayıcınız bunları panel isteklerine de ekler; panel bu çerezleri okumaz ve kullanmaz.
+
+### 4.1. Çerez kullanmayan üçüncü taraf: ortam dosyaları
+
+Ana sayfadaki tanıtım filmi ve kapak görseli, bir içerik dağıtım ağı olan bunny.net'in (BunnyWay d.o.o., Slovenya) sunucularından yüklenir. Dosyanın iletilebilmesi için IP adresiniz ve tarayıcı bilginiz bu sağlayıcıya ulaşır. Bu istekler çerez yerleştirmez ve reklam ya da izleme amacıyla kullanılmaz.
 
 ## 5. Tercihlerinizi nasıl değiştirirsiniz
 

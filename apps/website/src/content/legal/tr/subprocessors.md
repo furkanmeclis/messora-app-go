@@ -1,13 +1,13 @@
 ---
 title: "Alt İşleyenler"
 description: "Messora'nın hizmeti sunmak için kullandığı alt işleyenler: barındırma, e-posta, yapay zekâ ve ödeme sağlayıcıları, konumları ve değişiklik bildirimi süreci."
-updated: 2026-11-28
-version: "1.0"
+updated: 2026-12-03
+version: "1.1"
 ---
 
 Bu sayfa, {{unvan}} ("**{{marka}}**") tarafından Hizmet'in sunulması sırasında kişisel verileri işleyen üçüncü taraf hizmet sağlayıcıları listeler. Liste, [Veri İşleme Sözleşmesi](/legal/dpa)'nin 8. maddesi kapsamında yayımlanır.
 
-**Son güncelleme:** 28 Kasım 2026
+**Son güncelleme:** 3 Aralık 2026
 
 ## 1. Hizmet altyapısı
 
@@ -47,7 +47,8 @@ PayTR, ödeme hizmetleri mevzuatı kapsamında kendi yükümlülükleri bakımı
 
 | Sağlayıcı | Konum | Hizmet | Ne zaman |
 |---|---|---|---|
-| Google LLC — Google Analytics, Google Ads | Amerika Birleşik Devletleri | {{web}} web sitesinde kullanım ve reklam dönüşümü ölçümü | Yalnızca çerezlere onay veren ziyaretçiler için. Panelde ve Müşteri Verisinde kullanılmaz. Ayrıntılar: [Çerez Politikası](/legal/cookie-policy) |
+| BunnyWay d.o.o. (bunny.net) | Slovenya; dosyalar ziyaretçiye yakın sunuculardan iletilir | {{web}} ana sayfasındaki tanıtım filminin ve görselinin iletilmesi | Ana sayfa açıldığında. Çerez kullanmaz. Panelde ve Müşteri Verisinde kullanılmaz. |
+| Google LLC — Google Analytics, Google Ads, Google Etiket Yöneticisi | Amerika Birleşik Devletleri | {{web}} web sitesinde kullanım ve reklam dönüşümü ölçümü | Yalnızca çerezlere onay veren ziyaretçiler için. Panelde ve Müşteri Verisinde kullanılmaz. Ayrıntılar: [Çerez Politikası](/legal/cookie-policy) |
 
 ## 6. Yurt dışına aktarım
 
