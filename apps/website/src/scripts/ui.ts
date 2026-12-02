@@ -177,15 +177,34 @@ if (!reduce && 'IntersectionObserver' in window) {
     let n = 0;
     es.forEach((en) => {
       if (!en.isIntersecting) return;
+      io.unobserve(en.target);
+      const hosted = headings.get(en.target);
+      if (hosted) {
+        headings.delete(en.target);
+        hosted.forEach((h) => {
+          h.style.setProperty('--rd', `${Math.min(n++, 6) * 80}ms`);
+          h.classList.add('in');
+        });
+        if (!(en.target as HTMLElement).classList.contains('rv')) return;
+      }
       const el = en.target as HTMLElement;
-      io.unobserve(el);
       if (el.dataset.count !== undefined && !el.classList.contains('rv')) { countUp(el); return; }
       el.style.setProperty('--rd', `${Math.min(n++, 6) * 80}ms`);
       el.classList.add('in');
       el.querySelectorAll<HTMLElement>('[data-count]').forEach(countUp);
     });
   }, { rootMargin: '0px 0px -8% 0px', threshold: 0.01 });
-  revealEls.forEach((el) => io.observe(el));
+  // A heading that reveals by clip-path starts fully clipped, and Chromium
+  // never reports a fully clipped element as intersecting: watch its parent
+  // instead and reveal the heading with it.
+  const headings = new Map<Element, HTMLElement[]>();
+  revealEls.forEach((el) => {
+    const host = el.classList.contains('rv-h') ? el.parentElement : null;
+    if (!host) { io.observe(el); return; }
+    const list = headings.get(host);
+    if (list) list.push(el);
+    else { headings.set(host, [el]); io.observe(host); }
+  });
   counters.forEach((el) => { if (!el.closest('.rv')) io.observe(el); });
 } else revealEls.forEach((el) => el.classList.add('in'));
 
