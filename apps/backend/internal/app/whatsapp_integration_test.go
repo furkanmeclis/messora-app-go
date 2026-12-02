@@ -478,6 +478,13 @@ func TestChannelPermissionsAndAPIKeySend(t *testing.T) {
 		len(c["verify_token"].(string)) != 52 || c["signature_verification"] != true || c["method"] != "own_app" || c["tech_provider_enabled"] != false {
 		t.Fatalf("meta connection: %v", c)
 	}
+	// A Tech Provider account has no app secret of its own: Messora's signs
+	// its webhooks, so they are verified too.
+	h.setMethod("tech_provider")
+	if c := h.metaConnection(token); c["signature_verification"] != true {
+		t.Fatalf("Tech Provider connection: %v", c)
+	}
+	h.setMethod("own_app")
 	// Accounts with history cannot be removed; disabling works.
 	acc := h.do(call{method: "GET", path: "/api/v1/channels/accounts", token: token}).list()[0].(map[string]any)["id"].(string)
 	h.expect(h.do(call{method: "DELETE", path: "/api/v1/channels/accounts/" + acc, token: token}), 409, "ACCOUNT_HAS_MESSAGES")

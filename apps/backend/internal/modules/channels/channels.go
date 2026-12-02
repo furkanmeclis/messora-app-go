@@ -668,6 +668,12 @@ func (s *Service) AppSecrets(ctx context.Context) ([]string, error) {
 	return out, nil
 }
 
+// usesTechProvider reports whether an account is connected with the
+// platform's Meta app.
+func (s *Service) usesTechProvider(ctx context.Context) (bool, error) {
+	return s.q.UsesTechProvider(ctx)
+}
+
 // FlagAccountProblem marks an account unusable after Meta refused its
 // credentials, so operators see it in the panel.
 func (s *Service) FlagAccountProblem(ctx context.Context, id uuid.UUID, reason string) {
