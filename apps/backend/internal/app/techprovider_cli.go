@@ -16,6 +16,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/config"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing/paytr/paytrfake"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/google/googlefake"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/support/resendfake"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
@@ -204,6 +205,14 @@ func RunFakeMeta(ctx context.Context) error {
 		mux.Handle("/resend-fake/", rs)
 		mux.Handle("/emails/receiving/", rs)
 	}
+	// The fake Google APIs of the admin panel's Google section
+	// (GOOGLE_API_BASE_URL=<this server>/google). The key file it accepts
+	// is made at start: tests read it from /google-fake/service-account.
+	gf := googlefake.New()
+	mux.Handle("/google/", http.StripPrefix("/google", gf))
+	mux.HandleFunc("GET /google-fake/service-account", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, gf.ServiceAccount())
+	})
 	mux.Handle("/", h)
 	srv := &http.Server{Addr: addr, Handler: mux, ReadHeaderTimeout: 5 * time.Second,
 		BaseContext: func(net.Listener) context.Context { return ctx }}

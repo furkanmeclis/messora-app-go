@@ -8,6 +8,19 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Google in the admin panel.** Platform admins see the public website's
+  Google accounts under "Google" (docs/GOOGLE.md): Analytics (visitors,
+  sources, campaigns, pages, key events and who is there now), Search
+  Console (clicks, impressions, position, queries, pages, sitemaps with a
+  submit button and the index status of every page) and Tag Manager (tags,
+  triggers, variables, adding a GA4, Google Ads, Meta, LinkedIn or TikTok
+  pixel to the draft, publishing with a typed confirmation). Every write is
+  audited. The connection is one service account, saved encrypted and
+  write-only under Platform settings → Google or given by the server's
+  environment (`GOOGLE_SERVICE_ACCOUNT`, `GOOGLE_GA4_PROPERTY_ID`, …). The
+  index status is read in the background (`google:index_tick`, migration
+  00092) within Google's daily quota. The panels themselves stay free of
+  tracking code.
 - **Unlimited credits for sub-customers.** A provider can exempt a
   sub-customer from credits with `unlimited_credits` (Partner API create and
   update, or the switch on the customer's page). Its sends are not refused
@@ -73,6 +86,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Admin panel: no second render with a chosen colour scheme.** With light
+  or dark stored, the header's theme icon differed between server and
+  browser, so React rendered every admin page again in the browser.
 - **Website:** the cookie banner showed "Manage preferences" and "Save my
   choice" together and its top was out of reach on small phones; the plans'
   structured data had no image.

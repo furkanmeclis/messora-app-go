@@ -156,5 +156,31 @@ const errors = {
     NOT_TECH_PROVIDER: 'This account is connected with your own Meta app.',
     PLATFORM_WRITE_DENIED:
         "Only the platform admin can change Messora's Tech Provider settings.",
+    GOOGLE_NOT_CONFIGURED:
+        'This Google service is not connected; add it under Platform settings → Google.',
+    GOOGLE_KEY_INVALID: 'The service account’s key cannot be used: {detail}',
+    GOOGLE_AUTH_FAILED:
+        'Google refused the service account’s key. It may have been deleted or disabled; add a new key.',
+    GOOGLE_ACCESS_DENIED:
+        'The service account has no access there. Give its address access in the Google product.',
+    GOOGLE_API_DISABLED:
+        'The API is switched off in the service account’s Google Cloud project: {detail}',
+    GOOGLE_NOT_FOUND:
+        'Google does not know this id, or the service account cannot see it. Check the connection settings.',
+    GOOGLE_QUOTA: 'Google’s request limit is reached. Try again later.',
+    GOOGLE_REJECTED: 'Google refused the request: {detail}',
+    GOOGLE_UNAVAILABLE: 'Google did not answer. Try again in a moment.',
+    GOOGLE_WORKSPACE_GONE:
+        'This workspace no longer exists. Read the container again.',
+    GOOGLE_TAG_EXISTS: 'The workspace already has this tag: {detail}',
+    GOOGLE_CHANGES_OUTDATED:
+        'The workspace changed since you opened the page. Check the changes again before publishing.',
+    GOOGLE_NOTHING_TO_PUBLISH: 'The workspace has no changes to publish.',
+    GOOGLE_TAG_CONFLICTS:
+        'The workspace conflicts with a newer version. Solve the conflicts in Tag Manager first.',
+    GOOGLE_COMPILER_ERROR:
+        'Tag Manager could not build the container. Open it there to see which tag is wrong.',
+    GOOGLE_VERSION_NOT_PUBLISHED:
+        'The version was created but not published. Publish it in Tag Manager under Versions. {detail}',
 };
 export default errors;

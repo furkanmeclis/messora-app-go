@@ -40,6 +40,7 @@ import codes from './codes';
 import ops from './ops';
 import signin from './signin';
 import acquisition from './acquisition';
+import google from './google';
 import library from './library';
 import mcp from './mcp';
 import assistant from './assistant';
@@ -95,6 +96,7 @@ export const en = {
     ops,
     signin,
     acquisition,
+    google,
     library,
     mcp,
     assistant,

@@ -33,6 +33,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/credits"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/errtrack"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/google"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/identity"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/library"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/mcp"
@@ -104,6 +105,7 @@ type (
 	privacyHandler    = privacy.Handler
 	referralsHandler  = referrals.Handler
 	partnersHandler   = partners.Handler
+	googleHandler     = google.Handler
 )
 
 // apiServer composes every module handler into api.ServerInterface; the
@@ -141,6 +143,7 @@ type apiServer struct {
 	*privacyHandler
 	*referralsHandler
 	*partnersHandler
+	*googleHandler
 }
 
 var _ api.ServerInterface = apiServer{}
@@ -206,6 +209,9 @@ type services struct {
 	// sub-customers, the credit ledger and the template tariff
 	// (docs/PARTNERS.md).
 	partners *partners.Service
+	// google is the admin panel's Google section: the website's visitors,
+	// search results, index status and tags (docs/GOOGLE.md).
+	google *google.Service
 	// notify is the per-user notification layer (docs/NOTIFICATIONS.md).
 	notify *notify.Service
 	// status is the status page's data, alerts the operations alerts,
@@ -476,6 +482,9 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	idsvc.SetReferral(out.referrals.Signup)
 	out.plansSvc = plans.New(pool, plans.Options{Plans: func() entitlements.Provider { return out.plans },
 		Invalidate: planDB.Invalidate, InvalidateAll: planDB.InvalidateAll, Credits: credit, AI: aiSvc, Identity: idsvc, Redis: rdb, Logger: log})
+	// The website's Google accounts (the admin panel): the settings page's
+	// values, else GOOGLE_* of the environment.
+	out.google = google.New(pool, google.Options{Sealer: sealer, Env: cfg.Google, Logger: log})
 	// The provider programme: approvals open the workspace through the
 	// platform module and assign the plan through the plans module.
 	out.partners = partners.New(pool, partners.Options{Identity: idsvc, Limiter: ratelimit.New(rdb, "messora:rl"), Logger: log,
@@ -592,6 +601,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		privacyHandler:   privacy.NewHandler(svc.privacy, log),
 		referralsHandler: referrals.NewHandler(svc.referrals, log),
 		partnersHandler:  partners.NewHandler(svc.partners, log),
+		googleHandler:    google.NewHandler(svc.google, log),
 	}
 	// The MCP server (docs/MCP.md): its tools are API
 	// operations, called in-process through the guard as the member.

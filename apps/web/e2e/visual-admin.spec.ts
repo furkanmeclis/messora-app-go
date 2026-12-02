@@ -77,6 +77,10 @@ test('every admin page, light and dark, 1440 and 390', async ({ page }) => {
             ['support', '/support'],
             ['onboardings', '/onboardings'],
             ['onboarding-detail', onboardingHref ?? '/onboardings'],
+            ['google-analytics', '/google/analytics'],
+            ['google-search', '/google/search'],
+            ['google-index', '/google/search?tab=index'],
+            ['google-tags', '/google/tags'],
             ['billing', '/billing'],
             ['payments', '/payments?status=all'],
             ['subscriptions', '/subscriptions'],
@@ -99,6 +103,7 @@ test('every admin page, light and dark, 1440 and 390', async ({ page }) => {
             ['settings-legal', '/settings/legal'],
             ['settings-limits', '/settings/limits'],
             ['settings-media', '/settings/media'],
+            ['settings-google', '/settings/google'],
         ];
         for (const scheme of ['light', 'dark'] as const) {
             await page.emulateMedia({ colorScheme: scheme });

@@ -909,6 +909,35 @@ type FxRate struct {
 	CreatedAt       time.Time
 }
 
+type GoogleIndexState struct {
+	Site        string
+	RequestedAt *time.Time
+	StartedAt   *time.Time
+	FinishedAt  *time.Time
+	NextRunAt   time.Time
+	LastError   string
+	QuotaDay    pgtype.Date
+	QuotaUsed   int64
+}
+
+type GoogleUrlInspection struct {
+	Site            string
+	Url             string
+	SeenAt          time.Time
+	TriedAt         *time.Time
+	InspectedAt     *time.Time
+	Error           string
+	Verdict         string
+	Coverage        string
+	Robots          string
+	Indexing        string
+	FetchState      string
+	GoogleCanonical string
+	UserCanonical   string
+	Link            string
+	LastCrawledAt   *time.Time
+}
+
 type IdempotencyKey struct {
 	Principal      string
 	Key            string
