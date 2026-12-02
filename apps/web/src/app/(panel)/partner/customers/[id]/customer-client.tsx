@@ -45,6 +45,7 @@ import {
 } from '@/components/ui/dialog';
 import {
     Field,
+    FieldContent,
     FieldDescription,
     FieldGroup,
     FieldLabel,
@@ -52,6 +53,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { NumberField } from '@/components/ui/number-field';
 import { Spinner } from '@/components/ui/spinner';
+import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useCursorRows } from '@/hooks/use-cursor-rows';
@@ -59,6 +61,7 @@ import { useT } from '@/i18n/client';
 import {
     addDays,
     adjustBody,
+    creditStateKey,
     grantBody,
     profilePatch,
     type FormError,
@@ -106,6 +109,7 @@ export function CustomerDetail({
     const b = statement.balance;
     const suspended = customer.status === 'suspended';
     const threshold = customer.credit_low_threshold ?? defaultThreshold;
+    const unlimited = customer.unlimited_credits;
     const low = threshold != null && b.available < threshold;
 
     return (
@@ -159,8 +163,27 @@ export function CustomerDetail({
                 <Kpi
                     icon={Wallet}
                     label={t('provider.detail.stats.available')}
-                    value={fmtNumber(b.available)}
-                    tone={b.available <= 0 ? 'bad' : low ? 'warn' : undefined}
+                    value={
+                        unlimited
+                            ? t('provider.common.unlimited')
+                            : fmtNumber(b.available)
+                    }
+                    hint={
+                        unlimited && b.available > 0
+                            ? t('provider.detail.stats.unlimitedHint', {
+                                  count: fmtNumber(b.available),
+                              })
+                            : undefined
+                    }
+                    tone={
+                        unlimited
+                            ? undefined
+                            : b.available <= 0
+                              ? 'bad'
+                              : low
+                                ? 'warn'
+                                : undefined
+                    }
                     testId="partner-balance-available"
                 />
                 <Kpi
@@ -281,6 +304,7 @@ function ProfileCard({
     const [threshold, setThreshold] = useState<number | null>(
         customer.credit_low_threshold ?? null,
     );
+    const [unlimited, setUnlimited] = useState(customer.unlimited_credits);
     const [error, setError] = useState<FormError | null>(null);
     const [pending, startTransition] = useTransition();
 
@@ -289,6 +313,7 @@ function ProfileCard({
             displayName: display,
             dailyLimit: limit,
             threshold,
+            unlimited,
         });
         if ('error' in patch) {
             setError(patch.error as FormError);
@@ -410,6 +435,23 @@ function ProfileCard({
                                 {err('limit')}
                             </p>
                         )}
+                        <Field orientation="horizontal">
+                            <FieldContent>
+                                <FieldLabel htmlFor="partner-unlimited">
+                                    {t('provider.detail.profile.unlimited')}
+                                </FieldLabel>
+                                <FieldDescription>
+                                    {t('provider.detail.profile.unlimitedHint')}
+                                </FieldDescription>
+                            </FieldContent>
+                            <Switch
+                                id="partner-unlimited"
+                                checked={unlimited}
+                                onCheckedChange={setUnlimited}
+                                disabled={!manage}
+                                data-testid="partner-unlimited"
+                            />
+                        </Field>
                     </FieldGroup>
                     {manage && (
                         <div>
@@ -1042,7 +1084,7 @@ function SendsCard({
                                     </span>
                                     <span className="ml-1.5 text-xs text-muted-foreground">
                                         {t(
-                                            `provider.common.creditStates.${m.credits.state}`,
+                                            `provider.common.creditStates.${creditStateKey(m.credits)}`,
                                         )}
                                     </span>
                                 </span>

@@ -332,7 +332,7 @@ answer is `202` with the send:
 ```json
 {"id": "…", "customer": {"id": "…", "external_id": "acc-1042", "display_name": "Yıldız Muhasebe"},
  "to": "+905551112233", "phone_number_id": "…", "template": {"name": "invoice_ready", "language": "tr"},
- "status": "queued", "wamid": null, "credits": {"amount": 2, "state": "reserved"}, "error": null,
+ "status": "queued", "wamid": null, "credits": {"amount": 2, "state": "reserved", "unlimited": false}, "error": null,
  "created_at": "…", "sent_at": null, "delivered_at": null, "read_at": null, "failed_at": null}
 ```
 
@@ -453,6 +453,29 @@ or above the threshold, so a balance that stays low fires nothing more and
 the next fall fires again. Every ledger operation (reserve, consume,
 release, grant, adjustment, expiry, a new threshold) checks it in its
 transaction, under the customer's row lock.
+
+## Unlimited credits
+
+`unlimited_credits: true` on a sub-customer (`POST /partner/customers`,
+`PATCH /partner/customers/{id}`, or the switch on its page in the panel)
+exempts it from credits. Off by default; every change is in the audit log.
+
+- A send is never refused with `402 INSUFFICIENT_CREDITS`. It reserves
+  nothing: no reservation and no ledger entries, and the balance stays as
+  it is (lots still expire).
+- The send keeps its cost and settles like any other:
+  `partner_messages.unlimited` marks it, `reservation_id` is null and
+  `settlement` goes from `reserved` to `consumed` or `released`. The API
+  shows `credits: {"amount": 2, "state": "consumed", "unlimited": true}`.
+- The usage report counts the cost of consumed unlimited sends in
+  `credits.unlimited` (by the send's period), apart from `consumed`, which
+  stays the ledger's figure. The CSV has `unlimited_credits` and
+  `credits_unlimited` as its last columns.
+- `credit.low` never fires while it is on. The daily limit, opt-outs, the
+  suspension and the provider's own plan limits still apply.
+- Turned off, the next send is charged to the balance again, and
+  `credit.low` fires at once when the balance is below the threshold.
+  Sends in flight settle the way they were made.
 
 ## Webhook events
 

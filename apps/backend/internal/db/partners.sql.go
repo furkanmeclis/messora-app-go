@@ -280,7 +280,7 @@ func (q *Queries) GetPartnerCreditReservation(ctx context.Context, id uuid.UUID)
 }
 
 const getPartnerCustomer = `-- name: GetPartnerCustomer :one
-SELECT id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at, daily_limit, credit_low_threshold, credit_low_notified FROM partner_customers WHERE id = $1
+SELECT id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at, daily_limit, credit_low_threshold, credit_low_notified, unlimited_credits FROM partner_customers WHERE id = $1
 `
 
 func (q *Queries) GetPartnerCustomer(ctx context.Context, id uuid.UUID) (PartnerCustomer, error) {
@@ -302,12 +302,13 @@ func (q *Queries) GetPartnerCustomer(ctx context.Context, id uuid.UUID) (Partner
 		&i.DailyLimit,
 		&i.CreditLowThreshold,
 		&i.CreditLowNotified,
+		&i.UnlimitedCredits,
 	)
 	return i, err
 }
 
 const getPartnerCustomerByExternalID = `-- name: GetPartnerCustomerByExternalID :one
-SELECT id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at, daily_limit, credit_low_threshold, credit_low_notified FROM partner_customers WHERE external_id = $1
+SELECT id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at, daily_limit, credit_low_threshold, credit_low_notified, unlimited_credits FROM partner_customers WHERE external_id = $1
 `
 
 func (q *Queries) GetPartnerCustomerByExternalID(ctx context.Context, externalID string) (PartnerCustomer, error) {
@@ -329,12 +330,13 @@ func (q *Queries) GetPartnerCustomerByExternalID(ctx context.Context, externalID
 		&i.DailyLimit,
 		&i.CreditLowThreshold,
 		&i.CreditLowNotified,
+		&i.UnlimitedCredits,
 	)
 	return i, err
 }
 
 const getPartnerMessage = `-- name: GetPartnerMessage :one
-SELECT message_id, tenant_id, customer_id, reservation_id, credits, settlement, idempotency_key, request_hash, contact_id, phone_number_id, recipient, template_name, language, events, created_at, settled_at FROM partner_messages WHERE message_id = $1
+SELECT message_id, tenant_id, customer_id, reservation_id, credits, settlement, idempotency_key, request_hash, contact_id, phone_number_id, recipient, template_name, language, events, created_at, settled_at, unlimited FROM partner_messages WHERE message_id = $1
 `
 
 func (q *Queries) GetPartnerMessage(ctx context.Context, messageID uuid.UUID) (PartnerMessage, error) {
@@ -357,12 +359,13 @@ func (q *Queries) GetPartnerMessage(ctx context.Context, messageID uuid.UUID) (P
 		&i.Events,
 		&i.CreatedAt,
 		&i.SettledAt,
+		&i.Unlimited,
 	)
 	return i, err
 }
 
 const getPartnerMessageByKey = `-- name: GetPartnerMessageByKey :one
-SELECT message_id, tenant_id, customer_id, reservation_id, credits, settlement, idempotency_key, request_hash, contact_id, phone_number_id, recipient, template_name, language, events, created_at, settled_at FROM partner_messages WHERE idempotency_key = $1
+SELECT message_id, tenant_id, customer_id, reservation_id, credits, settlement, idempotency_key, request_hash, contact_id, phone_number_id, recipient, template_name, language, events, created_at, settled_at, unlimited FROM partner_messages WHERE idempotency_key = $1
 `
 
 func (q *Queries) GetPartnerMessageByKey(ctx context.Context, idempotencyKey string) (PartnerMessage, error) {
@@ -385,12 +388,13 @@ func (q *Queries) GetPartnerMessageByKey(ctx context.Context, idempotencyKey str
 		&i.Events,
 		&i.CreatedAt,
 		&i.SettledAt,
+		&i.Unlimited,
 	)
 	return i, err
 }
 
 const getPartnerMessageByWAMID = `-- name: GetPartnerMessageByWAMID :one
-SELECT pm.message_id, pm.tenant_id, pm.customer_id, pm.reservation_id, pm.credits, pm.settlement, pm.idempotency_key, pm.request_hash, pm.contact_id, pm.phone_number_id, pm.recipient, pm.template_name, pm.language, pm.events, pm.created_at, pm.settled_at FROM partner_messages pm JOIN messages m ON m.id = pm.message_id WHERE m.wamid = $1::text
+SELECT pm.message_id, pm.tenant_id, pm.customer_id, pm.reservation_id, pm.credits, pm.settlement, pm.idempotency_key, pm.request_hash, pm.contact_id, pm.phone_number_id, pm.recipient, pm.template_name, pm.language, pm.events, pm.created_at, pm.settled_at, pm.unlimited FROM partner_messages pm JOIN messages m ON m.id = pm.message_id WHERE m.wamid = $1::text
 `
 
 func (q *Queries) GetPartnerMessageByWAMID(ctx context.Context, wamid string) (PartnerMessage, error) {
@@ -413,6 +417,7 @@ func (q *Queries) GetPartnerMessageByWAMID(ctx context.Context, wamid string) (P
 		&i.Events,
 		&i.CreatedAt,
 		&i.SettledAt,
+		&i.Unlimited,
 	)
 	return i, err
 }
@@ -783,7 +788,7 @@ INSERT INTO partner_customers (external_id, name, display_name, contact_name, co
 VALUES ($1, $2, $3, $4, $5, $6,
     $7, $8)
 ON CONFLICT (tenant_id, external_id) DO NOTHING
-RETURNING id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at, daily_limit, credit_low_threshold, credit_low_notified
+RETURNING id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at, daily_limit, credit_low_threshold, credit_low_notified, unlimited_credits
 `
 
 type InsertPartnerCustomerParams struct {
@@ -826,16 +831,17 @@ func (q *Queries) InsertPartnerCustomer(ctx context.Context, arg InsertPartnerCu
 		&i.DailyLimit,
 		&i.CreditLowThreshold,
 		&i.CreditLowNotified,
+		&i.UnlimitedCredits,
 	)
 	return i, err
 }
 
 const insertPartnerMessage = `-- name: InsertPartnerMessage :one
 INSERT INTO partner_messages (message_id, customer_id, reservation_id, credits, settlement, idempotency_key, request_hash,
-    contact_id, phone_number_id, recipient, template_name, language)
+    contact_id, phone_number_id, recipient, template_name, language, unlimited)
 VALUES ($1, $2, $3, $4, $5, $6, $7,
-    $8, $9, $10, $11, $12)
-RETURNING message_id, tenant_id, customer_id, reservation_id, credits, settlement, idempotency_key, request_hash, contact_id, phone_number_id, recipient, template_name, language, events, created_at, settled_at
+    $8, $9, $10, $11, $12, $13)
+RETURNING message_id, tenant_id, customer_id, reservation_id, credits, settlement, idempotency_key, request_hash, contact_id, phone_number_id, recipient, template_name, language, events, created_at, settled_at, unlimited
 `
 
 type InsertPartnerMessageParams struct {
@@ -851,6 +857,7 @@ type InsertPartnerMessageParams struct {
 	Recipient      string
 	TemplateName   string
 	Language       string
+	Unlimited      bool
 }
 
 func (q *Queries) InsertPartnerMessage(ctx context.Context, arg InsertPartnerMessageParams) (PartnerMessage, error) {
@@ -867,6 +874,7 @@ func (q *Queries) InsertPartnerMessage(ctx context.Context, arg InsertPartnerMes
 		arg.Recipient,
 		arg.TemplateName,
 		arg.Language,
+		arg.Unlimited,
 	)
 	var i PartnerMessage
 	err := row.Scan(
@@ -886,6 +894,7 @@ func (q *Queries) InsertPartnerMessage(ctx context.Context, arg InsertPartnerMes
 		&i.Events,
 		&i.CreatedAt,
 		&i.SettledAt,
+		&i.Unlimited,
 	)
 	return i, err
 }
@@ -933,7 +942,7 @@ func (q *Queries) InsertPartnerOptOut(ctx context.Context, arg InsertPartnerOptO
 }
 
 const lastPartnerMessageTo = `-- name: LastPartnerMessageTo :one
-SELECT message_id, tenant_id, customer_id, reservation_id, credits, settlement, idempotency_key, request_hash, contact_id, phone_number_id, recipient, template_name, language, events, created_at, settled_at FROM partner_messages
+SELECT message_id, tenant_id, customer_id, reservation_id, credits, settlement, idempotency_key, request_hash, contact_id, phone_number_id, recipient, template_name, language, events, created_at, settled_at, unlimited FROM partner_messages
 WHERE contact_id = $1 AND phone_number_id = $2
 ORDER BY created_at DESC, message_id DESC
 LIMIT 1
@@ -965,6 +974,7 @@ func (q *Queries) LastPartnerMessageTo(ctx context.Context, arg LastPartnerMessa
 		&i.Events,
 		&i.CreatedAt,
 		&i.SettledAt,
+		&i.Unlimited,
 	)
 	return i, err
 }
@@ -1277,7 +1287,7 @@ func (q *Queries) ListPartnerCreditEntries(ctx context.Context, arg ListPartnerC
 }
 
 const listPartnerCustomers = `-- name: ListPartnerCustomers :many
-SELECT id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at, daily_limit, credit_low_threshold, credit_low_notified FROM partner_customers
+SELECT id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at, daily_limit, credit_low_threshold, credit_low_notified, unlimited_credits FROM partner_customers
 WHERE ($1::text IS NULL OR status = $1::text)
   AND ($2::text IS NULL OR external_id ILIKE '%' || $2::text || '%'
        OR name ILIKE '%' || $2::text || '%' OR display_name ILIKE '%' || $2::text || '%')
@@ -1323,6 +1333,7 @@ func (q *Queries) ListPartnerCustomers(ctx context.Context, arg ListPartnerCusto
 			&i.DailyLimit,
 			&i.CreditLowThreshold,
 			&i.CreditLowNotified,
+			&i.UnlimitedCredits,
 		); err != nil {
 			return nil, err
 		}
@@ -1335,7 +1346,7 @@ func (q *Queries) ListPartnerCustomers(ctx context.Context, arg ListPartnerCusto
 }
 
 const listPartnerCustomersByID = `-- name: ListPartnerCustomersByID :many
-SELECT id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at, daily_limit, credit_low_threshold, credit_low_notified FROM partner_customers WHERE id = ANY($1::uuid[])
+SELECT id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at, daily_limit, credit_low_threshold, credit_low_notified, unlimited_credits FROM partner_customers WHERE id = ANY($1::uuid[])
 `
 
 func (q *Queries) ListPartnerCustomersByID(ctx context.Context, ids []uuid.UUID) ([]PartnerCustomer, error) {
@@ -1363,6 +1374,7 @@ func (q *Queries) ListPartnerCustomersByID(ctx context.Context, ids []uuid.UUID)
 			&i.DailyLimit,
 			&i.CreditLowThreshold,
 			&i.CreditLowNotified,
+			&i.UnlimitedCredits,
 		); err != nil {
 			return nil, err
 		}
@@ -1604,7 +1616,7 @@ func (q *Queries) LockPartnerCreditLots(ctx context.Context, customerID uuid.UUI
 }
 
 const lockPartnerCustomer = `-- name: LockPartnerCustomer :one
-SELECT id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at, daily_limit, credit_low_threshold, credit_low_notified FROM partner_customers WHERE id = $1 FOR UPDATE
+SELECT id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at, daily_limit, credit_low_threshold, credit_low_notified, unlimited_credits FROM partner_customers WHERE id = $1 FOR UPDATE
 `
 
 // Every change of a customer's credits locks the customer first, so the
@@ -1628,6 +1640,7 @@ func (q *Queries) LockPartnerCustomer(ctx context.Context, id uuid.UUID) (Partne
 		&i.DailyLimit,
 		&i.CreditLowThreshold,
 		&i.CreditLowNotified,
+		&i.UnlimitedCredits,
 	)
 	return i, err
 }
@@ -1635,7 +1648,7 @@ func (q *Queries) LockPartnerCustomer(ctx context.Context, id uuid.UUID) (Partne
 const markPartnerMessageEvent = `-- name: MarkPartnerMessageEvent :one
 UPDATE partner_messages SET events = array_append(events, $1::text)
 WHERE message_id = $2 AND NOT ($1::text = ANY(events))
-RETURNING message_id, tenant_id, customer_id, reservation_id, credits, settlement, idempotency_key, request_hash, contact_id, phone_number_id, recipient, template_name, language, events, created_at, settled_at
+RETURNING message_id, tenant_id, customer_id, reservation_id, credits, settlement, idempotency_key, request_hash, contact_id, phone_number_id, recipient, template_name, language, events, created_at, settled_at, unlimited
 `
 
 type MarkPartnerMessageEventParams struct {
@@ -1664,6 +1677,7 @@ func (q *Queries) MarkPartnerMessageEvent(ctx context.Context, arg MarkPartnerMe
 		&i.Events,
 		&i.CreatedAt,
 		&i.SettledAt,
+		&i.Unlimited,
 	)
 	return i, err
 }
@@ -1761,7 +1775,7 @@ const setPartnerCustomerLimits = `-- name: SetPartnerCustomerLimits :one
 UPDATE partner_customers SET daily_limit = $1, credit_low_threshold = $2,
     updated_at = now()
 WHERE id = $3
-RETURNING id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at, daily_limit, credit_low_threshold, credit_low_notified
+RETURNING id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at, daily_limit, credit_low_threshold, credit_low_notified, unlimited_credits
 `
 
 type SetPartnerCustomerLimitsParams struct {
@@ -1790,6 +1804,7 @@ func (q *Queries) SetPartnerCustomerLimits(ctx context.Context, arg SetPartnerCu
 		&i.DailyLimit,
 		&i.CreditLowThreshold,
 		&i.CreditLowNotified,
+		&i.UnlimitedCredits,
 	)
 	return i, err
 }
@@ -1806,6 +1821,41 @@ type SetPartnerCustomerLowNotifiedParams struct {
 func (q *Queries) SetPartnerCustomerLowNotified(ctx context.Context, arg SetPartnerCustomerLowNotifiedParams) error {
 	_, err := q.db.Exec(ctx, setPartnerCustomerLowNotified, arg.Notified, arg.ID)
 	return err
+}
+
+const setPartnerCustomerUnlimited = `-- name: SetPartnerCustomerUnlimited :one
+UPDATE partner_customers SET unlimited_credits = $1, updated_at = now()
+WHERE id = $2
+RETURNING id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at, daily_limit, credit_low_threshold, credit_low_notified, unlimited_credits
+`
+
+type SetPartnerCustomerUnlimitedParams struct {
+	Unlimited bool
+	ID        uuid.UUID
+}
+
+func (q *Queries) SetPartnerCustomerUnlimited(ctx context.Context, arg SetPartnerCustomerUnlimitedParams) (PartnerCustomer, error) {
+	row := q.db.QueryRow(ctx, setPartnerCustomerUnlimited, arg.Unlimited, arg.ID)
+	var i PartnerCustomer
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.ExternalID,
+		&i.Name,
+		&i.DisplayName,
+		&i.ContactName,
+		&i.ContactEmail,
+		&i.ContactPhone,
+		&i.Status,
+		&i.Metadata,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DailyLimit,
+		&i.CreditLowThreshold,
+		&i.CreditLowNotified,
+		&i.UnlimitedCredits,
+	)
+	return i, err
 }
 
 const setPhoneNumberNotificationOnly = `-- name: SetPhoneNumberNotificationOnly :one
@@ -1874,7 +1924,7 @@ func (q *Queries) SettlePartnerCreditReservation(ctx context.Context, arg Settle
 const settlePartnerMessage = `-- name: SettlePartnerMessage :one
 UPDATE partner_messages SET settlement = $1, settled_at = now()
 WHERE message_id = $2 AND settlement = 'reserved'
-RETURNING message_id, tenant_id, customer_id, reservation_id, credits, settlement, idempotency_key, request_hash, contact_id, phone_number_id, recipient, template_name, language, events, created_at, settled_at
+RETURNING message_id, tenant_id, customer_id, reservation_id, credits, settlement, idempotency_key, request_hash, contact_id, phone_number_id, recipient, template_name, language, events, created_at, settled_at, unlimited
 `
 
 type SettlePartnerMessageParams struct {
@@ -1904,6 +1954,7 @@ func (q *Queries) SettlePartnerMessage(ctx context.Context, arg SettlePartnerMes
 		&i.Events,
 		&i.CreatedAt,
 		&i.SettledAt,
+		&i.Unlimited,
 	)
 	return i, err
 }
@@ -1913,7 +1964,7 @@ UPDATE partner_customers SET name = $1, display_name = $2, contact_name = $3,
     contact_email = $4, contact_phone = $5, status = $6, metadata = $7,
     updated_at = now()
 WHERE id = $8
-RETURNING id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at, daily_limit, credit_low_threshold, credit_low_notified
+RETURNING id, tenant_id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, created_at, updated_at, daily_limit, credit_low_threshold, credit_low_notified, unlimited_credits
 `
 
 type UpdatePartnerCustomerParams struct {
@@ -1955,6 +2006,7 @@ func (q *Queries) UpdatePartnerCustomer(ctx context.Context, arg UpdatePartnerCu
 		&i.DailyLimit,
 		&i.CreditLowThreshold,
 		&i.CreditLowNotified,
+		&i.UnlimitedCredits,
 	)
 	return i, err
 }

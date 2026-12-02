@@ -12,6 +12,7 @@ const provider = {
         credits: '{count} credits',
         never: 'Never',
         none: '—',
+        unlimited: 'Unlimited',
         estimated: 'Estimate',
         estimatedHint:
             'Meta bills you directly. This is Messora’s estimate per message (Meta’s pricing category × the imported rate card).',
@@ -32,6 +33,8 @@ const provider = {
             consumed: 'Charged',
             released: 'Given back',
             free: 'Free',
+            unlimited: 'Unlimited',
+            uncounted: 'Not counted',
         },
     },
     customers: {
@@ -83,6 +86,7 @@ const provider = {
             optOuts: 'Opt-outs',
         },
         stats: {
+            unlimitedHint: '{count} credits kept in the balance',
             available: 'Available',
             reserved: 'Reserved',
             nextExpiry: 'Next expiry',
@@ -102,6 +106,9 @@ const provider = {
             thresholdHint:
                 'The credit.low webhook event is sent when the available credits fall below it. Leave empty to use your default ({value}).',
             thresholdOff: 'off',
+            unlimited: 'Unlimited credits',
+            unlimitedHint:
+                'While on, sends skip the credit check and take nothing from the balance. Usage is still counted in the report and the daily limit still applies. When you turn it off, the balance is used from where it was.',
             save: 'Save',
             saved: 'The customer was saved.',
             unchanged: 'Nothing changed.',
@@ -252,6 +259,7 @@ const provider = {
             deliveryHint: '{failed} failed',
             consumed: 'Credits charged',
             consumedHint: '{released} given back · {granted} granted',
+            unlimitedHint: '{count} by unlimited customers',
             cost: 'Meta cost (estimate)',
         },
         chart: {
@@ -277,6 +285,7 @@ const provider = {
                 failed: 'Failed',
                 consumed: 'Charged',
                 released: 'Given back',
+                unlimited: 'Unlimited usage',
                 cost: 'Meta cost',
                 balance: 'Balance',
             },
