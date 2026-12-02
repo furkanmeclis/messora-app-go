@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, Clock, Gem, Minus } from 'lucide-react';
+import Link from 'next/link';
+import { BookOpen, Check, Clock, Gem, Handshake, Minus } from 'lucide-react';
 import { useFormatDate } from '@/components/display-preferences';
 import { notify } from '@/components/notify';
 import {
@@ -159,6 +160,8 @@ export function PlanPage({
                 <PlanFeatureList features={o.features} />
             </Section>
 
+            {o.features.partner === true && <PartnerActive />}
+
             {plans.length > 0 && (
                 <Section
                     title={t('plans.compareTitle')}
@@ -177,6 +180,47 @@ export function PlanPage({
                 />
             )}
         </div>
+    );
+}
+
+/** The provider programme's status (only for provider workspaces). */
+function PartnerActive() {
+    const t = useT();
+    return (
+        <section
+            className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-card p-5 shadow-xs"
+            data-testid="partner-active"
+        >
+            <div className="flex items-start gap-4">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <Handshake className="size-5" />
+                </span>
+                <div className="grid max-w-2xl gap-1">
+                    <h2 className="flex items-center gap-2 font-semibold tracking-tight">
+                        {t('plans.partnerActive.title')}
+                        <Badge
+                            variant="outline"
+                            className="border-success/40 bg-success/10 text-success"
+                        >
+                            {t('plans.partnerActive.badge')}
+                        </Badge>
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                        {t('plans.partnerActive.description')}
+                    </p>
+                </div>
+            </div>
+            <Button variant="outline" asChild>
+                <Link
+                    href="/docs/api/partner-api/overview"
+                    target="_blank"
+                    prefetch={false}
+                >
+                    <BookOpen />
+                    {t('plans.partnerActive.docs')}
+                </Link>
+            </Button>
+        </section>
     );
 }
 

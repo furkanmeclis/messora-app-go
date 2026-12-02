@@ -93,6 +93,7 @@ const webhooks = {
         conversations: 'Conversations',
         campaigns: 'Campaigns',
         contacts: 'Contacts',
+        partner: 'Partner API',
         other: 'Other',
     },
     events: {
@@ -112,6 +113,18 @@ const webhooks = {
             'A contact was changed in the panel or through the API.',
         contact_opted_out: 'A contact stopped marketing messages.',
         contact_opted_in: 'A contact agreed to marketing messages again.',
+        message_sent:
+            'Meta sent a sub-customer’s notification (its credits are charged).',
+        message_delivered:
+            'A notification was delivered to the recipient’s phone.',
+        message_read: 'The recipient read a notification.',
+        message_failed: 'A notification failed (its credits are given back).',
+        credit_low:
+            'A sub-customer’s credits fell below its threshold (once per crossing).',
+        credit_expired: 'Some of a sub-customer’s credits expired.',
+        recipient_opted_out: 'A recipient opted out (a stop word or the API).',
+        reply_received:
+            'A recipient answered; the reply names the sub-customer it belongs to.',
     },
     form: {
         steps: {

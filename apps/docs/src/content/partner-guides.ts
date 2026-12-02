@@ -1,0 +1,629 @@
+/**
+ * The Partner API guides (docs/PARTNERS.md): Markdown pages shown in the
+ * "Partner API" group of the navigation, before the generated reference of
+ * the partner operations. English only, and no links to the panel: the
+ * reference is served on every workspace's address.
+ */
+export type Guide = {
+    /** The page's path below the group: /partner-api/<slug>. */
+    slug: string;
+    title: string;
+    description: string;
+    /** Markdown (GFM). */
+    body: string;
+};
+
+export const partnerGuides: Guide[] = [
+    {
+        slug: "overview",
+        title: "Partner API overview",
+        description:
+            "Send WhatsApp notifications to your own customers from your own number, under your own name, with credits you give them.",
+        body: `The Partner API is for software companies (an accounting package, an
+e-commerce platform, a booking system) that want to offer WhatsApp
+notifications to **their own customers**. You send from your own WhatsApp
+number and under your own name; your customers and their recipients only
+ever see you.
+
+Your customers are **sub-customers**: records inside your workspace, keyed
+by your own identifier (\`external_id\`). They have no login of their own. You
+give each one **credits** that expire, every send of a template costs a
+number of credits that you set, and Messora checks and settles the credits
+for every message.
+
+## How it fits together
+
+| Piece | What it is |
+|---|---|
+| Sub-customer | A record with your \`external_id\`, a \`name\` and a \`display_name\` (the company name its messages carry), a status (\`active\`, \`suspended\`), an optional daily limit and low-credit threshold. |
+| Credits | Lots with an amount and a required expiry. Spent soonest expiry first. |
+| Tariff | What one send of a template costs (per template, optionally per language; 1 credit without one; 0 makes it free). |
+| Sends | \`POST /partner/messages\`: checks, reserves the credits and queues the template in one step. |
+| Events | Webhooks for every state of a send, low and expired credits, opt-outs and replies, each naming the sub-customer. |
+| Usage | \`GET /partner/usage\`: messages, credits and Meta's estimated cost per sub-customer and per period, also as CSV. |
+
+## Onboarding
+
+1. **Apply.** Provider accounts are opened by application only, through the
+   provider programme form on the Messora website. You get a reference
+   (\`PA-XXXXXXXX\`) and an e-mail confirming that the application was
+   received.
+2. **Approval.** The Messora team reviews the application. On approval your
+   workspace (a new one, or one you already own) gets a plan with the
+   partner feature, and you are e-mailed. A rejection comes with a reason.
+3. **Connect your number.** Connect your WhatsApp Business number and get
+   your templates approved by Meta as usual. Then switch the number to
+   **notification mode** with
+   \`PUT /partner/numbers/{phoneNumberId}/notification-mode\`
+   (\`{"enabled": true}\`; \`GET /partner/numbers\` lists your numbers). A number
+   in notification mode only sends notifications: its conversations stay out
+   of the inbox, no AI or automation answers on it, and no auto-reply is
+   sent. Replies are still stored and reach your webhooks.
+4. **Create an API key** with the Partner API scopes (below), and register a
+   webhook endpoint for the Partner API events
+   (\`POST /partner/webhook-endpoints\`).
+5. **Set the tariff** (\`PUT /partner/templates/{templateName}/cost\`) and,
+   if your template's company name is not a variable called \`company_name\`,
+   choose which variable carries it
+   (\`PUT /partner/templates/{templateName}/company-name\`).
+6. **Create sub-customers, give them credits and send.**
+
+\`\`\`shell
+# A sub-customer (idempotent on external_id)
+curl -X POST https://api.example/partner/customers \\
+  -H "Authorization: Bearer msk_live_…" -H "Content-Type: application/json" \\
+  -d '{"external_id": "acc-1042", "name": "Yıldız Mali Müşavirlik", "display_name": "Yıldız Muhasebe"}'
+
+# 500 credits that expire at the end of January
+curl -X POST https://api.example/partner/customers/{customerId}/credits \\
+  -H "Authorization: Bearer msk_live_…" -H "Idempotency-Key: inv-2026-12-1042" \\
+  -H "Content-Type: application/json" \\
+  -d '{"amount": 500, "expires_at": "2027-01-31T21:00:00Z", "reason": "December package"}'
+\`\`\`
+
+(\`https://api.example\` stands for your API address, see the introduction.)
+
+## Scopes
+
+Every Partner API operation needs the partner feature of your plan
+(\`403 PARTNER_NOT_ENABLED\` otherwise) and one of these scopes. Owners and
+admins of the workspace have all three.
+
+| Scope | Allows |
+|---|---|
+| \`partner.read\` | Reading: sub-customers, credits, sends, opt-outs, settings, numbers, templates and usage. |
+| \`partner.manage\` | **Everything** of the Partner API: all of \`partner.read\`, plus creating and changing sub-customers, granting and adjusting credits, the tariff, opt-outs, settings, notification mode, webhook endpoints and sending. |
+| \`partner.send\` | **Only** sending: \`POST /partner/messages\`, \`GET /partner/messages/{messageId}\` and \`GET /partner/templates\`. Give this scope to the system that sends notifications when it should not see or change anything else. |
+
+A key without the scope an operation needs gets \`403 FORBIDDEN\` with the
+missing permission in the message.
+
+## Your brand, everywhere
+
+- Messages go from your number, with your verified name.
+- A sub-customer's \`display_name\` fills the template's company-name
+  variable, so one template carries every customer's own name (see
+  Sending).
+- Messora never e-mails or notifies your sub-customers or their recipients.
+
+## Out of scope
+
+No inbox or AI for notification numbers, no logins for sub-customers and
+no İYS integration. Meta bills your WhatsApp account directly for every
+message; the cost the usage report shows is Messora's estimate.
+`,
+    },
+    {
+        slug: "credits",
+        title: "Credits",
+        description:
+            "Lots with an expiry, spent soonest expiry first, reserved for a send and settled once by Meta's report.",
+        body: `Each sub-customer has its own credits. You decide what you sell them for;
+Messora keeps the ledger.
+
+## Lots and expiry
+
+Credits come in **lots**. Every grant creates one:
+
+\`\`\`http
+POST /partner/customers/{customerId}/credits
+Idempotency-Key: inv-2026-12-1042
+
+{"amount": 500, "expires_at": "2027-01-31T21:00:00Z", "reason": "December package"}
+\`\`\`
+
+- \`expires_at\` is **required**, in the future and at most ten years ahead;
+  otherwise \`422 CREDIT_EXPIRY_REQUIRED\`.
+- The \`Idempotency-Key\` header is required. The same key returns the first
+  grant (\`200\`) for good; the same key with a different amount, expiry or
+  reason is \`409 IDEMPOTENCY_KEY_REUSED\`.
+- A lot at or past its expiry is never spent. Its remainder is written off
+  by an \`expire\` entry within minutes of the expiry, and
+  \`credit.expired\` tells you how much.
+
+## Spending order (FEFO)
+
+A send takes its credits from the lot that **expires first** (ties: the
+older lot), over as many lots as it needs. A negative adjustment does the
+same.
+
+## Balance
+
+\`GET /partner/customers/{customerId}/credits\` returns the balance, the open
+lots in spending order and the ledger's entries, newest first.
+
+| Field | Meaning |
+|---|---|
+| \`available\` | Credits that can be spent now: the remainders of unexpired lots. |
+| \`reserved\` | Credits held by sends in flight. |
+| \`next_expiry\` | When the soonest available credits expire. |
+| \`next_expiry_amount\` | How many expire then. |
+
+The balance never goes below zero: a send or a negative adjustment that
+needs more than \`available\` fails with \`402 INSUFFICIENT_CREDITS\` and
+changes nothing.
+
+## Reservation and settlement
+
+Every send goes through three steps:
+
+1. **Reserve.** \`POST /partner/messages\` holds the template's cost
+   (\`credits.state: "reserved"\`) in the same step that queues the message.
+   A template that costs 0 reserves nothing (\`"free"\`).
+2. **Settle**, exactly once, by Meta's reports:
+   - Meta reports the message \`sent\`, \`delivered\` or \`read\`: the credits are
+     **consumed** (\`"consumed"\`). Meta merely accepting the request is not
+     a report; nothing is charged until Meta's status says so.
+   - Meta reports it \`failed\`, or the attempt fails (a permanent error, a
+     consent block, the account in error): the credits are **released**
+     (\`"released"\`) and given back.
+   - **No outcome for 7 days:** a send whose reservation is still open seven
+     days after it was made is released, so your customer is never charged
+     for an outcome nobody knows. You get \`message.unknown\`. If Meta reports
+     the message later after all, nothing is charged; the matching event
+     (\`message.delivered\`, …) still arrives, with \`credits.state:
+     "released"\`.
+3. Repeated or concurrent status webhooks never charge or refund twice.
+
+## Adjustments
+
+\`POST /partner/customers/{customerId}/credits/adjustments\` corrects a
+balance with a signed \`amount\` and a required \`reason\`. A positive one
+creates a lot and needs \`expires_at\`; a negative one takes credits FEFO and
+cannot exceed \`available\`.
+
+## The ledger
+
+Every change is an append-only entry, one per lot touched:
+
+| Kind | Effect |
+|---|---|
+| \`grant\` | A new lot. |
+| \`reserve\` | Credits held for a send. |
+| \`consume\` | Held credits charged (Meta sent it). |
+| \`release\` | Held credits given back (failed, or no outcome for 7 days). |
+| \`expire\` | An expired lot's remainder written off. |
+| \`adjust\` | A signed correction. |
+
+For every lot, the entries add up to its state, and entries are never
+changed or deleted.
+
+## Low credit
+
+\`credit.low\` fires **once** when a customer's available credits fall below
+its threshold: its own \`credit_low_threshold\`
+(\`PATCH /partner/customers/{customerId}\`), else your default
+(\`PATCH /partner/settings\` with \`{"credit_low_threshold": 100}\`; \`null\`
+turns it off). It fires again only after the balance went back to or above
+the threshold and fell below it once more.
+`,
+    },
+    {
+        slug: "sending",
+        title: "Sending",
+        description:
+            "One request checks the customer, the recipient, the template, the daily limit and the credits, then queues the message.",
+        body: `\`\`\`http
+POST /partner/messages
+Idempotency-Key: invoice-1042-2026-12
+
+{"external_id": "acc-1042", "to": "+905551112233",
+ "template": {"name": "invoice_ready", "language": "tr"},
+ "variables": {"header": {"1": "Fatura"}, "body": {"2": "1 Aralık"}, "buttons": {"0": "inv-1042"}},
+ "header_media": {"link": "https://files.example/fatura.pdf", "filename": "fatura.pdf"}}
+\`\`\`
+
+- The customer is \`customer_id\` or \`external_id\` (exactly one).
+- \`variables\` holds text values by variable name (\`{{first_name}}\`) or
+  number (\`{{1}}\`), as \`GET /partner/templates\` lists them; \`buttons\` fills
+  URL buttons with a variable by position; \`header_media\` is the https file
+  of an image, video or document header.
+- Without \`phone_number_id\` the send goes from your only number in
+  notification mode, else your default number.
+
+The answer is \`202\` with the send; \`GET /partner/messages/{messageId}\`
+returns the same object later, and \`GET /partner/messages\` lists sends
+newest first (filter by customer, status and days).
+
+\`\`\`json
+{"id": "019a8c2e-…", "customer": {"id": "019a8c2e-…", "external_id": "acc-1042", "display_name": "Yıldız Muhasebe"},
+ "to": "+905551112233", "phone_number_id": "019a8c2e-…", "template": {"name": "invoice_ready", "language": "tr"},
+ "status": "queued", "wamid": null, "credits": {"amount": 2, "state": "reserved"}, "error": null,
+ "created_at": "2026-12-02T09:00:00Z", "sent_at": null, "delivered_at": null, "read_at": null, "failed_at": null}
+\`\`\`
+
+\`status\` is \`queued\`, \`accepted\`, \`sent\`, \`delivered\`, \`read\`, \`failed\` or
+\`unknown\`; \`credits.state\` is \`reserved\`, \`consumed\`, \`released\` or \`free\`.
+
+## The checks, in order
+
+All of it happens in one transaction; any refusal changes nothing (no
+credits are held, nothing is queued).
+
+1. **Idempotency.** A send made earlier with the same \`Idempotency-Key\` is
+   returned (\`200\`).
+2. **Active customer**, else \`409 PARTNER_CUSTOMER_SUSPENDED\`.
+3. **Opt-outs.** The recipient has not opted out of every customer or of
+   this one, else \`422 RECIPIENT_OPTED_OUT\`.
+4. **Template.** Approved on the sending number's account, and every
+   variable gets a value, else \`422\` naming what is missing.
+5. **Cost** from your tariff.
+6. **Daily limit**, else \`429 PARTNER_DAILY_LIMIT\`.
+7. **Credits** reserved, else \`402 INSUFFICIENT_CREDITS\`.
+8. The message is queued through the regular sender (consent, pacing per
+   number and Meta's errors apply as for every message).
+
+## Idempotency
+
+\`Idempotency-Key\` (8–200 characters) is required and **unique per provider
+for good**, not only for a day:
+
+- the same key and the same request returns the first send (\`200\`), so a
+  retry after a timeout never sends twice or charges twice;
+- the same key with a different request (another recipient, template,
+  customer or variables) is \`409 IDEMPOTENCY_KEY_REUSED\`.
+
+Use a key that names the notification in your system, e.g.
+\`invoice-1042-2026-12\`.
+
+## The company name
+
+Every send fills one template variable with the sub-customer's
+\`display_name\`, so one template carries every customer's own name. The
+variable is chosen in this order:
+
+1. a value the request gives for that variable always wins;
+2. the variable you chose for the template:
+   \`PUT /partner/templates/{templateName}/company-name\` with
+   \`{"variable": "body.1"}\` (\`header.<key>\` or \`body.<key>\`, the key being
+   the variable's name or number; for every language of the template;
+   \`null\` removes the choice; a variable the template does not have is
+   \`422\`);
+3. without a choice, a header or body variable named \`company_name\` (the
+   body's first);
+4. otherwise nothing is filled, and the request must give every value.
+
+\`GET /partner/templates\` shows each template's choice as
+\`company_name: {"variable": "body.1", "source": "mapped" | "convention" | "none"}\`.
+
+## The daily limit
+
+Your number's quality rating and Meta's messaging limit are shared by all
+your sub-customers. \`daily_limit\` on a sub-customer
+(\`PATCH /partner/customers/{customerId}\`, 1–10,000,000, \`null\` removes it)
+caps its sends per calendar day in your workspace's time zone.
+
+A send over the limit is **refused**, not queued for later:
+\`429 PARTNER_DAILY_LIMIT\` with \`details\` \`daily_limit\` and \`resets_at\` (the
+start of the next day) and a \`Retry-After\` header with the seconds until
+then. Sends whose credits were released (failed) do not count.
+
+## Opt-outs
+
+A recipient on your opt-out list cannot be messaged:
+
+- **global** (\`customer\` null): from no sub-customer at all;
+- **per customer**: from that sub-customer only.
+
+\`POST /partner/opt-outs\` adds one, \`GET /partner/opt-outs\` lists them,
+\`DELETE /partner/opt-outs?phone=…[&customer_id=…]\` removes the global one or
+the customer's. A stop word the recipient sends records a global opt-out
+(see Webhooks).
+
+## Templates the Partner API cannot send
+
+Templates that need what a send request does not carry are refused with
+\`422\`: one-time passwords, copy-code buttons, Flows, limited-time offers,
+carousels and location headers.
+`,
+    },
+    {
+        slug: "webhooks",
+        title: "Partner webhooks",
+        description:
+            "Every state of a send, low and expired credits, opt-outs and replies, each naming the sub-customer.",
+        body: `Register an endpoint for the Partner API events:
+
+\`\`\`http
+POST /partner/webhook-endpoints
+
+{"url": "https://hooks.example/messora",
+ "event_types": ["message.delivered", "message.failed", "message.unknown", "credit.low", "reply.received"]}
+\`\`\`
+
+The secret is returned once. \`GET /partner/webhook-events\` lists the
+events, \`PUT /partner/webhook-endpoints/{endpointId}/events\` replaces an
+endpoint's events, and \`standard_event_types\` adds the workspace's other
+events (such as \`message.received\`) to the same endpoint.
+
+Partner events are delivered exactly like the workspace's other webhooks:
+the same envelope (\`id\`, \`type\`, \`version\`, \`created_at\`, \`data\`), the same
+\`Messora-Signature\` header (HMAC-SHA256 of \`"<t>.<raw body>"\` with the
+endpoint secret), the same retries and delivery log. Delivery is at least
+once and not ordered: drop duplicates by the envelope's \`id\`.
+
+\`\`\`json
+{"id": "019a8c2e-…", "type": "message.delivered", "version": 1, "created_at": "2026-12-02T09:00:07Z", "data": {…}}
+\`\`\`
+
+**Every payload names the sub-customer** as
+\`customer: {"id", "external_id", "display_name"}\`. It is \`null\` only when no
+customer can be named (a reply from someone none of your customers
+messaged, a global opt-out made without one).
+
+## Events
+
+| Event | When |
+|---|---|
+| \`message.sent\` | Meta reported the send sent (its credits are charged). |
+| \`message.delivered\` | Delivered to the recipient's phone. |
+| \`message.read\` | The recipient read it. |
+| \`message.failed\` | Meta reported a failure, or the attempt failed (its credits are given back). |
+| \`message.unknown\` | Meta reported no outcome within 7 days (its credits are given back). |
+| \`credit.low\` | A customer's available credits fell below its threshold (once per crossing). |
+| \`credit.expired\` | Some of a customer's credits expired. |
+| \`recipient.opted_out\` | A recipient opted out (a stop word or the API). |
+| \`reply.received\` | A recipient answered a number in notification mode. |
+
+Each state of a send reaches you once.
+
+## Message events
+
+\`message.sent\`, \`message.delivered\`, \`message.read\`, \`message.failed\` and
+\`message.unknown\` carry the send as \`GET /partner/messages/{messageId}\`
+returns it, with \`credits.state\` after settlement.
+
+\`\`\`json
+{"id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000501",
+ "customer": {"id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000001", "external_id": "acc-1042", "display_name": "Yıldız Muhasebe"},
+ "to": "+905551112233", "phone_number_id": "019a8c2e-4f1b-7a04-9c3d-5e7a10000004",
+ "template": {"name": "invoice_ready", "language": "tr"},
+ "status": "failed", "wamid": "wamid.HBgM…", "credits": {"amount": 2, "state": "released"},
+ "error": {"code": "131026", "title": "Message undeliverable"},
+ "created_at": "2026-12-02T09:00:00Z", "sent_at": null, "delivered_at": null, "read_at": null,
+ "failed_at": "2026-12-02T09:00:04Z"}
+\`\`\`
+
+\`message.unknown\` has the same shape with \`credits.state: "released"\` and
+the status the message last had (Meta took the request, but never reported it sent, delivered, read or failed). If Meta
+reports the message later after all, its event still arrives and nothing is
+charged.
+
+## credit.low
+
+\`\`\`json
+{"customer": {"id": "019a8c2e-…", "external_id": "acc-1042", "display_name": "Yıldız Muhasebe"},
+ "threshold": 100,
+ "balance": {"available": 96, "reserved": 4, "next_expiry": "2027-01-31T21:00:00Z", "next_expiry_amount": 96}}
+\`\`\`
+
+## credit.expired
+
+\`\`\`json
+{"customer": {"id": "019a8c2e-…", "external_id": "acc-1042", "display_name": "Yıldız Muhasebe"},
+ "expired": 40,
+ "balance": {"available": 460, "reserved": 0, "next_expiry": "2027-02-28T21:00:00Z", "next_expiry_amount": 460}}
+\`\`\`
+
+## recipient.opted_out
+
+\`\`\`json
+{"customer": {"id": "019a8c2e-…", "external_id": "acc-1042", "display_name": "Yıldız Muhasebe"},
+ "phone": "+905551112233", "scope": "global", "source": "keyword", "reason": "Keyword: İPTAL",
+ "opted_out_at": "2026-12-02T10:15:00Z", "attribution": "last_sent"}
+\`\`\`
+
+- \`scope\`: \`global\` (no sub-customer may message the recipient) or
+  \`customer\` (the one named).
+- \`source\`: \`api\` (\`POST /partner/opt-outs\`) or \`keyword\` (a stop word).
+- For a stop word, \`customer\` is the sub-customer the stop word answered,
+  found by the reply attribution below (\`attribution\`).
+
+**Stop words are global for the whole number.** When a recipient sends a
+stop word (İPTAL, DUR, STOP, … in any case, Turkish letters or not) to your
+number, the opt-out covers **every** sub-customer that sends from that
+number, not only the one it answered: the recipient cannot tell your
+customers apart, since they all write from your number. Remove it with
+\`DELETE /partner/opt-outs?phone=…\` if the recipient asks to hear from you
+again. No confirmation message is sent. The same happens on a number not in
+notification mode when one of your sub-customers had messaged the
+recipient from it.
+
+## reply.received
+
+\`reply.received\` fires **only for numbers in notification mode**. A reply
+to any other number of your workspace belongs to the inbox and reaches you
+as the workspace's own \`message.received\` event (subscribe it with
+\`standard_event_types\`). On a number in notification mode both events
+fire.
+
+\`\`\`json
+{"customer": {"id": "019a8c2e-…", "external_id": "acc-1042", "display_name": "Yıldız Muhasebe"},
+ "attribution": "quoted", "in_reply_to": "019a8c2e-4f1b-7a00-9c3d-5e7a10000501",
+ "other_customers": [{"id": "019a8c2e-…", "external_id": "acc-2210", "display_name": "Deniz Lojistik"}],
+ "message_id": "019a8c2e-…", "wamid": "wamid.HBgM…", "phone_number_id": "019a8c2e-…",
+ "from": "+905551112233", "profile_name": "Ayşe", "message_type": "text", "text": "Teşekkürler",
+ "media": null, "reply_to_wamid": "wamid.HBgL…", "received_at": "2026-12-02T09:05:00Z"}
+\`\`\`
+
+\`media\` (for an image, document, audio or video reply) is
+\`{"file_id", "mime_type", "filename", "sha256", "caption"}\`; a reaction adds
+\`reaction_to\` (the wamid it reacts to).
+
+### Reply attribution
+
+All your sub-customers share your number, so every reply is attributed to
+one of them:
+
+| \`attribution\` | Rule |
+|---|---|
+| \`quoted\` | The recipient quoted (swiped to reply to) or reacted to one of your sends: that send's customer. \`in_reply_to\` is the send's id. |
+| \`last_sent\` | Otherwise: the customer whose send reached the recipient **last** from the same number. |
+| \`none\` | None of your customers messaged the recipient from that number: \`customer\` is \`null\`. |
+
+\`other_customers\` lists the other customers that messaged the recipient
+from the number in the last 30 days, the latest first, so you can show the
+reply to each of them if you prefer.
+
+There is no automatic answer to replies.
+`,
+    },
+    {
+        slug: "usage",
+        title: "Usage reports",
+        description:
+            "Messages, credits and Meta's estimated cost per sub-customer and per period, as JSON or CSV.",
+        body: `\`GET /partner/usage\` reports what your sub-customers sent and spent in a
+range of days, with totals, a series by period and a page of customers.
+
+\`\`\`http
+GET /partner/usage?from=2026-11-01&to=2026-11-30&group_by=week
+\`\`\`
+
+## Parameters
+
+| Parameter | Meaning |
+|---|---|
+| \`from\`, \`to\` | The first and last day (inclusive), in your workspace's time zone. Default: the last 30 days up to today. At most 366 days. |
+| \`group_by\` | The series' period: \`day\` (default), \`week\` (from Monday) or \`month\`. |
+| \`customer_id\` / \`external_id\` | One customer: every figure is that customer's. |
+| \`q\`, \`status\` | Several customers: external id, name or display name contains \`q\`; \`active\` or \`suspended\`. The totals and the series follow the filter too. |
+| \`cursor\`, \`limit\` | Pages of customers (newest first; \`meta.next_cursor\`). |
+| \`format\` | \`csv\` for the CSV export (also \`Accept: text/csv\`). |
+
+## The answer
+
+\`\`\`json
+{"from": "2026-11-01", "to": "2026-11-30", "group_by": "week", "timezone": "Europe/Istanbul",
+ "customers_total": 1, "customers_active": 1,
+ "totals": {"messages": {…}, "credits": {…}, "meta_cost": {…}},
+ "periods": [{"period": "2026-10-26", "messages": {…}, "credits": {…}, "meta_cost": {…}}, …],
+ "customers": [{"customer": {"id": "…", "external_id": "acc-1042", "display_name": "Yıldız Muhasebe"},
+   "name": "Yıldız Mali Müşavirlik", "status": "active", "last_sent_at": "2026-11-30T15:04:05Z",
+   "balance": {"available": 260, "reserved": 0, "next_expiry": "2027-01-31T21:00:00Z", "next_expiry_amount": 260, "expiring_soon": 0},
+   "messages": {…}, "credits": {…}, "meta_cost": {…}}]}
+\`\`\`
+
+- \`periods\` lists **every** period of the range, oldest first, also empty
+  ones; a period is named by its first day.
+- \`customers\` lists customers without sends too, with zeros.
+  \`customers_total\` is how many match the filter, \`customers_active\` how
+  many of them sent in the range.
+
+### messages
+
+Sends created in the range, by their **current** status. The statuses add
+up to \`total\`.
+
+\`\`\`json
+{"total": 120, "queued": 0, "sent": 4, "delivered": 70, "read": 40, "failed": 6, "unknown": 0}
+\`\`\`
+
+### credits
+
+The ledger's entries written in the range, by kind:
+
+\`\`\`json
+{"granted": 500, "consumed": 228, "released": 12, "reserved": 240, "expired": 0, "adjusted": 0}
+\`\`\`
+
+\`reserved\` is what was held when sends were made; each held credit is later
+either \`consumed\` or \`released\` (failed, or no outcome for 7 days).
+\`adjusted\` is the net of the adjustments (signed).
+
+### balance
+
+The customer's balance **now** (not at the end of the range):
+\`available\`, \`reserved\`, \`next_expiry\`, \`next_expiry_amount\`, and
+\`expiring_soon\`, the available credits that expire in the next 30 days.
+
+### meta_cost
+
+\`\`\`json
+{"estimated": true, "amounts": [{"currency": "USD", "amount": "1.218000"}], "priced": 114, "unpriced": 0}
+\`\`\`
+
+Meta bills your WhatsApp account directly. \`meta_cost\` is Messora's
+**estimate** of that cost: each message's pricing category as Meta reports
+it, priced with the imported rate card in your account's currency. It is
+always \`estimated: true\`, with one amount per currency. \`priced\` counts the
+sends with a cost (free ones count with 0); \`unpriced\` the sends Meta took
+without a known price (no rate yet, or no pricing reported yet). For the
+invoice, Meta's own billing is authoritative.
+
+## CSV export
+
+\`GET /partner/usage?format=csv\` (or \`Accept: text/csv\` without \`format\`)
+returns one row per customer of the filter (no paging, at most 10,000) and
+a final \`total\` row, as UTF-8 CSV with a header row:
+
+| Column | Meaning |
+|---|---|
+| \`customer_id\`, \`external_id\`, \`name\`, \`display_name\`, \`status\` | The customer (\`total\` in \`customer_id\` for the totals row). |
+| \`from\`, \`to\` | The range. |
+| \`messages_total\`, \`messages_queued\`, \`messages_sent\`, \`messages_delivered\`, \`messages_read\`, \`messages_failed\`, \`messages_unknown\` | Sends by current status. |
+| \`credits_granted\`, \`credits_consumed\`, \`credits_released\`, \`credits_reserved\`, \`credits_expired\`, \`credits_adjusted\` | Ledger entries by kind. |
+| \`balance_available\`, \`balance_reserved\`, \`balance_expiring_soon\`, \`next_expiry\` | The balance now (empty in the totals row). |
+| \`last_sent_at\` | The customer's latest send. |
+| \`meta_cost_estimate\`, \`meta_cost_currency\` | The estimate; several currencies are joined with \`\\|\` in the same order. |
+| \`meta_cost_unpriced\` | Sends without a known price. |
+
+Values that start with \`=\`, \`+\`, \`-\` or \`@\` are prefixed with \`'\` so that
+spreadsheets do not run them as formulas.
+
+## The list of sends
+
+\`GET /partner/messages\` lists the sends behind the figures, newest first,
+filtered by customer (\`customer_id\` or \`external_id\`), \`status\` and days
+(\`from\`, \`to\`).
+`,
+    },
+    {
+        slug: "errors",
+        title: "Partner error codes",
+        description:
+            "The Partner API's own error codes, on top of the API's common ones.",
+        body: `Errors use the API's common envelope:
+\`{"error": {"code", "message", "details": [{"field", "code", "message"}]}}\`.
+These codes are the Partner API's own.
+
+| Code | Status | When |
+|---|---|---|
+| \`PARTNER_NOT_ENABLED\` | 403 | The workspace's plan does not include the partner feature (\`details\`: \`{"field": "feature", "code": "partner"}\`). |
+| \`FORBIDDEN\` | 403 | The key lacks the operation's scope (\`partner.read\`, \`partner.manage\` or \`partner.send\`). |
+| \`INSUFFICIENT_CREDITS\` | 402 | A send or a negative adjustment needs more than the available credits (\`details\`: the available amount). |
+| \`CREDIT_EXPIRY_REQUIRED\` | 422 | A grant or positive adjustment without a future \`expires_at\` (at most ten years ahead). |
+| \`PARTNER_CUSTOMER_SUSPENDED\` | 409 | A send for a suspended customer. |
+| \`RECIPIENT_OPTED_OUT\` | 422 | A send to a recipient that opted out of every customer or of this one. |
+| \`PARTNER_DAILY_LIMIT\` | 429 | A send over the customer's daily limit (\`details\`: \`daily_limit\`, \`resets_at\`; \`Retry-After\` header). |
+| \`IDEMPOTENCY_KEY_REUSED\` | 409 | An \`Idempotency-Key\` used before for a different send or grant. |
+| \`PARTNER_RESERVATION_SETTLED\` | 409 | A reservation settled a second time (internal; you do not see it from sends). |
+| \`VALIDATION_ERROR\` | 422 | Invalid input, e.g. a template that is not approved, a missing variable, an unsupported template kind, a usage range longer than 366 days. |
+| \`NOT_FOUND\` | 404 | An unknown customer, send or opt-out (also another provider's: providers never see each other's data). |
+
+Retry \`429\` after \`Retry-After\`; never retry \`402\`, \`409\` or \`422\`
+unchanged. A send retried with the same \`Idempotency-Key\` after a timeout
+is always safe.
+`,
+    },
+];

@@ -47,6 +47,7 @@ const (
 	catNotify   category = "notifications"
 	catPrivacy  category = "privacy"
 	catReferral category = "referral"
+	catPartner  category = "partner"
 )
 
 // categories maps every kind to its eyebrow; TestEveryKindHasACategory
@@ -62,7 +63,8 @@ var categories = map[Kind]category{
 	ChannelAttention: catChannels, SMTPTest: catEmail, OpsAlert: catPlatform, OpsRecovered: catPlatform,
 	Notification: catNotify, NotificationDigest: catNotify,
 	DataRequestUpdate: catPrivacy, DataRequestReview: catPlatform,
-	ReferralUpdate: catReferral,
+	ReferralUpdate:           catReferral,
+	PartnerApplicationUpdate: catPartner,
 }
 
 var chromes = map[string]chrome{
@@ -80,6 +82,7 @@ var chromes = map[string]chrome{
 			catSupport:  "Destek",
 			catChannels: "Kanallar", catEmail: "E-posta", catNotify: "Bildirimler", catPrivacy: "Veri ve gizlilik",
 			catReferral: "Davet programı",
+			catPartner:  "Sağlayıcı programı",
 		},
 		BankTitle:     "Havale / EFT bilgileri",
 		BankName:      "Banka",
@@ -101,6 +104,7 @@ var chromes = map[string]chrome{
 			catSupport:  "Support",
 			catChannels: "Channels", catEmail: "E-mail", catNotify: "Notifications", catPrivacy: "Data and privacy",
 			catReferral: "Referral programme",
+			catPartner:  "Provider programme",
 		},
 		BankTitle:     "Bank transfer details",
 		BankName:      "Bank",

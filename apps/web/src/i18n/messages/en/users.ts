@@ -68,6 +68,7 @@ const users = {
         settings: 'Settings',
         support: 'Support',
         privacy: 'Data and privacy',
+        partner: 'Provider programme',
         templates: 'Templates',
         users: 'Users',
         webhooks: 'Webhooks',

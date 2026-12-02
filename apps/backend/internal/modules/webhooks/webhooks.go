@@ -236,11 +236,16 @@ func (s *Service) Create(ctx context.Context, in EndpointInput, actor *uuid.UUID
 	if in.URL == nil || in.EventTypes == nil {
 		return db.WebhookEndpoint{}, "", apperr.Validation("", "url and event_types are required.")
 	}
-	u, err := s.checkURL(ctx, *in.URL)
+	types, err := eventTypes(*in.EventTypes)
 	if err != nil {
 		return db.WebhookEndpoint{}, "", err
 	}
-	types, err := eventTypes(*in.EventTypes)
+	return s.create(ctx, in, types, actor)
+}
+
+// create stores an endpoint subscribed to types (validated).
+func (s *Service) create(ctx context.Context, in EndpointInput, types []string, actor *uuid.UUID) (db.WebhookEndpoint, string, error) {
+	u, err := s.checkURL(ctx, *in.URL)
 	if err != nil {
 		return db.WebhookEndpoint{}, "", err
 	}
@@ -338,6 +343,19 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in EndpointInput) (d
 	}
 	var ep db.WebhookEndpoint
 	err := s.tx(ctx, func(_ pgx.Tx, q *db.Queries) error {
+		if p.EventTypes != nil {
+			// The Partner API's events are kept: they are changed through
+			// SetPartnerEvents only.
+			cur, err := q.GetWebhookEndpoint(ctx, id)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return apperr.NotFound("Webhook endpoint not found.")
+			}
+			if err != nil {
+				return err
+			}
+			_, partner := SplitTypes(cur.EventTypes)
+			p.EventTypes = sortedSet(append(p.EventTypes, partner...))
+		}
 		var err error
 		ep, err = q.UpdateWebhookEndpoint(ctx, p)
 		if errors.Is(err, pgx.ErrNoRows) {

@@ -78,6 +78,12 @@ export const meta: Record<StaticKey, Record<Lang, PageMeta>> = {
     en: { title: 'Partner programme', og: 'Partner with Messora', eyebrow: 'Partners',
       description: 'Agencies, software houses and consultants: set up the official WhatsApp Business API for your clients with Messora. Apply with the partner form.' },
   },
+  providers: {
+    tr: { title: 'Bildirim sağlayıcı programı', og: 'Müşterilerinize WhatsApp bildirimi', eyebrow: 'Sağlayıcı programı',
+      description: 'Yazılımınızın müşterilerine SMS yerine WhatsApp bildirimi gönderin: kendi numaranız ve adınızla, müşteri başına son kullanma tarihli kredilerle. Başvuru formu.' },
+    en: { title: 'Notification provider programme', og: 'WhatsApp notifications for your customers', eyebrow: 'Provider programme',
+      description: 'Send WhatsApp notifications instead of SMS to your software’s customers: from your own number and name, with expiring credits per customer. Apply with the form.' },
+  },
   legal: {
     tr: { title: 'Yasal belgeler', og: 'Yasal belgeler', eyebrow: 'Yasal',
       description: 'Messora’nın KVKK aydınlatma metni, gizlilik ve çerez politikaları, hizmet sözleşmesi, mesafeli satış, iade koşulları, veri işleme sözleşmesi ve alt işleyenler.' },

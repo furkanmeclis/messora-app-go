@@ -155,11 +155,14 @@ const sameValues = (a: Values, b: Values) =>
 export function EndpointEditor({
     catalogue,
     endpoint,
+    partner = false,
     open,
     onOpenChange,
     onRotate,
 }: {
     catalogue: EventInfo[];
+    /** A provider workspace: the Partner API's events are saved through it. */
+    partner?: boolean;
     /** Set to edit this endpoint; create otherwise. */
     endpoint?: Endpoint;
     open: boolean;
@@ -209,6 +212,7 @@ export function EndpointEditor({
                     .map((e) => e.type)
                     .filter((x) => v.events.has(x)) as EventType[],
                 active: v.active,
+                partner,
             };
             if (editing) {
                 const r = await updateWebhookAction(endpoint.id, input);
@@ -1138,7 +1142,13 @@ export function TestPanel({ endpointId }: { endpointId: string }) {
 }
 
 /** The page's "Add endpoint" button and its create sheet. */
-export function EndpointDialog({ catalogue }: { catalogue: EventInfo[] }) {
+export function EndpointDialog({
+    catalogue,
+    partner = false,
+}: {
+    catalogue: EventInfo[];
+    partner?: boolean;
+}) {
     const t = useT();
     const [open, setOpen] = useState(false);
     // A fresh form (and idempotency key) every time the sheet opens.
@@ -1164,6 +1174,7 @@ export function EndpointDialog({ catalogue }: { catalogue: EventInfo[] }) {
             <EndpointEditor
                 key={generation}
                 catalogue={catalogue}
+                partner={partner}
                 open={open}
                 onOpenChange={setOpen}
             />

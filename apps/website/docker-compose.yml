@@ -18,6 +18,7 @@ services:
       ADS_LEAD_LABEL: ${ADS_LEAD_LABEL:-}
       ADS_SIGNUP_LABEL: ${ADS_SIGNUP_LABEL:-}
       GTAG_CONSENT_MODE: ${GTAG_CONSENT_MODE:-basic}
+      PARTNER_API_URL: ${PARTNER_API_URL:-}
     networks:
       - dokploy-network
 

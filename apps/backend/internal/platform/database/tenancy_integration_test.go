@@ -64,13 +64,18 @@ var platformTables = []string{
 	// catalogue, shared by every company (a company's use of a code is
 	// promo_redemptions, tenant-scoped).
 	"promo_codes", "promo_batches",
+	// Provider programme applications: posted by the public website
+	// before any workspace exists, decided by the platform admin;
+	// tenant_id names the provider workspace once approved. Their
+	// timeline has no tenant.
+	"partner_applications", "partner_application_events",
 }
 
 // routingTables are platform tables whose tenant_id names the tenant a
 // row is about: routing (read before any tenant is known), the sign-up to
 // verify, the audit subject.
 var routingTables = []string{"tenant_domains", "meta_webhook_keys", "email_verification_tokens", "platform_audit_logs", "meta_routes", "bank_transfers",
-	"tenant_attribution", "paytr_callbacks"}
+	"tenant_attribution", "paytr_callbacks", "partner_applications"}
 
 // nullableTenant may hold rows without a tenant (platform events; the
 // support tickets that came by e-mail from outside any company,

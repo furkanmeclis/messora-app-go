@@ -11,7 +11,7 @@ import { can, requirePermission } from '@/lib/server/auth';
 import Link from 'next/link';
 import { ArrowRight, Webhook } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import type { PhoneNumber, WhatsAppAccount } from '@/lib/types';
+import type { PhoneNumber, Schemas, WhatsAppAccount } from '@/lib/types';
 import { getT } from '@/i18n/server';
 import { PageHeading } from '../../panel-header';
 import {
@@ -29,10 +29,22 @@ export default async function ChannelsPage() {
     const me = await requirePermission('channels.read');
     const manage = can(me, 'channels.manage');
     const t = await getT();
-    const [accounts, numbers] = await Promise.all([
+    const [accounts, numbers, partnerNumbers] = await Promise.all([
         api<WhatsAppAccount[]>('/channels/accounts').then((r) => r.data),
         api<PhoneNumber[]>('/channels/phone-numbers').then((r) => r.data),
+        // Notification mode belongs to providers (the partner feature);
+        // other workspaces get 403 and see no column.
+        can(me, 'partner.read')
+            ? api<Schemas['PartnerNumber'][]>('/partner/numbers')
+                  .then((r) => r.data)
+                  .catch(() => null)
+            : Promise.resolve(null),
     ]);
+    const modes = partnerNumbers
+        ? Object.fromEntries(
+              partnerNumbers.map((n) => [n.id, n.notification_only]),
+          )
+        : null;
 
     return (
         <>
@@ -61,7 +73,12 @@ export default async function ChannelsPage() {
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <PhoneNumberTable numbers={numbers} manage={manage} />
+                        <PhoneNumberTable
+                            numbers={numbers}
+                            manage={manage}
+                            modes={modes}
+                            manageModes={manage && can(me, 'partner.manage')}
+                        />
                     </CardContent>
                 </Card>
                 {manage && (

@@ -7030,6 +7030,398 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/partner-applications': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply for the provider programme
+         * @description The provider programme's application form (the website posts it). A platform admin reviews the application; the applicant gets an e-mail that it was received and another with the decision. A second application from an address whose application is still open returns that application's reference and sends nothing.
+         */
+        post: operations['createPartnerApplication'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/partner/customers': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sub-customers, newest first
+         * @description The provider's sub-customers, newest first, paged with `cursor`. `q` matches the external id, the name or the display name. Needs the provider feature (`403 PARTNER_NOT_ENABLED` otherwise).
+         */
+        get: operations['listPartnerCustomers'];
+        put?: never;
+        /**
+         * Create a sub-customer (idempotent on external_id)
+         * @description Records a sub-customer under the provider's own key (`external_id`, unique per provider). When a customer with that `external_id` exists already, it is returned unchanged with `200` (use PATCH to change it); a new one is `201`. `display_name` is the company name its messages carry (defaults to `name`).
+         */
+        post: operations['createPartnerCustomer'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/partner/customers/{customerId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A sub-customer
+         * @description The sub-customer with its contact details, status and metadata.
+         */
+        get: operations['getPartnerCustomer'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a sub-customer
+         * @description Changes the fields sent; `null` clears a contact field. `metadata` replaces the stored object. A suspended customer keeps its credits; `external_id` cannot change.
+         */
+        patch: operations['updatePartnerCustomer'];
+        trace?: never;
+    };
+    '/partner/customers/{customerId}/credits': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A sub-customer's credit balance and ledger
+         * @description The balance (`available`, `reserved`, the next expiry), the lots that still hold credits (soonest expiry first: the order they are spent in) and the ledger entries, newest first, paged with `cursor`.
+         */
+        get: operations['getPartnerCustomerCredits'];
+        put?: never;
+        /**
+         * Grant credits to a sub-customer
+         * @description Adds a lot of `amount` credits that expires at `expires_at` (required, in the future: `422 CREDIT_EXPIRY_REQUIRED` otherwise). The `Idempotency-Key` header is required: a grant with a key this customer already used returns that grant (`200`) instead of adding credits again, for good (not only for 24 hours). Credits are spent soonest expiry first.
+         */
+        post: operations['grantPartnerCredits'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/partner/customers/{customerId}/credits/adjustments': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Correct a sub-customer's credits
+         * @description A signed correction with a reason. A negative `amount` takes credits from the available balance, soonest expiry first; more than is available is `402 INSUFFICIENT_CREDITS` (the balance never goes below zero). A positive `amount` adds a lot like a grant and needs `expires_at` (`422 CREDIT_EXPIRY_REQUIRED`).
+         */
+        post: operations['adjustPartnerCredits'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/partner/templates': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Approved templates with their credit cost
+         * @description The approved templates of the provider's WhatsApp numbers with their variables and what one send costs a sub-customer in credits: the template's language's own cost, else the template's cost for every language, else 1.
+         */
+        get: operations['listPartnerTemplates'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/partner/templates/{templateName}/cost': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a template's credit cost
+         * @description Sets how many credits (a whole number, 0 or more) one send of the template costs a sub-customer. Without `language` the cost applies to every language of the template; with it, to that language only (and it wins over the general one).
+         */
+        put: operations['setPartnerTemplateCost'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/partner/templates/{templateName}/company-name': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose the variable that carries the sub-customer's name
+         * @description Names the template variable that every send fills with the sub-customer's `display_name`, for every language of the template: `header.<key>` or `body.<key>`, where the key is the variable's name (`{{firma}}`) or number (`{{1}}`). `null` removes the choice; then a variable named `company_name` is filled, if the template has one. A value the request gives for that variable always wins.
+         */
+        put: operations['setPartnerTemplateCompanyName'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/partner/usage': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Usage per sub-customer and per period (JSON or CSV)
+         * @description What the provider's sub-customers sent and spent in a date range (days of the workspace's time zone; the last 30 days by default), with totals, a series by `group_by` period and a page of customers (newest first, paged with `cursor`; customers without sends are listed with zeros). Messages count in the period they were created in, by their current status (`queued`, `sent`, `delivered`, `read`, `failed`, `unknown`; they add up to `total`). Credits are the ledger's entries in the range (`consumed`, `released`, `reserved`, `granted`, `expired` and the net of `adjusted`); a customer's `balance` is its balance now, with `expiring_soon` the available credits that expire in the next 30 days. `meta_cost` is Meta's cost of the sends as Messora estimates it per message (Meta's pricing category × the imported rate card), per currency, always `estimated: true`; `unpriced` counts sends Meta took without a known price. Filter one customer with `customer_id` or `external_id`, or several with `q` and `status`. With `format=csv` (or `Accept: text/csv`) the answer is one CSV row per customer of the filter (no paging, at most 10,000) followed by a totals row.
+         */
+        get: operations['getPartnerUsage'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/partner/messages': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sends, newest first
+         * @description The provider's sends, newest first, paged with `cursor`, each as `GET /partner/messages/{messageId}` returns it. Filter by customer (`customer_id` or `external_id`), by `status` and by the days `from`–`to` (the workspace's time zone).
+         */
+        get: operations['listPartnerMessages'];
+        put?: never;
+        /**
+         * Send a template for a sub-customer (credit-checked)
+         * @description Sends an approved template to `to` on behalf of a sub-customer (`customer_id` or `external_id`). In order: the customer must be active (`409 PARTNER_CUSTOMER_SUSPENDED`); the recipient must not have opted out of every customer or of this one (`422 RECIPIENT_OPTED_OUT`); the template must be approved on the sending number's account (`422`); the customer's daily limit must not be reached (`429 PARTNER_DAILY_LIMIT`); then the template's cost in credits is reserved (`402 INSUFFICIENT_CREDITS`) and the message is queued, all in one transaction. The reservation is consumed when Meta reports the message sent (or delivered or read) and released when it fails, exactly once. The customer's `display_name` fills the template's company-name variable unless `variables` gives it. The `Idempotency-Key` header is required and unique per provider for good: the same key returns the first send (`200`), a different request with it is `409 IDEMPOTENCY_KEY_REUSED`.
+         */
+        post: operations['sendPartnerMessage'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/partner/messages/{messageId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A send's status and credits
+         * @description The send's delivery status, its timestamps and what happened to its credits.
+         */
+        get: operations['getPartnerMessage'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/partner/opt-outs': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recipients that opted out, newest first
+         * @description Opt-outs of every sub-customer (`customer` null, global) and of one, newest first, paged with `cursor`. `phone` and `customer_id` filter; `scope=global` lists only the global ones.
+         */
+        get: operations['listPartnerOptOuts'];
+        put?: never;
+        /**
+         * Record an opt-out
+         * @description Stops sends to `phone` from every sub-customer (no customer given) or from one (`customer_id` or `external_id`). Recording one that exists returns it unchanged (`200`); a new one is `201` and fires `recipient.opted_out`.
+         */
+        post: operations['createPartnerOptOut'];
+        /**
+         * Remove an opt-out
+         * @description Removes the global opt-out of `phone` (no `customer_id`) or its opt-out of one sub-customer. A global opt-out and a customer's own are separate: removing one keeps the other.
+         */
+        delete: operations['deletePartnerOptOut'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/partner/settings': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The provider's defaults
+         * @description `credit_low_threshold`: the default threshold of `credit.low` (null: off).
+         */
+        get: operations['getPartnerSettings'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change the provider's defaults
+         * @description `credit_low_threshold`: `credit.low` fires once when a sub-customer's available credits fall below it (a customer's own threshold wins); `null` switches the default off.
+         */
+        patch: operations['updatePartnerSettings'];
+        trace?: never;
+    };
+    '/partner/numbers': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The provider's WhatsApp numbers and their notification mode
+         * @description Every connected number with `notification_only`; use its `id` as `phone_number_id` when sending from one of several numbers.
+         */
+        get: operations['listPartnerNumbers'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/partner/numbers/{phoneNumberId}/notification-mode': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Switch a number's notification mode
+         * @description A number in notification mode only sends notifications: its conversations are left out of the inbox, the AI and automations do not answer on it and no auto-reply is sent. Replies and statuses are still stored and reach the webhooks (`reply.received`); a stop word (İPTAL, DUR, STOP, …) records a global opt-out.
+         */
+        put: operations['setPartnerNumberNotificationMode'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/partner/webhook-events': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Partner API's webhook events
+         * @description Events of the Partner API an endpoint can subscribe to. Each payload carries `customer` (`id`, `external_id`, `display_name`), null only when no sub-customer can be named.
+         */
+        get: operations['listPartnerWebhookEventTypes'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/partner/webhook-endpoints': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Webhook endpoints with their Partner API events
+         * @description Every webhook endpoint of the workspace with the Partner API events it receives (its other events are listed by `GET /webhook-endpoints`).
+         */
+        get: operations['listPartnerWebhookEndpoints'];
+        put?: never;
+        /**
+         * Register an endpoint for Partner API events
+         * @description Like `POST /webhook-endpoints`, but the endpoint may receive Partner API events (`event_types`), the workspace's other events (`standard_event_types`) or both; at least one in all. The signing secret is returned once.
+         */
+        post: operations['createPartnerWebhookEndpoint'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/partner/webhook-endpoints/{endpointId}/events': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose an endpoint's Partner API events
+         * @description Replaces the Partner API events the endpoint receives and, when `standard_event_types` is given, its other events too (otherwise they stay as they are); at least one event must remain. Deliveries are signed like every other event of the endpoint.
+         */
+        put: operations['setPartnerWebhookEvents'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/referrals': {
         parameters: {
             query?: never;
@@ -8051,6 +8443,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/partner-applications': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Provider programme applications */
+        get: operations['listPlatformPartnerApplications'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/partner-applications/{applicationId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                applicationId: components['parameters']['PartnerApplicationId'];
+            };
+            cookie?: never;
+        };
+        /** An application with its timeline and the applicant's workspaces */
+        get: operations['getPlatformPartnerApplication'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/partner-applications/{applicationId}/approve': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                applicationId: components['parameters']['PartnerApplicationId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve an application
+         * @description Opens the provider workspace and invites the applicant as its owner (`workspace.mode: new`), or enables a workspace the applicant already owns (`existing`), and assigns the chosen plan, which must include the partner feature. The applicant is e-mailed.
+         */
+        post: operations['approvePlatformPartnerApplication'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/partner-applications/{applicationId}/reject': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                applicationId: components['parameters']['PartnerApplicationId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject an application with a reason
+         * @description The reason is e-mailed to the applicant.
+         */
+        post: operations['rejectPlatformPartnerApplication'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/partners/report': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every provider's usage in a date range
+         * @description The providers (workspaces whose plan includes the partner feature, or that have sub-customers) with their sub-customers, sends by status, credits and Meta cost estimate in the range (UTC days; the last 30 days by default), the totals and a series by `group_by`.
+         */
+        get: operations['getPlatformPartnerReport'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/partners/{tenantId}/report': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components['parameters']['TenantId'];
+            };
+            cookie?: never;
+        };
+        /**
+         * One provider's usage in a date range
+         * @description One provider: its figures, the series by `group_by`, its top customers by sends and why its sends failed (UTC days; the last 30 days by default). 404 for a workspace that is not a provider.
+         */
+        get: operations['getPlatformPartnerProviderReport'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/data-request-settings': {
         parameters: {
             query?: never;
@@ -8237,6 +8751,1405 @@ export interface components {
         };
         DataRequestListResponse: {
             data: components['schemas']['DataRequest'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @description active: may send; suspended: kept with its credits, but may not send.
+         * @enum {string}
+         */
+        PartnerCustomerStatus: 'active' | 'suspended';
+        /**
+         * @example {
+         *       "id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000001",
+         *       "external_id": "acc-1042",
+         *       "name": "Yıldız Muhasebe Ltd. Şti.",
+         *       "display_name": "Yıldız Muhasebe",
+         *       "contact_name": "Mehmet Yıldız",
+         *       "contact_email": "mehmet@yildizmuhasebe.com.tr",
+         *       "contact_phone": "+905321234567",
+         *       "status": "active",
+         *       "metadata": {
+         *         "plan": "gold"
+         *       },
+         *       "daily_limit": 500,
+         *       "credit_low_threshold": null,
+         *       "created_at": "2026-12-01T09:00:00Z",
+         *       "updated_at": "2026-12-01T09:00:00Z"
+         *     }
+         */
+        PartnerCustomer: {
+            /** Format: uuid */
+            id: string;
+            /** @description The provider's own key for the customer (unique per provider). */
+            external_id: string;
+            name: string;
+            /** @description The company name the customer's messages carry. */
+            display_name: string;
+            contact_name: string | null;
+            contact_email: string | null;
+            contact_phone: string | null;
+            status: components['schemas']['PartnerCustomerStatus'];
+            /**
+             * Format: int64
+             * @description Sends allowed per day (a calendar day in the workspace's time zone); more answer `429 PARTNER_DAILY_LIMIT`. Failed sends do not count. null: no limit.
+             */
+            daily_limit: number | null;
+            /**
+             * Format: int64
+             * @description `credit.low` fires once when the available credits fall below it; null: the provider's default.
+             */
+            credit_low_threshold: number | null;
+            /** @description The provider's own data (at most 16 KB of JSON). */
+            metadata: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /**
+         * @example {
+         *       "external_id": "acc-1042",
+         *       "name": "Yıldız Muhasebe Ltd. Şti.",
+         *       "display_name": "Yıldız Muhasebe",
+         *       "contact_email": "mehmet@yildizmuhasebe.com.tr",
+         *       "metadata": {
+         *         "plan": "gold"
+         *       }
+         *     }
+         */
+        PartnerCustomerCreate: {
+            external_id: string;
+            name: string;
+            /** @description Defaults to name. */
+            display_name?: string;
+            contact_name?: string;
+            contact_email?: string;
+            contact_phone?: string;
+            status?: components['schemas']['PartnerCustomerStatus'];
+            metadata?: {
+                [key: string]: unknown;
+            };
+            /** Format: int64 */
+            daily_limit?: number | null;
+            /** Format: int64 */
+            credit_low_threshold?: number | null;
+        };
+        /**
+         * @example {
+         *       "display_name": "Yıldız Mali Müşavirlik",
+         *       "daily_limit": 500
+         *     }
+         */
+        PartnerCustomerUpdate: {
+            name?: string;
+            display_name?: string;
+            contact_name?: string | null;
+            contact_email?: string | null;
+            contact_phone?: string | null;
+            status?: components['schemas']['PartnerCustomerStatus'];
+            metadata?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Format: int64
+             * @description null removes the limit.
+             */
+            daily_limit?: number | null;
+            /**
+             * Format: int64
+             * @description null: the provider's default.
+             */
+            credit_low_threshold?: number | null;
+        };
+        PartnerCustomerResponse: {
+            data: components['schemas']['PartnerCustomer'];
+            meta: components['schemas']['Meta'];
+        };
+        PartnerCustomerListResponse: {
+            data: components['schemas']['PartnerCustomer'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "available": 960,
+         *       "reserved": 40,
+         *       "next_expiry": "2027-01-31T21:00:00Z",
+         *       "next_expiry_amount": 460
+         *     }
+         */
+        PartnerCreditBalance: {
+            /**
+             * Format: int64
+             * @description Credits that can be spent now.
+             */
+            available: number;
+            /**
+             * Format: int64
+             * @description Credits held by sends in flight.
+             */
+            reserved: number;
+            /**
+             * Format: date-time
+             * @description When the soonest available credits expire.
+             */
+            next_expiry: string | null;
+            /**
+             * Format: int64
+             * @description How many available credits expire then.
+             */
+            next_expiry_amount: number;
+        };
+        /** @enum {string} */
+        PartnerCreditLotSource: 'grant' | 'adjust';
+        /**
+         * @example {
+         *       "id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000101",
+         *       "source": "grant",
+         *       "amount": 500,
+         *       "remaining": 460,
+         *       "reserved": 40,
+         *       "expires_at": "2027-01-31T21:00:00Z",
+         *       "expired_at": null,
+         *       "reason": "December package",
+         *       "idempotency_key": "inv-2026-12-1042",
+         *       "created_at": "2026-12-01T09:00:00Z"
+         *     }
+         */
+        PartnerCreditLot: {
+            /** Format: uuid */
+            id: string;
+            source: components['schemas']['PartnerCreditLotSource'];
+            /**
+             * Format: int64
+             * @description Credits granted.
+             */
+            amount: number;
+            /**
+             * Format: int64
+             * @description Credits of the lot still available.
+             */
+            remaining: number;
+            /**
+             * Format: int64
+             * @description Credits of the lot held by sends in flight.
+             */
+            reserved: number;
+            /** Format: date-time */
+            expires_at: string;
+            /**
+             * Format: date-time
+             * @description When the remainder was written off.
+             */
+            expired_at: string | null;
+            reason: string;
+            idempotency_key: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /**
+         * @description grant: a lot was added; reserve: credits held for a send; consume: a held send was charged; release: a held send was refunded; expire: the remainder of a lot ran out; adjust: a correction (signed).
+         * @enum {string}
+         */
+        PartnerCreditEntryKind:
+            'grant' | 'reserve' | 'consume' | 'release' | 'expire' | 'adjust';
+        /**
+         * @example {
+         *       "id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000201",
+         *       "kind": "grant",
+         *       "amount": 500,
+         *       "lot_id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000101",
+         *       "reservation_id": null,
+         *       "reason": "December package",
+         *       "reference": "",
+         *       "actor_type": "api_key",
+         *       "created_at": "2026-12-01T09:00:00Z"
+         *     }
+         */
+        PartnerCreditEntry: {
+            /** Format: uuid */
+            id: string;
+            kind: components['schemas']['PartnerCreditEntryKind'];
+            /**
+             * Format: int64
+             * @description Credits; positive, except an adjustment: its effect on the available balance.
+             */
+            amount: number;
+            /** Format: uuid */
+            lot_id: string;
+            /** Format: uuid */
+            reservation_id: string | null;
+            reason: string;
+            /** @description What a reservation was for (e.g. the message). */
+            reference: string;
+            /** @enum {string} */
+            actor_type: 'user' | 'api_key' | 'system';
+            /** Format: date-time */
+            created_at: string;
+        };
+        /**
+         * @example {
+         *       "customer_id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000001",
+         *       "balance": {
+         *         "available": 460,
+         *         "reserved": 40,
+         *         "next_expiry": "2027-01-31T21:00:00Z",
+         *         "next_expiry_amount": 460
+         *       },
+         *       "lots": [
+         *         {
+         *           "id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000101",
+         *           "source": "grant",
+         *           "amount": 500,
+         *           "remaining": 460,
+         *           "reserved": 40,
+         *           "expires_at": "2027-01-31T21:00:00Z",
+         *           "expired_at": null,
+         *           "reason": "December package",
+         *           "idempotency_key": "inv-2026-12-1042",
+         *           "created_at": "2026-12-01T09:00:00Z"
+         *         }
+         *       ],
+         *       "entries": [
+         *         {
+         *           "id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000201",
+         *           "kind": "grant",
+         *           "amount": 500,
+         *           "lot_id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000101",
+         *           "reservation_id": null,
+         *           "reason": "December package",
+         *           "reference": "",
+         *           "actor_type": "api_key",
+         *           "created_at": "2026-12-01T09:00:00Z"
+         *         }
+         *       ]
+         *     }
+         */
+        PartnerCreditStatement: {
+            /** Format: uuid */
+            customer_id: string;
+            balance: components['schemas']['PartnerCreditBalance'];
+            /** @description Lots with credits left (available or held), soonest expiry first. */
+            lots: components['schemas']['PartnerCreditLot'][];
+            /** @description Ledger entries, newest first (paged with meta.next_cursor). */
+            entries: components['schemas']['PartnerCreditEntry'][];
+        };
+        PartnerCreditStatementResponse: {
+            data: components['schemas']['PartnerCreditStatement'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "amount": 500,
+         *       "expires_at": "2027-01-31T21:00:00Z",
+         *       "reason": "December package"
+         *     }
+         */
+        PartnerCreditGrant: {
+            /** Format: int64 */
+            amount: number;
+            /**
+             * Format: date-time
+             * @description Required, in the future (`422 CREDIT_EXPIRY_REQUIRED` otherwise).
+             */
+            expires_at?: string;
+            reason: string;
+        };
+        /**
+         * @example {
+         *       "lot": {
+         *         "id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000101",
+         *         "source": "grant",
+         *         "amount": 500,
+         *         "remaining": 500,
+         *         "reserved": 0,
+         *         "expires_at": "2027-01-31T21:00:00Z",
+         *         "expired_at": null,
+         *         "reason": "December package",
+         *         "idempotency_key": "inv-2026-12-1042",
+         *         "created_at": "2026-12-01T09:00:00Z"
+         *       },
+         *       "balance": {
+         *         "available": 500,
+         *         "reserved": 0,
+         *         "next_expiry": "2027-01-31T21:00:00Z",
+         *         "next_expiry_amount": 500
+         *       }
+         *     }
+         */
+        PartnerCreditGrantResult: {
+            lot: components['schemas']['PartnerCreditLot'];
+            balance: components['schemas']['PartnerCreditBalance'];
+        };
+        PartnerCreditGrantResponse: {
+            data: components['schemas']['PartnerCreditGrantResult'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "amount": -20,
+         *       "reason": "Duplicate grant on 1 December"
+         *     }
+         */
+        PartnerCreditAdjustment: {
+            /**
+             * Format: int64
+             * @description Credits to add (positive) or take away (negative); not 0.
+             */
+            amount: number;
+            reason: string;
+            /**
+             * Format: date-time
+             * @description Required for a positive amount.
+             */
+            expires_at?: string;
+        };
+        /**
+         * @example {
+         *       "entries": [
+         *         {
+         *           "id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000301",
+         *           "kind": "adjust",
+         *           "amount": -20,
+         *           "lot_id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000101",
+         *           "reservation_id": null,
+         *           "reason": "Duplicate grant on 1 December",
+         *           "reference": "",
+         *           "actor_type": "user",
+         *           "created_at": "2026-12-02T10:00:00Z"
+         *         }
+         *       ],
+         *       "lot": null,
+         *       "balance": {
+         *         "available": 440,
+         *         "reserved": 40,
+         *         "next_expiry": "2027-01-31T21:00:00Z",
+         *         "next_expiry_amount": 440
+         *       }
+         *     }
+         */
+        PartnerCreditAdjustmentResult: {
+            /** @description The entries written (one per lot touched). */
+            entries: components['schemas']['PartnerCreditEntry'][];
+            /** @description The lot a positive adjustment added. */
+            lot: components['schemas']['PartnerCreditLot'] | null;
+            balance: components['schemas']['PartnerCreditBalance'];
+        };
+        PartnerCreditAdjustmentResponse: {
+            data: components['schemas']['PartnerCreditAdjustmentResult'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "name": "invoice_ready",
+         *       "language": "tr",
+         *       "category": "UTILITY",
+         *       "account_id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000401",
+         *       "account_name": "EasyTrade Haberci",
+         *       "variables": {
+         *         "named": false,
+         *         "header": [],
+         *         "body": [
+         *           "1",
+         *           "2"
+         *         ]
+         *       },
+         *       "credits": 2,
+         *       "cost_source": "template",
+         *       "company_name": {
+         *         "variable": "body.1",
+         *         "source": "mapped"
+         *       }
+         *     }
+         */
+        PartnerTemplate: {
+            name: string;
+            language: string;
+            category: string;
+            /**
+             * Format: uuid
+             * @description The WhatsApp account (WABA) the template belongs to.
+             */
+            account_id: string;
+            account_name: string;
+            variables: {
+                /** @description Named variables ({{first_name}}) instead of numbered ones ({{1}}). */
+                named: boolean;
+                header: string[];
+                body: string[];
+            };
+            /**
+             * Format: int64
+             * @description What one send costs a sub-customer.
+             */
+            credits: number;
+            /**
+             * @description language: the cost set for this language; template: the cost set for every language; default: 1 credit.
+             * @enum {string}
+             */
+            cost_source: 'language' | 'template' | 'default';
+            company_name: components['schemas']['PartnerTemplateCompanyName'];
+        };
+        PartnerTemplateListResponse: {
+            data: components['schemas']['PartnerTemplate'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "credits": 2
+         *     }
+         */
+        PartnerTemplateCostRequest: {
+            /** @description Only this language (e.g. tr, en_US); omit for every language. */
+            language?: string;
+            /** Format: int64 */
+            credits: number;
+        };
+        /**
+         * @example {
+         *       "template_name": "invoice_ready",
+         *       "language": null,
+         *       "credits": 2,
+         *       "updated_at": "2026-12-01T09:00:00Z"
+         *     }
+         */
+        PartnerTemplateCost: {
+            template_name: string;
+            /** @description null: every language. */
+            language: string | null;
+            /** Format: int64 */
+            credits: number;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        PartnerTemplateCostResponse: {
+            data: components['schemas']['PartnerTemplateCost'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @description The variable every send fills with the sub-customer's display name. mapped: chosen with PUT …/company-name; convention: the template has a variable named company_name; none: nothing is filled.
+         * @example {
+         *       "variable": "body.1",
+         *       "source": "mapped"
+         *     }
+         */
+        PartnerTemplateCompanyName: {
+            /** @description header.<key> or body.<key>; null when none. */
+            variable: string | null;
+            /** @enum {string} */
+            source: 'mapped' | 'convention' | 'none';
+        };
+        /**
+         * @example {
+         *       "variable": "body.1"
+         *     }
+         */
+        PartnerTemplateCompanyNameRequest: {
+            /** @description header.<key> or body.<key> (the variable's name or number); null removes the choice. */
+            variable: string | null;
+        };
+        /**
+         * @example {
+         *       "template_name": "invoice_ready",
+         *       "company_name": {
+         *         "variable": "body.1",
+         *         "source": "mapped"
+         *       }
+         *     }
+         */
+        PartnerTemplateCompanyNameResult: {
+            template_name: string;
+            company_name: components['schemas']['PartnerTemplateCompanyName'];
+        };
+        PartnerTemplateCompanyNameResponse: {
+            data: components['schemas']['PartnerTemplateCompanyNameResult'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @description The sub-customer a send, a reply or an event belongs to.
+         * @example {
+         *       "id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000001",
+         *       "external_id": "acc-1042",
+         *       "display_name": "Yıldız Muhasebe"
+         *     }
+         */
+        PartnerCustomerRef: {
+            /** Format: uuid */
+            id: string;
+            external_id: string;
+            display_name: string;
+        };
+        /**
+         * @description Give the sub-customer as `customer_id` or `external_id` (one of them).
+         * @example {
+         *       "external_id": "acc-1042",
+         *       "to": "+905551112233",
+         *       "template": {
+         *         "name": "invoice_ready",
+         *         "language": "tr"
+         *       },
+         *       "variables": {
+         *         "body": {
+         *           "2": "1 Aralık"
+         *         }
+         *       }
+         *     }
+         */
+        PartnerMessageCreate: {
+            /** Format: uuid */
+            customer_id?: string;
+            external_id?: string;
+            /** @description The recipient in international format, e.g. +905551112233. */
+            to: string;
+            template: {
+                name: string;
+                language: string;
+            };
+            /** @description Text values of the template's variables by name ({{first_name}}) or number ({{1}}), as GET /partner/templates lists them. The company-name variable may be left out (the customer's display name fills it). `buttons` fills URL buttons with a variable, by button position ("0", "1"). */
+            variables?: {
+                header?: {
+                    [key: string]: string;
+                };
+                body?: {
+                    [key: string]: string;
+                };
+                buttons?: {
+                    [key: string]: string;
+                };
+            };
+            /** @description The file of an image, video or document header. */
+            header_media?: {
+                /**
+                 * Format: uri
+                 * @description An https address Meta downloads the file from.
+                 */
+                link: string;
+                /** @description A document header's file name. */
+                filename?: string;
+            };
+            /**
+             * Format: uuid
+             * @description The sending number, when the provider has several (GET /partner/numbers); by default its only number in notification mode, else the default number.
+             */
+            phone_number_id?: string;
+        };
+        /**
+         * @description queued: waiting to be sent; accepted: Meta took it; sent, delivered, read: Meta's reports; failed: Meta or Messora refused it (its credits are released); unknown: the outcome of the request to Meta is not known yet (the status webhook settles it).
+         * @enum {string}
+         */
+        PartnerMessageStatus:
+            | 'queued'
+            | 'accepted'
+            | 'sent'
+            | 'delivered'
+            | 'read'
+            | 'failed'
+            | 'unknown';
+        /**
+         * @description reserved: held while in flight; consumed: charged (sent); released: given back (failed); free: the template costs 0 credits.
+         * @enum {string}
+         */
+        PartnerMessageCreditState:
+            'reserved' | 'consumed' | 'released' | 'free';
+        /**
+         * @example {
+         *       "id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000501",
+         *       "customer": {
+         *         "id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000001",
+         *         "external_id": "acc-1042",
+         *         "display_name": "Yıldız Muhasebe"
+         *       },
+         *       "to": "+905551112233",
+         *       "phone_number_id": "019a8c2e-4f1b-7a04-9c3d-5e7a10000004",
+         *       "template": {
+         *         "name": "invoice_ready",
+         *         "language": "tr"
+         *       },
+         *       "status": "queued",
+         *       "wamid": null,
+         *       "credits": {
+         *         "amount": 2,
+         *         "state": "reserved"
+         *       },
+         *       "error": null,
+         *       "created_at": "2026-12-02T09:00:00Z",
+         *       "sent_at": null,
+         *       "delivered_at": null,
+         *       "read_at": null,
+         *       "failed_at": null
+         *     }
+         */
+        PartnerMessage: {
+            /** Format: uuid */
+            id: string;
+            customer: components['schemas']['PartnerCustomerRef'];
+            to: string;
+            /** Format: uuid */
+            phone_number_id: string;
+            template: {
+                name: string;
+                language: string;
+            };
+            status: components['schemas']['PartnerMessageStatus'];
+            /** @description Meta's message id, once accepted. */
+            wamid: string | null;
+            credits: {
+                /**
+                 * Format: int64
+                 * @description The template's cost when it was sent.
+                 */
+                amount: number;
+                state: components['schemas']['PartnerMessageCreditState'];
+            };
+            error: null | {
+                code: string | null;
+                title: string | null;
+            };
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            sent_at: string | null;
+            /** Format: date-time */
+            delivered_at: string | null;
+            /** Format: date-time */
+            read_at: string | null;
+            /** Format: date-time */
+            failed_at: string | null;
+        };
+        PartnerMessageResponse: {
+            data: components['schemas']['PartnerMessage'];
+            meta: components['schemas']['Meta'];
+        };
+        PartnerMessageListResponse: {
+            data: components['schemas']['PartnerMessage'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @description The series' period: a day, a week (from Monday) or a calendar month.
+         * @default day
+         * @enum {string}
+         */
+        PartnerUsageGroupBy: 'day' | 'week' | 'month';
+        /** @description Sends created in the period by their current status (they add up to total). */
+        PartnerUsageMessages: {
+            /** Format: int64 */
+            total: number;
+            /**
+             * Format: int64
+             * @description Not sent to Meta yet.
+             */
+            queued: number;
+            /** Format: int64 */
+            sent: number;
+            /** Format: int64 */
+            delivered: number;
+            /** Format: int64 */
+            read: number;
+            /** Format: int64 */
+            failed: number;
+            /**
+             * Format: int64
+             * @description Meta's answer to the request was lost; the status webhook settles it.
+             */
+            unknown: number;
+        };
+        /** @description The ledger's entries written in the period. */
+        PartnerUsageCredits: {
+            /** Format: int64 */
+            granted: number;
+            /**
+             * Format: int64
+             * @description Charged for sends Meta reported sent.
+             */
+            consumed: number;
+            /**
+             * Format: int64
+             * @description Given back for failed sends and for sends whose outcome stayed unknown for 7 days.
+             */
+            released: number;
+            /**
+             * Format: int64
+             * @description Held for sends when they were made.
+             */
+            reserved: number;
+            /** Format: int64 */
+            expired: number;
+            /**
+             * Format: int64
+             * @description The net of the adjustments (signed).
+             */
+            adjusted: number;
+        };
+        /** @description Meta's cost of the sends as Messora estimates it per message (Meta's pricing category × the imported rate card), one amount per currency. Meta bills the provider directly; this is an estimate, not an invoice. */
+        PartnerMetaCost: {
+            /** @description Always true. */
+            estimated: boolean;
+            amounts: {
+                /** @description The WhatsApp account's billing currency. */
+                currency: string;
+                /** @description Decimal, e.g. "12.345600". */
+                amount: string;
+            }[];
+            /**
+             * Format: int64
+             * @description Sends with a cost (free ones count with 0).
+             */
+            priced: number;
+            /**
+             * Format: int64
+             * @description Sends Meta took without a known price.
+             */
+            unpriced: number;
+        };
+        PartnerUsageFigures: {
+            messages: components['schemas']['PartnerUsageMessages'];
+            credits: components['schemas']['PartnerUsageCredits'];
+            meta_cost: components['schemas']['PartnerMetaCost'];
+        };
+        PartnerUsagePeriod: {
+            /**
+             * Format: date
+             * @description The period's first day.
+             */
+            period: string;
+            messages: components['schemas']['PartnerUsageMessages'];
+            credits: components['schemas']['PartnerUsageCredits'];
+            meta_cost: components['schemas']['PartnerMetaCost'];
+        };
+        PartnerUsageBalance: {
+            /** Format: int64 */
+            available: number;
+            /** Format: int64 */
+            reserved: number;
+            /** Format: date-time */
+            next_expiry: string | null;
+            /** Format: int64 */
+            next_expiry_amount: number;
+            /**
+             * Format: int64
+             * @description Available credits that expire in the next 30 days.
+             */
+            expiring_soon: number;
+        };
+        PartnerUsageCustomer: {
+            customer: components['schemas']['PartnerCustomerRef'];
+            name: string;
+            status: components['schemas']['PartnerCustomerStatus'];
+            /**
+             * Format: date-time
+             * @description The customer's latest send (whenever it was).
+             */
+            last_sent_at: string | null;
+            balance: components['schemas']['PartnerUsageBalance'];
+            messages: components['schemas']['PartnerUsageMessages'];
+            credits: components['schemas']['PartnerUsageCredits'];
+            meta_cost: components['schemas']['PartnerMetaCost'];
+        };
+        /**
+         * @example {
+         *       "from": "2026-11-01",
+         *       "to": "2026-11-30",
+         *       "group_by": "month",
+         *       "timezone": "Europe/Istanbul",
+         *       "customers_total": 1,
+         *       "customers_active": 1,
+         *       "totals": {
+         *         "messages": {
+         *           "total": 120,
+         *           "queued": 0,
+         *           "sent": 4,
+         *           "delivered": 70,
+         *           "read": 40,
+         *           "failed": 6,
+         *           "unknown": 0
+         *         },
+         *         "credits": {
+         *           "granted": 500,
+         *           "consumed": 228,
+         *           "released": 12,
+         *           "reserved": 240,
+         *           "expired": 0,
+         *           "adjusted": 0
+         *         },
+         *         "meta_cost": {
+         *           "estimated": true,
+         *           "amounts": [
+         *             {
+         *               "currency": "USD",
+         *               "amount": "1.218000"
+         *             }
+         *           ],
+         *           "priced": 114,
+         *           "unpriced": 0
+         *         }
+         *       },
+         *       "periods": [
+         *         {
+         *           "period": "2026-11-01",
+         *           "messages": {
+         *             "total": 120,
+         *             "queued": 0,
+         *             "sent": 4,
+         *             "delivered": 70,
+         *             "read": 40,
+         *             "failed": 6,
+         *             "unknown": 0
+         *           },
+         *           "credits": {
+         *             "granted": 500,
+         *             "consumed": 228,
+         *             "released": 12,
+         *             "reserved": 240,
+         *             "expired": 0,
+         *             "adjusted": 0
+         *           },
+         *           "meta_cost": {
+         *             "estimated": true,
+         *             "amounts": [
+         *               {
+         *                 "currency": "USD",
+         *                 "amount": "1.218000"
+         *               }
+         *             ],
+         *             "priced": 114,
+         *             "unpriced": 0
+         *           }
+         *         }
+         *       ],
+         *       "customers": [
+         *         {
+         *           "customer": {
+         *             "id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000001",
+         *             "external_id": "acc-1042",
+         *             "display_name": "Yıldız Muhasebe"
+         *           },
+         *           "name": "Yıldız Mali Müşavirlik",
+         *           "status": "active",
+         *           "last_sent_at": "2026-11-30T15:04:05Z",
+         *           "balance": {
+         *             "available": 260,
+         *             "reserved": 0,
+         *             "next_expiry": "2027-01-31T21:00:00Z",
+         *             "next_expiry_amount": 260,
+         *             "expiring_soon": 0
+         *           },
+         *           "messages": {
+         *             "total": 120,
+         *             "queued": 0,
+         *             "sent": 4,
+         *             "delivered": 70,
+         *             "read": 40,
+         *             "failed": 6,
+         *             "unknown": 0
+         *           },
+         *           "credits": {
+         *             "granted": 500,
+         *             "consumed": 228,
+         *             "released": 12,
+         *             "reserved": 240,
+         *             "expired": 0,
+         *             "adjusted": 0
+         *           },
+         *           "meta_cost": {
+         *             "estimated": true,
+         *             "amounts": [
+         *               {
+         *                 "currency": "USD",
+         *                 "amount": "1.218000"
+         *               }
+         *             ],
+         *             "priced": 114,
+         *             "unpriced": 0
+         *           }
+         *         }
+         *       ]
+         *     }
+         */
+        PartnerUsage: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            group_by: components['schemas']['PartnerUsageGroupBy'];
+            /** @description The days' time zone (IANA). */
+            timezone: string;
+            /**
+             * Format: int64
+             * @description Customers the filter matches.
+             */
+            customers_total: number;
+            /**
+             * Format: int64
+             * @description Those of them with sends in the range.
+             */
+            customers_active: number;
+            totals: components['schemas']['PartnerUsageFigures'];
+            /** @description Every period of the range, oldest first (also empty ones). */
+            periods: components['schemas']['PartnerUsagePeriod'][];
+            /** @description A page of customers, newest first (meta.next_cursor). */
+            customers: components['schemas']['PartnerUsageCustomer'][];
+        };
+        PartnerUsageResponse: {
+            data: components['schemas']['PartnerUsage'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformPartnerProvider: {
+            /** Format: uuid */
+            tenant_id: string;
+            name: string;
+            slug: string;
+            status: string;
+            plan_key: string | null;
+            /** Format: int64 */
+            customers_total: number;
+            /**
+             * Format: int64
+             * @description Sub-customers with sends in the range.
+             */
+            customers_active: number;
+            /** Format: date-time */
+            last_sent_at: string | null;
+            messages: components['schemas']['PartnerUsageMessages'];
+            credits: components['schemas']['PartnerUsageCredits'];
+            meta_cost: components['schemas']['PartnerMetaCost'];
+        };
+        PlatformPartnerReport: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            group_by: components['schemas']['PartnerUsageGroupBy'];
+            /** Format: int64 */
+            providers_total: number;
+            totals: {
+                /** Format: int64 */
+                customers_total: number;
+                /** Format: int64 */
+                customers_active: number;
+                messages: components['schemas']['PartnerUsageMessages'];
+                credits: components['schemas']['PartnerUsageCredits'];
+                meta_cost: components['schemas']['PartnerMetaCost'];
+            };
+            periods: components['schemas']['PartnerUsagePeriod'][];
+            /** @description The most sends first. */
+            providers: components['schemas']['PlatformPartnerProvider'][];
+        };
+        PlatformPartnerReportResponse: {
+            data: components['schemas']['PlatformPartnerReport'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformPartnerProviderReport: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            group_by: components['schemas']['PartnerUsageGroupBy'];
+            provider: components['schemas']['PlatformPartnerProvider'];
+            periods: components['schemas']['PartnerUsagePeriod'][];
+            /** @description Up to 10, the most sends first. */
+            top_customers: components['schemas']['PartnerUsageCustomer'][];
+            /** @description Why sends failed in the range, the most frequent first (up to 10). */
+            failures: {
+                /** @description Meta's or Messora's error code (empty: none recorded). */
+                code: string;
+                title: string;
+                /** Format: int64 */
+                messages: number;
+            }[];
+        };
+        PlatformPartnerProviderReportResponse: {
+            data: components['schemas']['PlatformPartnerProviderReport'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000601",
+         *       "phone": "+905551112233",
+         *       "customer": null,
+         *       "source": "keyword",
+         *       "reason": "Keyword: İPTAL",
+         *       "created_at": "2026-12-02T09:00:00Z"
+         *     }
+         */
+        PartnerOptOut: {
+            /** Format: uuid */
+            id: string;
+            phone: string;
+            /** @description null: every sub-customer (global). */
+            customer: components['schemas']['PartnerCustomerRef'] | null;
+            /**
+             * @description keyword: the recipient sent a stop word to a number in notification mode.
+             * @enum {string}
+             */
+            source: 'api' | 'keyword';
+            reason: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /**
+         * @example {
+         *       "phone": "+905551112233",
+         *       "external_id": "acc-1042",
+         *       "reason": "Asked by phone"
+         *     }
+         */
+        PartnerOptOutCreate: {
+            phone: string;
+            /**
+             * Format: uuid
+             * @description Omit both customer fields for a global opt-out.
+             */
+            customer_id?: string;
+            external_id?: string;
+            reason?: string;
+        };
+        PartnerOptOutResponse: {
+            data: components['schemas']['PartnerOptOut'];
+            meta: components['schemas']['Meta'];
+        };
+        PartnerOptOutListResponse: {
+            data: components['schemas']['PartnerOptOut'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "credit_low_threshold": 100
+         *     }
+         */
+        PartnerSettings: {
+            /** Format: int64 */
+            credit_low_threshold: number | null;
+        };
+        PartnerSettingsResponse: {
+            data: components['schemas']['PartnerSettings'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "id": "019a8c2e-4f1b-7a04-9c3d-5e7a10000004",
+         *       "display_phone_number": "+90 212 555 01 23",
+         *       "verified_name": "EasyTrade Haberci",
+         *       "account_name": "EasyTrade",
+         *       "is_default": true,
+         *       "notification_only": true
+         *     }
+         */
+        PartnerNumber: {
+            /** Format: uuid */
+            id: string;
+            display_phone_number: string;
+            verified_name: string;
+            account_name: string;
+            is_default: boolean;
+            /** @description No inbox, AI, automations or auto-replies on this number. */
+            notification_only: boolean;
+        };
+        PartnerNumberResponse: {
+            data: components['schemas']['PartnerNumber'];
+            meta: components['schemas']['Meta'];
+        };
+        PartnerNumberListResponse: {
+            data: components['schemas']['PartnerNumber'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "enabled": true
+         *     }
+         */
+        PartnerNotificationModeRequest: {
+            enabled: boolean;
+        };
+        /**
+         * @description The Partner API's webhook events (docs/PARTNERS.md "Webhook events").
+         * @enum {string}
+         */
+        PartnerWebhookEventType:
+            | 'message.sent'
+            | 'message.delivered'
+            | 'message.read'
+            | 'message.failed'
+            | 'message.unknown'
+            | 'credit.low'
+            | 'credit.expired'
+            | 'recipient.opted_out'
+            | 'reply.received';
+        /**
+         * @example {
+         *       "type": "reply.received",
+         *       "description": "A recipient answered a notification."
+         *     }
+         */
+        PartnerWebhookEventTypeInfo: {
+            type: components['schemas']['PartnerWebhookEventType'];
+            description: string;
+        };
+        PartnerWebhookEventTypeListResponse: {
+            data: components['schemas']['PartnerWebhookEventTypeInfo'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "endpoint_id": "019a8c2e-4f1b-7a17-9c3d-5e7a10000017",
+         *       "url": "https://easytrade.example/hooks/messora",
+         *       "active": true,
+         *       "event_types": [
+         *         "message.delivered",
+         *         "reply.received"
+         *       ]
+         *     }
+         */
+        PartnerWebhookSubscription: {
+            /** Format: uuid */
+            endpoint_id: string;
+            url: string;
+            active: boolean;
+            event_types: components['schemas']['PartnerWebhookEventType'][];
+        };
+        PartnerWebhookSubscriptionResponse: {
+            data: components['schemas']['PartnerWebhookSubscription'];
+            meta: components['schemas']['Meta'];
+        };
+        PartnerWebhookSubscriptionListResponse: {
+            data: components['schemas']['PartnerWebhookSubscription'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "event_types": [
+         *         "message.delivered",
+         *         "message.failed",
+         *         "reply.received"
+         *       ]
+         *     }
+         */
+        PartnerWebhookEventsRequest: {
+            event_types: components['schemas']['PartnerWebhookEventType'][];
+            /** @description The workspace's other events; omit to keep them. */
+            standard_event_types?: components['schemas']['WebhookEventType'][];
+        };
+        /**
+         * @example {
+         *       "url": "https://easytrade.example/hooks/messora",
+         *       "event_types": [
+         *         "message.delivered",
+         *         "message.failed",
+         *         "reply.received"
+         *       ]
+         *     }
+         */
+        PartnerWebhookEndpointCreate: {
+            url: string;
+            description?: string;
+            /** @default true */
+            active: boolean;
+            event_types?: components['schemas']['PartnerWebhookEventType'][];
+            standard_event_types?: components['schemas']['WebhookEventType'][];
+        };
+        /**
+         * @example {
+         *       "endpoint": {
+         *         "id": "019a8c2e-4f1b-7a17-9c3d-5e7a10000017",
+         *         "url": "https://easytrade.example/hooks/messora",
+         *         "description": "",
+         *         "event_types": [],
+         *         "active": true,
+         *         "secret_last4": "7b9a",
+         *         "disabled_reason": null,
+         *         "disabled_at": null,
+         *         "failure_streak": 0,
+         *         "failing_since": null,
+         *         "last_success_at": null,
+         *         "last_failure_at": null,
+         *         "previous_secret_expires_at": null,
+         *         "created_at": "2026-12-02T09:00:00Z",
+         *         "updated_at": "2026-12-02T09:00:00Z"
+         *       },
+         *       "secret": "whsec_example-signing-secret",
+         *       "event_types": [
+         *         "message.delivered",
+         *         "message.failed",
+         *         "reply.received"
+         *       ]
+         *     }
+         */
+        PartnerWebhookEndpointCreated: {
+            endpoint: components['schemas']['WebhookEndpoint'];
+            /** @description The signing secret; shown only once. */
+            secret: string;
+            event_types: components['schemas']['PartnerWebhookEventType'][];
+        };
+        PartnerWebhookEndpointCreatedResponse: {
+            data: components['schemas']['PartnerWebhookEndpointCreated'];
+            meta: components['schemas']['Meta'];
+        };
+        /** @enum {string} */
+        PartnerApplicationStatus: 'pending' | 'approved' | 'rejected';
+        /**
+         * @description Expected messages per month.
+         * @enum {string}
+         */
+        PartnerExpectedVolume:
+            'lt_10k' | '10k_50k' | '50k_250k' | '250k_1m' | 'gt_1m';
+        PartnerApplicationConsent: {
+            /** @description kvkk (required): the privacy notice. */
+            key: string;
+            /** @description The text the applicant accepted. */
+            text: string;
+        };
+        /**
+         * @example {
+         *       "company": "EasyTrade Yazılım A.Ş.",
+         *       "contact_name": "Ayşe Demir",
+         *       "email": "ayse@easytrade.com.tr",
+         *       "phone": "+905321234567",
+         *       "website": "https://easytrade.com.tr",
+         *       "expected_monthly_messages": "50k_250k",
+         *       "use_case": "Muhasebe müşterilerimize e-fatura ve beyanname hatırlatmalarını SMS yerine WhatsApp ile göndermek istiyoruz.",
+         *       "locale": "tr",
+         *       "consents": [
+         *         {
+         *           "key": "kvkk",
+         *           "text": "KVKK Aydınlatma Metni'ni okudum."
+         *         }
+         *       ]
+         *     }
+         */
+        PartnerApplicationRequest: {
+            company: string;
+            contact_name: string;
+            /** Format: email */
+            email: string;
+            phone: string;
+            website?: string;
+            expected_monthly_messages: components['schemas']['PartnerExpectedVolume'];
+            use_case: string;
+            /** @enum {string} */
+            locale?: 'tr' | 'en';
+            consents: components['schemas']['PartnerApplicationConsent'][];
+            source_page?: string;
+            attribution?: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * @example {
+         *       "reference": "PA-7K2M9QXD"
+         *     }
+         */
+        PartnerApplicationReceipt: {
+            /** @description The application's reference (PA-…). */
+            reference: string;
+        };
+        PartnerApplicationReceiptResponse: {
+            data: components['schemas']['PartnerApplicationReceipt'];
+            meta: components['schemas']['Meta'];
+        };
+        PartnerApplicationEvent: {
+            /** @description received, approved, rejected, workspace_created, owner_invited, plan_assigned, email_sent, email_failed */
+            event: string;
+            /** @enum {string} */
+            actor_kind: 'applicant' | 'admin' | 'system';
+            actor_name: string;
+            note: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        PartnerApplicationWorkspace: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            slug: string;
+            plan_key: string | null;
+        };
+        PartnerApplication: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            status: components['schemas']['PartnerApplicationStatus'];
+            company: string;
+            contact_name: string;
+            email: string;
+            phone: string;
+            website: string;
+            expected_monthly_messages: components['schemas']['PartnerExpectedVolume'];
+            use_case: string;
+            /** @enum {string} */
+            locale: 'tr' | 'en';
+            consents: components['schemas']['PartnerApplicationConsent'][];
+            attribution: {
+                [key: string]: string;
+            };
+            source_page: string;
+            submitted_ip: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** @description The provider workspace (approved). */
+            workspace:
+                components['schemas']['PartnerApplicationWorkspace'] | null;
+            /** @description new: a workspace opened for the provider; existing: one the applicant owned. */
+            workspace_mode: string | null;
+            plan_key: string | null;
+            /** Format: date-time */
+            decided_at: string | null;
+            /** @description The platform admin who decided. */
+            decided_by?: string | null;
+            decision_reason: string;
+            /** @description The timeline (detail only). */
+            events?: components['schemas']['PartnerApplicationEvent'][];
+            /** @description Active workspaces the account with the applicant's address owns (detail only). */
+            owned_workspaces?: components['schemas']['PartnerApplicationWorkspace'][];
+        };
+        PartnerApplicationResponse: {
+            data: components['schemas']['PartnerApplication'];
+            meta: components['schemas']['Meta'];
+        };
+        PartnerApplicationCounts: {
+            /** Format: int64 */
+            pending: number;
+            /** Format: int64 */
+            approved: number;
+            /** Format: int64 */
+            rejected: number;
+        };
+        PartnerApplicationList: {
+            applications: components['schemas']['PartnerApplication'][];
+            counts: components['schemas']['PartnerApplicationCounts'];
+        };
+        PartnerApplicationListResponse: {
+            data: components['schemas']['PartnerApplicationList'];
+            meta: components['schemas']['Meta'];
+        };
+        PartnerApplicationApproval: {
+            /** @description An active plan that includes the partner feature. */
+            plan_key: string;
+            workspace: {
+                /** @enum {string} */
+                mode: 'new' | 'existing';
+                /**
+                 * Format: uuid
+                 * @description existing: a workspace the applicant owns (owned_workspaces).
+                 */
+                tenant_id?: string;
+                /** @description new: the workspace's name (defaults to the company). */
+                name?: string;
+            };
+            /** @description Kept in the timeline; not sent to the applicant. */
+            note?: string;
+        };
+        PartnerApplicationRejection: {
+            /** @description E-mailed to the applicant. */
+            reason: string;
+        };
+        PartnerApplicationApproved: {
+            application: components['schemas']['PartnerApplication'];
+            owner_invitation?: components['schemas']['OwnerInvitation'];
+        };
+        PartnerApplicationApprovedResponse: {
+            data: components['schemas']['PartnerApplicationApproved'];
             meta: components['schemas']['Meta'];
         };
         DataRequestDecision: {
@@ -19491,6 +21404,93 @@ export interface components {
                 'application/json': components['schemas']['ErrorEnvelope'];
             };
         };
+        /** @description The workspace is not a provider (`PARTNER_NOT_ENABLED`: its plan does not include the partner feature), or the credentials lack the scope (`FORBIDDEN`). */
+        PartnerForbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "PARTNER_NOT_ENABLED",
+                 *         "message": "The provider programme is not enabled for this workspace",
+                 *         "details": [
+                 *           {
+                 *             "field": "feature",
+                 *             "code": "partner",
+                 *             "message": "Not included in the workspace's plan"
+                 *           }
+                 *         ]
+                 *       },
+                 *       "meta": {
+                 *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                 *       }
+                 *     }
+                 */
+                'application/json': components['schemas']['ErrorEnvelope'];
+            };
+        };
+        /** @description The sub-customer does not have that many credits available. */
+        InsufficientCredits: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "INSUFFICIENT_CREDITS",
+                 *         "message": "The customer has 40 credits available",
+                 *         "details": [
+                 *           {
+                 *             "field": "available",
+                 *             "code": "credits",
+                 *             "message": "40"
+                 *           }
+                 *         ]
+                 *       },
+                 *       "meta": {
+                 *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                 *       }
+                 *     }
+                 */
+                'application/json': components['schemas']['ErrorEnvelope'];
+            };
+        };
+        /** @description The sub-customer reached its daily limit (`PARTNER_DAILY_LIMIT`: details give the limit and when the day ends, `Retry-After` the seconds until then), or the per-key request budget is used up (`RATE_LIMITED`). */
+        PartnerSendLimited: {
+            headers: {
+                'Retry-After': components['headers']['Retry-After'];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "PARTNER_DAILY_LIMIT",
+                 *         "message": "The customer reached its daily limit of 500 messages",
+                 *         "details": [
+                 *           {
+                 *             "field": "daily_limit",
+                 *             "code": "limit",
+                 *             "message": "500"
+                 *           },
+                 *           {
+                 *             "field": "resets_at",
+                 *             "code": "time",
+                 *             "message": "2026-12-02T21:00:00Z"
+                 *           }
+                 *         ]
+                 *       },
+                 *       "meta": {
+                 *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                 *       }
+                 *     }
+                 */
+                'application/json': components['schemas']['ErrorEnvelope'];
+            };
+        };
         /** @description Too many requests; the per-key budget is used up. Wait `Retry-After` seconds. */
         RateLimited: {
             headers: {
@@ -19520,6 +21520,17 @@ export interface components {
     };
     parameters: {
         DataRequestId: string;
+        PartnerApplicationId: string;
+        /** @description The sub-customer's id (not its external_id). */
+        PartnerCustomerId: string;
+        /** @description The template's name in Meta. */
+        PartnerTemplateName: string;
+        /** @description Required. A grant repeated with the same key returns the first grant instead of adding credits again, for as long as the lot exists. */
+        PartnerIdempotencyKey: string;
+        /** @description Required, unique per provider for good. A send repeated with the same key returns the first send instead of sending again; the same key with a different request is `409 IDEMPOTENCY_KEY_REUSED`. */
+        PartnerMessageIdempotencyKey: string;
+        /** @description The id `POST /partner/messages` returned. */
+        PartnerMessageId: string;
         TicketId: string;
         AttachmentId: string;
         FeedbackId: string;
@@ -31040,6 +33051,852 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    createPartnerApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerApplicationRequest'];
+            };
+        };
+        responses: {
+            /** @description Received (or already open for this address) */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerApplicationReceiptResponse'];
+                };
+            };
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listPartnerCustomers: {
+        parameters: {
+            query?: {
+                /** @description External id, name or display name contains */
+                q?: string;
+                status?: components['schemas']['PartnerCustomerStatus'];
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sub-customers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerCustomerListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    createPartnerCustomer: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
+                'Idempotency-Key'?: components['parameters']['IdempotencyKey'];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerCustomerCreate'];
+            };
+        };
+        responses: {
+            /** @description The existing customer with this external_id (unchanged) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerCustomerResponse'];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerCustomerResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getPartnerCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The sub-customer's id (not its external_id). */
+                customerId: components['parameters']['PartnerCustomerId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The customer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerCustomerResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    updatePartnerCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The sub-customer's id (not its external_id). */
+                customerId: components['parameters']['PartnerCustomerId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerCustomerUpdate'];
+            };
+        };
+        responses: {
+            /** @description Changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerCustomerResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getPartnerCustomerCredits: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path: {
+                /** @description The sub-customer's id (not its external_id). */
+                customerId: components['parameters']['PartnerCustomerId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Balance, open lots and entries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerCreditStatementResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    grantPartnerCredits: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required. A grant repeated with the same key returns the first grant instead of adding credits again, for as long as the lot exists. */
+                'Idempotency-Key': components['parameters']['PartnerIdempotencyKey'];
+            };
+            path: {
+                /** @description The sub-customer's id (not its external_id). */
+                customerId: components['parameters']['PartnerCustomerId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerCreditGrant'];
+            };
+        };
+        responses: {
+            /** @description The grant made earlier with this Idempotency-Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerCreditGrantResponse'];
+                };
+            };
+            /** @description Granted */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerCreditGrantResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    adjustPartnerCredits: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
+                'Idempotency-Key'?: components['parameters']['IdempotencyKey'];
+            };
+            path: {
+                /** @description The sub-customer's id (not its external_id). */
+                customerId: components['parameters']['PartnerCustomerId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerCreditAdjustment'];
+            };
+        };
+        responses: {
+            /** @description Adjusted */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerCreditAdjustmentResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            402: components['responses']['InsufficientCredits'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listPartnerTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Templates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerTemplateListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setPartnerTemplateCost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The template's name in Meta. */
+                templateName: components['parameters']['PartnerTemplateName'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerTemplateCostRequest'];
+            };
+        };
+        responses: {
+            /** @description Stored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerTemplateCostResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setPartnerTemplateCompanyName: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The template's name in Meta. */
+                templateName: components['parameters']['PartnerTemplateName'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerTemplateCompanyNameRequest'];
+            };
+        };
+        responses: {
+            /** @description Stored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerTemplateCompanyNameResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getPartnerUsage: {
+        parameters: {
+            query?: {
+                customer_id?: string;
+                external_id?: string;
+                /** @description First day (inclusive); defaults to 29 days before `to`. */
+                from?: string;
+                /** @description Last day (inclusive); defaults to today. At most 366 days after `from`. */
+                to?: string;
+                group_by?: components['schemas']['PartnerUsageGroupBy'];
+                /** @description External id, name or display name contains */
+                q?: string;
+                status?: components['schemas']['PartnerCustomerStatus'];
+                /** @description csv: the CSV export. Without it, `Accept: text/csv` asks for the CSV too. */
+                format?: 'json' | 'csv';
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The usage report, or its CSV */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerUsageResponse'];
+                    'text/csv': string;
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listPartnerMessages: {
+        parameters: {
+            query?: {
+                customer_id?: string;
+                external_id?: string;
+                status?: components['schemas']['PartnerMessageStatus'];
+                from?: string;
+                to?: string;
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sends */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerMessageListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    sendPartnerMessage: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required, unique per provider for good. A send repeated with the same key returns the first send instead of sending again; the same key with a different request is `409 IDEMPOTENCY_KEY_REUSED`. */
+                'Idempotency-Key': components['parameters']['PartnerMessageIdempotencyKey'];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerMessageCreate'];
+            };
+        };
+        responses: {
+            /** @description The send made earlier with this Idempotency-Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerMessageResponse'];
+                };
+            };
+            /** @description Credits reserved and the message queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerMessageResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            402: components['responses']['InsufficientCredits'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['PartnerSendLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getPartnerMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id `POST /partner/messages` returned. */
+                messageId: components['parameters']['PartnerMessageId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The send */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerMessageResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listPartnerOptOuts: {
+        parameters: {
+            query?: {
+                /** @description The recipient (international format). */
+                phone?: string;
+                customer_id?: string;
+                scope?: 'global';
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Opt-outs */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerOptOutListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    createPartnerOptOut: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
+                'Idempotency-Key'?: components['parameters']['IdempotencyKey'];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerOptOutCreate'];
+            };
+        };
+        responses: {
+            /** @description Already recorded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerOptOutResponse'];
+                };
+            };
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerOptOutResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    deletePartnerOptOut: {
+        parameters: {
+            query: {
+                /** @description The recipient (international format). */
+                phone: string;
+                /** @description Omit for the global opt-out. */
+                customer_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getPartnerSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerSettingsResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    updatePartnerSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerSettings'];
+            };
+        };
+        responses: {
+            /** @description Changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerSettingsResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listPartnerNumbers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Numbers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerNumberListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setPartnerNumberNotificationMode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                phoneNumberId: components['parameters']['PhoneNumberId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerNotificationModeRequest'];
+            };
+        };
+        responses: {
+            /** @description Changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerNumberResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listPartnerWebhookEventTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Event types */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerWebhookEventTypeListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listPartnerWebhookEndpoints: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Endpoints */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerWebhookSubscriptionListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    createPartnerWebhookEndpoint: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
+                'Idempotency-Key'?: components['parameters']['IdempotencyKey'];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerWebhookEndpointCreate'];
+            };
+        };
+        responses: {
+            /** @description Created; the secret is shown only now */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerWebhookEndpointCreatedResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setPartnerWebhookEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                endpointId: components['parameters']['EndpointId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerWebhookEventsRequest'];
+            };
+        };
+        responses: {
+            /** @description Stored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerWebhookSubscriptionResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['PartnerForbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
     getReferrals: {
         parameters: {
             query?: never;
@@ -32566,6 +35423,160 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['DataRequestResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformPartnerApplications: {
+        parameters: {
+            query?: {
+                status?: components['schemas']['PartnerApplicationStatus'];
+                /** @description Company, contact, e-mail or reference contains */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Applications (at most 500, newest first) and the count of each status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerApplicationListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformPartnerApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                applicationId: components['parameters']['PartnerApplicationId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The application */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerApplicationResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    approvePlatformPartnerApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                applicationId: components['parameters']['PartnerApplicationId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerApplicationApproval'];
+            };
+        };
+        responses: {
+            /** @description Approved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerApplicationApprovedResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    rejectPlatformPartnerApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                applicationId: components['parameters']['PartnerApplicationId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PartnerApplicationRejection'];
+            };
+        };
+        responses: {
+            /** @description Rejected */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerApplicationResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformPartnerReport: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                group_by?: components['schemas']['PartnerUsageGroupBy'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The overview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformPartnerReportResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformPartnerProviderReport: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                group_by?: components['schemas']['PartnerUsageGroupBy'];
+            };
+            header?: never;
+            path: {
+                tenantId: components['parameters']['TenantId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The provider's report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformPartnerProviderReportResponse'];
                 };
             };
             default: components['responses']['Error'];

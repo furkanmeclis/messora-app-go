@@ -33,6 +33,7 @@ const who: { i: IconName; h: string; p: string }[] = tr ? [
       <div class="grid g3">
         {who.map((w) => <div class="card"><span class="ibox"><Icon name={w.i} /></span><h2 class="h3">{w.h}</h2><p>{w.p}</p></div>)}
       </div>
+      <div class="tl-note" style="margin-top:40px"><Icon name="info" /><div>{tr ? 'Kendi yazılımınızın müşterilerine kendi numaranızdan WhatsApp bildirimi mi göndermek istiyorsunuz? ' : 'Want to send WhatsApp notifications to your own software’s customers from your own number? '}<a href={r(lang, 'providers')}>{u.footer.providers}</a></div></div>
     </div>
   </section>
   <section class="sec fog" id="apply">

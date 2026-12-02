@@ -63,6 +63,9 @@ func PeriodicJobs() []scheduler.Job {
 		// The referral programme: holds that ended are decided, pending
 		// rewards granted.
 		{Name: "referrals_tick", Every: time.Hour, TaskType: queue.TypeReferralsTick, Platform: true},
+		// Provider credits: the remainders of lots past their expiry are
+		// written off (an expire entry each).
+		{Name: "partner_credits_expire", Every: 5 * time.Minute, TaskType: queue.TypePartnersExpire, Platform: true},
 		// Notification e-mail digests (hourly/daily, and what quiet hours
 		// held back) and the notification retention.
 		{Name: "notification_digest", Every: 15 * time.Minute, TaskType: notify.TypeDigest},

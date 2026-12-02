@@ -61,6 +61,13 @@ const plans = {
             'This month’s AI credits are used up: AI replies and AI steps with Messora’s keys are paused until {date}.',
     },
     featuresTitle: 'Features',
+    partnerActive: {
+        title: 'Provider programme',
+        badge: 'Active',
+        description:
+            'Your workspace is a notification provider: manage your sub-customers, their credits and the credit cost of each template over the Partner API with an API key that has the partner scopes.',
+        docs: 'Partner API documentation',
+    },
     included: 'Included',
     notIncluded: 'Not included',
     features: {
@@ -131,6 +138,10 @@ const plans = {
         mcp_insights: {
             name: 'MCP: search and analytics',
             hint: 'AI apps search and read analytics.',
+        },
+        partner: {
+            name: 'Provider programme (Partner API)',
+            hint: 'Sub-customers, their credits with an expiry date and a credit tariff per template, over the Partner API.',
         },
     },
     compareTitle: 'Compare plans',

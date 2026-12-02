@@ -69,6 +69,7 @@ const users: Messages['users'] = {
         segments: 'Segmentler',
         settings: 'Ayarlar',
         support: 'Destek',
+        partner: 'Sağlayıcı programı',
         privacy: 'Veri ve gizlilik',
         templates: 'Şablonlar',
         users: 'Kullanıcılar',

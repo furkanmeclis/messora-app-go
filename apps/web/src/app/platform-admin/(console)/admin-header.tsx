@@ -50,6 +50,11 @@ export function AdminHeader({
     const [, start] = useTransition();
     const hit = activeItem(pathname, nav);
     const detail = hit && pathname !== hit.item.href;
+    // A tab of the page (Providers → Report) names itself rather than
+    // reading as a detail.
+    const sub = hit?.item.pages?.find(
+        (p) => pathname === p.href || pathname.startsWith(p.href + '/'),
+    );
     const ThemeIcon =
         theme === 'light' ? Sun : theme === 'dark' ? Moon : Monitor;
     return (
@@ -92,7 +97,25 @@ export function AdminHeader({
                                     </BreadcrumbPage>
                                 )}
                             </BreadcrumbItem>
-                            {detail && (
+                            {sub && (
+                                <>
+                                    <BreadcrumbSeparator />
+                                    <BreadcrumbItem>
+                                        {pathname === sub.href ? (
+                                            <BreadcrumbPage>
+                                                {t(sub.label)}
+                                            </BreadcrumbPage>
+                                        ) : (
+                                            <BreadcrumbLink asChild>
+                                                <Link href={sub.href}>
+                                                    {t(sub.label)}
+                                                </Link>
+                                            </BreadcrumbLink>
+                                        )}
+                                    </BreadcrumbItem>
+                                </>
+                            )}
+                            {detail && pathname !== sub?.href && (
                                 <>
                                     <BreadcrumbSeparator />
                                     <BreadcrumbItem>

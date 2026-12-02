@@ -213,6 +213,8 @@ var TagGroups = []struct {
 	{"Campaigns", []string{"campaigns"}},
 	{"Automation & integrations", []string{"automations", "webhooks"}},
 	{"Account", []string{"api-keys"}},
+	// Notification providers (docs/PARTNERS.md): their own section.
+	{"Partner API", []string{"partner"}},
 	{"Plans", []string{"catalog"}},
 	{"Service status", []string{"status"}},
 }

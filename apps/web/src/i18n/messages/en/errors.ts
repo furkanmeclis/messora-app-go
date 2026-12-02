@@ -13,6 +13,7 @@ const errors = {
     CHANNEL_FORBIDDEN: 'You cannot use this channel.',
     CONFLICT: 'This conflicts with the current state. Reload and try again.',
     CONTACT_EXISTS: 'A contact with this phone number already exists.',
+    CREDIT_EXPIRY_REQUIRED: 'Credits need an expiry date in the future.',
     DATA_REQUEST_OPEN: 'You already have an open data request of this kind.',
     DELIVERY_IN_PROGRESS: 'A delivery is in progress. Try again shortly.',
     EMAIL_NOT_CONFIGURED: 'E-mail is not configured.',
@@ -23,6 +24,7 @@ const errors = {
         'This request was already sent with different content.',
     IMPORT_FINISHED: 'This import has already finished.',
     IMPORT_STARTED: 'This import has already started.',
+    INSUFFICIENT_CREDITS: 'The customer does not have enough credits.',
     INSUFFICIENT_ROLE: 'Your role does not allow this.',
     INTERNAL_ERROR: 'Something went wrong on the server. Try again.',
     INVALID_CREDENTIALS: 'The e-mail address or password is wrong.',
@@ -50,7 +52,18 @@ const errors = {
     NUMBER_OWNED_ELSEWHERE: 'This number belongs to another account.',
     OWNER_ONLY: 'Only the owner can do this.',
     PAYLOAD_TOO_LARGE: 'The file or request is too large.',
+    PARTNER_APPLICATION_DECIDED:
+        'This application was already decided. Reload the page.',
+    PARTNER_CUSTOMER_SUSPENDED:
+        'This customer is suspended and cannot send messages.',
+    PARTNER_DAILY_LIMIT:
+        'This customer reached its daily message limit. Try again tomorrow.',
+    PARTNER_NOT_ENABLED:
+        'The provider programme is not enabled for this workspace.',
+    PARTNER_RESERVATION_SETTLED:
+        'These credits were already charged or refunded.',
     RATE_LIMITED: 'Too many requests. Wait a moment and try again.',
+    RECIPIENT_OPTED_OUT: 'The recipient opted out of this customer’s messages.',
     REAUTH_REQUIRED: 'Confirm your password to continue.',
     RESET_TOKEN_INVALID: 'This reset link is invalid or has expired.',
     SCOPE_NOT_ALLOWED: 'This API key scope is not allowed.',

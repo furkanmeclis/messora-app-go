@@ -46,6 +46,8 @@ import assistant from './assistant';
 import support from './support';
 import privacy from './privacy';
 import referrals from './referrals';
+import partners from './partners';
+import provider from './provider';
 import editor from './editor';
 import guide from './guide';
 import gates from './gates';
@@ -95,6 +97,8 @@ export const tr: Messages = {
     support,
     privacy,
     referrals,
+    partners,
+    provider,
     editor,
     guide,
     gates,

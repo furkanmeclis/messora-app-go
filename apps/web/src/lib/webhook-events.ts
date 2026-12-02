@@ -9,9 +9,43 @@ export const EVENT_GROUPS = [
     'conversations',
     'campaigns',
     'contacts',
+    'partner',
     'other',
 ] as const;
 export type EventGroup = (typeof EVENT_GROUPS)[number];
+
+/**
+ * The Partner API's events (docs/PARTNERS.md "Webhook events"): only a
+ * provider workspace receives them; they are set through
+ * /partner/webhook-endpoints and every payload carries the sub-customer.
+ */
+export const PARTNER_EVENT_TYPES = [
+    'message.sent',
+    'message.delivered',
+    'message.read',
+    'message.failed',
+    'credit.low',
+    'credit.expired',
+    'recipient.opted_out',
+    'reply.received',
+] as const;
+export type PartnerEventType = (typeof PARTNER_EVENT_TYPES)[number];
+
+/** Whether type is a Partner API event. */
+export function isPartnerEvent(type: string): type is PartnerEventType {
+    return (PARTNER_EVENT_TYPES as readonly string[]).includes(type);
+}
+
+/** Splits selected event types into the workspace's and the Partner API's. */
+export function splitEventTypes(types: readonly string[]): {
+    standard: string[];
+    partner: string[];
+} {
+    return {
+        standard: types.filter((t) => !isPartnerEvent(t)),
+        partner: types.filter((t) => isPartnerEvent(t)),
+    };
+}
 
 const PREFIX_GROUP: Record<string, EventGroup> = {
     message: 'messages',
@@ -22,6 +56,7 @@ const PREFIX_GROUP: Record<string, EventGroup> = {
 
 /** The group of an event type; types of a new family land in "other". */
 export function groupOf(type: string): EventGroup {
+    if (isPartnerEvent(type)) return 'partner';
     return PREFIX_GROUP[type.split('.')[0] ?? ''] ?? 'other';
 }
 
@@ -255,7 +290,77 @@ const DATA: Record<string, unknown> = {
         endpoint_id: ID.endpoint,
         message: 'This is a test event from Messora.',
     },
+    ...partnerExamples(),
 };
+
+function partnerExamples(): Record<string, unknown> {
+    const customer = {
+        id: '01a207bd-9b11-7c41-8a6e-3f0e2d1c0a10',
+        external_id: 'acc-1042',
+        display_name: 'Yıldız Muhasebe',
+    };
+    const balance = {
+        available: 40,
+        reserved: 2,
+        next_expiry: '2027-01-31T21:00:00Z',
+        next_expiry_amount: 40,
+    };
+    const send = (status: string, state: string) => ({
+        id: ID.message,
+        customer,
+        to: '+905551112233',
+        phone_number_id: ID.phone,
+        template: { name: 'invoice_ready', language: 'tr' },
+        status,
+        wamid: 'wamid.HBgMOTA1NTUxMTEyMjMzFQIAEhgg',
+        credits: { amount: 2, state },
+        error:
+            status === 'failed'
+                ? { code: '131026', title: 'Message undeliverable' }
+                : null,
+        created_at: '2026-11-23T09:30:00Z',
+        sent_at: status === 'failed' ? null : '2026-11-23T09:30:02Z',
+        delivered_at:
+            status === 'delivered' || status === 'read'
+                ? '2026-11-23T09:30:04Z'
+                : null,
+        read_at: status === 'read' ? '2026-11-23T09:31:00Z' : null,
+        failed_at: status === 'failed' ? '2026-11-23T09:30:03Z' : null,
+    });
+    return {
+        'message.sent': send('sent', 'consumed'),
+        'message.delivered': send('delivered', 'consumed'),
+        'message.read': send('read', 'consumed'),
+        'message.failed': send('failed', 'released'),
+        'credit.low': { customer, threshold: 50, balance },
+        'credit.expired': { customer, expired: 120, balance },
+        'recipient.opted_out': {
+            customer,
+            phone: '+905551112233',
+            scope: 'global',
+            source: 'keyword',
+            reason: 'Keyword: İPTAL',
+            opted_out_at: AT,
+            attribution: 'last_sent',
+        },
+        'reply.received': {
+            customer,
+            attribution: 'quoted',
+            in_reply_to: ID.message,
+            other_customers: [],
+            message_id: '01a207bd-9b11-7c41-8a6e-3f0e2d1c0a11',
+            wamid: 'wamid.HBgMOTA1NTUxMTEyMjMzFQIAEhgh',
+            phone_number_id: ID.phone,
+            from: '+905551112233',
+            profile_name: 'Ali',
+            message_type: 'text',
+            text: 'Teşekkürler, ödedim.',
+            media: null,
+            reply_to_wamid: 'wamid.HBgMOTA1NTUxMTEyMjMzFQIAEhgg',
+            received_at: AT,
+        },
+    };
+}
 
 /** Whether an example payload exists for type. */
 export function hasExample(type: string): boolean {

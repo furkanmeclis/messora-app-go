@@ -14,6 +14,8 @@ const errors: Messages['errors'] = {
     CONFLICT:
         'Bu işlem mevcut durumla çakışıyor. Sayfayı yenileyip tekrar deneyin.',
     CONTACT_EXISTS: 'Bu telefon numarasına sahip bir kişi zaten var.',
+    CREDIT_EXPIRY_REQUIRED:
+        'Krediler için ileri bir son kullanma tarihi gerekli.',
     DATA_REQUEST_OPEN: 'Bu türden açık bir veri talebiniz zaten var.',
     DELIVERY_IN_PROGRESS: 'Bir gönderim sürüyor. Birazdan tekrar deneyin.',
     EMAIL_NOT_CONFIGURED: 'E-posta yapılandırılmamış.',
@@ -23,6 +25,7 @@ const errors: Messages['errors'] = {
     IDEMPOTENCY_KEY_REUSED: 'Bu istek daha önce farklı içerikle gönderildi.',
     IMPORT_FINISHED: 'Bu içe aktarma zaten tamamlandı.',
     IMPORT_STARTED: 'Bu içe aktarma zaten başladı.',
+    INSUFFICIENT_CREDITS: 'Müşterinin yeterli kredisi yok.',
     INSUFFICIENT_ROLE: 'Rolünüz buna izin vermiyor.',
     INTERNAL_ERROR: 'Sunucuda bir sorun oluştu. Tekrar deneyin.',
     INVALID_CREDENTIALS: 'E-posta adresi veya şifre hatalı.',
@@ -50,7 +53,16 @@ const errors: Messages['errors'] = {
     NUMBER_OWNED_ELSEWHERE: 'Bu numara başka bir hesaba ait.',
     OWNER_ONLY: 'Bunu yalnızca sistem sahibi yapabilir.',
     PAYLOAD_TOO_LARGE: 'Dosya veya istek çok büyük.',
+    PARTNER_APPLICATION_DECIDED:
+        'Bu başvuru için zaten karar verildi. Sayfayı yenileyin.',
+    PARTNER_CUSTOMER_SUSPENDED: 'Bu müşteri askıya alındı; mesaj gönderemez.',
+    PARTNER_DAILY_LIMIT:
+        'Bu müşteri günlük mesaj sınırına ulaştı. Yarın tekrar deneyin.',
+    PARTNER_NOT_ENABLED: 'Sağlayıcı programı bu çalışma alanında etkin değil.',
+    PARTNER_RESERVATION_SETTLED:
+        'Bu krediler zaten tahsil edildi ya da iade edildi.',
     RATE_LIMITED: 'Çok fazla istek. Biraz bekleyip tekrar deneyin.',
+    RECIPIENT_OPTED_OUT: 'Alıcı bu müşterinin mesajlarını almayı reddetti.',
     REAUTH_REQUIRED: 'Devam etmek için şifrenizi doğrulayın.',
     RESET_TOKEN_INVALID: 'Bu sıfırlama bağlantısı geçersiz veya süresi dolmuş.',
     SCOPE_NOT_ALLOWED: 'Bu API anahtarı kapsamına izin verilmiyor.',

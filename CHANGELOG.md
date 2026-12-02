@@ -29,6 +29,126 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Notification providers: the foundation (Partner API).** A software
+  company can send WhatsApp notifications to its own customers through
+  Messora, from its own number (docs/PARTNERS.md, docs/PHASE-20.md P1).
+  - **Admission by application only:** a new "Provider programme" page on
+    the website (TR/EN) whose form posts to the public, rate-limited
+    `POST /api/v1/partner-applications`; the platform admin's new
+    **Providers** queue (filters, detail, timeline) approves an application
+    by opening the provider workspace and inviting the applicant as its
+    owner, or enabling a workspace the applicant already owns, and
+    assigning a plan with the new `partner` feature and the public API; or
+    rejects it with a reason. The applicant is e-mailed (TR/EN) when the
+    application is received, approved or rejected; the platform admins are
+    not e-mailed.
+  - **`partner` plan feature:** edited in the plan editor; off in every
+    existing plan and in the built-in default plan, never granted by
+    rewards or codes. Without it every `/partner/*` operation answers
+    `403 PARTNER_NOT_ENABLED`. New permissions and API key scopes
+    `partner.read` and `partner.manage` (owners and admins).
+  - **Sub-customers** (`/partner/customers`): records inside the provider's
+    workspace keyed by the provider's `external_id` (creating is
+    idempotent on it), with a display name, contact details, status and
+    metadata.
+  - **Credit ledger** (`/partner/customers/{id}/credits`): grants with a
+    required expiry (`422 CREDIT_EXPIRY_REQUIRED`) and a required
+    `Idempotency-Key` that holds for good, signed adjustments that never go
+    below zero (`402 INSUFFICIENT_CREDITS`), the balance with the next
+    expiry and the append-only ledger. Credits are spent soonest expiry
+    first; reservations lock the customer and its lots, so concurrent sends
+    never overspend; a five-minute platform job (`partners:expire`) writes
+    expired remainders off. Reserve, consume and release are ready for the
+    sending path (P2).
+  - **Template credit tariff** (`/partner/templates`): the approved
+    templates of the provider's numbers with their variables and what a
+    send costs (per template, optionally per language; 1 by default).
+  - The panel's plan page shows when the provider programme is active.
+    Migrations 00080–00083.
+
+- **Notification providers: sending and events (Partner API, P2).**
+  Credit-checked notifications for sub-customers, their settlement, webhook
+  events with the sub-customer, reply attribution and opt-outs
+  (docs/PARTNERS.md, docs/PHASE-20.md P2).
+  - **Notification mode** of a WhatsApp number (`PUT
+    /partner/numbers/{id}/notification-mode`, and a "Notification mode"
+    column for providers in Settings → WhatsApp numbers): its conversations
+    leave the inbox and the operations center, the AI, automations and
+    auto-replies stop answering on it; replies and statuses are stored and
+    reach the webhooks; a stop word (İPTAL, DUR, STOP, …) records a global
+    opt-out.
+  - **`POST /partner/messages`**: an approved template for a sub-customer
+    (`customer_id` or `external_id`) with a required `Idempotency-Key`
+    that holds for good. Checks in order: active customer (`409
+    PARTNER_CUSTOMER_SUSPENDED`), not opted out (`422
+    RECIPIENT_OPTED_OUT`), approved template, the daily limit (`429
+    PARTNER_DAILY_LIMIT`), then the template's cost is reserved (`402
+    INSUFFICIENT_CREDITS`) and the message queued through the existing
+    sender, in one transaction. `GET /partner/messages/{id}`: status,
+    timestamps and credits.
+  - **Settlement:** Meta's `sent`, `delivered` or `read` consumes the
+    reservation, a failure releases it, exactly once even with retried
+    webhooks.
+  - **Company name:** the sub-customer's display name fills the template
+    variable the provider chose (`PUT
+    /partner/templates/{name}/company-name`) or one named `company_name`;
+    a value in the request wins.
+  - **Daily limit** per sub-customer (`daily_limit`, refused with 429
+    until the workspace's next day) and **low-credit threshold** per
+    sub-customer or provider default (`/partner/settings`).
+  - **Webhook events** through the signed webhook system, subscribed with
+    `/partner/webhook-endpoints` or the panel's new "Partner API" event
+    group: `message.sent`, `.delivered`, `.read`, `.failed`, `credit.low`
+    (once per crossing), `credit.expired`, `recipient.opted_out`,
+    `reply.received`; every payload carries `customer {id, external_id,
+    display_name}`.
+  - **Reply attribution:** a quoted (or reacted) notification's customer,
+    else the customer that messaged the recipient last, else none;
+    `other_customers` of the last 30 days.
+  - **Opt-out list** (`GET`/`POST`/`DELETE /partner/opt-outs`), global or
+    per sub-customer.
+  - Migrations 00085–00088.
+
+- **Notification providers: usage reports, panel and docs (Partner API,
+  P3).** (docs/PARTNERS.md "Usage", docs/PHASE-20.md P3.)
+  - **`GET /partner/usage`**: per sub-customer and per day, week or month
+    in the workspace's time zone, for a customer (`customer_id` or
+    `external_id`) or a filter (`q`, `status`): sends by current status
+    (they add up to the total), the ledger's credits by kind (granted,
+    reserved, consumed, released, expired, adjusted), the balance now with
+    the credits expiring in the next 30 days, the last send, and Meta's
+    cost as an estimate per currency (`estimated: true`, rate card ×
+    Meta's pricing category, with priced and unpriced counts). Totals, every
+    period of the range (also empty ones) and paged customers.
+  - **CSV export** of the same report (`format=csv` or `Accept: text/csv`):
+    one row per customer (up to 10,000) and a totals row, formula-safe.
+  - **`GET /partner/messages`**: the sends, newest first, by customer,
+    status and days.
+  - **Platform admin reports** (`GET /platform/partners/report`, `GET
+    /platform/partners/{tenantId}/report`): every provider's
+    sub-customers, sends by status, credits and Meta cost estimate in a
+    range with a series, and per provider its top customers and failure
+    reasons.
+  - **`partner.send` scope:** only `POST /partner/messages`, `GET
+    /partner/messages/{id}` and `GET /partner/templates`; `partner.manage`
+    now allows every Partner API operation (also the reads). Owners and
+    admins have it.
+  - **Unsettled sends are released after 7 days:** a send Meta never
+    reports on gets its credits back in the `partners:expire` job and the
+    provider receives the new **`message.unknown`** event; a late report
+    from Meta charges nothing.
+  - **`reply.received` only for numbers in notification mode**; replies to
+    other numbers keep the workspace's `message.received`. Stop words stay
+    global for the whole provider number.
+  - **Provider panel:** "My customers" (list, customer detail with
+    credits, grants, adjustments, recent sends, opt-outs and suspension),
+    a usage page with charts and CSV, and Partner API settings; only for
+    workspaces with the partner feature. The platform admin's Providers
+    area gets the provider report.
+  - **API reference:** a "Partner API" section with guides (overview and
+    onboarding, credits, sending, webhooks with example payloads, usage
+    reports, error codes) before the partner operations.
+  - Migration 00090.
 - **Mobile app: reactions on the bubble, contact selection and a new
   media detail.**
   - **Reactions** sit in a WhatsApp-style badge under the message they

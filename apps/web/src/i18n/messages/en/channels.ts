@@ -129,6 +129,16 @@ const channels = {
         default: 'Default',
         setDefault: 'Set default',
         defaultChanged: 'Default number changed.',
+        notificationMode: 'Notification mode',
+        notificationOnly: 'Notifications only',
+        notificationOffLabel: 'Inbox',
+        notificationOn: 'Notification mode is on.',
+        notificationOff:
+            'Notification mode is off; the inbox shows this number again.',
+        notificationConfirmTitle: 'Use {number} for notifications only?',
+        notificationConfirmBody:
+            'Its conversations leave the inbox, and the AI, automations and auto-replies stop answering on it. Replies are still stored and reach your webhooks (reply.received); a stop word such as STOP or İPTAL opts the recipient out.',
+        notificationConfirm: 'Turn on',
         qualities: {
             unknown: 'Unknown',
             high: 'High',

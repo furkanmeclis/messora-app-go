@@ -48,7 +48,15 @@ var platformTasks = map[string]bool{
 	// decided and pending rewards granted, each in a transaction scoped to
 	// the inviting company.
 	TypeReferralsTick: true,
+	// Provider credits (partners module): finds the companies with lots
+	// past their expiry, then writes each one's off in that company's own
+	// transaction.
+	TypePartnersExpire: true,
 }
+
+// TypePartnersExpire is the provider credit expiry job
+// (partners.TypeExpire).
+const TypePartnersExpire = "partners:expire"
 
 // TypeReferralsTick is the referral programme's job (referrals.TypeTick).
 const TypeReferralsTick = "referrals:tick"
