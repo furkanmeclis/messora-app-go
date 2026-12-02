@@ -114,11 +114,15 @@ export const Cell = memo(function Cell({
                         {title}
                     </Text>
                     {meta ? (
+                        // The time never shrinks or wraps; the title
+                        // (flex: 1) ellipsizes first.
                         <Text
+                            numberOfLines={1}
                             maxFontSizeMultiplier={MAX_FONT_SCALE}
                             style={[
                                 systemType.footnote,
                                 {
+                                    flexShrink: 0,
                                     color: metaAccent
                                         ? colors.primary
                                         : colors.textMuted,
