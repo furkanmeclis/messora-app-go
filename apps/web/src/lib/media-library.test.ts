@@ -10,6 +10,7 @@ import {
     uploadQuery,
     usesFromDetails,
     visibilityOf,
+    resizedForWhatsapp,
     whatsappProblem,
     type AssetLike,
 } from './media-library.ts';
@@ -32,23 +33,57 @@ test('images: JPEG/PNG up to 5 MB and 4096 px', () => {
         null,
     );
     assert.deepEqual(
-        whatsappProblem(img({ mime_type: 'image/webp' }), 'image'),
+        whatsappProblem(img({ mime_type: 'image/gif' }), 'image'),
         {
             code: 'type',
             want: 'image',
         },
     );
-    assert.deepEqual(whatsappProblem(img({ size_bytes: 6 * MB }), 'image'), {
-        code: 'size',
-        want: 'image',
-        maxMb: 5,
-        sizeMb: 6,
-    });
     assert.equal(whatsappProblem(img({ size_bytes: 5 * MB }), 'image'), null);
-    assert.deepEqual(whatsappProblem(img({ width: 5000 }), 'image'), {
-        code: 'edge',
-        max: 4096,
-    });
+    // Beyond the limits and not measured: refused as before.
+    const unmeasured = { width: null, height: null };
+    assert.deepEqual(
+        whatsappProblem(
+            img({ ...unmeasured, mime_type: 'image/webp' }),
+            'image',
+        ),
+        { code: 'type', want: 'image' },
+    );
+    assert.deepEqual(
+        whatsappProblem(img({ ...unmeasured, size_bytes: 6 * MB }), 'image'),
+        { code: 'size', want: 'image', maxMb: 5, sizeMb: 6 },
+    );
+    assert.deepEqual(
+        whatsappProblem(img({ width: 9000, height: 5000 }), 'image'),
+        { code: 'edge', max: 4096 },
+    );
+});
+
+test('images beyond the limits that the server converts', () => {
+    for (const a of [
+        img({ width: 5120, height: 2880 }),
+        img({ size_bytes: 9 * MB }),
+        img({ mime_type: 'image/webp' }),
+        img({ mime_type: 'image/png', width: 4097, height: 10 }),
+    ]) {
+        assert.equal(whatsappProblem(a, 'image'), null, a.mime_type);
+        assert.equal(resizedForWhatsapp(a, 'image'), true, a.mime_type);
+    }
+    // Within the limits: sent as it is.
+    assert.equal(resizedForWhatsapp(img(), 'image'), false);
+    // GIFs are not converted.
+    assert.equal(
+        resizedForWhatsapp(
+            img({ mime_type: 'image/gif', size_bytes: 9 * MB }),
+            'image',
+        ),
+        false,
+    );
+    // Only images used as images.
+    assert.equal(
+        resizedForWhatsapp(img({ size_bytes: 9 * MB }), 'document'),
+        false,
+    );
 });
 
 test('videos, audio and documents', () => {

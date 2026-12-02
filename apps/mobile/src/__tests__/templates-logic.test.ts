@@ -338,7 +338,7 @@ describe('inbox: templates with a media header', () => {
         expect(missingSlots(slots, v)).toEqual([]);
     });
 
-    it('sends the library file as header_media, and a link as raw components', () => {
+    it('sends the library file as header_media, and by id in raw components', () => {
         const v = emptyValues();
         v.body['1'] = 'Ayşe';
         v.headerMedia = { type: 'image', assetId: 'a1', name: 'sale.jpg' };
@@ -346,15 +346,14 @@ describe('inbox: templates with a media header', () => {
             body: ['Ayşe'],
             header_media: { type: 'image', asset_id: 'a1' },
         });
-        // Without a link the raw components have no header.
-        expect(metaComponents(template, v)[0]).toMatchObject({ type: 'body' });
-        v.headerMedia.link = 'https://acme.messora.tech/l/x';
+        // POST /messages names the library file; the server sends it with
+        // a Meta media id (never a public link to the original).
         expect(metaComponents(template, v)[0]).toEqual({
             type: 'header',
             parameters: [
                 {
                     type: 'image',
-                    image: { link: 'https://acme.messora.tech/l/x' },
+                    image: { messora_asset_id: 'a1' },
                 },
             ],
         });

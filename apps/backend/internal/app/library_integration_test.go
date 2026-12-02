@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"image"
 	"image/color"
+	"image/gif"
 	"image/png"
 	"io"
 	"net/http"
@@ -248,6 +249,67 @@ func TestMediaLibrary(t *testing.T) {
 			"type": "document", "media": map[string]any{"asset_id": doc.data()["id"], "filename": "katalog.pdf"}}})
 		h.expect(r, 202, "")
 		h.drain()
+	})
+
+	t.Run("an image beyond WhatsApp's limits goes as a prepared JPEG", func(t *testing.T) {
+		conv := h.conversationOf(testCustomer)
+		wide := testPNG(t, 4200, 60, 7)
+		r := h.libUpload(owner, "geniş.png", "image/png", wide, "")
+		h.expect(r, 201, "")
+		id := r.data()["id"].(string)
+		r = h.do(call{method: "POST", path: "/api/v1/conversations/" + conv + "/messages", token: owner, body: map[string]any{
+			"type": "image", "media": map[string]any{"asset_id": id}}})
+		h.expect(r, 202, "")
+		h.drain()
+		last := h.meta.Sent()[len(h.meta.Sent())-1]
+		if last.Message.Image == nil || last.Message.Image.ID == "" {
+			t.Fatalf("Meta got: %s", last.Raw)
+		}
+		data, mime := h.meta.Media(last.Message.Image.ID)
+		cfg, format, err := image.DecodeConfig(bytes.NewReader(data))
+		if err != nil || format != "jpeg" || mime != "image/jpeg" || cfg.Width != 4096 || cfg.Height != 58 {
+			t.Fatalf("uploaded %s %q %dx%d (%v)", mime, format, cfg.Width, cfg.Height, err)
+		}
+		// The library keeps the original.
+		code, hdr, body := h.libGet(h.host, owner, "/api/v1/library/assets/"+id+"/content")
+		if code != 200 || hdr.Get("Content-Type") != "image/png" || !bytes.Equal(body, wide) {
+			t.Fatalf("original changed: %d %s %d bytes", code, hdr.Get("Content-Type"), len(body))
+		}
+		// Raw template components naming the file (the mobile app's new
+		// conversation): the header goes as the prepared copy too.
+		r = h.do(call{method: "POST", path: "/api/v1/messages", token: owner, body: map[string]any{"to": "+" + testCustomer, "type": "template",
+			"template": map[string]any{"name": "photo_offer", "language": "tr", "components": []any{
+				map[string]any{"type": "header", "parameters": []any{map[string]any{"type": "image", "image": map[string]any{"messora_asset_id": id}}}},
+				map[string]any{"type": "body", "parameters": []any{map[string]any{"type": "text", "text": "Ayşe"}, map[string]any{"type": "text", "text": "Kış"}}},
+			}}}})
+		h.expect(r, 202, "")
+		h.drain()
+		last = h.meta.Sent()[len(h.meta.Sent())-1]
+		if last.Message.Template == nil || len(last.Message.Template.Components) == 0 || last.Message.Template.Components[0].Parameters[0].Image == nil {
+			t.Fatalf("Meta got: %s", last.Raw)
+		}
+		data, mime = h.meta.Media(last.Message.Template.Components[0].Parameters[0].Image.ID)
+		if cfg, format, err := image.DecodeConfig(bytes.NewReader(data)); err != nil || format != "jpeg" || mime != "image/jpeg" || cfg.Width != 4096 {
+			t.Fatalf("template header uploaded %s %q (%v)", mime, format, err)
+		}
+		// As a template example: the prepared copy too.
+		acc := h.do(call{method: "GET", path: "/api/v1/channels/accounts", token: owner}).list()[0].(map[string]any)["id"].(string)
+		h.expect(h.do(call{method: "PATCH", path: "/api/v1/channels/accounts/" + acc, token: owner, body: map[string]any{"app_id": "1234"}}), 200, "")
+		r = h.do(call{method: "POST", path: "/api/v1/templates/samples/library", token: owner, body: map[string]any{"account_id": acc, "asset_id": id}})
+		h.expect(r, 201, "")
+		if r.data()["mime_type"] != "image/jpeg" {
+			t.Fatalf("sample: %s", r.raw)
+		}
+		// A GIF is not converted: refused.
+		var g bytes.Buffer
+		if err := gif.Encode(&g, image.NewPaletted(image.Rect(0, 0, 4200, 10), color.Palette{color.Black, color.White}), nil); err != nil {
+			t.Fatal(err)
+		}
+		r = h.libUpload(owner, "anim.gif", "image/gif", g.Bytes(), "")
+		h.expect(r, 201, "")
+		r = h.do(call{method: "POST", path: "/api/v1/conversations/" + conv + "/messages", token: owner, body: map[string]any{
+			"type": "image", "media": map[string]any{"asset_id": r.data()["id"]}}})
+		h.expect(r, 422, "VALIDATION_ERROR")
 	})
 
 	t.Run("template headers from the library show in the conversation", func(t *testing.T) {

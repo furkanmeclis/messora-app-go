@@ -55,6 +55,41 @@ export const WHATSAPP_LIMITS: Record<
 /** Meta refuses images longer than this on an edge. */
 export const MAX_IMAGE_EDGE = 4096;
 
+/**
+ * Library images of these types beyond WhatsApp's image limits are sent
+ * as a JPEG copy the server prepares (scaled to fit, at most 5 MB); GIFs
+ * are not converted.
+ */
+export const CONVERTIBLE_IMAGES = ['image/jpeg', 'image/png', 'image/webp'];
+
+/** The largest image (in pixels) the server converts. */
+export const MAX_CONVERT_PIXELS = 40_000_000;
+
+/**
+ * Whether a library image breaks WhatsApp's image limits but goes out as a
+ * prepared JPEG copy: a JPEG, PNG or WebP whose size was measured and is
+ * at most MAX_CONVERT_PIXELS.
+ */
+export function resizedForWhatsapp(a: AssetLike, use: AssetKind): boolean {
+    if (use !== 'image' || a.kind !== 'image') return false;
+    const mime = a.mime_type.toLowerCase();
+    const l = WHATSAPP_LIMITS.image;
+    const breaks =
+        !l.mimes.includes(mime) ||
+        a.size_bytes > l.maxBytes ||
+        (a.width ?? 0) > MAX_IMAGE_EDGE ||
+        (a.height ?? 0) > MAX_IMAGE_EDGE;
+    const w = a.width ?? 0;
+    const h = a.height ?? 0;
+    return (
+        breaks &&
+        CONVERTIBLE_IMAGES.includes(mime) &&
+        w > 0 &&
+        h > 0 &&
+        w * h <= MAX_CONVERT_PIXELS
+    );
+}
+
 /** Why a file cannot be used, as a message key of `library.limits`. */
 export type LimitProblem =
     | { code: 'kind'; want: AssetKind; have: AssetKind }
@@ -64,13 +99,15 @@ export type LimitProblem =
 
 /**
  * Whether a library file can be sent as `use` on WhatsApp; null when it
- * can, otherwise what is wrong.
+ * can (images beyond the limits that the server converts included, see
+ * resizedForWhatsapp), otherwise what is wrong.
  */
 export function whatsappProblem(
     a: AssetLike,
     use: AssetKind,
 ): LimitProblem | null {
     if (a.kind !== use) return { code: 'kind', want: use, have: a.kind };
+    if (resizedForWhatsapp(a, use)) return null;
     const l = WHATSAPP_LIMITS[use];
     if (!l.mimes.includes(a.mime_type.toLowerCase())) {
         return { code: 'type', want: use };

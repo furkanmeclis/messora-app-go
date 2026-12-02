@@ -1,8 +1,10 @@
 package library
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"time"
@@ -34,6 +36,29 @@ func (s *Service) open(ctx context.Context, key string) (io.ReadCloser, storage.
 		return nil, storage.Info{}, err
 	}
 	return s.stores.Private.Get(ctx, key)
+}
+
+// whatsAppFile opens what WhatsApp gets of a: the stored file, or for an
+// image beyond WhatsApp's image limits a JPEG copy made by PrepareImage
+// (the stored file stays as it is). It returns the name, type and size to
+// send the body with.
+func (s *Service) whatsAppFile(ctx context.Context, a db.MediaAsset) (name, mime string, size int64, body io.ReadCloser, err error) {
+	rc, _, err := s.open(ctx, a.StorageKey)
+	if err != nil {
+		return "", "", 0, nil, err
+	}
+	if a.Kind != "image" || !needsPreparing(a) {
+		return a.Name, a.MimeType, a.SizeBytes, rc, nil
+	}
+	defer func() { _ = rc.Close() }()
+	if !convertible(a) {
+		return "", "", 0, nil, CheckWhatsApp(a, "image")
+	}
+	data, err := PrepareImage(rc)
+	if err != nil {
+		return "", "", 0, nil, apperr.Validation("asset_id", fmt.Sprintf("%q could not be prepared for WhatsApp: %v.", a.Name, err))
+	}
+	return jpegName(a.Name), "image/jpeg", int64(len(data)), io.NopCloser(bytes.NewReader(data)), nil
 }
 
 // Open returns an asset the viewer sees and its stored file (or preview).

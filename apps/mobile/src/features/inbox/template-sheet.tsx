@@ -11,8 +11,7 @@ import {
     View,
 } from 'react-native';
 
-import { unwrap, type Schemas } from '@/api/client';
-import { useApi } from '@/api/use-api';
+import type { Schemas } from '@/api/client';
 import { useTheme } from '@/design/theme';
 import { LibraryPicker } from '@/features/library/picker';
 import { useI18n } from '@/i18n/i18n';
@@ -227,8 +226,6 @@ export function TemplateSheet({
     const [touched, setTouched] = useState<Record<string, boolean>>({});
     const [tried, setTried] = useState(false);
     const [picking, setPicking] = useState(false);
-    const [sending, setSending] = useState(false);
-    const { api } = useApi();
     const chosenId = pickedId ?? initialTemplateId ?? null;
     const template = templates.data?.find((x) => x.id === chosenId) ?? null;
     const slots = useMemo(
@@ -265,19 +262,11 @@ export function TemplateSheet({
             `inbox.picker.category.${CATEGORIES.includes(c?.toUpperCase() as never) ? c!.toUpperCase() : 'other'}` as MessageKey,
         );
 
-    const send = async () => {
+    const send = () => {
         if (!template) return;
         setTried(true);
         if (Object.keys(errors).length || unsupportedHeader) return;
-        let v = values;
-        if (v.headerMedia && !v.headerMedia.link) {
-            // POST /messages takes Meta's raw components: a short-lived
-            // link to the library file. Replies use params.
-            setSending(true);
-            const link = await headerLink(api, v.headerMedia.assetId);
-            setSending(false);
-            if (link) v = { ...v, headerMedia: { ...v.headerMedia, link } };
-        }
+        const v = values;
         onSend({
             name: template.name,
             language: template.language,
@@ -634,11 +623,10 @@ export function TemplateSheet({
                     <PillButton
                         testID="template-send"
                         label={t('inbox.template.send')}
-                        loading={sending}
                         disabled={
                             unsupportedHeader || Object.keys(errors).length > 0
                         }
-                        onPress={() => void send()}
+                        onPress={send}
                     />
                 </View>
             </ScrollView>
@@ -675,22 +663,4 @@ export function TemplateSheet({
             ) : null}
         </NativeSheet>
     );
-}
-
-/** A one-hour public link to a library file, or undefined on failure. */
-async function headerLink(
-    api: ReturnType<typeof useApi>['api'],
-    assetId: string,
-): Promise<string | undefined> {
-    try {
-        const res = await unwrap(
-            api.POST('/library/assets/{assetId}/link', {
-                params: { path: { assetId } },
-                body: { expires_in_seconds: 3600 },
-            }),
-        );
-        return res.data.url;
-    } catch {
-        return undefined;
-    }
 }

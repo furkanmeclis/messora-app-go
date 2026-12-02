@@ -57,12 +57,20 @@ func TestCheckWhatsApp(t *testing.T) {
 	a := func(mime string, size int64) db.MediaAsset {
 		return db.MediaAsset{Name: "f", MimeType: mime, SizeBytes: size, Kind: KindOf(mime)}
 	}
+	sized := func(m db.MediaAsset, w, h int32) db.MediaAsset {
+		m.Width, m.Height = i32(w), i32(h)
+		return m
+	}
 	ok := []struct {
 		a   db.MediaAsset
 		use string
 	}{
 		{a("image/jpeg", 5<<20), "image"},
 		{a("image/png", 100), "image"},
+		// Convertible images beyond the limits go as a prepared JPEG.
+		{sized(a("image/jpeg", 9<<20), 5120, 3840), "image"},
+		{sized(a("image/webp", 100), 800, 600), "image"},
+		{sized(a("image/png", 100), 4097, 10), "image"},
 		{a("video/mp4", 16<<20), "video"},
 		{a("audio/ogg", 1<<20), "audio"},
 		{a("application/pdf", 100<<20), "document"},
@@ -77,9 +85,13 @@ func TestCheckWhatsApp(t *testing.T) {
 		use  string
 		want string
 	}{
-		{a("image/jpeg", 5<<20+1), "image", "5 MB"},
+		{a("image/jpeg", 5<<20+1), "image", "5 MB"}, // size unknown: not decodable
 		{a("image/webp", 100), "image", "JPEG or PNG"},
 		{a("image/gif", 100), "image", "JPEG or PNG"},
+		{sized(a("image/gif", 100), 800, 600), "image", "JPEG or PNG"},
+		{sized(a("image/gif", 9<<20), 800, 600), "image", "JPEG or PNG"},
+		{sized(a("image/jpeg", 9<<20), 8000, 6000), "image", "5 MB"}, // 48M pixels
+		{sized(a("image/webp", 100), 800, 600), "sticker", "cannot come"},
 		{a("video/quicktime", 100), "video", "MP4"},
 		{a("video/mp4", 16<<20+1), "video", "16 MB"},
 		{a("audio/wav", 100), "audio", "AAC"},
@@ -92,9 +104,14 @@ func TestCheckWhatsApp(t *testing.T) {
 		}
 	}
 	big := a("image/png", 100)
-	big.Width, big.Height = i32(4097), i32(10)
+	big.Width, big.Height = i32(9000), i32(5000)
 	if err := CheckWhatsApp(big, "image"); err == nil || !strings.Contains(err.Error(), "4096") {
-		t.Errorf("wide image: %v", err)
+		t.Errorf("huge image: %v", err)
+	}
+	wide := a("image/png", 100)
+	wide.Width = i32(4097)
+	if err := CheckWhatsApp(wide, "image"); err == nil || !strings.Contains(err.Error(), "4096") {
+		t.Errorf("wide image of unknown height: %v", err)
 	}
 }
 

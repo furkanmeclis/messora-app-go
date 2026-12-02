@@ -275,13 +275,13 @@ func (h *Handler) UploadTemplateSampleFromLibrary(w http.ResponseWriter, r *http
 		httpx.WriteError(w, r, err, h.log)
 		return
 	}
-	rc, _, err := h.svc.open(r.Context(), a.StorageKey)
+	name, mime, _, rc, err := h.svc.whatsAppFile(r.Context(), a)
 	if err != nil {
 		httpx.WriteError(w, r, err, h.log)
 		return
 	}
 	defer func() { _ = rc.Close() }()
-	handle, mime, size, err := h.ch.UploadTemplateSample(r.Context(), req.AccountId, a.Name, a.MimeType, rc)
+	handle, mime, size, err := h.ch.UploadTemplateSample(r.Context(), req.AccountId, name, mime, rc)
 	if err != nil {
 		httpx.WriteError(w, r, err, h.log)
 		return

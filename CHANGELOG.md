@@ -8,6 +8,19 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Media library: large phone photos work as WhatsApp images.** Library
+  images over 4096 px, over 5 MB or in WebP were greyed out in the picker
+  and refused as template headers, inbox images, offer images and template
+  examples. A JPEG, PNG or WebP that decoded at upload (up to 40 M pixels)
+  is now sent as a prepared copy: scaled to fit 4096×4096 and encoded as a
+  JPEG of at most 5 MB. The stored original is unchanged; GIFs and
+  undecodable images are refused as before.
+  - Web picker: such images can be chosen (the tooltip says they are
+    resized for WhatsApp), and a photo saved to the library from disk is
+    checked after the library measured it.
+  - Mobile: a template started from a new conversation names the library
+    file instead of sending a public link to the original, so its header
+    goes through the same preparation.
 - **Mobile app (Android): rows, colours and overflow from device
   screenshots.** iOS is unchanged.
   - Form rows no longer wrap their title letter by letter: a short value
