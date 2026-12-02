@@ -196,8 +196,27 @@ func TestPartnerSending(t *testing.T) {
 	}
 	wamid := h.wamidOf(id)
 
+	// Meta took it but reported nothing yet: accepted, not sent.
+	r = h.do(call{method: "GET", path: "/api/v1/partner/messages/" + id, token: key})
+	h.expect(r, 200, "")
+	if r.data()["status"] != "accepted" || r.data()["sent_at"] != nil || r.data()["credits"].(map[string]any)["state"] != "reserved" {
+		t.Fatalf("accepted: %s", r.raw)
+	}
+	for status, want := range map[string]int{"accepted": 1, "sent": 0} {
+		r = h.do(call{method: "GET", path: "/api/v1/partner/messages?status=" + status, token: key})
+		h.expect(r, 200, "")
+		if n := len(r.list()); n != want {
+			t.Fatalf("status=%s before Meta's report: %d sends", status, n)
+		}
+	}
+
 	// sent → consumed; the webhook again and delivered change nothing more.
 	h.metaStatus(wamid, "sent", 0)
+	r = h.do(call{method: "GET", path: "/api/v1/partner/messages?status=sent", token: key})
+	h.expect(r, 200, "")
+	if n := len(r.list()); n != 1 {
+		t.Fatalf("status=sent after Meta's report: %d sends", n)
+	}
 	h.metaStatus(wamid, "sent", 0)
 	h.metaStatus(wamid, "delivered", 0)
 	h.metaStatus(wamid, "delivered", 0)
@@ -476,6 +495,22 @@ func TestPartnerReplies(t *testing.T) {
 		t.Fatalf("keyword opt-out: %v", oo)
 	}
 	h.expect(h.partnerSend(key, "reply-send-a2", invoice(map[string]any{"external_id": "acc-a"}, "+"+testCustomer)), 422, partners.CodeOptedOut)
+
+	// The recipient asks to hear from them again: removing the opt-out also
+	// lifts the marketing consent the stop word took away (an agent's
+	// opt-out would stay).
+	if _, err := h.pool.Exec(h.ctx(), `UPDATE message_templates SET category = 'MARKETING' WHERE name = 'invoice_ready'`); err != nil {
+		t.Fatal(err)
+	}
+	remove := call{method: "DELETE", path: "/api/v1/partner/opt-outs?phone=%2B" + testCustomer, token: key}
+	h.expect(h.do(remove), 204, "")
+	h.expect(h.partnerSend(key, "reply-send-a3", invoice(map[string]any{"external_id": "acc-a"}, "+"+testCustomer)), 202, "")
+	if _, err := h.pool.Exec(h.ctx(), `UPDATE contacts SET marketing_consent = 'opted_out', marketing_consent_source = 'manual'`); err != nil {
+		t.Fatal(err)
+	}
+	h.expect(h.do(call{method: "POST", path: "/api/v1/partner/opt-outs", token: key, body: map[string]any{"phone": "+" + testCustomer}}), 201, "")
+	h.expect(h.do(remove), 204, "")
+	h.expect(h.partnerSend(key, "reply-send-a4", invoice(map[string]any{"external_id": "acc-a"}, "+"+testCustomer)), 422, "CONTACT_OPTED_OUT")
 
 	// Off again: the inbox shows the number's conversations.
 	h.expect(h.do(call{method: "PUT", path: "/api/v1/partner/numbers/" + number["id"].(string) + "/notification-mode", token: key,
