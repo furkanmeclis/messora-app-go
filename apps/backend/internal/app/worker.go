@@ -24,6 +24,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/google"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/offers"
@@ -208,6 +209,13 @@ func RunWorker(ctx context.Context) error {
 			log.InfoContext(ctx, "partner sends released (outcome unknown)", "sends", rel.Sends, "credits", rel.Credits)
 		}
 		return errors.Join(err, rerr)
+	})
+	mux.HandleFunc(google.TypeIndexTick, func(ctx context.Context, _ *asynq.Task) error {
+		res, err := svc.google.IndexTick(ctx)
+		if res.Ran {
+			log.InfoContext(ctx, "google index status", "pages", res.Pages, "inspected", res.Inspected)
+		}
+		return err
 	})
 	mux.HandleFunc(referrals.TypeTick, func(ctx context.Context, _ *asynq.Task) error {
 		res, err := svc.referrals.Tick(ctx)

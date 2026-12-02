@@ -61,6 +61,8 @@ services:
       PAYTR_BASE_URL: http://fake-meta:8080
       PAYTR_IFRAME_BASE_URL: http://localhost:${FAKE_PAYTR_PORT:-8099}
       RESEND_API_URL: http://fake-meta:8080
+      # The fake Google APIs (google.spec.ts); empty talks to Google.
+      GOOGLE_API_BASE_URL: ${E2E_GOOGLE_API_BASE_URL-http://fake-meta:8080/google}
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
       SMTP_TLS: none
