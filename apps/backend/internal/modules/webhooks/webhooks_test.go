@@ -209,3 +209,23 @@ func (staticResolver) LookupNetIP(_ context.Context, _, host string) ([]netip.Ad
 	}
 	return []netip.Addr{netip.MustParseAddr("93.184.216.34")}, nil
 }
+
+func TestTemplateData(t *testing.T) {
+	at := time.Date(2026, 12, 2, 9, 30, 0, 0, time.FixedZone("TRT", 3*3600))
+	c := TemplateChange{Name: "order_shipped", Language: "en", Category: "UTILITY", Status: "REJECTED",
+		PreviousStatus: "PENDING", Reason: "INVALID_FORMAT", Source: "meta"}
+	d := templateData(c, "104996745859234", at)
+	if d.WabaID != "104996745859234" || d.Status != "REJECTED" || d.PreviousStatus == nil || *d.PreviousStatus != "PENDING" ||
+		d.Reason == nil || *d.Reason != "INVALID_FORMAT" || d.Detail != nil || !d.OccurredAt.Equal(at) || d.OccurredAt.Location() != time.UTC {
+		t.Fatalf("rejected: %+v", d)
+	}
+	// Meta's "NONE" and empty values are null, not strings.
+	c.Status, c.PreviousStatus, c.Reason = "APPROVED", "", "NONE"
+	d = templateData(c, "", at)
+	if d.PreviousStatus != nil || d.Reason != nil {
+		t.Fatalf("approved: %+v", d)
+	}
+	if !Known(TypeTemplateStatus) || KnownPartner(TypeTemplateStatus) {
+		t.Fatal("template.status must be a standard event")
+	}
+}

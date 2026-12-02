@@ -83,6 +83,7 @@ Kaydettiğinizde **İmzalama anahtarı** (`whsec_…`) bir kez gösterilir. Heme
 | Konuşmalar | `conversation.assigned`, `conversation.closed`, `conversation.reopened` |
 | Kampanyalar | `campaign.completed`, `campaign.failed`, `campaign.cancelled` |
 | Kişiler | `contact.created`, `contact.updated`, `contact.opted_out`, `contact.opted_in` |
+| Şablonlar | `template.status` (Meta bir şablonu onayladı, reddetti, duraklattı ya da devre dışı bıraktı) |
 
 Her istek aynı zarfla gelir:
 

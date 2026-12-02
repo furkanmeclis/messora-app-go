@@ -6,6 +6,25 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Templates through the API.** An API key with `templates.manage` can
+  submit a template for Meta's review (`POST /templates`), upload a media
+  header's example file (`POST /templates/samples`) and delete a template
+  (`DELETE /templates/{templateId}`); `templates.read` keys already list
+  and read them. A `templates.read` or `templates.manage` key may also list
+  the phone numbers (`GET /channels/phone-numbers`) to find the
+  `account_id` a template is created on. Notification providers use the
+  same operations with `templates.manage` next to their `partner.*`
+  scopes (docs/PARTNERS.md "Creating templates").
+- **`template.status` webhook event.** Sent when a template's review status
+  changes (Meta approved, rejected, paused or disabled it), with the
+  template's id, name, language, category, account and WABA, the new and
+  the previous status and Meta's reason. Meta's status webhook and a
+  template sync that finds a changed status both send it. Provider
+  endpoints subscribe to it as a standard event. The panel's webhook form
+  shows it in a new "Templates" group.
+
 ### Changed
 
 - **Partner API reference at its own address.** The notification

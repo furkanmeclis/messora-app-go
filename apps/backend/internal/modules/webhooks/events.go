@@ -30,6 +30,7 @@ const (
 	TypeContactUpdated       = "contact.updated"
 	TypeContactOptedOut      = "contact.opted_out"
 	TypeContactOptedIn       = "contact.opted_in"
+	TypeTemplateStatus       = "template.status"
 	// TypeTest is sent by "send test event" to one endpoint; it cannot be
 	// subscribed to.
 	TypeTest = "webhook.test"
@@ -55,6 +56,7 @@ var Catalogue = []EventType{
 	{TypeContactUpdated, "A contact's fields, tags or groups were changed in the panel or through the API."},
 	{TypeContactOptedOut, "A contact opted out of messages."},
 	{TypeContactOptedIn, "A contact opted back in."},
+	{TypeTemplateStatus, "A message template's review status changed: Meta approved, rejected, paused or disabled it."},
 }
 
 // The Partner API's events (docs/PARTNERS.md "Webhook events"): only a
@@ -324,5 +326,67 @@ func ContactChanged(ctx context.Context, tx outbox.DBTX, typ string, id uuid.UUI
 		}
 		return ContactData{ContactID: c.ID, Phone: c.PhoneE164, Name: c.Name, Email: c.Email, OptedOut: c.OptedOutAt != nil,
 			Source: c.Source, UpdatedAt: c.UpdatedAt.UTC(), OptedOutAt: c.OptedOutAt}, nil
+	})
+}
+
+// TemplateChange is a message template whose review status changed.
+// Source is "meta" (Meta's message_template_status_update webhook) or
+// "sync" (a template sync found the new status).
+type TemplateChange struct {
+	ID             uuid.UUID
+	AccountID      uuid.UUID
+	MetaTemplateID string
+	Name           string
+	Language       string
+	Category       string
+	Status         string
+	PreviousStatus string
+	Reason         string
+	Detail         string
+	Source         string
+}
+
+// TemplateData is the payload of template.status.
+type TemplateData struct {
+	TemplateID     uuid.UUID `json:"template_id"`
+	MetaTemplateID string    `json:"meta_template_id"`
+	AccountID      uuid.UUID `json:"account_id"`
+	WabaID         string    `json:"waba_id"`
+	Name           string    `json:"name"`
+	Language       string    `json:"language"`
+	Category       string    `json:"category"`
+	Status         string    `json:"status"`
+	PreviousStatus *string   `json:"previous_status"`
+	Reason         *string   `json:"reason"`
+	Detail         *string   `json:"detail"`
+	Source         string    `json:"source"`
+	OccurredAt     time.Time `json:"occurred_at"`
+}
+
+// templateData builds the payload; Meta's "NONE" reason means none.
+func templateData(c TemplateChange, wabaID string, at time.Time) TemplateData {
+	opt := func(s string) *string {
+		if s == "" || s == "NONE" {
+			return nil
+		}
+		return &s
+	}
+	return TemplateData{TemplateID: c.ID, MetaTemplateID: c.MetaTemplateID, AccountID: c.AccountID, WabaID: wabaID, Name: c.Name,
+		Language: c.Language, Category: c.Category, Status: c.Status, PreviousStatus: opt(c.PreviousStatus), Reason: opt(c.Reason),
+		Detail: opt(c.Detail), Source: c.Source, OccurredAt: at.UTC()}
+}
+
+// TemplateStatus emits template.status when c's status differs from the
+// one it had before.
+func TemplateStatus(ctx context.Context, tx outbox.DBTX, c TemplateChange) error {
+	if c.Status == c.PreviousStatus {
+		return nil
+	}
+	return emit(ctx, tx, TypeTemplateStatus, func(q *db.Queries) (any, error) {
+		acc, err := q.GetWhatsAppAccount(ctx, c.AccountID)
+		if err != nil {
+			return nil, err
+		}
+		return templateData(c, acc.WabaID, time.Now()), nil
 	})
 }

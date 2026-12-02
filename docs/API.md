@@ -12,7 +12,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 **Rate limit**: the default plan's budget; a workspace's plan may set another
 (docs/ENTITLEMENTS.md).
 
-81 operations.
+84 operations.
 
 ## Messaging
 
@@ -31,13 +31,16 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | GET | `/offers` | Time-limited offers | `templates.read` | 300/min per key |
 | GET | `/offers/{offerId}` | One offer | `templates.read` | 300/min per key |
 | GET | `/templates` | Message templates mirrored from Meta | `templates.read` | 300/min per key |
+| POST | `/templates` | Submit a template for Meta's review | `templates.manage` | 300/min per key |
+| POST | `/templates/samples` | Upload the example file of a media-header template | `templates.manage` | 300/min per key |
 | GET | `/templates/{templateId}` | One message template | `templates.read` | 300/min per key |
+| DELETE | `/templates/{templateId}` | Delete one language version of a template on Meta and locally | `templates.manage` | 300/min per key |
 
 ### Channels
 
 | Method | Path | Summary | Scope | Rate limit |
 |---|---|---|---|---|
-| GET | `/channels/phone-numbers` | Phone numbers of every connected account | `messages.send` | 300/min per key |
+| GET | `/channels/phone-numbers` | Phone numbers of every connected account | `messages.send`, `templates.manage`, `templates.read` | 300/min per key |
 
 ## Inbox
 

@@ -578,6 +578,17 @@ func newID(prefix string) string {
 	return prefix + hex.EncodeToString(b)
 }
 
+// numericID is a random id of digits, like Meta's object ids.
+func numericID() string {
+	b := make([]byte, 8)
+	_, _ = rand.Read(b)
+	n := uint64(0)
+	for _, x := range b {
+		n = n<<8 | uint64(x)
+	}
+	return fmt.Sprint(1e15 + n%9e15)
+}
+
 func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
@@ -773,6 +784,18 @@ func (s *Server) ApproveTemplate(waba, name string) {
 	}
 }
 
+// SetTemplateStatus changes a template's status (and rejection reason) as
+// Meta's review would, without sending a webhook: a later sync finds it.
+func (s *Server) SetTemplateStatus(waba, name, language, status, reason string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i, t := range s.templates[waba] {
+		if t.Name == name && t.Language == language {
+			s.templates[waba][i].Status, s.templates[waba][i].RejectedReason = status, reason
+		}
+	}
+}
+
 func (s *Server) templatesHandler(w http.ResponseWriter, r *http.Request, waba string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -787,7 +810,8 @@ func (s *Server) templatesHandler(w http.ResponseWriter, r *http.Request, waba s
 			return
 		}
 		s.created = append(s.created, body)
-		t.ID, t.Status = newID("tpl"), "PENDING"
+		// Meta's template ids are numeric (status webhooks send them as numbers).
+		t.ID, t.Status = numericID(), "PENDING"
 		s.templates[waba] = append(s.templates[waba], t)
 		writeJSON(w, http.StatusOK, map[string]any{"id": t.ID, "status": t.Status, "category": t.Category})
 	case http.MethodDelete:

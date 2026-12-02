@@ -71,6 +71,21 @@ workspace have all of them.
 A key without the scope gets `403 FORBIDDEN` with the missing permission in
 the message.
 
+## Templates
+
+Templates belong to your WhatsApp Business account and serve every
+sub-customer, so they are created with the main API: a key that creates
+them also needs `templates.manage`. Submit one with
+[`POST /templates`]({{.DocsOrigin}}/docs/api/messaging/templates/create-template);
+its `account_id` is a number's `account_id` from
+[`GET /channels/phone-numbers`]({{.DocsOrigin}}/docs/api/messaging/channels/list-phone-numbers).
+A variable named `{{"{{"}}company_name{{"}}"}}` carries the sub-customer's name
+without a mapping. Meta's review result (approved, rejected with its
+reason, paused, disabled) arrives as the `template.status` webhook event:
+subscribe to it in `standard_event_types` of
+`POST /partner/webhook-endpoints`. Approved templates appear in
+`GET /partner/templates`.
+
 ## Rate limits
 
 Each API key may make **{{.APIKeyPerMinute}} requests per minute**, with bursts of up to
@@ -150,7 +165,10 @@ send, low and expired credits, opt-outs and replies, each naming the
 sub-customer. Deliveries are signed `POST`s with `Messora-Signature`
 (`t=<unix seconds>,v1=<hex>`, HMAC-SHA256 with the endpoint secret over
 `"<t>.<raw body>"`), at least once and not ordered: drop duplicates by the
-event `id`. Payloads and reply attribution: [Webhook events]({{.DocsOrigin}}/docs/partner/guides/webhooks).
+event `id`. The workspace's other events, such as `template.status`,
+are added to the same endpoint with `standard_event_types`
+([event catalogue]({{.DocsOrigin}}/docs/api/automation-and-integrations/webhooks/list-webhook-event-types)).
+Payloads and reply attribution: [Webhook events]({{.DocsOrigin}}/docs/partner/guides/webhooks).
 
 ## The rest of the API
 

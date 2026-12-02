@@ -1765,11 +1765,16 @@ func (q *Queries) TouchContactInbound(ctx context.Context, arg TouchContactInbou
 	return err
 }
 
-const updateTemplateStatusByMetaID = `-- name: UpdateTemplateStatusByMetaID :execrows
-UPDATE message_templates SET status = $1,
-    rejected_reason = CASE WHEN $1::text = 'REJECTED' THEN $2 ELSE rejected_reason END,
+const updateTemplateStatusByMetaID = `-- name: UpdateTemplateStatusByMetaID :many
+WITH prev AS (
+    SELECT m.id, m.status FROM message_templates m WHERE m.meta_template_id = $3 FOR UPDATE
+)
+UPDATE message_templates t SET status = $1,
+    rejected_reason = CASE WHEN $1::text = 'REJECTED' THEN $2::text ELSE t.rejected_reason END,
     updated_at = now()
-WHERE meta_template_id = $3
+FROM prev WHERE t.id = prev.id
+RETURNING t.id, t.account_id, t.meta_template_id, t.name, t.language, t.category, t.status, t.rejected_reason,
+          prev.status AS previous_status
 `
 
 type UpdateTemplateStatusByMetaIDParams struct {
@@ -1778,12 +1783,48 @@ type UpdateTemplateStatusByMetaIDParams struct {
 	MetaTemplateID string
 }
 
-func (q *Queries) UpdateTemplateStatusByMetaID(ctx context.Context, arg UpdateTemplateStatusByMetaIDParams) (int64, error) {
-	result, err := q.db.Exec(ctx, updateTemplateStatusByMetaID, arg.Status, arg.Reason, arg.MetaTemplateID)
+type UpdateTemplateStatusByMetaIDRow struct {
+	ID             uuid.UUID
+	AccountID      uuid.UUID
+	MetaTemplateID string
+	Name           string
+	Language       string
+	Category       string
+	Status         string
+	RejectedReason string
+	PreviousStatus string
+}
+
+// Meta's message_template_status_update: the changed rows with the status
+// they had before (the template.status webhook event reports both).
+func (q *Queries) UpdateTemplateStatusByMetaID(ctx context.Context, arg UpdateTemplateStatusByMetaIDParams) ([]UpdateTemplateStatusByMetaIDRow, error) {
+	rows, err := q.db.Query(ctx, updateTemplateStatusByMetaID, arg.Status, arg.Reason, arg.MetaTemplateID)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	return result.RowsAffected(), nil
+	defer rows.Close()
+	items := []UpdateTemplateStatusByMetaIDRow{}
+	for rows.Next() {
+		var i UpdateTemplateStatusByMetaIDRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.AccountID,
+			&i.MetaTemplateID,
+			&i.Name,
+			&i.Language,
+			&i.Category,
+			&i.Status,
+			&i.RejectedReason,
+			&i.PreviousStatus,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const updateWhatsAppAccount = `-- name: UpdateWhatsAppAccount :one

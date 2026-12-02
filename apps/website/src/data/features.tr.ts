@@ -515,6 +515,7 @@ export const features: Feature[] = [
           "conversation.assigned, conversation.closed, conversation.reopened",
           "campaign.completed, campaign.failed, campaign.cancelled",
           "contact.created, contact.updated, contact.opted_out, contact.opted_in",
+          "template.status",
         ],
       },
       {

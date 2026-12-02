@@ -21,6 +21,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/crypto"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
@@ -454,21 +455,55 @@ func (s *Service) SyncTemplates(ctx context.Context, id uuid.UUID) (int, error) 
 	if err := s.pool.QueryRow(ctx, "SELECT now()").Scan(&since); err != nil {
 		return 0, err
 	}
-	err = s.tx(ctx, func(q *db.Queries) error {
-		for _, t := range list {
-			if err := upsertTemplate(ctx, q, acc.ID, t); err != nil {
-				return err
-			}
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	q := db.New(tx)
+	// A status the sync finds changed (a missed Meta webhook) is reported
+	// like Meta's own update (template.status).
+	known, err := q.ListTemplates(ctx, db.ListTemplatesParams{AccountID: &acc.ID})
+	if err != nil {
+		return 0, err
+	}
+	before := make(map[[2]string]string, len(known))
+	for _, t := range known {
+		before[[2]string{t.Name, t.Language}] = t.Status
+	}
+	for _, t := range list {
+		row, err := upsertTemplate(ctx, q, acc.ID, t)
+		if err != nil {
+			return 0, err
 		}
-		if _, err := q.DeleteTemplatesNotSynced(ctx, db.DeleteTemplatesNotSyncedParams{AccountID: acc.ID, Since: since}); err != nil {
-			return err
+		prev, ok := before[[2]string{row.Name, row.Language}]
+		if !ok {
+			continue
 		}
-		return q.MarkWhatsAppAccountSynced(ctx, acc.ID)
-	})
-	return len(list), err
+		if err := webhooks.TemplateStatus(ctx, tx, webhooks.TemplateChange{ID: row.ID, AccountID: row.AccountID,
+			MetaTemplateID: row.MetaTemplateID, Name: row.Name, Language: row.Language, Category: row.Category, Status: row.Status,
+			PreviousStatus: prev, Reason: syncReason(row), Source: "sync"}); err != nil {
+			return 0, err
+		}
+	}
+	if _, err := q.DeleteTemplatesNotSynced(ctx, db.DeleteTemplatesNotSyncedParams{AccountID: acc.ID, Since: since}); err != nil {
+		return 0, err
+	}
+	if err := q.MarkWhatsAppAccountSynced(ctx, acc.ID); err != nil {
+		return 0, err
+	}
+	return len(list), tx.Commit(ctx)
 }
 
-func upsertTemplate(ctx context.Context, q *db.Queries, account uuid.UUID, t whatsapp.TemplateInfo) error {
+// syncReason is the rejection reason a synced template reports.
+func syncReason(t db.MessageTemplate) string {
+	if t.Status == "REJECTED" {
+		return t.RejectedReason
+	}
+	return ""
+}
+
+func upsertTemplate(ctx context.Context, q *db.Queries, account uuid.UUID, t whatsapp.TemplateInfo) (db.MessageTemplate, error) {
 	comps := []byte(t.Components)
 	if len(comps) == 0 || !json.Valid(comps) || string(comps) == "null" {
 		comps = []byte("[]")
@@ -485,10 +520,9 @@ func upsertTemplate(ctx context.Context, q *db.Queries, account uuid.UUID, t wha
 		_ = json.Unmarshal(t.QualityScore, &qs)
 		quality = qs.Score
 	}
-	_, err := q.UpsertTemplate(ctx, db.UpsertTemplateParams{AccountID: account, MetaTemplateID: t.ID, Name: t.Name,
+	return q.UpsertTemplate(ctx, db.UpsertTemplateParams{AccountID: account, MetaTemplateID: t.ID, Name: t.Name,
 		Language: t.Language, Category: t.Category, Status: t.Status, ParameterFormat: pf, Components: comps,
 		RejectedReason: t.RejectedReason, QualityScore: quality})
-	return err
 }
 
 // TemplateInput creates a template on Meta.

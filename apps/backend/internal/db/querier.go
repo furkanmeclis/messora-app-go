@@ -1607,7 +1607,9 @@ type Querier interface {
 	UpdateSupportCannedResponse(ctx context.Context, arg UpdateSupportCannedResponseParams) (SupportCannedResponse, error)
 	UpdateSupportTicketFields(ctx context.Context, arg UpdateSupportTicketFieldsParams) (SupportTicket, error)
 	UpdateTag(ctx context.Context, arg UpdateTagParams) (Tag, error)
-	UpdateTemplateStatusByMetaID(ctx context.Context, arg UpdateTemplateStatusByMetaIDParams) (int64, error)
+	// Meta's message_template_status_update: the changed rows with the status
+	// they had before (the template.status webhook event reports both).
+	UpdateTemplateStatusByMetaID(ctx context.Context, arg UpdateTemplateStatusByMetaIDParams) ([]UpdateTemplateStatusByMetaIDRow, error)
 	UpdateTenant(ctx context.Context, arg UpdateTenantParams) (Tenant, error)
 	UpdateUserEmail(ctx context.Context, arg UpdateUserEmailParams) error
 	UpdateWebhookEndpoint(ctx context.Context, arg UpdateWebhookEndpointParams) (WebhookEndpoint, error)

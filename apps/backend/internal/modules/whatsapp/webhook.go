@@ -246,6 +246,11 @@ type TemplateStatusValue struct {
 	MessageTemplateName     string      `json:"message_template_name"`
 	MessageTemplateLanguage string      `json:"message_template_language"`
 	Reason                  string      `json:"reason"`
+	// OtherInfo explains a pause or a disable (title e.g. FIRST_PAUSE).
+	OtherInfo struct {
+		Title       string `json:"title"`
+		Description string `json:"description"`
+	} `json:"other_info"`
 }
 
 // QualityValue is the value of field "phone_number_quality_update".

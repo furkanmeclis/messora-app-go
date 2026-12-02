@@ -7175,6 +7175,35 @@ components:
       type: object
     CreateTemplateRequest:
       additionalProperties: false
+      example:
+        account_id: 019a8c2e-4f1b-7a0f-9c3d-5e7a1000000f
+        category: UTILITY
+        components:
+          - example:
+              header_handle:
+                - 4::aW1hZ2UvanBlZw==:ARZ...
+            format: IMAGE
+            type: HEADER
+          - example:
+              body_text_named_params:
+                - example: Ali
+                  param_name: first_name
+                - example: "10421"
+                  param_name: order_no
+            text: Hi {{first_name}}, your order {{order_no}} is on its way.
+            type: BODY
+          - text: Reply STOP to opt out
+            type: FOOTER
+          - buttons:
+              - example:
+                  - https://shop.example.com/track/10421
+                text: Track
+                type: URL
+                url: https://shop.example.com/track/{{1}}
+            type: BUTTONS
+        language: en
+        name: order_shipped
+        parameter_format: NAMED
       properties:
         account_id:
           format: uuid
@@ -13574,6 +13603,10 @@ components:
         - meta
       type: object
     TemplateSample:
+      example:
+        handle: 4::aW1hZ2UvanBlZw==:ARZ...
+        mime_type: image/jpeg
+        size: 182044
       properties:
         handle:
           description: For example.header_handle of the template's header.
@@ -14566,6 +14599,7 @@ components:
         - contact.updated
         - contact.opted_out
         - contact.opted_in
+        - template.status
       type: string
       x-enum-varnames:
         - WebhookMessageReceived
@@ -14580,6 +14614,7 @@ components:
         - WebhookContactUpdated
         - WebhookContactOptedOut
         - WebhookContactOptedIn
+        - WebhookTemplateStatus
     WebhookEventTypeInfo:
       example:
         description: A customer sent a message.
@@ -17272,7 +17307,7 @@ paths:
     get:
       description: WhatsApp phone numbers of every connected Business account, with
         Meta's quality rating, messaging limit and throughput. Use the `id` as `phone_number_id`
-        when sending.
+        when sending, and the `account_id` as a template's `account_id`.
       operationId: listPhoneNumbers
       responses:
         "200":
@@ -17294,6 +17329,10 @@ paths:
             - channels.read
         - apiKey:
             - messages.send
+        - apiKey:
+            - templates.read
+        - apiKey:
+            - templates.manage
       summary: Phone numbers of every connected account
       tags:
         - channels
@@ -22476,6 +22515,15 @@ paths:
         - templates
       x-mobile: true
     post:
+      description: 'Submits one language version of a template to Meta''s review on
+        the WhatsApp Business account `account_id` (a phone number''s `account_id`
+        from GET /channels/phone-numbers; templates belong to the account, every number
+        of it can send them). The response carries the status Meta returned, usually
+        `PENDING`. Every later change (approved, rejected, paused, disabled) is sent
+        as the `template.status` webhook event; GET /templates/{templateId} reads
+        the current state. A media header needs an example file: upload it first with
+        POST /templates/samples and put the returned handle in the header''s `example.header_handle`.
+        API keys need the `templates.manage` scope.'
       operationId: createTemplate
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -22492,10 +22540,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/TemplateResponse'
           description: Submitted
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
         default:
           $ref: '#/components/responses/Error'
       security:
         - session:
+            - templates.manage
+        - apiKey:
             - templates.manage
       summary: Submit a template for Meta's review
       tags:
@@ -22503,16 +22563,31 @@ paths:
       x-mobile: true
   /templates/{templateId}:
     delete:
+      description: Deletes the template's language version on Meta (Meta's other languages
+        of the same name stay) and its local copy. API keys need the `templates.manage`
+        scope.
       operationId: deleteTemplate
       parameters:
         - $ref: '#/components/parameters/TemplateId'
       responses:
         "204":
           description: Deleted
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
         default:
           $ref: '#/components/responses/Error'
       security:
         - session:
+            - templates.manage
+        - apiKey:
             - templates.manage
       summary: Delete one language version of a template on Meta and locally
       tags:
@@ -22557,7 +22632,9 @@ paths:
       description: Meta reviews media-header templates with an example file. Send
         it as the raw body; the returned handle goes into the header component as
         example.header_handle. Needs the account's App ID. Images (JPEG, PNG) up to
-        5 MB, video (MP4) up to 16 MB, documents (PDF) up to 100 MB.
+        5 MB, video (MP4) up to 16 MB, documents (PDF) up to 100 MB. Meta accepts
+        only such an uploaded handle as a header example, not a link. API keys need
+        the `templates.manage` scope.
       operationId: uploadTemplateSample
       parameters:
         - in: query
@@ -22587,10 +22664,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/TemplateSampleResponse'
           description: Uploaded
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
         default:
           $ref: '#/components/responses/Error'
       security:
         - session:
+            - templates.manage
+        - apiKey:
             - templates.manage
       summary: Upload the example file of a media-header template
       tags:

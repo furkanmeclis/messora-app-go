@@ -102,6 +102,11 @@ take `partner.read` or `partner.manage`; the three sending operations also
 `partner.send`. Migration `00090` adds `partner.send` and gives it to the
 owner and admin roles.
 
+Templates are not a Partner API resource: a provider creates and submits
+them with the workspace API (`POST /templates`), so a key that does that
+also carries `templates.manage` (and `templates.read` to read them back),
+and `webhooks.manage` for the webhook endpoints. See "Creating templates".
+
 ## Sub-customers
 
 `partner_customers` (tenant-scoped, row-level security): `external_id`
@@ -216,6 +221,30 @@ over the template's cost for every language; without either a send costs 1.
   WhatsApp accounts with their variables (`named`, `header`, `body`, from
   the template's components) and their cost with its source (`language`,
   `template`, `default`).
+
+### Creating templates
+
+A provider's templates belong to its own WhatsApp Business accounts and
+serve every sub-customer, so they are created with the workspace API, not
+per customer:
+
+1. `POST /templates` (scope `templates.manage`) with the account's
+   `account_id` (a number's `account_id` from `GET /channels/phone-numbers`,
+   which a `templates.read` or `templates.manage` key may call),
+   `name`, `language`, `category` and Meta's `components`. A media header
+   needs its example uploaded first (`POST /templates/samples`, the raw
+   file; the returned handle goes into `example.header_handle`). The
+   response carries Meta's first status, usually `PENDING`.
+2. To carry the sub-customer's name without a mapping, give the body (or
+   header) a named variable `{{company_name}}` (`parameter_format:
+   NAMED`); any other variable can be chosen after approval with
+   `PUT /partner/templates/{templateName}/company-name` (it needs an
+   approved template). The tariff can be set at any time.
+3. Subscribe an endpoint to `template.status` (a standard event:
+   `standard_event_types` of `POST /partner/webhook-endpoints`): it reports
+   Meta's approval, rejection (with the reason), pause or disable, so no
+   polling is needed. Once `APPROVED`, the template appears in
+   `GET /partner/templates` and can be sent.
 
 ## Notification mode
 
@@ -445,7 +474,10 @@ They are stored with the endpoint's other event types, so fan-out and
 delivery are the same; `GET /webhook-endpoints` lists only the other ones
 (its enum is shared with the mobile app), and an update through it keeps
 the Partner API's events. In the panel (Settings → Webhooks) a provider
-sees them as a "Partner API" group of the endpoint form.
+sees them as a "Partner API" group of the endpoint form. The workspace's
+events, `template.status` among them (docs/WEBHOOKS.md), are subscribed on
+the same endpoints through `standard_event_types`; their payloads carry no
+`customer`.
 
 Every payload carries `customer: {id, external_id, display_name}` (null
 only when no customer can be named):

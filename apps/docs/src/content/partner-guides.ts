@@ -35,7 +35,7 @@ you are e-mailed. A rejection comes with a reason.
 ## 2. Connect your number
 
 Connect your WhatsApp Business number and get your templates approved by
-Meta as usual. Then switch the number to **notification mode**:
+Meta (see "Your templates" below). Then switch the number to **notification mode**:
 [List numbers](/partner/setup/numbers/list-numbers) shows its \`id\`, and
 [Set a number's notification mode](/partner/setup/numbers/set-number-notification-mode)
 switches it with \`{"enabled": true}\`.
@@ -45,19 +45,39 @@ stay out of the inbox, no AI or automation answers on it, and no auto-reply
 is sent. Replies are still stored and reach your webhooks as
 \`reply.received\`.
 
+### Your templates
+
+Templates belong to your WhatsApp Business account and serve every
+sub-customer, so you create them with the main Messora API, not the Partner
+API: [Submit a template for Meta's review](/api/messaging/templates/create-template)
+(\`POST /templates\`, scope \`templates.manage\`). Its \`account_id\` is a
+number's \`account_id\` from
+[List phone numbers](/api/messaging/channels/list-phone-numbers)
+(\`GET /channels/phone-numbers\`). Name the variable that carries the
+company name \`{{company_name}}\` and it is filled without any mapping.
+
+Meta's review result arrives as the \`template.status\` webhook event
+(approved, rejected with its reason, paused, disabled): add it to your
+endpoint's \`standard_event_types\` (step 4), no polling needed. Once
+\`APPROVED\`, the template is listed by
+[List templates with their cost](/partner/sending/templates/list-templates)
+and can be sent.
+
 ## 3. Create an API key
 
 Create a key under **API keys** in the panel with the scopes your system
 needs (see the [introduction](/partner#scopes)): \`partner.manage\` for
 everything, \`partner.send\` for a sending system that should see nothing
-else, \`webhooks.manage\` for the webhook endpoints.
+else, \`webhooks.manage\` for the webhook endpoints and
+\`templates.manage\` to create templates.
 [Check a key](/partner/setup/api-keys/get-api-key-self) to see its scopes.
 
 ## 4. Register a webhook endpoint
 
 [Create a webhook endpoint](/partner/events/webhooks/create-webhook-endpoint)
 for the Partner API's events, at least \`message.delivered\`,
-\`message.failed\` and \`credit.low\`. Keep the signing secret: it is shown
+\`message.failed\` and \`credit.low\`, and \`template.status\` in
+\`standard_event_types\` to learn Meta's template reviews. Keep the signing secret: it is shown
 once. See [Webhook events](/partner/guides/webhooks) for the payloads.
 
 ## 5. Set the tariff
@@ -360,7 +380,9 @@ POST /partner/webhook-endpoints
 The secret is returned once. [List event types](/partner/events/webhooks/list-webhook-event-types)
 lists the events, [Set an endpoint's events](/partner/events/webhooks/set-webhook-events)
 replaces an endpoint's events, and \`standard_event_types\` adds the workspace's other
-events (such as \`message.received\`) to the same endpoint.
+events (such as \`message.received\`, or \`template.status\` for Meta's template
+reviews; see [the event catalogue](/api/automation-and-integrations/webhooks/list-webhook-event-types))
+to the same endpoint.
 
 Partner events are delivered exactly like the workspace's other webhooks
 (see [Webhooks](/api#webhooks) in the API reference):

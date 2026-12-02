@@ -1284,7 +1284,7 @@ export interface paths {
         };
         /**
          * Phone numbers of every connected account
-         * @description WhatsApp phone numbers of every connected Business account, with Meta's quality rating, messaging limit and throughput. Use the `id` as `phone_number_id` when sending.
+         * @description WhatsApp phone numbers of every connected Business account, with Meta's quality rating, messaging limit and throughput. Use the `id` as `phone_number_id` when sending, and the `account_id` as a template's `account_id`.
          */
         get: operations["listPhoneNumbers"];
         put?: never;
@@ -3883,7 +3883,10 @@ export interface paths {
          */
         get: operations["listTemplates"];
         put?: never;
-        /** Submit a template for Meta's review */
+        /**
+         * Submit a template for Meta's review
+         * @description Submits one language version of a template to Meta's review on the WhatsApp Business account `account_id` (a phone number's `account_id` from GET /channels/phone-numbers; templates belong to the account, every number of it can send them). The response carries the status Meta returned, usually `PENDING`. Every later change (approved, rejected, paused, disabled) is sent as the `template.status` webhook event; GET /templates/{templateId} reads the current state. A media header needs an example file: upload it first with POST /templates/samples and put the returned handle in the header's `example.header_handle`. API keys need the `templates.manage` scope.
+         */
         post: operations["createTemplate"];
         delete?: never;
         options?: never;
@@ -3905,7 +3908,10 @@ export interface paths {
         get: operations["getTemplate"];
         put?: never;
         post?: never;
-        /** Delete one language version of a template on Meta and locally */
+        /**
+         * Delete one language version of a template on Meta and locally
+         * @description Deletes the template's language version on Meta (Meta's other languages of the same name stay) and its local copy. API keys need the `templates.manage` scope.
+         */
         delete: operations["deleteTemplate"];
         options?: never;
         head?: never;
@@ -3923,7 +3929,7 @@ export interface paths {
         put?: never;
         /**
          * Upload the example file of a media-header template
-         * @description Meta reviews media-header templates with an example file. Send it as the raw body; the returned handle goes into the header component as example.header_handle. Needs the account's App ID. Images (JPEG, PNG) up to 5 MB, video (MP4) up to 16 MB, documents (PDF) up to 100 MB.
+         * @description Meta reviews media-header templates with an example file. Send it as the raw body; the returned handle goes into the header component as example.header_handle. Needs the account's App ID. Images (JPEG, PNG) up to 5 MB, video (MP4) up to 16 MB, documents (PDF) up to 100 MB. Meta accepts only such an uploaded handle as a header example, not a link. API keys need the `templates.manage` scope.
          */
         post: operations["uploadTemplateSample"];
         delete?: never;
@@ -7683,6 +7689,59 @@ export interface components {
             name: string;
             source?: string;
         };
+        /**
+         * @example {
+         *       "account_id": "019a8c2e-4f1b-7a0f-9c3d-5e7a1000000f",
+         *       "category": "UTILITY",
+         *       "components": [
+         *         {
+         *           "example": {
+         *             "header_handle": [
+         *               "4::aW1hZ2UvanBlZw==:ARZ..."
+         *             ]
+         *           },
+         *           "format": "IMAGE",
+         *           "type": "HEADER"
+         *         },
+         *         {
+         *           "example": {
+         *             "body_text_named_params": [
+         *               {
+         *                 "example": "Ali",
+         *                 "param_name": "first_name"
+         *               },
+         *               {
+         *                 "example": "10421",
+         *                 "param_name": "order_no"
+         *               }
+         *             ]
+         *           },
+         *           "text": "Hi {{first_name}}, your order {{order_no}} is on its way.",
+         *           "type": "BODY"
+         *         },
+         *         {
+         *           "text": "Reply STOP to opt out",
+         *           "type": "FOOTER"
+         *         },
+         *         {
+         *           "buttons": [
+         *             {
+         *               "example": [
+         *                 "https://shop.example.com/track/10421"
+         *               ],
+         *               "text": "Track",
+         *               "type": "URL",
+         *               "url": "https://shop.example.com/track/{{1}}"
+         *             }
+         *           ],
+         *           "type": "BUTTONS"
+         *         }
+         *       ],
+         *       "language": "en",
+         *       "name": "order_shipped",
+         *       "parameter_format": "NAMED"
+         *     }
+         */
         CreateTemplateRequest: {
             /** Format: uuid */
             account_id: string;
@@ -10602,6 +10661,13 @@ export interface components {
             data: components["schemas"]["Template"];
             meta: components["schemas"]["Meta"];
         };
+        /**
+         * @example {
+         *       "handle": "4::aW1hZ2UvanBlZw==:ARZ...",
+         *       "mime_type": "image/jpeg",
+         *       "size": 182044
+         *     }
+         */
         TemplateSample: {
             /** @description For example.header_handle of the template's header. */
             handle: string;
@@ -11085,7 +11151,7 @@ export interface components {
          * @description See docs/WEBHOOKS.md for each payload.
          * @enum {string}
          */
-        WebhookEventType: "message.received" | "message.status" | "conversation.assigned" | "conversation.closed" | "conversation.reopened" | "campaign.completed" | "campaign.failed" | "campaign.cancelled" | "contact.created" | "contact.updated" | "contact.opted_out" | "contact.opted_in";
+        WebhookEventType: "message.received" | "message.status" | "conversation.assigned" | "conversation.closed" | "conversation.reopened" | "campaign.completed" | "campaign.failed" | "campaign.cancelled" | "contact.created" | "contact.updated" | "contact.opted_out" | "contact.opted_in" | "template.status";
         /**
          * @example {
          *       "description": "A customer sent a message.",
@@ -17979,6 +18045,11 @@ export interface operations {
                     "application/json": components["schemas"]["TemplateResponse"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
             default: components["responses"]["Error"];
         };
     };
@@ -18028,6 +18099,11 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
             default: components["responses"]["Error"];
         };
     };
@@ -18056,6 +18132,11 @@ export interface operations {
                     "application/json": components["schemas"]["TemplateSampleResponse"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
             default: components["responses"]["Error"];
         };
     };

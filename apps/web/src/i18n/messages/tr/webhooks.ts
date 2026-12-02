@@ -95,6 +95,7 @@ const webhooks: Messages['webhooks'] = {
         conversations: 'Konuşmalar',
         campaigns: 'Kampanyalar',
         contacts: 'Kişiler',
+        templates: 'Şablonlar',
         partner: 'Partner API',
         other: 'Diğer',
     },
@@ -114,6 +115,8 @@ const webhooks: Messages['webhooks'] = {
         contact_updated: 'Panelden ya da API ile bir kişi değiştirildi.',
         contact_opted_out: 'Bir kişi pazarlama mesajlarını durdurdu.',
         contact_opted_in: 'Bir kişi pazarlama mesajlarına yeniden izin verdi.',
+        template_status:
+            'Meta bir mesaj şablonunu onayladı, reddetti, duraklattı ya da devre dışı bıraktı.',
         message_sent:
             'Meta bir alt müşterinin bildirimini gönderdi (kredisi düşülür).',
         message_delivered: 'Bir bildirim alıcının telefonuna iletildi.',

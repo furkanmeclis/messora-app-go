@@ -83,6 +83,7 @@ After saving, the **Signing secret** (`whsec_…`) is shown once. Copy it right 
 | Conversations | `conversation.assigned`, `conversation.closed`, `conversation.reopened` |
 | Campaigns | `campaign.completed`, `campaign.failed`, `campaign.cancelled` |
 | Contacts | `contact.created`, `contact.updated`, `contact.opted_out`, `contact.opted_in` |
+| Templates | `template.status` (Meta approved, rejected, paused or disabled a template) |
 
 Every request has the same envelope:
 
