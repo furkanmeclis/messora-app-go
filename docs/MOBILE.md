@@ -202,7 +202,7 @@ scale (`systemType`).
 | `ActionMenu` | Tap menu: SwiftUI `Menu` / M3 dropdown | Header "more" buttons, filter pickers, the composer's "+". Give it a `label`; the trigger must not be a pressable. |
 | `NativeSheet` | SwiftUI sheet with detents / M3 modal bottom sheet, React Native content | Pickers and forms (`size`: `auto`, `half`, `full`; `title` adds a header with a close button). Inside, use plain pressables and scroll views. |
 | `NativeButton` | SwiftUI / M3 button (`filled`, `outlined`, `text`; `block`, `loading`) | Primary and secondary actions. |
-| `Segmented` | SwiftUI segmented picker / M3 segmented buttons | Two to four exclusive views. |
+| `Segmented` | SwiftUI segmented picker / M3 segmented buttons (a chip row for four or more on Android) | Two to four exclusive views. |
 | `Cell`, `CellSeparator`, `CountBadge` | A list cell for FlashList: leading view, title, meta (time), subtitle, accessories, pressed state, long press | Conversations, contacts, notifications and other live lists. |
 | `SwipeCell` | Swipe actions (`leading`, `trailing`: `{ key, label, icon, color, onPress }`) | Cell actions; give the cell the same `accessibilityActions`. |
 | `StateView` | `kind`: `empty` (icon, title, body, action), `loading`, `error` (retry) | Every list and screen state. |
@@ -381,6 +381,41 @@ have to:
   always wins; `ReanimatedSwipeable` (3.3) exposes only the horizontal
   offsets (`dragOffsetFromLeft`/`Right`), not `failOffsetY`, so it is not
   used there. `SwipeCell` needs 20 pt sideways on Android (10 on iOS).
+- **One palette for every Compose tree.** A Compose host without a seed
+  follows the wallpaper (Material You), and a palette seeded from the
+  indigo alone still has a pink tertiary. `NativeHost` passes the seed
+  and `materialOverrides` (`android-logic.ts`): primary, secondary and
+  tertiary are the accent family (`primary`, `primarySoft`,
+  `onPrimarySoft`), surfaces come from the app's palette, light and dark,
+  and follow the workspace accent. Never use a component that makes its
+  own `Host` (Expo UI's community `MenuView`, `SegmentedControl`): the
+  kit's `menu-android.tsx` and `segmented-android.tsx` replace them.
+- **Forms are drawn by the kit** (`form-android.tsx`), not by Expo UI's
+  `FieldGroup`, which recognises only its own section and row types: our
+  wrappers became rows of an implicit section and each `FormItem` a
+  `ListItem` inside a `ListItem` (boxes in a card, a double inset). A
+  section is one card with flat rows and inset dividers; a `FormItem`
+  tells its row (through context, so wrappers such as `InfoRow` work)
+  that it pads itself, and every other row (switch, picker, text field,
+  `RNHostView`) gets 16/12 dp padding. An `RNHostView` row is forced to
+  `matchContents={{ vertical: true }}`.
+- **Values in form rows:** Compose's `ListItem` measures the trailing
+  slot first, so a long value left the title a sliver. `valuePlacement`
+  keeps a value of at most 24 characters (and 38 with the title) beside
+  the title with a share of 25–55% of the row, one line with an
+  ellipsis, and the title at most two lines; anything longer or
+  multi-line becomes the supporting text. In a subtitle, an address
+  without spaces (email, link) stays on one line with an ellipsis; words
+  and hashes wrap. Put separate facts on separate lines (`\n`), as the
+  settings profile row does with the email and the role.
+- **Never wrap a list row in a host sized to its content.** The
+  community `MenuView` did, so rows inside a `ContextMenu` shrank to
+  their text. The kit's Android `ContextMenu` renders the trigger as
+  plain React Native and lays a touch-transparent host over it only
+  while the menu is open (no Compose host per row); the menu groups use
+  the `menu` surface with 8 dp of shadow. `Cell`'s time never shrinks.
+- **Segmented:** M3 segmented buttons with one-line labels for up to
+  three choices; four or more become a scrolling row of `FilterChip`s.
 
 ## Run locally
 
