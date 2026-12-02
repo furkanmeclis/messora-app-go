@@ -89,7 +89,9 @@ export function CustomersTable({
         if (nq.trim()) p.set('q', nq.trim());
         if (ns) p.set('status', ns);
         startTransition(() =>
-            router.push(`/partner/customers${p.size ? `?${p}` : ''}`),
+            router.push(
+                p.size ? `/partner/customers?${p}` : '/partner/customers',
+            ),
         );
     };
     const open = (r: Row) => router.push(`/partner/customers/${r.customer.id}`);
