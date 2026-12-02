@@ -19,7 +19,8 @@ import (
 // the crossing until the balance is back at or above the threshold, so a
 // balance that stays low fires nothing more. Every ledger operation calls
 // balanceChanged in its transaction, after locking the customer's row, so
-// two operations never both see the crossing.
+// two operations never both see the crossing. A customer with unlimited
+// credits is never low.
 
 // MaxThreshold bounds a low-credit threshold.
 const MaxThreshold = 1_000_000_000
@@ -65,6 +66,9 @@ func (s *Service) balanceChanged(ctx context.Context, tx pgx.Tx, q *db.Queries, 
 		return err
 	}
 	bal := balanceOf(states(lots), s.now())
+	if c.UnlimitedCredits {
+		th = nil
+	}
 	fire, flag := lowState(bal.Available, th, c.CreditLowNotified)
 	if flag != c.CreditLowNotified {
 		if err := q.SetPartnerCustomerLowNotified(ctx, db.SetPartnerCustomerLowNotifiedParams{ID: c.ID, Notified: flag}); err != nil {

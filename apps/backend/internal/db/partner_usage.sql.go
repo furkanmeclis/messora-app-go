@@ -135,7 +135,7 @@ func (q *Queries) ListOpenPartnerCreditLotsFor(ctx context.Context, ids []uuid.U
 }
 
 const listPartnerMessages = `-- name: ListPartnerMessages :many
-SELECT pm.message_id, pm.tenant_id, pm.customer_id, pm.reservation_id, pm.credits, pm.settlement, pm.idempotency_key, pm.request_hash, pm.contact_id, pm.phone_number_id, pm.recipient, pm.template_name, pm.language, pm.events, pm.created_at, pm.settled_at, m.id, m.phone_number_id, m.contact_id, m.direction, m.wamid, m.type, m.body, m.payload, m.status, m.status_rank, m.reply_to_wamid, m.error_code, m.error_title, m.attempts, m.source, m.created_by, m.sent_at, m.delivered_at, m.read_at, m.failed_at, m.occurred_at, m.created_at, m.updated_at, m.campaign_id, m.meta_status, m.pricing_type, m.pricing_category, m.pricing_model, m.billable, m.recipient_country, m.cost_amount, m.cost_currency, m.cost_source, m.failure_class, m.consent_category, m.next_attempt_at, m.retry_of, m.sent_by, m.ai_usage_id, m.tenant_id, m.template_snapshot
+SELECT pm.message_id, pm.tenant_id, pm.customer_id, pm.reservation_id, pm.credits, pm.settlement, pm.idempotency_key, pm.request_hash, pm.contact_id, pm.phone_number_id, pm.recipient, pm.template_name, pm.language, pm.events, pm.created_at, pm.settled_at, pm.unlimited, m.id, m.phone_number_id, m.contact_id, m.direction, m.wamid, m.type, m.body, m.payload, m.status, m.status_rank, m.reply_to_wamid, m.error_code, m.error_title, m.attempts, m.source, m.created_by, m.sent_at, m.delivered_at, m.read_at, m.failed_at, m.occurred_at, m.created_at, m.updated_at, m.campaign_id, m.meta_status, m.pricing_type, m.pricing_category, m.pricing_model, m.billable, m.recipient_country, m.cost_amount, m.cost_currency, m.cost_source, m.failure_class, m.consent_category, m.next_attempt_at, m.retry_of, m.sent_by, m.ai_usage_id, m.tenant_id, m.template_snapshot
 FROM partner_messages pm
 JOIN messages m ON m.id = pm.message_id
 WHERE ($1::uuid IS NULL OR pm.customer_id = $1::uuid)
@@ -195,6 +195,7 @@ func (q *Queries) ListPartnerMessages(ctx context.Context, arg ListPartnerMessag
 			&i.PartnerMessage.Events,
 			&i.PartnerMessage.CreatedAt,
 			&i.PartnerMessage.SettledAt,
+			&i.PartnerMessage.Unlimited,
 			&i.Message.ID,
 			&i.Message.PhoneNumberID,
 			&i.Message.ContactID,
@@ -297,7 +298,7 @@ func (q *Queries) ListPartnerProviders(ctx context.Context) ([]ListPartnerProvid
 }
 
 const listStalePartnerSends = `-- name: ListStalePartnerSends :many
-SELECT message_id, tenant_id, customer_id, reservation_id, credits, settlement, idempotency_key, request_hash, contact_id, phone_number_id, recipient, template_name, language, events, created_at, settled_at FROM partner_messages WHERE settlement = 'reserved' AND created_at < $1 ORDER BY created_at LIMIT $2
+SELECT message_id, tenant_id, customer_id, reservation_id, credits, settlement, idempotency_key, request_hash, contact_id, phone_number_id, recipient, template_name, language, events, created_at, settled_at, unlimited FROM partner_messages WHERE settlement = 'reserved' AND created_at < $1 ORDER BY created_at LIMIT $2
 `
 
 type ListStalePartnerSendsParams struct {
@@ -331,6 +332,7 @@ func (q *Queries) ListStalePartnerSends(ctx context.Context, arg ListStalePartne
 			&i.Events,
 			&i.CreatedAt,
 			&i.SettledAt,
+			&i.Unlimited,
 		); err != nil {
 			return nil, err
 		}
@@ -718,7 +720,8 @@ SELECT date_trunc($1::text, pm.created_at AT TIME ZONE $2::text)::date AS period
     count(*) FILTER (WHERE m.status = 'delivered')::bigint AS delivered,
     count(*) FILTER (WHERE m.status = 'read')::bigint AS read,
     count(*) FILTER (WHERE m.status IN ('failed', 'cancelled'))::bigint AS failed,
-    count(*) FILTER (WHERE m.status = 'unknown')::bigint AS unknown
+    count(*) FILTER (WHERE m.status = 'unknown')::bigint AS unknown,
+    coalesce(sum(pm.credits) FILTER (WHERE pm.unlimited AND pm.settlement = 'consumed'), 0)::bigint AS unlimited_credits
 FROM partner_messages pm
 JOIN messages m ON m.id = pm.message_id
 JOIN partner_customers pc ON pc.id = pm.customer_id
@@ -742,14 +745,15 @@ type PartnerUsageMessagePeriodsParams struct {
 }
 
 type PartnerUsageMessagePeriodsRow struct {
-	Period    pgtype.Date
-	Total     int64
-	Queued    int64
-	Sent      int64
-	Delivered int64
-	Read      int64
-	Failed    int64
-	Unknown   int64
+	Period           pgtype.Date
+	Total            int64
+	Queued           int64
+	Sent             int64
+	Delivered        int64
+	Read             int64
+	Failed           int64
+	Unknown          int64
+	UnlimitedCredits int64
 }
 
 // Usage reports of the Partner API (docs/PARTNERS.md "Usage"), the
@@ -760,7 +764,8 @@ type PartnerUsageMessagePeriodsRow struct {
 // A send counts in the period it was created in; its status is the
 // message's current one. Ledger entries count in the period they were
 // written in. The customer filter (customer_id, status, q) applies to
-// every figure.
+// every figure. unlimited_credits is what the sends of customers with
+// unlimited credits would have cost; they have no ledger entries.
 func (q *Queries) PartnerUsageMessagePeriods(ctx context.Context, arg PartnerUsageMessagePeriodsParams) ([]PartnerUsageMessagePeriodsRow, error) {
 	rows, err := q.db.Query(ctx, partnerUsageMessagePeriods,
 		arg.Unit,
@@ -787,6 +792,7 @@ func (q *Queries) PartnerUsageMessagePeriods(ctx context.Context, arg PartnerUsa
 			&i.Read,
 			&i.Failed,
 			&i.Unknown,
+			&i.UnlimitedCredits,
 		); err != nil {
 			return nil, err
 		}
@@ -806,7 +812,8 @@ SELECT pm.customer_id,
     count(*) FILTER (WHERE m.status = 'delivered')::bigint AS delivered,
     count(*) FILTER (WHERE m.status = 'read')::bigint AS read,
     count(*) FILTER (WHERE m.status IN ('failed', 'cancelled'))::bigint AS failed,
-    count(*) FILTER (WHERE m.status = 'unknown')::bigint AS unknown
+    count(*) FILTER (WHERE m.status = 'unknown')::bigint AS unknown,
+    coalesce(sum(pm.credits) FILTER (WHERE pm.unlimited AND pm.settlement = 'consumed'), 0)::bigint AS unlimited_credits
 FROM partner_messages pm
 JOIN messages m ON m.id = pm.message_id
 WHERE pm.customer_id = ANY($1::uuid[]) AND pm.created_at >= $2 AND pm.created_at < $3
@@ -820,14 +827,15 @@ type PartnerUsageMessagesByCustomerParams struct {
 }
 
 type PartnerUsageMessagesByCustomerRow struct {
-	CustomerID uuid.UUID
-	Total      int64
-	Queued     int64
-	Sent       int64
-	Delivered  int64
-	Read       int64
-	Failed     int64
-	Unknown    int64
+	CustomerID       uuid.UUID
+	Total            int64
+	Queued           int64
+	Sent             int64
+	Delivered        int64
+	Read             int64
+	Failed           int64
+	Unknown          int64
+	UnlimitedCredits int64
 }
 
 func (q *Queries) PartnerUsageMessagesByCustomer(ctx context.Context, arg PartnerUsageMessagesByCustomerParams) ([]PartnerUsageMessagesByCustomerRow, error) {
@@ -848,6 +856,7 @@ func (q *Queries) PartnerUsageMessagesByCustomer(ctx context.Context, arg Partne
 			&i.Read,
 			&i.Failed,
 			&i.Unknown,
+			&i.UnlimitedCredits,
 		); err != nil {
 			return nil, err
 		}

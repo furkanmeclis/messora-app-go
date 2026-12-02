@@ -186,6 +186,11 @@ UPDATE partner_customers SET daily_limit = sqlc.narg(daily_limit), credit_low_th
 WHERE id = @id
 RETURNING *;
 
+-- name: SetPartnerCustomerUnlimited :one
+UPDATE partner_customers SET unlimited_credits = @unlimited, updated_at = now()
+WHERE id = @id
+RETURNING *;
+
 -- name: SetPartnerCustomerLowNotified :exec
 UPDATE partner_customers SET credit_low_notified = @notified WHERE id = @id;
 
@@ -199,9 +204,9 @@ RETURNING *;
 
 -- name: InsertPartnerMessage :one
 INSERT INTO partner_messages (message_id, customer_id, reservation_id, credits, settlement, idempotency_key, request_hash,
-    contact_id, phone_number_id, recipient, template_name, language)
+    contact_id, phone_number_id, recipient, template_name, language, unlimited)
 VALUES (@message_id, @customer_id, sqlc.narg(reservation_id), @credits, @settlement, @idempotency_key, @request_hash,
-    @contact_id, @phone_number_id, @recipient, @template_name, @language)
+    @contact_id, @phone_number_id, @recipient, @template_name, @language, @unlimited)
 RETURNING *;
 
 -- name: GetPartnerMessage :one

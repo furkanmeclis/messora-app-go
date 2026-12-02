@@ -171,6 +171,14 @@ export function chartRows(periods: Schemas['PartnerUsagePeriod'][]) {
     }));
 }
 
+/** The label of what a send did to the credits; unlimited ones took none. */
+export function creditStateKey(
+    c: Schemas['PartnerMessage']['credits'],
+): Schemas['PartnerMessageCreditState'] | 'unlimited' | 'uncounted' {
+    if (!c.unlimited) return c.state;
+    return c.state === 'released' ? 'uncounted' : 'unlimited';
+}
+
 /** A balance's health for the list: none left, below the threshold, or ok. */
 export function balanceTone(
     b: { available: number; expiring_soon?: number },
@@ -284,12 +292,16 @@ export function customerBody(d: {
 export function profilePatch(
     c: Pick<
         Schemas['PartnerCustomer'],
-        'display_name' | 'daily_limit' | 'credit_low_threshold'
+        | 'display_name'
+        | 'daily_limit'
+        | 'credit_low_threshold'
+        | 'unlimited_credits'
     >,
     d: {
         displayName: string;
         dailyLimit: number | null;
         threshold: number | null;
+        unlimited: boolean;
     },
 ): Schemas['PartnerCustomerUpdate'] | { error: FormError } {
     const out: Schemas['PartnerCustomerUpdate'] = {};
@@ -304,6 +316,8 @@ export function profilePatch(
         out.daily_limit = d.dailyLimit;
     if ((d.threshold ?? null) !== (c.credit_low_threshold ?? null))
         out.credit_low_threshold = d.threshold;
+    if (d.unlimited !== c.unlimited_credits)
+        out.unlimited_credits = d.unlimited;
     return out;
 }
 

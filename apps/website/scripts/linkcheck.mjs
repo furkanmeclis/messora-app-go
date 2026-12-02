@@ -12,6 +12,10 @@
 //   - hreflang pairs are reciprocal and canonical URLs are pages
 //   - no page lives at a retired path, every redirect target is a page
 //   - every public path is English: ASCII only, no Turkish route words
+//   - the sitemaps list exactly the indexable pages, once each, under their
+//     canonical address; a lastmod is the date the page states and not in the future
+//   - every indexable page is reachable from / or /en by links, and no two share
+//     a title or a description
 //
 // --base (crawl): starts at / and /en, follows every internal link, and fails
 // on any internal answer other than 200, on a missing anchor, and when a
@@ -120,6 +124,49 @@ export async function checkDist(dist) {
       if (!back.includes(path)) err(`${path}: hreflang ${m[1]} → ${a.path} does not link back`);
     }
   }
+  const indexable = new Set([...pages].filter(([p, { html }]) => !/\/404$/.test(p) && !/<meta name="robots" content="noindex/.test(html)).map(([p]) => p));
+  // sitemaps
+  const listed = new Set();
+  const index = assets.has('/sitemap.xml') ? await readFile(join(dist, 'sitemap.xml'), 'utf8') : '';
+  if (!index) err('sitemap.xml is missing');
+  // Dates are written in Turkish time, ahead of the build's UTC clock.
+  const latest = new Date(Date.now() + 14 * 3_600_000).toISOString().slice(0, 10);
+  for (const [, loc] of index.matchAll(/<loc>([^<]+)<\/loc>/g)) {
+    const name = internal(loc, '/')?.path;
+    if (!name || !assets.has(name)) { err(`sitemap.xml: ${loc} is not a file of the build`); continue; }
+    for (const [, entry] of (await readFile(join(dist, name), 'utf8')).matchAll(/<url>([\s\S]*?)<\/url>/g)) {
+      const url = entry.match(/<loc>([^<]+)<\/loc>/)?.[1] ?? '';
+      const p = internal(url, '/')?.path;
+      if (!p || !indexable.has(p)) { err(`${name}: ${url} is not an indexable page`); continue; }
+      if (listed.has(p)) err(`${name}: ${url} is listed twice`);
+      listed.add(p);
+      const { html } = pages.get(p);
+      if (html.match(/<link rel="canonical" href="([^"]+)"/)?.[1] !== url) err(`${name}: ${url} is not the canonical address of the page`);
+      const mod = entry.match(/<lastmod>([^<]+)<\/lastmod>/)?.[1];
+      if (mod && (mod > latest || !html.includes(`"dateModified":"${mod}`))) err(`${name}: lastmod ${mod} of ${url} is not a date the page states`);
+    }
+  }
+  for (const p of indexable) if (!listed.has(p)) err(`${p}: indexable page is in no sitemap`);
+  // reachable by links, distinct titles and descriptions
+  const reached = new Set(['/', '/en']);
+  for (const p of reached) {
+    for (const m of pages.get(p)?.html.matchAll(/<a\b[^>]*?\shref="([^"]*)"/g) ?? []) {
+      const t = internal(decodeEntities(m[1]), p);
+      if (t && !t.bad && pages.has(t.path)) reached.add(t.path);
+    }
+  }
+  const used = new Map();
+  for (const p of indexable) {
+    if (!reached.has(p)) err(`${p}: indexable page that no link leads to`);
+    const { html } = pages.get(p);
+    for (const [what, re] of [['title', /<title>([^<]*)<\/title>/], ['description', /<meta name="description" content="([^"]*)"/]]) {
+      const v = html.match(re)?.[1]?.trim();
+      const key = `${what}:${v}`;
+      if (!v) err(`${p}: no ${what}`);
+      else if (used.has(key)) err(`${p}: same ${what} as ${used.get(key)}`);
+      else used.set(key, p);
+    }
+  }
   for (const [from, to] of redirects) {
     if (!pages.has(to)) err(`redirect ${from} → ${to}: target is not a page`);
   }
@@ -149,8 +196,11 @@ export async function crawl(base, { external = false } = {}) {
     let res;
     try { res = await fetchNoFollow(base + path); } catch (e) { errors.push(`${path}: ${e.message}`); continue; }
     if (res.status !== 200) { errors.push(`${path}: HTTP ${res.status}${res.headers.get('location') ? ' → ' + res.headers.get('location') : ''}`); continue; }
+    if (/noindex/i.test(res.headers.get('x-robots-tag') || '') && !path.startsWith('/lp/')) errors.push(`${path}: X-Robots-Tag noindex`);
     const type = res.headers.get('content-type') || '';
-    const body = await res.text();
+    if (!path.endsWith('.xml') && !type.includes('text/html')) { await res.body?.cancel(); continue; } // an asset: the status is enough
+    let body;
+    try { body = await res.text(); } catch (e) { errors.push(`${path}: ${e.message}`); continue; }
     if (path.endsWith('.xml')) {
       for (const m of body.matchAll(/<loc>([^<]+)<\/loc>|<xhtml:link[^>]*href="([^"]+)"/g)) {
         const t = internal((m[1] ?? m[2]).trim(), path);
@@ -158,7 +208,6 @@ export async function crawl(base, { external = false } = {}) {
       }
       continue;
     }
-    if (!type.includes('text/html')) continue;
     seen.set(path, idsOf(body));
     for (const href of linksOf(body)) {
       const t = internal(href, path);
@@ -214,7 +263,7 @@ async function serve() {
   const { spawn } = await import('node:child_process');
   const port = 4300 + Math.floor(Math.random() * 600);
   const child = spawn(process.execPath, [new URL('../server/server.mjs', import.meta.url).pathname], {
-    env: { ...process.env, PORT: String(port), PLANS_API_URL: 'off', GTAG_ID: '', ADS_ID: '' }, stdio: 'ignore',
+    env: { ...process.env, PORT: String(port), PLANS_API_URL: 'off', GTAG_ID: '', GTM_ID: '', ADS_ID: '' }, stdio: 'ignore',
   });
   const base = `http://127.0.0.1:${port}`;
   for (let i = 0; i < 50; i++) {

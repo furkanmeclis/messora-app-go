@@ -3,7 +3,7 @@
 //
 // Env: PORT (3000), DIST_DIR (../dist), RESEND_API_KEY, FORMS_TO,
 //      FORMS_FROM ("Messora <no-reply@messora.tech>"), CANONICAL_HOST (messora.tech),
-//      GTAG_ID, ADS_ID, ADS_LEAD_LABEL, ADS_SIGNUP_LABEL, GTAG_CONSENT_MODE (basic|advanced),
+//      GTAG_ID, GTM_ID, ADS_ID, ADS_LEAD_LABEL, ADS_SIGNUP_LABEL, GTAG_CONSENT_MODE (basic|advanced),
 //      PLANS_API_URL (default https://app.messora.tech/api/v1/plans; "off" disables live plans),
 //      PARTNER_API_URL (default https://app.messora.tech/api/v1/partner-applications; "off" disables)
 import { createServer } from 'node:http';
@@ -16,6 +16,7 @@ import { forms } from './forms-spec.mjs';
 import { internalMail, confirmationMail } from './mail.mjs';
 import { createPlans } from './plans-live.mjs';
 import { redirectFor } from './redirects.mjs';
+import { tagConfig, csp } from './tags.mjs';
 import { payload as providerPayload, forward as forwardProvider } from './provider.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -35,21 +36,10 @@ const TYPES = {
   '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.webp': 'image/webp',
 };
 
-const G = 'https://*.googletagmanager.com https://www.googletagmanager.com';
-const GA = 'https://*.google-analytics.com https://*.analytics.google.com https://*.g.doubleclick.net https://www.google.com https://*.google.com https://*.google.com.tr';
 // The media CDN (src/data/media.ts MEDIA_BASE): the product film and posters.
 const MEDIA = process.env.MEDIA_ORIGIN || 'https://messora-media.b-cdn.net';
-const CSP = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' ${G}`,
-  "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: ${MEDIA} ${G} ${GA}`,
-  `media-src 'self' ${MEDIA}`,
-  "font-src 'self'",
-  `connect-src 'self' ${G} ${GA}`,
-  `frame-src ${G} https://td.doubleclick.net`,
-  "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'", "object-src 'none'", 'upgrade-insecure-requests',
-].join('; ');
+const TAGS = tagConfig(process.env);
+const CSP = csp(TAGS, MEDIA);
 const SEC = {
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
   'X-Content-Type-Options': 'nosniff',
@@ -113,18 +103,8 @@ function serveBuffer(req, res, d, pathname) {
   res.end(req.method === 'HEAD' ? undefined : body);
 }
 
-// ── Runtime config (Google tag) ───────────────────────────
-function configJs() {
-  const ok = (v, re) => (v && re.test(v) ? v : '');
-  const cfg = {
-    gtag: ok(process.env.GTAG_ID, /^G-[A-Z0-9]{4,20}$/),
-    ads: ok(process.env.ADS_ID, /^AW-[0-9]{5,20}$/),
-    leadLabel: ok(process.env.ADS_LEAD_LABEL, /^[A-Za-z0-9_-]{4,64}$/),
-    signupLabel: ok(process.env.ADS_SIGNUP_LABEL, /^[A-Za-z0-9_-]{4,64}$/),
-    mode: process.env.GTAG_CONSENT_MODE === 'advanced' ? 'advanced' : 'basic',
-  };
-  return `window.__MSR_CFG=${JSON.stringify(cfg)};\n`;
-}
+// ── Runtime config (Google tag, GTM) ──────────────────────
+const CONFIG_JS = `window.__MSR_CFG=${JSON.stringify(TAGS)};\n`;
 
 // ── Forms ─────────────────────────────────────────────────
 const hits = new Map(); // ip -> timestamps
@@ -260,7 +240,7 @@ const server = createServer(async (req, res) => {
     if (url.pathname === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
     if (url.pathname === '/api/config.js') {
       res.writeHead(200, { ...SEC, 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
-      return res.end(req.method === 'HEAD' ? undefined : configJs());
+      return res.end(req.method === 'HEAD' ? undefined : CONFIG_JS);
     }
     const fm = url.pathname.match(/^\/api\/forms\/([a-z]+)$/);
     if (fm) {

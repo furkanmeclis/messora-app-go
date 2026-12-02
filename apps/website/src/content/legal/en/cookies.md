@@ -1,8 +1,8 @@
 ---
 title: "Cookie Policy"
 description: "Information about the essential, analytics and marketing cookies used on the Messora website, how long they last and how you can change your cookie preferences."
-updated: 2026-11-28
-version: "1.0"
+updated: 2026-12-03
+version: "1.1"
 ---
 
 This Cookie Policy has been prepared to inform you about the cookies and similar technologies used on the {{web}} website operated by {{unvan}} ("**{{marka}}**"), taking into account Law No. 6698 on the Protection of Personal Data (KVKK) and the Guidelines on Cookie Practices (Çerez Uygulamaları Hakkında Rehber) published by the Personal Data Protection Authority (Kişisel Verileri Koruma Kurumu) in 2022. Detailed information on personal data processed through cookies is provided in the [Privacy Notice (KVKK)](/en/legal/kvkk-notice).
@@ -27,15 +27,15 @@ The `msr_attr` cookie stores which campaign link or site brought you to the webs
 
 ### 2.2. Analytics cookies
 
-These help us measure, in aggregate, how the website is used (such as pages visited, session duration and referring source) and improve the site. Google Analytics 4 is used for this purpose. **Analytics cookies run only if you give explicit consent.**
+These help us measure, in aggregate, how the website is used (such as pages visited, session duration and referring source) and improve the site. Google Analytics 4 is used for this purpose. Google receives the address and title of the pages you visit, the page that referred you, browser, device, screen and language information, approximate location, a random visitor identifier and certain actions on the site (clicking a sign-up link, sending a form). What you type into forms is not sent. **Analytics cookies run only if you give explicit consent.**
 
 ### 2.3. Marketing and advertising cookies
 
-These are used to measure conversions on the website resulting from our Google Ads advertisements (for example, a form being filled in). **Marketing cookies run only if you give explicit consent.**
+These are used to measure conversions on the website resulting from our Google Ads advertisements (for example, a form being filled in) and to show our advertisements to the right people. When you consent to this category, Google Tag Manager is loaded as well; it is a tool for managing ad measurement tags and places no cookies itself. At present it loads no advertising tag of any other company; before one is added, this policy is updated and your consent is requested again. **Marketing cookies run only if you give explicit consent.**
 
 ## 3. Google Consent Mode (Consent Mode v2)
 
-Our website uses Google tags (gtag) with version two of Google Consent Mode. When you first open the site, analytics and advertising storage permissions are **denied** by default (`analytics_storage`, `ad_storage`, `ad_user_data`, `ad_personalization`). In that state, Google cookies are not written to your device. When you consent to the analytics or marketing category, only the permissions belonging to the category you consented to are granted. When you withdraw your consent, the permissions are switched off again and no new Google cookie is placed.
+Our website uses the Google tag (gtag) and Google Tag Manager with version two of Google Consent Mode. When you first open the site, analytics and advertising storage permissions are **denied** by default (`analytics_storage`, `ad_storage`, `ad_user_data`, `ad_personalization`). In that state, Google's code is not loaded, no request is sent to Google and Google cookies are not written to your device. When you consent to the analytics or marketing category, only the tags of the category you consented to are loaded and only its permissions are granted. When you withdraw your consent, the permissions are switched off again, the Google cookies of that category on our site (`_ga` cookies, and those starting with `_gcl` and `_gac`) are deleted and no new one is placed.
 
 ## 4. Cookie table
 
@@ -43,13 +43,19 @@ Our website uses Google tags (gtag) with version two of Google Consent Mode. Whe
 |---|---|---|---|---|
 | `msr_consent` | {{marka}} (first party) | Essential | Stores your cookie preferences (which categories you have consented to) and the date of your preference | 12 months |
 | `msr_attr` | {{marka}} (first party) | Functional | Stores which campaign link (utm_* parameters), landing page and referring site (host name only) brought you to the site, for your first and latest visit; passed to your Messora account when you sign up. Holds no identifier and is not shared with third parties. Ad click identifiers (gclid, gbraid, wbraid, fbclid) are added only if you consent to marketing cookies. If you reject all optional cookies, it is deleted and not set. | 90 days |
+| `msr_invite` (browser session storage) | {{marka}} (first party) | Essential | If you came to the site through an invitation link, stores the invitation code to pass it to the sign-up page | Until the tab is closed |
 | `_ga` | Google LLC (placed as first party) | Analytics — only if you consent | Assigns a random identifier to distinguish visitors | 2 years |
 | `_ga_<ID>` | Google LLC (placed as first party) | Analytics — only if you consent | Stores the Google Analytics 4 session state (`<ID>` is our measurement ID) | 2 years |
-| `_gcl_au` | Google LLC (placed as first party) | Marketing — only if you consent | Measures conversions from Google Ads ad clicks | 90 days |
+| `_gcl_au` | Google LLC (placed as first party) | Marketing — only if you consent and Google Ads measurement is active | Measures conversions from Google Ads ad clicks | 90 days |
+| `_gcl_aw`, `_gcl_gb` | Google LLC (placed as first party) | Marketing — only if you consent and came to the site from a Google ad | Stores the ad click identifier | 90 days |
 
 The durations of Google cookies may be renewed on your last visit. You can find information on how Google uses data in Google's privacy policy. As Google LLC's servers are located in the United States of America, if you give consent, data collected through these cookies are transferred abroad; the transfer is carried out within the framework of Article 9 of the KVKK.
 
-In the panel (app.messora.tech and addresses belonging to Customers), only essential cookies are used, to manage the session and ensure security; no analytics or advertising cookies are used in the panel.
+In the panel (app.messora.tech and addresses belonging to Customers), only essential cookies are used, to manage the session and ensure security; no analytics or advertising cookies are used in the panel. As the Google cookies you consent to on the website are written for the domain `.messora.tech`, your browser also attaches them to requests to the panel; the panel does not read or use them.
+
+### 4.1. A third party without cookies: media files
+
+The product film on the home page and its cover image are loaded from the servers of bunny.net, a content delivery network (BunnyWay d.o.o., Slovenia). Your IP address and browser information reach this provider so that the file can be delivered. These requests place no cookies and are not used for advertising or tracking.
 
 ## 5. How to change your preferences
 

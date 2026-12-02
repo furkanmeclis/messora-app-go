@@ -24,26 +24,25 @@ const htmlFiles = files.filter((f) => f.endsWith('.html'));
 
 // ── Sitemaps ───────────────────────────────────────────────
 const entries = [];
-const known = new Set();
 for (const f of htmlFiles) {
   const rel = '/' + relative(DIST, f).replace(/index\.html$/, '').replace(/\.html$/, '').replace(/\/$/, '');
-  known.add(rel === '/' ? '/' : rel || '/');
   const html = await readFile(f, 'utf8');
   if (/<meta name="robots" content="noindex/.test(html)) continue;
   const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
   if (!canonical) continue;
   const alts = [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g)].map((m) => ({ lang: m[1], href: m[2] }));
-  const mod = html.match(/article:modified_time" content="([^"]+)"/)?.[1] ?? html.match(/article:published_time" content="([^"]+)"/)?.[1];
-  entries.push({ loc: canonical, alts, lastmod: (mod ? new Date(mod) : new Date()).toISOString().slice(0, 10), blog: /\/blog\//.test(canonical), help: /\/help(\/|$)/.test(canonical) });
+  // lastmod is the date the page itself states (articles, help, legal texts). Pages
+  // without one get none: a build date says "changed" on every deploy, and Google
+  // stops trusting the lastmod of the whole site.
+  const mod = html.match(/"dateModified":"(\d{4}-\d{2}-\d{2})/)?.[1];
+  entries.push({ loc: canonical, alts, lastmod: mod, blog: /\/blog\//.test(canonical), help: /\/help(\/|$)/.test(canonical) });
 }
 entries.sort((a, b) => a.loc.localeCompare(b.loc));
 const urlset = (list) => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${list.map((e) =>
-  `  <url>\n    <loc>${e.loc}</loc>\n    <lastmod>${e.lastmod}</lastmod>\n${e.alts.map((a) => `    <xhtml:link rel="alternate" hreflang="${a.lang}" href="${a.href}"/>\n`).join('')}  </url>`).join('\n')}\n</urlset>\n`;
-const today = new Date().toISOString().slice(0, 10);
-await writeFile(join(DIST, 'sitemap-pages.xml'), urlset(entries.filter((e) => !e.blog && !e.help)));
-await writeFile(join(DIST, 'sitemap-help.xml'), urlset(entries.filter((e) => e.help)));
-await writeFile(join(DIST, 'sitemap-blog.xml'), urlset(entries.filter((e) => e.blog)));
-await writeFile(join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <sitemap><loc>${SITE}/sitemap-pages.xml</loc><lastmod>${today}</lastmod></sitemap>\n  <sitemap><loc>${SITE}/sitemap-blog.xml</loc><lastmod>${today}</lastmod></sitemap>\n  <sitemap><loc>${SITE}/sitemap-help.xml</loc><lastmod>${today}</lastmod></sitemap>\n</sitemapindex>\n`);
+  `  <url>\n    <loc>${e.loc}</loc>\n${e.lastmod ? `    <lastmod>${e.lastmod}</lastmod>\n` : ''}${e.alts.map((a) => `    <xhtml:link rel="alternate" hreflang="${a.lang}" href="${a.href}"/>\n`).join('')}  </url>`).join('\n')}\n</urlset>\n`;
+const maps = { pages: entries.filter((e) => !e.blog && !e.help), blog: entries.filter((e) => e.blog), help: entries.filter((e) => e.help) };
+for (const [name, list] of Object.entries(maps)) await writeFile(join(DIST, `sitemap-${name}.xml`), urlset(list));
+await writeFile(join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${Object.keys(maps).map((name) => `  <sitemap><loc>${SITE}/sitemap-${name}.xml</loc></sitemap>\n`).join('')}</sitemapindex>\n`);
 await writeFile(join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${SITE}/sitemap.xml\n`);
 console.log(`sitemap: ${entries.length} indexable pages`);
 

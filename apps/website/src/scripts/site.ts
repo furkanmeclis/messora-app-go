@@ -1,47 +1,86 @@
 import './ui';
+import { CONSENT_VERSION, consentState, destinations, gtmAllowed, hasTags, parseConsent, withdrawnCookies, type Consent, type TagConfig } from './consent';
 import { COOKIE, INVITE, WINDOW_DAYS, decode, encode, formSummary, inviteFrom, signupParams, update, withoutClickIds, type Attribution } from './attribution';
-// Site behaviour (interface motion lives in ui.ts): consent + Google tag, signup link
-// attribution (first/last touch, see attribution.ts), cross-domain linker and forms.
-type Cfg = { gtag?: string; ads?: string; leadLabel?: string; signupLabel?: string; mode?: 'basic' | 'advanced' };
-type Consent = { a: boolean; m: boolean; v: 1; t: number };
+// Site behaviour (interface motion lives in ui.ts): consent, Google tag and GTM (what may
+// load is decided in consent.ts), signup link attribution (first/last touch, see
+// attribution.ts), cross-domain linker and forms.
 
 declare global {
-  interface Window { dataLayer: unknown[]; gtag: (...args: unknown[]) => void; __MSR_CFG?: Cfg }
+  interface Window { dataLayer: unknown[]; gtag: (...args: unknown[]) => void; gtmLayer?: unknown[]; __MSR_CFG?: TagConfig }
 }
 
-const cfg: Cfg = window.__MSR_CFG || {};
-const tagIds = [cfg.gtag, cfg.ads].filter((x): x is string => !!x && /^(G|AW)-[A-Z0-9]+$/.test(x));
+const cfg: TagConfig = window.__MSR_CFG || {};
 const lang = document.documentElement.lang === 'en' ? 'en' : 'tr';
 
 /* ── Consent + Google tag (Consent Mode v2) ─────────────── */
 const CK = 'msr_consent';
-function readConsent(): Consent | null {
-  try {
-    const m = document.cookie.match(/(?:^|; )msr_consent=([^;]+)/);
-    return m ? (JSON.parse(decodeURIComponent(m[1])) as Consent) : null;
-  } catch { return null; }
-}
+const readConsent = (): Consent | null => parseConsent(document.cookie.match(/(?:^|; )msr_consent=([^;]+)/)?.[1]);
 function writeConsent(c: Consent) {
   const secure = location.protocol === 'https:' ? '; Secure' : '';
   document.cookie = `${CK}=${encodeURIComponent(JSON.stringify(c))}; Max-Age=${60 * 60 * 24 * 365}; Path=/; SameSite=Lax${secure}`;
 }
-let tagLoaded = false;
-function loadTag() {
-  if (tagLoaded || !tagIds.length) return;
-  tagLoaded = true;
+const LINKER = { domains: ['app.messora.tech'], accept_incoming: true };
+const configured = new Set<string>();
+function addScript(src: string) {
   const s = document.createElement('script');
   s.async = true;
-  s.src = `https://www.googletagmanager.com/gtag/js?id=${tagIds[0]}`;
+  s.src = src;
   document.head.appendChild(s);
-  window.gtag('js', new Date());
-  window.gtag('set', 'linker', { domains: ['app.messora.tech'], accept_incoming: true });
-  tagIds.forEach((id) => window.gtag('config', id, { linker: { domains: ['app.messora.tech'] } }));
+}
+/** The site's own Google tag: GA4 and Google Ads, each configured once. */
+function loadTag(ids: string[]) {
+  const fresh = ids.filter((id) => !configured.has(id));
+  if (!fresh.length) return;
+  if (!configured.size) {
+    addScript(`https://www.googletagmanager.com/gtag/js?id=${fresh[0]}`);
+    window.gtag('js', new Date());
+    window.gtag('set', 'linker', LINKER);
+    // Without ad cookies, ad click ids travel in the page addresses: advanced mode only.
+    if (cfg.mode === 'advanced') window.gtag('set', 'url_passthrough', true);
+  }
+  for (const id of fresh) {
+    configured.add(id);
+    window.gtag('config', id, { linker: LINKER });
+  }
+}
+/** The optional GTM container, for pixels of other companies. GA4 belongs to
+ * the Google tag above: the container has its own data layer (it does not see
+ * gtag() calls) and its Google tag and GA4 event tags are blocked, so GA4
+ * cannot be counted twice whatever is published in it. */
+let gtmLoaded = false;
+function gtmPush(...args: unknown[]) { window.gtmLayer!.push(...args); }
+// gtag()-style commands reach a data layer as an `arguments` object.
+function gtmConsent(..._args: unknown[]) { gtmPush(arguments); }
+function loadGtm(c: Consent) {
+  if (!gtmLoaded) {
+    gtmLoaded = true;
+    window.gtmLayer = [];
+    gtmConsent('consent', 'default', consentState(null));
+    gtmPush({ 'gtm.blocklist': ['googtag', 'gaawc', 'gaawe'] });
+    gtmConsent('consent', 'update', consentState(c));
+    gtmPush({ 'gtm.start': Date.now(), event: 'gtm.js' });
+    addScript(`https://www.googletagmanager.com/gtm.js?id=${cfg.gtm}&l=gtmLayer`);
+  } else gtmConsent('consent', 'update', consentState(c));
 }
 function applyConsent(c: Consent | null) {
-  const a = c?.a ? 'granted' : 'denied';
-  const m = c?.m ? 'granted' : 'denied';
-  window.gtag('consent', 'update', { analytics_storage: a, ad_storage: m, ad_user_data: m, ad_personalization: m });
-  if (cfg.mode === 'advanced' || c?.a || c?.m) loadTag();
+  window.gtag('consent', 'update', consentState(c));
+  const ids = destinations(cfg, c);
+  // A loaded GA4 tag keeps running until the next page: switch it off and on with the choice.
+  if (cfg.gtag) (window as unknown as Record<string, boolean>)[`ga-disable-${cfg.gtag}`] = !ids.includes(cfg.gtag);
+  loadTag(ids);
+  if (c && gtmAllowed(cfg, c)) loadGtm(c);
+}
+/** Sends an event to the tags the visitor allowed; before that it is dropped, not queued. */
+function measure(name: string, params: Record<string, unknown>, label?: string) {
+  const c = readConsent();
+  const ids = destinations(cfg, c);
+  if (ids.length) window.gtag('event', name, { ...params, send_to: ids });
+  if (cfg.ads && label && ids.includes(cfg.ads)) window.gtag('event', 'conversion', { send_to: `${cfg.ads}/${label}` });
+  if (gtmLoaded && gtmAllowed(cfg, c)) gtmPush({ event: name, ...params });
+}
+function deleteCookies(names: string[]) {
+  const hosts = ['', ...location.hostname.split('.').map((_, i, p) => p.slice(i).join('.')).filter((h) => h.includes('.'))];
+  for (const n of names) for (const h of hosts) document.cookie = `${n}=; Max-Age=0; Path=/${h ? `; Domain=${h}` : ''}`;
 }
 const cc = document.getElementById('cc');
 const ccA = document.getElementById('cc-a') as HTMLInputElement | null;
@@ -58,11 +97,14 @@ function showBanner(more = false) {
   (cc.querySelector('.btn') as HTMLElement | null)?.focus({ preventScroll: true });
 }
 function decide(a: boolean, m: boolean) {
-  const c: Consent = { a, m, v: 1, t: Date.now() };
+  const c: Consent = { a, m, v: CONSENT_VERSION, t: Date.now() };
   writeConsent(c);
   applyConsent(c);
   track();
   cc?.classList.remove('show', 'more');
+  deleteCookies(withdrawnCookies(document.cookie.split('; ').map((x) => x.split('=')[0]), c));
+  // Pixels that already run in the container stop only with the page.
+  if (gtmLoaded && !m) location.reload();
 }
 cc?.addEventListener('click', (e) => {
   const act = (e.target as HTMLElement).closest<HTMLElement>('[data-cc]')?.dataset.cc;
@@ -74,8 +116,8 @@ cc?.addEventListener('click', (e) => {
 document.querySelectorAll('[data-cc-open]').forEach((b) => b.addEventListener('click', () => showBanner(true)));
 const existing = readConsent();
 if (existing) applyConsent(existing);
-else if (tagIds.length) {
-  if (cfg.mode === 'advanced') loadTag();
+else if (hasTags(cfg)) {
+  applyConsent(null); // advanced mode loads the tag without cookies, basic mode nothing
   showBanner();
 }
 
@@ -126,8 +168,7 @@ function decorateSignupLinks() {
   }
 }
 signupLinks.forEach((a) => a.addEventListener('click', () => {
-  window.gtag('event', 'sign_up_click', { link_url: a.href, page_path: location.pathname });
-  if (cfg.ads && cfg.signupLabel) window.gtag('event', 'conversion', { send_to: `${cfg.ads}/${cfg.signupLabel}` });
+  measure('sign_up_click', { link_url: a.href, page_path: location.pathname }, cfg.signupLabel);
 }));
 track();
 
@@ -169,8 +210,8 @@ document.querySelectorAll<HTMLFormElement>('form[data-form]').forEach((form) => 
         status.append(s, document.createElement('br'), document.createTextNode(form.dataset.okmail || ''));
         form.querySelectorAll<HTMLElement>('.field, .check, .row2').forEach((el) => (el.hidden = true));
         btn.hidden = true;
-        window.gtag('event', 'generate_lead', { form_type: form.dataset.form });
-        if (cfg.ads && cfg.leadLabel) window.gtag('event', 'conversion', { send_to: `${cfg.ads}/${cfg.leadLabel}` });
+        // A data protection request is not a lead.
+        if (form.dataset.form !== 'kvkk') measure('generate_lead', { form_type: form.dataset.form }, cfg.leadLabel);
       } else {
         status.className = 'form-status bad';
         status.textContent = res.status === 429 ? form.dataset.rate || '' : form.dataset.err || '';

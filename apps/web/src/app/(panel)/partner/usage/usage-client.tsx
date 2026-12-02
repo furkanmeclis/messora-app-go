@@ -153,10 +153,19 @@ export function UsageClient({
                     icon={Coins}
                     label={t('provider.usage.kpi.consumed')}
                     value={fmtNumber(tot.credits.consumed)}
-                    hint={t('provider.usage.kpi.consumedHint', {
-                        released: fmtNumber(tot.credits.released),
-                        granted: fmtNumber(tot.credits.granted),
-                    })}
+                    hint={[
+                        t('provider.usage.kpi.consumedHint', {
+                            released: fmtNumber(tot.credits.released),
+                            granted: fmtNumber(tot.credits.granted),
+                        }),
+                        ...(tot.credits.unlimited > 0
+                            ? [
+                                  t('provider.usage.kpi.unlimitedHint', {
+                                      count: fmtNumber(tot.credits.unlimited),
+                                  }),
+                              ]
+                            : []),
+                    ].join(' · ')}
                     testId="partner-usage-consumed"
                 />
                 <Kpi
@@ -306,6 +315,19 @@ export function UsageClient({
                             ),
                         },
                         {
+                            id: 'unlimited',
+                            header: t(
+                                'provider.usage.breakdown.columns.unlimited',
+                            ),
+                            sortValue: (r) => r.credits.unlimited,
+                            defaultHidden: tot.credits.unlimited === 0,
+                            cell: (r) => (
+                                <span className="tabular-nums">
+                                    {fmtNumber(r.credits.unlimited)}
+                                </span>
+                            ),
+                        },
+                        {
                             id: 'released',
                             header: t(
                                 'provider.usage.breakdown.columns.released',
@@ -335,10 +357,15 @@ export function UsageClient({
                             header: t(
                                 'provider.usage.breakdown.columns.balance',
                             ),
-                            sortValue: (r) => r.balance.available,
+                            sortValue: (r) =>
+                                r.unlimited_credits
+                                    ? Number.MAX_SAFE_INTEGER
+                                    : r.balance.available,
                             cell: (r) => (
                                 <span className="tabular-nums">
-                                    {fmtNumber(r.balance.available)}
+                                    {r.unlimited_credits
+                                        ? t('provider.common.unlimited')
+                                        : fmtNumber(r.balance.available)}
                                 </span>
                             ),
                         },

@@ -69,7 +69,7 @@ func sumPeriod(a, b api.PartnerUsagePeriod) api.PartnerUsagePeriod {
 // figuresOf reads figures back from their API form.
 func figuresOf(m api.PartnerUsageMessages, c api.PartnerUsageCredits, k api.PartnerMetaCost) figures {
 	f := figures{messages: messageCounts{m.Total, m.Queued, m.Sent, m.Delivered, m.Read, m.Failed, m.Unknown},
-		credits: creditSums{c.Granted, c.Consumed, c.Released, c.Reserved, c.Expired, c.Adjusted},
+		credits: creditSums{c.Granted, c.Consumed, c.Released, c.Reserved, c.Expired, c.Adjusted, c.Unlimited},
 		cost:    metaCost{priced: k.Priced, unpriced: k.Unpriced}}
 	for _, a := range k.Amounts {
 		if v, err := parseMicros(a.Amount); err == nil {
