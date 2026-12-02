@@ -2,10 +2,8 @@
 
 import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { CheckCheck, Coins, Download, Receipt, Send } from 'lucide-react';
 import { ClientDataTable } from '@/components/client-data-table';
-import { useFormatDate } from '@/components/display-preferences';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -14,21 +12,12 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import {
-    ChartContainer,
-    ChartLegend,
-    ChartLegendContent,
-    ChartTooltip,
-    ChartTooltipContent,
-    type ChartConfig,
-} from '@/components/ui/chart';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Label } from '@/components/ui/label';
 import { Segmented } from '@/components/ui/segmented';
 import { Spinner } from '@/components/ui/spinner';
 import { useT } from '@/i18n/client';
 import {
-    chartRows,
     deliveryRate,
     GROUP_BYS,
     USAGE_PRESETS,
@@ -38,7 +27,11 @@ import {
 import type { Schemas } from '@/lib/types';
 import { PageHeading } from '../../panel-header';
 import { CostValue, fmtNumber, Kpi } from '../partner-ui';
-import { SendsChart } from '@/components/partner-usage';
+import {
+    CreditsChart,
+    SendsChart,
+    useFormatRate,
+} from '@/components/partner-usage';
 
 type Usage = Schemas['PartnerUsage'];
 type Row = Schemas['PartnerUsageCustomer'];
@@ -52,7 +45,7 @@ export function UsageClient({
 }) {
     const t = useT();
     const router = useRouter();
-    const formatDate = useFormatDate();
+    const formatRate = useFormatRate();
     const [pending, startTransition] = useTransition();
     const tot = usage.totals;
     const rate = deliveryRate(tot.messages);
@@ -67,32 +60,6 @@ export function UsageClient({
         to: usage.to,
         group_by: usage.group_by,
     })}`;
-    // Day labels without the year; weeks and months by their first day.
-    const label = (d: string) =>
-        usage.group_by === 'month'
-            ? new Date(`${d}T12:00:00Z`).toLocaleDateString(undefined, {
-                  month: 'short',
-                  year: 'numeric',
-              })
-            : formatDate(`${d}T12:00:00Z`).replace(
-                  /\.\d{4}$|\/\d{4}$|, \d{4}$/,
-                  '',
-              );
-    const rows = chartRows(usage.periods).map((r) => ({
-        ...r,
-        label: label(r.period),
-    }));
-    const creditsChart: ChartConfig = {
-        consumed: {
-            label: t('provider.usage.creditsChart.consumed'),
-            color: 'var(--chart-3)',
-        },
-        released: {
-            label: t('provider.usage.creditsChart.released'),
-            color: 'var(--chart-4)',
-        },
-    };
-
     return (
         <div className="space-y-6" data-testid="partner-usage">
             <PageHeading
@@ -161,7 +128,7 @@ export function UsageClient({
                 {pending && <Spinner className="mb-2 text-muted-foreground" />}
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
                 <Kpi
                     icon={Send}
                     label={t('provider.usage.kpi.messages')}
@@ -175,11 +142,7 @@ export function UsageClient({
                 <Kpi
                     icon={CheckCheck}
                     label={t('provider.usage.kpi.delivery')}
-                    value={
-                        rate == null
-                            ? '—'
-                            : `%${(rate * 100).toLocaleString(undefined, { maximumFractionDigits: 1 })}`
-                    }
+                    value={formatRate(rate)}
                     hint={t('provider.usage.kpi.deliveryHint', {
                         failed: fmtNumber(tot.messages.failed),
                     })}
@@ -231,44 +194,10 @@ export function UsageClient({
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <ChartContainer
-                            config={creditsChart}
-                            className="aspect-auto h-64 w-full"
-                        >
-                            <BarChart
-                                data={rows}
-                                margin={{ left: -8, right: 8 }}
-                                accessibilityLayer
-                            >
-                                <CartesianGrid vertical={false} />
-                                <XAxis
-                                    dataKey="label"
-                                    tickLine={false}
-                                    axisLine={false}
-                                    minTickGap={24}
-                                />
-                                <YAxis
-                                    tickLine={false}
-                                    axisLine={false}
-                                    width={48}
-                                    allowDecimals={false}
-                                />
-                                <ChartTooltip
-                                    content={<ChartTooltipContent />}
-                                />
-                                <ChartLegend content={<ChartLegendContent />} />
-                                <Bar
-                                    dataKey="consumed"
-                                    fill="var(--color-consumed)"
-                                    radius={[4, 4, 0, 0]}
-                                />
-                                <Bar
-                                    dataKey="released"
-                                    fill="var(--color-released)"
-                                    radius={[4, 4, 0, 0]}
-                                />
-                            </BarChart>
-                        </ChartContainer>
+                        <CreditsChart
+                            periods={usage.periods}
+                            groupBy={usage.group_by}
+                        />
                     </CardContent>
                 </Card>
             </div>

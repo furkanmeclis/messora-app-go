@@ -20,11 +20,14 @@ export default async function ProviderReportPage({
     searchParams: Promise<Record<string, string | undefined>>;
 }) {
     const q = reportQuery(await searchParams);
-    const [t, report] = await Promise.all([
+    const [t, report, plans] = await Promise.all([
         getT(),
         papi<Schemas['PlatformPartnerReport']>(
             `/platform/partners/report${q}`,
         ).then((r) => r.data),
+        papi<Schemas['PlatformPlan'][]>('/platform/plans')
+            .then((r) => r.data)
+            .catch(() => [] as Schemas['PlatformPlan'][]),
     ]);
     return (
         <>
@@ -34,7 +37,7 @@ export default async function ProviderReportPage({
                 description={t('provider.admin.description')}
             />
             <ProvidersTabs />
-            <ProviderReport report={report} />
+            <ProviderReport report={report} plans={plans} />
         </>
     );
 }

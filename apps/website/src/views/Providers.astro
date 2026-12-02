@@ -23,7 +23,7 @@ const blocks: { i: IconName; h: string; p: string }[] = [
   { i: 'phone', h: T('Kendi numaranız, kendi adınız', 'Your own number, your own name'),
     p: T('Bildirimler sizin WhatsApp numaranızdan, sizin adınızla gider. Meta’nın mesaj ücretini kendi kartınızla doğrudan Meta’ya ödersiniz.', 'Notifications go out from your WhatsApp number, under your name. You pay Meta’s message fees directly to Meta with your own card.') },
   { i: 'users', h: T('Alt müşteriler', 'Sub-customers'),
-    p: T('Her müşteriniz hesabınızın içinde bir kayıttır: sizin kimliğiniz (external_id), adı ve görünen adı. Görünen ad, şablondaki firma adı değişkenini doldurur.', 'Each of your customers is a record inside your account: your own id (external_id), a name and a display name. The display name fills the company name variable of your templates.') },
+    p: T('Her müşteriniz hesabınızın içinde bir kayıttır: kendi sisteminizdeki müşteri numarası, adı ve görünen adı. Görünen ad, şablondaki firma adı değişkenini doldurur.', 'Each of your customers is a record inside your account: the customer number from your own system, a name and a display name. The display name fills the company name variable of your templates.') },
   { i: 'coin', h: T('Son kullanma tarihli krediler', 'Credits with an expiry'),
     p: T('Kredileri müşteri başına API ile yüklersiniz; her yüklemede son kullanma tarihi zorunludur. Önce süresi en erken dolan kredi harcanır.', 'You grant credits per customer through the API, each grant with a required expiry date. The credits that expire first are spent first.') },
   { i: 'template', h: T('Şablon başına kredi tarifesi', 'A credit cost per template'),
@@ -31,7 +31,7 @@ const blocks: { i: IconName; h: string; p: string }[] = [
   { i: 'bell', h: T('Yalnızca bildirim', 'Notifications only'),
     p: T('Altyapı bildirim içindir: alt müşterileriniz için gelen kutusu ya da AI yoktur ve sohbetlere erişmezler.', 'The service is for notifications: there is no inbox or AI for your sub-customers, and they have no access to conversations.') },
   { i: 'webhook', h: T('Müşteri bilgisiyle webhook’lar', 'Webhooks with customer details'),
-    p: T('Teslim durumları ve gelen cevaplar, hangi alt müşteriye ait olduklarıyla birlikte webhook’la size ulaşacak (yakında).', 'Delivery statuses and replies will reach you by webhook, together with the sub-customer they belong to (coming soon).') },
+    p: T('Teslim durumları, kredi uyarıları ve gelen cevaplar, hangi alt müşteriye ait olduklarıyla birlikte webhook’la size ulaşır.', 'Delivery statuses, credit alerts and replies reach you by webhook, together with the sub-customer they belong to.') },
 ];
 const steps = [
   { h: T('Başvurun', 'Apply'), p: T('Formu doldurun; başvurunuzun alındığını e-postayla bildiriyoruz.', 'Fill in the form; we confirm by e-mail that we received it.') },
@@ -71,7 +71,7 @@ const steps = [
   <section class="sec" id="apply">
     <div class="wrap narrow">
       <div class="sec-head"><h2>{T('Sağlayıcı programı başvurusu', 'Provider programme application')}</h2><p class="lead">{T('Şirketinizi ve göndermek istediğiniz bildirimleri kısaca anlatın; iş günlerinde dönüş yapıyoruz.', 'Tell us briefly about your company and the notifications you want to send; we reply on business days.')}</p></div>
-      <div class="form-card"><FormBlock type="provider" lang={lang} submit={T('Başvuruyu gönder', 'Send application')} okMail={u.form.okApplication} /></div>
+      <div class="form-card"><FormBlock type="provider" lang={lang} submit={T('Başvuruyu gönder', 'Send application')} ok={u.form.okApplicationTitle} okMail={u.form.okApplication} /></div>
       <p class="center" style="margin-top:24px">{T('Müşterilerinize Messora’yı kurmak isteyen bir ajans ya da danışman mısınız?', 'An agency or consultant setting up Messora for your clients?')} <a href={r(lang, 'partners')}>{u.footer.partners}</a></p>
     </div>
   </section>

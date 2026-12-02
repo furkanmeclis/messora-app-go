@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation';
 import { getT } from '@/i18n/server';
 import { api, ApiError } from '@/lib/server/api';
 import { can, requirePermission } from '@/lib/server/auth';
-import { monthStart, todayIn } from '@/lib/partner-panel';
+import { workspaceToday } from '@/lib/server/partner';
+import { monthStart } from '@/lib/partner-panel';
 import type { Schemas } from '@/lib/types';
 import { CustomerDetail } from './customer-client';
 
@@ -32,7 +33,7 @@ export default async function PartnerCustomerPage({
     const me = await requirePermission('partner.read');
     const { id } = await params;
     if (!UUID.test(id)) notFound();
-    const today = todayIn(me.user.timezone);
+    const today = await workspaceToday();
     let customer: Schemas['PartnerCustomer'];
     try {
         customer = (
@@ -58,9 +59,16 @@ export default async function PartnerCustomerPage({
         api<Schemas['PartnerMessage'][]>(
             `/partner/messages?customer_id=${id}&limit=50`,
         ),
-        api<Schemas['PartnerOptOut'][]>(
-            `/partner/opt-outs?customer_id=${id}&limit=200`,
-        ).then((r) => r.data),
+        // The customer's own opt-outs and the number-wide ones (a stop
+        // word), which block this customer too.
+        Promise.all([
+            api<Schemas['PartnerOptOut'][]>(
+                `/partner/opt-outs?customer_id=${id}&limit=200`,
+            ),
+            api<Schemas['PartnerOptOut'][]>(
+                '/partner/opt-outs?scope=global&limit=200',
+            ),
+        ]).then(([own, global]) => [...own.data, ...global.data]),
         api<Schemas['PartnerSettings']>('/partner/settings').then(
             (r) => r.data,
         ),

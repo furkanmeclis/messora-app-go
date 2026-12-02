@@ -61,6 +61,7 @@ import { fmtNumber } from '../partner-ui';
 type Template = Schemas['PartnerTemplate'];
 
 const AUTO = '__auto__';
+const CATEGORIES = new Set(['MARKETING', 'UTILITY', 'AUTHENTICATION']);
 
 export function TariffCard({
     templates,
@@ -149,7 +150,13 @@ export function TariffCard({
                             ),
                             sortValue: (x) => x.category,
                             cell: (x) => (
-                                <Badge variant="outline">{x.category}</Badge>
+                                <Badge variant="outline">
+                                    {CATEGORIES.has(x.category)
+                                        ? t(
+                                              `templates.categories.${x.category as 'UTILITY'}`,
+                                          )
+                                        : x.category}
+                                </Badge>
                             ),
                         },
                         {
@@ -342,7 +349,7 @@ export function ThresholdCard({
             </CardHeader>
             <CardContent>
                 <form
-                    className="flex flex-wrap items-end gap-3"
+                    className="max-w-md"
                     onSubmit={(e) => {
                         e.preventDefault();
                         startTransition(async () => {
@@ -350,33 +357,32 @@ export function ThresholdCard({
                         });
                     }}
                 >
-                    <Field className="w-48">
+                    <Field>
                         <FieldLabel htmlFor="partner-default-threshold">
                             {t('provider.settings.threshold.label')}
                         </FieldLabel>
-                        <NumberField
-                            id="partner-default-threshold"
-                            value={value}
-                            onValueChange={setValue}
-                            min={1}
-                            max={1_000_000_000}
-                            allowEmpty
-                            disabled={!manage}
-                        />
+                        <div className="flex flex-wrap items-center gap-3">
+                            <NumberField
+                                id="partner-default-threshold"
+                                value={value}
+                                onValueChange={setValue}
+                                min={1}
+                                max={1_000_000_000}
+                                allowEmpty
+                                disabled={!manage}
+                                className="w-48"
+                            />
+                            {manage && (
+                                <Button type="submit" disabled={pending}>
+                                    {pending && <Spinner />}
+                                    {t('provider.settings.threshold.save')}
+                                </Button>
+                            )}
+                        </div>
                         <FieldDescription>
                             {t('provider.settings.threshold.hint')}
                         </FieldDescription>
                     </Field>
-                    {manage && (
-                        <Button
-                            type="submit"
-                            disabled={pending}
-                            className="mb-6"
-                        >
-                            {pending && <Spinner />}
-                            {t('provider.settings.threshold.save')}
-                        </Button>
-                    )}
                 </form>
             </CardContent>
         </Card>
@@ -524,7 +530,7 @@ export function ConnectCard({
                     </Link>
                 ))}
                 <Link
-                    href="/docs/api"
+                    href="/docs/api/partner-api/overview"
                     target="_blank"
                     prefetch={false}
                     className="group flex items-start gap-3 rounded-xl border p-4 transition-colors outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"

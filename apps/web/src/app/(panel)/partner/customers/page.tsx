@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { getT } from '@/i18n/server';
 import { api } from '@/lib/server/api';
 import { can, requirePermission } from '@/lib/server/auth';
-import { monthStart, todayIn, usageQuery } from '@/lib/partner-panel';
+import { workspaceToday } from '@/lib/server/partner';
+import { monthStart, usageQuery } from '@/lib/partner-panel';
 import type { Schemas } from '@/lib/types';
 import { PageHeading } from '../../panel-header';
 import { CreateCustomerDialog, CustomersTable } from './customers-client';
@@ -20,7 +21,7 @@ export default async function PartnerCustomersPage({
 }) {
     const me = await requirePermission('partner.read');
     const sp = await searchParams;
-    const today = todayIn(me.user.timezone);
+    const today = await workspaceToday();
     const q = (sp.q ?? '').trim().slice(0, 100);
     const status =
         sp.status === 'active' || sp.status === 'suspended' ? sp.status : '';

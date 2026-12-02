@@ -63,6 +63,8 @@ export type NavItem = {
     goKey?: string;
     /** Shown only when the admin's capabilities say so. */
     when?: 'techProvider';
+    /** Tabs below the page with their own breadcrumb (not a detail). */
+    pages?: { href: string; label: MessageKey }[];
 };
 
 export type NavGroup = { id: string; label: MessageKey; items: NavItem[] };
@@ -121,6 +123,12 @@ export const NAV: NavGroup[] = [
                 href: '/providers',
                 label: 'partners.admin.nav',
                 icon: Handshake,
+                pages: [
+                    {
+                        href: '/providers/report',
+                        label: 'provider.admin.report',
+                    },
+                ],
             },
             {
                 href: '/support',

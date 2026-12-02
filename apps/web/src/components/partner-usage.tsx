@@ -1,6 +1,6 @@
 'use client';
 
-import { Info, type LucideIcon } from 'lucide-react';
+import { BarChart3, Info, type LucideIcon } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { useFormatDate } from '@/components/display-preferences';
 import { Card, CardContent } from '@/components/ui/card';
@@ -116,6 +116,116 @@ export function CostValue({
     );
 }
 
+/** The delivered share as a percentage in the panel's language. */
+export function useFormatRate() {
+    const locale = intlLocale(useLocale());
+    return (rate: number | null) =>
+        rate == null
+            ? '—'
+            : new Intl.NumberFormat(locale, {
+                  style: 'percent',
+                  maximumFractionDigits: 1,
+              }).format(rate);
+}
+
+/** The chart rows with an axis label: days and weeks without the year,
+ * months by name in the panel's language (not the browser's). */
+function usePeriodRows(
+    periods: Schemas['PartnerUsagePeriod'][],
+    groupBy: Schemas['PartnerUsageGroupBy'],
+) {
+    const formatDate = useFormatDate();
+    const locale = intlLocale(useLocale());
+    const label = (d: string) =>
+        groupBy === 'month'
+            ? new Date(`${d}T12:00:00Z`).toLocaleDateString(locale, {
+                  month: 'short',
+                  year: 'numeric',
+                  timeZone: 'UTC',
+              })
+            : formatDate(`${d}T12:00:00Z`).replace(
+                  /\.\d{4}$|\/\d{4}$|, \d{4}$/,
+                  '',
+              );
+    return chartRows(periods).map((r) => ({
+        ...r,
+        label: label(r.period),
+    }));
+}
+
+/** A chart's place when the period has nothing to show. */
+function NoData({ testId }: { testId?: string }) {
+    const t = useT();
+    return (
+        <div
+            className="flex h-64 flex-col items-center justify-center gap-2 rounded-lg border border-dashed text-sm text-muted-foreground"
+            data-testid={testId}
+        >
+            <BarChart3 className="size-5" />
+            {t('provider.usage.noData')}
+        </div>
+    );
+}
+
+/** Credits by period: charged and given back, side by side. */
+export function CreditsChart({
+    periods,
+    groupBy,
+}: {
+    periods: Schemas['PartnerUsagePeriod'][];
+    groupBy: Schemas['PartnerUsageGroupBy'];
+}) {
+    const t = useT();
+    const rows = usePeriodRows(periods, groupBy);
+    if (!rows.some((r) => r.consumed + r.released > 0)) return <NoData />;
+    // Charged in the brand colour rather than a red that reads as an error.
+    const config: ChartConfig = {
+        consumed: {
+            label: t('provider.usage.creditsChart.consumed'),
+            color: 'var(--chart-1)',
+        },
+        released: {
+            label: t('provider.usage.creditsChart.released'),
+            color: 'var(--chart-5)',
+        },
+    };
+    return (
+        <ChartContainer config={config} className="aspect-auto h-64 w-full">
+            <BarChart
+                data={rows}
+                margin={{ left: -8, right: 8 }}
+                accessibilityLayer
+            >
+                <CartesianGrid vertical={false} />
+                <XAxis
+                    dataKey="label"
+                    tickLine={false}
+                    axisLine={false}
+                    minTickGap={24}
+                />
+                <YAxis
+                    tickLine={false}
+                    axisLine={false}
+                    width={48}
+                    allowDecimals={false}
+                />
+                <ChartTooltip content={<ChartTooltipContent />} />
+                <ChartLegend content={<ChartLegendContent />} />
+                <Bar
+                    dataKey="consumed"
+                    fill="var(--color-consumed)"
+                    radius={[4, 4, 0, 0]}
+                />
+                <Bar
+                    dataKey="released"
+                    fill="var(--color-released)"
+                    radius={[4, 4, 0, 0]}
+                />
+            </BarChart>
+        </ChartContainer>
+    );
+}
+
 /** Sends by period: delivered or read, in flight and failed, stacked. */
 export function SendsChart({
     periods,
@@ -127,21 +237,9 @@ export function SendsChart({
     testId?: string;
 }) {
     const t = useT();
-    const formatDate = useFormatDate();
-    const label = (d: string) =>
-        groupBy === 'month'
-            ? new Date(`${d}T12:00:00Z`).toLocaleDateString(undefined, {
-                  month: 'short',
-                  year: 'numeric',
-              })
-            : formatDate(`${d}T12:00:00Z`).replace(
-                  /\.\d{4}$|\/\d{4}$|, \d{4}$/,
-                  '',
-              );
-    const rows = chartRows(periods).map((r) => ({
-        ...r,
-        label: label(r.period),
-    }));
+    const rows = usePeriodRows(periods, groupBy);
+    if (!rows.some((r) => r.delivered + r.sent + r.failed > 0))
+        return <NoData testId={testId} />;
     const config: ChartConfig = {
         delivered: {
             label: t('provider.usage.chart.delivered'),

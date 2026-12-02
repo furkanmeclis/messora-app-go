@@ -154,7 +154,9 @@ export function CustomersTable({
                     </Select>
                     {pending && <Spinner className="text-muted-foreground" />}
                     <span className="text-sm text-muted-foreground tabular-nums">
-                        {fmtNumber(total)}
+                        {t('provider.customers.count', {
+                            count: fmtNumber(total),
+                        })}
                     </span>
                 </div>
             }
@@ -349,7 +351,7 @@ export function CreateCustomerDialog() {
                         {t('provider.customers.create.description')}
                     </DialogDescription>
                 </DialogHeader>
-                <form action={submit} className="grid gap-4">
+                <form action={submit} noValidate className="grid gap-4">
                     <FieldGroup>
                         <TextField
                             name="external_id"

@@ -819,6 +819,25 @@ export function PhoneNumberTable({
                     sortValue: (n) => n.verified_name || undefined,
                     cell: (n) => n.verified_name || '—',
                 },
+                // Next to the number, so the switch stays in view without
+                // scrolling the table sideways.
+                ...(modes
+                    ? [
+                          {
+                              id: 'notificationMode',
+                              header: t('channels.numbers.notificationMode'),
+                              sortValue: (n: PhoneNumber) =>
+                                  modes[n.id] ? 1 : 0,
+                              cell: (n: PhoneNumber) => (
+                                  <NotificationModeSwitch
+                                      number={n}
+                                      on={modes[n.id] ?? false}
+                                      editable={manageModes}
+                                  />
+                              ),
+                          },
+                      ]
+                    : []),
                 {
                     id: 'account',
                     header: t('channels.numbers.account'),
@@ -878,23 +897,6 @@ export function PhoneNumberTable({
                         </div>
                     ),
                 },
-                ...(modes
-                    ? [
-                          {
-                              id: 'notificationMode',
-                              header: t('channels.numbers.notificationMode'),
-                              sortValue: (n: PhoneNumber) =>
-                                  modes[n.id] ? 1 : 0,
-                              cell: (n: PhoneNumber) => (
-                                  <NotificationModeSwitch
-                                      number={n}
-                                      on={modes[n.id] ?? false}
-                                      editable={manageModes}
-                                  />
-                              ),
-                          },
-                      ]
-                    : []),
             ]}
             rowActions={(n) =>
                 n.is_default ? (

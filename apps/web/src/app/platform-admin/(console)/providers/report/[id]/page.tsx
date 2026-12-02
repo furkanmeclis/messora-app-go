@@ -45,7 +45,7 @@ export default async function ProviderReportDetailPage({
             <Heading
                 icon={<Handshake />}
                 title={report.provider.name}
-                description={t('provider.admin.description')}
+                description={t('provider.admin.detail.description')}
             />
             <ProvidersTabs />
             <ProviderDetailReport report={report} />

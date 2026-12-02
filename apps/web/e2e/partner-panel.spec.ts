@@ -254,7 +254,15 @@ test('the platform admin sees the provider in the provider report', async ({
     await expect(page.getByTestId('provider-detail-messages')).toContainText(
         '0',
     );
-    await expect(page.getByText('No sends in this period.')).toBeVisible();
+    // The chart and the top customers say the period is empty.
+    await expect(page.getByTestId('provider-detail-chart')).toContainText(
+        'No sends in this period.',
+    );
+    await expect(
+        page
+            .getByTestId('provider-detail-top')
+            .getByText('No sends in this period.'),
+    ).toBeVisible();
     await expect(
         page.getByRole('link', { name: 'Open company' }),
     ).toHaveAttribute('href', /\/tenants\//);
