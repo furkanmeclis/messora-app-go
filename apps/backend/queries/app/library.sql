@@ -92,9 +92,11 @@ ON CONFLICT (asset_id, ref_kind, ref_id) DO UPDATE SET label = EXCLUDED.label, u
 SELECT u.ref_kind, u.ref_id, u.used_at,
        coalesce(c.name, au.name, o.title, u.label)::text AS label,
        coalesce(c.status, CASE WHEN au.active THEN 'active' WHEN au.id IS NOT NULL THEN 'inactive' END, o.status, '')::text AS status,
-       (c.status IN ('draft', 'scheduled', 'preparing', 'running', 'paused', 'paused_limit')
+       -- coalesce: a template use (no campaign, no offer) makes the IN
+       -- checks NULL, and NULL OR false is NULL.
+       coalesce(c.status IN ('draft', 'scheduled', 'preparing', 'running', 'paused', 'paused_limit')
         OR coalesce(au.active, false)
-        OR o.status IN ('draft', 'scheduled', 'active'))::boolean AS active
+        OR o.status IN ('draft', 'scheduled', 'active'), false)::boolean AS active
 FROM media_asset_uses u
 LEFT JOIN campaigns c ON u.ref_kind = 'campaign' AND c.id = u.ref_id
 LEFT JOIN automations au ON u.ref_kind = 'automation' AND au.id = u.ref_id
