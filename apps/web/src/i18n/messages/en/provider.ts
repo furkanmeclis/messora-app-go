@@ -38,12 +38,13 @@ const provider = {
         title: 'My customers',
         description:
             'Your sub-customers: their credits, what they sent this month and when they last sent.',
-        search: 'Search external id, name or display name',
+        search: 'Search by id or name',
         allStatuses: 'All statuses',
         empty: 'No customers yet.',
         emptyHint:
-            'Create customers here or with POST /partner/customers; they appear as soon as they exist.',
+            'Create customers here or through the Partner API; they appear here as soon as they exist.',
         noMatch: 'No customer matches the filter.',
+        count: '{count} customers',
         columns: {
             customer: 'Customer',
             status: 'Status',
@@ -96,10 +97,10 @@ const provider = {
             displayName: 'Display name',
             dailyLimit: 'Daily limit',
             dailyLimitHint:
-                'Sends per day in the workspace’s time zone; empty: no limit. Over it the API answers 429.',
+                'Sends per day, counted in the workspace’s time zone. Sends over the limit are refused. Leave empty for no limit.',
             threshold: 'Low credit threshold',
             thresholdHint:
-                'credit.low fires when the available credits fall below it; empty: your default ({value}).',
+                'The credit.low webhook event is sent when the available credits fall below it. Leave empty to use your default ({value}).',
             thresholdOff: 'off',
             save: 'Save',
             saved: 'The customer was saved.',
@@ -110,7 +111,7 @@ const provider = {
             reactivate: 'Reactivate',
             suspendTitle: 'Suspend this customer?',
             suspendDescription:
-                'Its sends are refused with 409 PARTNER_CUSTOMER_SUSPENDED until it is reactivated. Its credits stay.',
+                'Its sends are refused until you reactivate it. Its credits are kept.',
             reactivateTitle: 'Reactivate this customer?',
             reactivateDescription: 'Its sends are accepted again.',
             suspended: 'The customer was suspended.',
@@ -280,6 +281,7 @@ const provider = {
                 balance: 'Balance',
             },
         },
+        noData: 'No sends in this period.',
         rangeHint: 'Days of the workspace’s time zone ({timezone}).',
     },
     settings: {
@@ -304,7 +306,7 @@ const provider = {
             },
             companySources: {
                 mapped: 'chosen',
-                convention: 'company_name',
+                convention: 'automatic',
                 none: 'not filled',
             },
             none: 'Not filled',
@@ -323,16 +325,16 @@ const provider = {
         threshold: {
             title: 'Default low credit threshold',
             description:
-                'credit.low fires when a customer’s available credits fall below it, unless the customer has its own.',
+                'The credit.low webhook event is sent when a customer’s available credits fall below it, unless the customer has its own threshold.',
             label: 'Threshold',
-            hint: 'Empty: off.',
+            hint: 'Leave empty to send no warning.',
             save: 'Save',
             saved: 'The threshold was saved.',
         },
         numbers: {
             title: 'Notification numbers',
             description:
-                'A number in notification mode only sends notifications: no inbox, AI or automations, and replies go to reply.received.',
+                'A number in notification mode only sends notifications: no inbox, AI or automations. Replies reach your webhooks as reply.received.',
             empty: 'No WhatsApp numbers yet.',
             on: 'Notification mode',
             off: 'Normal',
@@ -396,6 +398,8 @@ const provider = {
             count: 'Sends',
             noCode: 'No code',
             company: 'Open company',
+            description:
+                'This provider’s usage: sub-customers, sends, credits and Meta’s cost estimate (UTC days).',
         },
     },
 };

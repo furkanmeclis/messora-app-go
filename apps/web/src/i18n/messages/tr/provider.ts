@@ -39,12 +39,13 @@ const provider: Messages['provider'] = {
         title: 'Müşterilerim',
         description:
             'Alt müşterileriniz: kredileri, bu ay ne gönderdikleri ve en son ne zaman gönderdikleri.',
-        search: 'Harici kimlik, ad veya görünen ad ara',
+        search: 'Kimlik veya ada göre ara',
         allStatuses: 'Tüm durumlar',
         empty: 'Henüz müşteri yok.',
         emptyHint:
-            'Müşterileri burada ya da POST /partner/customers ile oluşturun; oluştukları anda burada görünürler.',
+            'Müşterileri burada ya da Partner API ile oluşturun; oluştukları anda burada görünürler.',
         noMatch: 'Filtreye uyan müşteri yok.',
+        count: '{count} müşteri',
         columns: {
             customer: 'Müşteri',
             status: 'Durum',
@@ -97,10 +98,10 @@ const provider: Messages['provider'] = {
             displayName: 'Görünen ad',
             dailyLimit: 'Günlük sınır',
             dailyLimitHint:
-                'Çalışma alanının saat dilimine göre günlük gönderim sayısı; boş: sınır yok. Aşılınca API 429 döner.',
+                'Çalışma alanının saat dilimine göre günlük gönderim sayısı. Sınırı aşan gönderimler reddedilir. Sınır istemiyorsanız boş bırakın.',
             threshold: 'Düşük kredi eşiği',
             thresholdHint:
-                'Kullanılabilir kredi bunun altına düşünce credit.low gönderilir; boş: varsayılanınız ({value}).',
+                'Kullanılabilir kredi bunun altına düşünce credit.low webhook olayı gönderilir. Boş bırakırsanız varsayılanınız ({value}) geçerli olur.',
             thresholdOff: 'kapalı',
             save: 'Kaydet',
             saved: 'Müşteri kaydedildi.',
@@ -111,7 +112,7 @@ const provider: Messages['provider'] = {
             reactivate: 'Yeniden etkinleştir',
             suspendTitle: 'Bu müşteri askıya alınsın mı?',
             suspendDescription:
-                'Yeniden etkinleştirilene kadar gönderimleri 409 PARTNER_CUSTOMER_SUSPENDED ile reddedilir. Kredileri durur.',
+                'Yeniden etkinleştirene kadar gönderimleri reddedilir. Kredileri korunur.',
             reactivateTitle: 'Bu müşteri yeniden etkinleştirilsin mi?',
             reactivateDescription: 'Gönderimleri yeniden kabul edilir.',
             suspended: 'Müşteri askıya alındı.',
@@ -282,6 +283,7 @@ const provider: Messages['provider'] = {
                 balance: 'Bakiye',
             },
         },
+        noData: 'Bu dönemde gönderim yok.',
         rangeHint: 'Çalışma alanının saat dilimindeki günler ({timezone}).',
     },
     settings: {
@@ -306,7 +308,7 @@ const provider: Messages['provider'] = {
             },
             companySources: {
                 mapped: 'seçildi',
-                convention: 'company_name',
+                convention: 'otomatik',
                 none: 'doldurulmuyor',
             },
             none: 'Doldurulmuyor',
@@ -325,16 +327,16 @@ const provider: Messages['provider'] = {
         threshold: {
             title: 'Varsayılan düşük kredi eşiği',
             description:
-                'Müşterinin kendi eşiği yoksa, kullanılabilir kredisi bunun altına düştüğünde credit.low gönderilir.',
+                'Müşterinin kendi eşiği yoksa, kullanılabilir kredisi bunun altına düştüğünde credit.low webhook olayı gönderilir.',
             label: 'Eşik',
-            hint: 'Boş: kapalı.',
+            hint: 'Uyarı istemiyorsanız boş bırakın.',
             save: 'Kaydet',
             saved: 'Eşik kaydedildi.',
         },
         numbers: {
             title: 'Bildirim numaraları',
             description:
-                'Bildirim modundaki numara yalnızca bildirim gönderir: gelen kutusu, AI ve otomasyon yoktur; cevaplar reply.received ile gelir.',
+                'Bildirim modundaki numara yalnızca bildirim gönderir: gelen kutusu, AI ve otomasyon yoktur. Cevaplar webhook’larınıza reply.received olarak gelir.',
             empty: 'Henüz WhatsApp numarası yok.',
             on: 'Bildirim modu',
             off: 'Normal',
@@ -398,6 +400,8 @@ const provider: Messages['provider'] = {
             count: 'Gönderim',
             noCode: 'Kod yok',
             company: 'Firmayı aç',
+            description:
+                'Bu sağlayıcının kullanımı: alt müşteriler, gönderimler, krediler ve Meta maliyet tahmini (UTC günleri).',
         },
     },
 };
