@@ -274,6 +274,8 @@ A WhatsApp number can be switched to **notification mode**
   from the same number). The event names that customer and its
   attribution; the provider removes the opt-out with `DELETE
   /partner/opt-outs?phone=…` if the recipient asks to hear from it again.
+  That also restores the marketing consent the stop word ended (only when a
+  stop word ended it).
 
 The provider switches it with `PUT /partner/numbers/{phoneNumberId}/notification-mode`
 (`{"enabled": true}`; `GET /partner/numbers` lists the numbers with their
@@ -321,7 +323,11 @@ In one transaction, in this order:
 6. the daily limit (below): `429 PARTNER_DAILY_LIMIT`;
 7. `Reserve` (`402 INSUFFICIENT_CREDITS`; a template that costs 0 reserves
    nothing: credits `free`);
-8. the message is queued through the existing sender
+8. the message balance of a Tech Provider number (`402
+   MESSAGE_BALANCE_EXHAUSTED`, the workspace's own prepaid balance, not the
+   customer's credits) and the recipient's consent are checked as for every
+   send (`422 CONTACT_OPTED_OUT`, `CONTACT_UNDELIVERABLE`,
+   `MARKETING_STOPPED`), and the message is queued through the existing sender
    (`messaging.QueueTx`, source `partner`: consent, contact quota, the send
    gate, the queue, the per-number pacing and Meta's errors apply as for
    every send) and the send is recorded in `partner_messages`.
@@ -340,7 +346,9 @@ answer is `202` with the send:
 `GET /partner/messages` lists the sends, newest first (cursor paging;
 `customer_id` or `external_id`, `status` as the Partner API's states, and
 the days `from`–`to` in the workspace's time zone). `status` is
-`queued`, `accepted`, `sent`, `delivered`, `read`, `failed` or `unknown`;
+`queued`, `accepted`, `sent`, `delivered`, `read`, `failed` or `unknown`
+(`accepted`: Meta took the request and has not reported on it; `sent`, with
+`sent_at`, is Meta's report and charges the credits);
 `credits.state` is `reserved`, `consumed`, `released` or `free`.
 
 ### Company name
@@ -602,6 +610,7 @@ company's rows.
 | --- | --- | --- |
 | `PARTNER_NOT_ENABLED` | 403 | The workspace's plan does not include the partner feature. |
 | `INSUFFICIENT_CREDITS` | 402 | A reservation or negative adjustment exceeds the available credits. |
+| `MESSAGE_BALANCE_EXHAUSTED` | 402 | A send from a Tech Provider number while the workspace's message balance is used up (docs/BILLING.md). |
 | `CREDIT_EXPIRY_REQUIRED` | 422 | A grant or positive adjustment without a future `expires_at`. |
 | `PARTNER_CUSTOMER_SUSPENDED` | 409 | A send or reservation for a suspended customer. |
 | `RECIPIENT_OPTED_OUT` | 422 | A send to a recipient that opted out of every customer or of this one. |
