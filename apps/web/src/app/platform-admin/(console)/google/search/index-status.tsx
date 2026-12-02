@@ -24,7 +24,7 @@ import { reasonKey, shortUrl } from '@/lib/google';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { inspectUrlAction, refreshIndexAction } from '../../../google-actions';
-import { num } from '../google-ui';
+import { useNum } from '../google-ui';
 
 type Page = Schemas['PlatformGoogleIndexPage'];
 type Status = Page['status'];
@@ -57,6 +57,7 @@ export function IndexStatus({
 }: {
     data: Schemas['PlatformGoogleIndex'];
 }) {
+    const num = useNum();
     const t = useT();
     const router = useRouter();
     const format = useFormatDateTime();

@@ -6,7 +6,7 @@ import { useT } from '@/i18n/client';
 import type { GoogleResult } from '@/lib/server/google';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { num } from '../google-ui';
+import { useNum } from '../google-ui';
 
 type Realtime = Schemas['PlatformGoogleRealtime'];
 
@@ -14,6 +14,7 @@ const EVERY = 30_000;
 
 /** Who is on the website now; asks again while the page is in view. */
 export function Live({ initial }: { initial: GoogleResult<Realtime> }) {
+    const num = useNum();
     const t = useT();
     const [data, setData] = useState(initial.ok ? initial.data : null);
     const [failed, setFailed] = useState(!initial.ok);
@@ -133,6 +134,7 @@ export function Live({ initial }: { initial: GoogleResult<Realtime> }) {
 }
 
 function Items({ title, items }: { title: string; items: Realtime['pages'] }) {
+    const num = useNum();
     return (
         <div className="min-w-0">
             <h3 className="mb-1 text-xs font-medium text-muted-foreground">

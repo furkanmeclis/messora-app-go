@@ -15,7 +15,7 @@ import { duration } from '@/lib/google';
 import type { Schemas } from '@/lib/types';
 import {
     Metrics,
-    num,
+    useNum,
     RangeBar,
     RankCard,
     Refresh,
@@ -41,6 +41,7 @@ export function AnalyticsClient({
     live: React.ReactNode;
 }) {
     const t = useT();
+    const num = useNum();
     const pct = usePercent();
     const [metric, setMetric] = useState<Charted>('visitors');
     const { totals: now, previous: before } = data;
@@ -207,6 +208,7 @@ export function AnalyticsClient({
 
 /** Key events first, those nobody triggered yet included. */
 function Events({ data }: { data: Data }) {
+    const num = useNum();
     const t = useT();
     return (
         <RankCard

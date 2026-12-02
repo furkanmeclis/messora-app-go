@@ -29,7 +29,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { useLocale, useT } from '@/i18n/client';
 import { intlLocale } from '@/i18n/config';
-import { NUMBER_LOCALE } from '@/lib/format';
 import { change, PRESETS, preset, type GoogleService } from '@/lib/google';
 import type { GoogleResult } from '@/lib/server/google';
 import { cn } from '@/lib/utils';
@@ -37,7 +36,10 @@ import { refreshGoogleAction } from '../../google-actions';
 
 /** Pieces shared by the Google pages. */
 
-export const num = (v: number) => v.toLocaleString(NUMBER_LOCALE);
+export function useNum() {
+    const locale = intlLocale(useLocale());
+    return (v: number) => v.toLocaleString(locale);
+}
 
 export function usePercent() {
     const locale = intlLocale(useLocale());

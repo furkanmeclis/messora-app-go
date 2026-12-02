@@ -15,7 +15,7 @@ import { shortUrl } from '@/lib/google';
 import type { Schemas } from '@/lib/types';
 import {
     Metrics,
-    num,
+    useNum,
     RangeBar,
     RankCard,
     Refresh,
@@ -33,6 +33,7 @@ type Charted = (typeof CHARTED)[number];
 
 export function ResultsClient({ data, last }: { data: Data; last: string }) {
     const t = useT();
+    const num = useNum();
     const pct = usePercent();
     const formatDate = useFormatDate();
     const [metric, setMetric] = useState<Charted>('clicks');
