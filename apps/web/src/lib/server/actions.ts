@@ -6,15 +6,14 @@ import { clearSession } from './session';
 import type { ActionResult } from '@/lib/types';
 import { getLocale } from '@/i18n/server';
 import { dictionaries } from '@/i18n/messages';
+import { apiErrorText } from '@/i18n/api-error';
+import { inSentence } from '@/i18n/text';
+import { validationMessage } from '@/i18n/validation';
 import { createTranslator, type MessageKey } from '@/i18n/translate';
 import { PLAN_PAGE, planError } from '@/lib/plan';
 import { BILLING_PAGE, isBillingError } from '@/lib/billing';
 
-/**
- * The message for an API error in the user's language. English keeps the
- * API's own (more specific) wording; other languages translate by code and
- * keep validation details.
- */
+/** The message for an API error in the user's language. */
 export async function errorMessage(err: ApiError): Promise<string> {
     const locale = await getLocale();
     const plan = planError(err.code, err.details);
@@ -32,18 +31,14 @@ export async function errorMessage(err: ApiError): Promise<string> {
             return t('plans.upgrade.limit', {
                 limit: plan.limit,
                 current: plan.current,
-                resource: resource.toLocaleLowerCase(locale),
+                resource: inSentence(resource),
             });
         }
         return t('plans.upgrade.limitShort', {
-            resource: resource.toLocaleLowerCase(locale),
+            resource: inSentence(resource),
         });
     }
-    if (locale === 'en') return err.message;
-    const errors = dictionaries[locale].errors as Record<string, string>;
-    const msg = errors[err.code];
-    if (!msg) return err.message;
-    return msg.replace('{detail}', err.message);
+    return apiErrorText(locale, err.code, err.message);
 }
 
 /**
@@ -65,22 +60,22 @@ export async function runAction<T>(
                 await clearSession();
                 redirect('/login');
             }
+            const locale = await getLocale();
+            const tr = createTranslator(dictionaries[locale], locale);
             const fieldErrors: Record<string, string> = {};
             // Plan errors name the limit or feature, not a form field.
             const plan = planError(err.code, err.details);
             for (const d of plan ? [] : err.details) {
                 if (d.field && !fieldErrors[d.field]) {
-                    fieldErrors[d.field] = d.message ?? 'Invalid value';
+                    fieldErrors[d.field] = d.message
+                        ? validationMessage(locale, d.message)
+                        : tr('common.invalidValue');
                 }
             }
             let msg = await errorMessage(err);
             if (err.retryAfter && err.status === 429) {
-                msg += ` (retry in ${Math.ceil(err.retryAfter / 60)} min)`;
+                msg += ` ${tr('common.retryIn', { minutes: Math.ceil(err.retryAfter / 60) })}`;
             }
-            const tr = createTranslator(
-                dictionaries[await getLocale()],
-                await getLocale(),
-            );
             const upgrade = plan
                 ? { href: PLAN_PAGE, label: tr('plans.upgrade.link') }
                 : isBillingError(err.code)

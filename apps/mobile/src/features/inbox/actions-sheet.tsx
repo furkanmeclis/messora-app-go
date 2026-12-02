@@ -1,3 +1,4 @@
+import { fold } from '@/i18n/text';
 import { useRouter } from 'expo-router';
 import {
     Bot,
@@ -123,8 +124,8 @@ export function ActionsSheet({
     const members = (users.data ?? []).filter(
         (u) =>
             !memberQ.trim() ||
-            u.name.toLowerCase().includes(memberQ.trim().toLowerCase()) ||
-            u.email.toLowerCase().includes(memberQ.trim().toLowerCase()),
+            fold(u.name).includes(fold(memberQ.trim())) ||
+            fold(u.email).includes(fold(memberQ.trim())),
     );
     const back = (
         <Pressable

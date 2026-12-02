@@ -18,8 +18,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
-import { useT } from '@/i18n/client';
-import { NUMBER_LOCALE } from '@/lib/format';
+import { useNumbers, useT } from '@/i18n/client';
 import type { ActionResult } from '@/lib/types';
 import type { Preflight } from './actions';
 import {
@@ -29,8 +28,6 @@ import {
 } from './campaign-ui';
 
 export type FinishedCampaign = { id: string; name: string };
-
-const fmt = (n: number) => n.toLocaleString(NUMBER_LOCALE);
 
 /**
  * The "previous campaign's unreached customers" audience: an earlier,
@@ -56,6 +53,7 @@ export function PreviousAudience({
     error?: string;
 }) {
     const t = useT();
+    const { number: fmt } = useNumbers();
     const counts = summary && summary.ok ? summary.data.by_failure_class : null;
     const toggle = (c: string, on: boolean) =>
         onClasses(

@@ -6,13 +6,13 @@ const partners: Messages['partners'] = {
         title: 'Sağlayıcılar',
         description:
             'Web sitesinden gelen sağlayıcı programı başvuruları: inceleyin, Partner API’yi içeren bir planla sağlayıcının çalışma alanını açın ya da gerekçesiyle reddedin.',
-        search: 'Şirket, kişi, e-posta veya referans ara',
+        search: 'Firma, kişi, e-posta veya referans ara',
         all: 'Tümü',
         empty: 'Başvuru yok.',
         emptyHint:
             'Web sitesindeki sağlayıcı programı sayfasından gönderilen başvurular burada görünür.',
         columns: {
-            company: 'Şirket',
+            company: 'Firma',
             contact: 'İletişim',
             volume: 'Aylık mesaj',
             status: 'Durum',
@@ -21,7 +21,7 @@ const partners: Messages['partners'] = {
         },
         detail: {
             reference: 'Referans',
-            company: 'Şirket',
+            company: 'Firma',
             contact: 'İletişim kişisi',
             email: 'E-posta',
             phone: 'Telefon',
@@ -32,7 +32,7 @@ const partners: Messages['partners'] = {
             sourcePage: 'Form sayfası',
             ip: 'IP adresi',
             useCase: 'Kullanım amacı',
-            consents: 'Kabul edilen onaylar',
+            consents: 'Verilen onaylar',
             attribution: 'Kaynak',
             decision: 'Karar',
             workspace: 'Çalışma alanı',
@@ -56,16 +56,16 @@ const partners: Messages['partners'] = {
                 'Sağlayıcıya seçilen planla bir çalışma alanı açılır ve başvurana e-posta gönderilir.',
             plan: 'Plan',
             planHint:
-                'Yalnızca sağlayıcı programını ve herkese açık API’yi içeren etkin planlar listelenir.',
+                'Yalnızca sağlayıcı programını ve Public API’yi içeren etkin planlar listelenir.',
             planPlaceholder: 'Plan seçin',
             noPlan: 'Sağlayıcı programını içeren plan yok',
             noPlanHint:
-                'Önce bir planda “Sağlayıcı programı (Partner API)” ve “Herkese açık API” özelliklerini açın.',
+                'Önce bir planda “Sağlayıcı programı (Partner API)” ve “Public API” özelliklerini açın.',
             openPlans: 'Planları aç',
             workspace: 'Çalışma alanı',
             name: 'Çalışma alanının adı',
             nameHint:
-                'Boş bırakırsanız şirket adı kullanılır. Başvuran sahip olarak davet edilir.',
+                'Boş bırakırsanız firma adı kullanılır. Başvuran sahip olarak davet edilir.',
             existing: 'Başvuranın sahibi olduğu çalışma alanı',
             existingPlaceholder: 'Çalışma alanı seçin',
             noExisting:

@@ -23,7 +23,7 @@ const notifications: Messages['notifications'] = {
     opensInWeb: 'Web panelinde açılır',
     pushOffTitle: 'Anlık bildirimleri açın',
     pushOffBody:
-        'Messora kapalıyken bile atamalar, bahsetmeler ve yeni iletiler bu cihaza gelsin.',
+        'Messora kapalıyken bile atamalar, bahsetmeler ve yeni mesajlar bu cihaza gelsin.',
     pushTurnOn: 'Aç',
     pushDeniedTitle: 'Anlık bildirimler kapalı',
     pushDeniedBody:
@@ -41,7 +41,7 @@ const notifications: Messages['notifications'] = {
     channelState: '{channel}: {state}',
     on: 'açık',
     off: 'kapalı',
-    previews: 'İleti önizlemelerini göster',
+    previews: 'Mesaj önizlemelerini göster',
     previewsHint:
         'Bu telefondaki anlık bildirimler kimin ne yazdığını gösterir. Kapalıyken: tarafsız bir “Yeni bir bildiriminiz var”.',
     quietHours: 'Sessiz saatler',
@@ -70,7 +70,7 @@ const notifications: Messages['notifications'] = {
     },
     kinds: {
         conversation_assigned: 'Bana bir konuşma atandığında',
-        conversation_message: 'Konuşmalarıma yeni ileti geldiğinde',
+        conversation_message: 'Konuşmalarıma yeni mesaj geldiğinde',
         note_mention: 'Bir notta benden bahsedildiğinde',
         conversation_handoff: 'Bir konuşma bana devredildiğinde',
         campaign_finished: 'Bir kampanya bittiğinde',

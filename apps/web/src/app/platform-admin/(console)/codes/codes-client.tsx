@@ -538,6 +538,7 @@ function CodeDialog({
                                 id="code-name"
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
+                                lang="en"
                                 className="font-mono uppercase"
                                 autoComplete="off"
                                 data-testid="code-name"
@@ -636,6 +637,7 @@ function BatchDialog({
                             <Input
                                 id="batch-prefix"
                                 value={prefix}
+                                lang="en"
                                 className="font-mono uppercase"
                                 onChange={(e) => setPrefix(e.target.value)}
                             />

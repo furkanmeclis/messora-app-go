@@ -326,7 +326,9 @@ export function TechProviderForm({ config: c }: { config: Config }) {
                                                 'mt-0.5 size-4 shrink-0',
                                                 TONE[ch.status],
                                             )}
-                                            aria-label={ch.status}
+                                            aria-label={t(
+                                                `platform.techProvider.statuses.${ch.status}`,
+                                            )}
                                         />
                                         <span>
                                             <span className="font-medium">

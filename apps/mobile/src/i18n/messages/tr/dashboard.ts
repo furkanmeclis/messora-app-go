@@ -14,7 +14,7 @@ const dashboard: Messages['dashboard'] = {
         'Rolünüzün takip edeceği bir işlem yok. Kampanya ya da konuşma erişimi için bir yöneticiye danışın.',
     protect: {
         title: 'Hesabınızı koruyun',
-        body: 'İki adımlı doğrulamayı açın; çalınan bir parola oturum açmaya yetmesin.',
+        body: 'İki adımlı doğrulamayı açın; çalınan bir şifre oturum açmaya yetmesin.',
         action: 'Güvenliği aç',
     },
     kpi: {

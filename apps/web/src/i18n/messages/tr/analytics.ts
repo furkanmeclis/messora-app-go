@@ -62,20 +62,32 @@ const analytics: Messages['analytics'] = {
     reactionMap: {
         title: 'Olumlu / olumsuz eşleme',
         description:
-            'Şablonun hızlı cevap butonlarını etiketleyin. Basılan buton alıcıyı etiketler (sistem hesaplaması); elle verilen etiket her zaman geçerlidir.',
+            'Şablonun hızlı yanıt butonlarını etiketleyin. Basılan buton alıcıyı etiketler (sistem hesaplaması); elle verilen etiket her zaman geçerlidir.',
         button: 'Buton',
         none: 'Sayılmaz',
         save: 'Eşlemeyi kaydet',
         saved: 'Eşleme kaydedildi; önceki basımlar yeniden etiketlendi.',
-        noButtons: 'Bu şablonda hızlı cevap butonu yok.',
+        noButtons: 'Bu şablonda hızlı yanıt butonu yok.',
         custom: 'Diğer payload',
         add: 'Ekle',
     },
     cost: {
+        categories: {
+            marketing: 'Pazarlama',
+            utility: 'Hizmet',
+            authentication: 'Kimlik doğrulama',
+            authentication_international: 'Kimlik doğrulama (uluslararası)',
+            service: 'Müşteri hizmeti',
+        },
+        types: {
+            regular: 'Ücretli',
+            free_customer_service: 'Ücretsiz: müşteri hizmeti',
+            free_entry_point: 'Ücretsiz: giriş noktası',
+        },
         ai: 'AI maliyeti',
         aiHint: 'Kampanyaya atanan AI istekleri (atama penceresi içindeki cevaplar).',
         aiUsage:
-            '{requests} AI isteği · {tokens} token · {conversations} sohbet',
+            '{requests} AI isteği · {tokens} token · {conversations} konuşma',
         total: 'Operasyon maliyeti (Meta + AI)',
         estimate: 'Mesaj başı tahmin',
         estimateHint:

@@ -145,7 +145,7 @@ export function ContactsTable({
                             /[\p{L}\p{N}]/u.exec(
                                 contactName(c, unnamed),
                             )?.[0] ?? '#'
-                        ).toLocaleUpperCase()}
+                        ).toLocaleUpperCase('tr')}
                     </span>
                     <div className="min-w-0">
                         <div className="flex min-w-0 items-center gap-1.5">
@@ -229,7 +229,11 @@ export function ContactsTable({
             id: 'source',
             header: t('contacts.bulk.source'),
             defaultHidden: true,
-            cell: (c) => <Badge variant="outline">{c.source}</Badge>,
+            cell: (c) => (
+                <Badge variant="outline">
+                    {t(`contacts.detail.sources.${c.source}`)}
+                </Badge>
+            ),
         },
         {
             id: 'added',

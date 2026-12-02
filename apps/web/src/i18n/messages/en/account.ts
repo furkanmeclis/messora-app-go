@@ -18,7 +18,7 @@ const account = {
         twoFactorOn: 'Two-factor on',
         twoFactorOff: 'Two-factor off',
         overview: 'Your account',
-        permissions: '{count} permissions',
+        permissions: '1 permission|{count} permissions',
         quickLinks: 'Shortcuts',
         changePassword: 'Change password',
         manageTwoFactor: 'Two-factor authentication',

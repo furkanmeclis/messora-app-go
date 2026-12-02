@@ -156,5 +156,108 @@ const errors = {
     NOT_TECH_PROVIDER: 'This account is connected with your own Meta app.',
     PLATFORM_WRITE_DENIED:
         "Only the platform admin can change Messora's Tech Provider settings.",
+    ACCESS_TOKEN_EXPIRED: 'Your session has ended. Sign in again.',
+    API_UNREACHABLE: 'The Messora API is not reachable. Try again in a moment.',
+    AI_BUDGET_EXCEEDED: 'The workspace’s monthly AI budget is used up.',
+    ASSISTANT_BUSY: 'The assistant is still answering in this chat.',
+    ASSISTANT_NOT_CONFIGURED: 'The assistant has no AI model yet.',
+    ASSISTANT_NOT_PENDING: 'This action was already decided.',
+    ASSISTANT_RATE_LIMITED: 'Too many questions in a minute. Wait a moment.',
+    ASSISTANT_SUPPORT_SESSION:
+        'The assistant is not available in support sessions.',
+    BATCH_FAILED: 'Unique codes could not be generated. Try another prefix.',
+    BOOTSTRAP_COMPLETE: 'The platform already has an admin.',
+    BOOTSTRAP_TOKEN_INVALID:
+        'This link is invalid or has expired. Create a new one with `messora admin create`.',
+    CALLBACK_NOT_VERIFIED:
+        'This callback’s hash did not match; it cannot be processed.',
+    CAMPAIGN_FINISHED: 'A finished campaign cannot be changed.',
+    CARD_CHECKOUT_FAILED:
+        'PayTR did not open the payment page. Try again or pay by bank transfer.',
+    CARD_DELETE_FAILED: 'PayTR did not delete the card. Try again later.',
+    CARD_PAYMENTS_DISABLED: 'Card payments are not available.',
+    CARD_PAYMENT_NOT_PAID: 'Only a paid card payment can be refunded.',
+    CARD_REFUND_FAILED: 'PayTR refused the refund: {detail}',
+    CREDITS_UNAVAILABLE: 'AI credits are not available.',
+    DATA_REQUEST_DECIDED: 'The request is no longer waiting for a decision.',
+    DATA_REQUEST_NOT_CANCELLABLE: 'The request can no longer be cancelled.',
+    DECLARATIONS_CHANGED: 'The declarations changed. Read them again.',
+    DOMAIN_NOT_VERIFIED: 'Verify the domain first.',
+    DOMAIN_PRIMARY: 'Make another domain the main address first.',
+    DOMAIN_REQUIRED: 'The company’s own sub-domain cannot be removed.',
+    DOMAIN_TAKEN: 'This domain is already in use.',
+    EMAIL_CHANGE_INVALID: 'This confirmation link is invalid or has expired.',
+    EMAIL_NOT_VERIFIED:
+        'Confirm your e-mail address first: open the link we sent you, or request a new one.',
+    EXPORTS_UNAVAILABLE: 'Exports are not available.',
+    EXPORT_NOT_READY: 'The export is not ready or its link has expired.',
+    EXPORT_TOO_LARGE:
+        'The export is too large for a direct download; create it as a report.',
+    FEEDBACK_CONVERTED: 'This feedback is already a ticket.',
+    HANDOFF_INVALID:
+        'This sign-in link is invalid or has expired. Sign in again.',
+    META_API_ERROR: 'Meta rejected the request: {detail}',
+    MOBILE_PUSH_UNAVAILABLE: 'Mobile push cannot be configured here.',
+    NO_BASE_DOMAIN: 'Workspace addresses are not set up (TENANT_BASE_DOMAIN).',
+    NO_SAVED_CARD: 'There is no saved card.',
+    OAUTH_ACCOUNT_UNVERIFIED:
+        'Confirm your Messora e-mail address first (sign in with your password), then link this account.',
+    OAUTH_ALREADY_LINKED:
+        'An account of this provider is already linked. Unlink it first.',
+    OAUTH_EMAIL_UNVERIFIED:
+        'The provider has no verified e-mail address for this account. Verify it there first.',
+    OAUTH_FAILED: 'The provider did not confirm the sign-in. Try again.',
+    OAUTH_IDENTITY_TAKEN:
+        'This account is already linked to another Messora account.',
+    OAUTH_NONCE_INVALID: 'This sign-in attempt expired. Start again.',
+    OAUTH_NO_ACCOUNT:
+        'There is no Messora account for this address. Sign in with your password, or ask for an invitation.',
+    OAUTH_PROVIDER_DISABLED: 'This sign-in method is not available.',
+    OAUTH_STATE_INVALID:
+        'This sign-in attempt expired or was already used. Start again.',
+    OFFER_EXPIRED:
+        'The offer has ended. Choose a running offer or create a new one.',
+    ONBOARDING_CODE_REQUIRED:
+        'The code exchange failed: the company must connect with Meta again from its panel.',
+    OUTSIDE_SERVICE_WINDOW:
+        'The customer has not written to this number in the last 24 hours; only approved templates can be sent.',
+    PARTNERS_UNAVAILABLE: 'Approvals are not available.',
+    PASSKEYS_UNAVAILABLE:
+        'Passkeys are not available at this address. Sign in with your password.',
+    PASSKEY_EXISTS: 'This passkey is already registered.',
+    PASSKEY_INVALID:
+        'This passkey could not be verified. Try again, or sign in with your password.',
+    PASSKEY_LIMIT: 'You have reached the passkey limit. Remove one first.',
+    PASSWORD_RESET_REQUIRED:
+        'Choose a new password with “Forgot password” to continue.',
+    PAYTR_UNAVAILABLE: 'PayTR did not answer. Try again later.',
+    PLAN_EXISTS: 'A plan with this key already exists.',
+    PLAN_REQUEST_CLOSED: 'The request is already closed.',
+    PROVIDER_EXISTS:
+        'Messora already has a key for this provider; edit it instead.',
+    REFERRAL_DECIDED:
+        'This referral was already decided; revoke a counting one instead.',
+    REFERRAL_NOT_IN_REVIEW:
+        'Only a referral waiting for review can be approved.',
+    REFERRAL_NOT_QUALIFIED: 'Only a referral that counts can be revoked.',
+    REWARD_REVOKED: 'This reward was already revoked.',
+    SEALER_UNAVAILABLE: 'Secrets cannot be stored.',
+    STORAGE_UNAVAILABLE: 'File storage is not available.',
+    SUPPORT_ACCESS_UNAVAILABLE: 'Support access is not available.',
+    SUPPORT_READ_ONLY: 'This support session is read-only.',
+    SUPPORT_SESSION: 'This is not possible in a support session.',
+    SUPPORT_SESSION_NOT_ALLOWED: 'This is not possible in a support session.',
+    SUPPORT_TICKET_MERGED:
+        'This ticket was merged into another one; continue there.',
+    SUPPORT_TICKET_NOT_RESOLVED:
+        'A ticket can be rated once it is resolved or closed.',
+    TENANT_NOT_ACTIVE: 'The company is not active.',
+    TENANT_NOT_FOUND: 'There is no Messora workspace at this address.',
+    TENANT_NOT_SUSPENDED: 'The company is not suspended.',
+    TENANT_SUSPENDED: 'This workspace is suspended.',
+    TOO_MANY_DRAFTS: 'Delete some template drafts first (at most 200).',
+    UNEXPECTED_RESPONSE: 'The server sent an unexpected answer. Try again.',
+    WEB_PUSH_DISABLED: 'Web push is not available.',
+    WEB_PUSH_UNAVAILABLE: 'Web push cannot be configured here.',
 };
 export default errors;

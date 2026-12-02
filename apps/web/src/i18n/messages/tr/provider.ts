@@ -91,7 +91,6 @@ const provider: Messages['provider'] = {
             available: 'Kullanılabilir',
             reserved: 'Rezerve',
             nextExpiry: 'En yakın son kullanma',
-            nextExpiryHint: '{date} tarihinde {count} kredi',
             expiringSoon: '30 gün içinde dolacak',
             month: 'Bu ayki gönderimler',
         },
@@ -263,7 +262,7 @@ const provider: Messages['provider'] = {
             deliveryHint: '{failed} başarısız',
             consumed: 'Düşülen kredi',
             consumedHint: '{released} iade · {granted} yüklendi',
-            unlimitedHint: '{count} sınırsız müşterilerden',
+            unlimitedHint: '{count} tanesi sınırsız müşterilerden',
             cost: 'Meta maliyeti (tahmin)',
         },
         chart: {

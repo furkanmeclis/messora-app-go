@@ -583,6 +583,7 @@ export function PlanEditor({
                                     id="plan-currency"
                                     value={d.currency}
                                     maxLength={3}
+                                    lang="en"
                                     className="max-w-24 font-mono uppercase"
                                     onChange={(e) =>
                                         set(

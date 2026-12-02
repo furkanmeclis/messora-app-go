@@ -1,3 +1,5 @@
+import { fold } from '../i18n/text.ts';
+
 /**
  * The webhook event catalogue as the panel shows it: events
  * grouped by category, an example payload for each (docs/WEBHOOKS.md) and
@@ -86,15 +88,9 @@ export function groupEvents<T extends EventItem>(
 
 /** Case- and diacritic-insensitive search over the type and descriptions. */
 export function matchesQuery(query: string, ...texts: string[]): boolean {
-    const norm = (s: string) =>
-        s
-            .toLocaleLowerCase('tr')
-            .normalize('NFD')
-            .replace(/[̀-ͯ]/g, '')
-            .replace(/ı/g, 'i');
-    const q = norm(query.trim());
+    const q = fold(query.trim());
     if (!q) return true;
-    return texts.some((t) => norm(t).includes(q));
+    return texts.some((t) => fold(t).includes(q));
 }
 
 /** Whether all, some or none of types are selected (a tri-state box). */

@@ -11,15 +11,10 @@ import {
     Users,
 } from 'lucide-react';
 import { ClientDataTable } from '@/components/client-data-table';
-import {
-    CostValue,
-    fmtNumber,
-    Kpi,
-    SendsChart,
-} from '@/components/partner-usage';
+import { CostValue, Kpi, SendsChart } from '@/components/partner-usage';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { useT } from '@/i18n/client';
+import { useNumbers, useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import { RangeControls } from '../report-client';
 
@@ -29,6 +24,7 @@ type Row = Schemas['PartnerUsageCustomer'];
 
 export function ProviderDetailReport({ report }: { report: Report }) {
     const t = useT();
+    const { number: fmtNumber } = useNumbers();
     const p = report.provider;
     const range = `from=${report.from}&to=${report.to}&group_by=${report.group_by}`;
     return (

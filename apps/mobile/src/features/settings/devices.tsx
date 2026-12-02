@@ -1,3 +1,4 @@
+import { beforeUppercase } from '@/i18n/text';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Globe, LogOut, Smartphone, Tablet } from 'lucide-react-native';
 import { Alert, Platform, Text, View } from 'react-native';
@@ -51,7 +52,7 @@ type Row =
  * signs out from Settings.
  */
 export function DevicesScreen() {
-    const { t, intl } = useI18n();
+    const { locale, t, intl } = useI18n();
     const toast = useToast();
     const { api, ws } = useApi();
     const queryClient = useQueryClient();
@@ -237,7 +238,7 @@ export function DevicesScreen() {
                             },
                         ]}
                     >
-                        {r.title}
+                        {beforeUppercase(r.title, locale)}
                     </Text>
                 );
             case 'empty':

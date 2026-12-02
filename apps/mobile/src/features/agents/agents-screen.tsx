@@ -1,3 +1,4 @@
+import { percent } from '@/features/campaigns/model';
 import { RNHostView } from '@expo/ui';
 import { Stack, useRouter } from 'expo-router';
 import { Bot, Pencil, TriangleAlert } from 'lucide-react-native';
@@ -152,7 +153,7 @@ export function AgentDetail({
 }
 
 function Detail({ p, native }: { p: AIProfile; native: boolean }) {
-    const { t } = useI18n();
+    const { t, intl } = useI18n();
     const can = useCan();
     const toast = useToast();
     const { colors } = useTheme();
@@ -177,7 +178,7 @@ function Detail({ p, native }: { p: AIProfile; native: boolean }) {
         t('agents.onRequest'),
         h.on_low_confidence !== null
             ? t('agents.onLowConfidence', {
-                  value: `${Math.round(h.on_low_confidence * 100)}%`,
+                  value: percent(h.on_low_confidence, intl),
               })
             : null,
         h.on_no_answer ? t('agents.onNoAnswer') : null,

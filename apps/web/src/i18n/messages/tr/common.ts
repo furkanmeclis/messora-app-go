@@ -49,6 +49,11 @@ const common: Messages['common'] = {
     managedByEnv: 'Ortam değişkeniyle yönetiliyor',
     managedByEnvHint:
         'Bu değer sunucu yapılandırmasındaki {name} değişkeninden gelir ve buradan değiştirilemez.',
+    invalidValue: 'Geçersiz değer',
+    retryIn: '({minutes} dk sonra tekrar deneyin.)',
+    fileTooLarge: 'Dosya {mb} MB’tan büyük.',
+    fileEmpty: 'Dosya boş.',
+    textTooLong: 'Mesaj çok uzun.',
     somethingWentWrong: 'Bir şeyler ters gitti',
     areYouSure: 'Emin misiniz?',
     cannotBeUndone: 'Bu işlem geri alınamaz.',
@@ -59,5 +64,16 @@ const common: Messages['common'] = {
     theme: 'Tema',
     signOut: 'Çıkış yap',
     items: '{count} öğe',
+    duration: {
+        seconds: '{n} sn',
+        minutes: '{n} dk',
+        hours: '{n} sa',
+        days: '{n} gün',
+        hoursMinutes: '{h} sa {m} dk',
+        daysHours: '{d} gün {h} sa',
+    },
+    appDescription: 'WhatsApp Business Cloud API platformu',
+    previousMonth: 'Önceki ay',
+    nextMonth: 'Sonraki ay',
 };
 export default common;

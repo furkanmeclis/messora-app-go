@@ -61,6 +61,7 @@ export type SignupEvent =
     /** A WhatsApp Business app number (coexistence): not supported yet. */
     | { kind: 'finish_app'; wabaId?: string }
     | { kind: 'cancel'; step: string }
+    | { kind: 'no_number' }
     | { kind: 'error'; message: string; code?: string };
 
 const DIGITS = /^[0-9]{1,32}$/;
@@ -97,8 +98,7 @@ export function parseSignupMessage(data: unknown): SignupEvent | null {
             if (!wabaId || !DIGITS.test(wabaId)) return null;
             if (!phoneNumberId || !DIGITS.test(phoneNumberId)) {
                 return {
-                    kind: 'error',
-                    message: 'No phone number was chosen in Meta’s window.',
+                    kind: 'no_number',
                 };
             }
             const businessId = str(d.business_id);

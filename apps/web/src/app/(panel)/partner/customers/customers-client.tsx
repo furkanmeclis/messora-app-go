@@ -39,12 +39,12 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { useCursorRows } from '@/hooks/use-cursor-rows';
-import { useT } from '@/i18n/client';
+import { useNumbers, useT } from '@/i18n/client';
 import { balanceTone, customerBody, type FormError } from '@/lib/partner-panel';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { createCustomerAction, loadCustomersPage } from '../actions';
-import { CustomerStatus, fmtNumber, NAME_CELL } from '../partner-ui';
+import { CustomerStatus, NAME_CELL } from '../partner-ui';
 
 type Row = Schemas['PartnerUsageCustomer'];
 
@@ -67,6 +67,7 @@ export function CustomersTable({
     threshold: number | null;
 }) {
     const t = useT();
+    const { number: fmtNumber } = useNumbers();
     const router = useRouter();
     const formatDateTime = useFormatDateTime();
     const formatDate = useFormatDate();
@@ -156,7 +157,7 @@ export function CustomersTable({
                     {pending && <Spinner className="text-muted-foreground" />}
                     <span className="text-sm text-muted-foreground tabular-nums">
                         {t('provider.customers.count', {
-                            count: fmtNumber(total),
+                            count: total,
                         })}
                     </span>
                 </div>

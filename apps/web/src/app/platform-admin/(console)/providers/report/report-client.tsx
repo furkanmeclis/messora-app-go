@@ -1,5 +1,6 @@
 'use client';
 
+import { TenantStatusBadge } from '../../badges';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -13,13 +14,7 @@ import {
 import { ClientDataTable } from '@/components/client-data-table';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { usePlanName } from '@/components/plan-usage';
-import {
-    CostValue,
-    fmtNumber,
-    Kpi,
-    SendsChart,
-} from '@/components/partner-usage';
-import { Badge } from '@/components/ui/badge';
+import { CostValue, Kpi, SendsChart } from '@/components/partner-usage';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -33,7 +28,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { Segmented } from '@/components/ui/segmented';
 import { Spinner } from '@/components/ui/spinner';
-import { useT } from '@/i18n/client';
+import { useNumbers, useT } from '@/i18n/client';
 import { GROUP_BYS, type UsageGroupBy } from '@/lib/partner-panel';
 import type { Schemas } from '@/lib/types';
 
@@ -121,6 +116,7 @@ export function ProviderReport({
     plans: Schemas['PlatformPlan'][];
 }) {
     const t = useT();
+    const { number: fmtNumber } = useNumbers();
     const planName = usePlanName();
     const planLabel = (key?: string | null) => {
         if (!key) return '—';
@@ -224,9 +220,11 @@ export function ProviderReport({
                                 <div className="flex items-center gap-2 truncate font-medium">
                                     {p.name}
                                     {p.status !== 'active' && (
-                                        <Badge variant="outline">
-                                            {p.status}
-                                        </Badge>
+                                        <TenantStatusBadge
+                                            status={
+                                                p.status as Schemas['TenantStatus']
+                                            }
+                                        />
                                     )}
                                 </div>
                                 <div className="truncate font-mono text-xs text-muted-foreground">

@@ -46,7 +46,7 @@ Uygulama panelindeki geçici token'lar birkaç saat ya da bir gün içinde biter
 |---|---|
 | Ad | Panelde görmek istediğiniz ad (ör. "Ana marka") |
 | WhatsApp Business Hesap ID | 2. adımın sonu |
-| Erişim belirteci | 2. adımdaki System User token'ı |
+| Erişim token’ı | 2. adımdaki System User token'ı |
 | Uygulama ID (App ID) | 1. adım |
 | Uygulama gizli anahtarı (App secret) | 1. adım |
 
@@ -54,12 +54,12 @@ Messora kaydetmeden önce token'ı Meta ile doğrular (geçerlilik, izinler, WAB
 
 ## 4. Webhook'u uygulamanızda ayarlayın
 
-Aynı sayfadaki **Geri çağırma adresi (Callback URL)** ve **Doğrulama belirteci (Verify token)** firmanıza özeldir; kopyala düğmeleriyle alın.
+Aynı sayfadaki **Geri çağırma adresi (Callback URL)** ve **Doğrulama token’ı (Verify token)** firmanıza özeldir; kopyala düğmeleriyle alın.
 
 1. Uygulama panelinde **WhatsApp → Configuration → Webhook → Edit**.
 2. **Callback URL:** Messora'daki geri çağırma adresi (`https://hooks.messora.tech/meta/…`).
-3. **Verify token:** Messora'daki doğrulama belirteci.
-4. **Verify and save**. Meta adresi hemen çağırır; belirteç eşleşirse kaydedilir.
+3. **Verify token:** Messora'daki doğrulama token’ı.
+4. **Verify and save**. Meta adresi hemen çağırır; token eşleşirse kaydedilir.
 5. **Webhook fields → Manage** altında şu alanlara **Subscribe** deyin:
    - `messages` (gelen mesajlar ve teslim durumları — zorunlu)
    - `message_template_status_update`
@@ -78,7 +78,7 @@ Aynı sayfadaki **Geri çağırma adresi (Callback URL)** ve **Doğrulama belirt
 | Kontrol | Ne bakılır |
 |---|---|
 | Uygulama bilgileri | App ID ve App secret kayıtlı mı |
-| Erişim belirteci | Meta token'ı uygulamanızla doğruluyor mu (`debug_token`), süresi doluyor mu, aynı uygulamaya mı ait |
+| Erişim token’ı | Meta token'ı uygulamanızla doğruluyor mu (`debug_token`), süresi doluyor mu, aynı uygulamaya mı ait |
 | Telefon numaraları | Token WABA'nın numaralarını okuyabiliyor mu |
 | Webhook aboneliği | Uygulamanız WABA'nın webhook'larına abone mi (`subscribed_apps`); değilse Messora abone eder |
 | Gelen webhook'lar | Meta'dan doğru imzalı bir webhook gelmiş mi |
@@ -94,10 +94,10 @@ Aynı sayfadaki **Geri çağırma adresi (Callback URL)** ve **Doğrulama belirt
 - **Bağlı olmayan hesaplara gelen olaylar:** uygulamanız, Messora'da bağlı olmayan bir WABA için olay gönderdi; bu olaylar işlenmez. O WABA'yı bağlayın ya da uygulamanızda aboneliğini kaldırın.
 - **Erişim token'ları:** her hesabın token türü ve bitiş tarihi.
 
-## Adres ya da belirteç sızarsa
+## Adres ya da token sızarsa
 
 - **Yeni adres:** yeni bir geri çağırma adresi üretir. Eski adres seçtiğiniz süre boyunca (hemen, 24 saat, 3 gün ya da 7 gün) çalışmaya devam eder; bu sürede yeni adresi uygulamanıza girip **Verify and save** deyin. Süre dolunca eski adres yanıt vermez.
-- **Yeni doğrulama belirteci:** eski belirteç hemen geçersiz olur. Meta belirteci yalnızca adres doğrulanırken ister; yenisini girip tekrar doğrulayın.
+- **Yeni doğrulama token’ı:** eski token hemen geçersiz olur. Meta token’ı yalnızca adres doğrulanırken ister; yenisini girip tekrar doğrulayın.
 - App secret sızdıysa Meta'da **App settings → Basic → Reset** ile yenileyin ve Messora'da hesabın App secret'ını değiştirin.
 
 ## Sık karşılaşılan sorunlar

@@ -1,6 +1,9 @@
 import 'server-only';
 
 import { NextResponse, type NextRequest } from 'next/server';
+import { apiErrorText } from '@/i18n/api-error';
+import { getLocale, getT } from '@/i18n/server';
+import { validationMessage } from '@/i18n/validation';
 import { serverConfig } from './config';
 import { getPlatformToken, getSessionToken } from './session';
 import { forwardHost } from './tenant-host';
@@ -56,12 +59,64 @@ function plain(status: number, text: string) {
     });
 }
 
-/** The API's error message, for a download that failed. */
+/** The error's message in the user's language, for a failed download. */
 async function errorText(res: Response): Promise<string> {
     const body = (await res.json().catch(() => null)) as {
-        error?: { message?: string };
+        error?: { code?: string; message?: string };
     } | null;
-    return body?.error?.message ?? `The download failed (${res.status}).`;
+    return body?.error?.message
+        ? apiErrorText(
+              await getLocale(),
+              body.error.code ?? '',
+              body.error.message,
+          )
+        : (await getT())('errors.UNEXPECTED_RESPONSE');
+}
+
+/**
+ * The API's JSON error with its message (and its details') in the user's
+ * language; the code and everything else stay.
+ */
+async function localizedError(text: string): Promise<string> {
+    const locale = await getLocale();
+    if (locale === 'en') return text;
+    try {
+        const body = JSON.parse(text) as {
+            error?: {
+                code?: string;
+                message?: string;
+                details?: { message?: string }[];
+            };
+        };
+        if (!body.error?.message) return text;
+        body.error.message = apiErrorText(
+            locale,
+            body.error.code ?? '',
+            body.error.message,
+        );
+        for (const d of body.error.details ?? []) {
+            if (d.message) d.message = validationMessage(locale, d.message);
+        }
+        return JSON.stringify(body);
+    } catch {
+        return text;
+    }
+}
+
+/** The panel's own JSON error, in the user's language and the API's shape. */
+async function failure(
+    status: number,
+    code: 'FORBIDDEN' | 'UNAUTHORIZED' | 'VALIDATION_ERROR' | 'API_UNREACHABLE',
+    detail?: { key: 'fileTooLarge' | 'fileEmpty' | 'textTooLong'; mb?: number },
+) {
+    const t = await getT();
+    const message = detail
+        ? t(`common.${detail.key}`, { mb: detail.mb ?? 0 })
+        : t(`errors.${code === 'UNAUTHORIZED' ? 'SESSION_INVALID' : code}`);
+    return NextResponse.json(
+        { error: { code, message, details: [] }, meta: {} },
+        { status, headers: { 'Cache-Control': 'no-store' } },
+    );
 }
 
 /**
@@ -75,7 +130,7 @@ export async function streamDownload(
 ): Promise<NextResponse> {
     if (crossSite(req)) return plain(403, 'Forbidden');
     const h = await apiHeaders(req, auth);
-    if (!h) return plain(401, 'Your session has ended. Sign in again.');
+    if (!h) return plain(401, (await getT())('errors.SESSION_INVALID'));
     let res: Response;
     try {
         res = await fetch(`${serverConfig().apiInternalUrl}/api/v1${path}`, {
@@ -84,7 +139,7 @@ export async function streamDownload(
             signal: req.signal,
         });
     } catch {
-        return plain(503, 'The Messora API is not reachable.');
+        return plain(503, (await getT())('errors.API_UNREACHABLE'));
     }
     if (!res.ok || !res.body) {
         const status = [400, 401, 402, 403, 404, 409, 422].includes(res.status)
@@ -105,8 +160,8 @@ export async function streamDownload(
 
 /**
  * Streams the request body (a file) to the Go API and returns its JSON
- * answer unchanged, so the browser sees the usual envelope and error
- * details. The body is never held in memory.
+ * answer, so the browser sees the usual envelope and error details (errors
+ * in the user's language). The body is never held in memory.
  */
 export async function streamUpload(
     req: NextRequest,
@@ -115,26 +170,20 @@ export async function streamUpload(
     method: 'POST' | 'PUT' = 'POST',
     auth: 'session' | 'platform' = 'session',
 ): Promise<NextResponse> {
-    const fail = (status: number, code: string, message: string) =>
-        NextResponse.json(
-            { error: { code, message, details: [] }, meta: {} },
-            { status },
-        );
-    if (crossSite(req)) return fail(403, 'FORBIDDEN', 'Forbidden');
+    if (crossSite(req)) return failure(403, 'FORBIDDEN');
     const h = await apiHeaders(req, auth);
     if (!h) {
-        return fail(401, 'UNAUTHORIZED', 'Your session has ended.');
+        return failure(401, 'UNAUTHORIZED');
     }
     const length = Number(req.headers.get('content-length') ?? '0');
     if (length > maxBytes) {
-        return fail(
-            413,
-            'VALIDATION_ERROR',
-            `The file is larger than ${Math.round(maxBytes / 1024 / 1024)} MB.`,
-        );
+        return failure(413, 'VALIDATION_ERROR', {
+            key: 'fileTooLarge',
+            mb: Math.round(maxBytes / 1024 / 1024),
+        });
     }
     if (!req.body) {
-        return fail(422, 'VALIDATION_ERROR', 'The file is empty.');
+        return failure(422, 'VALIDATION_ERROR', { key: 'fileEmpty' });
     }
     h.set(
         'Content-Type',
@@ -154,14 +203,10 @@ export async function streamUpload(
             duplex: 'half',
         } as RequestInit & { duplex: 'half' });
     } catch {
-        return fail(
-            503,
-            'API_UNREACHABLE',
-            'The Messora API is not reachable. Try again in a moment.',
-        );
+        return failure(503, 'API_UNREACHABLE');
     }
     const text = await res.text();
-    return new NextResponse(text, {
+    return new NextResponse(res.ok ? text : await localizedError(text), {
         status: res.status,
         headers: {
             'Content-Type': 'application/json',
@@ -181,17 +226,12 @@ export async function streamEvents(
     req: NextRequest,
     path: string,
 ): Promise<NextResponse> {
-    const fail = (status: number, code: string, message: string) =>
-        NextResponse.json(
-            { error: { code, message, details: [] }, meta: {} },
-            { status, headers: { 'Cache-Control': 'no-store' } },
-        );
-    if (crossSite(req)) return fail(403, 'FORBIDDEN', 'Forbidden');
+    if (crossSite(req)) return failure(403, 'FORBIDDEN');
     const h = await apiHeaders(req);
-    if (!h) return fail(401, 'UNAUTHORIZED', 'Your session has ended.');
+    if (!h) return failure(401, 'UNAUTHORIZED');
     const body = await req.text();
     if (body.length > 64 * 1024) {
-        return fail(413, 'VALIDATION_ERROR', 'The message is too long.');
+        return failure(413, 'VALIDATION_ERROR', { key: 'textTooLong' });
     }
     h.set('Content-Type', 'application/json');
     h.set('Accept', 'text/event-stream');
@@ -205,15 +245,11 @@ export async function streamEvents(
             signal: req.signal,
         });
     } catch {
-        return fail(
-            503,
-            'API_UNREACHABLE',
-            'The Messora API is not reachable. Try again in a moment.',
-        );
+        return failure(503, 'API_UNREACHABLE');
     }
     const type = res.headers.get('content-type') ?? '';
     if (!type.startsWith('text/event-stream') || !res.body) {
-        return new NextResponse(await res.text(), {
+        return new NextResponse(await localizedError(await res.text()), {
             status: res.status,
             headers: {
                 'Content-Type': 'application/json',

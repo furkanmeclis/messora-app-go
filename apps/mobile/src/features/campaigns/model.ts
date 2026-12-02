@@ -1,3 +1,4 @@
+import type { Translate } from '@/i18n/translate';
 import type { Schemas } from '@/api/client';
 import {
     templateParams,
@@ -288,4 +289,23 @@ export function preflightBody(
         template_language: s.template.language,
         ...(s.phoneNumberId ? { phone_number_id: s.phoneNumberId } : {}),
     };
+}
+
+const PAUSE_REASONS = [
+    'manual',
+    'system',
+    'messaging_limit',
+    'offer_expired',
+    'spam_protection',
+    'quiet_hours',
+    'subscription_read_only',
+    'message_balance',
+] as const;
+
+/** Why a campaign is paused, in the app's language. */
+export function pausedReason(t: Translate, reason: string): string {
+    const known = PAUSE_REASONS.find((x) => x === reason);
+    return known
+        ? t(`campaigns.pausedReason.${known}`)
+        : t('campaigns.pausedReason.other', { reason });
 }

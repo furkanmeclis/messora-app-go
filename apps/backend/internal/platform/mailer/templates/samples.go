@@ -144,7 +144,7 @@ func Sample(kind Kind, locale string) Data {
 		c := tenant
 		c.UnsubscribeURL = app + "/account/notifications"
 		return NotificationData{Common: c, PreferencesURL: app + "/account/notifications", Item: NotificationItem{
-			Title: pick("Deniz Kaya size bir sohbet atadı", "Deniz Kaya assigned you a conversation"),
+			Title: pick("Deniz Kaya size bir konuşma atadı", "Deniz Kaya assigned you a conversation"),
 			Body:  pick("Mehmet Yılmaz: Siparişim ne zaman gelir?", "Mehmet Yılmaz: When will my order arrive?"),
 			Count: 1, At: at, URL: app + "/inbox?c=0193a6c4-7f2e-7b3c-9d1e-4a5b6c7d8e9f"}}
 	case NotificationDigest:

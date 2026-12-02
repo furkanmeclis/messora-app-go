@@ -79,7 +79,7 @@ const developer: Messages['developer'] = {
                 'https://example.com/hooks/messora gibi tam bir URL girin.',
             scheme: 'URL https:// ile başlamalı.',
             credentials:
-                'Kullanıcı adını ve parolayı URL’den çıkarın; istekleri imzayla doğrulayın.',
+                'Kullanıcı adını ve şifreyi URL’den çıkarın; istekleri imzayla doğrulayın.',
         },
         insecure:
             'HTTPS kullanın. Düz http:// adresleri yalnızca geliştirme kurulumlarında çalışır.',

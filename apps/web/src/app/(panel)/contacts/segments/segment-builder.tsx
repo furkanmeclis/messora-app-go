@@ -32,7 +32,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { DatePicker } from '@/components/ui/date-picker';
 import { NumberField } from '@/components/ui/number-field';
-import { useT } from '@/i18n/client';
+import { useNumbers, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
 import { cn } from '@/lib/utils';
 import type { Segment, SegmentPreview } from '@/lib/types';
@@ -62,7 +62,6 @@ import {
     type RuleNode,
     type TreeNode,
 } from './segment-tree';
-import { NUMBER_LOCALE } from '@/lib/format';
 
 type Option = { id: string; name: string };
 
@@ -454,6 +453,7 @@ function PreviewCard({
     canViewContacts: boolean;
 }) {
     const t = useT();
+    const { number: fmt } = useNumbers();
     const data =
         state.kind === 'ok'
             ? state.data
@@ -487,7 +487,7 @@ function PreviewCard({
                             aria-live="polite"
                             data-testid="segment-count"
                         >
-                            {data.count.toLocaleString(NUMBER_LOCALE)}
+                            {fmt(data.count)}
                         </p>
                         {data.sample.length > 0 ? (
                             <ul className="divide-y">

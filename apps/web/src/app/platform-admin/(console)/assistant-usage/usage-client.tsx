@@ -6,15 +6,12 @@ import { ClientDataTable } from '@/components/client-data-table';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { useLocale, useT } from '@/i18n/client';
-import { NUMBER_LOCALE } from '@/lib/format';
+import { useLocale, useNumbers, useT } from '@/i18n/client';
 import { formatCredits } from '@/lib/plan';
 import type { Schemas } from '@/lib/types';
 import { EmptyState } from '../admin-table';
 
 type Row = Schemas['PlatformAssistantUsage'];
-
-const n = (v: number) => v.toLocaleString(NUMBER_LOCALE);
 
 /** Turns, tool calls, tokens and credits of the assistant per workspace. */
 export function AssistantUsageTable({
@@ -27,6 +24,7 @@ export function AssistantUsageTable({
     periods: number[];
 }) {
     const t = useT();
+    const { number: n, amount } = useNumbers();
     const locale = useLocale();
     const fmt = useFormatDateTime();
     const totals = rows.reduce(
@@ -150,7 +148,7 @@ export function AssistantUsageTable({
                         sortValue: (r) => Number(r.cost),
                         cell: (r) => (
                             <span className="tabular-nums">
-                                ${Number(r.cost).toFixed(4)}
+                                {amount(r.cost, 'USD')}
                             </span>
                         ),
                     },

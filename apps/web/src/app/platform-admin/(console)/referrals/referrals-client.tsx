@@ -884,6 +884,7 @@ function SettingsForm({
                                 referee_discount_code: e.target.value,
                             })
                         }
+                        lang="en"
                         className="uppercase"
                         maxLength={40}
                     />

@@ -8,6 +8,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Mobile: save files, tag many contacts, export CSV.** Photos and videos
+  in a conversation are saved to the phone's gallery from the message's
+  menu or the full-screen view, documents through the share sheet. Several
+  tags, also a new one, are added to or removed from the selected contacts
+  in one go. Roles with `contacts.export` export the filtered contact list
+  as CSV to the share sheet, with the panel's audit entry. The app asks only
+  to add to the gallery, never to read it. Needs a new native build.
 - **Unlimited credits for sub-customers.** A provider can exempt a
   sub-customer from credits with `unlimited_credits` (Partner API create and
   update, or the switch on the customer's page). Its sends are not refused
@@ -38,6 +45,19 @@ All notable changes to this project are documented here. The format follows
 - **Website: search checks in the build.** The link check fails when the
   sitemaps and the indexable pages differ, when no link leads to a page and
   when two pages share a title or a description.
+
+### Fixed
+
+- **Turkish and English everywhere.** API errors, validation messages and
+  stored problems (WhatsApp account, token, campaign) that reached the
+  Turkish panel and app in English are translated; raw values (pause
+  reasons, price categories, template quality, permissions, workspace
+  status) have labels. Numbers, percentages, amounts, file sizes and
+  durations follow the chosen language. Search and upper case handle the
+  Turkish i/İ/ı/I. The campaign report (XLSX, PDF) and the WhatsApp account
+  warning e-mail come in the workspace's and the reader's language. One
+  Turkish term per concept: "konuşma" for a customer conversation, "şifre",
+  "token", "hızlı yanıt", "firma".
 
 ### Changed
 
@@ -93,6 +113,11 @@ All notable changes to this project are documented here. The format follows
   no longer see the "signature check is off" warning.
 - **Invitations.** The page shows the role in the visitor's language and
   the expiry in their time zone.
+- **Mobile: Expo SDK 58 patches** (expo 58.1.1, @expo/ui 58.1.0,
+  expo-router 58.0.34, expo-file-system 58.0.16, expo-notifications
+  58.1.11). On Android, sheets sized to their content open in full instead
+  of halfway. The native fingerprint changes, so the next release is a new
+  build.
 - **Website:** the cookie banner showed "Manage preferences" and "Save my
   choice" together and its top was out of reach on small phones; the plans'
   structured data had no image.
