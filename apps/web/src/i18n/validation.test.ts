@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { validationMessages } from './messages/tr/validation.ts';
+import { storedError, storedErrors } from './stored-errors.ts';
 import { validationMessage } from './validation.ts';
 
 test('validation messages are translated by their text', () => {
@@ -43,4 +44,17 @@ test('every listed validation message still exists in the API', () => {
         (en) => !go.includes(JSON.stringify(en)),
     );
     assert.deepEqual(stale, []);
+});
+
+test('stored problems are translated by their text', () => {
+    assert.equal(
+        storedError(
+            'tr',
+            'The access token lacks the permission whatsapp_business_messaging.',
+        ),
+        'Erişim token’ında şu izin eksik: whatsapp_business_messaging.',
+    );
+    for (const en of Object.keys(storedErrors)) {
+        assert.notEqual(storedError('tr', en.replace(/%[sq]/g, 'x')), en);
+    }
 });

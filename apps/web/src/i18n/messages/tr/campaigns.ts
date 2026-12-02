@@ -209,6 +209,9 @@ const campaigns: Messages['campaigns'] = {
             offer_expired: 'teklifin süresi doldu',
             spam_protection: 'kampanya koruması (spam ve kalite sinyalleri)',
             quiet_hours: 'sessiz saatler (bitince devam eder)',
+            subscription_read_only:
+                'ödenmemiş fatura (çalışma alanı salt okunur)',
+            message_balance: 'mesaj bakiyesi bitti',
         },
         contactDeleted: 'Kişi silindi',
         pauses: 'Duraklatma geçmişi',

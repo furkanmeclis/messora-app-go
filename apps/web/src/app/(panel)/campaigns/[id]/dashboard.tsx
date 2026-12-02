@@ -1,5 +1,6 @@
 'use client';
 
+import { storedError } from '@/i18n/stored-errors';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -44,7 +45,7 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { useFormatDateTime } from '@/components/display-preferences';
-import { useNumbers, useT } from '@/i18n/client';
+import { useLocale, useNumbers, useT } from '@/i18n/client';
 import type { Translate } from '@/i18n/translate';
 import { formatInZone } from '@/lib/timezone';
 import type { ActionResult, Campaign, CampaignEventItem } from '@/lib/types';
@@ -89,6 +90,7 @@ export function CampaignDashboard({
     perms: Perms;
 }) {
     const t = useT();
+    const uiLocale = useLocale();
     const formatDateTime = useFormatDateTime();
     const router = useRouter();
     const rt = useRealtimeState();
@@ -210,7 +212,9 @@ export function CampaignDashboard({
                             ? t('campaigns.dashboard.pausedAutomatically')
                             : t('campaigns.dashboard.lastError')}
                     </AlertTitle>
-                    <AlertDescription>{c.last_error}</AlertDescription>
+                    <AlertDescription>
+                        {storedError(uiLocale, c.last_error)}
+                    </AlertDescription>
                 </Alert>
             )}
 

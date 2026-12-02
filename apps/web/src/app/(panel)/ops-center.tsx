@@ -1,5 +1,6 @@
 'use client';
 
+import { storedError } from '@/i18n/stored-errors';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import {
@@ -496,6 +497,7 @@ function Alerts({
     perms: OpsPerms;
 }) {
     const t = useT();
+    const uiLocale = useLocale();
     const formatDateTime = useFormatDateTime();
     const items: {
         key: string;
@@ -514,8 +516,8 @@ function Alerts({
     for (const x of a.accounts) {
         const detail =
             x.status !== 'active'
-                ? `${t(`overview.ops.alerts.accountStatus.${x.status}`)}${x.last_error ? ` (${x.last_error})` : ''}`
-                : x.token_warning ||
+                ? `${t(`overview.ops.alerts.accountStatus.${x.status}`)}${x.last_error ? ` (${storedError(uiLocale, x.last_error)})` : ''}`
+                : (x.token_warning && storedError(uiLocale, x.token_warning)) ||
                   (x.token_expires_at
                       ? t('overview.ops.alerts.tokenExpires', {
                             date: formatDateTime(x.token_expires_at),
@@ -630,6 +632,7 @@ function CampaignsSection({
     onChanged: () => void;
 }) {
     const t = useT();
+    const uiLocale = useLocale();
     const numbers = useNumbers();
     const { number: fmt } = numbers;
     const locale = intlLocale(useLocale());
@@ -738,7 +741,7 @@ function CampaignsSection({
                     </Badge>
                 ) : c.last_error ? (
                     <span className="text-xs text-destructive">
-                        {c.last_error}
+                        {storedError(uiLocale, c.last_error)}
                     </span>
                 ) : (
                     '—'

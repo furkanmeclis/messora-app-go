@@ -206,6 +206,9 @@ const campaigns = {
             offer_expired: 'the offer ended',
             spam_protection: 'campaign protection (spam and quality signals)',
             quiet_hours: 'quiet hours (resumes when they end)',
+            subscription_read_only:
+                'unpaid invoice (the workspace is read-only)',
+            message_balance: 'message balance used up',
         },
         contactDeleted: 'Contact deleted',
         pauses: 'Pause history',

@@ -1,5 +1,6 @@
 'use client';
 
+import { storedError } from '@/i18n/stored-errors';
 import { useState, useTransition } from 'react';
 import {
     ChevronDown,
@@ -19,7 +20,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
 import type { WhatsAppAccount } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { checkAccountAction } from './actions';
@@ -55,6 +56,7 @@ export function TokenHealth({
     manage: boolean;
 }) {
     const t = useT();
+    const uiLocale = useLocale();
     const date = useFormatDate();
     const dateTime = useFormatDateTime();
     const { guard } = useReauth();
@@ -121,7 +123,7 @@ export function TokenHealth({
             </div>
             {a.token.warning && health !== 'permanent' && (
                 <p className="text-xs text-muted-foreground">
-                    {a.token.warning}
+                    {storedError(uiLocale, a.token.warning)}
                 </p>
             )}
         </div>
@@ -199,13 +201,14 @@ export function AccountProblem({
     action?: React.ReactNode;
 }) {
     const t = useT();
+    const uiLocale = useLocale();
     if (a.status !== 'error' || !a.last_error) return null;
     return (
         <Alert variant="destructive">
             <ShieldAlert />
             <AlertTitle>{t('channels.token.problemTitle')}</AlertTitle>
             <AlertDescription className="space-y-2">
-                <p>{a.last_error}</p>
+                <p>{storedError(uiLocale, a.last_error)}</p>
                 <p>{t('channels.token.problemHint')}</p>
                 {action}
             </AlertDescription>

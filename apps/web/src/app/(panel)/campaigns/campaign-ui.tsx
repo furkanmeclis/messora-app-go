@@ -207,6 +207,8 @@ const PAUSE_REASONS = [
     'offer_expired',
     'spam_protection',
     'quiet_hours',
+    'subscription_read_only',
+    'message_balance',
 ] as const;
 
 /** Why a campaign was paused (unknown reasons are shown as they are). */
