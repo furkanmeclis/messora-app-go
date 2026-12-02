@@ -6,6 +6,30 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Partner API reference at its own address.** The notification
+  providers' documentation moved out of the main API reference to
+  `/docs/partner`, with its own navigation, search, introduction and
+  machine-readable document (`/api/v1/partner/openapi.json`); the main
+  reference (`/docs/api`, `/api/v1/openapi.json`) no longer lists the
+  Partner API and links to it instead. Old `/docs/api/partner-api/…`
+  addresses redirect to the new pages.
+  - The single `partner` tag is split into Sub-customers, Credits,
+    Messages, Templates & tariff, Opt-outs, Webhooks, Usage reports,
+    Numbers and Settings, grouped as Customers & credits, Sending, Events,
+    Reporting and Setup after the guides (onboarding, credits, sending,
+    webhook events, usage, error codes).
+  - Operation names read like the rest of the reference ("Create a
+    sub-customer", "Grant credits", "Send a template"); query parameters
+    and idempotency keys are described, with examples.
+  - The introduction covers the address, authentication, scopes
+    (`partner.read`, `partner.manage`, `partner.send`, `webhooks.manage`),
+    rate and daily limits, idempotency, errors, pagination and webhooks.
+- **API references: realistic samples.** Request and response samples are
+  built from the schemas' examples (a response inside its `data`/`meta`
+  envelope) instead of placeholder values, in both references.
+
 ### Fixed
 
 - **Media library: large phone photos work as WhatsApp images.** Library

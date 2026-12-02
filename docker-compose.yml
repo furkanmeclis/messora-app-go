@@ -359,7 +359,7 @@ services:
     restart: unless-stopped
     logging: *logging
 
-  # The public API reference at /docs/api on every app host (apps/docs;
+  # The public API references at /docs/api and /docs/partner on every app host (apps/docs;
   # Caddy routes the path here). It holds no secrets and reads only the
   # API's public OpenAPI document, keeping the last one it read while the
   # API is down (so nothing here waits for the API).

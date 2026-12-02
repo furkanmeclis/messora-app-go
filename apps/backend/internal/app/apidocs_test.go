@@ -38,9 +38,20 @@ func TestPublicDocumentMatchesRoutes(t *testing.T) {
 	for _, o := range apidocs.Operations(full) {
 		specOps[strings.ToUpper(o.Method)+" /api/v1"+o.Path] = o.Op
 	}
+	// Every API key route is in the main document or the Partner one
+	// (whoami is in both).
+	partner, err := apidocs.Public(full, apidocs.Options{Document: apidocs.Partner, Version: "test", APIKeyPerMinute: apiguard.APIKeyPerMinute})
+	if err != nil {
+		t.Fatal(err)
+	}
 	var documented []string
-	for _, o := range apidocs.Operations(pub) {
-		documented = append(documented, strings.ToUpper(o.Method)+" /api/v1"+o.Path)
+	for _, d := range []apidocs.Doc{pub, partner} {
+		for _, o := range apidocs.Operations(d) {
+			id := strings.ToUpper(o.Method) + " /api/v1" + o.Path
+			if !slices.Contains(documented, id) {
+				documented = append(documented, id)
+			}
+		}
 	}
 
 	var routes, publicRoutes []string

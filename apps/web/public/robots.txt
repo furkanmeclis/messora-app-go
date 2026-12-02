@@ -1,7 +1,9 @@
-# The panel is not for search engines. The public API reference's home page
-# (/docs/api, apps/docs) is; its sub-pages are crawlable so their
-# "noindex" is read, and its search endpoint is not.
+# The panel is not for search engines. The public API references' home pages
+# (/docs/api and /docs/partner, apps/docs) are; their sub-pages are crawlable so their
+# "noindex" is read, and their search endpoints are not.
 User-agent: *
 Allow: /docs/api
 Disallow: /docs/api/api/
+Allow: /docs/partner
+Disallow: /docs/partner/api/
 Disallow: /

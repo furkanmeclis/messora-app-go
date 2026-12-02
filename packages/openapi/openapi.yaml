@@ -99,9 +99,38 @@ tags:
   - name: mobile
     x-displayName: Mobile app
     description: "The mobile app's own sign-in (password, TOTP, Google), token refresh, workspace switching and its device (push token)."
-  - name: partner
-    x-displayName: Partner
-    description: "Notification providers (the Partner API): sub-customers, their credits (with expiry), the template credit tariff, credit-checked sending, usage reports and webhook events. Scopes: `partner.read` (read), `partner.manage` (everything) and `partner.send` (only `POST /partner/messages`, `GET /partner/messages/{messageId}` and `GET /partner/templates`)."
+  # The Partner API (docs/PARTNERS.md) is published as its own document and
+  # reference (/docs/partner); apidocs.PartnerTagGroups lists these tags.
+  - name: partner-customers
+    x-displayName: Sub-customers
+    description: "Your own customers as records under your key (`external_id`): create them, look them up, rename, suspend, and set their daily limit and low-credit threshold."
+  - name: partner-credits
+    x-displayName: Credits
+    description: "Each sub-customer's credits: lots with a required expiry, spent soonest expiry first. Grant them, correct them and read the balance with its ledger."
+  - name: partner-messages
+    x-displayName: Messages
+    description: "Send an approved template for a sub-customer in one credit-checked request, and follow each send's delivery and credits."
+  - name: partner-templates
+    x-displayName: Templates & tariff
+    description: "Your approved templates with what one send costs a sub-customer, and the variable that carries the sub-customer's company name."
+  - name: partner-opt-outs
+    x-displayName: Opt-outs
+    description: Recipients that must not be messaged, by every sub-customer (global) or by one.
+  - name: partner-usage
+    x-displayName: Usage reports
+    description: "Messages, credits and Meta's estimated cost per sub-customer and per period, as JSON or CSV."
+  - name: partner-webhooks
+    x-displayName: Webhooks
+    description: "Endpoints that receive the Partner API's events (every state of a send, low and expired credits, opt-outs and replies), each naming the sub-customer."
+  - name: partner-numbers
+    x-displayName: Numbers
+    description: Your WhatsApp numbers and their notification mode.
+  - name: partner-settings
+    x-displayName: Settings
+    description: "Your defaults for every sub-customer, such as the low-credit threshold."
+  - name: partner-programme
+    x-displayName: Provider programme
+    description: "The provider programme's application form (the website; not part of the published reference)."
   - name: platform
     x-displayName: Platform admin
     description: The platform admin panel (admin host only; never part of the public API).
@@ -9747,7 +9776,7 @@ paths:
   /partner-applications:
     post:
       operationId: createPartnerApplication
-      tags: [partner]
+      tags: [partner-programme]
       summary: Apply for the provider programme
       description: >-
         The provider programme's application form (the website posts it). A
@@ -9779,8 +9808,8 @@ paths:
   /partner/customers:
     get:
       operationId: listPartnerCustomers
-      tags: [partner]
-      summary: Sub-customers, newest first
+      tags: [partner-customers]
+      summary: List sub-customers
       description: >-
         The provider's sub-customers, newest first, paged with `cursor`. `q`
         matches the external id, the name or the display name. Needs the
@@ -9789,7 +9818,7 @@ paths:
       x-messora-feature: partner
       parameters:
         - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: "External id, name or display name contains" }
-        - { name: status, in: query, schema: { $ref: "#/components/schemas/PartnerCustomerStatus" } }
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/PartnerCustomerStatus" }, description: "Only active or only suspended sub-customers." }
         - { $ref: "#/components/parameters/Cursor" }
         - { $ref: "#/components/parameters/Limit" }
       responses:
@@ -9805,8 +9834,8 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createPartnerCustomer
-      tags: [partner]
-      summary: Create a sub-customer (idempotent on external_id)
+      tags: [partner-customers]
+      summary: Create a sub-customer
       description: >-
         Records a sub-customer under the provider's own key (`external_id`,
         unique per provider). When a customer with that `external_id` exists
@@ -9843,8 +9872,8 @@ paths:
   /partner/customers/{customerId}:
     get:
       operationId: getPartnerCustomer
-      tags: [partner]
-      summary: A sub-customer
+      tags: [partner-customers]
+      summary: Get a sub-customer
       description: The sub-customer with its contact details, status and metadata.
       security: [{ session: [partner.read] }, { apiKey: [partner.read] }, { session: [partner.manage] }, { apiKey: [partner.manage] }]
       x-messora-feature: partner
@@ -9864,8 +9893,8 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     patch:
       operationId: updatePartnerCustomer
-      tags: [partner]
-      summary: Change a sub-customer
+      tags: [partner-customers]
+      summary: Update a sub-customer
       description: >-
         Changes the fields sent; `null` clears a contact field. `metadata`
         replaces the stored object. A suspended customer keeps its credits;
@@ -9895,8 +9924,8 @@ paths:
   /partner/customers/{customerId}/credits:
     get:
       operationId: getPartnerCustomerCredits
-      tags: [partner]
-      summary: A sub-customer's credit balance and ledger
+      tags: [partner-credits]
+      summary: "Get a sub-customer's credits"
       description: >-
         The balance (`available`, `reserved`, the next expiry), the lots that
         still hold credits (soonest expiry first: the order they are spent
@@ -9921,8 +9950,8 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: grantPartnerCredits
-      tags: [partner]
-      summary: Grant credits to a sub-customer
+      tags: [partner-credits]
+      summary: Grant credits
       description: >-
         Adds a lot of `amount` credits that expires at `expires_at`
         (required, in the future: `422 CREDIT_EXPIRY_REQUIRED` otherwise).
@@ -9962,8 +9991,8 @@ paths:
   /partner/customers/{customerId}/credits/adjustments:
     post:
       operationId: adjustPartnerCredits
-      tags: [partner]
-      summary: Correct a sub-customer's credits
+      tags: [partner-credits]
+      summary: Adjust credits
       description: >-
         A signed correction with a reason. A negative `amount` takes credits
         from the available balance, soonest expiry first; more than is
@@ -9997,8 +10026,8 @@ paths:
   /partner/templates:
     get:
       operationId: listPartnerTemplates
-      tags: [partner]
-      summary: Approved templates with their credit cost
+      tags: [partner-templates]
+      summary: List templates with their cost
       description: >-
         The approved templates of the provider's WhatsApp numbers with their
         variables and what one send costs a sub-customer in credits: the
@@ -10020,8 +10049,8 @@ paths:
   /partner/templates/{templateName}/cost:
     put:
       operationId: setPartnerTemplateCost
-      tags: [partner]
-      summary: Set a template's credit cost
+      tags: [partner-templates]
+      summary: "Set a template's cost"
       description: >-
         Sets how many credits (a whole number, 0 or more) one send of the
         template costs a sub-customer. Without `language` the cost applies to
@@ -10052,8 +10081,8 @@ paths:
   /partner/templates/{templateName}/company-name:
     put:
       operationId: setPartnerTemplateCompanyName
-      tags: [partner]
-      summary: Choose the variable that carries the sub-customer's name
+      tags: [partner-templates]
+      summary: "Set a template's company-name variable"
       description: >-
         Names the template variable that every send fills with the
         sub-customer's `display_name`, for every language of the template:
@@ -10086,8 +10115,8 @@ paths:
   /partner/usage:
     get:
       operationId: getPartnerUsage
-      tags: [partner]
-      summary: Usage per sub-customer and per period (JSON or CSV)
+      tags: [partner-usage]
+      summary: Get the usage report
       description: >-
         What the provider's sub-customers sent and spent in a date range (days
         of the workspace's time zone; the last 30 days by default), with
@@ -10110,13 +10139,13 @@ paths:
       security: [{ session: [partner.read] }, { apiKey: [partner.read] }, { session: [partner.manage] }, { apiKey: [partner.manage] }]
       x-messora-feature: partner
       parameters:
-        - { name: customer_id, in: query, schema: { type: string, format: uuid } }
-        - { name: external_id, in: query, schema: { type: string, minLength: 1, maxLength: 128 } }
+        - { name: customer_id, in: query, schema: { type: string, format: uuid }, description: "One sub-customer, by its id." }
+        - { name: external_id, in: query, schema: { type: string, minLength: 1, maxLength: 128 }, description: "One sub-customer, by your own key." }
         - { name: from, in: query, schema: { type: string, format: date }, description: "First day (inclusive); defaults to 29 days before `to`." }
         - { name: to, in: query, schema: { type: string, format: date }, description: "Last day (inclusive); defaults to today. At most 366 days after `from`." }
         - { name: group_by, in: query, schema: { $ref: "#/components/schemas/PartnerUsageGroupBy" } }
         - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: "External id, name or display name contains" }
-        - { name: status, in: query, schema: { $ref: "#/components/schemas/PartnerCustomerStatus" } }
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/PartnerCustomerStatus" }, description: "Only active or only suspended sub-customers." }
         - { name: format, in: query, schema: { type: string, enum: [json, csv] }, description: "csv: the CSV export. Without it, `Accept: text/csv` asks for the CSV too." }
         - { $ref: "#/components/parameters/Cursor" }
         - { $ref: "#/components/parameters/Limit" }
@@ -10138,8 +10167,8 @@ paths:
   /partner/messages:
     get:
       operationId: listPartnerMessages
-      tags: [partner]
-      summary: Sends, newest first
+      tags: [partner-messages]
+      summary: List sends
       description: >-
         The provider's sends, newest first, paged with `cursor`, each as `GET
         /partner/messages/{messageId}` returns it. Filter by customer
@@ -10148,11 +10177,11 @@ paths:
       security: [{ session: [partner.read] }, { apiKey: [partner.read] }, { session: [partner.manage] }, { apiKey: [partner.manage] }]
       x-messora-feature: partner
       parameters:
-        - { name: customer_id, in: query, schema: { type: string, format: uuid } }
-        - { name: external_id, in: query, schema: { type: string, minLength: 1, maxLength: 128 } }
-        - { name: status, in: query, schema: { $ref: "#/components/schemas/PartnerMessageStatus" } }
-        - { name: from, in: query, schema: { type: string, format: date } }
-        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: customer_id, in: query, schema: { type: string, format: uuid }, description: "One sub-customer, by its id." }
+        - { name: external_id, in: query, schema: { type: string, minLength: 1, maxLength: 128 }, description: "One sub-customer, by your own key." }
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/PartnerMessageStatus" }, description: "Only sends with this status." }
+        - { name: from, in: query, schema: { type: string, format: date }, description: "First day (inclusive), in the workspace's time zone." }
+        - { name: to, in: query, schema: { type: string, format: date }, description: "Last day (inclusive), in the workspace's time zone." }
         - { $ref: "#/components/parameters/Cursor" }
         - { $ref: "#/components/parameters/Limit" }
       responses:
@@ -10169,8 +10198,8 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: sendPartnerMessage
-      tags: [partner]
-      summary: Send a template for a sub-customer (credit-checked)
+      tags: [partner-messages]
+      summary: Send a template
       description: >-
         Sends an approved template to `to` on behalf of a sub-customer
         (`customer_id` or `external_id`). In order: the customer must be
@@ -10219,8 +10248,8 @@ paths:
   /partner/messages/{messageId}:
     get:
       operationId: getPartnerMessage
-      tags: [partner]
-      summary: A send's status and credits
+      tags: [partner-messages]
+      summary: Get a send
       description: The send's delivery status, its timestamps and what happened to its credits.
       security: [{ session: [partner.read] }, { apiKey: [partner.read] }, { session: [partner.manage] }, { apiKey: [partner.manage] }, { session: [partner.send] }, { apiKey: [partner.send] }]
       x-messora-feature: partner
@@ -10242,8 +10271,8 @@ paths:
   /partner/opt-outs:
     get:
       operationId: listPartnerOptOuts
-      tags: [partner]
-      summary: Recipients that opted out, newest first
+      tags: [partner-opt-outs]
+      summary: List opt-outs
       description: >-
         Opt-outs of every sub-customer (`customer` null, global) and of one,
         newest first, paged with `cursor`. `phone` and `customer_id` filter;
@@ -10252,8 +10281,8 @@ paths:
       x-messora-feature: partner
       parameters:
         - { name: phone, in: query, schema: { type: string, maxLength: 32 }, description: The recipient (international format). }
-        - { name: customer_id, in: query, schema: { type: string, format: uuid } }
-        - { name: scope, in: query, schema: { type: string, enum: [global] } }
+        - { name: customer_id, in: query, schema: { type: string, format: uuid }, description: "One sub-customer, by its id." }
+        - { name: scope, in: query, schema: { type: string, enum: [global] }, description: "global: only the opt-outs that cover every sub-customer." }
         - { $ref: "#/components/parameters/Cursor" }
         - { $ref: "#/components/parameters/Limit" }
       responses:
@@ -10269,7 +10298,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createPartnerOptOut
-      tags: [partner]
+      tags: [partner-opt-outs]
       summary: Record an opt-out
       description: >-
         Stops sends to `phone` from every sub-customer (no customer given)
@@ -10304,7 +10333,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     delete:
       operationId: deletePartnerOptOut
-      tags: [partner]
+      tags: [partner-opt-outs]
       summary: Remove an opt-out
       description: >-
         Removes the global opt-out of `phone` (no `customer_id`) or its
@@ -10327,9 +10356,12 @@ paths:
   /partner/settings:
     get:
       operationId: getPartnerSettings
-      tags: [partner]
-      summary: The provider's defaults
-      description: "`credit_low_threshold`: the default threshold of `credit.low` (null: off)."
+      tags: [partner-settings]
+      summary: Get the settings
+      description: >-
+        Your defaults for every sub-customer: `credit_low_threshold` is the
+        threshold below which `credit.low` fires for a sub-customer without
+        its own (`null`: off).
       security: [{ session: [partner.read] }, { apiKey: [partner.read] }, { session: [partner.manage] }, { apiKey: [partner.manage] }]
       x-messora-feature: partner
       responses:
@@ -10344,8 +10376,8 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     patch:
       operationId: updatePartnerSettings
-      tags: [partner]
-      summary: Change the provider's defaults
+      tags: [partner-settings]
+      summary: Update the settings
       description: >-
         `credit_low_threshold`: `credit.low` fires once when a sub-customer's
         available credits fall below it (a customer's own threshold wins);
@@ -10372,8 +10404,8 @@ paths:
   /partner/numbers:
     get:
       operationId: listPartnerNumbers
-      tags: [partner]
-      summary: The provider's WhatsApp numbers and their notification mode
+      tags: [partner-numbers]
+      summary: List numbers
       description: >-
         Every connected number with `notification_only`; use its `id` as
         `phone_number_id` when sending from one of several numbers.
@@ -10393,8 +10425,8 @@ paths:
   /partner/numbers/{phoneNumberId}/notification-mode:
     put:
       operationId: setPartnerNumberNotificationMode
-      tags: [partner]
-      summary: Switch a number's notification mode
+      tags: [partner-numbers]
+      summary: "Set a number's notification mode"
       description: >-
         A number in notification mode only sends notifications: its
         conversations are left out of the inbox, the AI and automations do
@@ -10426,8 +10458,8 @@ paths:
   /partner/webhook-events:
     get:
       operationId: listPartnerWebhookEventTypes
-      tags: [partner]
-      summary: The Partner API's webhook events
+      tags: [partner-webhooks]
+      summary: List event types
       description: >-
         Events of the Partner API an endpoint can subscribe to. Each payload
         carries `customer` (`id`, `external_id`, `display_name`), null only
@@ -10448,8 +10480,8 @@ paths:
   /partner/webhook-endpoints:
     get:
       operationId: listPartnerWebhookEndpoints
-      tags: [partner]
-      summary: Webhook endpoints with their Partner API events
+      tags: [partner-webhooks]
+      summary: List webhook endpoints
       description: >-
         Every webhook endpoint of the workspace with the Partner API events it
         receives (its other events are listed by `GET /webhook-endpoints`).
@@ -10467,8 +10499,8 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createPartnerWebhookEndpoint
-      tags: [partner]
-      summary: Register an endpoint for Partner API events
+      tags: [partner-webhooks]
+      summary: Create a webhook endpoint
       description: >-
         Like `POST /webhook-endpoints`, but the endpoint may receive Partner
         API events (`event_types`), the workspace's other events
@@ -10499,8 +10531,8 @@ paths:
   /partner/webhook-endpoints/{endpointId}/events:
     put:
       operationId: setPartnerWebhookEvents
-      tags: [partner]
-      summary: Choose an endpoint's Partner API events
+      tags: [partner-webhooks]
+      summary: "Set an endpoint's events"
       description: >-
         Replaces the Partner API events the endpoint receives and, when
         `standard_event_types` is given, its other events too (otherwise they
@@ -11974,6 +12006,7 @@ components:
       description: >-
         Required. A grant repeated with the same key returns the first grant
         instead of adding credits again, for as long as the lot exists.
+      example: inv-2026-12-1042
       schema: { type: string, minLength: 8, maxLength: 200 }
     PartnerMessageIdempotencyKey:
       name: Idempotency-Key
@@ -11983,6 +12016,7 @@ components:
         Required, unique per provider for good. A send repeated with the same
         key returns the first send instead of sending again; the same key
         with a different request is `409 IDEMPOTENCY_KEY_REUSED`.
+      example: invoice-1042-2026-12
       schema: { type: string, minLength: 8, maxLength: 200 }
     PartnerMessageId:
       name: messageId

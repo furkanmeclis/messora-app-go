@@ -21,11 +21,16 @@ the hooks in `internal/modules/messaging` (`PartnerHooks`), migrations
 `apps/backend/queries/app/partners.sql` and `partner_usage.sql`, admin page
 `apps/web/src/app/platform-admin/(console)/providers`, website page
 `apps/website/src/views/Providers.astro` (`/provider-programme`,
-`/en/provider-programme`). The API reference's "Partner API" section (apps/docs) opens
-with guides (`apps/docs/src/content/partner-guides.ts`: overview and
-onboarding, credits, sending, webhooks, usage, error codes) before the
-generated pages of the `partner` operations (the `Partner API` group of
-`apidocs.TagGroups`).
+`/en/provider-programme`). The Partner API has a reference of its own at `/docs/partner` (apps/docs),
+built from its own document (`GET /api/v1/partner/openapi.json`, the
+operations of the `partner-*` tags plus `GET /api-keys/whoami`, grouped by
+`apidocs.PartnerTagGroups`; the main document at `/api/v1/openapi.json` and
+the reference at `/docs/api` leave them out). It opens with an introduction
+(`apps/backend/internal/platform/apidocs/partner_intro.md`) and guides
+(`apps/docs/src/content/partner-guides.ts`, `/docs/partner/guides/…`:
+onboarding, credits, sending, webhook events, usage, error codes) before
+the generated pages (Customers & credits, Sending, Events, Reporting,
+Setup). The old addresses `/docs/api/partner-api/…` redirect there.
 
 ## Admission
 

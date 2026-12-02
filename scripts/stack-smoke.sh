@@ -17,6 +17,9 @@ esac
 echo "→ API reference responds anonymously (apps/docs behind the edge)"
 [ "$(code "$BASE/docs/api")" = 200 ] || fail "API reference not served at /docs/api"
 [ "$(code "$BASE/docs/api/messaging/messages/send-message")" = 200 ] || fail "API reference operation page missing"
+[ "$(code "$BASE/docs/partner")" = 200 ] || fail "Partner API reference not served at /docs/partner"
+[ "$(code "$BASE/docs/partner/sending/messages/send-message")" = 200 ] || fail "Partner API reference operation page missing"
+[ "$(code "$BASE/api/v1/partner/openapi.json")" = 200 ] || fail "Partner API document not served"
 
 echo "→ API rejects callers without credentials"
 [ "$(code "$BASE/api/v1/system/failed-jobs")" = 401 ] || fail "failed jobs reachable anonymously"

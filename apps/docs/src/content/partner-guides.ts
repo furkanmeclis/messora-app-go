@@ -1,11 +1,13 @@
 /**
- * The Partner API guides (docs/PARTNERS.md): Markdown pages shown in the
- * "Partner API" group of the navigation, before the generated reference of
- * the partner operations. English only, and no links to the panel: the
- * reference is served on every workspace's address.
+ * The Partner API guides (docs/PARTNERS.md): Markdown pages of the Partner
+ * API reference (/docs/partner/guides/<slug>), listed after its
+ * introduction and before the generated operations. English only, and no
+ * links to the panel: the reference is served on every workspace's
+ * address. Links are routes below the base path (/partner/…);
+ * {{BASE_URL}} becomes the document's API address.
  */
 export type Guide = {
-    /** The page's path below the group: /partner-api/<slug>. */
+    /** The page's path: /docs/partner/guides/<slug>. */
     slug: string;
     title: string;
     description: string;
@@ -15,102 +17,99 @@ export type Guide = {
 
 export const partnerGuides: Guide[] = [
     {
-        slug: "overview",
-        title: "Partner API overview",
+        slug: "onboarding",
+        title: "Onboarding",
         description:
-            "Send WhatsApp notifications to your own customers from your own number, under your own name, with credits you give them.",
-        body: `The Partner API is for software companies (an accounting package, an
-e-commerce platform, a booking system) that want to offer WhatsApp
-notifications to **their own customers**. You send from your own WhatsApp
-number and under your own name; your customers and their recipients only
-ever see you.
+            "From the application to the first send: your number, an API key, a webhook endpoint, the tariff and your first sub-customer.",
+        body: `Provider accounts are opened by application. Once yours is approved,
+these steps take you to the first notification.
 
-Your customers are **sub-customers**: records inside your workspace, keyed
-by your own identifier (\`external_id\`). They have no login of their own. You
-give each one **credits** that expire, every send of a template costs a
-number of credits that you set, and Messora checks and settles the credits
-for every message.
+## 1. Apply
 
-## How it fits together
+Apply through the provider programme form on the Messora website. You get a
+reference (\`PA-XXXXXXXX\`) and an e-mail confirming that the application
+was received. The Messora team reviews it; on approval your workspace (a
+new one, or one you already own) gets a plan with the partner feature and
+you are e-mailed. A rejection comes with a reason.
 
-| Piece | What it is |
-|---|---|
-| Sub-customer | A record with your \`external_id\`, a \`name\` and a \`display_name\` (the company name its messages carry), a status (\`active\`, \`suspended\`), an optional daily limit and low-credit threshold. |
-| Credits | Lots with an amount and a required expiry. Spent soonest expiry first. |
-| Tariff | What one send of a template costs (per template, optionally per language; 1 credit without one; 0 makes it free). |
-| Sends | \`POST /partner/messages\`: checks, reserves the credits and queues the template in one step. |
-| Events | Webhooks for every state of a send, low and expired credits, opt-outs and replies, each naming the sub-customer. |
-| Usage | \`GET /partner/usage\`: messages, credits and Meta's estimated cost per sub-customer and per period, also as CSV. |
+## 2. Connect your number
 
-## Onboarding
+Connect your WhatsApp Business number and get your templates approved by
+Meta as usual. Then switch the number to **notification mode**:
+[List numbers](/partner/setup/numbers/list-numbers) shows its \`id\`, and
+[Set a number's notification mode](/partner/setup/numbers/set-number-notification-mode)
+switches it with \`{"enabled": true}\`.
 
-1. **Apply.** Provider accounts are opened by application only, through the
-   provider programme form on the Messora website. You get a reference
-   (\`PA-XXXXXXXX\`) and an e-mail confirming that the application was
-   received.
-2. **Approval.** The Messora team reviews the application. On approval your
-   workspace (a new one, or one you already own) gets a plan with the
-   partner feature, and you are e-mailed. A rejection comes with a reason.
-3. **Connect your number.** Connect your WhatsApp Business number and get
-   your templates approved by Meta as usual. Then switch the number to
-   **notification mode** with
-   \`PUT /partner/numbers/{phoneNumberId}/notification-mode\`
-   (\`{"enabled": true}\`; \`GET /partner/numbers\` lists your numbers). A number
-   in notification mode only sends notifications: its conversations stay out
-   of the inbox, no AI or automation answers on it, and no auto-reply is
-   sent. Replies are still stored and reach your webhooks.
-4. **Create an API key** with the Partner API scopes (below), and register a
-   webhook endpoint for the Partner API events
-   (\`POST /partner/webhook-endpoints\`).
-5. **Set the tariff** (\`PUT /partner/templates/{templateName}/cost\`) and,
-   if your template's company name is not a variable called \`company_name\`,
-   choose which variable carries it
-   (\`PUT /partner/templates/{templateName}/company-name\`).
-6. **Create sub-customers, give them credits and send.**
+A number in notification mode only sends notifications: its conversations
+stay out of the inbox, no AI or automation answers on it, and no auto-reply
+is sent. Replies are still stored and reach your webhooks as
+\`reply.received\`.
+
+## 3. Create an API key
+
+Create a key under **API keys** in the panel with the scopes your system
+needs (see the [introduction](/partner#scopes)): \`partner.manage\` for
+everything, \`partner.send\` for a sending system that should see nothing
+else, \`webhooks.manage\` for the webhook endpoints.
+[Check a key](/partner/setup/api-keys/get-api-key-self) to see its scopes.
+
+## 4. Register a webhook endpoint
+
+[Create a webhook endpoint](/partner/events/webhooks/create-webhook-endpoint)
+for the Partner API's events, at least \`message.delivered\`,
+\`message.failed\` and \`credit.low\`. Keep the signing secret: it is shown
+once. See [Webhook events](/partner/guides/webhooks) for the payloads.
+
+## 5. Set the tariff
+
+Every send of a template costs a sub-customer credits: 1 unless you set
+another cost ([Set a template's cost](/partner/sending/templates/set-template-cost),
+per template or per language; 0 makes it free).
+[List templates with their cost](/partner/sending/templates/list-templates)
+shows what each one costs and its variables.
+
+If the variable that carries the company name is not called
+\`company_name\`, choose it with
+[Set a template's company-name variable](/partner/sending/templates/set-template-company-name).
+
+## 6. Create a sub-customer, give it credits and send
 
 \`\`\`shell
 # A sub-customer (idempotent on external_id)
-curl -X POST https://api.example/partner/customers \\
+curl -X POST {{BASE_URL}}/partner/customers \\
   -H "Authorization: Bearer msk_live_…" -H "Content-Type: application/json" \\
-  -d '{"external_id": "acc-1042", "name": "Yıldız Mali Müşavirlik", "display_name": "Yıldız Muhasebe"}'
+  -d '{"external_id": "acc-1042", "name": "Yıldız Mali Müşavirlik Ltd. Şti.", "display_name": "Yıldız Muhasebe"}'
 
 # 500 credits that expire at the end of January
-curl -X POST https://api.example/partner/customers/{customerId}/credits \\
+curl -X POST {{BASE_URL}}/partner/customers/{customerId}/credits \\
   -H "Authorization: Bearer msk_live_…" -H "Idempotency-Key: inv-2026-12-1042" \\
   -H "Content-Type: application/json" \\
   -d '{"amount": 500, "expires_at": "2027-01-31T21:00:00Z", "reason": "December package"}'
+
+# An invoice notification for that sub-customer
+curl -X POST {{BASE_URL}}/partner/messages \\
+  -H "Authorization: Bearer msk_live_…" -H "Idempotency-Key: invoice-1042-2026-12" \\
+  -H "Content-Type: application/json" \\
+  -d '{"external_id": "acc-1042", "to": "+905551112233", "template": {"name": "invoice_ready", "language": "tr"}, "variables": {"body": {"2": "1 Aralık"}}}'
 \`\`\`
 
-(\`https://api.example\` stands for your API address, see the introduction.)
-
-## Scopes
-
-Every Partner API operation needs the partner feature of your plan
-(\`403 PARTNER_NOT_ENABLED\` otherwise) and one of these scopes. Owners and
-admins of the workspace have all three.
-
-| Scope | Allows |
-|---|---|
-| \`partner.read\` | Reading: sub-customers, credits, sends, opt-outs, settings, numbers, templates and usage. |
-| \`partner.manage\` | **Everything** of the Partner API: all of \`partner.read\`, plus creating and changing sub-customers, granting and adjusting credits, the tariff, opt-outs, settings, notification mode, webhook endpoints and sending. |
-| \`partner.send\` | **Only** sending: \`POST /partner/messages\`, \`GET /partner/messages/{messageId}\` and \`GET /partner/templates\`. Give this scope to the system that sends notifications when it should not see or change anything else. |
-
-A key without the scope an operation needs gets \`403 FORBIDDEN\` with the
-missing permission in the message.
+The send answers \`202\` with \`credits.state: "reserved"\`; the credits are
+charged when Meta reports the message sent. See [Credits](/partner/guides/credits)
+and [Sending](/partner/guides/sending).
 
 ## Your brand, everywhere
 
 - Messages go from your number, with your verified name.
 - A sub-customer's \`display_name\` fills the template's company-name
-  variable, so one template carries every customer's own name (see
-  Sending).
-- Messora never e-mails or notifies your sub-customers or their recipients.
+  variable, so one template carries every customer's own name.
+- Your sub-customers and their recipients are never e-mailed or notified by
+  anyone but you.
 
 ## Out of scope
 
 No inbox or AI for notification numbers, no logins for sub-customers and
 no İYS integration. Meta bills your WhatsApp account directly for every
-message; the cost the usage report shows is Messora's estimate.
+message; the cost the usage report shows is an estimate.
 `,
     },
     {
@@ -123,7 +122,8 @@ Messora keeps the ledger.
 
 ## Lots and expiry
 
-Credits come in **lots**. Every grant creates one:
+Credits come in **lots**. Every [grant](/partner/customers-and-credits/credits/grant-credits)
+creates one:
 
 \`\`\`http
 POST /partner/customers/{customerId}/credits
@@ -149,8 +149,9 @@ same.
 
 ## Balance
 
-\`GET /partner/customers/{customerId}/credits\` returns the balance, the open
-lots in spending order and the ledger's entries, newest first.
+[Get a sub-customer's credits](/partner/customers-and-credits/credits/get-customer-credits)
+returns the balance, the open lots in spending order and the ledger's
+entries, newest first.
 
 | Field | Meaning |
 |---|---|
@@ -187,7 +188,8 @@ Every send goes through three steps:
 
 ## Adjustments
 
-\`POST /partner/customers/{customerId}/credits/adjustments\` corrects a
+[Adjust credits](/partner/customers-and-credits/credits/adjust-credits)
+(\`POST /partner/customers/{customerId}/credits/adjustments\`) corrects a
 balance with a signed \`amount\` and a required \`reason\`. A positive one
 creates a lot and needs \`expires_at\`; a negative one takes credits FEFO and
 cannot exceed \`available\`.
@@ -241,8 +243,9 @@ Idempotency-Key: invoice-1042-2026-12
 - Without \`phone_number_id\` the send goes from your only number in
   notification mode, else your default number.
 
-The answer is \`202\` with the send; \`GET /partner/messages/{messageId}\`
-returns the same object later, and \`GET /partner/messages\` lists sends
+The answer is \`202\` with the send ([Send a template](/partner/sending/messages/send-message));
+[Get a send](/partner/sending/messages/get-message) returns the same object
+later, and [List sends](/partner/sending/messages/list-messages) lists them
 newest first (filter by customer, status and days).
 
 \`\`\`json
@@ -325,9 +328,11 @@ A recipient on your opt-out list cannot be messaged:
 - **global** (\`customer\` null): from no sub-customer at all;
 - **per customer**: from that sub-customer only.
 
-\`POST /partner/opt-outs\` adds one, \`GET /partner/opt-outs\` lists them,
-\`DELETE /partner/opt-outs?phone=…[&customer_id=…]\` removes the global one or
-the customer's. A stop word the recipient sends records a global opt-out
+[Record an opt-out](/partner/sending/opt-outs/create-opt-out) adds one,
+[List opt-outs](/partner/sending/opt-outs/list-opt-outs) lists them and
+[Remove an opt-out](/partner/sending/opt-outs/delete-opt-out)
+(\`DELETE /partner/opt-outs?phone=…[&customer_id=…]\`) removes the global one
+or the customer's. A stop word the recipient sends records a global opt-out
 (see Webhooks).
 
 ## Templates the Partner API cannot send
@@ -339,10 +344,11 @@ carousels and location headers.
     },
     {
         slug: "webhooks",
-        title: "Partner webhooks",
+        title: "Webhook events",
         description:
             "Every state of a send, low and expired credits, opt-outs and replies, each naming the sub-customer.",
-        body: `Register an endpoint for the Partner API events:
+        body: `Register an endpoint for the Partner API events
+([Create a webhook endpoint](/partner/events/webhooks/create-webhook-endpoint)):
 
 \`\`\`http
 POST /partner/webhook-endpoints
@@ -351,12 +357,13 @@ POST /partner/webhook-endpoints
  "event_types": ["message.delivered", "message.failed", "message.unknown", "credit.low", "reply.received"]}
 \`\`\`
 
-The secret is returned once. \`GET /partner/webhook-events\` lists the
-events, \`PUT /partner/webhook-endpoints/{endpointId}/events\` replaces an
-endpoint's events, and \`standard_event_types\` adds the workspace's other
+The secret is returned once. [List event types](/partner/events/webhooks/list-webhook-event-types)
+lists the events, [Set an endpoint's events](/partner/events/webhooks/set-webhook-events)
+replaces an endpoint's events, and \`standard_event_types\` adds the workspace's other
 events (such as \`message.received\`) to the same endpoint.
 
-Partner events are delivered exactly like the workspace's other webhooks:
+Partner events are delivered exactly like the workspace's other webhooks
+(see [Webhooks](/api#webhooks) in the API reference):
 the same envelope (\`id\`, \`type\`, \`version\`, \`created_at\`, \`data\`), the same
 \`Messora-Signature\` header (HMAC-SHA256 of \`"<t>.<raw body>"\` with the
 endpoint secret), the same retries and delivery log. Delivery is at least
@@ -493,8 +500,9 @@ There is no automatic answer to replies.
         title: "Usage reports",
         description:
             "Messages, credits and Meta's estimated cost per sub-customer and per period, as JSON or CSV.",
-        body: `\`GET /partner/usage\` reports what your sub-customers sent and spent in a
-range of days, with totals, a series by period and a page of customers.
+        body: `[Get the usage report](/partner/reporting/usage/get-usage)
+(\`GET /partner/usage\`) reports what your sub-customers sent and spent in
+a range of days, with totals, a series by period and a page of customers.
 
 \`\`\`http
 GET /partner/usage?from=2026-11-01&to=2026-11-30&group_by=week
@@ -593,17 +601,19 @@ spreadsheets do not run them as formulas.
 
 ## The list of sends
 
-\`GET /partner/messages\` lists the sends behind the figures, newest first,
+[List sends](/partner/sending/messages/list-messages) lists the sends
+behind the figures, newest first,
 filtered by customer (\`customer_id\` or \`external_id\`), \`status\` and days
 (\`from\`, \`to\`).
 `,
     },
     {
         slug: "errors",
-        title: "Partner error codes",
+        title: "Error codes",
         description:
             "The Partner API's own error codes, on top of the API's common ones.",
-        body: `Errors use the API's common envelope:
+        body: `Errors use the API's common envelope (see
+[Responses and errors](/partner#responses-and-errors)):
 \`{"error": {"code", "message", "details": [{"field", "code", "message"}]}}\`.
 These codes are the Partner API's own.
 

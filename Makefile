@@ -176,8 +176,8 @@ api-check: ## Fail if generated API code is out of date with the spec
 	@cmp -s /tmp/messora-api.gen.go $(BACKEND)/internal/api/api.gen.go || { echo "$(BACKEND)/internal/api is stale: run make api"; exit 1; }
 
 .PHONY: api-docs
-api-docs: ## Regenerate docs/API.md (public endpoint inventory) and bin/openapi.public.json
-	cd $(BACKEND) && go run ./cmd/apidocs -spec $(CURDIR)/$(SPEC) -md $(CURDIR)/docs/API.md -json $(CURDIR)/bin/openapi.public.json -version $(VERSION)
+api-docs: ## Regenerate docs/API.md (public endpoint inventory), bin/openapi.public.json and bin/openapi.partner.json
+	cd $(BACKEND) && go run ./cmd/apidocs -spec $(CURDIR)/$(SPEC) -md $(CURDIR)/docs/API.md -json $(CURDIR)/bin/openapi.public.json -partner-json $(CURDIR)/bin/openapi.partner.json -version $(VERSION)
 
 .PHONY: api-docs-check
 api-docs-check: ## Fail if a public operation is undocumented or docs/API.md is stale
