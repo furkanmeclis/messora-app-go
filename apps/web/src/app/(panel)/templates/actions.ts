@@ -30,7 +30,7 @@ export async function createTemplateAction(
     idempotencyKey: string,
 ): Promise<ActionResult<Template>> {
     const t = await getT();
-    if (!UUID.test(input.account_id)) {
+    if (!UUID.test(input.account_id ?? '')) {
         const message = t('templates.validation.chooseAccount');
         return {
             ok: false,

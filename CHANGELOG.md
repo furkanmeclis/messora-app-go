@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Default account for templates.** `POST /templates` and
+  `POST /templates/samples` may leave `account_id` out when the workspace
+  has exactly one connected WhatsApp account, and `GET /partner/numbers`
+  returns each number's `account_id`.
 - **Mobile: save files, tag many contacts, export CSV.** Photos and videos
   in a conversation are saved to the phone's gallery from the message's
   menu or the full-screen view, documents through the share sheet. Several

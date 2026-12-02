@@ -2274,7 +2274,10 @@ paths:
       security: [{ session: [templates.manage] }, { apiKey: [templates.manage] }]
       x-messora-raw-body: 104857600
       parameters:
-        - { name: account_id, in: query, required: true, schema: { type: string, format: uuid } }
+        - name: account_id
+          in: query
+          description: The WhatsApp account. May be left out when the workspace has exactly one connected account.
+          schema: { type: string, format: uuid }
         - { name: filename, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 240 } }
       requestBody:
         required: true
@@ -13219,15 +13222,16 @@ components:
 
     PartnerNumber:
       type: object
-      required: [id, display_phone_number, verified_name, account_name, is_default, notification_only]
+      required: [id, display_phone_number, verified_name, account_id, account_name, is_default, notification_only]
       properties:
         id: { type: string, format: uuid }
         display_phone_number: { type: string }
         verified_name: { type: string }
+        account_id: { type: string, format: uuid, description: The number's WhatsApp account (templates are created on it). }
         account_name: { type: string }
         is_default: { type: boolean }
         notification_only: { type: boolean, description: "No inbox, AI, automations or auto-replies on this number." }
-      example: {"id": "019a8c2e-4f1b-7a04-9c3d-5e7a10000004", "display_phone_number": "+90 212 555 01 23", "verified_name": "EasyTrade Haberci", "account_name": "EasyTrade", "is_default": true, "notification_only": true}
+      example: {"id": "019a8c2e-4f1b-7a04-9c3d-5e7a10000004", "display_phone_number": "+90 212 555 01 23", "verified_name": "EasyTrade Haberci", "account_id": "019a8c2e-4f1b-7a0f-9c3d-5e7a1000000f", "account_name": "EasyTrade", "is_default": true, "notification_only": true}
     PartnerNumberResponse:
       type: object
       required: [data, meta]
@@ -15210,9 +15214,9 @@ components:
               - { type: URL, text: Track, url: "https://shop.example.com/track/{{1}}", example: ["https://shop.example.com/track/10421"] }
       type: object
       additionalProperties: false
-      required: [account_id, name, language, category, components]
+      required: [name, language, category, components]
       properties:
-        account_id: { type: string, format: uuid }
+        account_id: { type: string, format: uuid, description: "The WhatsApp account to create the template on. May be left out when the workspace has exactly one connected account." }
         name: { type: string, pattern: "^[a-z0-9_]{1,512}$" }
         language: { type: string, minLength: 2, maxLength: 15 }
         category: { type: string, enum: [MARKETING, UTILITY, AUTHENTICATION] }

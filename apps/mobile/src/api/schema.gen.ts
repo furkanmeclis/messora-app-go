@@ -7743,8 +7743,11 @@ export interface components {
          *     }
          */
         CreateTemplateRequest: {
-            /** Format: uuid */
-            account_id: string;
+            /**
+             * Format: uuid
+             * @description The WhatsApp account to create the template on. May be left out when the workspace has exactly one connected account.
+             */
+            account_id?: string;
             /** @enum {string} */
             category: "MARKETING" | "UTILITY" | "AUTHENTICATION";
             /** @description Meta's component objects (HEADER, BODY, FOOTER, BUTTONS, LIMITED_TIME_OFFER, CAROUSEL). They are checked against Meta's documented limits before submission (docs/WHATSAPP.md, "Template components"); a violation is a VALIDATION_ERROR naming the field, e.g. components.2.buttons.1.text. Catalog buttons (MPM, SPM, CATALOG) are refused. */
@@ -18110,7 +18113,8 @@ export interface operations {
     uploadTemplateSample: {
         parameters: {
             query: {
-                account_id: string;
+                /** @description The WhatsApp account. May be left out when the workspace has exactly one connected account. */
+                account_id?: string;
                 filename: string;
             };
             header?: never;
