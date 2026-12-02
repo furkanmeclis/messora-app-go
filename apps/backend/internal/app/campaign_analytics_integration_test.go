@@ -504,10 +504,10 @@ func TestCampaignRecipientsTableExportsAndBreakdowns(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := book.GetSheetList(); !slices.Equal(got, campaigns.ReportSheets) {
+	if got := book.GetSheetList(); !slices.Equal(got, campaigns.ReportSheets("en")) {
 		t.Fatalf("report sheets %v", got)
 	}
-	if rows, _ := book.GetRows("Alıcılar"); len(rows) != 9 {
+	if rows, _ := book.GetRows("Recipients"); len(rows) != 9 {
 		t.Fatalf("report recipients %d", len(rows))
 	}
 	if pdf := exportFile("report", "pdf", nil); !bytes.HasPrefix(pdf, []byte("%PDF")) {

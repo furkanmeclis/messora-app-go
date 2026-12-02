@@ -1,4 +1,5 @@
 'use client';
+import type { Translate } from '@/i18n/translate';
 
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -31,8 +32,7 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
-import { useT } from '@/i18n/client';
-import { NUMBER_LOCALE } from '@/lib/format';
+import { useNumbers, useT } from '@/i18n/client';
 import { zonedToUtc } from '@/lib/timezone';
 import type { ActionResult, Campaign } from '@/lib/types';
 import {
@@ -49,12 +49,11 @@ import {
     isPaused,
     pauseReasonLabel,
     PRIORITIES,
+    metaValueLabel,
     skipReasonLabel,
     priorityLabel,
     type Priority,
 } from '../campaign-ui';
-
-const fmt = (n: number) => n.toLocaleString(NUMBER_LOCALE);
 
 /** Why the campaign is paused and when it resumes by itself. */
 /** Why campaign protection stopped a campaign, from its pause detail. */
@@ -81,11 +80,11 @@ export function spamRuleText(
         case 'number_quality':
         case 'template_quality':
             return t(`analytics.spam.rules.${rule}`, {
-                quality: s(detail?.quality),
+                quality: metaValueLabel(t, detail?.quality),
             });
         case 'template_paused':
             return t('analytics.spam.rules.template_paused', {
-                status: s(detail?.status),
+                status: metaValueLabel(t, detail?.status),
             });
     }
     return null;
@@ -143,6 +142,7 @@ export function EngineSummary({
     canChange: boolean;
 }) {
     const t = useT();
+    const numbers = useNumbers();
     const router = useRouter();
     const { guard } = useReauth();
     const [pending, startTransition] = useTransition();
@@ -200,7 +200,9 @@ export function EngineSummary({
                     <dt className="text-muted-foreground">
                         {t('campaigns.engine.maxMps')}
                     </dt>
-                    <dd className="tabular-nums">{formatRate(c.max_mps)}</dd>
+                    <dd className="tabular-nums">
+                        {formatRate(numbers, c.max_mps)}
+                    </dd>
                 </div>
             )}
             <div className="flex items-center gap-2">
@@ -210,7 +212,7 @@ export function EngineSummary({
                 <dd className="tabular-nums" data-testid="send-rate">
                     {c.send_rate != null && c.status === 'running'
                         ? t('campaigns.engine.ratePerSecond', {
-                              rate: formatRate(c.send_rate),
+                              rate: formatRate(numbers, c.send_rate),
                           })
                         : t('campaigns.engine.unknown')}
                 </dd>
@@ -222,7 +224,7 @@ export function EngineSummary({
                 <dd className="tabular-nums" data-testid="campaign-eta">
                     {c.eta_seconds != null
                         ? t('campaigns.engine.etaValue', {
-                              value: formatDuration(c.eta_seconds),
+                              value: formatDuration(t, c.eta_seconds),
                           })
                         : t('campaigns.engine.unknown')}
                 </dd>
@@ -250,6 +252,8 @@ export function ResumeDialog({
     onResumed?: () => void;
 }) {
     const t = useT();
+    const numbers = useNumbers();
+    const { number: fmt } = numbers;
     const router = useRouter();
     const formatDateTime = useFormatDateTime();
     const { guard } = useReauth();
@@ -396,7 +400,7 @@ export function ResumeDialog({
                                 </dt>
                                 <dd className="text-right tabular-nums">
                                     {t('campaigns.engine.ratePerSecond', {
-                                        rate: formatRate(p.share_mps),
+                                        rate: formatRate(numbers, p.share_mps),
                                     })}
                                 </dd>
                                 <dt className="text-muted-foreground">
@@ -409,6 +413,7 @@ export function ResumeDialog({
                                     {p.estimated_seconds != null
                                         ? t('campaigns.engine.etaValue', {
                                               value: formatDuration(
+                                                  t,
                                                   p.estimated_seconds,
                                               ),
                                           })
@@ -536,18 +541,39 @@ export function ResumeDialog({
     );
 }
 
-function describeChanges(changes: Record<string, unknown> | null | undefined) {
+const SETTINGS = {
+    name: 'campaigns.wizard.name',
+    priority: 'campaigns.engine.priority',
+    max_mps: 'campaigns.engine.maxMps',
+} as const;
+
+/** What was changed while paused: "Priority: Low → High". */
+function describeChanges(
+    t: Translate,
+    changes: Record<string, unknown> | null | undefined,
+) {
     if (!changes) return '';
+    const value = (k: string, v: unknown) =>
+        v == null
+            ? '—'
+            : k === 'priority'
+              ? priorityLabel(t, String(v))
+              : String(v);
     return Object.entries(changes)
-        .map(([k, v]) =>
-            Array.isArray(v) ? `${k}: ${String(v[0])} → ${String(v[1])}` : k,
-        )
+        .map(([k, v]) => {
+            const label =
+                k in SETTINGS ? t(SETTINGS[k as keyof typeof SETTINGS]) : k;
+            return Array.isArray(v)
+                ? `${label}: ${value(k, v[0])} → ${value(k, v[1])}`
+                : label;
+        })
         .join(', ');
 }
 
 /** Every pause with the counts at that moment. */
 export function PauseHistory({ pauses }: { pauses: CampaignPause[] }) {
     const t = useT();
+    const { number: fmt } = useNumbers();
     const formatDateTime = useFormatDateTime();
     return (
         <section className="space-y-3" aria-labelledby="pause-history">
@@ -627,7 +653,7 @@ export function PauseHistory({ pauses }: { pauses: CampaignPause[] }) {
                         header: t('campaigns.engine.changes'),
                         cell: (p) => (
                             <span className="text-xs break-words">
-                                {describeChanges(p.changes) || '—'}
+                                {describeChanges(t, p.changes) || '—'}
                             </span>
                         ),
                     },

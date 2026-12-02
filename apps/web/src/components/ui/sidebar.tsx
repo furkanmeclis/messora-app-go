@@ -173,6 +173,7 @@ function Sidebar({
     collapsible?: 'offcanvas' | 'icon' | 'none';
 }) {
     const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
+    const t = useT();
 
     if (collapsible === 'none') {
         return (
@@ -206,9 +207,9 @@ function Sidebar({
                     side={side}
                 >
                     <SheetHeader className="sr-only">
-                        <SheetTitle>Sidebar</SheetTitle>
+                        <SheetTitle>{t('nav.sidebar')}</SheetTitle>
                         <SheetDescription>
-                            Displays the mobile sidebar.
+                            {t('nav.sidebarHint')}
                         </SheetDescription>
                     </SheetHeader>
                     <div className="flex h-full w-full flex-col">

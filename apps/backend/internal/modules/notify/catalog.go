@@ -108,7 +108,7 @@ var Categories = []string{"inbox", "campaigns", "contacts", "automations", "bill
 
 var defs = []Def{
 	{Kind: ConversationAssigned, Category: "inbox", Defaults: Channels{true, true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
-		TR: Words{Title: "{actor} size bir sohbet atadı", Body: "{contact}"},
+		TR: Words{Title: "{actor} size bir konuşma atadı", Body: "{contact}"},
 		EN: Words{Title: "{actor} assigned you a conversation", Body: "{contact}"}},
 	{Kind: ConversationMessage, Category: "inbox", Defaults: Channels{true, true, true, false}, Coalesce: 15 * time.Minute, Urgency: "high",
 		TR: Words{Title: "{contact} kişisinden yeni mesaj", TitleMany: "{contact} kişisinden {count} yeni mesaj", Body: "{preview}"},
@@ -117,7 +117,7 @@ var defs = []Def{
 		TR: Words{Title: "{actor} bir notta sizden bahsetti", TitleMany: "{actor} notlarda sizden {count} kez bahsetti", Body: "{preview}"},
 		EN: Words{Title: "{actor} mentioned you in a note", TitleMany: "{actor} mentioned you in {count} notes", Body: "{preview}"}},
 	{Kind: HandoffToMe, Category: "inbox", Defaults: Channels{true, true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
-		TR: Words{Title: "Bir sohbet size devredildi", Body: "{contact}"},
+		TR: Words{Title: "Bir konuşma size devredildi", Body: "{contact}"},
 		EN: Words{Title: "A conversation was handed over to you", Body: "{contact}"}},
 	{Kind: CampaignFinished, Category: "campaigns", Defaults: Channels{true, false, false, true},
 		TR: Words{Title: "Kampanya tamamlandı: {campaign}", Body: "{recipients} alıcı"},

@@ -57,9 +57,9 @@ const contacts: Messages['contacts'] = {
         opted_out: 'Ayrıldı',
         resubscribed: 'Yeniden katıldı',
     },
-    optedOut: 'İletileri almayı bıraktı',
+    optedOut: 'Mesajları almayı bıraktı',
     optedOutBody:
-        'Bu kişi ileti almak istemediğini bildirdi. Önce sizin size yazması gerekiyor.',
+        'Bu kişi mesaj almak istemediğini bildirdi. Önce sizin size yazması gerekiyor.',
     source: 'Kaynak',
     sources: {
         webhook: 'WhatsApp',
@@ -68,9 +68,9 @@ const contacts: Messages['contacts'] = {
         api: 'API',
     },
     addedLabel: 'Eklenme',
-    lastMessageLabel: 'Son ileti',
+    lastMessageLabel: 'Son mesaj',
     created: '{date} tarihinde eklendi',
-    lastInbound: 'Son ileti {date}',
+    lastInbound: 'Son mesaj {date}',
     delete: 'Kişiyi sil',
     deleteConfirm: '{name} silinsin mi?',
     deleteBody: 'Kişi, notları ve özel alanları silinir. Konuşmalar kalır.',

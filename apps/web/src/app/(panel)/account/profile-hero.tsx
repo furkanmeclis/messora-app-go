@@ -27,7 +27,7 @@ function initials(name: string) {
         .map((p) => p[0])
         .slice(0, 2)
         .join('')
-        .toUpperCase();
+        .toLocaleUpperCase('tr');
 }
 
 /** The account card at the top of the profile and security pages. */

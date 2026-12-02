@@ -115,7 +115,7 @@ const automations: Messages['automations'] = {
         aiApproval: 'AI taslak yazar, bir kişi onaylar',
         aiOff: 'AI kapalı — bu adım çalışmaz.',
         aiOffLong:
-            'Şirket için AI kapalı; açılana kadar bu adım “AI kapalı” hatasıyla başarısız olur.',
+            'Firma için AI kapalı; açılana kadar bu adım “AI kapalı” hatasıyla başarısız olur.',
         aiSettings: 'AI ayarları',
         setupNeeded: 'Kurulum gerekli',
     },
@@ -147,8 +147,8 @@ const automations: Messages['automations'] = {
                 'Giden bir mesaj teslim edilir, okunur ya da başarısız olur.',
         },
         conversation_closed: {
-            label: 'Görüşme kapatıldı',
-            description: 'Bir kişi ya da entegrasyon bir görüşmeyi kapatır.',
+            label: 'Konuşma kapatıldı',
+            description: 'Bir kişi ya da entegrasyon bir konuşmayı kapatır.',
         },
         subscription_request: {
             label: 'Abonelik talebi',
@@ -158,7 +158,7 @@ const automations: Messages['automations'] = {
         window_closing: {
             label: 'Pencere kapanıyor',
             description:
-                'Bir görüşmenin 24 saatlik müşteri hizmeti penceresi birazdan kapanıyor ve müşterinin mesajı hâlâ cevapsız. Her pencere için bir kez çalışır.',
+                'Bir konuşmanın 24 saatlik müşteri hizmeti penceresi birazdan kapanıyor ve müşterinin mesajı hâlâ cevapsız. Her pencere için bir kez çalışır.',
         },
         no_reply: {
             label: 'Cevap yok',
@@ -176,7 +176,7 @@ const automations: Messages['automations'] = {
         },
         ai_escalation: {
             label: 'AI devri',
-            description: 'AI bir görüşmeyi bir kişiye devreder.',
+            description: 'AI bir konuşmayı bir kişiye devreder.',
         },
     },
     trigger: {
@@ -215,10 +215,10 @@ const automations: Messages['automations'] = {
         noReplyMinutes: 'Bekleme süresi',
         includeCampaigns: 'Kampanya mesajlarını da say',
         includeCampaignsHint:
-            'Kapalıyken beklemeyi yalnızca görüşme mesajları başlatır, kampanya gönderimleri değil.',
+            'Kapalıyken beklemeyi yalnızca konuşma mesajları başlatır, kampanya gönderimleri değil.',
         reaction: 'Tepki',
         reactionHint:
-            'Emoji tepkileri (👍 ❤️ 🙏 … olumlu, 👎 😡 💔 … olumsuz) ve kampanya tepkileri: eşlenmiş hızlı cevap butonu, cevabın AI sınıflandırması veya manuel etiket. Alıcı ve yön başına bir kez.',
+            'Emoji tepkileri (👍 ❤️ 🙏 … olumlu, 👎 😡 💔 … olumsuz) ve kampanya tepkileri: eşlenmiş hızlı yanıt butonu, cevabın AI sınıflandırması veya manuel etiket. Alıcı ve yön başına bir kez.',
         reasons: 'Devir nedenleri',
         reasonsHint: 'Hiçbiri seçilmezse: her neden.',
     },
@@ -273,7 +273,7 @@ const automations: Messages['automations'] = {
         },
         inCampaign: " ('{campaign}' kampanyasında)",
         inOneCampaign: ' (bir kampanyada)',
-        conversationClosed: 'Bir görüşme kapatıldığında',
+        conversationClosed: 'Bir konuşma kapatıldığında',
         subscription: {
             any: 'Bir müşteri mesajları durdurmak ya da yeniden başlatmak istediğinde',
             stop: 'Bir müşteri durdurma kelimesi yazdığında',
@@ -292,9 +292,9 @@ const automations: Messages['automations'] = {
             positive: 'Bir müşteri olumlu tepki verdiğinde',
             negative: 'Bir müşteri olumsuz tepki verdiğinde',
         },
-        aiEscalation: 'AI bir görüşmeyi bir kişiye devrettiğinde',
+        aiEscalation: 'AI bir konuşmayı bir kişiye devrettiğinde',
         aiEscalationFor:
-            'AI bir görüşmeyi bir kişiye devrettiğinde ({reasons})',
+            'AI bir konuşmayı bir kişiye devrettiğinde ({reasons})',
     },
     duration: {
         seconds: '{count} saniye|{count} saniye',
@@ -340,12 +340,12 @@ const automations: Messages['automations'] = {
         },
         delay: { label: 'Bekle', hint: 'Çalışmayı duraklat (1 sn – 30 gün).' },
         assign: {
-            label: 'Görüşmeyi ata',
-            hint: 'Görüşmeyi birine ata ya da atamayı kaldır.',
+            label: 'Konuşmayı ata',
+            hint: 'Konuşmayı birine ata ya da atamayı kaldır.',
         },
         close_conversation: {
-            label: 'Görüşmeyi kapat',
-            hint: 'Görüşmeyi kapatır.',
+            label: 'Konuşmayı kapat',
+            hint: 'Konuşmayı kapatır.',
         },
         mute: {
             label: 'Otomasyonları sustur',
@@ -357,11 +357,11 @@ const automations: Messages['automations'] = {
         },
         handoff_to_human: {
             label: 'Bir kişiye devret',
-            hint: 'Görüşmeyi bir ekip arkadaşına ya da ekibin havuzuna verir ve onları bilgilendirir.',
+            hint: 'Konuşmayı bir ekip arkadaşına ya da ekibin havuzuna verir ve onları bilgilendirir.',
         },
         handoff_to_ai: {
             label: 'AI’a devret',
-            hint: 'Görüşmeyi numaranın AI profili cevaplasın.',
+            hint: 'Konuşmayı numaranın AI profili cevaplasın.',
         },
         add_internal_note: {
             label: 'İç not',
@@ -393,7 +393,7 @@ const automations: Messages['automations'] = {
         },
         ai_route_to_agent: {
             label: 'AI: temsilciye yönlendir',
-            hint: 'Görüşmeyi AI özetiyle bir kişiye devreder.',
+            hint: 'Konuşmayı AI özetiyle bir kişiye devreder.',
         },
         ai_build_profile: {
             label: 'AI: müşteri profili oluştur',
@@ -456,15 +456,15 @@ const automations: Messages['automations'] = {
         muteFor: 'Otomasyonları susturma süresi',
         muteHint:
             'Bu süre boyunca kişi için hiçbir otomasyon başlamaz (1 dakika ile 90 gün arası).',
-        assignTo: 'Görüşmeyi ata',
+        assignTo: 'Konuşmayı ata',
         unassign: 'Kimse (atamayı kaldır)',
         me: '{name} (ben)',
         anotherUser: 'Başka bir kullanıcı',
         assignHint:
-            'Kişi artık etkin değilse ya da görüşme yoksa adım atlanır.',
+            'Kişi artık etkin değilse ya da konuşma yoksa adım atlanır.',
         assignHintLimited:
             'Burada ekip arkadaşı yalnızca kullanıcıları yönetenler seçebilir.',
-        closeHint: 'Kişinin görüşmesini kapatır. Görüşme yoksa atlanır.',
+        closeHint: 'Kişinin konuşmasını kapatır. Konuşma yoksa atlanır.',
         unknownStep:
             'Düzenleyici bu adım türünü tanımıyor; olduğu gibi korunur.',
         if: 'Eğer',
@@ -506,7 +506,7 @@ const automations: Messages['automations'] = {
         aiModeHint:
             'Numaranın etkin AI profili yoksa ya da AI kapalıysa adım atlanır.',
         note: 'Not',
-        noteHint: 'Yalnızca ekibiniz görür; görüşmenin zaman çizelgesinde.',
+        noteHint: 'Yalnızca ekibiniz görür; konuşmanın zaman çizelgesinde.',
         forAI: 'AI için talimat',
         forAIHint: 'AI bu notu ekipten gelen bir talimat olarak okur.',
         prompt: 'Mesajda ne yazsın?',
@@ -529,12 +529,12 @@ const automations: Messages['automations'] = {
         attribute: 'Kişi özelliği',
         attributeHint:
             'Profil bu özelliğe yazılır (varsayılan ai_profile), “AI, doğrulanmamış” olarak işaretlenir.',
-        handoffTo: 'Görüşmeyi ver',
+        handoffTo: 'Konuşmayı ver',
         pool: 'Ekibin havuzu (herkes)',
         handoffHint: 'Bilgilendirilirler. Havuzdan herkes alabilir.',
         handoffNote: 'Kişi için not (isteğe bağlı)',
         routeHint:
-            'AI görüşmeyi kişi için özetler; özetleyemezse özet mesajlardan oluşturulur.',
+            'AI konuşmayı kişi için özetler; özetleyemezse özet mesajlardan oluşturulur.',
         variable: 'Değişken adı',
         variableHint:
             'Sonucu {{var:{name}}} olarak ya da bir koşulda kullanın.',
@@ -618,7 +618,7 @@ const automations: Messages['automations'] = {
         installed: 'Otomasyon eklendi. Kurulumu tamamlayıp açın.',
         requiresAI: 'AI gerekli',
         setup: 'Sizin seçecekleriniz',
-        aiOff: 'Şirket için AI kapalı; bu otomasyonu açmadan önce AI’ı açın.',
+        aiOff: 'Firma için AI kapalı; bu otomasyonu açmadan önce AI’ı açın.',
         categories: {
             engagement: 'Etkileşim',
             consent: 'İzin',
@@ -661,7 +661,7 @@ const automations: Messages['automations'] = {
         },
         reason: 'Neden',
         errorCodes: {
-            ai_disabled: 'Şirket için AI kapalı.',
+            ai_disabled: 'Firma için AI kapalı.',
             ai_not_configured: 'AI sağlayıcısı ya da modeli seçilmemiş.',
             ai_not_allowed: 'AI profili bu adıma izin vermiyor.',
             ai_no_profile: 'Numaranın etkin bir AI profili yok.',
@@ -692,14 +692,14 @@ const automations: Messages['automations'] = {
         waiting: '{duration} bekleniyor.',
         waited: '{duration} beklendi.',
         reasons: {
-            no_conversation: 'Kişinin görüşmesi yok.',
+            no_conversation: 'Kişinin konuşması yok.',
             assignee_unavailable: 'Kişi artık etkin değil.',
             email_not_configured: 'E-posta (SMTP) yapılandırılmamış.',
             http_not_configured: 'HTTP istekleri yapılandırılmamış.',
             inbox_unavailable: 'Gelen kutusu kullanılamıyor.',
             contact_ai_disabled: 'Bu kişi için AI kapalı.',
-            ai_unavailable: 'AI bu görüşme için kullanılamıyor.',
-            already_owner: 'Görüşmenin sahibi zaten bu.',
+            ai_unavailable: 'AI bu konuşma için kullanılamıyor.',
+            already_owner: 'Konuşmanın sahibi zaten bu.',
             empty_note: 'Not boştu.',
             no_groups: 'Grupların hiçbiri artık yok.',
             missing: 'Bir şablon değişkeni boş çıktı ({name}).',

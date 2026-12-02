@@ -308,7 +308,7 @@ export async function updateSettingsAction(
                     ),
                 },
             }).then(() => undefined),
-        'Settings saved.',
+        (await getT())('common.saved'),
     );
     revalidatePath('/', 'layout');
     return res;
@@ -339,7 +339,7 @@ export async function setLanguageAction(locale: string): Promise<ActionResult> {
         return {
             ok: false,
             code: 'VALIDATION_ERROR',
-            message: 'Unsupported language',
+            message: (await getT())('common.invalidValue'),
         };
     }
     const res = await runAction(() =>

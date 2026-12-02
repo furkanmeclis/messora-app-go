@@ -52,11 +52,11 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
-import { useT } from '@/i18n/client';
+import { useNumbers, useT } from '@/i18n/client';
 import { companyNameOptions } from '@/lib/partner-panel';
 import type { Schemas } from '@/lib/types';
 import { saveTemplateAction, saveThresholdAction } from '../actions';
-import { fmtNumber } from '../partner-ui';
+import {} from '../partner-ui';
 
 type Template = Schemas['PartnerTemplate'];
 
@@ -71,6 +71,7 @@ export function TariffCard({
     manage: boolean;
 }) {
     const t = useT();
+    const { number: fmtNumber } = useNumbers();
     const [editing, setEditing] = useState<Template | null>(null);
     return (
         <Card>

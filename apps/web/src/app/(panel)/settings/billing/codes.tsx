@@ -97,6 +97,7 @@ export function CheckoutCode({
                 placeholder={t('codes.checkout.placeholder')}
                 aria-label={t('codes.checkout.label')}
                 autoComplete="off"
+                lang="en"
                 className="uppercase placeholder:normal-case"
                 data-testid="checkout-code"
             />
@@ -180,6 +181,7 @@ export function RedeemCodes({
                         placeholder={t('codes.redeem.placeholder')}
                         aria-label={t('codes.redeem.placeholder')}
                         autoComplete="off"
+                        lang="en"
                         className="uppercase placeholder:normal-case"
                         data-testid="redeem-code"
                     />

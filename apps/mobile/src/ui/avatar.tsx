@@ -10,7 +10,7 @@ export function initials(name: string): string {
     const parts = name.trim().split(/\s+/).filter(Boolean);
     const first = parts[0]?.[0] ?? '';
     const last = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? '') : '';
-    return (first + last).toLocaleUpperCase();
+    return (first + last).toLocaleUpperCase('tr');
 }
 
 // Fills chosen so white initials keep ≥ 4.5:1 contrast.

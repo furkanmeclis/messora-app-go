@@ -71,8 +71,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { useCursorRows } from '@/hooks/use-cursor-rows';
 import { useOpenRecordFromQuery } from '@/hooks/use-open-from-query';
-import { useT } from '@/i18n/client';
-import { NUMBER_LOCALE } from '@/lib/format';
+import { useNumbers, useT } from '@/i18n/client';
 import type { ActionResult, Schemas } from '@/lib/types';
 import {
     deleteWebhookAction,
@@ -543,6 +542,7 @@ function DeliveryLog({
     onOpenChange: (o: boolean) => void;
 }) {
     const t = useT();
+    const { number: fmt } = useNumbers();
     const formatDateTime = useFormatDateTime();
     const [status, setStatus] = useState<DeliveryStatus | 'all'>('all');
     const [loading, startLoading] = useTransition();
@@ -729,10 +729,7 @@ function DeliveryLog({
                                             : '—'}
                                         {d.last_duration_ms != null && (
                                             <div>
-                                                {d.last_duration_ms.toLocaleString(
-                                                    NUMBER_LOCALE,
-                                                )}{' '}
-                                                ms
+                                                {fmt(d.last_duration_ms)} ms
                                             </div>
                                         )}
                                     </div>

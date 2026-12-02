@@ -50,6 +50,19 @@ All notable changes to this project are documented here. The format follows
   sitemaps and the indexable pages differ, when no link leads to a page and
   when two pages share a title or a description.
 
+### Fixed
+
+- **Turkish and English everywhere.** API errors, validation messages and
+  stored problems (WhatsApp account, token, campaign) that reached the
+  Turkish panel and app in English are translated; raw values (pause
+  reasons, price categories, template quality, permissions, workspace
+  status) have labels. Numbers, percentages, amounts, file sizes and
+  durations follow the chosen language. Search and upper case handle the
+  Turkish i/İ/ı/I. The campaign report (XLSX, PDF) and the WhatsApp account
+  warning e-mail come in the workspace's and the reader's language. One
+  Turkish term per concept: "konuşma" for a customer conversation, "şifre",
+  "token", "hızlı yanıt", "firma".
+
 ### Changed
 
 - **Website measurement.** Google Ads and GA4 each run only with the consent

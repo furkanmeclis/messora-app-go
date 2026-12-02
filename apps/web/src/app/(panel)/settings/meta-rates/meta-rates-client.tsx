@@ -1,5 +1,6 @@
 'use client';
 
+import { pricingCategoryLabel } from '@/i18n/pricing';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -162,7 +163,9 @@ export function MetaRates({
                         header: t('settings.metaRates.category'),
                         sortValue: (r) => r.category,
                         cell: (r) => (
-                            <Badge variant="outline">{r.category}</Badge>
+                            <Badge variant="outline">
+                                {pricingCategoryLabel(t, r.category)}
+                            </Badge>
                         ),
                     },
                     {

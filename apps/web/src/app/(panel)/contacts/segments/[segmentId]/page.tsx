@@ -12,14 +12,14 @@ import {
     EmptyMedia,
     EmptyTitle,
 } from '@/components/ui/empty';
-import { getT } from '@/i18n/server';
+import { getLocale, getT } from '@/i18n/server';
 import { api, ApiError } from '@/lib/server/api';
 import { can, requirePermission } from '@/lib/server/auth';
 import type { ContactGroup, Segment, Tag } from '@/lib/types';
 import { PageHeading } from '../../../panel-header';
 import { UUID_RE } from '../../shared';
 import { SegmentBuilder } from '../segment-builder';
-import { NUMBER_LOCALE } from '@/lib/format';
+import { createNumbers } from '@/i18n/numbers';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -84,7 +84,9 @@ export default async function SegmentPage({
                         ? t('contacts.segments.invalid')
                         : t('contacts.segments.matchNow', {
                               count,
-                              formatted: count.toLocaleString(NUMBER_LOCALE),
+                              formatted: createNumbers(
+                                  await getLocale(),
+                              ).number(count),
                           })
                 }
             />

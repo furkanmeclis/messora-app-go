@@ -1,5 +1,7 @@
 'use client';
 
+import { pricingCategoryLabel, pricingTypeLabel } from '@/i18n/pricing';
+import { metaValueLabel } from '../campaign-ui';
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import {
     Area,
@@ -55,9 +57,9 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { useT } from '@/i18n/client';
+import { useNumbers, useT } from '@/i18n/client';
+import type { Numbers } from '@/i18n/numbers';
 import type { MessageKey, Translate } from '@/i18n/translate';
-import { NUMBER_LOCALE } from '@/lib/format';
 import type { Campaign } from '@/lib/types';
 import {
     createExportAction,
@@ -70,17 +72,6 @@ import {
     type CampaignExport,
     type ForecastVsActual,
 } from '../analytics-actions';
-
-const n = (v: number | null | undefined) =>
-    v == null ? '—' : v.toLocaleString(NUMBER_LOCALE);
-const pct = (r: number | null | undefined) =>
-    r == null
-        ? '—'
-        : `%${(r * 100).toLocaleString(NUMBER_LOCALE, { maximumFractionDigits: 1 })}`;
-const money = (amount: string | null | undefined, currency?: string | null) =>
-    amount == null || amount === ''
-        ? '—'
-        : `${Number(amount).toLocaleString(NUMBER_LOCALE, { maximumFractionDigits: 4 })}${currency ? ` ${currency}` : ''}`;
 
 /** A source tag: Meta's figure or Messora's own calculation. */
 export function SourceBadge({ source }: { source: 'meta' | 'system' }) {
@@ -256,6 +247,7 @@ function Overview({
     canEdit: boolean;
 }) {
     const t = useT();
+    const { number: n, percent: pct } = useNumbers();
     const formatDateTime = useFormatDateTime();
     const shown = a.metrics.filter((m) => !m.key.startsWith('err_'));
     const hourly: ChartConfig = {
@@ -509,6 +501,7 @@ export function ReactionMapEditor({
 
 function Cost({ a }: { a: CampaignAnalytics }) {
     const t = useT();
+    const { amount: money, number: n } = useNumbers();
     return (
         <div className="space-y-6">
             <div className="space-y-1 rounded-lg border p-4">
@@ -614,10 +607,12 @@ function Cost({ a }: { a: CampaignAnalytics }) {
                     <TableBody>
                         {a.cost_breakdown.map((c) => (
                             <TableRow key={`${c.category}-${c.type}`}>
-                                <TableCell>{c.category || '—'}</TableCell>
+                                <TableCell>
+                                    {pricingCategoryLabel(t, c.category)}
+                                </TableCell>
                                 <TableCell>
                                     <span className="inline-flex items-center gap-2">
-                                        {c.type || '—'}{' '}
+                                        {pricingTypeLabel(t, c.type)}{' '}
                                         <SourceBadge source="meta" />
                                     </span>
                                 </TableCell>
@@ -664,7 +659,9 @@ function Cost({ a }: { a: CampaignAnalytics }) {
                             {a.reconciled.map((d) => (
                                 <TableRow key={`${d.day}-${d.category}`}>
                                     <TableCell>{d.day}</TableCell>
-                                    <TableCell>{d.category || '—'}</TableCell>
+                                    <TableCell>
+                                        {pricingCategoryLabel(t, d.category)}
+                                    </TableCell>
                                     <TableCell className="text-right tabular-nums">
                                         {n(d.volume)}
                                     </TableCell>
@@ -682,7 +679,7 @@ function Cost({ a }: { a: CampaignAnalytics }) {
 }
 
 function eventText(t: Translate, kind: string, p: Record<string, unknown>) {
-    const s = (v: unknown) => (v == null || v === '' ? '—' : String(v));
+    const s = (v: unknown) => metaValueLabel(t, v);
     if (kind === 'quality_rating_change')
         return t('analytics.quality.kinds.quality_rating_change', {
             from: s(p.from),
@@ -690,7 +687,7 @@ function eventText(t: Translate, kind: string, p: Record<string, unknown>) {
         });
     if (kind === 'template_change')
         return t('analytics.quality.kinds.template_change', {
-            template: s(p.template),
+            template: String(p.template ?? '—'),
             statusFrom: s(p.status_from),
             statusTo: s(p.status_to),
             qualityFrom: s(p.quality_from),
@@ -711,6 +708,7 @@ function Quality({
     counts: Record<string, number>;
 }) {
     const t = useT();
+    const { number: n, percent: pct } = useNumbers();
     const formatDateTime = useFormatDateTime();
     const delivered = counts.a_delivered ?? 0;
     const optOut = delivered > 0 ? (counts.a_opted_out ?? 0) / delivered : null;
@@ -724,9 +722,21 @@ function Quality({
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
                 {(
                     [
-                        ['numberQuality', a.number_quality || '—', 'meta'],
-                        ['templateStatus', a.template_status || '—', 'meta'],
-                        ['templateQuality', a.template_quality || '—', 'meta'],
+                        [
+                            'numberQuality',
+                            metaValueLabel(t, a.number_quality),
+                            'meta',
+                        ],
+                        [
+                            'templateStatus',
+                            metaValueLabel(t, a.template_status),
+                            'meta',
+                        ],
+                        [
+                            'templateQuality',
+                            metaValueLabel(t, a.template_quality),
+                            'meta',
+                        ],
                     ] as const
                 ).map(([k, v, src]) => (
                     <div key={k} className="space-y-1 rounded-lg border p-3">
@@ -800,6 +810,7 @@ type Dimension = (typeof DIMENSIONS)[number];
 
 function Breakdowns({ campaignId }: { campaignId: string }) {
     const t = useT();
+    const { number: n, amount: money } = useNumbers();
     const [dim, setDim] = useState<Dimension>('tag');
     const [attrKey, setAttrKey] = useState('');
     const [rows, setRows] = useState<BreakdownBucket[] | null>(null);
@@ -1001,21 +1012,27 @@ const RATE_METRICS = new Set([
     'opt_out_rate',
 ]);
 
-function fmtMetric(metric: string, v: number | null | undefined): string {
+function fmtMetric(
+    t: Translate,
+    { number, percent }: Numbers,
+    metric: string,
+    v: number | null | undefined,
+): string {
     if (v == null) return '—';
-    if (RATE_METRICS.has(metric)) return pct(v);
+    if (RATE_METRICS.has(metric)) return percent(v);
     if (metric === 'duration_seconds') {
         const h = Math.floor(v / 3600);
         const m = Math.round((v % 3600) / 60);
-        return h > 0 ? `${h} sa ${m} dk` : `${m} dk`;
+        return h > 0
+            ? t('common.duration.hoursMinutes', { h, m })
+            : t('common.duration.minutes', { n: m });
     }
-    if (metric === 'cost')
-        return v.toLocaleString(NUMBER_LOCALE, { maximumFractionDigits: 4 });
-    return n(v);
+    return number(v, metric === 'cost' ? 4 : undefined);
 }
 
 export function ForecastVsActualView({ f }: { f: ForecastVsActual }) {
     const t = useT();
+    const numbers = useNumbers();
     const formatDateTime = useFormatDateTime();
     if (!f.forecast) {
         return (
@@ -1062,15 +1079,15 @@ export function ForecastVsActualView({ f }: { f: ForecastVsActual }) {
                                 )}
                             </TableCell>
                             <TableCell className="text-right tabular-nums">
-                                {fmtMetric(m.metric, m.forecast)}
+                                {fmtMetric(t, numbers, m.metric, m.forecast)}
                             </TableCell>
                             <TableCell className="text-right tabular-nums">
-                                {fmtMetric(m.metric, m.actual)}
+                                {fmtMetric(t, numbers, m.metric, m.actual)}
                             </TableCell>
                             <TableCell className="text-right tabular-nums">
                                 {m.delta == null
                                     ? '—'
-                                    : `${m.delta > 0 ? '+' : ''}${fmtMetric(m.metric, m.delta)}${m.delta_pct != null ? ` (${m.delta_pct > 0 ? '+' : ''}${m.delta_pct.toLocaleString(NUMBER_LOCALE)}%)` : ''}`}
+                                    : `${m.delta > 0 ? '+' : ''}${fmtMetric(t, numbers, m.metric, m.delta)}${m.delta_pct != null ? ` (${m.delta_pct > 0 ? '+' : ''}${numbers.percent(m.delta_pct / 100)})` : ''}`}
                             </TableCell>
                         </TableRow>
                     ))}

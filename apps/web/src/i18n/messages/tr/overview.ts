@@ -4,7 +4,7 @@ const overview: Messages['overview'] = {
     title: 'Genel bakış',
     welcome: 'Hoş geldiniz, {name}',
     description:
-        'Şu an ilgilenilmesi gerekenler: kampanyalar, sohbetler, otomasyonlar ve uyarılar, canlı.',
+        'Şu an ilgilenilmesi gerekenler: kampanyalar, konuşmalar, otomasyonlar ve uyarılar, canlı.',
     refresh: 'Yenile',
     protect: {
         title: 'Hesabınızı koruyun',
@@ -61,7 +61,7 @@ const overview: Messages['overview'] = {
     ops: {
         unavailable: 'Operasyon görünümü kullanılamıyor',
         nothingToShow:
-            'Rolünüzün takip edeceği bir operasyon yok. Kampanyalara veya sohbetlere erişim için bir yöneticiye başvurun.',
+            'Rolünüzün takip edeceği bir operasyon yok. Kampanyalara veya konuşmalara erişim için bir yöneticiye başvurun.',
         loadFailed: 'Genel bakış yenilenemedi: {message}',
         kpi: {
             running: 'Gönderen kampanyalar',

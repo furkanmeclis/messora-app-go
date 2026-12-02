@@ -59,6 +59,12 @@ const campaigns = {
         messaging_limit:
             'Waiting for the messaging limit; it resumes by itself.',
         offer_expired: 'The linked offer has ended.',
+        system: 'Paused by Messora.',
+        spam_protection:
+            'Paused by campaign protection (spam and quality signals).',
+        quiet_hours: 'Waiting for the quiet hours to end; resumes by itself.',
+        subscription_read_only: 'The workspace is read-only.',
+        message_balance: 'The message balance is used up.',
         other: 'Paused: {reason}',
     },
     resumesAt: 'Resumes {when}',

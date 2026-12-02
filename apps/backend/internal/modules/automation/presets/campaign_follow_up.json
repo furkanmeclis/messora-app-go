@@ -4,7 +4,7 @@
   "category": "campaign",
   "title": {"tr": "Kampanya sonrası takip", "en": "Campaign follow-up"},
   "description": {
-    "tr": "Bir kampanya mesajına cevap veren müşteriyi etiketler, cevabını iç not olarak kaydeder ve sohbeti ekibe devreder; ilgilenen müşteri bekletilmez. İsterseniz belirli bir kampanyayla sınırlayabilirsiniz.",
+    "tr": "Bir kampanya mesajına cevap veren müşteriyi etiketler, cevabını iç not olarak kaydeder ve konuşmayı ekibe devreder; ilgilenen müşteri bekletilmez. İsterseniz belirli bir kampanyayla sınırlayabilirsiniz.",
     "en": "Tags a customer who answers a campaign message, keeps the answer as an internal note and hands the conversation to the team, so interested customers are not kept waiting. You can limit it to one campaign."
   },
   "trigger_type": "campaign_reply",

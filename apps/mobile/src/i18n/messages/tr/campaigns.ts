@@ -61,6 +61,13 @@ const campaigns: Messages['campaigns'] = {
         messaging_limit:
             'Mesajlaşma limiti bekleniyor; kendiliğinden devam eder.',
         offer_expired: 'Bağlı teklifin süresi doldu.',
+        system: 'Messora duraklattı.',
+        spam_protection:
+            'Kampanya koruması duraklattı (spam ve kalite sinyalleri).',
+        quiet_hours:
+            'Sessiz saatlerin bitmesi bekleniyor; kendiliğinden devam eder.',
+        subscription_read_only: 'Çalışma alanı salt okunur.',
+        message_balance: 'Mesaj bakiyesi bitti.',
         other: 'Duraklatıldı: {reason}',
     },
     resumesAt: '{when} devam eder',

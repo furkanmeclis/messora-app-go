@@ -32,7 +32,68 @@ const errors = {
     INVALID_TRANSITION: 'That changed in the meantime. Refresh and try again.',
     NO_PHONE_NUMBER: 'Connect a WhatsApp number in the web panel first.',
     META_UNREACHABLE: 'WhatsApp is not answering right now. Try again shortly.',
+    AI_CREDITS_EXHAUSTED: 'This month’s AI credits are used up.',
+    AI_DISABLED:
+        'AI is turned off for the company. Turn it on in Settings → AI.',
+    AI_RATE_LIMITED:
+        'The AI provider is rate limiting requests. Try again shortly.',
+    ASSISTANT_NOT_PENDING: 'This action was already decided.',
+    CAMPAIGN_ACTIVE: 'The campaign is running. Pause it first.',
+    CAMPAIGN_FINISHED: 'A finished campaign cannot be changed.',
+    CAMPAIGN_STARTED: 'The campaign has already started.',
+    EXPORTS_UNAVAILABLE: 'Exports are not available.',
+    EXPORT_NOT_READY: 'The export is not ready or its link has expired.',
+    EXPORT_TOO_LARGE:
+        'The export is too large for a direct download; create it as a report.',
+    OFFER_EXPIRED:
+        'The offer has ended. Choose a running offer or create a new one.',
+    ACCOUNT_EXISTS: 'This WhatsApp account is already connected.',
+    ACCOUNT_HAS_CAMPAIGNS:
+        'This account still has campaigns. Delete or move them first.',
+    ACCOUNT_HAS_MESSAGES:
+        'This account has message history and cannot be removed.',
+    NUMBER_OWNED_ELSEWHERE: 'This number belongs to another account.',
+    PLATFORM_WRITE_DENIED:
+        "Only the platform admin can change Messora's Tech Provider settings.",
+    TOO_MANY_DRAFTS: 'Delete some template drafts first (at most 200).',
+    GROUP_EXISTS: 'A group with this name already exists.',
+    IMPORT_FINISHED: 'This import has already finished.',
+    IMPORT_STARTED: 'This import has already started.',
+    SEGMENT_EXISTS: 'A segment with this name already exists.',
+    TAG_EXISTS: 'A tag with this name already exists.',
+    DRAFT_DECIDED: 'Someone already decided on this draft.',
+    MEDIA_NOT_STORED: 'This file is no longer stored.',
+    EMAIL_TAKEN: 'An account with this e-mail already exists. Sign in instead.',
+    EMAIL_ALREADY_VERIFIED: 'This e-mail address is already verified.',
+    EMAIL_NOT_CONFIGURED: 'E-mail is not configured.',
+    INVITATION_EXISTS: 'This person already has a pending invitation.',
+    LAST_OWNER: 'The workspace needs at least one owner.',
+    MFA_ALREADY_ENABLED: 'Two-factor authentication is already on.',
+    MFA_NOT_ENABLED: 'Two-factor authentication is not on.',
+    MFA_NOT_STARTED: 'Start the two-factor set-up first.',
+    MFA_REQUIRED_BY_POLICY: 'Your role requires two-factor authentication.',
+    OAUTH_ALREADY_LINKED:
+        'An account of this provider is already linked. Unlink it first.',
+    OAUTH_IDENTITY_TAKEN:
+        'This account is already linked to another Messora account.',
+    PASSKEY_EXISTS: 'This passkey is already registered.',
+    PASSKEY_LIMIT: 'You have reached the passkey limit. Remove one first.',
+    SCOPE_NOT_ALLOWED: 'This API key scope is not allowed.',
+    SELF_MODIFICATION: 'You cannot change your own role or status.',
+    USER_EXISTS: 'A user with this e-mail address already exists.',
+    MAIL_UNAVAILABLE: 'E-mail settings are not available.',
+    STORAGE_UNAVAILABLE: 'File storage is not available.',
+    SUPPORT_TICKET_MERGED:
+        'This ticket was merged into another one; continue there.',
+    SUPPORT_TICKET_NOT_RESOLVED:
+        'A ticket can be rated once it is resolved or closed.',
+    DELIVERY_IN_PROGRESS: 'A delivery is in progress. Try again shortly.',
+    ASSET_IN_USE:
+        'This file is still used by campaigns, automations or offers.',
     VALIDATION_FAILED: 'Check the highlighted fields.',
+    /** Other validation errors and conflicts: the API's own English text. */
+    rejected: '{message}',
+    conflict: '{message}',
     contactLimit:
         'Your workspace has reached its contact limit ({used} of {limit}). Ask a workspace owner to make room before adding new people.',
     contactLimitShort: 'The workspace has reached its contact limit.',

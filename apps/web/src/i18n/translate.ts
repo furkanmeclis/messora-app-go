@@ -1,4 +1,4 @@
-import type { Locale } from './config';
+import { intlLocale, type Locale } from './config.ts';
 import type { Messages } from './messages/en';
 
 type Join<K extends string, P extends string> = `${K}.${P}`;
@@ -34,13 +34,15 @@ export function lookup(messages: Messages, key: string): string | undefined {
 
 /**
  * Builds t(). Messages interpolate {name}; "one|other" picks a plural form
- * from vars.count with the language's plural rules.
+ * from vars.count with the language's plural rules; a numeric {count} gets
+ * the language's thousands separators.
  */
 export function createTranslator(
     messages: Messages,
     locale: Locale,
 ): Translate {
     const plural = new Intl.PluralRules(locale);
+    const numbers = new Intl.NumberFormat(intlLocale(locale));
     return (key, vars) => {
         let msg = lookup(messages, key) ?? key;
         if (vars && typeof vars.count === 'number' && msg.includes('|')) {
@@ -50,8 +52,12 @@ export function createTranslator(
             msg = form ?? forms[0] ?? msg;
         }
         if (!vars) return msg;
-        return msg.replace(/\{(\w+)\}/g, (m, name: string) =>
-            name in vars ? String(vars[name]) : m,
-        );
+        return msg.replace(/\{(\w+)\}/g, (m, name: string) => {
+            if (!(name in vars)) return m;
+            const v = vars[name]!;
+            return name === 'count' && typeof v === 'number'
+                ? numbers.format(v)
+                : String(v);
+        });
     };
 }

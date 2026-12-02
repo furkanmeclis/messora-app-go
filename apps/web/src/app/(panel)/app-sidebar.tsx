@@ -64,7 +64,7 @@ function initials(name: string) {
         .map((p) => p[0])
         .slice(0, 2)
         .join('')
-        .toUpperCase();
+        .toLocaleUpperCase('tr');
 }
 
 /** The organisation logo, or Messora's mark without one. */

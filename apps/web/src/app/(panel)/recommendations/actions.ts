@@ -1,5 +1,6 @@
 'use server';
 
+import { getT } from '@/i18n/server';
 import { revalidatePath } from 'next/cache';
 import { api } from '@/lib/server/api';
 import { runAction } from '@/lib/server/actions';
@@ -55,7 +56,7 @@ export async function createSuggestionsAction(
         return {
             ok: false,
             code: 'VALIDATION_ERROR',
-            message: 'Unknown sector.',
+            message: (await getT())('common.invalidValue'),
         };
     }
     const guide = sectorGuide(industry, locale);

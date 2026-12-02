@@ -16,7 +16,8 @@ const provider = {
         estimated: 'Estimate',
         estimatedHint:
             'Meta bills you directly. This is Messora’s estimate per message (Meta’s pricing category × the imported rate card).',
-        unpriced: '{count} sends without a known price',
+        unpriced:
+            '1 send without a known price|{count} sends without a known price',
         loadError: 'The data could not be loaded. Try again in a moment.',
         retry: 'Try again',
         statuses: {
@@ -47,7 +48,7 @@ const provider = {
         emptyHint:
             'Create customers here or through the Partner API; they appear here as soon as they exist.',
         noMatch: 'No customer matches the filter.',
-        count: '{count} customers',
+        count: '1 customer|{count} customers',
         columns: {
             customer: 'Customer',
             status: 'Status',
@@ -90,7 +91,7 @@ const provider = {
             available: 'Available',
             reserved: 'Reserved',
             nextExpiry: 'Next expiry',
-            nextExpiryHint: '{count} credits on {date}',
+            nextExpiryHint: '1 credit on {date}|{count} credits on {date}',
             expiringSoon: 'Expiring in 30 days',
             month: 'Sends this month',
         },
@@ -136,7 +137,7 @@ const provider = {
             reason: 'Reason',
             reasonPlaceholder: 'e.g. December package',
             submit: 'Grant',
-            done: '{count} credits were granted.',
+            done: '1 credit was granted.|{count} credits were granted.',
         },
         adjust: {
             button: 'Adjust',

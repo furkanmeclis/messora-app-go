@@ -10,15 +10,12 @@ import {
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
-import { useT } from '@/i18n/client';
+import { useNumbers, useT } from '@/i18n/client';
 import { refusedCount, sortReasons } from '@/lib/consent';
-import { NUMBER_LOCALE } from '@/lib/format';
 import type { ActionResult, Schemas } from '@/lib/types';
 import type { Preflight } from './actions';
 
 type Reason = Schemas['PreflightReason'];
-
-const fmt = (n: number) => n.toLocaleString(NUMBER_LOCALE);
 
 /** The consent check of the review step (POST /campaigns/preflight). */
 export function PreflightPanel({
@@ -30,6 +27,7 @@ export function PreflightPanel({
     canManageSettings: boolean;
 }) {
     const t = useT();
+    const { number: fmt } = useNumbers();
     if (!result) {
         return (
             <p
@@ -182,6 +180,7 @@ function ReasonList({
     icon: React.ReactNode;
 }) {
     const t = useT();
+    const { number: fmt } = useNumbers();
     return (
         <div className="space-y-2" data-testid={testId} data-count={count}>
             <h4 className="flex items-center gap-1.5 text-sm font-medium">

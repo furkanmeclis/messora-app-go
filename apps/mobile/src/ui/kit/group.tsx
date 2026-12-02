@@ -1,3 +1,5 @@
+import { useI18n } from '@/i18n/i18n';
+import { beforeUppercase } from '@/i18n/text';
 import type { ReactNode } from 'react';
 import {
     Platform,
@@ -36,6 +38,7 @@ export function GroupBox({
     testID?: string;
 }) {
     const { colors, spacing } = useTheme();
+    const { locale } = useI18n();
     const ios = Platform.OS === 'ios';
     return (
         <View testID={testID} style={[{ gap: 6 }, style]}>
@@ -64,7 +67,7 @@ export function GroupBox({
                                 },
                             ]}
                         >
-                            {title}
+                            {beforeUppercase(title, locale)}
                         </Text>
                     ) : (
                         <View style={{ flex: 1 }} />
