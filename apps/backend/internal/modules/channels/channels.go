@@ -537,6 +537,25 @@ type TemplateInput struct {
 
 var templateName = regexp.MustCompile(`^[a-z0-9_]{1,512}$`)
 
+// templateAccount is the account a template is created on: the given one,
+// or the workspace's only connected account.
+func (s *Service) templateAccount(ctx context.Context, id *uuid.UUID) (uuid.UUID, error) {
+	if id != nil {
+		return *id, nil
+	}
+	accs, err := s.q.ListWhatsAppAccountsToCheck(ctx)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	switch len(accs) {
+	case 0:
+		return uuid.Nil, apperr.Validation("account_id", "Connect a WhatsApp account first.")
+	case 1:
+		return accs[0].ID, nil
+	}
+	return uuid.Nil, apperr.Validation("account_id", "This workspace has several WhatsApp accounts: choose one.")
+}
+
 // CreateTemplate submits a template for Meta review and stores it as PENDING.
 func (s *Service) CreateTemplate(ctx context.Context, in TemplateInput) (db.MessageTemplate, error) {
 	switch {

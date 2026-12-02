@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Default account for templates.** `POST /templates` and
+  `POST /templates/samples` may leave `account_id` out when the workspace
+  has exactly one connected WhatsApp account, and `GET /partner/numbers`
+  returns each number's `account_id`.
 - **Templates through the API.** An API key with `templates.manage` can
   submit a template for Meta's review (`POST /templates`), upload a media
   header's example file (`POST /templates/samples`) and delete a template

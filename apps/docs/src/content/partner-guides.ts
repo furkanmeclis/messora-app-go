@@ -50,10 +50,9 @@ is sent. Replies are still stored and reach your webhooks as
 Templates belong to your WhatsApp Business account and serve every
 sub-customer, so you create them with the main Messora API, not the Partner
 API: [Submit a template for Meta's review](/api/messaging/templates/create-template)
-(\`POST /templates\`, scope \`templates.manage\`). Its \`account_id\` is a
-number's \`account_id\` from
-[List phone numbers](/api/messaging/channels/list-phone-numbers)
-(\`GET /channels/phone-numbers\`). Name the variable that carries the
+(\`POST /templates\`, scope \`templates.manage\`). Leave its
+\`account_id\` out when you have one connected WhatsApp account; with
+several, take the number's \`account_id\` from \`GET /partner/numbers\`. Name the variable that carries the
 company name \`{{company_name}}\` and it is filled without any mapping.
 
 Meta's review result arrives as the \`template.status\` webhook event
