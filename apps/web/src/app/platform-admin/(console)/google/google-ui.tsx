@@ -41,6 +41,18 @@ export function useNum() {
     return (v: number) => v.toLocaleString(locale);
 }
 
+/** An average place in the results; 0 is "none". */
+export function usePosition() {
+    const locale = intlLocale(useLocale());
+    return (v: number) =>
+        v > 0
+            ? v.toLocaleString(locale, {
+                  minimumFractionDigits: 1,
+                  maximumFractionDigits: 1,
+              })
+            : '—';
+}
+
 export function usePercent() {
     const locale = intlLocale(useLocale());
     return (v: number) =>

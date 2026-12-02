@@ -21,6 +21,7 @@ import {
     Refresh,
     TrendChart,
     usePercent,
+    usePosition,
     type Metric,
     type RankColumn,
 } from '../google-ui';
@@ -37,7 +38,7 @@ export function ResultsClient({ data, last }: { data: Data; last: string }) {
     const pct = usePercent();
     const formatDate = useFormatDate();
     const [metric, setMetric] = useState<Charted>('clicks');
-    const position = (v: number) => (v > 0 ? v.toFixed(1) : '—');
+    const position = usePosition();
     const format: Record<Charted, (v: number) => string> = {
         clicks: num,
         impressions: num,
