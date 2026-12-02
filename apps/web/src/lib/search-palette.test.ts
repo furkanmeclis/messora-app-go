@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {
     contextActions,
     flatten,
-    fold,
     initialState,
     jumpSection,
     matchesQuery,
@@ -16,6 +15,7 @@ import {
     type SearchHit,
     type SearchResults,
 } from './search-palette.ts';
+import { fold } from '../i18n/text.ts';
 
 const results = (q: string): SearchResults => ({
     query: q,

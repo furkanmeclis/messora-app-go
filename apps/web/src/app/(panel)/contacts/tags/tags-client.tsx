@@ -24,14 +24,13 @@ import {
 import { FieldGroup, FieldLegend, FieldSet } from '@/components/ui/field';
 import { cn } from '@/lib/utils';
 import { Segmented } from '@/components/ui/segmented';
-import { useT } from '@/i18n/client';
+import { useNumbers, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
 import type { ActionResult, Tag } from '@/lib/types';
 import { deleteTagAction, saveTagAction } from '../actions';
 import { ConfirmDelete } from '../confirm-delete';
 import { TAG_COLORS, TagChip } from '../tag-chip';
 import { useSubmit } from '../use-submit';
-import { NUMBER_LOCALE } from '@/lib/format';
 import { useRouter } from 'next/navigation';
 import { ClientDataTable } from '@/components/client-data-table';
 
@@ -151,6 +150,7 @@ export function TagTable({
     canManage: boolean;
 }) {
     const t = useT();
+    const { number: fmt } = useNumbers();
     const router = useRouter();
     if (tags.length === 0) {
         return (
@@ -209,7 +209,7 @@ export function TagTable({
                                 name: tag.name,
                             })}
                         >
-                            {tag.contact_count.toLocaleString(NUMBER_LOCALE)}
+                            {fmt(tag.contact_count)}
                         </Link>
                     ),
                 },
@@ -228,10 +228,7 @@ export function TagTable({
                                   })}
                                   description={t('contacts.tags.deleteBody', {
                                       count: tag.contact_count,
-                                      formatted:
-                                          tag.contact_count.toLocaleString(
-                                              NUMBER_LOCALE,
-                                          ),
+                                      formatted: fmt(tag.contact_count),
                                   })}
                                   confirm={t('contacts.tags.deleteConfirm')}
                                   action={() => deleteTagAction(tag.id)}

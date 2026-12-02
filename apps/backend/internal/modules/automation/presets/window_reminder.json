@@ -4,7 +4,7 @@
   "category": "window",
   "title": {"tr": "24 saatlik pencere hatırlatması", "en": "24-hour window reminder"},
   "description": {
-    "tr": "Müşterinin cevaplanmamış mesajı varken 24 saatlik müşteri hizmeti penceresi kapanmadan 60 dakika önce sohbeti ekibe devreder ve iç not bırakır; böylece pencere kapanmadan gerçek bir cevap verilebilir.",
+    "tr": "Müşterinin cevaplanmamış mesajı varken 24 saatlik müşteri hizmeti penceresi kapanmadan 60 dakika önce konuşmayı ekibe devreder ve iç not bırakır; böylece pencere kapanmadan gerçek bir cevap verilebilir.",
     "en": "When a customer's message is still unanswered 60 minutes before the 24-hour customer service window closes, hands the conversation to the team with an internal note, so a real answer goes out while the window is open."
   },
   "guidance": {

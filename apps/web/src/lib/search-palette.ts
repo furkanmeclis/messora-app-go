@@ -1,3 +1,5 @@
+import { fold } from '../i18n/text.ts';
+
 /**
  * The command palette's logic, free of React and Next so it can be unit
  * tested with node:test: the search request, the state reducer (query,
@@ -108,15 +110,6 @@ export function splitHighlights(text: string, ranges: Range[] = []): Segment[] {
 }
 
 // ── Local matching (pages, settings, client actions) ───────────────────────
-
-/** Lowercases and folds Turkish letters and accents: "Işık Ğ" → "isik g". */
-export function fold(s: string): string {
-    return s
-        .toLocaleLowerCase('tr')
-        .replace(/ı/g, 'i')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '');
-}
 
 /** Every word of the query starts a word (or is inside) one of the texts. */
 export function matchesQuery(query: string, ...texts: string[]): boolean {

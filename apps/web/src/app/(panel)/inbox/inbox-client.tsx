@@ -188,8 +188,9 @@ function initials(name: string): string {
     const parts = name.replace(/^\+/, '').trim().split(/\s+/);
     if (/^\d/.test(parts[0] ?? '')) return '#';
     return (
-        ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toLocaleUpperCase() ||
-        '?'
+        ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toLocaleUpperCase(
+            'tr',
+        ) || '?'
     );
 }
 

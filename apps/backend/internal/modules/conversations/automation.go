@@ -278,7 +278,7 @@ func (s *Service) ComposeSummary(ctx context.Context, id, _ uuid.UUID) (automati
 		sum = FallbackSummary(t.msgs, ReasonAutomation, "", t.lang)
 	}
 	if sum.NextAction == "" {
-		sum.NextAction = map[bool]string{true: "Sohbeti devralın.", false: "Take the conversation over."}[t.lang == ai.LangTR]
+		sum.NextAction = map[bool]string{true: "Konuşmayı devralın.", false: "Take the conversation over."}[t.lang == ai.LangTR]
 	}
 	return automation.Summary{Text: sum.Text, Need: sum.Need, NextAction: sum.NextAction, Source: sum.Source}, nil
 }

@@ -1,3 +1,4 @@
+import { beforeUppercase } from '@/i18n/text';
 import { FlashList } from '@shopify/flash-list';
 import { Stack, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
@@ -30,7 +31,7 @@ import type { SearchBarCommands } from 'react-native-screens';
 import { errorMessage } from '@/api/error-message';
 import { useApi } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
-import { useT } from '@/i18n/i18n';
+import { useI18n, useT } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
 import { OfflineBanner, useOnline } from '@/ui/error-boundary';
 import {
@@ -336,6 +337,7 @@ function SectionTitle({
     right?: React.ReactNode;
 }) {
     const { colors, spacing } = useTheme();
+    const { locale } = useI18n();
     return (
         <View
             style={{
@@ -360,7 +362,7 @@ function SectionTitle({
                     },
                 ]}
             >
-                {title}
+                {beforeUppercase(title, locale)}
             </Text>
             {right}
         </View>

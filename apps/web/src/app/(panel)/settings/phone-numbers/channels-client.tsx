@@ -1,5 +1,6 @@
 'use client';
 
+import { storedError } from '@/i18n/stored-errors';
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import {
@@ -52,7 +53,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { useFormatDateTime } from '@/components/display-preferences';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
 import type { ActionResult, PhoneNumber, WhatsAppAccount } from '@/lib/types';
 import {
     connectAccountAction,
@@ -291,6 +292,7 @@ function AccountRow({
     manage: boolean;
 }) {
     const t = useT();
+    const uiLocale = useLocale();
     const formatDateTime = useFormatDateTime();
     const { guard } = useReauth();
     const [pending, startTransition] = useTransition();
@@ -408,7 +410,7 @@ function AccountRow({
                     <AlertTriangle />
                     <AlertTitle>{t('channels.accounts.lastError')}</AlertTitle>
                     <AlertDescription>
-                        <p>{a.last_error}</p>
+                        <p>{storedError(uiLocale, a.last_error)}</p>
                         <p>{t('channels.accounts.lastErrorHint')}</p>
                     </AlertDescription>
                 </Alert>

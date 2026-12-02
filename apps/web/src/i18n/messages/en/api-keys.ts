@@ -38,5 +38,59 @@ const apiKeys = {
         expiresHint: 'Leave empty for a key that does not expire.',
         scopes: 'Scopes',
     },
+    /** What each permission allows; the same keys as the API's catalogue. */
+    permissions: {
+        'ai.manage':
+            'Connect AI providers, edit prices, AI settings and profiles',
+        'ai.read': 'View AI providers, models, prices and profiles',
+        'api_keys.manage': 'Create and revoke API keys',
+        'audit.read': 'View the audit log',
+        'automations.manage': 'Create, edit and toggle automations',
+        'automations.read': 'View automations',
+        'campaigns.create': 'Create and edit draft campaigns',
+        'campaigns.delete': 'Delete or archive campaigns',
+        'campaigns.pause': 'Pause and cancel campaigns',
+        'campaigns.read': 'View campaigns and statistics',
+        'campaigns.start': 'Start and resume campaigns',
+        'channels.manage': 'Connect WhatsApp accounts and change credentials',
+        'channels.read': 'View WhatsApp accounts and numbers',
+        'contacts.create': 'Create contacts',
+        'contacts.delete': 'Delete contacts',
+        'contacts.export': 'Export contacts',
+        'contacts.import': 'Import contacts from files',
+        'contacts.read': 'View contacts, tags and groups',
+        'contacts.update': 'Edit contacts, tags, groups and notes',
+        'conversations.assign': 'Assign, close and reopen conversations',
+        'conversations.read':
+            'View conversations assigned to oneself or unassigned',
+        'conversations.read_all': 'View every conversation',
+        'conversations.reply': 'Send messages in conversations',
+        'library.manage':
+            'Edit, share and delete every team file of the library',
+        'library.read': 'View and use the media library',
+        'library.upload':
+            'Upload to the media library and edit one’s own files',
+        'messages.send': 'Send messages through the developer API',
+        'partner.manage':
+            'Create and change sub-customers, grant and adjust credits and set the template credit tariff',
+        'partner.read':
+            'View the provider’s sub-customers, their credits and the template credit tariff',
+        'partner.send':
+            'Send notifications for sub-customers and read their status and the templates (nothing else of the Partner API)',
+        'privacy.manage':
+            'Request an export, anonymization or deletion of the company’s data',
+        'search.read':
+            'Search the workspace (each type also needs its own read permission)',
+        'segments.manage': 'Create, edit and delete segments',
+        'segments.read': 'View segments',
+        'settings.read': 'View workspace settings',
+        'settings.update': 'Change workspace settings',
+        'support.manage':
+            'Reply to, close and rate every support ticket of the workspace',
+        'templates.manage': 'Create, delete and sync templates',
+        'templates.read': 'View message templates',
+        'users.manage': 'Invite users, change roles and disable accounts',
+        'webhooks.manage': 'Manage outgoing webhooks',
+    },
 };
 export default apiKeys;

@@ -45,7 +45,7 @@ test('FINISH carries the WABA and the number', () => {
             event: 'FINISH',
             data: { waba_id: '2' },
         })?.kind,
-        'error',
+        'no_number',
     );
 });
 

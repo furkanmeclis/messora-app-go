@@ -97,7 +97,7 @@ const account: Messages['account'] = {
         signOut: 'Çıkış yap',
         confirmTitle: '{name} cihazından çıkış yapılsın mı?',
         confirmBody:
-            'Bu cihazdaki uygulamanın oturumu hemen kapanır ve artık bildirim almaz. Yeniden giriş için parolanız gerekir.',
+            'Bu cihazdaki uygulamanın oturumu hemen kapanır ve artık bildirim almaz. Yeniden giriş için şifreniz gerekir.',
         ended: 'Cihazın oturumu kapatıldı.',
     },
     twoFactor: {

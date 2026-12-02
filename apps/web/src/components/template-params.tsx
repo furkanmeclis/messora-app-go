@@ -1,5 +1,6 @@
 'use client';
 
+import { inSentence } from '@/i18n/text';
 import { useEffect, useMemo, useState } from 'react';
 import {
     AlertTriangle,
@@ -796,7 +797,7 @@ function MediaPicker({
             <div className="flex flex-col items-start gap-2 @md:flex-row @md:items-center @md:justify-between">
                 <p className="flex items-center gap-2 text-sm font-medium">
                     <Icon className="size-4 text-muted-foreground" />
-                    {t('params.media.title', { kind: kindLabel.toLowerCase() })}
+                    {t('params.media.title', { kind: inSentence(kindLabel) })}
                 </p>
                 <Segmented
                     value={mode}
@@ -928,9 +929,11 @@ export function ParamIssues({
                         <li key={n}>
                             {i.kind === 'media'
                                 ? t('params.issues.media', {
-                                      kind: t(
-                                          `params.media.${shape.header as MediaHeaderKind}`,
-                                      ).toLowerCase(),
+                                      kind: inSentence(
+                                          t(
+                                              `params.media.${shape.header as MediaHeaderKind}`,
+                                          ),
+                                      ),
                                   })
                                 : i.kind === 'location'
                                   ? t('params.issues.location')

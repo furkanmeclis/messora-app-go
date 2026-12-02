@@ -32,10 +32,9 @@ import {
     useRealtimeState,
     type RealtimeEvent,
 } from '@/components/realtime';
-import { useT } from '@/i18n/client';
+import { useNumbers, useT } from '@/i18n/client';
 import type { Translate } from '@/i18n/translate';
 import { activeNav } from '@/lib/navigation';
-import { NUMBER_LOCALE } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { CommandPalette } from './command-palette';
 import { NotificationCenter } from '@/components/notification-center';
@@ -56,8 +55,6 @@ type FeedItem = {
     href?: string;
     icon: 'in' | 'out' | 'campaign' | 'status';
 };
-
-const n = (v: number) => v.toLocaleString(NUMBER_LOCALE);
 
 /** Recipients that reached a final state (for the progress bar). */
 function processed(c: Record<string, number>) {
@@ -144,6 +141,7 @@ export function Topbar({
     initialRunning: RunningCampaign[];
 }) {
     const t = useT();
+    const { number: n, percent } = useNumbers();
     const pathname = usePathname();
     const router = useRouter();
     const state = useRealtimeState();
@@ -456,13 +454,15 @@ export function Topbar({
                                                 {c.name || '—'}
                                             </span>
                                             <span className="text-xs text-muted-foreground tabular-nums">
-                                                {pct}%
+                                                {percent(pct / 100, 0)}
                                             </span>
                                         </span>
                                         <span className="block h-1.5 overflow-hidden rounded-full bg-muted">
                                             <span
                                                 className="block h-full rounded-full bg-primary transition-[width] duration-700"
-                                                style={{ width: `${pct}%` }}
+                                                style={{
+                                                    width: `${pct}%`,
+                                                }}
                                             />
                                         </span>
                                         {c.total > 0 && (

@@ -3,6 +3,7 @@
 import { createContext, useContext, useMemo } from 'react';
 import type { Locale } from './config';
 import { dictionaries } from './messages';
+import { createNumbers, type Numbers } from './numbers';
 import { createTranslator, type Translate } from './translate';
 
 const LocaleContext = createContext<Locale>('en');
@@ -33,4 +34,10 @@ export function useT(): Translate {
         () => createTranslator(dictionaries[locale], locale),
         [locale],
     );
+}
+
+/** Numbers, percentages and amounts for client components. */
+export function useNumbers(): Numbers {
+    const locale = useLocale();
+    return useMemo(() => createNumbers(locale), [locale]);
 }

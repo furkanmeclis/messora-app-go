@@ -1,5 +1,6 @@
 'use client';
 
+import { inSentence } from '@/i18n/text';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -47,7 +48,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
-import { useT } from '@/i18n/client';
+import { useNumbers, useT } from '@/i18n/client';
 import type { Translate } from '@/i18n/translate';
 import {
     emptyValues,
@@ -89,7 +90,6 @@ import { PreflightPanel } from './preflight';
 import { ForecastPanel, quickRepliesOf } from './forecast';
 import { ReactionMapEditor } from './[id]/analysis';
 import type { WizardData } from './wizard-data';
-import { NUMBER_LOCALE } from '@/lib/format';
 
 type Failure = Extract<ActionResult<unknown>, { ok: false }>;
 type AudienceKind =
@@ -149,7 +149,9 @@ const CATEGORIES = ['MARKETING', 'UTILITY', 'AUTHENTICATION'] as const;
 /** A template category in the user's language, lower case as in lists. */
 function categoryLabel(t: Translate, category: string): string {
     const c = CATEGORIES.find((x) => x === category.toUpperCase());
-    return (c ? t(`templates.categories.${c}`) : category).toLowerCase();
+    return c
+        ? inSentence(t(`templates.categories.${c}`))
+        : category.toLowerCase();
 }
 
 /** At least a minute ahead (the API starts anything sooner right away). */
@@ -262,6 +264,7 @@ export function CampaignWizard({
     initialContacts?: string[];
 }) {
     const t = useT();
+    const { number: fmt } = useNumbers();
     const router = useRouter();
     const { guard } = useReauth();
     const [s, setS] = useState<State>(() =>
@@ -1165,9 +1168,11 @@ export function CampaignWizard({
                                             ? [
                                                   [
                                                       t('params.media.title', {
-                                                          kind: t(
-                                                              `params.media.${shape.header}`,
-                                                          ).toLowerCase(),
+                                                          kind: inSentence(
+                                                              t(
+                                                                  `params.media.${shape.header}`,
+                                                              ),
+                                                          ),
                                                       }),
                                                       s.params.media?.link ??
                                                           s.params.media
@@ -1209,9 +1214,7 @@ export function CampaignWizard({
                                     {audienceLabel(t, audienceOf(s), names)}
                                     {typeof estimate === 'number' &&
                                         t('campaigns.wizard.aboutContacts', {
-                                            count: estimate.toLocaleString(
-                                                NUMBER_LOCALE,
-                                            ),
+                                            count: fmt(estimate),
                                         })}
                                 </dd>
                             </dl>
@@ -1514,14 +1517,12 @@ export function CampaignWizard({
                             {typeof eligible === 'number'
                                 ? t('consent.preflight.confirmEligible', {
                                       count: eligible,
-                                      n: eligible.toLocaleString(NUMBER_LOCALE),
+                                      n: fmt(eligible),
                                       template: template?.name ?? '',
                                   })
                                 : typeof estimate === 'number'
                                   ? t('campaigns.wizard.confirmAbout', {
-                                        count: estimate.toLocaleString(
-                                            NUMBER_LOCALE,
-                                        ),
+                                        count: fmt(estimate),
                                         template: template?.name ?? '',
                                     })
                                   : t('campaigns.wizard.confirmContacts', {
@@ -1561,6 +1562,7 @@ function EstimateLine({
     chosen: boolean;
 }) {
     const t = useT();
+    const { number: fmt } = useNumbers();
     if (!chosen) return null;
     return (
         <p
@@ -1579,7 +1581,7 @@ function EstimateLine({
                         kind === 'all'
                             ? 'campaigns.wizard.estimateAll'
                             : 'campaigns.wizard.estimate',
-                        { count: estimate.toLocaleString(NUMBER_LOCALE) },
+                        { count: fmt(estimate) },
                     )}
         </p>
     );

@@ -16,7 +16,7 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { Label } from '@/components/ui/label';
 import { Segmented } from '@/components/ui/segmented';
 import { Spinner } from '@/components/ui/spinner';
-import { useT } from '@/i18n/client';
+import { useNumbers, useT } from '@/i18n/client';
 import {
     deliveryRate,
     GROUP_BYS,
@@ -26,7 +26,7 @@ import {
 } from '@/lib/partner-panel';
 import type { Schemas } from '@/lib/types';
 import { PageHeading } from '../../panel-header';
-import { CostValue, fmtNumber, Kpi } from '../partner-ui';
+import { CostValue, Kpi } from '../partner-ui';
 import {
     CreditsChart,
     SendsChart,
@@ -44,6 +44,7 @@ export function UsageClient({
     preset: UsagePreset | null;
 }) {
     const t = useT();
+    const { number: fmtNumber } = useNumbers();
     const router = useRouter();
     const formatRate = useFormatRate();
     const [pending, startTransition] = useTransition();

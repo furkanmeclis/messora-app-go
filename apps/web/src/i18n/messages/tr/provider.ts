@@ -261,7 +261,7 @@ const provider: Messages['provider'] = {
             deliveryHint: '{failed} başarısız',
             consumed: 'Düşülen kredi',
             consumedHint: '{released} iade · {granted} yüklendi',
-            unlimitedHint: '{count} sınırsız müşterilerden',
+            unlimitedHint: '{count} tanesi sınırsız müşterilerden',
             cost: 'Meta maliyeti (tahmin)',
         },
         chart: {

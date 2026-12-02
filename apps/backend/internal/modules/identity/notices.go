@@ -195,7 +195,9 @@ func (s *Service) NotifyBilling(ctx context.Context, n BillingNotice) int {
 
 // ChannelAttentionNotice is a WhatsApp account that needs attention.
 type ChannelAttentionNotice struct {
-	AccountName, WabaID, Reason string
+	AccountName, WabaID string
+	// Reason is the problem in a language ("tr", "en").
+	Reason func(locale string) string
 }
 
 // NotifyChannelAttention e-mails the context tenant's active owners and
@@ -223,7 +225,7 @@ func (s *Service) NotifyChannelAttention(ctx context.Context, n ChannelAttention
 			continue
 		}
 		d := templates.ChannelAttentionData{Common: w.common(m.Name), AccountName: n.AccountName, WabaID: n.WabaID,
-			Reason: n.Reason, ManageURL: w.link("/settings/meta")}
+			Reason: n.Reason(m.Locale), ManageURL: w.link("/settings/meta")}
 		if s.sendTo(ctx, w, m.Email, m.Locale, templates.ChannelAttention, d) {
 			sent++
 		}

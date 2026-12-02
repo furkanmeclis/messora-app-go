@@ -1,3 +1,4 @@
+import { getT } from '@/i18n/server';
 import type { NextRequest } from 'next/server';
 import { streamUpload } from '@/lib/server/stream';
 
@@ -18,7 +19,9 @@ export async function POST(req: NextRequest) {
             {
                 error: {
                     code: 'VALIDATION_ERROR',
-                    message: 'Choose an account.',
+                    message: (await getT())(
+                        'templates.validation.chooseAccount',
+                    ),
                 },
             },
             { status: 422 },

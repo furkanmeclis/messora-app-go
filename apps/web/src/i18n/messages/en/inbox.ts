@@ -291,7 +291,7 @@ const inbox = {
                 cancelled: 'Cancelled',
             },
             startedBy: { system: 'trigger', user: 'a person', ai: 'the AI' },
-            steps: '{count} steps',
+            steps: '1 step|{count} steps',
             last: 'last step: {action}',
             started: 'started {time}',
             finished: 'finished {time}',

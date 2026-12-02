@@ -1,3 +1,4 @@
+import { beforeUppercase } from '@/i18n/text';
 import {
     FileClock,
     LayoutTemplate,
@@ -89,6 +90,7 @@ function Mark({ draft }: { draft?: boolean }) {
 
 function Overline({ children }: { children: string }) {
     const { colors, spacing } = useTheme();
+    const { locale } = useI18n();
     return (
         <Text
             role="heading"
@@ -104,7 +106,7 @@ function Overline({ children }: { children: string }) {
                 },
             ]}
         >
-            {children}
+            {beforeUppercase(children, locale)}
         </Text>
     );
 }

@@ -1,3 +1,4 @@
+import { beforeUppercase } from '@/i18n/text';
 import * as Clipboard from 'expo-clipboard';
 import { Copy, Lock, TriangleAlert } from 'lucide-react-native';
 import type { ReactNode } from 'react';
@@ -261,6 +262,7 @@ export function SheetHeading({
     right?: ReactNode;
 }) {
     const { colors } = useTheme();
+    const { locale } = useI18n();
     return (
         <View
             style={{
@@ -281,7 +283,7 @@ export function SheetHeading({
                     },
                 ]}
             >
-                {children}
+                {beforeUppercase(children, locale)}
             </Text>
             {right}
         </View>

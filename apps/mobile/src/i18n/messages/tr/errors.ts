@@ -3,7 +3,7 @@ import type { Messages } from '../en';
 const errors: Messages['errors'] = {
     generic: 'Bir sorun oluştu. Tekrar deneyin.',
     network: 'Bağlantı yok. İnternetinizi kontrol edip tekrar deneyin.',
-    INVALID_CREDENTIALS: 'E-posta adresi ya da parola hatalı.',
+    INVALID_CREDENTIALS: 'E-posta adresi ya da şifre hatalı.',
     ACCOUNT_LOCKED:
         'Çok fazla deneme yapıldı. Hesabınız bir süreliğine kilitlendi; daha sonra tekrar deneyin.',
     RATE_LIMITED: 'Çok fazla istek gönderildi. Biraz bekleyip tekrar deneyin.',
@@ -14,9 +14,9 @@ const errors: Messages['errors'] = {
     MFA_SETUP_REQUIRED:
         'Rolünüz iki adımlı doğrulama gerektiriyor. Önce web panelinden kurun, sonra buradan giriş yapın.',
     EMAIL_NOT_VERIFIED:
-        'Önce e-posta adresinizi doğrulayın (size gönderdiğimiz iletiye bakın).',
+        'Önce e-posta adresinizi doğrulayın (size gönderdiğimiz e-postaya bakın).',
     PASSWORD_RESET_REQUIRED:
-        'Parolanızı değiştirmeniz gerekiyor. Web panelinden sıfırlayıp giriş yapın.',
+        'Şifrenizi değiştirmeniz gerekiyor. Web panelinden sıfırlayıp giriş yapın.',
     OAUTH_NO_ACCOUNT:
         'Bu Google adresini kullanan bir Messora hesabı yok. Çalışma alanınızdan davet isteyin.',
     OAUTH_EMAIL_UNVERIFIED: 'Google bu e-posta adresini doğrulamamış.',
@@ -30,12 +30,71 @@ const errors: Messages['errors'] = {
     NOT_FOUND: 'Artık mevcut değil.',
     CONTACT_EXISTS: 'Bu telefon numarasıyla bir kişi zaten var.',
     CONTACT_OPTED_OUT:
-        'Bu kişi iletileri almayı bıraktı. Önce sizin size yazması gerekiyor.',
+        'Bu kişi mesajları almayı bıraktı. Önce sizin size yazması gerekiyor.',
     INVALID_TRANSITION: 'Bu arada değişti. Yenileyip tekrar deneyin.',
     NO_PHONE_NUMBER: 'Önce web panelinden bir WhatsApp numarası bağlayın.',
     META_UNREACHABLE:
         'WhatsApp şu anda yanıt vermiyor. Biraz sonra tekrar deneyin.',
+    AI_CREDITS_EXHAUSTED: 'Bu ayın AI kredisi bitti.',
+    AI_DISABLED:
+        'Yapay zekâ firma genelinde kapalı. Ayarlar → Yapay zekâ bölümünden açın.',
+    AI_RATE_LIMITED:
+        'Yapay zekâ sağlayıcısı istekleri sınırlıyor. Biraz sonra tekrar deneyin.',
+    ASSISTANT_NOT_PENDING: 'Bu işlem için zaten karar verildi.',
+    CAMPAIGN_ACTIVE: 'Kampanya çalışıyor. Önce duraklatın.',
+    CAMPAIGN_FINISHED: 'Biten bir kampanya değiştirilemez.',
+    CAMPAIGN_STARTED: 'Kampanya zaten başladı.',
+    EXPORTS_UNAVAILABLE: 'Dışa aktarma kullanılamıyor.',
+    EXPORT_NOT_READY:
+        'Dışa aktarma hazır değil ya da bağlantısının süresi dolmuş.',
+    EXPORT_TOO_LARGE:
+        'Bu dışa aktarma doğrudan indirmek için çok büyük; rapor olarak oluşturun.',
+    OFFER_EXPIRED:
+        'Teklifin süresi doldu. Süren bir teklif seçin ya da yenisini oluşturun.',
+    ACCOUNT_EXISTS: 'Bu WhatsApp hesabı zaten bağlı.',
+    ACCOUNT_HAS_CAMPAIGNS:
+        'Bu hesabın hâlâ kampanyaları var. Önce onları silin veya taşıyın.',
+    ACCOUNT_HAS_MESSAGES: 'Bu hesabın mesaj geçmişi var, kaldırılamaz.',
+    NUMBER_OWNED_ELSEWHERE: 'Bu numara başka bir hesaba ait.',
+    PLATFORM_WRITE_DENIED:
+        "Messora'nın Tech Provider ayarlarını yalnızca platform yöneticisi değiştirebilir.",
+    TOO_MANY_DRAFTS: 'Önce bazı şablon taslaklarını silin (en fazla 200).',
+    GROUP_EXISTS: 'Bu adda bir grup zaten var.',
+    IMPORT_FINISHED: 'Bu içe aktarma zaten tamamlandı.',
+    IMPORT_STARTED: 'Bu içe aktarma zaten başladı.',
+    SEGMENT_EXISTS: 'Bu adda bir segment zaten var.',
+    TAG_EXISTS: 'Bu adda bir etiket zaten var.',
+    DRAFT_DECIDED: 'Bu taslak için zaten karar verildi.',
+    MEDIA_NOT_STORED: 'Bu dosya artık saklanmıyor.',
+    EMAIL_TAKEN: 'Bu e-posta adresiyle bir hesap zaten var. Giriş yapın.',
+    EMAIL_ALREADY_VERIFIED: 'Bu e-posta adresi zaten doğrulanmış.',
+    EMAIL_NOT_CONFIGURED: 'E-posta yapılandırılmamış.',
+    INVITATION_EXISTS: 'Bu kişinin bekleyen bir daveti zaten var.',
+    LAST_OWNER: 'Çalışma alanında en az bir sahip olmalı.',
+    MFA_ALREADY_ENABLED: 'İki adımlı doğrulama zaten açık.',
+    MFA_NOT_ENABLED: 'İki adımlı doğrulama açık değil.',
+    MFA_NOT_STARTED: 'Önce iki adımlı doğrulama kurulumunu başlatın.',
+    MFA_REQUIRED_BY_POLICY: 'Rolünüz iki adımlı doğrulamayı zorunlu kılıyor.',
+    OAUTH_ALREADY_LINKED:
+        'Bu sağlayıcıdan bir hesap zaten bağlı. Önce onun bağlantısını kaldırın.',
+    OAUTH_IDENTITY_TAKEN: 'Bu hesap zaten başka bir Messora hesabına bağlı.',
+    PASSKEY_EXISTS: 'Bu passkey zaten kayıtlı.',
+    PASSKEY_LIMIT: 'Passkey sınırına ulaştınız. Önce birini kaldırın.',
+    SCOPE_NOT_ALLOWED: 'Bu API anahtarı kapsamına izin verilmiyor.',
+    SELF_MODIFICATION: 'Kendi rolünüzü veya durumunuzu değiştiremezsiniz.',
+    USER_EXISTS: 'Bu e-posta adresine sahip bir kullanıcı zaten var.',
+    MAIL_UNAVAILABLE: 'E-posta ayarlarına şu an erişilemiyor.',
+    STORAGE_UNAVAILABLE: 'Dosya depolama kullanılamıyor.',
+    SUPPORT_TICKET_MERGED:
+        'Bu talep başka bir taleple birleştirildi; oradan devam edin.',
+    SUPPORT_TICKET_NOT_RESOLVED:
+        'Talep çözüldüğünde ya da kapandığında puanlanabilir.',
+    DELIVERY_IN_PROGRESS: 'Bir gönderim sürüyor. Birazdan tekrar deneyin.',
+    ASSET_IN_USE:
+        'Bu dosya hâlâ kampanya, otomasyon ya da tekliflerde kullanılıyor.',
     VALIDATION_FAILED: 'İşaretli alanları kontrol edin.',
+    rejected: 'Girilen bilgiler kabul edilmedi. Ayrıntı: {message}',
+    conflict: 'Bu işlem şu anda yapılamıyor. Ayrıntı: {message}',
     contactLimit:
         'Çalışma alanınız kişi sınırına ulaştı ({used} / {limit}). Yeni kişi eklemeden önce bir çalışma alanı sahibinden yer açmasını isteyin.',
     contactLimitShort: 'Çalışma alanı kişi sınırına ulaştı.',

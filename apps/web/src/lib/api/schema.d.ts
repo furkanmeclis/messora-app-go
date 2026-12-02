@@ -10086,6 +10086,7 @@ export interface components {
          *       "id": "019a8c2e-4f1b-7a04-9c3d-5e7a10000004",
          *       "display_phone_number": "+90 212 555 01 23",
          *       "verified_name": "EasyTrade Haberci",
+         *       "account_id": "019a8c2e-4f1b-7a0f-9c3d-5e7a1000000f",
          *       "account_name": "EasyTrade",
          *       "is_default": true,
          *       "notification_only": true
@@ -10096,6 +10097,11 @@ export interface components {
             id: string;
             display_phone_number: string;
             verified_name: string;
+            /**
+             * Format: uuid
+             * @description The number's WhatsApp account (templates are created on it).
+             */
+            account_id: string;
             account_name: string;
             is_default: boolean;
             /** @description No inbox, AI, automations or auto-replies on this number. */
@@ -12073,8 +12079,11 @@ export interface components {
          *     }
          */
         CreateTemplateRequest: {
-            /** Format: uuid */
-            account_id: string;
+            /**
+             * Format: uuid
+             * @description The WhatsApp account to create the template on. May be left out when the workspace has exactly one connected account.
+             */
+            account_id?: string;
             name: string;
             language: string;
             /** @enum {string} */
@@ -24919,7 +24928,8 @@ export interface operations {
     uploadTemplateSample: {
         parameters: {
             query: {
-                account_id: string;
+                /** @description The WhatsApp account. May be left out when the workspace has exactly one connected account. */
+                account_id?: string;
                 filename: string;
             };
             header?: never;

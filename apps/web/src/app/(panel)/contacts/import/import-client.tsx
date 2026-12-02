@@ -1,5 +1,7 @@
 'use client';
 
+import { fold } from '@/i18n/text';
+import { formatBytes } from '@/lib/plan';
 import { planErrorText } from '@/components/plan-hint';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -57,7 +59,7 @@ import {
 import { useFormatDateTime } from '@/components/display-preferences';
 import { FileDrop } from '@/components/ui/file-drop';
 import { RadioCard, RadioCards } from '@/components/ui/radio-cards';
-import { useT } from '@/i18n/client';
+import { useLocale, useNumbers, useT } from '@/i18n/client';
 import type { MessageKey, Translate } from '@/i18n/translate';
 import type { ContactImport } from '@/lib/types';
 import {
@@ -66,7 +68,6 @@ import {
     startImportAction,
 } from '../actions';
 import { TagsInput } from '../tags-input';
-import { NUMBER_LOCALE } from '@/lib/format';
 import { ClientDataTable } from '@/components/client-data-table';
 
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -117,12 +118,6 @@ function ProgressBar({
             />
         </div>
     );
-}
-
-function formatBytes(n: number): string {
-    if (n < 1024) return `${n} B`;
-    if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
-    return `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
 
 // ── Upload ─────────────────────────────────────────────────────────────────
@@ -197,6 +192,7 @@ function upload(
 
 export function UploadCard() {
     const t = useT();
+    const locale = useLocale();
     const router = useRouter();
     const inputId = useId();
     const abort = useRef<(() => void) | null>(null);
@@ -273,7 +269,7 @@ export function UploadCard() {
                             <FileSpreadsheet className="size-4 text-muted-foreground" />
                             <span className="font-medium">{file.name}</span>
                             <span className="text-muted-foreground">
-                                {formatBytes(file.size)}
+                                {formatBytes(file.size, locale)}
                             </span>
                         </div>
                         {busy && (
@@ -289,8 +285,14 @@ export function UploadCard() {
                                 >
                                     {loaded < file.size
                                         ? t('contacts.imports.uploading', {
-                                              loaded: formatBytes(loaded),
-                                              total: formatBytes(file.size),
+                                              loaded: formatBytes(
+                                                  loaded,
+                                                  locale,
+                                              ),
+                                              total: formatBytes(
+                                                  file.size,
+                                                  locale,
+                                              ),
                                           })
                                         : t('contacts.imports.reading')}
                                 </p>
@@ -324,6 +326,7 @@ export function UploadCard() {
 
 export function ImportList({ imports }: { imports: ContactImport[] }) {
     const t = useT();
+    const { number } = useNumbers();
     const router = useRouter();
     const formatDateTime = useFormatDateTime();
     if (imports.length === 0) {
@@ -383,7 +386,7 @@ export function ImportList({ imports }: { imports: ContactImport[] }) {
                     sortValue: (i) => i.total_rows,
                     cell: (i) => (
                         <span className="tabular-nums">
-                            {i.total_rows.toLocaleString(NUMBER_LOCALE)}
+                            {number(i.total_rows)}
                         </span>
                     ),
                 },
@@ -394,8 +397,8 @@ export function ImportList({ imports }: { imports: ContactImport[] }) {
                     sortValue: (i) => i.created_count + i.updated_count,
                     cell: (i) => (
                         <span className="tabular-nums">
-                            {i.created_count.toLocaleString(NUMBER_LOCALE)} /{' '}
-                            {i.updated_count.toLocaleString(NUMBER_LOCALE)}
+                            {number(i.created_count)} /{' '}
+                            {number(i.updated_count)}
                         </span>
                     ),
                 },
@@ -406,7 +409,7 @@ export function ImportList({ imports }: { imports: ContactImport[] }) {
                     sortValue: (i) => i.failed_count,
                     cell: (i) => (
                         <span className="tabular-nums">
-                            {i.failed_count.toLocaleString(NUMBER_LOCALE)}
+                            {number(i.failed_count)}
                         </span>
                     ),
                 },
@@ -485,10 +488,7 @@ const targetLabel = (t: Translate, target: Target) =>
     t(`contacts.imports.targets.${target}` as MessageKey);
 
 function guess(header: string): Target {
-    const h = header
-        .trim()
-        .toLowerCase()
-        .replace(/[\s_-]+/g, '');
+    const h = fold(header.trim()).replace(/[\s_-]+/g, '');
     if (
         /^(phone|phonenumber|mobile|msisdn|gsm|telefon|tel|cep|number|whatsapp)$/.test(
             h,
@@ -505,9 +505,7 @@ function guess(header: string): Target {
 }
 
 function attrName(header: string): string {
-    return header
-        .trim()
-        .toLowerCase()
+    return fold(header.trim())
         .replace(/^attr:/, '')
         .replace(/[^a-z0-9]+/g, '_')
         .replace(/^_+|_+$/g, '')
@@ -528,6 +526,7 @@ function MappingStep({
     onStarted: (i: ContactImport) => void;
 }) {
     const t = useT();
+    const { number } = useNumbers();
     const [choices, setChoices] = useState<ColumnChoice[]>(() => {
         const used = new Set<Target>();
         return imp.headers.map((h) => {
@@ -613,8 +612,7 @@ function MappingStep({
                     <CardDescription>
                         {t('contacts.imports.rowsFound', {
                             count: imp.total_rows,
-                            formatted:
-                                imp.total_rows.toLocaleString(NUMBER_LOCALE),
+                            formatted: number(imp.total_rows),
                         })}{' '}
                         {t('contacts.imports.step2Hint')}
                     </CardDescription>
@@ -833,6 +831,7 @@ function ProgressView({
     onChange: (i: ContactImport) => void;
 }) {
     const t = useT();
+    const { number } = useNumbers();
     const formatDateTime = useFormatDateTime();
     const [pending, startTransition] = useTransition();
     const active = ACTIVE.includes(imp.status);
@@ -895,10 +894,8 @@ function ProgressView({
                         data-testid="import-processed"
                     >
                         {t('contacts.imports.processed', {
-                            done: imp.processed_rows.toLocaleString(
-                                NUMBER_LOCALE,
-                            ),
-                            total: imp.total_rows.toLocaleString(NUMBER_LOCALE),
+                            done: number(imp.processed_rows),
+                            total: number(imp.total_rows),
                         })}
                     </p>
                 </div>
@@ -912,7 +909,7 @@ function ProgressView({
                                 className="text-2xl font-semibold tabular-nums"
                                 data-testid={`import-${key}`}
                             >
-                                {n.toLocaleString(NUMBER_LOCALE)}
+                                {number(n)}
                             </dd>
                         </div>
                     ))}

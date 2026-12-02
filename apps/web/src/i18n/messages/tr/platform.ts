@@ -295,6 +295,7 @@ const platform: Messages['platform'] = {
         more: 'Daha fazla',
     },
     techProvider: {
+        statuses: { ok: 'Tamam', warning: 'Uyarı', error: 'Hata' },
         title: 'Meta Tech Provider',
         description:
             "Firmaların Embedded Signup ile (“Meta ile bağlan”) WhatsApp'ı bağladığı, Messora'nın kendi Meta uygulaması.",
@@ -318,8 +319,8 @@ const platform: Messages['platform'] = {
         webhookHint:
             'Bunları uygulamanın WhatsApp → Configuration sayfasına girin ve alanlara (en az messages) abone olun. Messora üzerinden bağlanan bütün firmalar bu tek adresi kullanır.',
         callbackUrl: 'Geri çağırma adresi',
-        verifyToken: 'Doğrulama belirteci',
-        rotate: 'Yeni doğrulama belirteci',
+        verifyToken: 'Doğrulama token’ı',
+        rotate: 'Yeni doğrulama token’ı',
         unrouted:
             'API açıldığından beri bilinmeyen hesaplara gelen olay: {count}',
         test: 'Meta ile test et',
@@ -354,7 +355,7 @@ const platform: Messages['platform'] = {
             tp_subscription_ok:
                 "Uygulamanın webhook'u Messora'nın Tech Provider adresine yönleniyor.",
             tp_subscription_missing:
-                'Uygulamada WhatsApp Business hesapları için webhook yok; {callback_url} adresini doğrulama belirteciyle girin.',
+                'Uygulamada WhatsApp Business hesapları için webhook yok; {callback_url} adresini doğrulama token’ıyla girin.',
             tp_subscription_url:
                 "Uygulamanın webhook'u {current} adresine yönleniyor, {callback_url} değil.",
             tp_subscription_inactive:

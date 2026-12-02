@@ -1,5 +1,6 @@
 'use client';
 
+import { fold } from '@/i18n/text';
 import { useEffect, useMemo, useState } from 'react';
 import { Info, Search } from 'lucide-react';
 import {
@@ -101,12 +102,10 @@ export function ClientDataTable<T>({
     }, [ensure, hasMore, rows.length, want]);
 
     const filtered = useMemo(() => {
-        const needle = q.trim().toLocaleLowerCase(locale);
+        const needle = fold(q.trim());
         let out =
             needle && searchText
-                ? rows.filter((r) =>
-                      searchText(r).toLocaleLowerCase(locale).includes(needle),
-                  )
+                ? rows.filter((r) => fold(searchText(r)).includes(needle))
                 : rows;
         const desc = sort.startsWith('-');
         const col = columns.find((c) => c.id === (desc ? sort.slice(1) : sort));

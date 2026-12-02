@@ -127,7 +127,7 @@ const webhooks: Messages['webhooks'] = {
         credit_expired:
             'Bir alt müşterinin kredilerinin bir kısmının süresi doldu.',
         recipient_opted_out:
-            'Bir alıcı izin iptal etti (durdurma kelimesi ya da API).',
+            'Bir alıcı iznini iptal etti (durdurma kelimesi ya da API).',
         reply_received:
             'Bir alıcı cevap verdi; cevap ait olduğu alt müşteriyi taşır.',
     },
@@ -148,7 +148,7 @@ const webhooks: Messages['webhooks'] = {
                 'Tam bir adres girin, örneğin https://ornek.com/hooks/messora.',
             scheme: 'Adres https:// ile başlamalı.',
             credentials:
-                'Adresteki kullanıcı adını ve parolayı kaldırın; istekleri imzayla doğrulayın.',
+                'Adresteki kullanıcı adını ve şifreyi kaldırın; istekleri imzayla doğrulayın.',
         },
         insecure:
             'HTTPS kullanın. Düz http:// adresleri yalnızca geliştirme kurulumlarında çalışır, üretimde kabul edilmez.',

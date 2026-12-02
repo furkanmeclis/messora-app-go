@@ -24,12 +24,11 @@ import {
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { useFormatDateTime } from '@/components/display-preferences';
-import { useT } from '@/i18n/client';
+import { useNumbers, useT } from '@/i18n/client';
 import type { ActionResult, ContactGroup } from '@/lib/types';
 import { deleteGroupAction, saveGroupAction } from '../actions';
 import { ConfirmDelete } from '../confirm-delete';
 import { useSubmit } from '../use-submit';
-import { NUMBER_LOCALE } from '@/lib/format';
 import { useRouter } from 'next/navigation';
 import { ClientDataTable } from '@/components/client-data-table';
 
@@ -141,6 +140,7 @@ export function GroupTable({
     canManage: boolean;
 }) {
     const t = useT();
+    const { number: fmt } = useNumbers();
     const router = useRouter();
     const formatDateTime = useFormatDateTime();
     if (groups.length === 0) {
@@ -209,7 +209,7 @@ export function GroupTable({
                                 name: g.name,
                             })}
                         >
-                            {g.member_count.toLocaleString(NUMBER_LOCALE)}
+                            {fmt(g.member_count)}
                         </Link>
                     ),
                 },

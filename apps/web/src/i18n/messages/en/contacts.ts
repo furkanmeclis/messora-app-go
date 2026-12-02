@@ -200,7 +200,8 @@ const contacts = {
         emptyHint: 'Groups your team creates appear here.',
         members: 'Members',
         created: 'Created',
-        showMembers: '{count} members of {name}; show them',
+        showMembers:
+            '1 member of {name}; show them|{count} members of {name}; show them',
         deleteLabel: 'Delete group {name}',
         deleteTitle: 'Delete {name}?',
         deleteBody:
@@ -236,7 +237,8 @@ const contacts = {
         empty: 'No tags yet',
         emptyHint:
             'Tags appear here once you add them to contacts, import a file with tags or create one.',
-        showContacts: '{count} contacts tagged {name}; show them',
+        showContacts:
+            '1 contact tagged {name}; show them|{count} contacts tagged {name}; show them',
         deleteLabel: 'Delete tag {name}',
         deleteTitle: 'Delete the tag {name}?',
         deleteBody:

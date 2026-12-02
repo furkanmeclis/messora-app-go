@@ -19,15 +19,9 @@ import {
 } from '@/components/ui/tooltip';
 import { useLocale, useT } from '@/i18n/client';
 import { intlLocale } from '@/i18n/config';
-import { NUMBER_LOCALE } from '@/lib/format';
 import { chartRows, formatCost, type MetaCost } from '@/lib/partner-panel';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
-
-/** Figures of the Partner API's usage reports, shared by the provider panel
- * and the platform admin's provider report. */
-
-export const fmtNumber = (v: number) => v.toLocaleString(NUMBER_LOCALE);
 
 export function Kpi({
     icon: Icon,
@@ -107,7 +101,7 @@ export function CostValue({
                 <span className="ml-1 text-xs text-muted-foreground">
                     (
                     {t('provider.common.unpriced', {
-                        count: fmtNumber(cost.unpriced),
+                        count: cost.unpriced,
                     })}
                     )
                 </span>

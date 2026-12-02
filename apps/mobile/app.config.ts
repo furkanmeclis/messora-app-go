@@ -17,6 +17,10 @@ const BRAND_FOG = '#F4F6FB';
 const MICROPHONE =
     'Messora records the voice messages and videos you send in conversations.';
 
+// The same for the photo library (the picker and the gallery plugin).
+const PHOTOS =
+    'Messora attaches the photos and videos you choose to WhatsApp replies.';
+
 const config: ExpoConfig = {
     name: 'Messora',
     slug: 'messora',
@@ -48,6 +52,16 @@ const config: ExpoConfig = {
             monochromeImage: './assets/images/adaptive-icon-monochrome.png',
         },
         predictiveBackGestureEnabled: true,
+        // expo-media-library declares read access to the gallery. Messora
+        // only adds files to it and picks them with the system picker, and
+        // Google Play allows broad gallery access to gallery apps only.
+        blockedPermissions: [
+            'android.permission.READ_MEDIA_IMAGES',
+            'android.permission.READ_MEDIA_VIDEO',
+            'android.permission.READ_MEDIA_AUDIO',
+            'android.permission.READ_MEDIA_VISUAL_USER_SELECTED',
+            'android.permission.ACCESS_MEDIA_LOCATION',
+        ],
     },
     plugins: [
         'expo-router',
@@ -89,11 +103,20 @@ const config: ExpoConfig = {
         [
             'expo-image-picker',
             {
-                photosPermission:
-                    'Messora attaches the photos and videos you choose to WhatsApp replies.',
+                photosPermission: PHOTOS,
                 cameraPermission:
                     'Messora uses the camera to send photos and videos in conversations.',
                 microphonePermission: MICROPHONE,
+            },
+        ],
+        // "Save to gallery" in conversations: adds files, never reads.
+        [
+            'expo-media-library',
+            {
+                photosPermission: PHOTOS,
+                savePhotosPermission:
+                    'Messora saves the photos and videos you choose from conversations to your gallery.',
+                granularPermissions: [],
             },
         ],
         // Voice messages: hold the mic in the chat's composer to record.

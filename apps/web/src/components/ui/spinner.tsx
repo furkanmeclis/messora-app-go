@@ -1,12 +1,16 @@
+'use client';
+
+import { useT } from '@/i18n/client';
 import { cn } from 'cn';
 import { Loader2Icon } from 'lucide-react';
 
 function Spinner({ className, ...props }: React.ComponentProps<'svg'>) {
+    const t = useT();
     return (
         <Loader2Icon
             data-slot="spinner"
             role="status"
-            aria-label="Loading"
+            aria-label={t('common.loading')}
             className={cn('size-4 animate-spin', className)}
             {...props}
         />

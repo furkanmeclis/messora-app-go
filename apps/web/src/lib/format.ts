@@ -127,9 +127,6 @@ export function formatTimeLabel(
           }).format(d);
 }
 
-/** Numbers render the same on the server and in every browser. */
-export const NUMBER_LOCALE = 'en-GB';
-
 /** Rough, privacy-friendly browser/OS label from a user agent. */
 export function describeUserAgent(
     ua: string | null | undefined,

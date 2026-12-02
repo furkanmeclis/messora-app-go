@@ -49,21 +49,21 @@ const ai: Messages['ai'] = {
         turkish: 'Türkçe',
         english: 'İngilizce',
         saved: 'Yapay zekâ ayarları kaydedildi.',
-        maxReplies: 'Sohbet ve saat başına AI yanıtı',
+        maxReplies: 'Konuşma ve saat başına AI yanıtı',
         maxRepliesHint:
-            'Hız ve maliyet koruması. Aşılınca sohbet bir temsilciye geçer.',
+            'Hız ve maliyet koruması. Aşılınca konuşma bir temsilciye geçer.',
         contextMessages: 'AI’ın okuduğu mesaj sayısı',
         contextMessagesHint: 'Bir AI turunun gördüğü son mesaj sayısı.',
         budget: 'Aylık AI bütçesi',
         budgetHint:
-            'Ayın AI maliyeti buna ulaşınca AI otomatik cevapları durur ve sohbetler ekibe geçer. Boş: bütçe yok.',
+            'Ayın AI maliyeti buna ulaşınca AI otomatik cevapları durur ve konuşmalar ekibe geçer. Boş: bütçe yok.',
         noBudget: 'Bütçe yok',
         budgetInvalid: '50 veya 12.5 gibi bir tutar girin.',
         classify: 'Kampanya cevaplarını sınıflandır',
         classifyHint:
             'AI, her kişinin kampanyaya ilk yazılı cevabını olumlu, olumsuz veya nötr olarak okur ve alıcıyı etiketler (cevap başına bir ek istek). Basılan hızlı cevaplar ve kişilerin verdiği etiketler korunur. Atama penceresi Kampanya koruması ayarındadır.',
         training:
-            'Messora, seçenek sunan sağlayıcılardan sohbet verisini saklamamalarını ve eğitimde kullanmamalarını ister (OpenAI: store=false). Sağlayıcı bazında ayrıntı için docs/AI.md.',
+            'Messora, seçenek sunan sağlayıcılardan konuşma verisini saklamamalarını ve eğitimde kullanmamalarını ister (OpenAI: store=false). Sağlayıcı bazında ayrıntı için docs/AI.md.',
     },
     usage: {
         title: 'AI kullanımı',
@@ -84,7 +84,7 @@ const ai: Messages['ai'] = {
         failed: 'Başarısız istek',
         latency: 'Ortalama süre',
         handoffRate: 'İnsana devir oranı',
-        handoffHint: '{conversations} AI sohbetinde {escalations} devir',
+        handoffHint: '{conversations} AI konuşmasında {escalations} devir',
         dailyCost: 'Günlük maliyet',
         dailyCostHint: 'USD, gün bazında.',
         byModel: 'Modele göre',
@@ -334,7 +334,7 @@ const ai: Messages['ai'] = {
             create_contact: 'Kişi oluşturma',
             update_contact_fields: 'Kişi alanlarını güncelleme',
             add_tag: 'Etiket ekleme',
-            assign_conversation: 'Sohbet atama',
+            assign_conversation: 'Konuşma atama',
             add_internal_note: 'İç not ekleme',
         },
         automations: 'Çalıştırabileceği otomasyonlar',
@@ -356,7 +356,7 @@ const ai: Messages['ai'] = {
     test: {
         title: 'Test konsolu',
         description:
-            'Kayıtlı profille örnek bir sohbet deneyin. Müşteriye hiçbir şey gitmez; istek yapay zekâ kullanımına (test) yazılır.',
+            'Kayıtlı profille örnek bir konuşma deneyin. Müşteriye hiçbir şey gitmez; istek yapay zekâ kullanımına (test) yazılır.',
         roles: {
             user: 'Müşteri',
             assistant: 'Yapay zekâ',
@@ -380,7 +380,7 @@ const ai: Messages['ai'] = {
         estimated: 'tahmini',
         latency: '{ms} ms',
         instructions: 'Modele gönderilen talimatlar',
-        useReply: 'Sohbete ekle',
+        useReply: 'Konuşmaya ekle',
         empty: 'En az bir müşteri mesajı ekleyin.',
     },
 };

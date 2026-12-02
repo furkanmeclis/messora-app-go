@@ -112,6 +112,15 @@ jest.mock('expo-local-authentication', () => ({
     AuthenticationType: { FINGERPRINT: 1, FACIAL_RECOGNITION: 2, IRIS: 3 },
 }));
 
+// The gallery: adding a file works and permission is given.
+jest.mock('expo-media-library', () => ({
+    requestPermissionsAsync: jest.fn(async () => ({
+        granted: true,
+        canAskAgain: true,
+    })),
+    Asset: { create: jest.fn(async () => ({ id: 'asset-1' })) },
+}));
+
 jest.mock('expo-notifications', () => ({
     setNotificationHandler: jest.fn(),
     setNotificationChannelAsync: jest.fn(async () => null),
@@ -165,6 +174,8 @@ jest.mock('expo-file-system', () => {
                 .join('/');
         }
         copy() {}
+        create() {}
+        write() {}
         delete() {}
         upload = jest.fn(async () => ({
             status: 201,
@@ -173,9 +184,7 @@ jest.mock('expo-file-system', () => {
         }));
         static downloadFileAsync = jest.fn();
     }
-    class Directory extends File {
-        create() {}
-    }
+    class Directory extends File {}
     return {
         File,
         Directory,

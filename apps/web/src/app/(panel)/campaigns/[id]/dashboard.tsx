@@ -1,5 +1,6 @@
 'use client';
 
+import { storedError } from '@/i18n/stored-errors';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -44,7 +45,7 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { useFormatDateTime } from '@/components/display-preferences';
-import { useT } from '@/i18n/client';
+import { useLocale, useNumbers, useT } from '@/i18n/client';
 import type { Translate } from '@/i18n/translate';
 import { formatInZone } from '@/lib/timezone';
 import type { ActionResult, Campaign, CampaignEventItem } from '@/lib/types';
@@ -59,6 +60,7 @@ import {
     CampaignStatusBadge,
     summarize,
     isPaused,
+    pauseReasonLabel,
 } from '../campaign-ui';
 import type { CampaignPause } from '../actions';
 import {
@@ -67,7 +69,6 @@ import {
     PauseNotice,
     ResumeDialog,
 } from './engine';
-import { NUMBER_LOCALE } from '@/lib/format';
 import { CampaignAnalysis } from './analysis';
 import { RecipientsPanel } from './recipients-panel';
 
@@ -89,6 +90,7 @@ export function CampaignDashboard({
     perms: Perms;
 }) {
     const t = useT();
+    const uiLocale = useLocale();
     const formatDateTime = useFormatDateTime();
     const router = useRouter();
     const rt = useRealtimeState();
@@ -210,7 +212,9 @@ export function CampaignDashboard({
                             ? t('campaigns.dashboard.pausedAutomatically')
                             : t('campaigns.dashboard.lastError')}
                     </AlertTitle>
-                    <AlertDescription>{c.last_error}</AlertDescription>
+                    <AlertDescription>
+                        {storedError(uiLocale, c.last_error)}
+                    </AlertDescription>
                 </Alert>
             )}
 
@@ -349,6 +353,7 @@ function Stat({
     help?: string;
 }) {
     const t = useT();
+    const { number: fmt } = useNumbers();
     const label = t(`campaigns.counts.${id}`);
     return (
         <div className="rounded-lg border p-3" data-testid={`count-${id}`}>
@@ -385,7 +390,7 @@ function Stat({
                           : ''
                 }`}
             >
-                {value.toLocaleString(NUMBER_LOCALE)}
+                {fmt(value)}
             </dd>
         </div>
     );
@@ -563,6 +568,10 @@ const EVENT_KINDS = [
     'cancelled',
     'completed',
     'failed',
+    'materialized',
+    'paused_limit',
+    'resume_scheduled',
+    'settings_changed',
 ] as const;
 
 function eventLabel(t: Translate, kind: string): string {
@@ -576,7 +585,7 @@ function describeDetail(
     formatDateTime: (iso: string | null | undefined) => string,
 ): string {
     const parts: string[] = [];
-    if (typeof d.reason === 'string') parts.push(d.reason);
+    if (typeof d.reason === 'string') parts.push(pauseReasonLabel(t, d.reason));
     if (typeof d.error === 'string') parts.push(d.error);
     if (typeof d.at === 'string')
         parts.push(

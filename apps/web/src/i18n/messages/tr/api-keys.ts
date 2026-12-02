@@ -41,5 +41,62 @@ const apiKeys: Messages['apiKeys'] = {
         expiresHint: 'Süresiz bir anahtar için boş bırakın.',
         scopes: 'Yetki kapsamları',
     },
+    /** What each permission allows; the same keys as the API's catalogue. */
+    permissions: {
+        'ai.manage':
+            'AI sağlayıcılarını bağlama; fiyatları, AI ayarlarını ve profilleri düzenleme',
+        'ai.read':
+            'AI sağlayıcılarını, modelleri, fiyatları ve profilleri görme',
+        'api_keys.manage': 'API anahtarı oluşturma ve iptal etme',
+        'audit.read': 'Denetim kaydını görme',
+        'automations.manage': 'Otomasyon oluşturma, düzenleme, açma ve kapatma',
+        'automations.read': 'Otomasyonları görme',
+        'campaigns.create': 'Taslak kampanya oluşturma ve düzenleme',
+        'campaigns.delete': 'Kampanya silme ve arşivleme',
+        'campaigns.pause': 'Kampanyaları duraklatma ve iptal etme',
+        'campaigns.read': 'Kampanyaları ve istatistiklerini görme',
+        'campaigns.start': 'Kampanyaları başlatma ve devam ettirme',
+        'channels.manage':
+            'WhatsApp hesabı bağlama ve kimlik bilgilerini değiştirme',
+        'channels.read': 'WhatsApp hesaplarını ve numaralarını görme',
+        'contacts.create': 'Kişi oluşturma',
+        'contacts.delete': 'Kişi silme',
+        'contacts.export': 'Kişileri dışa aktarma',
+        'contacts.import': 'Dosyadan kişi içe aktarma',
+        'contacts.read': 'Kişileri, etiketleri ve grupları görme',
+        'contacts.update':
+            'Kişileri, etiketleri, grupları ve notları düzenleme',
+        'conversations.assign': 'Konuşmaları atama, kapatma ve yeniden açma',
+        'conversations.read': 'Kendisine atanan ve atanmamış konuşmaları görme',
+        'conversations.read_all': 'Tüm konuşmaları görme',
+        'conversations.reply': 'Konuşmalarda mesaj gönderme',
+        'library.manage':
+            'Kütüphanedeki tüm ekip dosyalarını düzenleme, paylaşma ve silme',
+        'library.read': 'Medya kütüphanesini görme ve kullanma',
+        'library.upload':
+            'Medya kütüphanesine dosya yükleme ve kendi dosyalarını düzenleme',
+        'messages.send': 'Geliştirici API’si ile mesaj gönderme',
+        'partner.manage':
+            'Alt müşteri oluşturma ve değiştirme, kredi yükleme ve düzeltme, şablon kredi tarifesini belirleme',
+        'partner.read':
+            'Alt müşterileri, kredilerini ve şablon kredi tarifesini görme',
+        'partner.send':
+            'Alt müşteriler adına bildirim gönderme, gönderim durumlarını ve şablonları okuma (Partner API’nin geri kalanı kapalı)',
+        'privacy.manage':
+            'Firma verilerinin dışa aktarılmasını, anonimleştirilmesini veya silinmesini isteme',
+        'search.read':
+            'Çalışma alanında arama (her tür için kendi görme izni de gerekir)',
+        'segments.manage': 'Segment oluşturma, düzenleme ve silme',
+        'segments.read': 'Segmentleri görme',
+        'settings.read': 'Çalışma alanı ayarlarını görme',
+        'settings.update': 'Çalışma alanı ayarlarını değiştirme',
+        'support.manage':
+            'Çalışma alanının tüm destek taleplerini yanıtlama, kapatma ve değerlendirme',
+        'templates.manage': 'Şablon oluşturma, silme ve eşitleme',
+        'templates.read': 'Mesaj şablonlarını görme',
+        'users.manage':
+            'Kullanıcı davet etme, rol değiştirme ve hesapları devre dışı bırakma',
+        'webhooks.manage': 'Giden webhook’ları yönetme',
+    },
 };
 export default apiKeys;

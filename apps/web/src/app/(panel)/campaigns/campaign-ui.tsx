@@ -1,8 +1,8 @@
 import { Badge } from '@/components/ui/badge';
-import { useT } from '@/i18n/client';
+import { useNumbers, useT } from '@/i18n/client';
+import type { Numbers } from '@/i18n/numbers';
 import type { Translate } from '@/i18n/translate';
 import type { CampaignStatus } from '@/lib/types';
-import { NUMBER_LOCALE } from '@/lib/format';
 import { CAMPAIGN_STATUS_ICON, FallbackStatusIcon } from '@/lib/status-icons';
 import { cn } from '@/lib/utils';
 import { summarize, type Counts } from '@/lib/campaign-counts';
@@ -93,6 +93,7 @@ export function CampaignProgress({
     label: string;
 }) {
     const t = useT();
+    const { number: fmt, percent } = useNumbers();
     const s = summarize(counts, total);
     return (
         <div className="space-y-1">
@@ -128,11 +129,11 @@ export function CampaignProgress({
             <div className="flex justify-between text-xs text-muted-foreground">
                 <span>
                     {t('campaigns.processed', {
-                        done: s.done.toLocaleString(NUMBER_LOCALE),
-                        total: s.recipients.toLocaleString(NUMBER_LOCALE),
+                        done: fmt(s.done),
+                        total: fmt(s.recipients),
                     })}
                 </span>
-                <span>{s.percent}%</span>
+                <span>{percent(s.percent / 100, 0)}</span>
             </div>
             {!compact && (
                 <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
@@ -206,6 +207,8 @@ const PAUSE_REASONS = [
     'offer_expired',
     'spam_protection',
     'quiet_hours',
+    'subscription_read_only',
+    'message_balance',
 ] as const;
 
 /** Why a campaign was paused (unknown reasons are shown as they are). */
@@ -243,26 +246,28 @@ export function unreachedLabel(t: Translate, c: string): string {
 }
 
 /** A duration in seconds as "1 h 5 min", "3 min", "40 s". */
-export function formatDuration(seconds: number): string {
+export function formatDuration(t: Translate, seconds: number): string {
     const s = Math.max(0, Math.round(seconds));
-    if (s < 60) return `${s} s`;
+    if (s < 60) return t('common.duration.seconds', { n: s });
     const m = Math.round(s / 60);
-    if (m < 60) return `${m} min`;
+    if (m < 60) return t('common.duration.minutes', { n: m });
     const h = Math.floor(m / 60);
     const rest = m % 60;
-    if (h < 48) return rest ? `${h} h ${rest} min` : `${h} h`;
-    return `${Math.round(h / 24)} d`;
+    if (h >= 48) return t('common.duration.days', { n: Math.round(h / 24) });
+    return rest
+        ? t('common.duration.hoursMinutes', { h, m: rest })
+        : t('common.duration.hours', { n: h });
 }
 
 /** A rate in messages per second, one decimal below 10. */
-export function formatRate(r: number): string {
-    return r < 10
-        ? r.toLocaleString(NUMBER_LOCALE, { maximumFractionDigits: 1 })
-        : Math.round(r).toLocaleString(NUMBER_LOCALE);
+export function formatRate({ number }: Numbers, r: number): string {
+    return number(r < 10 ? r : Math.round(r), 1);
 }
 
 /** A recipient's skip reason (consent reasons are translated). */
 export function skipReasonLabel(t: Translate, reason: string): string {
+    if (reason === 'contact_deleted')
+        return t('campaigns.engine.contactDeleted');
     return isConsentReason(reason)
         ? t(`consent.reasons.${reason}`)
         : reason.replaceAll('_', ' ');
@@ -286,4 +291,32 @@ export function failureClassLabel(
 ): string {
     const known = FAILURE_CLASSES.find((x) => x === c);
     return known ? t(`consent.failureClasses.${known}`) : c;
+}
+
+const META_STATUSES = [
+    'APPROVED',
+    'PENDING',
+    'REJECTED',
+    'PAUSED',
+    'DISABLED',
+] as const;
+const META_QUALITIES = [
+    'HIGH',
+    'MEDIUM',
+    'LOW',
+    'GREEN',
+    'YELLOW',
+    'RED',
+] as const;
+
+/** A template status or quality of Meta (unknown values as Meta sends them). */
+export function metaValueLabel(t: Translate, v: unknown): string {
+    if (v == null || v === '') return '—';
+    const status = META_STATUSES.find((x) => x === v);
+    if (status) return t(`templates.statuses.${status}`);
+    const quality = META_QUALITIES.find((x) => x === v);
+    if (quality) return t(`templates.list.qualities.${quality}`);
+    return v === 'UNKNOWN'
+        ? t('channels.numbers.qualities.unknown')
+        : String(v);
 }

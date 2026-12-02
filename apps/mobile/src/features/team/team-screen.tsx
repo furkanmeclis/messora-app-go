@@ -1,3 +1,4 @@
+import { beforeUppercase } from '@/i18n/text';
 import * as Clipboard from 'expo-clipboard';
 import { Stack } from 'expo-router';
 import {
@@ -545,7 +546,12 @@ function Invitations({
 }
 
 function Roles({ header }: { header: ReactNode }) {
-    const { t } = useI18n();
+    const { locale, t } = useI18n();
+    /** A message of a key the API sends, else the API's own text. */
+    const label = (key: string, fallback: string) => {
+        const s = t(key as MessageKey);
+        return s === key ? fallback : s;
+    };
     const roles = useRoles();
     const { split } = useLayout();
     const { spacing, colors } = useTheme();
@@ -675,13 +681,19 @@ function Roles({ header }: { header: ReactNode }) {
                                                         },
                                                     ]}
                                                 >
-                                                    {g.area}
+                                                    {beforeUppercase(
+                                                        label(
+                                                            `team.areas.${g.area}`,
+                                                            g.area,
+                                                        ),
+                                                        locale,
+                                                    )}
                                                 </Text>
                                                 {g.items.map((p) => (
                                                     <View
                                                         key={p.key}
                                                         accessible
-                                                        accessibilityLabel={`${p.description}: ${p.on ? t('common.yes') : t('common.no')}`}
+                                                        accessibilityLabel={`${label(`team.permissions.${p.key.replace('.', '_')}`, p.description)}: ${p.on ? t('common.yes') : t('common.no')}`}
                                                         style={{
                                                             flexDirection:
                                                                 'row',
@@ -719,8 +731,10 @@ function Roles({ header }: { header: ReactNode }) {
                                                                 },
                                                             ]}
                                                         >
-                                                            {p.description ||
-                                                                p.key}
+                                                            {label(
+                                                                `team.permissions.${p.key.replace('.', '_')}`,
+                                                                p.description,
+                                                            ) || p.key}
                                                         </Text>
                                                     </View>
                                                 ))}
