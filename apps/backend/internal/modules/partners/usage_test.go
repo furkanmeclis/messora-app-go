@@ -229,13 +229,20 @@ func TestUsageCSVRow(t *testing.T) {
 
 // Partner API statuses filter the message states they stand for.
 func TestAPIStatuses(t *testing.T) {
-	if s, err := apiStatuses(api.PartnerMessageStatusFailed); err != nil || len(s) != 3 {
+	if s, _, err := apiStatuses(api.PartnerMessageStatusFailed); err != nil || len(s) != 3 {
 		t.Fatalf("failed: %v %v", s, err)
 	}
-	if s, err := apiStatuses(api.PartnerMessageStatusQueued); err != nil || s[0] != "pending" {
+	if s, _, err := apiStatuses(api.PartnerMessageStatusQueued); err != nil || s[0] != "pending" {
 		t.Fatalf("queued: %v %v", s, err)
 	}
-	if _, err := apiStatuses("nope"); err == nil {
+	// "sent" is Meta's report; a send Meta only took is "accepted".
+	if s, reported, err := apiStatuses(api.PartnerMessageStatusAccepted); err != nil || len(s) != 2 || reported == nil || *reported {
+		t.Fatalf("accepted: %v %v %v", s, reported, err)
+	}
+	if s, reported, err := apiStatuses(api.PartnerMessageStatusSent); err != nil || len(s) != 1 || reported == nil || !*reported {
+		t.Fatalf("sent: %v %v %v", s, reported, err)
+	}
+	if _, _, err := apiStatuses("nope"); err == nil {
 		t.Fatal("unknown status accepted")
 	}
 }

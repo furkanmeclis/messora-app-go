@@ -140,16 +140,18 @@ FROM partner_messages pm
 JOIN messages m ON m.id = pm.message_id
 WHERE ($1::uuid IS NULL OR pm.customer_id = $1::uuid)
   AND ($2::text[] IS NULL OR m.status = ANY($2::text[]))
-  AND ($3::timestamptz IS NULL OR pm.created_at >= $3::timestamptz)
-  AND ($4::timestamptz IS NULL OR pm.created_at < $4::timestamptz)
-  AND ($5::uuid IS NULL OR pm.message_id < $5::uuid)
+  AND ($3::boolean IS NULL OR (pm.events && ARRAY['sent', 'delivered', 'read']) = $3::boolean)
+  AND ($4::timestamptz IS NULL OR pm.created_at >= $4::timestamptz)
+  AND ($5::timestamptz IS NULL OR pm.created_at < $5::timestamptz)
+  AND ($6::uuid IS NULL OR pm.message_id < $6::uuid)
 ORDER BY pm.message_id DESC
-LIMIT $6
+LIMIT $7
 `
 
 type ListPartnerMessagesParams struct {
 	CustomerID *uuid.UUID
 	Statuses   []string
+	Reported   *bool
 	FromAt     *time.Time
 	ToAt       *time.Time
 	After      *uuid.UUID
@@ -166,6 +168,7 @@ func (q *Queries) ListPartnerMessages(ctx context.Context, arg ListPartnerMessag
 	rows, err := q.db.Query(ctx, listPartnerMessages,
 		arg.CustomerID,
 		arg.Statuses,
+		arg.Reported,
 		arg.FromAt,
 		arg.ToAt,
 		arg.After,

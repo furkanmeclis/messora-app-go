@@ -158,6 +158,7 @@ FROM partner_messages pm
 JOIN messages m ON m.id = pm.message_id
 WHERE (sqlc.narg(customer_id)::uuid IS NULL OR pm.customer_id = sqlc.narg(customer_id)::uuid)
   AND (sqlc.narg(statuses)::text[] IS NULL OR m.status = ANY(sqlc.narg(statuses)::text[]))
+  AND (sqlc.narg(reported)::boolean IS NULL OR (pm.events && ARRAY['sent', 'delivered', 'read']) = sqlc.narg(reported)::boolean)
   AND (sqlc.narg(from_at)::timestamptz IS NULL OR pm.created_at >= sqlc.narg(from_at)::timestamptz)
   AND (sqlc.narg(to_at)::timestamptz IS NULL OR pm.created_at < sqlc.narg(to_at)::timestamptz)
   AND (sqlc.narg(after)::uuid IS NULL OR pm.message_id < sqlc.narg(after)::uuid)
