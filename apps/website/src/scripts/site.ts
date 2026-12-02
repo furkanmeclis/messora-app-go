@@ -1,6 +1,6 @@
 import './ui';
 import { CONSENT_VERSION, consentState, destinations, gtmAllowed, hasTags, parseConsent, withdrawnCookies, type Consent, type TagConfig } from './consent';
-import { COOKIE, INVITE, WINDOW_DAYS, decode, encode, formSummary, inviteFrom, signupParams, update, withoutClickIds, type Attribution } from './attribution';
+import { COOKIE, INVITE, WINDOW_DAYS, consentParams, decode, encode, formSummary, inviteFrom, signupParams, update, withoutClickIds, type Attribution } from './attribution';
 // Site behaviour (interface motion lives in ui.ts): consent, Google tag and GTM (what may
 // load is decided in consent.ts), signup link attribution (first/last touch, see
 // attribution.ts), cross-domain linker and forms.
@@ -43,6 +43,17 @@ function loadTag(ids: string[]) {
     window.gtag('config', id, { linker: LINKER });
   }
 }
+/** Analytics' ids of this visitor and session, as the tag tells them: they go
+ * with a click on a sign-up link, and only with consent (consentParams). */
+const ga: { client?: string; session?: string } = {};
+function readGaIds() {
+  const take = (key: 'client' | 'session') => (v: unknown) => {
+    ga[key] = typeof v === 'string' || typeof v === 'number' ? String(v) : undefined;
+    decorateSignupLinks();
+  };
+  window.gtag('get', cfg.gtag, 'client_id', take('client'));
+  window.gtag('get', cfg.gtag, 'session_id', take('session'));
+}
 /** The optional GTM container, for pixels of other companies. GA4 belongs to
  * the Google tag above: the container has its own data layer (it does not see
  * gtag() calls) and its Google tag and GA4 event tags are blocked, so GA4
@@ -68,6 +79,7 @@ function applyConsent(c: Consent | null) {
   // A loaded GA4 tag keeps running until the next page: switch it off and on with the choice.
   if (cfg.gtag) (window as unknown as Record<string, boolean>)[`ga-disable-${cfg.gtag}`] = !ids.includes(cfg.gtag);
   loadTag(ids);
+  if (c?.a && cfg.gtag) readGaIds();
   if (c && gtmAllowed(cfg, c)) loadGtm(c);
 }
 /** Sends an event to the tags the visitor allowed; before that it is dropped, not queued. */
@@ -162,13 +174,15 @@ function decorateSignupLinks() {
   for (const a of signupLinks) {
     const u = new URL(signupBase.get(a)!);
     if (attrib) for (const [k, v] of Object.entries(signupParams(attrib))) u.searchParams.set(k, v);
+    for (const [k, v] of Object.entries(consentParams(readConsent(), ga))) u.searchParams.set(k, v);
     if (invite) u.searchParams.set(INVITE, invite);
     if (!u.searchParams.has('lang')) u.searchParams.set('lang', lang);
     a.href = u.toString();
   }
 }
 signupLinks.forEach((a) => a.addEventListener('click', () => {
-  measure('sign_up_click', { link_url: a.href, page_path: location.pathname }, cfg.signupLabel);
+  // The plain address: what the link carries for our server is not for the tags.
+  measure('sign_up_click', { link_url: signupBase.get(a), page_path: location.pathname }, cfg.signupLabel);
 }));
 track();
 

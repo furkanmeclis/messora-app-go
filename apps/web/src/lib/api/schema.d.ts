@@ -5663,6 +5663,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/google/conversions': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sign-ups and first payments by source and campaign
+         * @description From Messora's own records, not from Google. A sign-up counts once its e-mail address is confirmed, on the day of the sign-up; a first payment on the day it was received. Days in Europe/Istanbul, default the last 28.
+         */
+        get: operations['getPlatformGoogleConversions'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/google/conversions/export': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download conversions for Google Ads
+         * @description A CSV for Google Ads' offline conversion import (Data Manager). Only sign-ups whose ad click ID was stored with marketing consent, with a click of the last 90 days, and nothing that names the company or a person. Audited.
+         */
+        get: operations['exportPlatformGoogleConversions'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/google/search': {
         parameters: {
             query?: never;
@@ -17468,6 +17508,7 @@ export interface components {
             workspace?: string;
             /** @description Panel path to open afterwards. */
             next?: string;
+            attribution?: components['schemas']['SignupAttribution'];
         };
         OAuthStart: {
             authorize_url: string;
@@ -18825,6 +18866,12 @@ export interface components {
         SignupAttribution: {
             first_touch?: components['schemas']['AttributionTouch'];
             last_touch?: components['schemas']['AttributionTouch'];
+            /** @description The visitor allowed marketing cookies on the website. Ad click IDs are stored only with it. */
+            marketing_consent?: boolean;
+            /** @description The visitor's Google Analytics client ID; only with consent to analytics cookies. Used for one sign_up event after the sign-up is complete, then deleted. */
+            ga_client_id?: string;
+            /** @description The Google Analytics session the sign-up belongs to. */
+            ga_session_id?: string;
         };
         PlatformAcquisitionRow: {
             /** Format: uuid */
@@ -20186,6 +20233,12 @@ export interface components {
             };
             ga4_property_id: components['schemas']['PlatformGoogleSettingValue'];
             ga4_measurement_id: components['schemas']['PlatformGoogleSettingValue'];
+            /** @description The Measurement Protocol API secret. It is never returned. */
+            ga4_api_secret: {
+                source: components['schemas']['PlatformGoogleSource'];
+                /** @description Set when the stored secret cannot be read. */
+                error?: string;
+            };
             gtm_account_id: components['schemas']['PlatformGoogleSettingValue'];
             gtm_container_id: components['schemas']['PlatformGoogleSettingValue'];
             search_console_site: components['schemas']['PlatformGoogleSettingValue'];
@@ -20199,6 +20252,8 @@ export interface components {
             service_account_json?: string;
             ga4_property_id?: string;
             ga4_measurement_id?: string;
+            /** @description The data stream's Measurement Protocol API secret, for the sign_up event; empty removes it. */
+            ga4_api_secret?: string;
             gtm_account_id?: string;
             /** @description The container's numeric id (not GTM-…). */
             gtm_container_id?: string;
@@ -20215,6 +20270,58 @@ export interface components {
             code?: string;
             /** @description What was found (a property, container or site), or the reason of the failure. */
             detail: string;
+        };
+        /** @enum {string} */
+        PlatformGoogleConversionKind: 'signups' | 'first_payments';
+        PlatformGoogleConversionRow: {
+            /** @description As on the acquisition page: utm_source, else the ad network, else the referring host, else (direct). */
+            source: string;
+            medium: string;
+            campaign: string;
+            /** Format: int64 */
+            signups: number;
+            /** Format: int64 */
+            first_payments: number;
+            /** @description The first payments' net amounts (without VAT) in TL, with two decimals. */
+            value: string;
+        };
+        PlatformGoogleConversionExport: {
+            kind: components['schemas']['PlatformGoogleConversionKind'];
+            /** @description The conversion action's name in the file; Google Ads needs one with the same name. */
+            name: string;
+            /**
+             * Format: int64
+             * @description How many conversions of the period the file would hold.
+             */
+            rows: number;
+        };
+        PlatformGoogleConversions: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** @enum {string} */
+            touch: 'last' | 'first';
+            totals: {
+                /** Format: int64 */
+                signups: number;
+                /** Format: int64 */
+                first_payments: number;
+                value: string;
+            };
+            items: components['schemas']['PlatformGoogleConversionRow'][];
+            exports: components['schemas']['PlatformGoogleConversionExport'][];
+            /** @description The measurement ID and the API secret are set. */
+            analytics_enabled: boolean;
+            /**
+             * Format: int64
+             * @description Sign-ups of the period sent to Google Analytics.
+             */
+            analytics_sent: number;
+        };
+        PlatformGoogleConversionsResponse: {
+            data: components['schemas']['PlatformGoogleConversions'];
+            meta: components['schemas']['Meta'];
         };
         PlatformGoogleAnalyticsTotals: {
             /** Format: int64 */
@@ -31734,6 +31841,57 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformGoogleRealtimeResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformGoogleConversions: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                /** @description Which visit gets the credit, the last one before the sign-up or the first known one. */
+                touch?: 'last' | 'first';
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformGoogleConversionsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    exportPlatformGoogleConversions: {
+        parameters: {
+            query: {
+                kind: components['schemas']['PlatformGoogleConversionKind'];
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV (UTF-8 with header row) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'text/csv': string;
                 };
             };
             default: components['responses']['Error'];

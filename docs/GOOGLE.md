@@ -33,7 +33,8 @@ stack's `.env`), for an installation without clicking:
 |---|---|
 | `GOOGLE_SERVICE_ACCOUNT` | the JSON key, as it is or base64-encoded (one line) |
 | `GOOGLE_GA4_PROPERTY_ID` | the number of the property |
-| `GOOGLE_GA4_MEASUREMENT_ID` | `G-…`; only offered when adding a tag |
+| `GOOGLE_GA4_MEASUREMENT_ID` | `G-…` of the website's data stream; for the sign-up event, and offered when adding a tag |
+| `GOOGLE_GA4_API_SECRET` | optional: the stream's Measurement Protocol API secret; without it no sign-up event is sent ("Conversions") |
 | `GOOGLE_GTM_ACCOUNT_ID`, `GOOGLE_GTM_CONTAINER_ID` | the two numbers in Tag Manager's address (not `GTM-…`) |
 | `GOOGLE_SEARCH_CONSOLE_SITE` | `sc-domain:example.com` or `https://example.com/` |
 
@@ -47,6 +48,8 @@ where each value comes from.
   (28 days by default) against the period before, per day, with sources,
   campaigns, pages and events, and who is on the website now (read again
   every 30 seconds while the page is open). Days are the property's.
+- **Conversions:** sign-ups and first payments per source and campaign, with
+  the Google Ads files (below).
 - **Search Console:** clicks, impressions, click rate and position, the top
   250 queries and pages, the sitemaps (with a submit button) and the index
   status of every page in them.
@@ -57,6 +60,97 @@ Answers are kept in the API's memory: reports 10 minutes (Analytics) and 30
 minutes (Search Console), sitemaps and the container 5 minutes. "Read again"
 asks Google, at most every few seconds. Each call has a timeout, and what
 Google refuses is shown with what to do about it (codes `GOOGLE_*`).
+
+## Conversions
+
+Which campaigns bring sign-ups and first payments. The figures are Messora's
+own (`tenant_attribution`, migration 00096, and the billing tables); nothing
+is read from Google.
+
+- A **sign-up** counts once its e-mail address is confirmed, on the day of
+  the sign-up. Companies a platform admin opened do not count.
+- A **first payment** is the company's first proforma paid in full with money
+  received (transfer or card, also by way of the account credit), on the day
+  it was paid, without VAT. Credit that was given, cards in test mode and card
+  payments refunded in full do not count.
+- **Last visit / first visit** chooses which of the two stored visits gets the
+  credit. Edinim (`/acquisition`) shows the first one and includes
+  unconfirmed sign-ups, so its numbers differ.
+- A visitor who rejected all cookies has no stored visit and counts as
+  `(direct)`. Without marketing consent a Google ad is recognised by its
+  `utm_*` parameters only: put them in the ads' final URL suffix.
+
+### What consent allows
+
+| Consent on the website | What the sign-up link hands over | Use |
+|---|---|---|
+| marketing | `mc=1` and the ad click ids | click ids are stored; Google Ads file |
+| analytics | `cid`, `sid`: GA's visitor and session id, as the tag tells them | the `sign_up` event |
+| none of them | neither | counted here only |
+
+The API drops ad click ids without `marketing_consent`, also those of an ad
+that leads straight to `/signup`, where nobody was asked; the network's name
+stays. Companies from before migration 00096 have no proof of consent and are
+never in the file. A sign-up with GitHub or Google keeps its attribution
+through the provider (it travels in the sign-in's state in Redis, at most 40
+minutes). The panel itself runs no tracking code and does not read Google's
+cookies.
+
+### The sign_up event
+
+The worker's job `google:signups_tick` (every minute) sends one `sign_up` per
+completed sign-up through GA4's Measurement Protocol. The sign-up only writes
+its row, so Google can neither slow it down nor fail it. The event holds the
+two ids, the time of the sign-up and whether marketing was allowed; nothing
+about the person or the company. It needs the measurement id of the website's
+stream and an API secret (Analytics → Admin → Data streams → the stream →
+Measurement Protocol API secrets), saved under Platform settings → Google.
+
+Each row is claimed before it is sent and released only when Google surely did
+not take the event (no connection, an error status): an event can get lost
+after a timeout but is never counted twice. The ids are deleted once the event
+was sent, and 48 hours after the sign-up in any case (later Google no longer
+joins an event with the visit). Google answers "received" to a wrong secret
+too: check the first event in Analytics → Realtime, then mark `sign_up` as a
+key event.
+
+### The Google Ads files
+
+"Download CSV" gives the period's sign-ups or first payments for Google Ads'
+offline conversion import: `Google Click ID`, `GBRAID`, `WBRAID` (one of the
+three), `Conversion Name`, `Conversion Time` (with the offset), `Conversion
+Value` and `Conversion Currency` (first payments only), `Ad User Data` and
+`Ad Personalization` (`Granted`: there are no other rows). Only conversions
+with a Google click id stored with marketing consent and a click of the last
+90 days, which is how long Google keeps one. Every download is audited
+(`platform.google_conversions_export`, with the number of rows).
+
+In Google Ads:
+
+1. Create two conversion actions for import from clicks, named exactly
+   **Messora Sign-up** and **Messora First Payment**. Count: every (Google
+   requires it for GBRAID and WBRAID). Wait about 6 hours before the first
+   upload.
+2. Upload the file in Data Manager and map the columns by their names. The
+   older upload page (Goals → Conversions → Uploads) knows no GBRAID and
+   WBRAID columns: delete them, and the rows without a Google Click ID, first.
+3. Use one source per goal: when the website's `ADS_SIGNUP_LABEL` or the key
+   event `sign_up` imported from Analytics is a primary conversion too, the
+   same sign-up counts twice.
+
+Upload at least monthly. The same conversion in two files counts once (Google
+compares name, time and click id). A payment refunded after the upload is
+retracted in Google Ads by hand.
+
+When somebody withdraws marketing consent or asks for the click id to be
+deleted:
+
+```sql
+UPDATE tenant_attribution SET marketing_consent = false,
+    ft_gclid = NULL, ft_gbraid = NULL, ft_wbraid = NULL, ft_fbclid = NULL,
+    lt_gclid = NULL, lt_gbraid = NULL, lt_wbraid = NULL, lt_fbclid = NULL
+WHERE tenant_id = '…';
+```
 
 ## Index status
 

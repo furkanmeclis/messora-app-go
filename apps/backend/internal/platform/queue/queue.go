@@ -119,6 +119,9 @@ var policies = map[string]Policy{
 	// The Google index status (every minute; a run is claimed in its row,
 	// and the next minute goes on): a lost run waits for its claim to age.
 	TypeGoogleIndexTick: {Bulk, 1},
+	// The sign_up events (every minute; each is claimed in its row and sent
+	// once): what failed is tried again by the next tick.
+	TypeGoogleSignupsTick: {Bulk, 1},
 }
 
 // campaignAware task types move to the Campaigns queue when their payload

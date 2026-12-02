@@ -417,6 +417,9 @@ type oauthState struct {
 	// UserID and LinkTenant: a link started from a session.
 	UserID     uuid.UUID `json:"user_id,omitzero"`
 	LinkTenant uuid.UUID `json:"link_tenant,omitzero"`
+	// Attribution is how a person who signs up reached the sign-up page;
+	// the provider's round trip drops its address.
+	Attribution *api.SignupAttribution `json:"attribution,omitempty"`
 }
 
 func oauthStateKey(token string) string {
@@ -492,7 +495,7 @@ func (s *Service) StartOAuth(ctx context.Context, provider string, req api.OAuth
 			return api.OAuthStart{}, err
 		}
 	}
-	st := oauthState{Intent: string(req.Intent)}
+	st := oauthState{Intent: string(req.Intent), Attribution: req.Attribution}
 	if req.Next != nil {
 		st.Next = safeNext(*req.Next)
 	}
@@ -684,6 +687,8 @@ type oauthSignup struct {
 	Subject  string `json:"subject"`
 	Email    string `json:"email"`
 	Name     string `json:"name"`
+	// Attribution comes from the sign-in's start (oauthState).
+	Attribution *api.SignupAttribution `json:"attribution,omitempty"`
 }
 
 // finishOAuthLogin signs the person in (linking by verified address on the
@@ -711,7 +716,7 @@ func (s *Service) finishOAuthLogin(ctx context.Context, st oauthState, ident ext
 			if on, err := s.SignupEnabled(ctx); err != nil || !on {
 				return api.OAuthResult{}, errOAuthNoAccount
 			}
-			return s.signupTicket(ctx, ident)
+			return s.signupTicket(ctx, ident, st.Attribution)
 		}
 		if err != nil {
 			return api.OAuthResult{}, err
@@ -813,12 +818,12 @@ func providerLabel(p string) string {
 	return "GitHub"
 }
 
-func (s *Service) signupTicket(ctx context.Context, ident externalIdentity) (api.OAuthResult, error) {
+func (s *Service) signupTicket(ctx context.Context, ident externalIdentity, from *api.SignupAttribution) (api.OAuthResult, error) {
 	token, err := crypto.NewToken(oauthTicketPrefix)
 	if err != nil {
 		return api.OAuthResult{}, err
 	}
-	b, _ := json.Marshal(oauthSignup(ident))
+	b, _ := json.Marshal(oauthSignup{Provider: ident.Provider, Subject: ident.Subject, Email: ident.Email, Name: ident.Name, Attribution: from})
 	if err := s.rdb.Set(ctx, oauthTicketKey(token), b, oauthTicketTTL).Err(); err != nil {
 		return api.OAuthResult{}, err
 	}

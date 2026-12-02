@@ -4,6 +4,7 @@ const google: Messages['google'] = {
     nav: {
         group: 'Google',
         analytics: 'Analytics',
+        conversions: 'Dönüşümler',
         search: 'Search Console',
         tags: 'Tag Manager',
         settings: 'Google',
@@ -80,6 +81,40 @@ const google: Messages['google'] = {
             events: 'Etkinlikler',
             nobody: 'Şu anda sitede kimse yok.',
             failed: 'Canlı rakamlar okunamadı.',
+        },
+    },
+    conversions: {
+        title: 'Dönüşümler',
+        description:
+            'Hangi kampanyalar kayıt ve ilk ödeme getiriyor. Google’dan değil, Messora’nın kendi kayıtlarından.',
+        signups: 'Kayıt',
+        payments: 'İlk ödeme',
+        value: 'İlk ödeme tutarı',
+        touch: {
+            label: 'Hangi ziyaret sayılsın',
+            last: 'Son ziyaret',
+            first: 'İlk ziyaret',
+        },
+        campaigns: 'Kampanyalar',
+        campaign: 'Kampanya ve kaynak',
+        noCampaign: 'Kampanyasız',
+        empty: 'Bu dönemde kayıt veya ilk ödeme yok.',
+        note: 'Kayıt, e-posta adresi onaylanınca sayılır ve kaydın gününe yazılır; ilk ödeme, ödendiği güne yazılır. Tutarlara KDV dahil değildir. Test ödemeleri, tamamen iade edilen kart ödemeleri ve yöneticilerin açtığı firmalar sayılmaz. Günler İstanbul saatine göredir.',
+        ads: {
+            title: 'Google Ads’e aktarma',
+            description:
+                'Yalnızca sitede pazarlama çerezlerine onay veren, son 90 gün içinde bir Google reklamına tıklamış kişilerin dönüşümleri. Dosyada kişi veya firma bilgisi yoktur.',
+            signups: 'Dosyadaki kayıt: {count}',
+            first_payments: 'Dosyadaki ilk ödeme: {count}',
+            name: 'Google Ads’teki dönüşüm işleminin adı: {name}',
+            download: 'CSV indir',
+            hint: 'Google Ads’te bu adlarla iki dönüşüm işlemi oluşturun ve dosyayı Veri Yöneticisi’nden yükleyin. Aynı dönüşüm ikinci kez yüklenirse Google onu bir daha saymaz. Her indirme denetim kaydına yazılır.',
+        },
+        analytics: {
+            title: 'Google Analytics’e kayıt etkinliği',
+            sent: 'Bu dönemdeki {total} kaydın {count} tanesi Analytics’e gönderildi.',
+            off: 'Gönderilmiyor: ölçüm kimliği veya API gizli anahtarı eksik.',
+            hint: 'Tamamlanan her kayıt için sunucudan bir sign_up etkinliği gider; yalnızca sitede analiz çerezlerine onay verenler için. Bu yüzden Analytics’teki sayı buradakinden düşüktür.',
         },
     },
     search: {
@@ -330,7 +365,17 @@ const google: Messages['google'] = {
             'Yönetici → Mülk ayrıntıları altındaki sayı. Hizmet hesabına Görüntüleyici rolü verin.',
         measurement: 'Ölçüm kimliği',
         measurementHint:
-            'G-…, veri akışından. Etiket eklerken önerilir; raporlar için gerekmez.',
+            'G-…, veri akışından. Kayıt etkinliği için gerekir ve etiket eklerken önerilir; raporlar için gerekmez.',
+        signups: 'Analytics’e kayıt etkinliği',
+        signupsText:
+            'Tamamlanan kayıtları Analytics’e sign_up etkinliği olarak gönderir; yalnızca sitede analiz çerezlerine onay verenler için ve kişi veya firma bilgisi olmadan. Yukarıdaki ölçüm kimliği de gerekir.',
+        secret: 'API gizli anahtarı',
+        secretReplace: 'API gizli anahtarını değiştir',
+        secretHint:
+            'Analytics → Yönetici → Veri akışları → site akışı → Measurement Protocol API gizli anahtarları. Şifreli saklanır ve bir daha gösterilmez. Google yanlış anahtarı da kabul etmiş görünür; etkinliğin geldiğini Analytics’te kontrol edin.',
+        secretRemove: 'Gizli anahtarı kaldır',
+        secretRemoveText:
+            'Sunucunun ortam değişkenlerinde de yoksa kayıtlar Analytics’e gönderilmez.',
         site: 'Mülk',
         siteHint:
             'Alan adı için sc-domain:example.com, adres için https://example.com/. Site haritası göndermek için hizmet hesabına tam erişim verin.',

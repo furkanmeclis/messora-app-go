@@ -120,6 +120,26 @@ test('the Google section, from connecting to publishing', async ({ page }) => {
     await expect(page.getByTestId('gtm-live')).toContainText('Version 2');
     await expect(page.getByTestId('gtm-change')).toHaveCount(0);
 
+    // Conversions are Messora's own figures; the event for Analytics needs
+    // the API secret, which is as write-only as the key.
+    await page.goto(`${PLATFORM.adminUrl}/google/conversions`);
+    const event = page.getByTestId('google-signup-event');
+    await expect(page.getByTestId('google-conversions')).toBeVisible();
+    await expect(event).toContainText('Not sent');
+    await event.getByRole('link', { name: 'Connection settings' }).click();
+    const secret = page.getByTestId('google-api-secret');
+    await secret.getByLabel('API secret').fill('example-api-secret');
+    await secret.getByRole('button', { name: 'Save' }).click();
+    await expect(secret.getByText('Saved here')).toBeVisible();
+    await expect(secret.getByLabel('Replace the API secret')).toHaveValue('');
+    expect(await page.content()).not.toContain('example-api-secret');
+    await page.goto(`${PLATFORM.adminUrl}/google/conversions`);
+    await expect(event).toContainText('were sent to Analytics');
+    await page.getByRole('radio', { name: 'First visit' }).click();
+    await expect(page).toHaveURL(/touch=first&from=/);
+    await page.getByRole('button', { name: '7 days' }).click();
+    await expect(page).toHaveURL(/touch=first&from=/);
+
     // Every write is in the audit log.
     await page.goto(`${PLATFORM.adminUrl}/audit`);
     await expect(

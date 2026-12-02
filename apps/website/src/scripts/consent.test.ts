@@ -33,6 +33,9 @@ test('answers to an older question and broken cookies do not count', () => {
   const raw = (o: unknown) => encodeURIComponent(JSON.stringify(o));
   assert.deepEqual(parseConsent(raw(answer(true, false))), answer(true, false));
   assert.equal(parseConsent(raw({ ...answer(true, true), v: CONSENT_VERSION - 1 })), null);
+  assert.equal(parseConsent(raw({ ...answer(true, false), v: CONSENT_VERSION - 1 })), null);
+  const refused = { ...answer(false, false), v: CONSENT_VERSION - 1 };
+  assert.deepEqual(parseConsent(raw(refused)), refused, 'who refused everything is not asked again');
   assert.equal(parseConsent(raw({ a: 'yes', m: 1, v: CONSENT_VERSION })), null);
   assert.equal(parseConsent('%7Bbroken'), null);
   assert.equal(parseConsent(undefined), null);

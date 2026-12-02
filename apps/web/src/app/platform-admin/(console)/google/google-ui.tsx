@@ -160,7 +160,11 @@ export function RangeBar({
     const router = useRouter();
     const [pending, start] = useTransition();
     const go = (f: string, u: string) =>
-        start(() => router.push(`${path}?from=${f}&to=${u}`));
+        start(() =>
+            router.push(
+                `${path}${path.includes('?') ? '&' : '?'}from=${f}&to=${u}`,
+            ),
+        );
     return (
         <div
             className={cn(
@@ -470,6 +474,8 @@ export type RankColumn<T> = {
     value: (row: T) => React.ReactNode;
     /** Left out on phones. */
     wide?: boolean;
+    /** The column's width, when not the usual one. */
+    className?: string;
 };
 
 const SHOWN = 10;
@@ -540,6 +546,7 @@ export function RankCard<T>({
                                         className={cn(
                                             'w-20 pb-1.5 pl-2 text-right align-bottom font-medium',
                                             c.wide && 'hidden sm:table-cell',
+                                            c.className,
                                         )}
                                     >
                                         {c.header}

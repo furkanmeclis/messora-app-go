@@ -78,6 +78,7 @@ test('every admin page, light and dark, 1440 and 390', async ({ page }) => {
             ['onboardings', '/onboardings'],
             ['onboarding-detail', onboardingHref ?? '/onboardings'],
             ['google-analytics', '/google/analytics'],
+            ['google-conversions', '/google/conversions'],
             ['google-search', '/google/search'],
             ['google-index', '/google/search?tab=index'],
             ['google-tags', '/google/tags'],

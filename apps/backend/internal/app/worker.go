@@ -217,6 +217,13 @@ func RunWorker(ctx context.Context) error {
 		}
 		return err
 	})
+	mux.HandleFunc(google.TypeSignupsTick, func(ctx context.Context, _ *asynq.Task) error {
+		n, err := svc.google.SignupsTick(ctx)
+		if n > 0 {
+			log.InfoContext(ctx, "sign_up events sent to google analytics", "count", n)
+		}
+		return err
+	})
 	mux.HandleFunc(referrals.TypeTick, func(ctx context.Context, _ *asynq.Task) error {
 		res, err := svc.referrals.Tick(ctx)
 		if res != (referrals.TickResult{}) {

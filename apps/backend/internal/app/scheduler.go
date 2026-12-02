@@ -69,6 +69,8 @@ func PeriodicJobs() []scheduler.Job {
 		// The website's index status in Search Console: a run starts when
 		// the admin asked for one or the last is an hour old.
 		{Name: "google_index_tick", Every: time.Minute, TaskType: queue.TypeGoogleIndexTick, Platform: true},
+		// Completed sign-ups with analytics consent: the sign_up event.
+		{Name: "google_signups_tick", Every: time.Minute, TaskType: queue.TypeGoogleSignupsTick, Platform: true},
 		// Notification e-mail digests (hourly/daily, and what quiet hours
 		// held back) and the notification retention.
 		{Name: "notification_digest", Every: 15 * time.Minute, TaskType: notify.TypeDigest},

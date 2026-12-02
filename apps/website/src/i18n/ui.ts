@@ -33,8 +33,8 @@ export const ui = {
       policy: 'Çerez Politikası',
       accept: 'Tümünü kabul et', reject: 'Yalnızca gerekli', customize: 'Tercihleri yönet', save: 'Seçimimi kaydet',
       necessary: 'Zorunlu', necessaryText: 'Tercihinizi ve form güvenliğini saklar. Kapatılamaz.',
-      analytics: 'Analiz', analyticsText: 'Google Analytics ile hangi sayfaların işe yaradığını ölçer.',
-      ads: 'Reklam ölçümü', adsText: 'Google Ads dönüşümlerini ölçer ve reklamlarımızı ilgili kişilere göstermemize yardım eder.',
+      analytics: 'Analiz', analyticsText: 'Google Analytics ile hangi sayfaların işe yaradığını ve hangi ziyaretlerin kayda dönüştüğünü ölçer.',
+      ads: 'Reklam ölçümü', adsText: 'Google Ads reklamlarından gelen dönüşümleri (form, kayıt, ilk ödeme) ölçer ve reklamlarımızı ilgili kişilere göstermemize yardım eder.',
       always: 'Her zaman açık',
     },
     form: {
@@ -85,8 +85,8 @@ export const ui = {
       policy: 'Cookie Policy',
       accept: 'Accept all', reject: 'Necessary only', customize: 'Manage preferences', save: 'Save my choice',
       necessary: 'Necessary', necessaryText: 'Stores your choice and protects forms. Always on.',
-      analytics: 'Analytics', analyticsText: 'Measures which pages help, using Google Analytics.',
-      ads: 'Ad measurement', adsText: 'Measures Google Ads conversions and helps us show our ads to the right people.',
+      analytics: 'Analytics', analyticsText: 'Measures which pages help and which visits lead to a sign-up, using Google Analytics.',
+      ads: 'Ad measurement', adsText: 'Measures conversions from our Google Ads (form, sign-up, first payment) and helps us show our ads to the right people.',
       always: 'Always on',
     },
     form: {

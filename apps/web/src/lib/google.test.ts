@@ -3,8 +3,10 @@ import { test } from 'node:test';
 import {
     addDays,
     change,
+    conversionsQuery,
     dayIn,
     duration,
+    exportQuery,
     pixelErrors,
     pixelRequest,
     preset,
@@ -114,5 +116,23 @@ test('pixelRequest sends only what the template uses', () => {
     assert.deepEqual(
         pixelRequest('2', { ...form, template: 'ga4', pixelId: 'G-ABC1234' }),
         { workspace_id: '2', template: 'ga4', pixel_id: 'G-ABC1234' },
+    );
+});
+
+test('the conversions page and its download take only known values', () => {
+    const days = { from: '2026-11-01', to: '2026-11-30' };
+    assert.equal(conversionsQuery({}), '');
+    assert.equal(conversionsQuery({ touch: 'first' }), '?touch=first');
+    assert.equal(
+        conversionsQuery({ ...days, touch: 'x' }),
+        '?from=2026-11-01&to=2026-11-30',
+    );
+    assert.equal(
+        exportQuery({ ...days, kind: 'signups' }),
+        '?from=2026-11-01&to=2026-11-30&kind=signups',
+    );
+    assert.equal(
+        exportQuery({ from: 'x', kind: '&evil=1' }),
+        '?kind=first_payments',
     );
 });

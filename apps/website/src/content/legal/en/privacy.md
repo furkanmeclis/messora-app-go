@@ -2,7 +2,7 @@
 title: "Privacy Policy"
 description: "How personal data are protected on the Messora website and WhatsApp Business API service: our roles, the data we collect, security measures and your rights."
 updated: 2026-12-03
-version: "1.1"
+version: "1.2"
 ---
 
 This Privacy Policy explains in general terms how personal data are processed and protected when you use the {{web}} website operated by {{unvan}} ("**{{marka}}**", "**we**") and the {{marka}} software service built on the official WhatsApp Business Cloud API (the "**Service**").
@@ -32,7 +32,7 @@ WhatsApp messages are delivered by Meta Platforms Ireland Ltd. (WhatsApp) under 
 
 ## 3. Data we collect
 
-- **Visit data:** IP address, browser and device information, time of visit, request logs. Usage data collected through analytics and marketing cookies (Google Analytics, Google Ads, Google Tag Manager) are processed only if you give consent. The product film on the home page is loaded from a content delivery network (bunny.net); your IP address reaches this provider in the process.
+- **Visit data:** IP address, browser and device information, time of visit, request logs. Usage data collected through analytics and marketing cookies (Google Analytics, Google Ads, Google Tag Manager) are processed only if you give consent. If you did, your opening an account and your first payment may also be linked to these data and reported to Google, without your name and contact details ([Cookie Policy](/en/legal/cookie-policy) 2.2 and 2.3). The product film on the home page is loaded from a content delivery network (bunny.net); your IP address reaches this provider in the process.
 - **Form and contact data:** first name, last name, e-mail, telephone, company, job title, message content.
 - **Account data:** first name, last name, e-mail, role, password hash, two-factor authentication data, session and login records.
 - **Commercial data:** plan, order, invoice details (legal name, tax office and number, address; for sole proprietorships, Turkish national identity number), payment records.

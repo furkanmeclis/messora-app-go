@@ -70,6 +70,19 @@ func (h *Handler) GetPlatformGoogleRealtime(w http.ResponseWriter, r *http.Reque
 	respond(h, w, r, http.StatusOK, v, err)
 }
 
+// GetPlatformGoogleConversions implements api.ServerInterface.
+func (h *Handler) GetPlatformGoogleConversions(w http.ResponseWriter, r *http.Request, p api.GetPlatformGoogleConversionsParams) {
+	v, err := h.svc.Conversions(r.Context(), p)
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// ExportPlatformGoogleConversions implements api.ServerInterface.
+func (h *Handler) ExportPlatformGoogleConversions(w http.ResponseWriter, r *http.Request, p api.ExportPlatformGoogleConversionsParams) {
+	if err := h.svc.WriteConversionsCSV(r.Context(), w, p); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+	}
+}
+
 // GetPlatformGoogleSearch implements api.ServerInterface.
 func (h *Handler) GetPlatformGoogleSearch(w http.ResponseWriter, r *http.Request, p api.GetPlatformGoogleSearchParams) {
 	v, err := h.svc.Search(r.Context(), p.From, p.To, on(p.Refresh))
