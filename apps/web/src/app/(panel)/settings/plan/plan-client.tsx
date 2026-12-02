@@ -211,11 +211,7 @@ function PartnerActive() {
                 </div>
             </div>
             <Button variant="outline" asChild>
-                <Link
-                    href="/docs/partner"
-                    target="_blank"
-                    prefetch={false}
-                >
+                <Link href="/docs/partner" target="_blank" prefetch={false}>
                     <BookOpen />
                     {t('plans.partnerActive.docs')}
                 </Link>
