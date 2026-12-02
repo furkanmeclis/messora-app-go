@@ -7,6 +7,7 @@ import {
     balanceTone,
     chartRows,
     companyNameOptions,
+    creditStateKey,
     customerBody,
     deliveryRate,
     formatCost,
@@ -108,6 +109,7 @@ test('chartRows folds the statuses into delivered, in flight and failed', () => 
         reserved: 0,
         expired: 0,
         adjusted: 0,
+        unlimited: 0,
     };
     const rows = chartRows([
         {
@@ -235,12 +237,14 @@ test('customerBody and profilePatch', () => {
         display_name: 'Yıldız',
         daily_limit: 100,
         credit_low_threshold: null,
+        unlimited_credits: false,
     };
     assert.deepEqual(
         profilePatch(c, {
             displayName: 'Yıldız',
             dailyLimit: 100,
             threshold: null,
+            unlimited: false,
         }),
         {},
     );
@@ -249,21 +253,33 @@ test('customerBody and profilePatch', () => {
             displayName: 'Yıldız Ltd',
             dailyLimit: null,
             threshold: 50,
+            unlimited: true,
         }),
         {
             display_name: 'Yıldız Ltd',
             daily_limit: null,
             credit_low_threshold: 50,
+            unlimited_credits: true,
         },
     );
     assert.deepEqual(
-        profilePatch(c, { displayName: '', dailyLimit: 1, threshold: 1 }),
+        profilePatch(c, {
+            displayName: '',
+            dailyLimit: 1,
+            threshold: 1,
+            unlimited: false,
+        }),
         {
             error: 'name',
         },
     );
     assert.deepEqual(
-        profilePatch(c, { displayName: 'x', dailyLimit: 0, threshold: 1 }),
+        profilePatch(c, {
+            displayName: 'x',
+            dailyLimit: 0,
+            threshold: 1,
+            unlimited: false,
+        }),
         {
             error: 'limit',
         },
@@ -275,4 +291,15 @@ test('companyNameOptions lists header then body variables', () => {
         variables: { named: false, header: ['1'], body: ['1', '2'] },
     } as Schemas['PartnerTemplate'];
     assert.deepEqual(companyNameOptions(t), ['header.1', 'body.1', 'body.2']);
+});
+
+test('creditStateKey: unlimited sends are counted, not charged', () => {
+    const c = { amount: 2, unlimited: true } as const;
+    assert.equal(creditStateKey({ ...c, state: 'reserved' }), 'unlimited');
+    assert.equal(creditStateKey({ ...c, state: 'consumed' }), 'unlimited');
+    assert.equal(creditStateKey({ ...c, state: 'released' }), 'uncounted');
+    assert.equal(
+        creditStateKey({ amount: 2, unlimited: false, state: 'consumed' }),
+        'consumed',
+    );
 });

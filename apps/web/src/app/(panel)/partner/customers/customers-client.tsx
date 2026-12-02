@@ -210,8 +210,17 @@ export function CustomersTable({
                 {
                     id: 'balance',
                     header: t('provider.customers.columns.balance'),
-                    sortValue: (r) => r.balance.available,
+                    sortValue: (r) =>
+                        r.unlimited_credits
+                            ? Number.MAX_SAFE_INTEGER
+                            : r.balance.available,
                     cell: (r) => {
+                        if (r.unlimited_credits)
+                            return (
+                                <span className="text-sm font-medium">
+                                    {t('provider.common.unlimited')}
+                                </span>
+                            );
                         const tone = balanceTone(r.balance, threshold);
                         return (
                             <div className="text-sm">

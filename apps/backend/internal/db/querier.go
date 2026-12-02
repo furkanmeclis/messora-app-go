@@ -1259,7 +1259,8 @@ type Querier interface {
 	// A send counts in the period it was created in; its status is the
 	// message's current one. Ledger entries count in the period they were
 	// written in. The customer filter (customer_id, status, q) applies to
-	// every figure.
+	// every figure. unlimited_credits is what the sends of customers with
+	// unlimited credits would have cost; they have no ledger entries.
 	PartnerUsageMessagePeriods(ctx context.Context, arg PartnerUsageMessagePeriodsParams) ([]PartnerUsageMessagePeriodsRow, error)
 	PartnerUsageMessagesByCustomer(ctx context.Context, arg PartnerUsageMessagesByCustomerParams) ([]PartnerUsageMessagesByCustomerRow, error)
 	PhoneNumberExists(ctx context.Context, id uuid.UUID) (bool, error)
@@ -1459,6 +1460,7 @@ type Querier interface {
 	// ── Sending (Phase 20 P2) ──────────────────────────────────────────────────
 	SetPartnerCustomerLimits(ctx context.Context, arg SetPartnerCustomerLimitsParams) (PartnerCustomer, error)
 	SetPartnerCustomerLowNotified(ctx context.Context, arg SetPartnerCustomerLowNotifiedParams) error
+	SetPartnerCustomerUnlimited(ctx context.Context, arg SetPartnerCustomerUnlimitedParams) (PartnerCustomer, error)
 	SetPaytrCallbackOutcome(ctx context.Context, arg SetPaytrCallbackOutcomeParams) (PaytrCallback, error)
 	// ── Numbers ────────────────────────────────────────────────────────────────
 	SetPhoneNumberNotificationOnly(ctx context.Context, arg SetPhoneNumberNotificationOnlyParams) (PhoneNumber, error)

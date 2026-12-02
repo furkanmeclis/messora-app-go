@@ -12599,7 +12599,7 @@ components:
     PartnerCustomer:
       type: object
       required: [id, external_id, name, display_name, contact_name, contact_email, contact_phone, status, metadata, daily_limit,
-        credit_low_threshold, created_at, updated_at]
+        credit_low_threshold, unlimited_credits, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         external_id: { type: string, description: "The provider's own key for the customer (unique per provider)." }
@@ -12619,10 +12619,17 @@ components:
           type: [integer, "null"]
           format: int64
           description: "`credit.low` fires once when the available credits fall below it; null: the provider's default."
+        unlimited_credits:
+          type: boolean
+          description: >-
+            The customer is exempt from credits: sends are never refused with
+            `402 INSUFFICIENT_CREDITS`, its balance stays as it is and `credit.low`
+            never fires. Sends still count (`credits.unlimited` in the usage report)
+            and the daily limit still applies.
         metadata: { type: object, additionalProperties: true, description: "The provider's own data (at most 16 KB of JSON)." }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
-      example: {"id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000001", "external_id": "acc-1042", "name": "Yıldız Muhasebe Ltd. Şti.", "display_name": "Yıldız Muhasebe", "contact_name": "Mehmet Yıldız", "contact_email": "mehmet@yildizmuhasebe.com.tr", "contact_phone": "+905321234567", "status": "active", "metadata": {"plan": "gold"}, "daily_limit": 500, "credit_low_threshold": null, "created_at": "2026-12-01T09:00:00Z", "updated_at": "2026-12-01T09:00:00Z"}
+      example: {"id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000001", "external_id": "acc-1042", "name": "Yıldız Muhasebe Ltd. Şti.", "display_name": "Yıldız Muhasebe", "contact_name": "Mehmet Yıldız", "contact_email": "mehmet@yildizmuhasebe.com.tr", "contact_phone": "+905321234567", "status": "active", "metadata": {"plan": "gold"}, "daily_limit": 500, "credit_low_threshold": null, "unlimited_credits": false, "created_at": "2026-12-01T09:00:00Z", "updated_at": "2026-12-01T09:00:00Z"}
     PartnerCustomerCreate:
       type: object
       required: [external_id, name]
@@ -12637,6 +12644,7 @@ components:
         metadata: { type: object, additionalProperties: true }
         daily_limit: { type: [integer, "null"], format: int64, minimum: 1, maximum: 10000000 }
         credit_low_threshold: { type: [integer, "null"], format: int64, minimum: 1, maximum: 1000000000 }
+        unlimited_credits: { type: boolean, description: Exempt the customer from credits (off unless you send true). }
       example: {"external_id": "acc-1042", "name": "Yıldız Muhasebe Ltd. Şti.", "display_name": "Yıldız Muhasebe", "contact_email": "mehmet@yildizmuhasebe.com.tr", "metadata": {"plan": "gold"}}
     PartnerCustomerUpdate:
       type: object
@@ -12655,6 +12663,11 @@ components:
           minimum: 1
           maximum: 1000000000
           description: "null: the provider's default."
+        unlimited_credits:
+          type: boolean
+          description: >-
+            true exempts the customer from credits from its next send on; false
+            charges its balance again. Sends in flight settle the way they were made.
       example: {"display_name": "Yıldız Mali Müşavirlik", "daily_limit": 500}
     PartnerCustomerResponse:
       type: object
@@ -12933,10 +12946,13 @@ components:
         wamid: { type: [string, "null"], description: "Meta's message id, once accepted." }
         credits:
           type: object
-          required: [amount, state]
+          required: [amount, state, unlimited]
           properties:
             amount: { type: integer, format: int64, description: The template's cost when it was sent. }
             state: { $ref: "#/components/schemas/PartnerMessageCreditState" }
+            unlimited:
+              type: boolean
+              description: "The customer had unlimited credits: the send is counted with this cost and state, nothing was taken from its balance."
         error:
           oneOf:
             - type: "null"
@@ -12950,7 +12966,7 @@ components:
         delivered_at: { type: [string, "null"], format: date-time }
         read_at: { type: [string, "null"], format: date-time }
         failed_at: { type: [string, "null"], format: date-time }
-      example: {"id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000501", "customer": {"id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000001", "external_id": "acc-1042", "display_name": "Yıldız Muhasebe"}, "to": "+905551112233", "phone_number_id": "019a8c2e-4f1b-7a04-9c3d-5e7a10000004", "template": {"name": "invoice_ready", "language": "tr"}, "status": "queued", "wamid": null, "credits": {"amount": 2, "state": "reserved"}, "error": null, "created_at": "2026-12-02T09:00:00Z", "sent_at": null, "delivered_at": null, "read_at": null, "failed_at": null}
+      example: {"id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000501", "customer": {"id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000001", "external_id": "acc-1042", "display_name": "Yıldız Muhasebe"}, "to": "+905551112233", "phone_number_id": "019a8c2e-4f1b-7a04-9c3d-5e7a10000004", "template": {"name": "invoice_ready", "language": "tr"}, "status": "queued", "wamid": null, "credits": {"amount": 2, "state": "reserved", "unlimited": false}, "error": null, "created_at": "2026-12-02T09:00:00Z", "sent_at": null, "delivered_at": null, "read_at": null, "failed_at": null}
     PartnerMessageResponse:
       type: object
       required: [data, meta]
@@ -12983,7 +12999,7 @@ components:
     PartnerUsageCredits:
       type: object
       description: The ledger's entries written in the period.
-      required: [granted, consumed, released, reserved, expired, adjusted]
+      required: [granted, consumed, released, reserved, expired, adjusted, unlimited]
       properties:
         granted: { type: integer, format: int64 }
         consumed: { type: integer, format: int64, description: Charged for sends Meta reported sent. }
@@ -12991,6 +13007,12 @@ components:
         reserved: { type: integer, format: int64, description: Held for sends when they were made. }
         expired: { type: integer, format: int64 }
         adjusted: { type: integer, format: int64, description: The net of the adjustments (signed). }
+        unlimited:
+          type: integer
+          format: int64
+          description: >-
+            What the period's sends of customers with unlimited credits cost; not
+            charged to a balance, not a ledger entry and not part of consumed.
     PartnerMetaCost:
       type: object
       description: >-
@@ -13036,11 +13058,12 @@ components:
         expiring_soon: { type: integer, format: int64, description: Available credits that expire in the next 30 days. }
     PartnerUsageCustomer:
       type: object
-      required: [customer, name, status, last_sent_at, balance, messages, credits, meta_cost]
+      required: [customer, name, status, unlimited_credits, last_sent_at, balance, messages, credits, meta_cost]
       properties:
         customer: { $ref: "#/components/schemas/PartnerCustomerRef" }
         name: { type: string }
         status: { $ref: "#/components/schemas/PartnerCustomerStatus" }
+        unlimited_credits: { type: boolean, description: The customer is exempt from credits. }
         last_sent_at: { type: [string, "null"], format: date-time, description: "The customer's latest send (whenever it was)." }
         balance: { $ref: "#/components/schemas/PartnerUsageBalance" }
         messages: { $ref: "#/components/schemas/PartnerUsageMessages" }
@@ -13068,21 +13091,22 @@ components:
         customers_active: 1
         totals:
           messages: {total: 120, queued: 0, sent: 4, delivered: 70, read: 40, failed: 6, unknown: 0}
-          credits: {granted: 500, consumed: 228, released: 12, reserved: 240, expired: 0, adjusted: 0}
+          credits: {granted: 500, consumed: 228, released: 12, reserved: 240, expired: 0, adjusted: 0, unlimited: 0}
           meta_cost: {estimated: true, amounts: [{currency: USD, amount: "1.218000"}], priced: 114, unpriced: 0}
         periods:
           - period: "2026-11-01"
             messages: {total: 120, queued: 0, sent: 4, delivered: 70, read: 40, failed: 6, unknown: 0}
-            credits: {granted: 500, consumed: 228, released: 12, reserved: 240, expired: 0, adjusted: 0}
+            credits: {granted: 500, consumed: 228, released: 12, reserved: 240, expired: 0, adjusted: 0, unlimited: 0}
             meta_cost: {estimated: true, amounts: [{currency: USD, amount: "1.218000"}], priced: 114, unpriced: 0}
         customers:
           - customer: {id: "019a8c2e-4f1b-7a00-9c3d-5e7a10000001", external_id: acc-1042, display_name: Yıldız Muhasebe}
             name: Yıldız Mali Müşavirlik
             status: active
+            unlimited_credits: false
             last_sent_at: "2026-11-30T15:04:05Z"
             balance: {available: 260, reserved: 0, next_expiry: "2027-01-31T21:00:00Z", next_expiry_amount: 260, expiring_soon: 0}
             messages: {total: 120, queued: 0, sent: 4, delivered: 70, read: 40, failed: 6, unknown: 0}
-            credits: {granted: 500, consumed: 228, released: 12, reserved: 240, expired: 0, adjusted: 0}
+            credits: {granted: 500, consumed: 228, released: 12, reserved: 240, expired: 0, adjusted: 0, unlimited: 0}
             meta_cost: {estimated: true, amounts: [{currency: USD, amount: "1.218000"}], priced: 114, unpriced: 0}
     PartnerUsageResponse:
       type: object

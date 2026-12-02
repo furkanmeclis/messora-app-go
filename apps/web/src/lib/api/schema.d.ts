@@ -8779,6 +8779,7 @@ export interface components {
          *       },
          *       "daily_limit": 500,
          *       "credit_low_threshold": null,
+         *       "unlimited_credits": false,
          *       "created_at": "2026-12-01T09:00:00Z",
          *       "updated_at": "2026-12-01T09:00:00Z"
          *     }
@@ -8805,6 +8806,8 @@ export interface components {
              * @description `credit.low` fires once when the available credits fall below it; null: the provider's default.
              */
             credit_low_threshold: number | null;
+            /** @description The customer is exempt from credits: sends are never refused with `402 INSUFFICIENT_CREDITS`, its balance stays as it is and `credit.low` never fires. Sends still count (`credits.unlimited` in the usage report) and the daily limit still applies. */
+            unlimited_credits: boolean;
             /** @description The provider's own data (at most 16 KB of JSON). */
             metadata: {
                 [key: string]: unknown;
@@ -8841,6 +8844,8 @@ export interface components {
             daily_limit?: number | null;
             /** Format: int64 */
             credit_low_threshold?: number | null;
+            /** @description Exempt the customer from credits (off unless you send true). */
+            unlimited_credits?: boolean;
         };
         /**
          * @example {
@@ -8868,6 +8873,8 @@ export interface components {
              * @description null: the provider's default.
              */
             credit_low_threshold?: number | null;
+            /** @description true exempts the customer from credits from its next send on; false charges its balance again. Sends in flight settle the way they were made. */
+            unlimited_credits?: boolean;
         };
         PartnerCustomerResponse: {
             data: components['schemas']['PartnerCustomer'];
@@ -9376,7 +9383,8 @@ export interface components {
          *       "wamid": null,
          *       "credits": {
          *         "amount": 2,
-         *         "state": "reserved"
+         *         "state": "reserved",
+         *         "unlimited": false
          *       },
          *       "error": null,
          *       "created_at": "2026-12-02T09:00:00Z",
@@ -9407,6 +9415,8 @@ export interface components {
                  */
                 amount: number;
                 state: components['schemas']['PartnerMessageCreditState'];
+                /** @description The customer had unlimited credits: the send is counted with this cost and state, nothing was taken from its balance. */
+                unlimited: boolean;
             };
             error: null | {
                 code: string | null;
@@ -9486,6 +9496,11 @@ export interface components {
              * @description The net of the adjustments (signed).
              */
             adjusted: number;
+            /**
+             * Format: int64
+             * @description What the period's sends of customers with unlimited credits cost; not charged to a balance, not a ledger entry and not part of consumed.
+             */
+            unlimited: number;
         };
         /** @description Meta's cost of the sends as Messora estimates it per message (Meta's pricing category × the imported rate card), one amount per currency. Meta bills the provider directly; this is an estimate, not an invoice. */
         PartnerMetaCost: {
@@ -9542,6 +9557,8 @@ export interface components {
             customer: components['schemas']['PartnerCustomerRef'];
             name: string;
             status: components['schemas']['PartnerCustomerStatus'];
+            /** @description The customer is exempt from credits. */
+            unlimited_credits: boolean;
             /**
              * Format: date-time
              * @description The customer's latest send (whenever it was).
@@ -9576,7 +9593,8 @@ export interface components {
          *           "released": 12,
          *           "reserved": 240,
          *           "expired": 0,
-         *           "adjusted": 0
+         *           "adjusted": 0,
+         *           "unlimited": 0
          *         },
          *         "meta_cost": {
          *           "estimated": true,
@@ -9608,7 +9626,8 @@ export interface components {
          *             "released": 12,
          *             "reserved": 240,
          *             "expired": 0,
-         *             "adjusted": 0
+         *             "adjusted": 0,
+         *             "unlimited": 0
          *           },
          *           "meta_cost": {
          *             "estimated": true,
@@ -9632,6 +9651,7 @@ export interface components {
          *           },
          *           "name": "Yıldız Mali Müşavirlik",
          *           "status": "active",
+         *           "unlimited_credits": false,
          *           "last_sent_at": "2026-11-30T15:04:05Z",
          *           "balance": {
          *             "available": 260,
@@ -9655,7 +9675,8 @@ export interface components {
          *             "released": 12,
          *             "reserved": 240,
          *             "expired": 0,
-         *             "adjusted": 0
+         *             "adjusted": 0,
+         *             "unlimited": 0
          *           },
          *           "meta_cost": {
          *             "estimated": true,

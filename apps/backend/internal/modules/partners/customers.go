@@ -182,8 +182,14 @@ func (s *Service) CreateCustomer(ctx context.Context, in api.PartnerCustomerCrea
 				return err
 			}
 		}
+		if deref(in.UnlimitedCredits) {
+			if c, err = q.SetPartnerCustomerUnlimited(ctx, db.SetPartnerCustomerUnlimitedParams{ID: c.ID, Unlimited: true}); err != nil {
+				return err
+			}
+		}
 		return audit.Record(ctx, q, audit.Entry{Action: "partner_customer.create", EntityType: "partner_customer", EntityID: &c.ID,
-			Changes: map[string]any{"external_id": c.ExternalID, "name": c.Name, "display_name": c.DisplayName, "status": c.Status}})
+			Changes: map[string]any{"external_id": c.ExternalID, "name": c.Name, "display_name": c.DisplayName, "status": c.Status,
+				"unlimited_credits": c.UnlimitedCredits}})
 	})
 	if err != nil {
 		return api.PartnerCustomer{}, false, err
@@ -267,12 +273,22 @@ func (s *Service) UpdateCustomer(ctx context.Context, id uuid.UUID, p CustomerPa
 			}
 		}
 		changes := map[string]any{}
+		unlimited := p.UnlimitedCredits != nil && *p.UnlimitedCredits != cur.UnlimitedCredits
+		if unlimited {
+			changes["unlimited_credits"] = []bool{cur.UnlimitedCredits, *p.UnlimitedCredits}
+			if c, err = q.SetPartnerCustomerUnlimited(ctx, db.SetPartnerCustomerUnlimitedParams{ID: id, Unlimited: *p.UnlimitedCredits}); err != nil {
+				return err
+			}
+		}
 		if p.SetDailyLimit {
 			changes["daily_limit"] = daily
 		}
 		if p.SetCreditLowThreshold {
 			changes["credit_low_threshold"] = threshold
-			// A new threshold may make the balance low now (or no more).
+		}
+		if p.SetCreditLowThreshold || unlimited {
+			// A new threshold, or the end of unlimited credits, may make the
+			// balance low now (or no more).
 			if err := s.balanceChanged(ctx, tx, q, id); err != nil {
 				return err
 			}
@@ -346,5 +362,5 @@ func customerToAPI(c db.PartnerCustomer) api.PartnerCustomer {
 	_ = json.Unmarshal(c.Metadata, &md)
 	return api.PartnerCustomer{Id: c.ID, ExternalId: c.ExternalID, Name: c.Name, DisplayName: c.DisplayName, ContactName: c.ContactName,
 		ContactEmail: c.ContactEmail, ContactPhone: c.ContactPhone, Status: api.PartnerCustomerStatus(c.Status), Metadata: md,
-		DailyLimit: c.DailyLimit, CreditLowThreshold: c.CreditLowThreshold, CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt}
+		DailyLimit: c.DailyLimit, CreditLowThreshold: c.CreditLowThreshold, UnlimitedCredits: c.UnlimitedCredits, CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt}
 }

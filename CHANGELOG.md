@@ -12,6 +12,13 @@ All notable changes to this project are documented here. The format follows
   `POST /templates/samples` may leave `account_id` out when the workspace
   has exactly one connected WhatsApp account, and `GET /partner/numbers`
   returns each number's `account_id`.
+- **Unlimited credits for sub-customers.** A provider can exempt a
+  sub-customer from credits with `unlimited_credits` (Partner API create and
+  update, or the switch on the customer's page). Its sends are not refused
+  for lack of credits and take nothing from its balance; they keep their
+  cost, settle as usual and are added up in the usage report
+  (`credits.unlimited`). The daily limit still applies (docs/PARTNERS.md
+  "Unlimited credits", migration 00091).
 - **Templates through the API.** An API key with `templates.manage` can
   submit a template for Meta's review (`POST /templates`), upload a media
   header's example file (`POST /templates/samples`) and delete a template
