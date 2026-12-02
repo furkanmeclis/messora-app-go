@@ -3,6 +3,7 @@ package notify
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -241,5 +242,21 @@ func TestOverridesFromKeepsOnlyDifferences(t *testing.T) {
 	}
 	if _, err := overridesFrom([]api.NotificationEventInput{{Kind: "x.y"}}, base); err == nil {
 		t.Fatal("unknown kind accepted")
+	}
+}
+
+// Every kind that reading a conversation reads is an inbox kind (its
+// GroupKey is the conversation's id).
+func TestConversationKinds(t *testing.T) {
+	for _, k := range ConversationKinds {
+		d, ok := Lookup(k)
+		if !ok || d.Category != "inbox" {
+			t.Errorf("%s: not an inbox kind", k)
+		}
+	}
+	for _, d := range Defs() {
+		if d.Category == "inbox" && !slices.Contains(ConversationKinds, d.Kind) {
+			t.Errorf("%s: inbox kind not read with its conversation", d.Kind)
+		}
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -77,6 +78,41 @@ func (s *Service) MarkRead(ctx context.Context, p *principal.Principal, id *uuid
 			NotificationID: id, UnreadCount: unread, At: s.now().UTC()})
 	})
 	return updated, unread, err
+}
+
+// ConversationKinds are the notifications that point at one conversation
+// (GroupKey = its id): opening the conversation answers all of them, so
+// reading it reads them (ReadConversation).
+var ConversationKinds = []Kind{ConversationMessage, ConversationAssigned, HandoffToMe, NoteMention}
+
+// ReadConversation marks user's unread in-app notifications about
+// conversation read, in tx (the transaction that reads the conversation),
+// and tells the person's tabs and devices: one notification.read event per
+// notification, so a client that keeps the list updates only those rows.
+// It returns how many it marked.
+func ReadConversation(ctx context.Context, tx pgx.Tx, user, conversation uuid.UUID) (int, error) {
+	q := db.New(tx)
+	kinds := make([]string, len(ConversationKinds))
+	for i, k := range ConversationKinds {
+		kinds[i] = string(k)
+	}
+	ids, err := q.MarkGroupNotificationsRead(ctx, db.MarkGroupNotificationsReadParams{UserID: user, Kinds: kinds,
+		GroupKey: conversation.String()})
+	if err != nil || len(ids) == 0 {
+		return 0, err
+	}
+	unread, err := q.CountUnreadNotifications(ctx, user)
+	if err != nil {
+		return 0, err
+	}
+	at := time.Now().UTC()
+	for _, id := range ids {
+		if err := realtime.Publish(ctx, tx, realtime.UserChannel(user), centerEvent{Envelope: realtime.NewEnvelope(TypeNotificationRead),
+			NotificationID: &id, UnreadCount: unread, At: at}); err != nil {
+			return 0, err
+		}
+	}
+	return len(ids), nil
 }
 
 // ── Preferences ───────────────────────────────────────────────────────────

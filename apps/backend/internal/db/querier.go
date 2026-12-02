@@ -926,6 +926,10 @@ type Querier interface {
 	ListFXRates(ctx context.Context, arg ListFXRatesParams) ([]ListFXRatesRow, error)
 	ListFeedbackAttachments(ctx context.Context, ids []uuid.UUID) ([]SupportAttachment, error)
 	ListIdentitiesOfUser(ctx context.Context, userID uuid.UUID) ([]UserIdentity, error)
+	// ListThreadMessages for the inbox: a reaction whose target message is
+	// stored is left out, it is shown on the target (ListReactionsToWAMIDs).
+	// Reactions to messages older than our history stay as rows.
+	ListInboxThreadMessages(ctx context.Context, arg ListInboxThreadMessagesParams) ([]Message, error)
 	ListInvoices(ctx context.Context, lim int32) ([]ListInvoicesRow, error)
 	ListMarketCountries(ctx context.Context, market string) ([]string, error)
 	ListMediaAssets(ctx context.Context, arg ListMediaAssetsParams) ([]MediaAsset, error)
@@ -1011,6 +1015,11 @@ type Querier interface {
 	ListPromoCodesForExport(ctx context.Context, batchID *uuid.UUID) ([]ListPromoCodesForExportRow, error)
 	ListPublicPlans(ctx context.Context) ([]Plan, error)
 	ListPushSubscriptions(ctx context.Context, userID uuid.UUID) ([]PushSubscription, error)
+	// The current reaction of each side (direction) to each of the given
+	// messages: the side's latest reaction that was not refused or failed. An
+	// empty emoji means the side removed its reaction. member_name is set for
+	// reactions a person sent from the panel; contact_name for the customer's.
+	ListReactionsToWAMIDs(ctx context.Context, wamids []string) ([]ListReactionsToWAMIDsRow, error)
 	ListRecipients(ctx context.Context, arg ListRecipientsParams) ([]ListRecipientsRow, error)
 	ListRolePermissions(ctx context.Context) ([]ListRolePermissionsRow, error)
 	// ── Roles ───────────────────────────────────────────────────────────────────
@@ -1116,6 +1125,10 @@ type Querier interface {
 	MarkConversationRead(ctx context.Context, id uuid.UUID) (Conversation, error)
 	MarkDataRequestAlerted(ctx context.Context, id uuid.UUID) error
 	MarkEmailVerified(ctx context.Context, id uuid.UUID) (int64, error)
+	// The recipient's unread notifications of these kinds about one object
+	// (group_key, e.g. a conversation they just read). Served by
+	// notifications_group_idx (the group_key <> '' term matches its predicate).
+	MarkGroupNotificationsRead(ctx context.Context, arg MarkGroupNotificationsReadParams) ([]uuid.UUID, error)
 	MarkMediaAssetUsed(ctx context.Context, id uuid.UUID) error
 	MarkMediaFailed(ctx context.Context, arg MarkMediaFailedParams) error
 	MarkMediaStored(ctx context.Context, arg MarkMediaStoredParams) error

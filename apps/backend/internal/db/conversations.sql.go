@@ -531,6 +531,93 @@ func (q *Queries) ListConversationsChangedSince(ctx context.Context, arg ListCon
 	return items, nil
 }
 
+const listInboxThreadMessages = `-- name: ListInboxThreadMessages :many
+SELECT id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot FROM messages m
+WHERE m.contact_id = $1 AND m.phone_number_id = $2
+  AND ($3::uuid IS NULL OR m.id < $3::uuid)
+  AND NOT (m.type = 'reaction' AND EXISTS (
+      SELECT 1 FROM messages t WHERE t.wamid = m.payload -> 'reaction' ->> 'message_id'))
+ORDER BY m.id DESC
+LIMIT $4
+`
+
+type ListInboxThreadMessagesParams struct {
+	ContactID     uuid.UUID
+	PhoneNumberID uuid.UUID
+	BeforeID      *uuid.UUID
+	Lim           int32
+}
+
+// ListThreadMessages for the inbox: a reaction whose target message is
+// stored is left out, it is shown on the target (ListReactionsToWAMIDs).
+// Reactions to messages older than our history stay as rows.
+func (q *Queries) ListInboxThreadMessages(ctx context.Context, arg ListInboxThreadMessagesParams) ([]Message, error) {
+	rows, err := q.db.Query(ctx, listInboxThreadMessages,
+		arg.ContactID,
+		arg.PhoneNumberID,
+		arg.BeforeID,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Message{}
+	for rows.Next() {
+		var i Message
+		if err := rows.Scan(
+			&i.ID,
+			&i.PhoneNumberID,
+			&i.ContactID,
+			&i.Direction,
+			&i.Wamid,
+			&i.Type,
+			&i.Body,
+			&i.Payload,
+			&i.Status,
+			&i.StatusRank,
+			&i.ReplyToWamid,
+			&i.ErrorCode,
+			&i.ErrorTitle,
+			&i.Attempts,
+			&i.Source,
+			&i.CreatedBy,
+			&i.SentAt,
+			&i.DeliveredAt,
+			&i.ReadAt,
+			&i.FailedAt,
+			&i.OccurredAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.CampaignID,
+			&i.MetaStatus,
+			&i.PricingType,
+			&i.PricingCategory,
+			&i.PricingModel,
+			&i.Billable,
+			&i.RecipientCountry,
+			&i.CostAmount,
+			&i.CostCurrency,
+			&i.CostSource,
+			&i.FailureClass,
+			&i.ConsentCategory,
+			&i.NextAttemptAt,
+			&i.RetryOf,
+			&i.SentBy,
+			&i.AiUsageID,
+			&i.TenantID,
+			&i.TemplateSnapshot,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listMediaForMessages = `-- name: ListMediaForMessages :many
 SELECT id, message_id, meta_media_id, mime_type, filename, size_bytes, sha256, storage_key, status, last_error, created_at, updated_at, tenant_id FROM media_files WHERE message_id = ANY($1::uuid[]) ORDER BY id
 `

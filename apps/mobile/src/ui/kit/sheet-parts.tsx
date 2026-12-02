@@ -35,6 +35,7 @@ export function SheetRow({
     disabled,
     onPress,
     testID,
+    accessibilityLabel,
 }: {
     title: string;
     subtitle?: string;
@@ -47,13 +48,18 @@ export function SheetRow({
     disabled?: boolean;
     onPress?: () => void;
     testID?: string;
+    /** Replaces the label read from the title and subtitle. */
+    accessibilityLabel?: string;
 }) {
     const { colors, spacing } = useTheme();
     return (
         <Pressable
             testID={testID}
             role="button"
-            accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
+            accessibilityLabel={
+                accessibilityLabel ??
+                (subtitle ? `${title}, ${subtitle}` : title)
+            }
             accessibilityState={{
                 disabled: Boolean(disabled),
                 selected: checked,

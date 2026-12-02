@@ -6,11 +6,14 @@ import {
     screen,
     waitFor,
 } from '@testing-library/react-native';
+import * as Clipboard from 'expo-clipboard';
 import type { ReactNode } from 'react';
+import { Alert } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { writeSession } from '@/auth/token-store';
 import { ThemeProvider } from '@/design/theme';
+import { AssetDetail } from '@/features/library/asset-detail';
 import { LibraryScreen } from '@/features/library/library-screen';
 import { LibraryPicker } from '@/features/library/picker';
 import { LibrarySettingsView } from '@/features/library/library-settings';
@@ -114,6 +117,19 @@ function mockApi() {
         const body = req.method === 'GET' ? undefined : await req.text();
         calls.push({ url, method: req.method, body });
         const meta = { request_id: 'r' };
+        if (url.pathname === '/api/v1/library/assets/a1/link')
+            return json({
+                data: {
+                    url: 'https://app.messora.tech/l/abc',
+                    expires_at: '2026-12-02T10:00:00Z',
+                },
+                meta,
+            });
+        if (
+            url.pathname === '/api/v1/library/assets/a1' &&
+            req.method === 'DELETE'
+        )
+            return new Response(null, { status: 204 });
         if (url.pathname === '/api/v1/library/assets/a1') {
             if (req.method === 'PATCH')
                 return json({
@@ -304,6 +320,64 @@ test('tablets: the file opens beside the grid with where it is used', async () =
             )?.body,
         ).toBe(JSON.stringify({ visibility: 'private' })),
     );
+});
+
+test('the file screen shows its details, renames, copies a link and deletes', async () => {
+    mockWidth = 390;
+    const alert = jest.spyOn(Alert, 'alert');
+    const deleted = jest.fn();
+    await render(wrap(<AssetDetail id="a1" onDeleted={deleted} />));
+    expect(await screen.findByTestId('asset-detail')).toBeTruthy();
+    // The details: only the facts the API gives.
+    expect(screen.getByTestId('asset-fact-type')).toBeTruthy();
+    expect(nativeText('Image · image/jpeg')).toBeTruthy();
+    expect(nativeText('2 KB')).toBeTruthy();
+    expect(nativeText('Ayşe')).toBeTruthy();
+    expect(screen.queryByTestId('asset-fact-duration')).toBeNull();
+    expect(nativeText('Used 1 time')).toBeTruthy();
+
+    // Copy link: a signed link on the clipboard.
+    await fireEvent(screen.getByTestId('asset-link'), 'buttonPress');
+    await waitFor(() =>
+        expect(Clipboard.setStringAsync).toHaveBeenCalledWith(
+            'https://app.messora.tech/l/abc',
+        ),
+    );
+
+    // Rename in a sheet, saved from its header.
+    await fireEvent(screen.getByTestId('asset-rename'), 'buttonPress');
+    await fireEvent.changeText(
+        await screen.findByTestId('asset-name'),
+        'summer.jpg',
+    );
+    await tapInSheet('asset-save');
+    await waitFor(() =>
+        expect(
+            calls.find(
+                (c) =>
+                    c.method === 'PATCH' &&
+                    c.url.pathname === '/api/v1/library/assets/a1',
+            )?.body,
+        ).toBe(JSON.stringify({ name: 'summer.jpg' })),
+    );
+
+    // Delete asks first.
+    await fireEvent(screen.getByTestId('asset-delete'), 'buttonPress');
+    expect(alert).toHaveBeenCalledWith(
+        'Delete winter.jpg?',
+        expect.any(String),
+        expect.any(Array),
+    );
+    const buttons = alert.mock.calls[0]![2]!;
+    await act(async () => buttons[1]!.onPress?.());
+    await waitFor(() => expect(deleted).toHaveBeenCalled());
+    expect(
+        calls.some(
+            (c) =>
+                c.method === 'DELETE' &&
+                c.url.pathname === '/api/v1/library/assets/a1',
+        ),
+    ).toBe(true);
 });
 
 test('the picker lists files of the allowed kinds and picks one', async () => {

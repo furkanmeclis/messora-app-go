@@ -6,6 +6,27 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Mobile app (Android): rows, colours and overflow from device
+  screenshots.** iOS is unchanged.
+  - Form rows no longer wrap their title letter by letter: a short value
+    keeps a capped share of the row and ellipsizes, a long or multi-line
+    one (emails, hashes, numbers with labels) goes under the title.
+  - A form section is one card with flat rows and dividers instead of
+    separate filled boxes inside a card.
+  - Native controls use Messora's indigo in light and dark: no wallpaper
+    green on segmented buttons, no pink in dropdown menus.
+  - Long-press menus keep a list row at full width (the pressed highlight
+    covered half of it and a notification's time ran off the edge) and
+    open on a solid surface with elevation.
+  - Segmented labels stay on one line; four or more choices become a
+    scrolling chip row (automation tabs).
+  - Settings: the role sits under the email, which ellipsizes.
+  - JavaScript only: the native fingerprint is unchanged, so it ships as
+    an over-the-air update.
+- **Website:** section headings that reveal on scroll stayed hidden in Chrome. A fully clipped element is never reported as visible there, so the page now watches the heading's container instead.
+
 ### Added
 
 - **Notification providers: the foundation (Partner API).** A software
@@ -128,6 +149,31 @@ All notable changes to this project are documented here. The format follows
     onboarding, credits, sending, webhooks with example payloads, usage
     reports, error codes) before the partner operations.
   - Migration 00090.
+- **Mobile app: reactions on the bubble, contact selection and a new
+  media detail.**
+  - **Reactions** sit in a WhatsApp-style badge under the message they
+    react to (both sides, the customer first, a count when both reacted);
+    a tap shows who reacted and when. The long-press menu's six reactions
+    send through `POST /conversations/{id}/messages` (`type: reaction`
+    with the message's id), change the bubble at once, toggle off on the
+    same emoji and can be removed; `message.updated` (changed: reactions)
+    refreshes the thread. Only reactions whose message is older than the
+    history stay as a compact line.
+  - **Contacts:** "Select" in the header or a row's long-press menu,
+    checks on rows, select all (the whole search or tag filter, minus
+    unticked rows), the count in the header and a native menu of bulk
+    actions through `POST /contacts/bulk`: add or remove a tag, delete
+    (with a confirmation), a conversation for a single contact and a
+    vCard of the loaded rows through the share sheet. Each action shows
+    only with the member's permission.
+  - **Library:** the file screen is rebuilt like the contact screen: a
+    large preview (pinch-zoom photos, an inline video player, audio in
+    place, a document card), then native sections for share or save, copy
+    link, rename, folder and tags, details (type, size, dimensions,
+    duration, uploader, dates, last use), sharing, where it is used and
+    delete. Grid tiles show a video's length or a document's type.
+  - No new native module and no API change (every operation was already
+    in the mobile subset).
 
 - **Mobile app: native UI (Expo UI) and a WhatsApp-grade chat** (stage A
   of two). The app now runs on Expo UI (`@expo/ui`: SwiftUI on iOS,
@@ -180,6 +226,49 @@ All notable changes to this project are documented here. The format follows
     sheet rows, fields and buttons, status pills and notices. The old
     screen primitives are removed.
   - UI only: no API or OpenAPI change, and no new native module.
+- **Reactions on the message they react to:** like WhatsApp, a reaction
+  shows as an emoji badge under the bubble it reacts to (with a count when
+  both sides reacted) instead of a separate line. Each side has one
+  reaction per message: a new emoji replaces it, an empty one removes it.
+  - API: messages carry `reactions` (`emoji`, `direction`, `by`, `at`) and
+    reaction messages `reaction` (`target_message_id`, `target_wamid`,
+    `emoji`), also in the mobile subset. The conversation history leaves
+    out reactions whose target is stored; reactions to messages older than
+    the history stay as rows. `POST /conversations/{id}/messages` accepts
+    `type: reaction` with the target's Messora id. A reaction change
+    publishes `message.updated` (`changed: reactions`) for the target.
+  - Panel inbox: react from a message's hover menu (six quick emojis, the
+    same emoji again or "remove" takes it back), shown at once and kept
+    live through realtime; a compact line for reactions to older messages
+    (TR/EN).
+  - Migration 00071 adds a partial index for the reaction lookup; existing
+    reactions already name their target in the stored payload.
+- **Panel inbox: reply to a message (quoted replies):** like WhatsApp, a
+  message's hover menu and right-click menu have "Reply". The quote
+  (sender, a line of the text or the media kind) sits above the composer
+  until the message is sent or the quote is closed (× or Escape), and the
+  message goes out as a WhatsApp reply to it (Meta `context.message_id`).
+  Quoted replies show the quote in their bubble, for the customer's
+  replies and ours; clicking it scrolls to the original and marks it for a
+  moment, loading older pages when needed (up to 1,000 messages), or says
+  the message is not available. Text and media can quote, templates
+  cannot; "Reply" is only offered while the 24-hour window is open, to
+  members who may reply, for messages that reached WhatsApp (TR/EN).
+  - No API change: `POST /conversations/{id}/messages` already takes
+    `reply_to` (the quoted message's WhatsApp id) and messages return it as
+    `reply_to_wamid`.
+- **Full emoji picker for reactions and the composer:** "+" after the six
+  quick reactions opens a full picker (frimousse, MIT, lazy loaded with
+  Emojibase's data bundled; nothing is fetched from a CDN): categories with
+  tabs, search with English and Turkish words, the recently used row, skin
+  tones, keyboard navigation (arrows and Enter from the search field), the
+  panel's light and dark themes. The composer gets an emoji button with the
+  same picker that types at the caret. The quick six stay fixed, as in
+  WhatsApp, so they are always where the hand expects them; an emoji chosen
+  from the picker shows after them while it is our reaction, and recent
+  emojis lead the picker. Recent emojis and the skin tone are kept per
+  browser. Emojis newer than Emoji 15.0 are left out, as many systems do
+  not draw them yet.
 
 - **Company data requests (export, anonymization, deletion):** a workspace
   owner (new permission `privacy.manage`, owner role only) asks for them in
@@ -260,6 +349,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **Reading a conversation reads its notifications:** when a person marks a
+  conversation read (`POST /conversations/{id}/read`, panel and mobile app),
+  their unread notifications about it (new messages, assignment, handover,
+  note mentions) are marked read too, with one `notification.read` event
+  each on their realtime channel, so the bell and the mobile badge drop at
+  once. Other people's notifications are unchanged.
 - **API reference on Fumadocs:** `/docs/api` is a separate small Next.js app
   (`apps/docs`, image `messora-docs`, Compose service `messora-docs`; Caddy
   routes `/docs/api` and below to it on every app host) instead of Scalar
@@ -281,6 +376,28 @@ All notable changes to this project are documented here. The format follows
   reference or docs/API.md (the "Plans" group goes with it). The endpoint
   itself is unchanged: anonymous, any host, CORS `*`, read by the
   marketing site's pricing.
+
+### Fixed
+
+- **Mobile app on Android: chat time, swipe to reply and layout.**
+  - Every bubble showed a stray "00:00" over its time on Android: the room
+    the last line keeps for the time and ticks was a transparent copy of
+    the time, which Android drew. It is now figure spaces only (U+2007, no
+    glyph), sized to the real time (12-hour times too), the ticks and the
+    offline mark; short last lines still widen the bubble and long ones
+    still wrap before the time.
+  - Swipe to reply grabbed vertical scrolls, so the thread hardly
+    scrolled up on Android. It is now a pan that starts only after 24 pt
+    to the right and gives up after 10 pt up or down; swipeable list cells
+    need 20 pt sideways on Android.
+  - The Android type scale drops the font's extra padding (text sits
+    centred in pills, badges and rows); filter chips and unread badges
+    grow with large text instead of clipping; the chat title leaves room
+    for the back arrow and the menu; React Native rows inside forms and
+    auto-sized sheets take the row's width, so their text wraps instead
+    of running past the edge.
+  - JavaScript only: the build fingerprint is unchanged and it ships as an
+    update.
 
 ## [0.16.1] - 2026-11-30
 

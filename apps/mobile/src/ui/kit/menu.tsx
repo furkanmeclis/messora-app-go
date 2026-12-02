@@ -1,12 +1,10 @@
-import {
-    MenuView,
-    type MenuAction,
-    type MenuComponentRef,
-} from '@expo/ui/community/menu';
-import { useState, type ReactNode } from 'react';
+import { MenuView, type MenuAction } from '@expo/ui/community/menu';
+import type { ReactNode } from 'react';
 import { Platform, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useTheme } from '@/design/theme';
+
+import { AndroidActionMenu, AndroidContextMenu } from './menu-android';
 
 /** An SF Symbol name (iOS only; Android menus show the title alone). */
 export type MenuIcon = Extract<MenuAction['image'], string>;
@@ -53,7 +51,9 @@ export type ContextMenuTrigger = {
 
 /**
  * A long-press context menu: the SwiftUI context menu (with its lifted
- * preview) on iOS, a Material 3 dropdown anchored to the item on Android.
+ * preview) on iOS, a Material 3 dropdown anchored to the item on Android
+ * (`menu-android.tsx`: the item keeps its own width, the menu its brand
+ * surface).
  * The trigger is a render function so a pressable inside can open the
  * menu on Android:
  *
@@ -79,14 +79,20 @@ export function ContextMenu({
     style?: StyleProp<ViewStyle>;
     testID?: string;
 }) {
-    // The menu's handle, kept in state so the trigger can open it.
-    const [menu, setMenu] = useState<MenuComponentRef | null>(null);
     const { scheme } = useTheme();
-    const onLongPress =
-        Platform.OS === 'android' ? () => menu?.show() : undefined;
+    if (Platform.OS === 'android')
+        return (
+            <AndroidContextMenu
+                items={items}
+                onSelect={onSelect}
+                style={style}
+                testID={testID}
+            >
+                {children}
+            </AndroidContextMenu>
+        );
     return (
         <MenuView
-            ref={setMenu}
             title={title}
             actions={menuActions(items)}
             onPressAction={(e) => onSelect(e.nativeEvent.event)}
@@ -95,7 +101,7 @@ export function ContextMenu({
             style={style}
             testID={testID}
         >
-            {children({ onLongPress })}
+            {children({ onLongPress: undefined })}
         </MenuView>
     );
 }
@@ -122,6 +128,17 @@ export function ActionMenu({
     testID?: string;
 }) {
     const { scheme } = useTheme();
+    if (Platform.OS === 'android')
+        return (
+            <AndroidActionMenu
+                items={items}
+                onSelect={onSelect}
+                label={label}
+                testID={testID}
+            >
+                {children}
+            </AndroidActionMenu>
+        );
     return (
         <MenuView
             title={title}

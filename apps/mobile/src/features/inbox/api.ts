@@ -11,6 +11,8 @@ import { unwrap, type Schemas } from '@/api/client';
 import { qk, type ConversationFilters } from '@/api/keys';
 import { useApi } from '@/api/use-api';
 
+import { reactInPages } from './chat/reactions';
+
 type Conversation = Schemas['Conversation'];
 type Page<T> = { data: T[]; next?: string };
 
@@ -424,37 +426,64 @@ export function useCreateNote(id: string) {
 }
 
 /**
- * Reacts to a message with an emoji (POST /messages, type reaction: a
- * free-form message, so only while the window is open). The API keeps the
- * reaction as a message of its own, without the message it belongs to.
+ * Reacts to a message of the conversation (POST
+ * /conversations/{id}/messages, type reaction: a free-form message, so
+ * only while the window is open). An empty emoji removes the reaction.
+ * The bubble changes at once; a failure puts the previous reactions back,
+ * and realtime's `message.updated` (changed: reactions) refreshes the
+ * thread with what the API stored.
  */
-export function useSendReaction(c: Conversation | undefined) {
+export function useSendReaction(conversationId: string) {
     const { api, ws } = useApi();
     const queryClient = useQueryClient();
+    const key = qk.messages(ws.id, conversationId);
+    type Pages = InfiniteData<Page<Schemas['InboxMessage']>>;
     return useMutation({
-        mutationFn: async (r: { wamid: string; emoji: string }) =>
+        mutationFn: async (r: {
+            messageId: string;
+            emoji: string;
+            by: Schemas['MessageReaction']['by'];
+        }) =>
             (
                 await unwrap(
-                    api.POST('/messages', {
+                    api.POST('/conversations/{conversationId}/messages', {
                         params: {
+                            path: { conversationId },
                             header: {
-                                'Idempotency-Key': `mob_react_${r.wamid.slice(-24)}_${Date.now()}`,
+                                'Idempotency-Key': `mob_react_${r.messageId}_${Date.now()}`,
                             },
                         },
                         body: {
-                            to: c!.contact.phone,
-                            phone_number_id: c!.phone_number.id,
                             type: 'reaction',
-                            reaction: { message_id: r.wamid, emoji: r.emoji },
+                            reaction: {
+                                message_id: r.messageId,
+                                emoji: r.emoji,
+                            },
                         },
                     }),
                 )
             ).data,
-        onSuccess: () => {
-            if (c)
-                void queryClient.invalidateQueries({
-                    queryKey: qk.messages(ws.id, c.id),
+        onMutate: async (r) => {
+            await queryClient.cancelQueries({ queryKey: key });
+            const before = queryClient.getQueryData<Pages>(key);
+            if (before)
+                queryClient.setQueryData<Pages>(key, {
+                    ...before,
+                    pages: reactInPages(
+                        before.pages,
+                        r.messageId,
+                        r.emoji,
+                        r.by,
+                        new Date().toISOString(),
+                    ),
                 });
+            return { before };
+        },
+        onError: (_err, _r, ctx) => {
+            if (ctx?.before) queryClient.setQueryData(key, ctx.before);
+        },
+        onSettled: () => {
+            void queryClient.invalidateQueries({ queryKey: key });
         },
     });
 }

@@ -16,6 +16,7 @@ import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
 
 import { NativeHost } from './host';
+import { AndroidSegmented } from './segmented-android';
 import { systemType } from './type';
 
 export type NativeButtonVariant = 'filled' | 'outlined' | 'text';
@@ -77,7 +78,11 @@ export function NativeButton({
     );
 }
 
-/** The platform's segmented control (SwiftUI segmented picker, M3 buttons). */
+/**
+ * The platform's segmented control: SwiftUI's segmented picker; on Android
+ * Material 3 segmented buttons in the brand colours, or a chip row for more
+ * than three choices (`segmented-android.tsx`).
+ */
 export function Segmented<T extends string>({
     value,
     options,
@@ -94,6 +99,17 @@ export function Segmented<T extends string>({
     style?: StyleProp<ViewStyle>;
 }) {
     const { scheme } = useTheme();
+    if (Platform.OS === 'android')
+        return (
+            <AndroidSegmented
+                value={value}
+                options={options}
+                onChange={onChange}
+                label={label}
+                testID={testID}
+                style={style}
+            />
+        );
     const index = Math.max(
         0,
         options.findIndex((o) => o.value === value),
@@ -162,7 +178,18 @@ export function NativeSheet({
                 Platform.OS === 'android' ? colors.surface : undefined
             }
         >
-            <RNHostView matchContents={size === 'auto'}>
+            {/* Android: the sheet's width, the content's height (with
+                both axes from the content, rows with flex collapse and
+                long text runs past the edge). */}
+            <RNHostView
+                matchContents={
+                    size !== 'auto'
+                        ? false
+                        : Platform.OS === 'android'
+                          ? { vertical: true }
+                          : true
+                }
+            >
                 <View
                     style={
                         size === 'auto'

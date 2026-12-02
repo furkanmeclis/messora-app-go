@@ -1,5 +1,5 @@
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import { Image } from 'expo-image';
 import * as Sharing from 'expo-sharing';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -492,6 +492,41 @@ export function AudioMedia({
     );
 }
 
+/**
+ * Downloads a file (with the bearer header for the API's own files) to
+ * the cache and opens the share sheet, where people open, send or save it
+ * (Save Image/Save Video put photos and videos in Photos). Throws when the
+ * download fails.
+ */
+export async function downloadAndShare({
+    uri,
+    ws,
+    headers,
+    filename,
+    mimeType,
+}: {
+    uri: string;
+    ws: Workspace;
+    headers?: Headers;
+    /** A safe local file name, with its extension. */
+    filename: string;
+    mimeType?: string;
+}): Promise<void> {
+    // Its own folder keeps the shared name clean ("winter.jpg").
+    const dir = new Directory(Paths.cache, `share-${Date.now()}`);
+    dir.create({ intermediates: true, idempotent: true });
+    const dest = new File(dir, filename);
+    const file = await File.downloadFileAsync(uri, dest, {
+        headers: headersFor(uri, ws, headers),
+        idempotent: true,
+    });
+    if (await Sharing.isAvailableAsync())
+        await Sharing.shareAsync(file.uri, {
+            mimeType,
+            dialogTitle: filename,
+        });
+}
+
 /** The short type of a file for its badge ("PDF", "DOCX"). */
 export function fileBadge(filename: string, mimeType?: string): string {
     const ext = /\.([A-Za-z0-9]{1,5})$/.exec(filename)?.[1];
@@ -531,17 +566,13 @@ export function DocumentMedia({
     const open = async () => {
         setBusy(true);
         try {
-            const safe = filename.replace(/[^\w.\- ]+/g, '_') || 'file';
-            const dest = new File(Paths.cache, `${Date.now()}-${safe}`);
-            const file = await File.downloadFileAsync(uri, dest, {
-                headers: headersFor(uri, ws, headers),
-                idempotent: true,
+            await downloadAndShare({
+                uri,
+                ws,
+                headers,
+                filename: filename.replace(/[^\w.\- ]+/g, '_') || 'file',
+                mimeType,
             });
-            if (await Sharing.isAvailableAsync())
-                await Sharing.shareAsync(file.uri, {
-                    mimeType,
-                    dialogTitle: filename,
-                });
         } catch {
             toast.show(t('inbox.media.unavailable'), 'error');
         } finally {

@@ -14,6 +14,18 @@ import {
     updateBody,
     validateForm,
 } from '@/features/contacts/helpers';
+import {
+    BULK_MAX_IDS,
+    NO_SELECTION,
+    allSelected,
+    bulkTarget,
+    isSelected,
+    selectedCount,
+    selectedLoaded,
+    selectionReducer,
+    singleSelected,
+    toVCard,
+} from '@/features/contacts/selection';
 import { dictionaries } from '@/i18n/messages';
 import { createTranslator } from '@/i18n/translate';
 
@@ -183,5 +195,98 @@ describe('the contact limit', () => {
             expect(msg).toContain('500');
             expect(msg).not.toMatch(/bill|plan|fatura|ödeme|upgrade|yükselt/i);
         }
+    });
+});
+
+describe('selection', () => {
+    const a = contact({ id: 'a' });
+    const b = contact({ id: 'b', name: 'Mehmet; Kaya', email: 'm@x.co' });
+    const loaded = [a, b];
+    const start = selectionReducer(NO_SELECTION, { type: 'start', id: 'a' });
+
+    it('starts, toggles, clears and exits', () => {
+        expect(start).toEqual({ active: true, all: false, ids: ['a'] });
+        expect(selectionReducer(NO_SELECTION, { type: 'start' }).ids).toEqual(
+            [],
+        );
+        const two = selectionReducer(start, { type: 'toggle', id: 'b' });
+        expect(two.ids).toEqual(['a', 'b']);
+        expect(selectionReducer(two, { type: 'toggle', id: 'a' }).ids).toEqual([
+            'b',
+        ]);
+        // Toggling outside the mode does nothing.
+        expect(
+            selectionReducer(NO_SELECTION, { type: 'toggle', id: 'a' }),
+        ).toBe(NO_SELECTION);
+        expect(selectionReducer(two, { type: 'clear' })).toEqual({
+            active: true,
+            all: false,
+            ids: [],
+        });
+        expect(selectionReducer(two, { type: 'exit' })).toBe(NO_SELECTION);
+    });
+
+    it('counts and checks rows, also after select all', () => {
+        expect(selectedCount(start, 10)).toBe(1);
+        expect(isSelected(start, 'a')).toBe(true);
+        expect(isSelected(start, 'b')).toBe(false);
+        const all = selectionReducer(start, { type: 'selectAll' });
+        expect(allSelected(all, 10)).toBe(true);
+        expect(selectedCount(all, 10)).toBe(10);
+        const minus = selectionReducer(all, { type: 'toggle', id: 'b' });
+        expect(isSelected(minus, 'b')).toBe(false);
+        expect(isSelected(minus, 'a')).toBe(true);
+        expect(selectedCount(minus, 10)).toBe(9);
+        expect(allSelected(minus, 10)).toBe(false);
+        expect(selectedCount(NO_SELECTION, 10)).toBe(0);
+        // Every row picked by hand counts as all.
+        const both = selectionReducer(start, { type: 'toggle', id: 'b' });
+        expect(allSelected(both, 2)).toBe(true);
+    });
+
+    it('finds the single contact and the loaded rows', () => {
+        expect(singleSelected(start, loaded, 2)?.id).toBe('a');
+        const both = selectionReducer(start, { type: 'toggle', id: 'b' });
+        expect(singleSelected(both, loaded, 2)).toBeUndefined();
+        const all = selectionReducer(start, { type: 'selectAll' });
+        expect(selectedLoaded(all, loaded).map((c) => c.id)).toEqual([
+            'a',
+            'b',
+        ]);
+    });
+
+    it('targets ids, or the filter minus the unticked rows', () => {
+        expect(bulkTarget(NO_SELECTION, {})).toBeNull();
+        expect(
+            bulkTarget(selectionReducer(start, { type: 'clear' }), {}),
+        ).toBeNull();
+        expect(bulkTarget(start, { q: 'x' })).toEqual({ ids: ['a'] });
+        const all = selectionReducer(start, { type: 'selectAll' });
+        expect(bulkTarget(all, { q: ' ay ', tagId: 't1' })).toEqual({
+            filter: { q: 'ay', tag_id: 't1' },
+        });
+        const minus = selectionReducer(all, { type: 'toggle', id: 'b' });
+        expect(bulkTarget(minus, {})).toEqual({
+            filter: {},
+            exclude_ids: ['b'],
+        });
+        const many = {
+            active: true,
+            all: false,
+            ids: Array.from({ length: BULK_MAX_IDS + 1 }, (_, i) => `c${i}`),
+        };
+        expect(bulkTarget(many, {})).toBeNull();
+    });
+
+    it('writes vCards with escaped values', () => {
+        const card = toVCard([b]);
+        expect(card).toContain('BEGIN:VCARD\r\nVERSION:3.0');
+        expect(card).toContain('FN:Mehmet\\; Kaya');
+        expect(card).toContain('TEL;TYPE=CELL:+905321234567');
+        expect(card).toContain('EMAIL:m@x.co');
+        expect(toVCard([a, b]).match(/BEGIN:VCARD/g)).toHaveLength(2);
+        expect(toVCard([contact({ name: '', profile_name: '' })])).toContain(
+            'FN:+905321234567',
+        );
     });
 });

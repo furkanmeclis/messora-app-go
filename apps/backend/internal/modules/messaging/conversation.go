@@ -123,6 +123,10 @@ func recordNew(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message, quie
 	if err := realtime.PublishMessage(ctx, tx, realtime.NewMessageEvent(realtime.TypeMessageCreated, m), &c); err != nil {
 		return c, err
 	}
+	// A reaction changes the reactions shown on its target.
+	if err := announceReactionTarget(ctx, tx, q, m, &c); err != nil {
+		return c, err
+	}
 	if inbound && c.AssigneeID != nil && opensWindow(m.Type) {
 		if err := notifyAssignee(ctx, tx, q, c, m); err != nil {
 			return c, err
@@ -180,6 +184,12 @@ func announceStatus(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message)
 		}
 		if quiet {
 			return nil
+		}
+	}
+	if m.Type == "reaction" && !countsAsReaction(m.Status) {
+		// A reaction that failed no longer shows on its target.
+		if err := announceReactionTarget(ctx, tx, q, m, conv); err != nil {
+			return err
 		}
 	}
 	ev := realtime.NewMessageEvent(realtime.TypeMessageStatus, m)

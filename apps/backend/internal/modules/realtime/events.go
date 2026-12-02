@@ -29,6 +29,9 @@ const (
 	TypeMessageCreated = "message.created"
 	// TypeMessageStatus: a message's delivery state changed.
 	TypeMessageStatus = "message.status"
+	// TypeMessageUpdated: something shown on a message changed other than
+	// its delivery state; changed names what (ChangedReactions).
+	TypeMessageUpdated = "message.updated"
 	// TypeCampaignUpdated: a campaign's state or counters changed.
 	TypeCampaignUpdated = "campaign.updated"
 	// TypeConversationUpdated: a conversation got a message, or its
@@ -198,7 +201,13 @@ type MessageEvent struct {
 	At            time.Time `json:"at"`
 	// ConversationID names the inbox thread of the message, when known.
 	ConversationID *uuid.UUID `json:"conversation_id,omitempty"`
+	// Changed is what changed, for message.updated.
+	Changed string `json:"changed,omitempty"`
 }
+
+// ChangedReactions is message.updated's changed when a reaction to the
+// message arrived, was replaced, removed or refused.
+const ChangedReactions = "reactions"
 
 // NewMessageEvent describes m for an event of type typ.
 func NewMessageEvent(typ string, m db.Message) MessageEvent {

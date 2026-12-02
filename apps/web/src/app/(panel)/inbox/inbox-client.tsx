@@ -21,18 +21,28 @@ import {
     ExternalLink,
     FileText,
     HelpCircle,
+    Image as ImageIcon,
     Inbox as InboxIcon,
     LayoutTemplate,
+    MapPin,
     MessageSquare,
+    Mic,
     Paperclip,
     PauseCircle,
+    Plus,
+    Reply as ReplyIcon,
     Search,
     Send,
+    Smile,
+    SmilePlus,
     Sparkles,
     StickyNote,
+    Video,
     X,
 } from 'lucide-react';
 import { newIdempotencyKey, notify } from '@/components/notify';
+import { useContextMenu } from '@/components/context-menu';
+import { EmojiPicker, preloadEmojiPicker } from '@/components/emoji-picker';
 import {
     ParamIssues,
     TemplateParamsEditor,
@@ -89,6 +99,21 @@ import {
 } from '@/lib/templates';
 import { cn } from '@/lib/utils';
 import { isConsentReason } from '@/lib/consent';
+import {
+    canReact,
+    ownReaction,
+    QUICK_REACTIONS,
+    reactionBadge,
+    withOwnReaction,
+    type MessageReaction,
+} from '@/lib/reactions';
+import {
+    byWamid,
+    canQuote,
+    isMediaType,
+    quoteOf,
+    type Quote,
+} from '@/lib/quote';
 import type {
     Conversation,
     ConversationNote,
@@ -115,6 +140,7 @@ import {
     markReadAction,
     moreConversationsAction,
     olderMessagesAction,
+    reactAction,
     replyAction,
     setStatusAction,
 } from './actions';
@@ -656,14 +682,378 @@ function MediaView({
     );
 }
 
+/** The name of who reacted, for tooltips and the fallback line. */
+function reactorName(t: Translate, r: MessageReaction, me: string): string {
+    if (r.by.type === 'member' && r.by.member_id === me)
+        return t('inbox.reactions.you');
+    return r.by.name || t('inbox.reactions.business');
+}
+
+/**
+ * A reaction to a message older than the loaded history (the API attaches
+ * the others to their message): a compact line instead of a bubble.
+ */
+function ReactionLine({ m, contact }: { m: InboxMessage; contact: string }) {
+    const t = useT();
+    const out = m.direction === 'outbound';
+    const emoji = m.reaction?.emoji ?? m.body;
+    const name = out ? t('inbox.reactions.business') : contact;
+    return (
+        <li
+            className={cn('flex', out ? 'justify-end' : 'justify-start')}
+            data-testid="reaction-fallback"
+            data-direction={m.direction}
+        >
+            <p className="rounded-md bg-white/80 px-2 py-0.5 text-xs text-[#54656f] shadow-sm dark:bg-[#182229] dark:text-[#8696a0]">
+                {emoji
+                    ? t('inbox.reactions.earlier', { name, emoji })
+                    : t('inbox.reactions.earlierRemoved', { name })}
+            </p>
+        </li>
+    );
+}
+
+/** The emoji badge overlapping the bottom edge of a bubble. */
+function ReactionBadge({
+    reactions,
+    out,
+    me,
+}: {
+    reactions: MessageReaction[];
+    out: boolean;
+    me: string;
+}) {
+    const t = useT();
+    const badge = reactionBadge(reactions);
+    if (!badge) return null;
+    const label = t('inbox.reactions.badge', {
+        list: reactions
+            .map((r) => `${reactorName(t, r, me)} ${r.emoji}`)
+            .join(', '),
+    });
+    return (
+        <span
+            role="img"
+            aria-label={label}
+            title={label}
+            data-testid="reactions"
+            className={cn(
+                'absolute -bottom-3.5 flex items-center gap-0.5 rounded-full border border-black/5 bg-white px-1.5 py-0.5 text-sm leading-none shadow-sm dark:border-white/10 dark:bg-[#202c33]',
+                out ? 'right-2' : 'left-2',
+            )}
+        >
+            {badge.emojis.map((e) => (
+                <span key={e}>{e}</span>
+            ))}
+            {badge.count > 1 && (
+                <span className="ml-0.5 text-[11px] text-[#54656f] dark:text-[#8696a0]">
+                    {badge.count}
+                </span>
+            )}
+        </span>
+    );
+}
+
+/** The classes of a bubble's hover actions (react, reply). */
+const HOVER_ACTION =
+    'size-7 shrink-0 rounded-full text-[#54656f] opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 dark:text-[#8696a0]';
+
+/**
+ * The hover button that opens the quick reactions of a message; "+" opens
+ * the full emoji picker in the same popover, as in WhatsApp.
+ */
+function ReactionPicker({
+    own,
+    onReact,
+}: {
+    own?: string;
+    onReact: (emoji: string) => void;
+}) {
+    const t = useT();
+    const [open, setOpen] = useState(false);
+    const [full, setFull] = useState(false);
+    const pick = (emoji: string) => {
+        setOpen(false);
+        setFull(false);
+        onReact(emoji);
+    };
+    // Our reaction from the full picker sits after the quick ones, pressed,
+    // so it can be removed the same way.
+    const extra =
+        own && !(QUICK_REACTIONS as readonly string[]).includes(own)
+            ? own
+            : undefined;
+    const option = (e: string) => (
+        <button
+            key={e}
+            type="button"
+            className={cn(
+                'flex size-9 items-center justify-center rounded-full text-xl transition-transform hover:scale-125 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                own === e && 'bg-muted',
+            )}
+            aria-pressed={own === e}
+            aria-label={e}
+            // Choosing the current emoji again removes it, as in WhatsApp.
+            onClick={() => pick(own === e ? '' : e)}
+            data-testid="reaction-option"
+        >
+            {e}
+        </button>
+    );
+    return (
+        <Popover
+            open={open}
+            onOpenChange={(o) => {
+                setOpen(o);
+                if (!o) setFull(false);
+            }}
+        >
+            <PopoverTrigger asChild>
+                <Button
+                    size="icon"
+                    variant="ghost"
+                    className={HOVER_ACTION}
+                    aria-label={t('inbox.reactions.react')}
+                    title={t('inbox.reactions.react')}
+                    onPointerEnter={preloadEmojiPicker}
+                    onFocus={preloadEmojiPicker}
+                    data-testid="react"
+                >
+                    <SmilePlus className="size-4" />
+                </Button>
+            </PopoverTrigger>
+            {full ? (
+                <PopoverContent
+                    className="w-auto overflow-hidden p-0"
+                    side="top"
+                    collisionPadding={16}
+                    aria-label={t('inbox.reactions.menu')}
+                >
+                    <EmojiPicker onSelect={(e) => pick(own === e ? '' : e)} />
+                </PopoverContent>
+            ) : (
+                <PopoverContent
+                    className="flex w-auto items-center gap-0.5 rounded-full p-1"
+                    side="top"
+                    aria-label={t('inbox.reactions.menu')}
+                >
+                    {QUICK_REACTIONS.map(option)}
+                    {extra && option(extra)}
+                    <Button
+                        size="icon"
+                        variant="ghost"
+                        className="size-9 rounded-full bg-muted/60"
+                        aria-label={t('emoji.more')}
+                        title={t('emoji.more')}
+                        aria-haspopup="dialog"
+                        onClick={() => setFull(true)}
+                        data-testid="reaction-more"
+                    >
+                        <Plus className="size-4" />
+                    </Button>
+                    {own && (
+                        <Button
+                            size="icon"
+                            variant="ghost"
+                            className="size-9 rounded-full"
+                            aria-label={t('inbox.reactions.remove')}
+                            title={t('inbox.reactions.remove')}
+                            onClick={() => pick('')}
+                            data-testid="reaction-remove"
+                        >
+                            <X className="size-4" />
+                        </Button>
+                    )}
+                </PopoverContent>
+            )}
+        </Popover>
+    );
+}
+
+/** The icon of a quoted message's type, when it has one. */
+function QuoteKindIcon({ type }: { type: string }) {
+    const c = 'size-3.5 shrink-0';
+    if (type === 'image' || type === 'sticker')
+        return <ImageIcon className={c} />;
+    if (type === 'video') return <Video className={c} />;
+    if (type === 'audio') return <Mic className={c} />;
+    if (type === 'document') return <FileText className={c} />;
+    if (type === 'location') return <MapPin className={c} />;
+    if (type === 'template') return <LayoutTemplate className={c} />;
+    return null;
+}
+
+/** The name of a quoted message's type ("Photo"), for quotes without text. */
+function quoteKind(t: Translate, type: string): string {
+    const key = `inbox.quote.kinds.${type}` as MessageKey;
+    const text = t(key);
+    return text === key ? kindLabel(t, type) : text;
+}
+
+/** What a quote shows: who wrote the message and a line of it. */
+function QuoteContent({ quote, contact }: { quote: Quote; contact: string }) {
+    const t = useT();
+    const out = quote.direction === 'outbound';
+    const media = isMediaType(quote.type) || quote.type === 'template';
+    const text =
+        quote.snippet ||
+        (quote.type === 'document' ? quote.filename : undefined) ||
+        quoteKind(t, quote.type);
+    return (
+        <>
+            <span
+                className={cn(
+                    'block truncate text-xs font-semibold',
+                    out
+                        ? 'text-emerald-700 dark:text-emerald-400'
+                        : 'text-sky-700 dark:text-sky-400',
+                )}
+            >
+                {out ? t('inbox.quote.you') : contact}
+            </span>
+            <span className="flex min-w-0 items-start gap-1 text-xs opacity-80">
+                {media && (
+                    <span className="mt-px">
+                        <QuoteKindIcon type={quote.type} />
+                    </span>
+                )}
+                <span className="line-clamp-2 break-words">{text}</span>
+            </span>
+        </>
+    );
+}
+
+/**
+ * The quoted message inside a reply's bubble, as in WhatsApp. Clicking it
+ * goes to the original (loading older history when needed).
+ */
+function QuotedBlock({
+    quote,
+    state,
+    contact,
+    onJump,
+}: {
+    /** The quoted message when it is loaded. */
+    quote?: Quote | null;
+    /** unknown: not loaded yet; searching; missing: not in the history. */
+    state: 'loaded' | 'unknown' | 'searching' | 'missing';
+    contact: string;
+    onJump: () => void;
+}) {
+    const t = useT();
+    const out = quote?.direction === 'outbound';
+    const name = quote ? (out ? t('inbox.quote.you') : contact) : '';
+    return (
+        <button
+            type="button"
+            onClick={onJump}
+            disabled={state === 'missing' || state === 'searching'}
+            aria-label={
+                quote
+                    ? t('inbox.quote.jump', { name })
+                    : t('inbox.quote.earlier')
+            }
+            className={cn(
+                'flex w-full min-w-0 flex-col items-stretch rounded-md border-l-4 bg-black/5 px-2 py-1 text-left transition-colors hover:bg-black/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default disabled:hover:bg-black/5 dark:bg-white/10 dark:hover:bg-white/15 dark:disabled:hover:bg-white/10',
+                !quote
+                    ? 'border-[#8696a0]'
+                    : out
+                      ? 'border-emerald-500'
+                      : 'border-sky-500',
+            )}
+            data-testid="quoted"
+            data-state={state}
+        >
+            {quote ? (
+                <QuoteContent quote={quote} contact={contact} />
+            ) : (
+                <>
+                    <span className="block truncate text-xs font-semibold text-[#54656f] dark:text-[#8696a0]">
+                        {t('inbox.quote.earlier')}
+                    </span>
+                    <span
+                        className="flex items-center gap-1 text-xs italic opacity-80"
+                        aria-live="polite"
+                    >
+                        {state === 'searching' && (
+                            <Spinner className="size-3" />
+                        )}
+                        {state === 'missing'
+                            ? t('inbox.quote.unavailable')
+                            : state === 'searching'
+                              ? t('inbox.quote.searching')
+                              : t('inbox.quote.earlierHint')}
+                    </span>
+                </>
+            )}
+        </button>
+    );
+}
+
+/** The hover button that quotes a message in the composer. */
+function ReplyButton({ onClick }: { onClick: () => void }) {
+    const t = useT();
+    return (
+        <Button
+            size="icon"
+            variant="ghost"
+            className={HOVER_ACTION}
+            aria-label={t('inbox.quote.replyTo')}
+            title={t('inbox.quote.reply')}
+            onClick={onClick}
+            data-testid="quote-reply"
+        >
+            <ReplyIcon className="size-4" />
+        </Button>
+    );
+}
+
 function Bubble({
     conversationId,
     m,
+    me,
+    contact,
+    reactions,
+    onReact,
+    onQuote,
+    quoted,
+    onJump,
+    highlighted,
 }: {
     conversationId: string;
     m: InboxMessage;
+    me: string;
+    contact: string;
+    /** The message's reactions, with our pending one applied. */
+    reactions: MessageReaction[];
+    /** Set when we can react to the message. */
+    onReact?: (emoji: string) => void;
+    /** Set when we can reply to the message with a quote. */
+    onQuote?: () => void;
+    /** For a quoted reply: the quoted message and whether it is loaded. */
+    quoted?: {
+        quote: Quote | null;
+        state: 'loaded' | 'unknown' | 'searching' | 'missing';
+    };
+    onJump?: () => void;
+    /** Briefly marks the message (the target of a quote that was clicked). */
+    highlighted?: boolean;
 }) {
     const t = useT();
+    const menu = useContextMenu(() =>
+        onQuote
+            ? [
+                  [
+                      {
+                          id: 'quote-reply',
+                          label: t('inbox.quote.reply'),
+                          icon: ReplyIcon,
+                          run: onQuote,
+                      },
+                  ],
+              ]
+            : null,
+    );
     const prefs = useDisplayPrefs();
     const formatDateTime = useFormatDateTime();
     const out = m.direction === 'outbound';
@@ -706,50 +1096,100 @@ function Bubble({
         </>
     );
     const template = m.type === 'template' ? m.template : null;
+    if (m.type === 'reaction') return <ReactionLine m={m} contact={contact} />;
     return (
         <li
-            className={cn('flex', out ? 'justify-end' : 'justify-start')}
+            className={cn(
+                'flex',
+                out ? 'justify-end' : 'justify-start',
+                reactions.length > 0 && 'pb-3.5',
+            )}
             data-testid="message"
+            data-id={m.id}
+            data-wamid={m.wamid ?? undefined}
             data-direction={m.direction}
             data-status={m.status}
             data-ai={byAI ? 'true' : undefined}
+            data-highlighted={highlighted ? 'true' : undefined}
         >
             <div
                 className={cn(
-                    'max-w-[78%] rounded-lg text-sm shadow-sm',
-                    template
-                        ? 'w-[20rem] overflow-hidden'
-                        : 'space-y-1 px-2.5 py-1.5',
-                    out
-                        ? 'rounded-tr-none bg-[#d9fdd3] text-[#111b21] dark:bg-[#005c4b] dark:text-[#e9edef]'
-                        : 'rounded-tl-none bg-white text-[#111b21] dark:bg-[#202c33] dark:text-[#e9edef]',
-                    byAI &&
-                        'bg-violet-100 ring-1 ring-violet-400/60 dark:bg-violet-950 dark:ring-violet-500/50',
-                    (m.status === 'failed' || m.status === 'skipped') &&
-                        'ring-1 ring-destructive/60',
+                    'group flex max-w-[78%] min-w-0 items-center gap-1',
+                    out && 'flex-row-reverse',
                 )}
+                {...menu}
             >
-                {template ? (
-                    <TemplateBubble
-                        conversationId={conversationId}
-                        snapshot={template}
-                        top={aiLabel}
-                        chrome={footer}
-                    />
-                ) : (
-                    <>
-                        {aiLabel}
-                        <MediaView conversationId={conversationId} m={m} />
-                        {m.body && (
-                            <p className="break-words whitespace-pre-wrap">
-                                {m.body}
-                            </p>
+                <div className="relative min-w-0">
+                    <div
+                        className={cn(
+                            'rounded-lg text-sm shadow-sm transition-shadow duration-500',
+                            highlighted &&
+                                'ring-4 ring-sky-400/70 dark:ring-sky-500/60',
+                            template
+                                ? 'w-[20rem] overflow-hidden'
+                                : 'space-y-1 px-2.5 py-1.5',
+                            out
+                                ? 'rounded-tr-none bg-[#d9fdd3] text-[#111b21] dark:bg-[#005c4b] dark:text-[#e9edef]'
+                                : 'rounded-tl-none bg-white text-[#111b21] dark:bg-[#202c33] dark:text-[#e9edef]',
+                            byAI &&
+                                'bg-violet-100 ring-1 ring-violet-400/60 dark:bg-violet-950 dark:ring-violet-500/50',
+                            (m.status === 'failed' || m.status === 'skipped') &&
+                                'ring-1 ring-destructive/60',
                         )}
-                        {!m.body && !m.media && (
-                            <p className="italic opacity-80">[{m.type}]</p>
+                    >
+                        {template ? (
+                            <TemplateBubble
+                                conversationId={conversationId}
+                                snapshot={template}
+                                top={aiLabel}
+                                chrome={footer}
+                            />
+                        ) : (
+                            <>
+                                {aiLabel}
+                                {quoted && (
+                                    <QuotedBlock
+                                        quote={quoted.quote}
+                                        state={quoted.state}
+                                        contact={contact}
+                                        onJump={() => onJump?.()}
+                                    />
+                                )}
+                                <MediaView
+                                    conversationId={conversationId}
+                                    m={m}
+                                />
+                                {m.body && (
+                                    <p className="break-words whitespace-pre-wrap">
+                                        {m.body}
+                                    </p>
+                                )}
+                                {!m.body && !m.media && (
+                                    <p className="italic opacity-80">
+                                        [{m.type}]
+                                    </p>
+                                )}
+                                {footer}
+                            </>
                         )}
-                        {footer}
-                    </>
+                    </div>
+                    <ReactionBadge reactions={reactions} out={out} me={me} />
+                </div>
+                {(onReact || onQuote) && (
+                    <div
+                        className={cn(
+                            'flex shrink-0 items-center',
+                            out && 'flex-row-reverse',
+                        )}
+                    >
+                        {onReact && (
+                            <ReactionPicker
+                                own={ownReaction(reactions)}
+                                onReact={onReact}
+                            />
+                        )}
+                        {onQuote && <ReplyButton onClick={onQuote} />}
+                    </div>
                 )}
             </div>
         </li>
@@ -842,6 +1282,20 @@ function ThreadMain({
     const nearBottom = useRef(true);
     const [unseen, setUnseen] = useState(false);
     const [today] = useState(() => Date.now());
+    // Our reactions not yet in the loaded history, by message id ('' =
+    // removed): shown at once, dropped once the history has them.
+    const [ownPending, setOwnPending] = useState<
+        Record<string, { emoji: string; settled: boolean }>
+    >({});
+    // The message being replied to (the composer's quote bar).
+    const [quote, setQuote] = useState<InboxMessage | null>(null);
+    // The message a clicked quote leads to, marked for a moment.
+    const [highlight, setHighlight] = useState<string | null>(null);
+    // Quoted messages being looked for in older pages, and those that are
+    // not in the history at all.
+    const [seeking, setSeeking] = useState<string | null>(null);
+    const [missing, setMissing] = useState<ReadonlySet<string>>(new Set());
+    const jumpTo = useRef<string | null>(null);
 
     // The API pages newest first; the thread reads oldest first.
     const recentIds = new Set(data.messages.map((m) => m.id));
@@ -866,6 +1320,141 @@ function ThreadMain({
             .map((n) => ({ kind: 'n' as const, n, at: n.created_at })),
     ].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
     const draft = data.drafts.find((d) => d.status === 'pending');
+
+    // A refreshed history (the action's revalidation or a realtime event)
+    // carries our settled reactions; older pages keep their local copy.
+    useEffect(() => {
+        const recent = new Set(data.messages.map((m) => m.id));
+        setOwnPending((p) => {
+            const next = Object.fromEntries(
+                Object.entries(p).filter(
+                    ([id, v]) => !(v.settled && recent.has(id)),
+                ),
+            );
+            return Object.keys(next).length === Object.keys(p).length
+                ? p
+                : next;
+        });
+    }, [data.messages]);
+
+    const meName = users.find((u) => u.id === me)?.name;
+    const reactionsOf = (m: InboxMessage): MessageReaction[] => {
+        const base = m.reactions ?? [];
+        const p = ownPending[m.id];
+        if (!p) return base;
+        return withOwnReaction(
+            base,
+            p.emoji,
+            {
+                type: 'member',
+                member_id: me,
+                ...(meName ? { name: meName } : {}),
+            },
+            new Date().toISOString(),
+        );
+    };
+    const react = (m: InboxMessage, emoji: string) => {
+        setOwnPending((p) => ({ ...p, [m.id]: { emoji, settled: false } }));
+        void reactAction(c.id, m.id, emoji, newIdempotencyKey()).then((r) => {
+            const ok = notify(r);
+            setOwnPending((p) => {
+                const { [m.id]: mine, ...rest } = p;
+                if (!mine || mine.emoji !== emoji) return p; // a newer choice
+                return ok
+                    ? { ...rest, [m.id]: { emoji, settled: true } }
+                    : rest;
+            });
+        });
+    };
+    const contactName = displayName(c.contact);
+    const loadedByWamid = byWamid(messages);
+
+    /** The quote shown in m's bubble, when m replies to a message. */
+    const quotedOf = (m: InboxMessage) => {
+        const w = m.reply_to_wamid;
+        if (!w) return undefined;
+        const target = loadedByWamid.get(w);
+        if (target) return { quote: quoteOf(target), state: 'loaded' as const };
+        return {
+            quote: null,
+            state: missing.has(w)
+                ? ('missing' as const)
+                : seeking === w
+                  ? ('searching' as const)
+                  : ('unknown' as const),
+        };
+    };
+
+    /** Scrolls to the message with this id and marks it for a moment. */
+    const reveal = (id: string) => {
+        const el = scroller.current?.querySelector<HTMLElement>(
+            `[data-testid="message"][data-id="${id}"]`,
+        );
+        if (!el) return;
+        const reduce = window.matchMedia(
+            '(prefers-reduced-motion: reduce)',
+        ).matches;
+        el.scrollIntoView({
+            block: 'center',
+            behavior: reduce ? 'auto' : 'smooth',
+        });
+        setHighlight(id);
+    };
+
+    /**
+     * Goes to the quoted message: at once when it is loaded, otherwise after
+     * loading older pages until it turns up (at most 20 pages, 1,000
+     * messages), or marks it as not available.
+     */
+    const goToQuoted = async (wamid: string) => {
+        const target = loadedByWamid.get(wamid);
+        if (target) return reveal(target.id);
+        if (seeking || pending || missing.has(wamid)) return;
+        setSeeking(wamid);
+        try {
+            let cursor = next;
+            const found: InboxMessage[] = [];
+            let hit: InboxMessage | undefined;
+            for (let page = 0; cursor && !hit && page < 20; page++) {
+                const r = await olderMessagesAction(c.id, cursor);
+                if (!notify(r)) return;
+                found.push(...r.data.items);
+                hit = r.data.items.find((m) => m.wamid === wamid);
+                cursor = r.data.next;
+            }
+            if (found.length > 0) {
+                setOlder((o) => {
+                    const have = new Set(o.map((m) => m.id));
+                    return [...o, ...found.filter((m) => !have.has(m.id))];
+                });
+                setOlderCursor(cursor);
+                setLoadedOlder(true);
+            }
+            if (hit) jumpTo.current = hit.id;
+            else setMissing((s) => new Set(s).add(wamid));
+        } finally {
+            setSeeking(null);
+        }
+    };
+
+    // A quoted message found in older pages: go to it once it is rendered.
+    useEffect(() => {
+        const id = jumpTo.current;
+        if (!id) return;
+        jumpTo.current = null;
+        reveal(id);
+    }, [older.length]);
+
+    // The mark fades after a moment, as in WhatsApp.
+    useEffect(() => {
+        if (!highlight) return;
+        const timer = setTimeout(() => setHighlight(null), 1600);
+        return () => clearTimeout(timer);
+    }, [highlight]);
+
+    // A closed window cannot carry a quoted reply.
+    const activeQuote =
+        canReply && quote && canQuote(quote, c.window_open) ? quote : null;
 
     // Opening a conversation (or a new customer message while it is open)
     // marks it read for the team; the list's badge follows.
@@ -893,7 +1482,7 @@ function ThreadMain({
 
     const loadOlder = () => {
         const el = scroller.current;
-        if (!next || pending || !el) return;
+        if (!next || pending || seeking || !el) return;
         anchor.current = { height: el.scrollHeight, top: el.scrollTop };
         startTransition(async () => {
             const r = await olderMessagesAction(c.id, next);
@@ -1066,7 +1655,32 @@ function ThreadMain({
                                     day={newDay ? dayLabel(e.at) : null}
                                 >
                                     {e.kind === 'm' ? (
-                                        <Bubble conversationId={c.id} m={e.m} />
+                                        <Bubble
+                                            conversationId={c.id}
+                                            m={e.m}
+                                            me={me}
+                                            contact={contactName}
+                                            reactions={reactionsOf(e.m)}
+                                            onReact={
+                                                canReply &&
+                                                canReact(e.m, c.window_open)
+                                                    ? (emoji) =>
+                                                          react(e.m, emoji)
+                                                    : undefined
+                                            }
+                                            onQuote={
+                                                canReply &&
+                                                canQuote(e.m, c.window_open)
+                                                    ? () => setQuote(e.m)
+                                                    : undefined
+                                            }
+                                            quoted={quotedOf(e.m)}
+                                            onJump={() => {
+                                                const w = e.m.reply_to_wamid;
+                                                if (w) void goToQuoted(w);
+                                            }}
+                                            highlighted={highlight === e.m.id}
+                                        />
                                     ) : (
                                         <NoteBubble n={e.n} />
                                     )}
@@ -1092,6 +1706,9 @@ function ThreadMain({
                         c={c}
                         templates={data.templates}
                         contact={sampleOf(data)}
+                        contactName={contactName}
+                        quote={activeQuote}
+                        onClearQuote={() => setQuote(null)}
                     />
                 ) : (
                     <p className="text-sm text-muted-foreground">
@@ -1203,18 +1820,134 @@ function ConversationActions({
     );
 }
 
+/** The quote bar above the composer: the message the reply quotes. */
+function QuoteBar({
+    quote,
+    contact,
+    onClose,
+}: {
+    quote: Quote;
+    contact: string;
+    onClose: () => void;
+}) {
+    const t = useT();
+    const name =
+        quote.direction === 'outbound' ? t('inbox.quote.you') : contact;
+    return (
+        <div
+            className="flex items-center gap-2 rounded-lg border bg-muted/50 p-1.5 pl-2"
+            role="group"
+            aria-label={t('inbox.quote.replyingTo', { name })}
+            data-testid="quote-bar"
+        >
+            <ReplyIcon className="size-4 shrink-0 text-muted-foreground" />
+            <div
+                className={cn(
+                    'min-w-0 flex-1 rounded-md border-l-4 bg-background/70 px-2 py-1',
+                    quote.direction === 'outbound'
+                        ? 'border-emerald-500'
+                        : 'border-sky-500',
+                )}
+            >
+                <QuoteContent quote={quote} contact={contact} />
+            </div>
+            <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-7 shrink-0"
+                aria-label={t('inbox.quote.cancel')}
+                title={t('inbox.quote.cancel')}
+                onClick={onClose}
+                data-testid="quote-cancel"
+            >
+                <X />
+            </Button>
+        </div>
+    );
+}
+
+/** The composer's emoji button: the full picker, inserting at the caret. */
+function ComposerEmoji({
+    onPick,
+    onClose,
+}: {
+    onPick: (emoji: string) => void;
+    onClose: () => void;
+}) {
+    const t = useT();
+    const [open, setOpen] = useState(false);
+    return (
+        <Popover
+            open={open}
+            onOpenChange={(o) => {
+                setOpen(o);
+                if (!o) onClose();
+            }}
+        >
+            <PopoverTrigger asChild>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={t('emoji.open')}
+                    title={t('emoji.open')}
+                    onPointerEnter={preloadEmojiPicker}
+                    onFocus={preloadEmojiPicker}
+                    data-testid="composer-emoji"
+                >
+                    <Smile />
+                </Button>
+            </PopoverTrigger>
+            <PopoverContent
+                align="start"
+                side="top"
+                collisionPadding={16}
+                className="w-auto overflow-hidden p-0"
+                aria-label={t('emoji.picker')}
+                // Focus goes back to the text, not to this button.
+                onCloseAutoFocus={(e) => e.preventDefault()}
+            >
+                <EmojiPicker onSelect={onPick} />
+            </PopoverContent>
+        </Popover>
+    );
+}
+
 function ReplyBox({
     c,
     templates,
     contact,
+    contactName,
+    quote,
+    onClearQuote,
 }: {
     c: Conversation;
     templates: Template[];
     contact: SampleContact;
+    contactName: string;
+    /** The message the next free-form message quotes. */
+    quote: InboxMessage | null;
+    onClearQuote: () => void;
 }) {
     const t = useT();
     const [mode, setMode] = useState(c.window_open ? 'text' : 'template');
     const [text, setText] = useState('');
+    const textarea = useRef<HTMLTextAreaElement>(null);
+    // The caret before the emoji picker took the focus.
+    const caret = useRef<{ start: number; end: number } | null>(null);
+    const quoted = quote ? quoteOf(quote) : null;
+
+    // Replying to a message switches to the message tab and its text.
+    const [shownQuote, setShownQuote] = useState(quote);
+    if (quote !== shownQuote) {
+        setShownQuote(quote);
+        if (quote) setMode('text');
+    }
+    useEffect(() => {
+        if (quote) requestAnimationFrame(() => textarea.current?.focus());
+    }, [quote]);
+
     const [pending, startTransition] = useTransition();
     const key = useRef(newIdempotencyKey());
     const [attachOpen, setAttachOpen] = useState(false);
@@ -1222,17 +1955,43 @@ function ReplyBox({
     const [asset, setAsset] = useState<MediaAsset | null>(null);
     const [uploading, setUploading] = useState(false);
 
+    /** Puts emoji at the caret (or the end) and keeps typing after it. */
+    const insertEmoji = (emoji: string) => {
+        const el = textarea.current;
+        const at = caret.current ?? {
+            start: el?.selectionStart ?? text.length,
+            end: el?.selectionEnd ?? text.length,
+        };
+        const max = file || asset ? 1024 : 4096;
+        const next = text.slice(0, at.start) + emoji + text.slice(at.end);
+        if (next.length > max) return;
+        setText(next);
+        const pos = at.start + emoji.length;
+        // The picker keeps the focus for more emojis; the caret is put
+        // back after them when it closes.
+        caret.current = { start: pos, end: pos };
+    };
+
     const send = (
         reply: Parameters<typeof replyAction>[1],
         after?: () => void,
     ) =>
         startTransition(async () => {
-            const r = await replyAction(c.id, reply, key.current);
+            // A quote goes with free-form messages only (the action leaves
+            // it off templates).
+            const r = await replyAction(
+                c.id,
+                reply,
+                key.current,
+                reply.type !== 'template' ? quoted?.wamid : undefined,
+            );
             if (notify(r)) {
                 key.current = newIdempotencyKey();
                 setText('');
                 setFile(null);
                 setAsset(null);
+                caret.current = null;
+                if (reply.type !== 'template') onClearQuote();
                 after?.();
             }
         });
@@ -1302,6 +2061,16 @@ function ReplyBox({
                 <NoteComposer c={c} />
             </TabsContent>
             <TabsContent value="text" className="space-y-2">
+                {quoted && c.window_open && (
+                    <QuoteBar
+                        quote={quoted}
+                        contact={contactName}
+                        onClose={() => {
+                            onClearQuote();
+                            textarea.current?.focus();
+                        }}
+                    />
+                )}
                 {!c.window_open ? (
                     <Alert data-testid="window-closed">
                         <Clock />
@@ -1355,6 +2124,16 @@ function ReplyBox({
                                 />
                             </PopoverContent>
                         </Popover>
+                        <ComposerEmoji
+                            onPick={insertEmoji}
+                            onClose={() => {
+                                const el = textarea.current;
+                                const at = caret.current;
+                                el?.focus();
+                                if (el && at)
+                                    el.setSelectionRange(at.start, at.end);
+                            }}
+                        />
                         <div className="flex-1 space-y-1">
                             {(file || asset) && (
                                 <div className="flex items-center gap-2 text-sm">
@@ -1381,6 +2160,7 @@ function ReplyBox({
                             )}
                             <Textarea
                                 id="reply"
+                                ref={textarea}
                                 value={text}
                                 maxLength={file || asset ? 1024 : 4096}
                                 rows={2}
@@ -1390,8 +2170,26 @@ function ReplyBox({
                                         ? t('inbox.reply.captionPlaceholder')
                                         : t('inbox.reply.placeholder')
                                 }
-                                onChange={(e) => setText(e.target.value)}
+                                onChange={(e) => {
+                                    setText(e.target.value);
+                                    caret.current = null;
+                                }}
+                                onBlur={(e) => {
+                                    caret.current = {
+                                        start: e.currentTarget.selectionStart,
+                                        end: e.currentTarget.selectionEnd,
+                                    };
+                                }}
+                                onFocus={() => {
+                                    caret.current = null;
+                                }}
                                 onKeyDown={(e) => {
+                                    // Escape drops the quote, as in WhatsApp.
+                                    if (e.key === 'Escape' && quoted) {
+                                        e.preventDefault();
+                                        onClearQuote();
+                                        return;
+                                    }
                                     if (
                                         e.key === 'Enter' &&
                                         (e.ctrlKey || e.metaKey)

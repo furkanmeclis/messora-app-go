@@ -5,6 +5,7 @@ import type { OutboxItem } from '@/outbox/outbox';
 import { kindLabel, type TimelineItem } from '../format';
 import { legacyTemplateName } from '../template-snapshot';
 import { plainWhatsApp } from '../wa-format';
+import { isLooseReaction } from './reactions';
 
 type InboxMessage = Schemas['InboxMessage'];
 
@@ -55,7 +56,10 @@ export type ChatRow =
           event: Schemas['ConversationEvent'];
       }
     | {
-          /** A reaction: the API does not say which message it belongs to. */
+          /**
+           * A reaction whose message is not in the history (older than
+           * it): a compact line. Other reactions are on their bubble.
+           */
           kind: 'reaction';
           key: string;
           at: number;
@@ -151,7 +155,8 @@ export function unreadIndex(rows: ChatRow[], unread: number): number {
  * The chat's rows, oldest first, from the timeline (messages, notes,
  * events and the outbox with day lines): consecutive bubbles of one side
  * are grouped (the first has the tail), replies carry their quote,
- * reactions become a line of their own, and the "unread messages" line
+ * reactions are on their bubble (only those whose message is not stored
+ * become a compact line of their own), and the "unread messages" line
  * sits before the first message the person has not seen.
  */
 export function buildChat(
@@ -175,9 +180,11 @@ export function buildChat(
                 rows.push(it);
                 break;
             case 'message':
-                if (it.message.type === 'reaction')
-                    rows.push({ ...it, kind: 'reaction' });
-                else rows.push({ ...it, first: true, last: true });
+                if (it.message.type === 'reaction') {
+                    // A reaction to a stored message is drawn on it.
+                    if (isLooseReaction(it.message))
+                        rows.push({ ...it, kind: 'reaction' });
+                } else rows.push({ ...it, first: true, last: true });
                 break;
             case 'outbox':
                 rows.push({ ...it, first: true, last: true });

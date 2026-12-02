@@ -1,6 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import * as Clipboard from 'expo-clipboard';
-import { Images, Lock, SearchX } from 'lucide-react-native';
+import { Images, Lock, Play, SearchX } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import {
     Pressable,
@@ -14,6 +14,7 @@ import {
 import { errorMessage } from '@/api/error-message';
 import { useLayout } from '@/design/layout';
 import { useTheme } from '@/design/theme';
+import { fileBadge } from '@/features/inbox/media';
 import { formatWhen } from '@/features/notifications/center';
 import { useI18n } from '@/i18n/i18n';
 import { OfflineBanner } from '@/ui/error-boundary';
@@ -39,9 +40,21 @@ import {
     type MediaAsset,
     type MediaKind,
 } from './api';
+import { formatDurationMs } from './detail-format';
 import { AssetThumb } from './picker';
 
 const KINDS: readonly MediaKind[] = ['image', 'video', 'document', 'audio'];
+
+/**
+ * The small label on a tile: a video's or audio's length, a document's
+ * type ("PDF"); nothing for photos.
+ */
+export function tileBadge(a: MediaAsset): string {
+    if (a.kind === 'video' || a.kind === 'audio')
+        return formatDurationMs(a.duration_ms);
+    if (a.kind === 'document') return fileBadge(a.name, a.mime_type);
+    return '';
+}
 
 /** How many columns fit a width (tiles of about 110–160 dp). */
 export function columnsFor(width: number): number {
@@ -294,7 +307,16 @@ export function LibraryGrid({
                                     <Pressable
                                         testID={`library-asset-${item.id}`}
                                         role="button"
-                                        accessibilityLabel={`${item.name}, ${t(`library.kinds.${item.kind}`)}, ${t(`library.visibility.${item.visibility}`)}`}
+                                        accessibilityLabel={[
+                                            item.name,
+                                            t(`library.kindOne.${item.kind}`),
+                                            tileBadge(item),
+                                            t(
+                                                `library.visibility.${item.visibility}`,
+                                            ),
+                                        ]
+                                            .filter(Boolean)
+                                            .join(', ')}
                                         accessibilityState={{ selected: sel }}
                                         onPress={() => onSelect(item)}
                                         onLongPress={onLongPress}
@@ -335,6 +357,47 @@ export function LibraryGrid({
                                                         color={colors.textMuted}
                                                         size={12}
                                                     />
+                                                </View>
+                                            ) : null}
+                                            {tileBadge(item) ? (
+                                                <View
+                                                    style={{
+                                                        position: 'absolute',
+                                                        left: 6,
+                                                        bottom: 6,
+                                                        flexDirection: 'row',
+                                                        alignItems: 'center',
+                                                        gap: 3,
+                                                        borderRadius: 6,
+                                                        paddingHorizontal: 5,
+                                                        paddingVertical: 2,
+                                                        backgroundColor:
+                                                            'rgba(0,0,0,0.55)',
+                                                    }}
+                                                >
+                                                    {item.kind === 'video' ? (
+                                                        <Play
+                                                            color="#FFFFFF"
+                                                            fill="#FFFFFF"
+                                                            size={9}
+                                                        />
+                                                    ) : null}
+                                                    <Text
+                                                        maxFontSizeMultiplier={
+                                                            1.2
+                                                        }
+                                                        style={[
+                                                            systemType.caption2,
+                                                            {
+                                                                color: '#FFFFFF',
+                                                                fontVariant: [
+                                                                    'tabular-nums',
+                                                                ],
+                                                            },
+                                                        ]}
+                                                    >
+                                                        {tileBadge(item)}
+                                                    </Text>
                                                 </View>
                                             ) : null}
                                         </View>

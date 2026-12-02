@@ -180,8 +180,17 @@ export function useDeleteAsset() {
                 }),
             );
         },
-        onSuccess: () =>
-            qc.invalidateQueries({ queryKey: libraryKeys.all(ws.id) }),
+        onSuccess: (_r, arg) => {
+            // The deleted file's own query goes first: refetching it would
+            // flash a "not found" error before the screen closes.
+            qc.removeQueries({
+                queryKey: libraryKeys.asset(
+                    ws.id,
+                    typeof arg === 'string' ? arg : arg.id,
+                ),
+            });
+            return qc.invalidateQueries({ queryKey: libraryKeys.all(ws.id) });
+        },
     });
 }
 

@@ -116,9 +116,11 @@ export function SettingsHome() {
                     <FormItem
                         testID="settings-profile"
                         title={user?.name ?? ws.name}
+                        // Android: the role on its own line, so a long
+                        // email ellipsizes instead of breaking mid-word.
                         subtitle={[user?.email, me.data?.user.role.name]
                             .filter(Boolean)
-                            .join(' · ')}
+                            .join(Platform.OS === 'android' ? '\n' : ' · ')}
                         leading={
                             <Avatar name={user?.name ?? ws.name} size={44} />
                         }

@@ -10,14 +10,15 @@ import {
     UserRound,
     Video,
 } from 'lucide-react-native';
-import { memo, useRef, type ReactNode } from 'react';
+import { memo, useMemo, type ReactNode } from 'react';
 import { Linking, Platform, Pressable, Text, View } from 'react-native';
-import ReanimatedSwipeable, {
-    type SwipeableMethods,
-} from 'react-native-gesture-handler/ReanimatedSwipeable';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
     interpolate,
     useAnimatedStyle,
+    useDerivedValue,
+    useSharedValue,
+    withSpring,
     type SharedValue,
 } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
@@ -44,14 +45,20 @@ import {
 } from '../media';
 import { snapshotView, TemplateMessage } from '../template-view';
 import { WaText } from '../wa-text';
+import { metaSpacer } from './meta-logic';
 import type { ChatPalette } from './palette';
+import {
+    looseReactionText,
+    ownReaction,
+    reactionBadge,
+    reactionsLabel,
+    REACTIONS,
+} from './reactions';
+import { REPLY_SWIPE, replyDrag, replyTriggered } from './swipe-logic';
 import { outboxSnippet, type Bubble, type Quote } from './thread';
 import { TickIcon } from './ticks';
 
 type InboxMessage = Schemas['InboxMessage'];
-
-/** Quick reactions offered in the message menu. */
-export const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'] as const;
 
 export type BubbleContext = {
     ws: Workspace;
@@ -61,11 +68,16 @@ export type BubbleContext = {
     /** The widest a bubble may be (80% of the thread). */
     maxWidth: number;
     contactName: string;
+    /** The signed-in member (their own reactions read "You"). */
+    myId?: string;
     /** Replies (and reactions) are possible: the window is open. */
     canReply: boolean;
     canReact: boolean;
     onReply: (m: InboxMessage) => void;
+    /** Picks an emoji in the menu ('' removes the reaction). */
     onReact: (m: InboxMessage, emoji: string) => void;
+    /** Opens who reacted (a tap on the badge). */
+    onReactions: (m: InboxMessage) => void;
     onInfo: (m: InboxMessage) => void;
     onCopy: (text: string) => void;
     onJump: (messageId: string) => void;
@@ -177,22 +189,31 @@ function Meta({
 }
 
 /**
- * Room for the time at the end of a text's last line (WhatsApp's trick): an
- * invisible copy of the time, plus room for the ticks on our messages, so a
- * short last line makes the bubble wide enough and a long one wraps first.
+ * Room for the time at the end of a text's last line (WhatsApp's trick):
+ * figure spaces as wide as the time, plus the ticks on our messages, so a
+ * short last line widens the bubble and a long one wraps before the time.
+ * Spaces only (see `metaSpacer`): nothing in it can ever be drawn.
  */
-function MetaSpacer({ outbound }: { outbound: boolean }) {
+function MetaSpacer({
+    time,
+    ticks,
+    offline,
+    fontSize,
+}: {
+    time: string;
+    ticks: boolean;
+    offline?: boolean;
+    /** The surrounding text's size: the spaces take it. */
+    fontSize?: number;
+}) {
     return (
-        <Text
-            style={[
-                systemType.caption2,
-                { color: 'transparent', fontVariant: ['tabular-nums'] },
-            ]}
-            accessible={false}
-            importantForAccessibility="no"
-        >
-            {'\u2007\u200700:00'}
-            {outbound ? '\u2007\u2007\u2007\u2007' : '\u2007'}
+        <Text accessible={false} importantForAccessibility="no">
+            {metaSpacer({
+                time,
+                ticks,
+                offline,
+                fontSize: fontSize ?? systemType.body.fontSize ?? 17,
+            })}
         </Text>
     );
 }
@@ -367,7 +388,12 @@ function ReplyAction({
     }));
     return (
         <View
+            pointerEvents="none"
             style={{
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                bottom: 0,
                 width: 56,
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -392,7 +418,11 @@ function ReplyAction({
     );
 }
 
-/** Swipe right to reply, as on WhatsApp. */
+/**
+ * Swipe right to reply, as on WhatsApp. A pan of its own (not a
+ * swipeable row) so it can demand a clear move to the right and give up
+ * on any vertical move: the thread's scroll always wins (`REPLY_SWIPE`).
+ */
 function SwipeToReply({
     enabled,
     onReply,
@@ -404,26 +434,45 @@ function SwipeToReply({
     color: string;
     children: ReactNode;
 }) {
-    const ref = useRef<SwipeableMethods>(null);
     const haptics = useHaptics();
+    const drag = useSharedValue(0);
+    const progress = useDerivedValue(() =>
+        Math.min(1, drag.value / REPLY_SWIPE.threshold),
+    );
+    // Past the threshold: a tick of haptics once, a reply on letting go.
+    const armed = useSharedValue(false);
+    const pan = useMemo(
+        () =>
+            Gesture.Pan()
+                .activeOffsetX(REPLY_SWIPE.activeOffsetX)
+                .failOffsetY(REPLY_SWIPE.failOffsetY)
+                .onUpdate((e) => {
+                    drag.set(replyDrag(e.translationX));
+                    const on = replyTriggered(e.translationX);
+                    if (on && !armed.get()) haptics.selection();
+                    armed.set(on);
+                })
+                .onEnd((e) => {
+                    if (replyTriggered(e.translationX)) onReply();
+                })
+                .onFinalize(() => {
+                    armed.set(false);
+                    drag.set(withSpring(0, { damping: 20, stiffness: 260 }));
+                })
+                .runOnJS(true),
+        [drag, armed, haptics, onReply],
+    );
+    const moved = useAnimatedStyle(() => ({
+        transform: [{ translateX: drag.value }],
+    }));
     if (!enabled) return <>{children}</>;
     return (
-        <ReanimatedSwipeable
-            ref={ref}
-            friction={2.2}
-            leftThreshold={56}
-            overshootLeft={false}
-            renderLeftActions={(progress) => (
+        <GestureDetector gesture={pan}>
+            <View>
                 <ReplyAction progress={progress} color={color} />
-            )}
-            onSwipeableWillOpen={() => {
-                haptics.selection();
-                onReply();
-                ref.current?.close();
-            }}
-        >
-            {children}
-        </ReanimatedSwipeable>
+                <Animated.View style={moved}>{children}</Animated.View>
+            </View>
+        </GestureDetector>
     );
 }
 
@@ -444,7 +493,11 @@ function useContent(m: InboxMessage, ctx: BubbleContext) {
     const media = m.media;
     const caption = m.type !== 'text' ? m.body?.trim() : '';
     const inner = Math.min(ctx.maxWidth - 6, 280);
-    const text = (body: string, spacer = true) => (
+    const time = clockTime(m.occurred_at || m.created_at, intl);
+    const spacer = (fontSize?: number) => (
+        <MetaSpacer time={time} ticks={outbound} fontSize={fontSize} />
+    );
+    const text = (body: string, room = true) => (
         <WaText
             text={body}
             system
@@ -452,7 +505,7 @@ function useContent(m: InboxMessage, ctx: BubbleContext) {
             style={{ ...systemType.body, color: palette.onBubble }}
             linkColor={palette.link}
             codeBackground={palette.quoteBg}
-            trailing={spacer ? <MetaSpacer outbound={outbound} /> : null}
+            trailing={room ? spacer() : null}
         />
     );
     if (m.template)
@@ -583,7 +636,7 @@ function useContent(m: InboxMessage, ctx: BubbleContext) {
                     {media.status === 'failed'
                         ? t('inbox.media.failed')
                         : t('inbox.media.unavailable')}
-                    <MetaSpacer outbound={outbound} />
+                    {spacer(systemType.subhead.fontSize)}
                 </Text>
             ),
         };
@@ -674,7 +727,7 @@ function useContent(m: InboxMessage, ctx: BubbleContext) {
                 ]}
             >
                 {kindLabel(t, m.type)} · {t('inbox.chat.unsupported')}
-                <MetaSpacer outbound={outbound} />
+                {spacer(systemType.subhead.fontSize)}
             </Text>
         ),
     };
@@ -707,6 +760,9 @@ export const MessageBubble = memo(function MessageBubble({
     const at = m.occurred_at || m.created_at;
     const copy = copyText(m);
     const replyable = ctx.canReply && Boolean(m.wamid);
+    const mine = ownReaction(m.reactions);
+    const badge = reactionBadge(m.reactions);
+    const reactable = ctx.canReact && Boolean(m.wamid);
     const menu: MenuItem[] = [
         {
             id: 'reply',
@@ -718,8 +774,21 @@ export const MessageBubble = memo(function MessageBubble({
             id: 'react',
             title: t('inbox.chat.react'),
             icon: 'face.smiling',
-            hidden: !(ctx.canReact && m.wamid),
-            children: REACTIONS.map((e) => ({ id: `react:${e}`, title: e })),
+            hidden: !reactable,
+            children: [
+                ...REACTIONS.map((e) => ({
+                    id: `react:${e}`,
+                    title: e,
+                    checked: mine === e,
+                })),
+                {
+                    id: 'unreact',
+                    title: t('inbox.chat.removeReaction'),
+                    icon: 'xmark.circle' as const,
+                    destructive: true,
+                    hidden: !mine,
+                },
+            ],
         },
         {
             id: 'copy',
@@ -733,6 +802,7 @@ export const MessageBubble = memo(function MessageBubble({
         if (id === 'reply') ctx.onReply(m);
         else if (id === 'copy') ctx.onCopy(copy);
         else if (id === 'info') ctx.onInfo(m);
+        else if (id === 'unreact') ctx.onReact(m, '');
         else if (id.startsWith('react:')) ctx.onReact(m, id.slice(6));
     };
     const a11y = [
@@ -766,126 +836,220 @@ export const MessageBubble = memo(function MessageBubble({
                         : 'transparent',
                 }}
             >
-                <ContextMenu items={menu} onSelect={onMenu}>
-                    {({ onLongPress }) => (
-                        <Pressable
-                            testID="message-bubble"
-                            accessible
-                            accessibilityLabel={a11y}
-                            accessibilityHint={
-                                replyable
-                                    ? t('inbox.chat.bubbleHint')
-                                    : undefined
-                            }
-                            accessibilityActions={[
-                                ...(replyable
-                                    ? [
-                                          {
-                                              name: 'reply',
-                                              label: t('inbox.chat.reply'),
-                                          },
-                                      ]
-                                    : []),
-                                ...(copy
-                                    ? [
-                                          {
-                                              name: 'copy',
-                                              label: t('inbox.chat.copy'),
-                                          },
-                                      ]
-                                    : []),
-                                { name: 'info', label: t('inbox.chat.info') },
-                            ]}
-                            onAccessibilityAction={(e) =>
-                                onMenu(e.nativeEvent.actionName)
-                            }
-                            onLongPress={onLongPress}
-                            delayLongPress={300}
-                        >
-                            <Frame
-                                outbound={outbound}
-                                first={bubble.first}
-                                palette={palette}
-                                maxWidth={ctx.maxWidth}
-                                bare={content.bare}
-                                tight={content.tight}
+                <View
+                    style={{
+                        alignItems: outbound ? 'flex-end' : 'flex-start',
+                        marginBottom: badge ? BADGE_OVERLAP + 2 : 0,
+                    }}
+                >
+                    <ContextMenu items={menu} onSelect={onMenu}>
+                        {({ onLongPress }) => (
+                            <Pressable
+                                testID="message-bubble"
+                                accessible
+                                accessibilityLabel={a11y}
+                                accessibilityHint={
+                                    replyable
+                                        ? t('inbox.chat.bubbleHint')
+                                        : undefined
+                                }
+                                accessibilityActions={[
+                                    ...(replyable
+                                        ? [
+                                              {
+                                                  name: 'reply',
+                                                  label: t('inbox.chat.reply'),
+                                              },
+                                          ]
+                                        : []),
+                                    ...(copy
+                                        ? [
+                                              {
+                                                  name: 'copy',
+                                                  label: t('inbox.chat.copy'),
+                                              },
+                                          ]
+                                        : []),
+                                    {
+                                        name: 'info',
+                                        label: t('inbox.chat.info'),
+                                    },
+                                ]}
+                                onAccessibilityAction={(e) =>
+                                    onMenu(e.nativeEvent.actionName)
+                                }
+                                onLongPress={onLongPress}
+                                delayLongPress={300}
                             >
-                                {ai ? (
-                                    <View
-                                        style={{
-                                            flexDirection: 'row',
-                                            alignItems: 'center',
-                                            gap: 4,
-                                            paddingHorizontal: content.tight
-                                                ? 5
-                                                : 0,
-                                        }}
-                                    >
-                                        <Bot color={colors.ai} size={13} />
+                                <Frame
+                                    outbound={outbound}
+                                    first={bubble.first}
+                                    palette={palette}
+                                    maxWidth={ctx.maxWidth}
+                                    bare={content.bare}
+                                    tight={content.tight}
+                                >
+                                    {ai ? (
+                                        <View
+                                            style={{
+                                                flexDirection: 'row',
+                                                alignItems: 'center',
+                                                gap: 4,
+                                                paddingHorizontal: content.tight
+                                                    ? 5
+                                                    : 0,
+                                            }}
+                                        >
+                                            <Bot color={colors.ai} size={13} />
+                                            <Text
+                                                style={[
+                                                    systemType.caption,
+                                                    {
+                                                        color: palette.meta,
+                                                        fontWeight: '600',
+                                                    },
+                                                ]}
+                                            >
+                                                {t('inbox.list.ai')}
+                                            </Text>
+                                        </View>
+                                    ) : null}
+                                    {bubble.quote ? (
+                                        <QuoteBlock
+                                            quote={bubble.quote}
+                                            palette={palette}
+                                            contactName={ctx.contactName}
+                                            onJump={ctx.onJump}
+                                        />
+                                    ) : null}
+                                    {content.node}
+                                    {m.status === 'failed' &&
+                                    (m.error_title || m.error_code) ? (
                                         <Text
                                             style={[
                                                 systemType.caption,
-                                                {
-                                                    color: palette.meta,
-                                                    fontWeight: '600',
-                                                },
+                                                { color: colors.danger },
                                             ]}
                                         >
-                                            {t('inbox.list.ai')}
+                                            {m.error_title ?? m.error_code}
                                         </Text>
-                                    </View>
-                                ) : null}
-                                {bubble.quote ? (
-                                    <QuoteBlock
-                                        quote={bubble.quote}
-                                        palette={palette}
-                                        contactName={ctx.contactName}
-                                        onJump={ctx.onJump}
-                                    />
-                                ) : null}
-                                {content.node}
-                                {m.status === 'failed' &&
-                                (m.error_title || m.error_code) ? (
-                                    <Text
-                                        style={[
-                                            systemType.caption,
-                                            { color: colors.danger },
-                                        ]}
+                                    ) : null}
+                                    <View
+                                        style={
+                                            content.metaBelow
+                                                ? { alignSelf: 'flex-end' }
+                                                : {
+                                                      position: 'absolute',
+                                                      right: content.overlay
+                                                          ? 9
+                                                          : 8,
+                                                      bottom: content.overlay
+                                                          ? 8
+                                                          : 4,
+                                                  }
+                                        }
                                     >
-                                        {m.error_title ?? m.error_code}
-                                    </Text>
-                                ) : null}
-                                <View
-                                    style={
-                                        content.metaBelow
-                                            ? { alignSelf: 'flex-end' }
-                                            : {
-                                                  position: 'absolute',
-                                                  right: content.overlay
-                                                      ? 9
-                                                      : 8,
-                                                  bottom: content.overlay
-                                                      ? 8
-                                                      : 4,
-                                              }
-                                    }
-                                >
-                                    <Meta
-                                        at={at}
-                                        status={m.status}
-                                        outbound={outbound}
-                                        palette={palette}
-                                        overlay={content.overlay}
-                                    />
-                                </View>
-                            </Frame>
-                        </Pressable>
-                    )}
-                </ContextMenu>
+                                        <Meta
+                                            at={at}
+                                            status={m.status}
+                                            outbound={outbound}
+                                            palette={palette}
+                                            overlay={content.overlay}
+                                        />
+                                    </View>
+                                </Frame>
+                            </Pressable>
+                        )}
+                    </ContextMenu>
+                    {badge ? (
+                        <ReactionPill
+                            emojis={badge.emojis}
+                            count={badge.count}
+                            label={reactionsLabel(
+                                t,
+                                m.reactions,
+                                ctx.contactName,
+                                ctx.myId,
+                            )}
+                            palette={palette}
+                            onPress={() => ctx.onReactions(m)}
+                        />
+                    ) : null}
+                </View>
             </View>
         </SwipeToReply>
     );
 });
+
+/** How far the reaction badge hangs below the bubble. */
+const BADGE_OVERLAP = 16;
+
+/**
+ * The reactions under a bubble, as in WhatsApp: a small pill overlapping
+ * the bubble's bottom edge with both sides' emojis (the customer's first)
+ * and the count when both reacted. A tap shows who reacted.
+ */
+function ReactionPill({
+    emojis,
+    count,
+    label,
+    palette,
+    onPress,
+}: {
+    emojis: string[];
+    count: number;
+    label: string;
+    palette: ChatPalette;
+    onPress: () => void;
+}) {
+    const { t } = useI18n();
+    return (
+        <Pressable
+            testID="reaction-badge"
+            role="button"
+            accessibilityLabel={label}
+            accessibilityHint={t('inbox.chat.reactionsHint')}
+            hitSlop={8}
+            onPress={onPress}
+            style={({ pressed }) => ({
+                position: 'absolute',
+                bottom: -BADGE_OVERLAP,
+                left: 10,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 2,
+                minHeight: 26,
+                paddingHorizontal: 7,
+                borderRadius: 13,
+                borderWidth: 2,
+                borderColor: palette.wallpaper,
+                backgroundColor: palette.pill,
+                opacity: pressed ? 0.7 : 1,
+            })}
+        >
+            <Text
+                maxFontSizeMultiplier={1.4}
+                style={[systemType.footnote, { color: palette.onBubble }]}
+            >
+                {emojis.join('')}
+            </Text>
+            {count > 1 ? (
+                <Text
+                    maxFontSizeMultiplier={1.4}
+                    style={[
+                        systemType.caption,
+                        {
+                            color: palette.meta,
+                            fontVariant: ['tabular-nums'],
+                        },
+                    ]}
+                >
+                    {count}
+                </Text>
+            ) : null}
+        </Pressable>
+    );
+}
 
 /** A message still in the outbox: shown at once, then sent; failed ones retry. */
 export const OutboxBubble = memo(function OutboxBubble({
@@ -897,7 +1061,7 @@ export const OutboxBubble = memo(function OutboxBubble({
     bubble: Bubble;
     ctx: BubbleContext;
 }) {
-    const { t } = useI18n();
+    const { t, intl } = useI18n();
     const { colors } = useTheme();
     const online = useOnline();
     const failed = item.state === 'failed';
@@ -998,7 +1162,11 @@ export const OutboxBubble = memo(function OutboxBubble({
                                     ]}
                                 >
                                     {text}
-                                    <MetaSpacer outbound />
+                                    <MetaSpacer
+                                        time={clockTime(item.createdAt, intl)}
+                                        ticks
+                                        offline={!online}
+                                    />
                                 </Text>
                             </View>
                             {failed ? (
@@ -1104,7 +1272,7 @@ export function UnreadLine({
     );
 }
 
-/** Assignment and status events, and reactions: a centred system line. */
+/** Assignment and status events, loose reactions: a centred system line. */
 export function SystemLine({
     text,
     palette,
@@ -1152,7 +1320,10 @@ export function EventLine({
     return <SystemLine text={eventText(t, event)} palette={palette} />;
 }
 
-/** A reaction: who reacted with what (the API gives no target message). */
+/**
+ * A reaction whose message is not in the history (older than it): a
+ * compact line. Reactions to stored messages are on their bubble.
+ */
 export function ReactionLine({
     m,
     contactName,
@@ -1163,14 +1334,12 @@ export function ReactionLine({
     palette: ChatPalette;
 }) {
     const { t } = useI18n();
-    const emoji = m.body?.trim();
-    const text =
-        m.direction === 'outbound'
-            ? t('inbox.chat.reactedYou', { emoji: emoji || '' })
-            : emoji
-              ? t('inbox.chat.reacted', { name: contactName, emoji })
-              : t('inbox.chat.reactionRemoved', { name: contactName });
-    return <SystemLine text={text} palette={palette} />;
+    return (
+        <SystemLine
+            text={looseReactionText(t, m, contactName)}
+            palette={palette}
+        />
+    );
 }
 
 /** An internal note: only the team sees it, never the customer. */

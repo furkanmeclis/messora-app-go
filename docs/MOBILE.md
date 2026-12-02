@@ -202,7 +202,7 @@ scale (`systemType`).
 | `ActionMenu` | Tap menu: SwiftUI `Menu` / M3 dropdown | Header "more" buttons, filter pickers, the composer's "+". Give it a `label`; the trigger must not be a pressable. |
 | `NativeSheet` | SwiftUI sheet with detents / M3 modal bottom sheet, React Native content | Pickers and forms (`size`: `auto`, `half`, `full`; `title` adds a header with a close button). Inside, use plain pressables and scroll views. |
 | `NativeButton` | SwiftUI / M3 button (`filled`, `outlined`, `text`; `block`, `loading`) | Primary and secondary actions. |
-| `Segmented` | SwiftUI segmented picker / M3 segmented buttons | Two to four exclusive views. |
+| `Segmented` | SwiftUI segmented picker / M3 segmented buttons (a chip row for four or more on Android) | Two to four exclusive views. |
 | `Cell`, `CellSeparator`, `CountBadge` | A list cell for FlashList: leading view, title, meta (time), subtitle, accessories, pressed state, long press | Conversations, contacts, notifications and other live lists. |
 | `SwipeCell` | Swipe actions (`leading`, `trailing`: `{ key, label, icon, color, onPress }`) | Cell actions; give the cell the same `accessibilityActions`. |
 | `StateView` | `kind`: `empty` (icon, title, body, action), `loading`, `error` (retry) | Every list and screen state. |
@@ -223,23 +223,24 @@ scale (`systemType`).
 
 | Part | How it works |
 |---|---|
-| Thread | FlashList v2, not inverted: it starts at the bottom (`startRenderingFromBottom`), keeps the position when older pages load at the top (`onStartReached`) and follows new messages when the person is at the bottom. Rows come from `buildChat` (`chat/thread.ts`, pure and tested): bubbles of one side within ten minutes form a group (the first has the tail), day pills stick to the top (`stickyHeaderIndices`), the "N unread messages" line sits before the first unread customer message (the count when the chat opened), notes, assignment and status events and reactions are lines of their own, and the outbox's items follow as our bubbles. |
+| Thread | FlashList v2, not inverted: it starts at the bottom (`startRenderingFromBottom`), keeps the position when older pages load at the top (`onStartReached`) and follows new messages when the person is at the bottom. Rows come from `buildChat` (`chat/thread.ts`, pure and tested): bubbles of one side within ten minutes form a group (the first has the tail), day pills stick to the top (`stickyHeaderIndices`), the "N unread messages" line sits before the first unread customer message (the count when the chat opened), notes and assignment and status events are lines of their own, reactions sit on their bubble (only a reaction whose message is older than the history stays as a compact line), and the outbox's items follow as our bubbles. |
 | Bubbles | Our messages on the right in Messora's indigo, the customer's in white or graphite, with tails, the time and ticks inside the last line (clock, ✓ sent, ✓✓ delivered, blue ✓✓ read, a red mark when failed; failed outbox items retry on tap), the AI's label, the quote of a reply (tap to jump to it, briefly highlighted), photos (pinch zoom, double tap, swipe down to close), videos (the first frame as thumbnail, played full screen), voice and audio (play/pause, a waveform-style bar you can tap to seek, the time), documents (type, name, size; downloaded to the share sheet), location and contact cards, stickers without a bubble, templates as on the web. Colours are tested for 4.5:1 contrast. |
 | Wallpaper | `chat/wallpaper.tsx`: Messora's own faint doodles (speech bubble, ticks, spark, paper plane, clock) as an SVG pattern. Nothing of WhatsApp's wallpaper or logo is used. |
-| Gestures and menus | Swipe a bubble right to reply (haptic, the quote shows above the composer). Long press opens the native menu: reply, react (👍 ❤️ 😂 😮 😢 🙏), copy, message info (a sheet with sent, delivered and read times, who sent it, the error); outbox items: retry, copy, discard. Every action is also an accessibility action. |
+| Gestures and menus | Swipe a bubble right to reply (haptic, the quote shows above the composer). Long press opens the native menu: reply, react (👍 ❤️ 😂 😮 😢 🙏, ours checked; the same emoji again or "Remove reaction" removes it), copy, message info (a sheet with sent, delivered and read times, who sent it, the error); outbox items: retry, copy, discard. Every action is also an accessibility action. |
 | Header | Native on phones (avatar, name, the window countdown or "closed", who replies; its own clock ticks every 15 s), drawn beside the list on tablets. A tap opens the contact panel; the menu has contact info, assign to me, take over from the AI, assign, hand off, labels, send an offer, send a template, close or reopen. |
 | Composer | `chat/composer.tsx` inside `KeyboardStickyView`; the thread's scroll view is `KeyboardChatScrollView` (`renderScrollComponent`), so the messages lift with the keyboard without a jump and follow the interactive swipe-down on iOS; Android uses `KeyboardGestureArea` and edge-to-edge insets. "+" (camera, photos and videos, document, media library, template, offer, quick replies, internal note), a field that grows to six lines (emoji from the system keyboard), `/` quick replies, the reply bar, `@` mentions in notes, send, or the mic while the field is empty. |
 | Voice messages | Hold the mic to record (expo-audio, AAC in .m4a), release to send, slide left to cancel; shorter than a second is dropped. They go through the outbox as `audio/mp4`, which WhatsApp shows as an audio message (its "voice note" bubble needs OGG/Opus, which the phone's recorder cannot produce without another native module). |
 | 24-hour window | Open: the composer, the countdown in the header (amber in the last hour). Closed: the composer becomes a bar ("The 24-hour window is closed", Send a template, Internal note). |
 | Template sender | `template-sheet.tsx`: a full-height native sheet with search and category chips, the template's body in each row; then a live preview bubble on the wallpaper (header text or the library file, body filled as you type, footer, buttons, carousel cards), the category note, the header file picker, a field per variable with Meta's rules (`fieldErrors`: required, no line breaks or tabs, at most four spaces in a row, header values ≤ 60, body values ≤ 1024, URL suffixes without spaces) and Send. Replies send `params.header_media.asset_id`; a new conversation gets a one-hour link (unchanged). |
-| Realtime | Unchanged: the conversation's channel and `live.ts` invalidate the queries, the outbox sends optimistically with retry. "Jump to the latest" shows when the person scrolled up, with the number of customer messages that arrived since. |
+| Reactions | `chat/reactions.ts` (pure, tested) and `ReactionPill` in `bubble.tsx`: a pill overlapping the bubble's bottom edge with both sides' emojis (the customer's first, one per distinct emoji) and the count when both reacted; its label reads "Reactions: 👍 Ayşe, ❤️ You". A tap opens `chat/reactions-sheet.tsx` (who, the emoji, when; our own row removes it). Sending applies the change to the cached thread at once and puts the old reactions back on an error; the API's answer and `message.updated` refresh it. |
+| Realtime | The conversation's channel and `live.ts` invalidate the queries (`message.updated`, changed: reactions, refreshes the thread), the outbox sends optimistically with retry. "Jump to the latest" shows when the person scrolled up, with the number of customer messages that arrived since. |
 
 #### What the API decides
 
 | Feature | Status |
 |---|---|
 | Reply quotes | `reply_to` (outbox text and media) and `reply_to_wamid`. |
-| Reactions | Sent with `POST /messages` (`type: reaction`, window open, `messages.send`). The API stores a reaction as a message of its own without the message it belongs to, so reactions show as a line ("Ayşe reacted 👍"), not on the bubble. Deferred: expose the reacted message's wamid on `InboxMessage`. |
+| Reactions | `InboxMessage.reactions` (at most one per side: emoji, direction, who, when). Sent with `POST /conversations/{id}/messages` (`type: reaction`, `reaction.message_id` is the Messora id; an empty emoji removes it; window open, `messages.send`). The history leaves out reaction rows whose target is stored; the rest keep `reaction.target_message_id` null. |
 | Location and contact cards | The API gives the location's name and address (no coordinates; "Open in Maps" searches the text) and no vCard data. Deferred: expose the location and contacts payloads. |
 | Mark unread, archive | No endpoint; close and reopen stand in for archive. Deferred. |
 | Message info | `sent_at`, `delivered_at`, `read_at`, `failed_at`, `sent_by`, `source`, error code and title. |
@@ -263,7 +264,7 @@ them apart).
 ### Tests
 
 `chat-logic.test.ts` covers grouping, day lines, the unread line, quotes
-(and `reply_to`), reactions, message times, the jump-to-latest count, tick
+(and `reply_to`), reactions (the badge model, toggling, optimistic pages, names and loose lines), message times, the jump-to-latest count, tick
 mapping, the window countdown, template values and Meta's rules, template
 search, the inbox chips and previews, waveforms and zoom limits, voice files,
 the chat's contrast and the menu conversion. `inbox-screen.test.tsx` renders
@@ -280,7 +281,7 @@ Every screen now uses the kit; none draws its own header.
 
 | Module | Converted | Notes |
 |---|---|---|
-| Contacts (list, detail, new, edit) | ✓ | Header search, tag `MenuChip`, cells with a long-press menu (open, edit, call), the tablet split view. The contact is a `Form` (notes and tags in native sheets); new and edit are `Form`s with `FormTextField`s, inline errors and Save/Cancel in the header. No pull to refresh on the detail (native forms have none). |
+| Contacts (list, detail, new, edit) | ✓ | Header search, tag `MenuChip`, cells with a long-press menu (open, select, edit, call), the tablet split view. **Selection:** "Select" in the header or the row menu; rows show checks (`contacts/selection.ts`, a tested reducer); the header has select all (the whole search or tag filter, sent as `filter` minus `exclude_ids`) and Done, the title shows the count, and a native `ActionMenu` holds the bulk actions: add or remove a tag (`contacts.update`), delete (`contacts.delete`, confirmed), start a conversation (one contact, `conversations.reply`) and share the loaded rows as a vCard (share sheet). Bulk actions go through `POST /contacts/bulk`. A new search or tag clears the selection. The actions live in the header, not a bottom bar, so the floating tab bar never covers them. The contact is a `Form` (notes and tags in native sheets); new and edit are `Form`s with `FormTextField`s, inline errors and Save/Cancel in the header. No pull to refresh on the detail (native forms have none). |
 | Notifications (list, preferences) | ✓ | All/Unread `Segmented`, sticky day headers, swipe and long press to mark read, mark all and settings in the header. Preferences are a `Form`; quiet hours are two pickers in 15-minute steps; each event's channels open in a sheet. |
 | Search | ✓ | The tab's native header search bar; recent searches, quick actions and grouped results in one FlashList. |
 | More | ✓ (stage A) | |
@@ -292,7 +293,7 @@ Every screen now uses the kit; none draws its own header.
 | Assistant (threads, chat) | ✓ | Swipe or long press to delete, rename in a sheet; the chat uses the inbox's FlashList thread, `KeyboardChatScrollView` and a sticky composer, and covers the tabs. |
 | Analytics | ✓ | Grouped boxes, the campaign picker in a sheet, `Segmented` breakdown; the charts stay (`src/ui/charts.tsx`). |
 | Offers (list, detail, new, edit) | ✓ | Header search and a status chip (both on the loaded list), swipe and long-press actions; detail, new and edit are `Form`s; the template is a `FormPicker`; sending is a native sheet. |
-| Library (grid, detail, settings) | ✓ | The grid's columns grow with the width; uploads start from a header menu; the file and the settings are `Form`s. The **picker** is now a full-height `NativeSheet` with React Native content only (no RN `Modal`, no gesture handler), so it opens from a screen and from inside the composer's and template sender's sheets. |
+| Library (grid, detail, settings) | ✓ | The grid's columns grow with the width; uploads start from a header menu; tiles show a video's length or a document's type. **The file** (`asset-detail.tsx`, helpers in `detail-format.ts`) follows the contact screen: a large preview sized to the file (photos open the chat's full-screen pinch-zoom viewer, videos play inline with the system controls, audio plays in place, documents get a card with Open), the name, then `Form` sections: actions (share or save through the share sheet, where Save Image/Save Video put it in Photos; copy a one-hour link; rename; folder and tags, both in a `NativeSheet`), details (only what the API gives: type, size, dimensions, duration, folder, tags, uploader, dates, last use), sharing, where it is used (with the use count) and delete with a confirmation (and the in-use warning). Settings are a `Form`. The **picker** is now a full-height `NativeSheet` with React Native content only (no RN `Modal`, no gesture handler), so it opens from a screen and from inside the composer's and template sender's sheets. |
 | Support (list, ticket, new) | ✓ | Status chips and the split view; a ticket is a chat thread (Markdown, attachments, a "+" menu with the formatting toolbar) that covers the tabs; close and reopen in the header; feedback in a sheet. |
 | Team | ✓ | Members, invitations and roles behind `Segmented`; invitations revoke by swipe or menu; invites in a sheet. |
 | Channels | ✓ | A `Form`: a section per account and per number; refresh in the header (forms have no pull to refresh). |
@@ -328,6 +329,10 @@ error boundary (which now shows the kit's error state).
 - The chat bubbles still use the brand `Text` (Inter) inside; moving them
   to the system font is a design decision for later.
 
+**Tests (reactions, selection, media detail):** `chat-logic.test.ts` (badge model, toggling, optimistic pages, names, loose lines), `inbox-screen.test.tsx` (badge, who reacted, send and remove from the menu), `contacts.test.ts` (selection reducer, bulk targets, vCards), `contacts-screen.test.tsx` (select from a row, tick, tag in bulk, select all minus a row, permissions), `library-data.test.ts` (preview size, durations, details, share names, tile labels) and `library-screen.test.tsx` (details, copy link, rename, delete).
+
+**Deferred (reactions, selection, media detail):** saving straight to Photos without the share sheet needs `expo-media-library` (a native module; not added). Creating a new tag from the bulk sheet (the API's `tag_name`), groups and consent in bulk, and a CSV export (`GET /contact-exports`) are not in the app yet. A vCard covers the loaded rows only.
+
 **Tests (stage B):** every converted screen's test renders the native
 header through a `Stack.Screen` mock (title, `headerLeft`, `headerRight`,
 search bar). Native views keep their text in a `text` prop, so tests find
@@ -338,6 +343,79 @@ with `selectionChange`/`change`, checked menu items (choices) with
 `isOnChange`. A presented `NativeSheet`'s host has `pointerEvents="none"`
 in jest, so tests call a pressable's `onClick` inside the sheet (or mock
 `BottomSheet` to render in place). New: `auth-screens.test.tsx`.
+
+### Android notes
+
+Compose and Android's text engine differ from SwiftUI and Core Text in
+ways that only show on a device. Rules the kit follows, so screens do not
+have to:
+
+- **Never hide text with a transparent colour.** Android can draw a
+  nested `<Text>` with `color: 'transparent'` in full; the chat's old time
+  spacer (a transparent "00:00") showed on every bubble. To keep room in a
+  line, use characters with no glyph: the bubble ends its text with
+  figure spaces (U+2007) from `metaSpacer` (`chat/meta-logic.ts`), sized
+  to the real time, the ticks and the offline mark. A figure space is as
+  wide as a digit, never breaks a line and, unlike a normal space, is not
+  trimmed at a line's end on either platform.
+- **Type:** `systemType` on Android is Material 3's roles with
+  `includeFontPadding: false`; Android otherwise adds the font's extra
+  ascent and descent to every text, which pushes text off centre in
+  pills, badges and rows. Each line height leaves at least 1.18 × the size
+  (accents such as İ and Ş fit; a test checks it).
+- **No fixed heights around text.** Android scales fonts up to 200%
+  (non-linearly), more than `maxFontSizeMultiplier` caps on some views: use
+  `minHeight` and padding (chips, badges), not `height`.
+- **`RNHostView` in a `Form` row or an auto sheet:** use
+  `matchContents={{ vertical: true }}` (width from the row, height from the
+  content). With both axes from the content, a row with `flex: 1` children
+  collapses and long text runs past the edge. `NativeSheet` does this on
+  Android for `size="auto"`.
+- **Custom header titles** get a `maxWidth` on Android (the back arrow and
+  one action take about 124 dp), or a long title pushes the actions off
+  the top app bar (`ChatTitle`).
+- **Horizontal gestures inside vertical lists must demand a clear
+  horizontal intent.** Swipe to reply is a `Gesture.Pan` with
+  `activeOffsetX: [-1000, 24]` (right only, after 24 pt) and
+  `failOffsetY: [-10, 10]` (`chat/swipe-logic.ts`), so the thread's scroll
+  always wins; `ReanimatedSwipeable` (3.3) exposes only the horizontal
+  offsets (`dragOffsetFromLeft`/`Right`), not `failOffsetY`, so it is not
+  used there. `SwipeCell` needs 20 pt sideways on Android (10 on iOS).
+- **One palette for every Compose tree.** A Compose host without a seed
+  follows the wallpaper (Material You), and a palette seeded from the
+  indigo alone still has a pink tertiary. `NativeHost` passes the seed
+  and `materialOverrides` (`android-logic.ts`): primary, secondary and
+  tertiary are the accent family (`primary`, `primarySoft`,
+  `onPrimarySoft`), surfaces come from the app's palette, light and dark,
+  and follow the workspace accent. Never use a component that makes its
+  own `Host` (Expo UI's community `MenuView`, `SegmentedControl`): the
+  kit's `menu-android.tsx` and `segmented-android.tsx` replace them.
+- **Forms are drawn by the kit** (`form-android.tsx`), not by Expo UI's
+  `FieldGroup`, which recognises only its own section and row types: our
+  wrappers became rows of an implicit section and each `FormItem` a
+  `ListItem` inside a `ListItem` (boxes in a card, a double inset). A
+  section is one card with flat rows and inset dividers; a `FormItem`
+  tells its row (through context, so wrappers such as `InfoRow` work)
+  that it pads itself, and every other row (switch, picker, text field,
+  `RNHostView`) gets 16/12 dp padding. An `RNHostView` row is forced to
+  `matchContents={{ vertical: true }}`.
+- **Values in form rows:** Compose's `ListItem` measures the trailing
+  slot first, so a long value left the title a sliver. `valuePlacement`
+  keeps a value of at most 24 characters (and 38 with the title) beside
+  the title with a share of 25–55% of the row, one line with an
+  ellipsis, and the title at most two lines; anything longer or
+  multi-line becomes the supporting text. In a subtitle, an address
+  without spaces (email, link) stays on one line with an ellipsis; words
+  and hashes wrap. Put separate facts on separate lines (`\n`), as the
+  settings profile row does with the email and the role.
+- **Never wrap a list row in a host sized to its content.** The
+  community `MenuView` did, so rows inside a `ContextMenu` shrank to
+  their text. The kit's Android `ContextMenu` renders the trigger as
+  plain React Native and lays a touch-transparent host over it only
+  while the menu is open (no Compose host per row); the menu groups use
+  the `menu` surface with 8 dp of shadow. `Cell`'s time never shrinks.
+- **Segmented:** M3 segmented buttons with one-line labels for up to
+  three choices; four or more become a scrolling row of `FilterChip`s.
 
 ## Run locally
 

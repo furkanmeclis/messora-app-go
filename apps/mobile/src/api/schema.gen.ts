@@ -1997,7 +1997,7 @@ export interface paths {
         };
         /**
          * Message history, newest first
-         * @description Messages of the conversation in both directions, newest first, with delivery state and media. Paged with `cursor`.
+         * @description Messages of the conversation in both directions, newest first, with delivery state, media and reactions. A reaction is shown on the message it reacts to (`reactions`) and is not listed as a message of its own, unless that message is not stored (older than the history): then it stays in the list with `reaction.target_message_id` null. Paged with `cursor`.
          */
         get: operations["listConversationMessages"];
         put?: never;
@@ -2045,7 +2045,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Mark the customer's messages as read for the team */
+        /**
+         * Mark the customer's messages as read for the team
+         * @description Resets the conversation's unread counter for the team. For the signed-in person it also marks their unread notifications about this conversation read (new messages, assignment, handover and note mentions), even when a colleague already reset the counter, and sends `notification.read` (one per notification, with `unread_count`) on their realtime channel `user:<user_id>`. Other people's notifications stay as they are.
+         */
         post: operations["markConversationRead"];
         delete?: never;
         options?: never;
@@ -7919,6 +7922,18 @@ export interface components {
          *       "id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000011",
          *       "media": null,
          *       "occurred_at": "2026-11-25T08:45:00Z",
+         *       "reaction": null,
+         *       "reactions": [
+         *         {
+         *           "at": "2026-11-25T08:47:12Z",
+         *           "by": {
+         *             "name": "Ayşe Yılmaz",
+         *             "type": "contact"
+         *           },
+         *           "direction": "inbound",
+         *           "emoji": "👍"
+         *         }
+         *       ],
          *       "read_at": null,
          *       "reply_to_wamid": null,
          *       "sent_at": "2026-11-25T08:45:01Z",
@@ -7953,6 +7968,10 @@ export interface components {
             media: components["schemas"]["InboxMedia"] | null;
             /** Format: date-time */
             occurred_at: string;
+            /** @description Reaction messages (type reaction) only, null for other types. The message history lists a reaction message only when its target is not stored (target_message_id null); the others are in their target's reactions. */
+            reaction: components["schemas"]["ReactionDetails"] | null;
+            /** @description The reactions on this message, at most one per side, shown under the bubble. Empty when none. */
+            reactions: components["schemas"]["MessageReaction"][];
             /** Format: date-time */
             read_at: string | null;
             reply_to_wamid: string | null;
@@ -8350,6 +8369,18 @@ export interface components {
          *       "phone_number_id": "019a8c2e-4f1b-7a04-9c3d-5e7a10000004",
          *       "pricing_category": "service",
          *       "pricing_type": "free_customer_service",
+         *       "reaction": null,
+         *       "reactions": [
+         *         {
+         *           "at": "2026-11-25T09:31:10Z",
+         *           "by": {
+         *             "name": "Ayşe Yılmaz",
+         *             "type": "contact"
+         *           },
+         *           "direction": "inbound",
+         *           "emoji": "👍"
+         *         }
+         *       ],
          *       "read_at": null,
          *       "sent_at": "2026-11-25T09:30:01Z",
          *       "status": "delivered",
@@ -8386,6 +8417,10 @@ export interface components {
             readonly pricing_category?: string | null;
             /** @description regular (charged) or a free type (free_customer_service, free_entry_point, …). */
             readonly pricing_type?: string | null;
+            /** @description Reaction messages (type reaction) only, null for other types. */
+            reaction: components["schemas"]["ReactionDetails"] | null;
+            /** @description The reactions on this message, at most one per side (the customer's and the business's), as WhatsApp shows them under the bubble. Empty when none. */
+            reactions: components["schemas"]["MessageReaction"][];
             /** Format: date-time */
             read_at?: string | null;
             /** Format: date-time */
@@ -8398,6 +8433,30 @@ export interface components {
             to: string;
             type: string;
             wamid?: string | null;
+        };
+        /**
+         * @description A side's current reaction to a message. A newer reaction of the same side replaces it; a removal (empty emoji) clears it. Reactions that failed to send do not count.
+         * @example {
+         *       "at": "2026-11-25T09:31:10Z",
+         *       "by": {
+         *         "member_id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000007",
+         *         "name": "Mehmet Kaya",
+         *         "type": "member"
+         *       },
+         *       "direction": "outbound",
+         *       "emoji": "❤️"
+         *     }
+         */
+        MessageReaction: {
+            /** Format: date-time */
+            at: string;
+            by: components["schemas"]["ReactionAuthor"];
+            /**
+             * @description inbound is the customer's reaction, outbound the business's.
+             * @enum {string}
+             */
+            direction: "inbound" | "outbound";
+            emoji: string;
         };
         MessageResponse: {
             data: components["schemas"]["Message"];
@@ -9534,6 +9593,40 @@ export interface components {
         };
         /** @enum {string} */
         Reachability: "meta_marketing_stopped" | "undeliverable";
+        /** @description Who reacted. */
+        ReactionAuthor: {
+            /**
+             * Format: uuid
+             * @description member only.
+             */
+            member_id?: string;
+            /** @description The contact's or the member's name; absent for system. */
+            name?: string;
+            /**
+             * @description contact: the customer; member: a person of the workspace (panel or their session); system: an API key, an automation or the AI.
+             * @enum {string}
+             */
+            type: "contact" | "member" | "system";
+        };
+        /**
+         * @description What a reaction message reacts to.
+         * @example {
+         *       "emoji": "👍",
+         *       "target_message_id": "019a8c2e-4f1b-7a12-9c3d-5e7a10000012",
+         *       "target_wamid": "wamid.HBgMOTA1MzIxMjM0NTY3FQIAERgSMjU0RkJBQ0E4QjM3QzFGRTlGAA=="
+         *     }
+         */
+        ReactionDetails: {
+            /** @description Empty when the reaction removes the side's previous one. */
+            emoji: string;
+            /**
+             * Format: uuid
+             * @description The reacted-to message in Messora; null when it is not stored (older than the history).
+             */
+            target_message_id: string | null;
+            /** @description WhatsApp message ID of the reacted-to message. */
+            target_wamid: string;
+        };
         /** @description Quick reply button payload or text → positive | negative | neutral. */
         ReactionMap: {
             [key: string]: "positive" | "negative" | "neutral";
@@ -9607,6 +9700,15 @@ export interface components {
          */
         ReplyRequest: {
             media?: components["schemas"]["MediaRef"];
+            /** @description For type reaction: react to a message of the conversation (one reaction per message; a new emoji replaces the previous one, an empty emoji removes it). */
+            reaction?: {
+                emoji: string;
+                /**
+                 * Format: uuid
+                 * @description The message to react to (its id in Messora).
+                 */
+                message_id: string;
+            };
             /** @description WhatsApp message ID to quote. */
             reply_to?: string;
             template?: {
@@ -9624,7 +9726,7 @@ export interface components {
                 preview_url?: boolean;
             };
             /** @enum {string} */
-            type: "text" | "template" | "image" | "video" | "audio" | "document";
+            type: "text" | "template" | "image" | "video" | "audio" | "document" | "reaction";
         };
         RetryTechProviderOnboardingRequest: {
             /** @description A new code from Meta's popup (needed when the exchange failed). */

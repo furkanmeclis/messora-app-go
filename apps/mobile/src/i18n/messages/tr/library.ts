@@ -89,5 +89,31 @@ const library: Messages['library'] = {
     uploadFrom: 'Dosya ekle',
     changeFile: 'Başka bir dosya seç',
     nameRequired: 'Dosyaya bir ad verin.',
+    kindOne: {
+        image: 'Görsel',
+        video: 'Video',
+        document: 'Belge',
+        audio: 'Ses',
+    },
+    type: 'Tür',
+    size: 'Boyut',
+    dimensions: 'Ölçüler',
+    pixels: '{width} × {height} piksel',
+    duration: 'Süre',
+    uploadedBy: 'Yükleyen',
+    uploadedAt: 'Yüklenme',
+    updatedAt: 'Son değişiklik',
+    lastUsed: 'Son kullanım',
+    share: 'Paylaş ya da kaydet',
+    shareFileHint:
+        'Bir uygulamaya gönderin ya da fotoğrafı veya videoyu Fotoğraflar’a kaydedin.',
+    copyLink: 'Bağlantıyı kopyala',
+    rename: 'Yeniden adlandır',
+    organize: 'Klasör ve etiketler',
+    openFile: 'Aç',
+    useCount: '{count} kez kullanıldı|{count} kez kullanıldı',
+    zoomHint:
+        'Fotoğrafı tam ekran açar; yakınlaştırmak için iki parmağınızı açın.',
+    actions: 'İşlemler',
 };
 export default library;

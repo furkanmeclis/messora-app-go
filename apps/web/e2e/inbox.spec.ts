@@ -107,7 +107,7 @@ test('an agent opens a conversation, replies and sees the delivery update', asyn
         .toBe('0');
 
     // Reply with the keyboard shortcut.
-    const box = page.getByLabel('Reply');
+    const box = page.getByLabel('Reply', { exact: true });
     await box.fill('Kargoya verildi, yarın elinizde.');
     await box.press('Control+Enter');
     const reply = page.locator(
@@ -137,6 +137,207 @@ test('an agent opens a conversation, replies and sees the delivery update', asyn
     });
     await expect(reply.getByRole('img', { name: 'Delivered' })).toBeVisible();
 
+    // Reactions sit on the message they react to, like in WhatsApp. The
+    // customer reacts to our reply (the webhook's row, seeded): a badge on
+    // the reply, no line of its own.
+    sql(`UPDATE messages SET wamid = 'wamid.e2e-out' WHERE id = '${messageId}';
+         INSERT INTO messages (phone_number_id, contact_id, direction, wamid, type, body, payload, status, source)
+         SELECT phone_number_id, contact_id, 'inbound', 'wamid.e2e-r1', 'reaction', '👍',
+                '{"type":"reaction","reaction":{"message_id":"wamid.e2e-out","emoji":"👍"}}', 'received', 'webhook'
+         FROM messages WHERE id = '${messageId}';`);
+    announce(conversationId);
+    await expect(reply.getByTestId('reactions')).toHaveAccessibleName(
+        'Reactions: Deniz Müşteri 👍',
+        { timeout: 30_000 },
+    );
+    await expect(page.getByTestId('reaction-fallback')).toHaveCount(0);
+
+    // The agent reacts to the customer's message from its hover menu; the
+    // badge shows at once.
+    const question = page.locator(
+        '[data-testid="message"][data-direction="inbound"]',
+    );
+    await question.hover();
+    await question.getByTestId('react').click();
+    await page.getByRole('button', { name: '❤️' }).click();
+    await expect(question.getByTestId('reactions')).toHaveAccessibleName(
+        'Reactions: You ❤️',
+    );
+    await expect
+        .poll(() =>
+            sql(
+                `SELECT payload->'reaction'->>'message_id' || ' ' || (payload->'reaction'->>'emoji')
+                 FROM messages WHERE type = 'reaction' AND direction = 'outbound'`,
+            ),
+        )
+        .toBe('wamid.e2e-1 ❤️');
+    // The seeded account cannot send: once the worker settles it, pretend
+    // Meta accepted it, so it stays on the message after the refresh.
+    await expect
+        .poll(
+            () =>
+                sql(
+                    `SELECT status FROM messages WHERE type = 'reaction' AND direction = 'outbound'`,
+                ),
+            { timeout: 30_000 },
+        )
+        .not.toMatch(/^(pending|sending)$/);
+    sql(`UPDATE messages SET status = 'sent', status_rank = 2, error_code = NULL, error_title = NULL,
+             failure_class = NULL, wamid = 'wamid.e2e-r2'
+         WHERE type = 'reaction' AND direction = 'outbound';`);
+    announce(conversationId);
+    await page.reload();
+    await expect(question.getByTestId('reactions')).toHaveAccessibleName(
+        'Reactions: You ❤️',
+    );
+    // Choosing the same emoji again removes it.
+    await question.hover();
+    await question.getByTestId('react').click();
+    await page.getByRole('button', { name: '❤️' }).click();
+    await expect(question.getByTestId('reactions')).toHaveCount(0);
+    const removal = `type = 'reaction' AND direction = 'outbound' AND payload->'reaction'->>'emoji' = ''`;
+    await expect
+        .poll(() => sql(`SELECT status FROM messages WHERE ${removal}`), {
+            timeout: 30_000,
+        })
+        .toMatch(/^(failed|unknown|sent)$/);
+    // As above: the removal reached WhatsApp, so ❤️ stays removed.
+    sql(`UPDATE messages SET status = 'sent', status_rank = 2, error_code = NULL, error_title = NULL,
+             failure_class = NULL, wamid = 'wamid.e2e-r4' WHERE ${removal};`);
+    announce(conversationId);
+    await page.reload();
+    await expect(question).toBeVisible();
+    await expect(question.getByTestId('reactions')).toHaveCount(0);
+
+    // A reaction to a message older than the history keeps a compact line.
+    sql(`INSERT INTO messages (phone_number_id, contact_id, direction, wamid, type, body, payload, status, source)
+         SELECT phone_number_id, contact_id, 'inbound', 'wamid.e2e-r3', 'reaction', '🔥',
+                '{"type":"reaction","reaction":{"message_id":"wamid.e2e-ancient","emoji":"🔥"}}', 'received', 'webhook'
+         FROM messages WHERE id = '${messageId}';`);
+    announce(conversationId);
+    await expect(page.getByTestId('reaction-fallback')).toHaveText(
+        'Deniz Müşteri reacted 🔥 to an earlier message',
+        { timeout: 30_000 },
+    );
+
+    // "+" after the quick reactions opens the full emoji picker; it finds
+    // emojis by Turkish words too, and remembers what was used.
+    const asked = page.locator('[data-wamid="wamid.e2e-1"]');
+    await asked.hover();
+    await asked.getByTestId('react').click();
+    await page.getByTestId('reaction-more').click();
+    const picker = page.getByTestId('emoji-picker');
+    await expect(picker).toBeVisible();
+    const search = picker.getByRole('searchbox', { name: 'Search emojis' });
+    await expect(search).toBeFocused();
+    await search.fill('roket');
+    await picker.getByRole('gridcell', { name: 'Rocket' }).click();
+    await expect(picker).toBeHidden();
+    await expect(asked.getByTestId('reactions')).toHaveAccessibleName(
+        'Reactions: You 🚀',
+    );
+    const lastReaction = `SELECT payload->'reaction'->>'emoji' FROM messages
+         WHERE type = 'reaction' AND direction = 'outbound' ORDER BY created_at DESC LIMIT 1`;
+    await expect.poll(() => sql(lastReaction)).toBe('🚀');
+    // The keyboard works too: arrows from the search field, Enter picks.
+    await expect
+        .poll(
+            () =>
+                sql(
+                    `SELECT status FROM messages WHERE type = 'reaction' AND direction = 'outbound'
+                     AND payload->'reaction'->>'emoji' = '🚀'`,
+                ),
+            { timeout: 30_000 },
+        )
+        .not.toMatch(/^(pending|sending)$/);
+    await asked.hover();
+    await asked.getByTestId('react').click();
+    await page.getByTestId('reaction-more').click();
+    await picker.getByRole('searchbox').fill('kalp');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(picker).toBeHidden();
+    await expect.poll(() => sql(lastReaction)).not.toBe('🚀');
+
+    // The composer's emoji button opens the same picker, with the recently
+    // used emojis first, and types at the caret.
+    const composer = page.getByLabel('Reply', { exact: true });
+    await composer.fill('Merhaba');
+    await page.getByTestId('composer-emoji').click();
+    await expect(picker.getByTestId('emoji-recent')).toContainText('🚀');
+    await picker
+        .getByTestId('emoji-recent')
+        .getByRole('button', { name: '🚀' })
+        .click();
+    await page.keyboard.press('Escape');
+    await expect(picker).toBeHidden();
+    await expect(composer).toHaveValue('Merhaba🚀');
+    await expect(composer).toBeFocused();
+    await composer.fill('');
+
+    // Reply to a message: the hover menu quotes it above the composer and
+    // the reply goes out as a WhatsApp reply (context) to it.
+    await asked.hover();
+    await asked.getByTestId('quote-reply').click();
+    const bar = page.getByTestId('quote-bar');
+    await expect(bar).toContainText('Deniz Müşteri');
+    await expect(bar).toContainText('Siparişim nerede?');
+    await expect(composer).toBeFocused();
+    // Escape drops the quote; the context menu offers it again.
+    await composer.press('Escape');
+    await expect(bar).toBeHidden();
+    await asked.getByText('Siparişim nerede?').click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Reply' }).click();
+    await expect(bar).toBeVisible();
+    await composer.fill('Kargo takip numaranız 123.');
+    await composer.press('Control+Enter');
+    await expect(bar).toBeHidden();
+    const quotedReply = page
+        .locator('[data-testid="message"][data-direction="outbound"]')
+        .filter({ hasText: 'Kargo takip numaranız' });
+    await expect(quotedReply.getByTestId('quoted')).toContainText(
+        'Siparişim nerede?',
+    );
+    expect(
+        sql(
+            `SELECT reply_to_wamid || ' ' || (payload->'context'->>'message_id') FROM messages
+             WHERE body = 'Kargo takip numaranız 123.'`,
+        ),
+    ).toBe('wamid.e2e-1 wamid.e2e-1');
+
+    // The customer quotes our earlier reply: the quote names us; clicking
+    // it goes to the original and marks it for a moment.
+    sql(`INSERT INTO messages (phone_number_id, contact_id, direction, wamid, type, body, status, source, reply_to_wamid)
+         SELECT phone_number_id, contact_id, 'inbound', 'wamid.e2e-q1', 'text', 'Teşekkürler!', 'received', 'webhook', 'wamid.e2e-out'
+         FROM messages WHERE id = '${messageId}';`);
+    announce(conversationId);
+    const thanks = page.locator('[data-wamid="wamid.e2e-q1"]');
+    await expect(thanks.getByTestId('quoted')).toContainText('You', {
+        timeout: 30_000,
+    });
+    await expect(thanks.getByTestId('quoted')).toContainText('Kargoya verildi');
+    await thanks.getByTestId('quoted').click();
+    await expect(page.locator('[data-wamid="wamid.e2e-out"]')).toHaveAttribute(
+        'data-highlighted',
+        'true',
+    );
+    await expect(
+        page.locator('[data-wamid="wamid.e2e-out"]'),
+    ).not.toHaveAttribute('data-highlighted', 'true', { timeout: 5_000 });
+
+    // A quote of a message that is not in the history says so.
+    sql(`INSERT INTO messages (phone_number_id, contact_id, direction, wamid, type, body, status, source, reply_to_wamid)
+         SELECT phone_number_id, contact_id, 'inbound', 'wamid.e2e-q2', 'text', 'Bu hâlâ geçerli mi?', 'received', 'webhook', 'wamid.e2e-ancient'
+         FROM messages WHERE id = '${messageId}';`);
+    announce(conversationId);
+    const old = page
+        .locator('[data-wamid="wamid.e2e-q2"]')
+        .getByTestId('quoted');
+    await expect(old).toContainText('Earlier message', { timeout: 30_000 });
+    await old.click();
+    await expect(old).toHaveAttribute('data-state', 'missing');
+    await expect(old).toContainText('This message is not available');
+
     // Outside the 24-hour window only templates can be sent.
     sql(
         `UPDATE conversations SET last_inbound_at = now() - interval '25 hours' WHERE id = '${conversationId}';`,
@@ -146,6 +347,9 @@ test('an agent opens a conversation, replies and sees the delivery update', asyn
         timeout: 30_000,
     });
     await expect(page.getByText('24h window closed')).toBeVisible();
+    // A quote is a free-form message: no reply action outside the window.
+    await asked.hover();
+    await expect(asked.getByTestId('quote-reply')).toHaveCount(0);
 
     // Outside the window a template goes out, filled for this customer:
     // an image header, one variable from the contact, one fixed text.

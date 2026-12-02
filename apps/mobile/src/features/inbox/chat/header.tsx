@@ -45,6 +45,12 @@ export function chatSubtitle(
 }
 
 /**
+ * What an Android top app bar takes besides the title: the back arrow
+ * (48 + 4 inset + 16 to the title) and one action (48 + 4 inset).
+ */
+const ANDROID_BAR_CHROME = 124;
+
+/**
  * The conversation's title: avatar, name and the window countdown. A tap
  * opens the contact panel, as WhatsApp's header does.
  */
@@ -79,9 +85,15 @@ export function ChatTitle({
                 alignItems: 'center',
                 gap: 10,
                 // iOS centres a custom title: as wide as the bar allows, so
-                // it starts next to the back button like WhatsApp's.
+                // it starts next to the back button like WhatsApp's. On
+                // Android the title must leave room for the back arrow and
+                // the menu, or a long name pushes the menu off the bar.
                 width:
                     !inline && Platform.OS === 'ios' ? width - 150 : undefined,
+                maxWidth:
+                    !inline && Platform.OS === 'android'
+                        ? width - ANDROID_BAR_CHROME
+                        : undefined,
                 flex: inline ? 1 : undefined,
             }}
         >

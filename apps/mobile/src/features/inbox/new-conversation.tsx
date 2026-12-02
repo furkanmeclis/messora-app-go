@@ -102,7 +102,7 @@ export function NewConversation({ contactId }: { contactId?: string }) {
             {header}
             <Form>
                 <FormSection footer={t('inbox.new.body')}>
-                    <RNHostView matchContents>
+                    <RNHostView matchContents={{ vertical: true }}>
                         <View
                             accessible
                             accessibilityLabel={`${name}, ${c?.phone ?? ''}`}

@@ -183,7 +183,7 @@ function OfferFormBody({
                     />
                 </FormSection>
                 <FormSection>
-                    <RNHostView matchContents>
+                    <RNHostView matchContents={{ vertical: true }}>
                         <View style={{ gap: 8 }}>
                             <DateStepper
                                 testID="offer-starts"

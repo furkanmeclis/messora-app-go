@@ -81,5 +81,30 @@ const contacts = {
     limitTitle: 'Contact limit reached',
     call: 'Call',
     noteDeleteHint: 'Tap a note to delete it.',
+    select: 'Select',
+    selectRow: 'Select',
+    selectAll: 'Select all',
+    deselectAll: 'Deselect all',
+    selectedCount: '{count} selected',
+    selectTitle: 'Select contacts',
+    selectionActions: 'Actions for the selected contacts',
+    bulkAddTag: 'Add a tag',
+    bulkRemoveTag: 'Remove a tag',
+    bulkMessage: 'Start a conversation',
+    bulkShare: 'Share as vCard',
+    bulkDelete: 'Delete',
+    bulkDeleteConfirm: 'Delete {count} contact?|Delete {count} contacts?',
+    bulkDeleteBody:
+        'Their notes and custom fields are removed. Conversations stay.',
+    bulkDeleted: '{count} contact deleted|{count} contacts deleted',
+    bulkTagged: 'Tag added to {count} contact|Tag added to {count} contacts',
+    bulkUntagged:
+        'Tag removed from {count} contact|Tag removed from {count} contacts',
+    bulkTooMany:
+        'Too many rows were unticked for one action. Narrow the search or tag filter.',
+    pickTag: 'Choose a tag',
+    shareNotLoaded: 'Only the contacts loaded on screen are shared ({count}).',
+    checked: 'Selected',
+    notChecked: 'Not selected',
 };
 export default contacts;

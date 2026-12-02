@@ -363,6 +363,12 @@ func TestPlansAndEntitlements(t *testing.T) {
 		if rl := spec.Paths.Find("/plans").Get.Extensions["x-rate-limit"].(map[string]any); rl["limit"] != float64(publicPerMinute) {
 			t.Fatalf("spec x-rate-limit %v, server %d", rl, publicPerMinute)
 		}
+		// The limit is a fixed one-minute window: a loop that crosses into
+		// the next minute starts counting again and never hits it. Start
+		// early in a minute.
+		if sec := time.Now().Second(); sec > 40 {
+			time.Sleep(time.Duration(61-sec) * time.Second)
+		}
 		limited := false
 		for i := 0; i <= publicPerMinute && !limited; i++ {
 			limited = get(adminHost, "203.0.113.9", nil).status == 429

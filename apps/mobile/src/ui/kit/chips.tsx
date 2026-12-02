@@ -31,7 +31,9 @@ export function FilterChip({
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 4,
-                height: 32,
+                // Grows with large text (Android scales fonts up to 200%).
+                minHeight: 32,
+                paddingVertical: 4,
                 paddingHorizontal: 14,
                 borderRadius: 16,
                 backgroundColor: selected
@@ -40,6 +42,7 @@ export function FilterChip({
             }}
         >
             <Text
+                numberOfLines={1}
                 maxFontSizeMultiplier={1.4}
                 style={[
                     systemType.subhead,

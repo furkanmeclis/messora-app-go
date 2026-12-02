@@ -29,7 +29,15 @@ func (h *Handler) toAPI(r *http.Request, m db.Message) (api.Message, error) {
 	if err != nil {
 		return api.Message{}, err
 	}
-	return api.Message{Id: m.ID, PhoneNumberId: m.PhoneNumberID, ContactId: m.ContactID, To: c.PhoneE164,
+	reactions, err := ReactionsOf(r.Context(), h.svc.q, m)
+	if err != nil {
+		return api.Message{}, err
+	}
+	reaction, err := ReactionDetails(r.Context(), h.svc.q, m)
+	if err != nil {
+		return api.Message{}, err
+	}
+	return api.Message{Reactions: reactions, Reaction: reaction, Id: m.ID, PhoneNumberId: m.PhoneNumberID, ContactId: m.ContactID, To: c.PhoneE164,
 		Direction: api.MessageDirection(m.Direction), Wamid: m.Wamid, Type: m.Type, Body: m.Body,
 		Status: api.MessageStatus(m.Status), ErrorCode: m.ErrorCode, ErrorTitle: m.ErrorTitle, SentAt: m.SentAt,
 		DeliveredAt: m.DeliveredAt, ReadAt: m.ReadAt, FailedAt: m.FailedAt, CreatedAt: m.CreatedAt,

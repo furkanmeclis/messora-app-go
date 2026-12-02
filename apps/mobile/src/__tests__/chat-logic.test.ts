@@ -9,6 +9,17 @@ import {
     waveform,
 } from '@/features/inbox/chat/media-logic';
 import {
+    isLooseReaction,
+    looseReactionText,
+    nextReaction,
+    ownReaction,
+    reactInPages,
+    reactionBadge,
+    reactionsLabel,
+    reactorName,
+    withOwnReaction,
+} from '@/features/inbox/chat/reactions';
+import {
     GROUP_GAP_MS,
     buildChat,
     countNewSince,
@@ -21,6 +32,16 @@ import {
     unreadIndex,
     type ChatRow,
 } from '@/features/inbox/chat/thread';
+import {
+    FIGURE_SPACE,
+    metaSpacer,
+    metaTextWidth,
+} from '@/features/inbox/chat/meta-logic';
+import {
+    REPLY_SWIPE,
+    replyDrag,
+    replyTriggered,
+} from '@/features/inbox/chat/swipe-logic';
 import { voiceMedia } from '@/features/inbox/chat/voice';
 import {
     buildTimeline,
@@ -68,6 +89,8 @@ const msg = (id: string, at: string, extra: Partial<Msg> = {}): Msg => ({
     error_title: null,
     media: null,
     template: null,
+    reaction: null,
+    reactions: [],
     occurred_at: at,
     sent_at: null,
     delivered_at: null,
@@ -308,13 +331,120 @@ describe('quotes', () => {
 });
 
 describe('reactions and message info', () => {
-    it('turns reactions into lines of their own', () => {
+    it('keeps only reactions without a stored message as lines', () => {
         const rows = chat([
             out('a', '2026-11-29T09:00:00Z'),
-            msg('r', '2026-11-29T09:01:00Z', { type: 'reaction', body: '👍' }),
+            msg('r', '2026-11-29T09:01:00Z', {
+                type: 'reaction',
+                body: '👍',
+                reaction: {
+                    emoji: '👍',
+                    target_message_id: 'a',
+                    target_wamid: 'wamid.a',
+                },
+            }),
+            msg('old', '2026-11-29T09:02:00Z', {
+                type: 'reaction',
+                body: '😂',
+                reaction: {
+                    emoji: '😂',
+                    target_message_id: null,
+                    target_wamid: 'wamid.gone',
+                },
+            }),
         ]);
-        expect(rows.filter((r) => r.kind === 'reaction')).toHaveLength(1);
+        const lines = rows.flatMap((r) =>
+            r.kind === 'reaction' ? [r.message.id] : [],
+        );
+        expect(lines).toEqual(['old']);
         expect(bubbles(rows).map((b) => b.id)).toEqual(['a']);
+    });
+
+    const by = { type: 'member' as const, member_id: 'u1', name: 'Mehmet' };
+    const mine = {
+        emoji: '❤️',
+        direction: 'outbound' as const,
+        by,
+        at: '2026-11-29T09:00:00Z',
+    };
+    const theirs = {
+        emoji: '👍',
+        direction: 'inbound' as const,
+        by: { type: 'contact' as const, name: 'Ayşe' },
+        at: '2026-11-29T09:01:00Z',
+    };
+
+    it('builds the badge: the customer first, a count when both reacted', () => {
+        expect(reactionBadge([])).toBeNull();
+        expect(reactionBadge(null)).toBeNull();
+        expect(reactionBadge([{ ...mine, emoji: '' }])).toBeNull();
+        expect(reactionBadge([mine])).toEqual({ emojis: ['❤️'], count: 1 });
+        expect(reactionBadge([mine, theirs])).toEqual({
+            emojis: ['👍', '❤️'],
+            count: 2,
+        });
+        expect(reactionBadge([mine, { ...theirs, emoji: '❤️' }])).toEqual({
+            emojis: ['❤️'],
+            count: 2,
+        });
+    });
+
+    it('toggles and applies our own reaction', () => {
+        expect(ownReaction([theirs])).toBe('');
+        expect(ownReaction([mine, theirs])).toBe('❤️');
+        expect(nextReaction('', '👍')).toBe('👍');
+        expect(nextReaction('❤️', '👍')).toBe('👍');
+        expect(nextReaction('👍', '👍')).toBe('');
+        expect(withOwnReaction([mine, theirs], '😂', by, 'x')).toEqual([
+            theirs,
+            { emoji: '😂', direction: 'outbound', by, at: 'x' },
+        ]);
+        expect(withOwnReaction([mine, theirs], '', by, 'x')).toEqual([theirs]);
+        const pages = [
+            { data: [msg('a', '2026-11-29T09:00:00Z')] },
+            { data: [msg('b', '2026-11-29T08:00:00Z')] },
+        ];
+        const next = reactInPages(pages, 'b', '👍', by, 'x');
+        expect(next[0]).toBe(pages[0]);
+        expect(next[1]!.data[0]!.reactions).toHaveLength(1);
+    });
+
+    it('names who reacted and labels the badge', () => {
+        expect(reactorName(t, theirs, 'Ayşe Yılmaz', 'u1')).toBe('Ayşe');
+        expect(reactorName(t, mine, 'Ayşe Yılmaz', 'u1')).toBe('You');
+        expect(reactorName(t, mine, 'Ayşe Yılmaz', 'u2')).toBe('Mehmet');
+        expect(
+            reactorName(
+                t,
+                { ...mine, by: { type: 'system' } },
+                'Ayşe Yılmaz',
+                'u1',
+            ),
+        ).toBe('Automation');
+        expect(reactionsLabel(t, [mine, theirs], 'Ayşe Yılmaz', 'u1')).toBe(
+            'Reactions: 👍 Ayşe, ❤️ You',
+        );
+    });
+
+    it('describes loose reactions', () => {
+        const loose = (direction: 'inbound' | 'outbound', emoji: string) =>
+            msg('r', '2026-11-29T09:00:00Z', {
+                type: 'reaction',
+                direction,
+                body: emoji,
+                reaction: {
+                    emoji,
+                    target_message_id: null,
+                    target_wamid: 'w',
+                },
+            });
+        expect(isLooseReaction(loose('inbound', '👍'))).toBe(true);
+        expect(looseReactionText(t, loose('inbound', '👍'), 'Ayşe')).toBe(
+            'Ayşe reacted 👍 to an earlier message',
+        );
+        expect(looseReactionText(t, loose('outbound', ''), 'Ayşe')).toBe(
+            'You removed a reaction',
+        );
     });
 
     it('gives the sent, delivered and read times', () => {
@@ -632,5 +762,83 @@ describe('native menus', () => {
                 displayInline: true,
             },
         ]);
+    });
+});
+
+describe('the room for the time in a bubble', () => {
+    const only = (s: string) => [...s].every((c) => c === FIGURE_SPACE);
+
+    it('is figure spaces only: nothing that could ever be drawn', () => {
+        for (const time of ['00:00', '12:34', '9:05 PM', '21.39']) {
+            const room = metaSpacer({ time, ticks: true, fontSize: 16 });
+            expect(only(room)).toBe(true);
+            expect(room).not.toMatch(/[0-9A-Za-z:]/);
+        }
+    });
+
+    it('keeps more room for the ticks on our messages', () => {
+        const theirs = metaSpacer({
+            time: '12:34',
+            ticks: false,
+            fontSize: 16,
+        });
+        const ours = metaSpacer({ time: '12:34', ticks: true, fontSize: 16 });
+        expect(ours.length).toBeGreaterThan(theirs.length);
+        const offline = metaSpacer({
+            time: '12:34',
+            ticks: true,
+            offline: true,
+            fontSize: 16,
+        });
+        expect(offline.length).toBeGreaterThan(ours.length);
+    });
+
+    it('is at least as wide as the time, the ticks and a gap', () => {
+        for (const fontSize of [14, 16, 17]) {
+            for (const time of ['12:34', '09:41 AM']) {
+                const room = metaSpacer({ time, ticks: true, fontSize });
+                // Figure spaces are at least 0.55 em in SF and Roboto.
+                expect(room.length * 0.55 * fontSize).toBeGreaterThanOrEqual(
+                    metaTextWidth(time) + 18 + 6,
+                );
+            }
+        }
+    });
+
+    it('grows with a longer, 12-hour time', () => {
+        expect(
+            metaSpacer({ time: '09:41 AM', ticks: false, fontSize: 16 }).length,
+        ).toBeGreaterThan(
+            metaSpacer({ time: '09:41', ticks: false, fontSize: 16 }).length,
+        );
+    });
+});
+
+describe('swipe to reply', () => {
+    it('starts only after a clear move to the right', () => {
+        const [left, right] = REPLY_SWIPE.activeOffsetX;
+        expect(right).toBeGreaterThanOrEqual(20);
+        // A swipe to the left never starts it.
+        expect(left).toBeLessThanOrEqual(-1000);
+    });
+
+    it('gives up on a vertical move before it starts', () => {
+        const [up, down] = REPLY_SWIPE.failOffsetY;
+        expect(up).toBeGreaterThanOrEqual(-10);
+        expect(down).toBeLessThanOrEqual(10);
+        // Vertical scrolling fails it before a horizontal move starts it.
+        expect(down).toBeLessThan(REPLY_SWIPE.activeOffsetX[1]);
+    });
+
+    it('follows the finger with friction, only to the right, up to a cap', () => {
+        expect(replyDrag(-40)).toBe(0);
+        expect(replyDrag(36)).toBeCloseTo(36 / REPLY_SWIPE.friction);
+        expect(replyDrag(10_000)).toBe(REPLY_SWIPE.max);
+    });
+
+    it('replies only past the threshold', () => {
+        const at = REPLY_SWIPE.threshold * REPLY_SWIPE.friction;
+        expect(replyTriggered(at - 1)).toBe(false);
+        expect(replyTriggered(at)).toBe(true);
     });
 });

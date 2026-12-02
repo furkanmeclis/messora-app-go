@@ -123,6 +123,8 @@ describe('realtime', () => {
         ]);
         expect(inboxEffects('message.status', 'c')).toEqual(['thread']);
         expect(inboxEffects('message.status', undefined)).toEqual([]);
+        // Reactions changed on a message: refresh that thread.
+        expect(inboxEffects('message.updated', 'c')).toEqual(['thread']);
         expect(inboxEffects('realtime.resynced', undefined)).toEqual(['lists']);
         expect(inboxEffects('campaign.progress', 'c')).toEqual([]);
     });

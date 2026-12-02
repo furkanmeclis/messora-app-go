@@ -287,7 +287,7 @@ function Detail({ p, native }: { p: AIProfile; native: boolean }) {
                             maxLength={100000}
                         />
                     ) : (
-                        <RNHostView matchContents>
+                        <RNHostView matchContents={{ vertical: true }}>
                             <View style={{ paddingVertical: 4 }}>
                                 <Text
                                     selectable
