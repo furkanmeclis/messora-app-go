@@ -8,6 +8,10 @@
 // derivation feeds GET /api/v1/openapi.json, the API reference at /docs/api
 // (apps/docs) and the endpoint inventory in docs/API.md, and Lint keeps the
 // documentation of every public operation complete.
+//
+// The Partner API (docs/PARTNERS.md, the tags of PartnerTagGroups) is
+// published as a document of its own: GET /api/v1/partner/openapi.json and
+// the reference at /docs/partner. The main document leaves it out.
 package apidocs
 
 import (
@@ -41,8 +45,54 @@ const RateLimitExtension = "x-rate-limit"
 // Methods in the order they are listed.
 var Methods = []string{"get", "post", "put", "patch", "delete", "head", "options", "trace"}
 
+// Document names one of the published documents.
+type Document int
+
+const (
+	// Main is the API reference (/docs/api, GET /api/v1/openapi.json).
+	Main Document = iota
+	// Partner is the Partner API reference for notification providers
+	// (/docs/partner, GET /api/v1/partner/openapi.json).
+	Partner
+)
+
+// groups returns the document's tag groups.
+func (d Document) groups() []TagGroup {
+	if d == Partner {
+		return PartnerTagGroups
+	}
+	return TagGroups
+}
+
+// includes reports whether an operation with these tags belongs to the
+// document: the Partner document holds the operations of its tags, the main
+// one every operation but those whose tag only the Partner document lists.
+func (d Document) includes(tags []string) bool {
+	for _, t := range tags {
+		inPartner := hasTag(PartnerTagGroups, t)
+		if d == Partner && inPartner {
+			return true
+		}
+		if d == Main && inPartner && !hasTag(TagGroups, t) {
+			return false
+		}
+	}
+	return d == Main
+}
+
+func hasTag(groups []TagGroup, tag string) bool {
+	for _, g := range groups {
+		if slices.Contains(g.Tags, tag) {
+			return true
+		}
+	}
+	return false
+}
+
 // Options configures the public document.
 type Options struct {
+	// Document is the document to publish (Main when zero).
+	Document Document
 	// Version is the application version (info.version).
 	Version string
 	// APIKeyPerMinute is the request budget of one API key.
@@ -201,22 +251,37 @@ func Scopes(op map[string]any) []string {
 //go:embed intro.md
 var introTemplate string
 
-// TagGroups groups the public tags in the reference's navigation. Tags not
-// listed here end up in "More".
-var TagGroups = []struct {
+//go:embed partner_intro.md
+var partnerIntroTemplate string
+
+// TagGroup is a heading of a reference's navigation with its tags.
+type TagGroup struct {
 	Name string
 	Tags []string
-}{
+}
+
+// TagGroups groups the public tags in the main reference's navigation. Tags
+// not listed here (nor only in PartnerTagGroups) end up in "More".
+var TagGroups = []TagGroup{
 	{"Messaging", []string{"messages", "templates", "channels"}},
 	{"Inbox", []string{"conversations"}},
 	{"Contacts & audiences", []string{"contacts", "segments"}},
 	{"Campaigns", []string{"campaigns"}},
 	{"Automation & integrations", []string{"automations", "webhooks"}},
 	{"Account", []string{"api-keys"}},
-	// Notification providers (docs/PARTNERS.md): their own section.
-	{"Partner API", []string{"partner"}},
 	{"Plans", []string{"catalog"}},
 	{"Service status", []string{"status"}},
+}
+
+// PartnerTagGroups are the Partner API document's tags, grouped for its
+// reference's navigation. A tag listed here and not in TagGroups belongs to
+// the Partner document only; api-keys is in both (checking a key's scopes).
+var PartnerTagGroups = []TagGroup{
+	{"Customers & credits", []string{"partner-customers", "partner-credits"}},
+	{"Sending", []string{"partner-messages", "partner-templates", "partner-opt-outs"}},
+	{"Events", []string{"partner-webhooks"}},
+	{"Reporting", []string{"partner-usage"}},
+	{"Setup", []string{"partner-numbers", "partner-settings", "api-keys"}},
 }
 
 // Public derives the public document from the full one. full is not
@@ -245,12 +310,13 @@ func Public(full Doc, o Options) (Doc, error) {
 			if !ok {
 				continue
 			}
-			if !IsPublished(op) {
+			if !IsPublished(op) || !o.Document.includes(asStrings(op["tags"])) {
 				delete(item, m)
 				continue
 			}
 			kept++
 			publishOperation(op, o)
+			addExamples(d, op)
 			for _, t := range asStrings(op["tags"]) {
 				usedTags[t] = true
 			}
@@ -285,7 +351,7 @@ func Public(full Doc, o Options) (Doc, error) {
 		}
 		tags = append(tags, t)
 	}
-	for _, g := range TagGroups {
+	for _, g := range o.Document.groups() {
 		var names []any
 		for _, t := range g.Tags {
 			if usedTags[t] {
@@ -406,21 +472,37 @@ func publishAnonymous(op map[string]any) {
 	op["description"] = desc + note
 }
 
-var intro = template.Must(template.New("intro").Parse(introTemplate))
+var (
+	intro        = template.Must(template.New("intro").Parse(introTemplate))
+	partnerIntro = template.Must(template.New("partner").Parse(partnerIntroTemplate))
+)
 
-func renderIntro(d introData) string {
+func renderIntro(doc Document, d introData) string {
+	t := intro
+	if doc == Partner {
+		t = partnerIntro
+	}
 	var buf bytes.Buffer
-	if err := intro.Execute(&buf, d); err != nil {
+	if err := t.Execute(&buf, d); err != nil {
 		panic(err) // the embedded template is fixed and tested
 	}
 	return buf.String()
 }
 
+// Title is the document's info.title.
+func (d Document) Title() string {
+	if d == Partner {
+		return "Messora Partner API"
+	}
+	return "Messora API"
+}
+
 func info(full Doc, o Options) map[string]any {
 	out := map[string]any{
-		"title":       "Messora API",
-		"version":     o.Version,
-		"description": renderIntro(introData{APIKeyPerMinute: o.APIKeyPerMinute, BaseURL: o.genericBase()}),
+		"title":   o.Document.Title(),
+		"version": o.Version,
+		"description": renderIntro(o.Document, introData{APIKeyPerMinute: o.APIKeyPerMinute, BaseURL: o.genericBase(),
+			DocsOrigin: o.sharedOrigin()}),
 	}
 	if src, ok := full["info"].(map[string]any); ok {
 		if l, ok := src["license"]; ok {

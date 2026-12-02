@@ -196,7 +196,7 @@ func TestPartnerApplications(t *testing.T) {
 		t.Fatalf("tenant #1 plan %q %v", plan, err)
 	}
 	m, _ = h.mailTo("owner@example.com")
-	if !strings.Contains(m.Body, "workspace="+h.tenantID.String()) || !strings.Contains(m.Body, "/docs/api") {
+	if !strings.Contains(m.Body, "workspace="+h.tenantID.String()) || !strings.Contains(m.Body, "/docs/partner") {
 		t.Fatalf("existing workspace mail: %s", m.Body)
 	}
 

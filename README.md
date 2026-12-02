@@ -85,7 +85,7 @@ If ports 80/443 are taken locally, set e.g. `HTTP_PORT=8088` and
 ```text
           ┌──────── caddy (TLS, routing) ─────────────────────────┐
           │                │                     │                │
-   /api/v1, /webhooks   panel (/)          /connection        /docs/api
+   /api/v1, /webhooks   panel (/)          /connection     /docs/api, /docs/partner
           │                │                     │                │
      messora-api ◄── messora-web (Next.js BFF)  centrifugo   messora-docs
           │   ◄──────────────────────────────────────────────────┘
@@ -102,7 +102,7 @@ realtime updates. Details: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 apps/backend/       Go module: cmd/ (the messora binary and generators), internal/,
                     migrations/, queries/ (sqlc), status/ (status page), Dockerfile
 apps/web/           Next.js panel, BFF and platform admin (Dockerfile, Playwright E2E)
-apps/docs/          Next.js + Fumadocs API reference at /docs/api (reads the API's document)
+apps/docs/          Next.js + Fumadocs API references at /docs/api and /docs/partner (read the API's documents)
 apps/website/       Astro marketing site, messora.tech (own Dockerfile and compose)
 apps/mobile/        Expo app (Android, iOS); openapi.yaml is its generated API subset
 packages/openapi/   openapi.yaml, the single API spec (spec-first)

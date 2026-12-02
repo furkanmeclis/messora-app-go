@@ -18,10 +18,10 @@ export function MessoraMark({ className = 'size-7' }: { className?: string }) {
   );
 }
 
-/** Mark, wordmark and an "API" tag, for the docs navigation. */
-export function MessoraDocsLogo() {
+/** Mark, wordmark and a tag ("API", "Partner API"), for the docs navigation. */
+export function MessoraDocsLogo({ badge = 'API' }: { badge?: string }) {
   return (
-    <span className="inline-flex items-center gap-2" aria-label="Messora API" role="img">
+    <span className="inline-flex items-center gap-2" aria-label={`Messora ${badge}`} role="img">
       <MessoraMark />
       <span aria-hidden className="font-display text-[19px] leading-none font-extrabold tracking-[-0.03em]">
         messora
@@ -30,7 +30,7 @@ export function MessoraDocsLogo() {
         aria-hidden
         className="rounded-md bg-fd-primary/12 px-1.5 py-0.5 text-[11px] font-semibold tracking-wide text-fd-primary"
       >
-        API
+        {badge}
       </span>
     </span>
   );

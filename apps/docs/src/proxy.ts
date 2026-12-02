@@ -28,7 +28,10 @@ export function proxy(req: NextRequest) {
     return res;
 }
 
-// Paths are below the base path; '/' is the reference's own root.
+// Paths are below the base path (/docs): the references' pages, not their
+// assets or search routes (/api/api/…, /partner/api/…).
 export const config = {
-    matcher: ['/', '/((?!_next/static|_next/image|icon.svg|og.png|api/).*)'],
+    matcher: [
+        '/((?!_next/static|_next/image|icon.svg|og.png|api/api/|partner/api/).*)',
+    ],
 };

@@ -89,15 +89,6 @@ Messora's Tech Provider connection pays Meta's fees from its message
 balance: a template sent while it is used up answers `402
 MESSAGE_BALANCE_EXHAUSTED`.
 
-The Partner API (`/partner/…`, for notification providers) answers `403
-PARTNER_NOT_ENABLED` for a workspace that is not a provider. Its credit
-operations answer `402 INSUFFICIENT_CREDITS` when a customer does not have
-enough credits available and `422 CREDIT_EXPIRY_REQUIRED` for credits
-without a future `expires_at`. A send (`POST /partner/messages`) answers
-`409 PARTNER_CUSTOMER_SUSPENDED` for a suspended customer, `422
-RECIPIENT_OPTED_OUT` for a recipient that opted out and `429
-PARTNER_DAILY_LIMIT` past the customer's daily limit (with `Retry-After`).
-
 ## Idempotency
 
 `POST` operations accept an `Idempotency-Key` header (8–200 characters, e.g. a
@@ -160,3 +151,11 @@ once and not ordered: drop duplicates by the event `id`. Failed deliveries
 are retried for about 24 hours and can be redelivered from the delivery log;
 an endpoint whose deliveries keep failing for a day is switched off and the
 workspace's admins are told by e-mail.
+
+## Partner API
+
+Notification providers, software companies that send WhatsApp
+notifications to their own customers through Messora, use the Partner API
+(`/partner/…`): sub-customers, credits, credit-checked sending and usage
+reports. It has a reference of its own, with guides:
+[Partner API reference]({{.DocsOrigin}}/docs/partner).

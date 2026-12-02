@@ -617,26 +617,31 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	if err != nil {
 		return fmt.Errorf("load embedded spec: %w", err)
 	}
-	public, err := apidocs.NewPublished(raw, apidocs.Options{Version: Version, APIKeyPerMinute: apiguard.APIKeyPerMinute,
-		SharedOrigin: svc.hosts.SharedURL()})
-	if err != nil {
-		return err
-	}
-	// A Kurumsal workspace's own address serves the document with that
-	// address; the shared app host, platform and unknown hosts the generic
-	// one, whose server is the shared host (the key names the workspace).
-	docs := apidocs.PerRequest(func(r *http.Request) ([]byte, error) {
-		w, ok, err := svc.workspaceDocs(r)
+	// The main document and the Partner API's (notification providers,
+	// docs/PARTNERS.md) are published separately, each with its reference.
+	for _, doc := range []apidocs.Document{apidocs.Main, apidocs.Partner} {
+		public, err := apidocs.NewPublished(raw, apidocs.Options{Document: doc, Version: Version,
+			APIKeyPerMinute: apiguard.APIKeyPerMinute, SharedOrigin: svc.hosts.SharedURL()})
 		if err != nil {
-			log.WarnContext(r.Context(), "workspace of the API document", "err", err)
+			return err
 		}
-		if !ok {
-			return public.Generic(), nil
-		}
-		return public.For(w)
-	}, log)
-	r.Method(http.MethodGet, apidocs.Path, docs)
-	r.Method(http.MethodHead, apidocs.Path, docs)
+		// A Kurumsal workspace's own address serves the document with that
+		// address; the shared app host, platform and unknown hosts the
+		// generic one, whose server is the shared host (the key names the
+		// workspace).
+		docs := apidocs.PerRequest(func(r *http.Request) ([]byte, error) {
+			w, ok, err := svc.workspaceDocs(r)
+			if err != nil {
+				log.WarnContext(r.Context(), "workspace of the API document", "err", err)
+			}
+			if !ok {
+				return public.Generic(), nil
+			}
+			return public.For(w)
+		}, log)
+		r.Method(http.MethodGet, doc.Path(), docs)
+		r.Method(http.MethodHead, doc.Path(), docs)
+	}
 	// Meta's rate card, published (docs/WHATSAPP.md "Rate card"): the one
 	// platform-wide card with its effective dates, on any host, without
 	// authentication; limited per client address.
@@ -860,11 +865,11 @@ const MetaRatesPath = "/api/v1/meta-rates"
 // form (operation createPartnerApplication, x-messora-public).
 const PartnerApplicationsPath = "/api/v1/partner-applications"
 
-// docsURL is the API reference an approved provider is pointed to (the
-// panel's API page at the shared app host).
+// docsURL is the Partner API reference an approved provider is pointed to
+// (at the shared app host).
 func docsURL(h tenant.Hosts) string {
 	if u := h.SharedURL(); u != "" {
-		return u + "/docs/api"
+		return u + "/docs/partner"
 	}
 	return ""
 }

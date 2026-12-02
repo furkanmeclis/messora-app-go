@@ -89,10 +89,11 @@
 		}
 	}
 
-	# The public API reference (apps/docs, served under its base path) on
-	# every app host; it reads the API's document for the Host it is asked
+	# The public API references (apps/docs, served under its base path
+	# /docs: the API at /docs/api, the Partner API at /docs/partner) on every
+	# app host; they read the API's documents for the Host they are asked
 	# for, so a Kurumsal workspace's own address shows its own API address.
-	@docs path /docs/api /docs/api/*
+	@docs path /docs /docs/*
 	handle @docs {
 		reverse_proxy messora-docs:3000 {
 			header_up X-Forwarded-For {client_ip}

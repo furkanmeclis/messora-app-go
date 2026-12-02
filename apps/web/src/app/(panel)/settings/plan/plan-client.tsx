@@ -212,7 +212,7 @@ function PartnerActive() {
             </div>
             <Button variant="outline" asChild>
                 <Link
-                    href="/docs/api/partner-api/overview"
+                    href="/docs/partner"
                     target="_blank"
                     prefetch={false}
                 >
