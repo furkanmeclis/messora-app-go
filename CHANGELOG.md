@@ -8,6 +8,23 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Mobile app (Android): rows, colours and overflow from device
+  screenshots.** iOS is unchanged.
+  - Form rows no longer wrap their title letter by letter: a short value
+    keeps a capped share of the row and ellipsizes, a long or multi-line
+    one (emails, hashes, numbers with labels) goes under the title.
+  - A form section is one card with flat rows and dividers instead of
+    separate filled boxes inside a card.
+  - Native controls use Messora's indigo in light and dark: no wallpaper
+    green on segmented buttons, no pink in dropdown menus.
+  - Long-press menus keep a list row at full width (the pressed highlight
+    covered half of it and a notification's time ran off the edge) and
+    open on a solid surface with elevation.
+  - Segmented labels stay on one line; four or more choices become a
+    scrolling chip row (automation tabs).
+  - Settings: the role sits under the email, which ellipsizes.
+  - JavaScript only: the native fingerprint is unchanged, so it ships as
+    an over-the-air update.
 - **Website:** section headings that reveal on scroll stayed hidden in Chrome. A fully clipped element is never reported as visible there, so the page now watches the heading's container instead.
 
 ### Added
