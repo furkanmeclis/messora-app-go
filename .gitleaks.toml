@@ -24,6 +24,9 @@ paths = [
 # Passwords used only by tests (also present in earlier commits, so the
 # history scan needs them here, not just inline allow comments).
 regexes = [
+  # A made-up webhook signing secret once used as an example in the
+  # Partner API spec (replaced by a placeholder; still in history).
+  '''whsec_3f9a1c0e5b7d2a4f6e8c0b1d3a5f7b9a''',
   '''Correct-horse-staple-91?''',
   '''Horse-battery-staple-42''',
   '''Every-route-renders-27''',

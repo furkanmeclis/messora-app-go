@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Website:** section headings that reveal on scroll stayed hidden in Chrome. A fully clipped element is never reported as visible there, so the page now watches the heading's container instead.
+
 ### Added
 
 - **Mobile app: reactions on the bubble, contact selection and a new
