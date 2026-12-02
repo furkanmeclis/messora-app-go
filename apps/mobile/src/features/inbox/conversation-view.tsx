@@ -74,6 +74,8 @@ import { MessageInfoSheet } from './chat/info-sheet';
 import { nextReaction, ownReaction } from './chat/reactions';
 import { ReactionsSheet } from './chat/reactions-sheet';
 import { chatPalette } from './chat/palette';
+import { saveNotice, saveToPhone, type SaveOutcome } from './chat/save';
+import type { Saveable } from './chat/save-logic';
 import {
     buildChat,
     countNewSince,
@@ -302,6 +304,23 @@ export function ConversationView({
             ),
         [reactMutate, meId, meName, toast, t],
     );
+    const save = useCallback(
+        async (item: Saveable, sayWhenSlow = false): Promise<SaveOutcome> => {
+            // A long video or a slow network: the menu is gone by now.
+            const slow = sayWhenSlow
+                ? setTimeout(
+                      () => toast.show(t('inbox.save.saving'), 'info'),
+                      800,
+                  )
+                : undefined;
+            try {
+                return await saveToPhone(item, { ws, headers, t });
+            } finally {
+                clearTimeout(slow);
+            }
+        },
+        [ws, headers, t, toast],
+    );
     // Stable while nothing it depends on changes: bubbles are memoised.
     const ctx = useMemo<BubbleContext | null>(
         () =>
@@ -347,6 +366,19 @@ export function ConversationView({
                           void Clipboard.setStringAsync(text).then(() =>
                               toast.show(t('common.copied'), 'success'),
                           ),
+                      onSave: (item) =>
+                          void save(item, true).then((outcome) => {
+                              const n = saveNotice(item, outcome);
+                              if (n) toast.show(t(n.key), n.tone);
+                          }),
+                      saveQuietly: async (item) => {
+                          const outcome = await save(item);
+                          const n = saveNotice(item, outcome);
+                          return {
+                              message: n ? t(n.key) : '',
+                              ok: outcome === 'saved',
+                          };
+                      },
                       onJump: jumpTo,
                       onRetry: (item) =>
                           outbox.update((l) => retry(l, item.id)),
@@ -367,6 +399,7 @@ export function ConversationView({
             canReact,
             t,
             sendReaction,
+            save,
             toast,
             jumpTo,
         ],

@@ -106,5 +106,24 @@ const contacts = {
     shareNotLoaded: 'Only the contacts loaded on screen are shared ({count}).',
     checked: 'Selected',
     notChecked: 'Not selected',
+    bulkPickedTags: '{count} tag selected|{count} tags selected',
+    bulkNewTag: 'New tag',
+    bulkNewTagHint: 'Created and added to the selected contacts.',
+    bulkTagsApply: 'Add',
+    bulkTagsRemove: 'Remove',
+    bulkNothing:
+        'Nothing to change: the selected contacts were already like this.',
+    bulkTagsAdded:
+        '{tags} tags added to the selected contact|{tags} tags added to {count} contacts',
+    bulkTagsRemoved:
+        '{tags} tags removed from the selected contact|{tags} tags removed from {count} contacts',
+    bulkTagsPartial: 'Only {done} of {total} tags were applied. {reason}',
+    more: 'More actions',
+    exportCsv: 'Export as CSV',
+    exportCsvCount:
+        'Export {count} contact as CSV|Export {count} contacts as CSV',
+    exporting: 'Preparing the file…',
+    exportFailed: 'The file could not be prepared. Try again.',
+    shareUnavailable: 'This device cannot share files.',
 };
 export default contacts;

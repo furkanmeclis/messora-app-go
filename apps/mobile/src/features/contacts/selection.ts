@@ -116,6 +116,39 @@ export function bulkTarget(
     };
 }
 
+/** What the tag sheet was asked to do (`newName`: only when adding). */
+export type BulkTagChoice = {
+    mode: 'add' | 'remove';
+    tagIds: readonly string[];
+    newName: string;
+};
+
+/**
+ * The bulk actions of a tag choice, one per tag (the API takes one tag per
+ * request). Removing the tag the list is filtered by comes last: with
+ * everything selected the request carries that filter, and once the tag is
+ * gone it would match nobody.
+ */
+export function bulkTagSteps(
+    choice: BulkTagChoice,
+    filterTagId: string | undefined,
+): Pick<Schemas['ContactBulkRequest'], 'action' | 'tag_id' | 'tag_name'>[] {
+    if (choice.mode === 'add')
+        return [
+            ...choice.tagIds.map((tag_id) => ({
+                action: 'add_tag' as const,
+                tag_id,
+            })),
+            ...(choice.newName
+                ? [{ action: 'add_tag' as const, tag_name: choice.newName }]
+                : []),
+        ];
+    return [
+        ...choice.tagIds.filter((id) => id !== filterTagId),
+        ...choice.tagIds.filter((id) => id === filterTagId),
+    ].map((tag_id) => ({ action: 'remove_tag' as const, tag_id }));
+}
+
 /** Escapes a vCard 3.0 value (backslash, comma, semicolon, newline). */
 function vcardEscape(v: string): string {
     return v

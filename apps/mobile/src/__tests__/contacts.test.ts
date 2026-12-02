@@ -18,6 +18,7 @@ import {
     BULK_MAX_IDS,
     NO_SELECTION,
     allSelected,
+    bulkTagSteps,
     bulkTarget,
     isSelected,
     selectedCount,
@@ -26,6 +27,7 @@ import {
     singleSelected,
     toVCard,
 } from '@/features/contacts/selection';
+import { exportFilename, exportQuery } from '@/features/contacts/export';
 import { dictionaries } from '@/i18n/messages';
 import { createTranslator } from '@/i18n/translate';
 
@@ -276,6 +278,42 @@ describe('selection', () => {
             ids: Array.from({ length: BULK_MAX_IDS + 1 }, (_, i) => `c${i}`),
         };
         expect(bulkTarget(many, {})).toBeNull();
+    });
+
+    it('applies one tag per request, the filtered tag last', () => {
+        expect(
+            bulkTagSteps(
+                { mode: 'add', tagIds: ['t1', 't2'], newName: 'Fuar' },
+                't1',
+            ),
+        ).toEqual([
+            { action: 'add_tag', tag_id: 't1' },
+            { action: 'add_tag', tag_id: 't2' },
+            { action: 'add_tag', tag_name: 'Fuar' },
+        ]);
+        // Removing t1 first would leave the filter (tag t1) without matches.
+        expect(
+            bulkTagSteps(
+                { mode: 'remove', tagIds: ['t1', 't2'], newName: '' },
+                't1',
+            ),
+        ).toEqual([
+            { action: 'remove_tag', tag_id: 't2' },
+            { action: 'remove_tag', tag_id: 't1' },
+        ]);
+    });
+
+    it('exports the list as filtered, in a dated file', () => {
+        expect(exportQuery({})).toEqual({ format: 'csv' });
+        expect(exportQuery({ q: ' ay ', tagId: 't1' })).toEqual({
+            format: 'csv',
+            q: 'ay',
+            tag_id: 't1',
+        });
+        expect(exportQuery({ q: 'x'.repeat(120) }).q).toHaveLength(100);
+        expect(exportFilename(new Date(2026, 11, 3))).toBe(
+            'messora-contacts-2026-12-03.csv',
+        );
     });
 
     it('writes vCards with escaped values', () => {

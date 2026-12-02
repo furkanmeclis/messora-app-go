@@ -8,6 +8,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Mobile: save files, tag many contacts, export CSV.** Photos and videos
+  in a conversation are saved to the phone's gallery from the message's
+  menu or the full-screen view, documents through the share sheet. Several
+  tags, also a new one, are added to or removed from the selected contacts
+  in one go. Roles with `contacts.export` export the filtered contact list
+  as CSV to the share sheet, with the panel's audit entry. The app asks only
+  to add to the gallery, never to read it. Needs a new native build.
 - **Unlimited credits for sub-customers.** A provider can exempt a
   sub-customer from credits with `unlimited_credits` (Partner API create and
   update, or the switch on the customer's page). Its sends are not refused

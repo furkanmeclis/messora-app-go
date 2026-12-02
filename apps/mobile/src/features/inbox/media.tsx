@@ -3,9 +3,10 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { Image } from 'expo-image';
 import * as Sharing from 'expo-sharing';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { Download, Pause, Play, X } from 'lucide-react-native';
+import { Check, Download, Pause, Play, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import {
+    AccessibilityInfo,
     ActivityIndicator,
     Modal,
     Pressable,
@@ -95,6 +96,12 @@ export function formatBytes(n: number | null | undefined, intl: string) {
     return `${new Intl.NumberFormat(intl, { maximumFractionDigits: i ? 1 : 0 }).format(v)} ${units[i]}`;
 }
 
+/**
+ * Keeps the open photo or video on the phone and answers with what to tell
+ * the person (empty: nothing) and whether it worked.
+ */
+export type SaveFile = () => Promise<{ message: string; ok: boolean }>;
+
 /** A photo in a bubble; a tap opens it full screen with pinch to zoom. */
 export function ImageMedia({
     uri,
@@ -104,6 +111,7 @@ export function ImageMedia({
     width = 240,
     height,
     radius: r,
+    onSave,
 }: {
     uri: string;
     ws: Workspace;
@@ -112,6 +120,8 @@ export function ImageMedia({
     width?: number;
     height?: number;
     radius?: number;
+    /** Adds a save button to the full-screen view. */
+    onSave?: SaveFile;
 }) {
     const { colors, radius } = useTheme();
     const [open, setOpen] = useState(false);
@@ -145,6 +155,7 @@ export function ImageMedia({
                 visible={open}
                 onClose={() => setOpen(false)}
                 title={label}
+                onSave={onSave}
             >
                 <ZoomableImage
                     source={{ uri, headers: h }}
@@ -156,16 +167,99 @@ export function ImageMedia({
     );
 }
 
-/** The full-screen viewer: black, a close button, optional title. */
+/**
+ * The viewer's save button. The viewer is a window above the app's toasts,
+ * so the result shows here: a check, and the message under the button.
+ */
+function SaveButton({ onSave }: { onSave: SaveFile }) {
+    const t = useT();
+    const [busy, setBusy] = useState(false);
+    const [result, setResult] = useState<{ message: string; ok: boolean }>();
+    useEffect(() => {
+        if (!result) return;
+        const timer = setTimeout(() => setResult(undefined), 3500);
+        return () => clearTimeout(timer);
+    }, [result]);
+    const save = async () => {
+        setResult(undefined);
+        setBusy(true);
+        const r = await onSave();
+        setBusy(false);
+        if (!r.message) return;
+        setResult(r);
+        AccessibilityInfo.announceForAccessibility(r.message);
+    };
+    return (
+        <View>
+            <Pressable
+                testID="media-save"
+                role="button"
+                accessibilityLabel={t('inbox.save.toGallery')}
+                accessibilityState={{ busy, disabled: busy }}
+                disabled={busy}
+                hitSlop={8}
+                onPress={() => void save()}
+                style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: 22,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: 'rgba(0,0,0,0.5)',
+                }}
+            >
+                {busy ? (
+                    <ActivityIndicator color="#FFFFFF" />
+                ) : result?.ok ? (
+                    <Check color="#FFFFFF" size={22} />
+                ) : (
+                    <Download color="#FFFFFF" size={22} />
+                )}
+            </Pressable>
+            {result ? (
+                <View
+                    style={{
+                        position: 'absolute',
+                        top: 52,
+                        right: 0,
+                        width: 260,
+                        alignItems: 'flex-end',
+                    }}
+                >
+                    <RNText
+                        testID="media-save-result"
+                        style={[
+                            systemType.subhead,
+                            {
+                                color: '#FFFFFF',
+                                backgroundColor: 'rgba(0,0,0,0.75)',
+                                borderRadius: 12,
+                                overflow: 'hidden',
+                                paddingHorizontal: 12,
+                                paddingVertical: 8,
+                            },
+                        ]}
+                    >
+                        {result.message}
+                    </RNText>
+                </View>
+            ) : null}
+        </View>
+    );
+}
+
+/** The full-screen viewer: black, close, optional title and save button. */
 export function MediaViewer({
     visible,
     onClose,
     title,
+    onSave,
     children,
 }: {
     visible: boolean;
     onClose: () => void;
     title?: string;
+    onSave?: SaveFile;
     children: React.ReactNode;
 }) {
     const t = useT();
@@ -218,7 +312,10 @@ export function MediaViewer({
                         >
                             {title}
                         </RNText>
-                    ) : null}
+                    ) : (
+                        <View style={{ flex: 1 }} />
+                    )}
+                    {onSave ? <SaveButton onSave={onSave} /> : null}
                 </View>
             </View>
         </Modal>
@@ -264,6 +361,7 @@ export function VideoMedia({
     label,
     width = 240,
     radius: r,
+    onSave,
 }: {
     uri: string;
     ws: Workspace;
@@ -271,6 +369,8 @@ export function VideoMedia({
     label: string;
     width?: number;
     radius?: number;
+    /** Adds a save button to the full-screen view. */
+    onSave?: SaveFile;
 }) {
     const { colors, radius } = useTheme();
     const [open, setOpen] = useState(false);
@@ -336,6 +436,7 @@ export function VideoMedia({
                 visible={open}
                 onClose={() => setOpen(false)}
                 title={label}
+                onSave={onSave}
             >
                 <VideoPlayerView uri={uri} headers={h} />
             </MediaViewer>
@@ -493,10 +594,35 @@ export function AudioMedia({
 }
 
 /**
- * Downloads a file (with the bearer header for the API's own files) to
- * the cache and opens the share sheet, where people open, send or save it
- * (Save Image/Save Video put photos and videos in Photos). Throws when the
- * download fails.
+ * Downloads a file (with the bearer header for the API's own files) to a
+ * folder of its own in the cache. Throws when the download fails.
+ */
+export async function downloadToCache({
+    uri,
+    ws,
+    headers,
+    filename,
+}: {
+    uri: string;
+    ws: Workspace;
+    headers?: Headers;
+    /** A safe local file name, with its extension. */
+    filename: string;
+}): Promise<{ file: File; dir: Directory }> {
+    // Its own folder keeps the file's name clean ("winter.jpg").
+    const dir = new Directory(Paths.cache, `share-${Date.now()}`);
+    dir.create({ intermediates: true, idempotent: true });
+    const file = await File.downloadFileAsync(uri, new File(dir, filename), {
+        headers: headersFor(uri, ws, headers),
+        idempotent: true,
+    });
+    return { file, dir };
+}
+
+/**
+ * Downloads a file and opens the share sheet, where people open, send or
+ * save it (Save Image/Save Video put photos and videos in Photos). Throws
+ * when the download fails.
  */
 export async function downloadAndShare({
     uri,
@@ -512,14 +638,7 @@ export async function downloadAndShare({
     filename: string;
     mimeType?: string;
 }): Promise<void> {
-    // Its own folder keeps the shared name clean ("winter.jpg").
-    const dir = new Directory(Paths.cache, `share-${Date.now()}`);
-    dir.create({ intermediates: true, idempotent: true });
-    const dest = new File(dir, filename);
-    const file = await File.downloadFileAsync(uri, dest, {
-        headers: headersFor(uri, ws, headers),
-        idempotent: true,
-    });
+    const { file } = await downloadToCache({ uri, ws, headers, filename });
     if (await Sharing.isAvailableAsync())
         await Sharing.shareAsync(file.uri, {
             mimeType,
