@@ -16,7 +16,7 @@ faq:
   - q: "KVKK başvuruma ne kadar sürede yanıt verilir?"
     a: "Başvurular talebin niteliğine göre en kısa sürede ve en geç 30 gün içinde ücretsiz olarak yanıtlanır. İşlem ayrıca bir maliyet gerektirirse Kişisel Verileri Koruma Kurulu'nun belirlediği tarife uygulanabilir."
   - q: "Silinen bir kişiyi geri getirebilir miyim?"
-    a: "Hayır. Kişiyi silmek kişi kaydını, notlarını, sohbetlerini ve mesaj geçmişini kalıcı olarak kaldırır; bu işlem geri alınamaz."
+    a: "Hayır. Kişiyi silmek kişi kaydını, notlarını, konuşmalarını ve mesaj geçmişini kalıcı olarak kaldırır; bu işlem geri alınamaz."
   - q: "Verilerimiz nerede barındırılıyor?"
     a: "Messora, Amazon Web Services'in Frankfurt (Almanya, eu-central-1) bölgesinde barındırılır. Alt işleyenlerin listesi Alt İşleyenler sayfasındadır."
 ---
@@ -36,7 +36,7 @@ Bir müşteriniz verilerinin silinmesini isterse bunu panelden kendiniz yapabili
 2. **Kişiyi sil**'i seçin.
 3. Onay penceresinde işlemi onaylayın.
 
-Kişi, notları ve bütün mesaj geçmişi kalıcı olarak silinir; bu işlem geri alınamaz. Birden çok kişiyi silmek için listede kişileri seçip **Sil**'i kullanabilirsiniz; sohbetleri, mesajları ve notları da silinir.
+Kişi, notları ve bütün mesaj geçmişi kalıcı olarak silinir; bu işlem geri alınamaz. Birden çok kişiyi silmek için listede kişileri seçip **Sil**'i kullanabilirsiniz; konuşmaları, mesajları ve notları da silinir.
 
 Kişi silme yetkisi varsayılan olarak **Sahip**, **Yönetici** ve **Müdür** rollerindedir. Ayrıntılar: [Roller ve yetkiler](/help/roles-and-permissions).
 
