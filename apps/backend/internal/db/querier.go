@@ -189,6 +189,13 @@ type Querier interface {
 	CountMessagesForAccount(ctx context.Context, accountID uuid.UUID) (int64, error)
 	CountOAuthGrantToolCall(ctx context.Context, id uuid.UUID) error
 	CountOpenSupportTickets(ctx context.Context) (int64, error)
+	CountPartnerApplicationsByStatus(ctx context.Context) ([]CountPartnerApplicationsByStatusRow, error)
+	// A customer's sends since the start of its day; released ones (failed)
+	// do not count.
+	CountPartnerSendsSince(ctx context.Context, arg CountPartnerSendsSinceParams) (int64, error)
+	// The customers the filter matches and those of them with sends in the
+	// range.
+	CountPartnerUsageCustomers(ctx context.Context, arg CountPartnerUsageCustomersParams) (CountPartnerUsageCustomersRow, error)
 	CountPasskeysOfUser(ctx context.Context, userID uuid.UUID) (int64, error)
 	CountPendingInvoices(ctx context.Context) (int64, error)
 	CountPendingRecipients(ctx context.Context, campaignID uuid.UUID) (int64, error)
@@ -263,6 +270,7 @@ type Querier interface {
 	DecideAIDraft(ctx context.Context, arg DecideAIDraftParams) (ConversationAiDraft, error)
 	// The platform's approval (status queued or cooling_off) or rejection.
 	DecideDataRequest(ctx context.Context, arg DecideDataRequestParams) (DataRequest, error)
+	DecidePartnerApplication(ctx context.Context, arg DecidePartnerApplicationParams) (PartnerApplication, error)
 	// Meta withheld the message for ecosystem health (131049): it waits outside
 	// any campaign window until next_attempt_at.
 	DeferMessage(ctx context.Context, arg DeferMessageParams) error
@@ -297,6 +305,8 @@ type Querier interface {
 	DeleteOldWebhookEvents(ctx context.Context, before time.Time) (int64, error)
 	// Keeps a member's newest @keep threads.
 	DeleteOldestAssistantThreads(ctx context.Context, arg DeleteOldestAssistantThreadsParams) error
+	DeletePartnerOptOut(ctx context.Context, arg DeletePartnerOptOutParams) (int64, error)
+	DeletePartnerTemplateSetting(ctx context.Context, templateName string) error
 	DeletePasskey(ctx context.Context, arg DeletePasskeyParams) (int64, error)
 	DeletePlatformAIProvider(ctx context.Context, id uuid.UUID) (int64, error)
 	DeletePlatformSetting(ctx context.Context, key string) error
@@ -466,8 +476,23 @@ type Querier interface {
 	GetOpenPlanChangeRequest(ctx context.Context) (PlanChangeRequest, error)
 	GetOpenPlanProforma(ctx context.Context) (Proforma, error)
 	GetOutgoingWebhookEvent(ctx context.Context, id uuid.UUID) (OutgoingWebhookEvent, error)
+	GetPartnerApplication(ctx context.Context, id uuid.UUID) (GetPartnerApplicationRow, error)
+	GetPartnerApplicationForUpdate(ctx context.Context, id uuid.UUID) (PartnerApplication, error)
+	GetPartnerCreditLotByKey(ctx context.Context, arg GetPartnerCreditLotByKeyParams) (PartnerCreditLot, error)
+	GetPartnerCreditReservation(ctx context.Context, id uuid.UUID) (PartnerCreditReservation, error)
+	GetPartnerCustomer(ctx context.Context, id uuid.UUID) (PartnerCustomer, error)
+	GetPartnerCustomerByExternalID(ctx context.Context, externalID string) (PartnerCustomer, error)
+	GetPartnerMessage(ctx context.Context, messageID uuid.UUID) (PartnerMessage, error)
+	GetPartnerMessageByKey(ctx context.Context, idempotencyKey string) (PartnerMessage, error)
+	GetPartnerMessageByWAMID(ctx context.Context, wamid string) (PartnerMessage, error)
+	GetPartnerOptOut(ctx context.Context, arg GetPartnerOptOutParams) (PartnerOptOut, error)
+	GetPartnerProvider(ctx context.Context, id uuid.UUID) (GetPartnerProviderRow, error)
+	GetPartnerSettings(ctx context.Context) (PartnerSetting, error)
+	GetPartnerTemplateCosts(ctx context.Context, arg GetPartnerTemplateCostsParams) ([]PartnerTemplateCost, error)
+	GetPartnerTemplateSetting(ctx context.Context, templateName string) (PartnerTemplateSetting, error)
 	GetPasskeyByCredentialID(ctx context.Context, credentialID []byte) (WebauthnCredential, error)
 	GetPaytrCallbackForUpdate(ctx context.Context, id uuid.UUID) (PaytrCallback, error)
+	GetPendingPartnerApplicationByEmail(ctx context.Context, email string) (PartnerApplication, error)
 	GetPhoneNumber(ctx context.Context, id uuid.UUID) (PhoneNumber, error)
 	GetPhoneNumberByMetaID(ctx context.Context, phoneNumberID string) (PhoneNumber, error)
 	GetPhoneNumberThroughput(ctx context.Context, id uuid.UUID) (*int32, error)
@@ -682,6 +707,22 @@ type Querier interface {
 	// ── Messages ────────────────────────────────────────────────────────────────
 	InsertOutboundMessage(ctx context.Context, arg InsertOutboundMessageParams) (Message, error)
 	InsertOutgoingWebhookEvent(ctx context.Context, arg InsertOutgoingWebhookEventParams) error
+	// Notification providers (internal/modules/partners, docs/PARTNERS.md).
+	// Applications are platform data (the platform role); sub-customers, the
+	// credit ledger and the tariff belong to the provider's workspace
+	// (row-level security).
+	// ── Applications ───────────────────────────────────────────────────────────
+	InsertPartnerApplication(ctx context.Context, arg InsertPartnerApplicationParams) (PartnerApplication, error)
+	InsertPartnerApplicationEvent(ctx context.Context, arg InsertPartnerApplicationEventParams) error
+	InsertPartnerCreditEntry(ctx context.Context, arg InsertPartnerCreditEntryParams) (PartnerCreditEntry, error)
+	// ── Credit ledger ──────────────────────────────────────────────────────────
+	InsertPartnerCreditLot(ctx context.Context, arg InsertPartnerCreditLotParams) (PartnerCreditLot, error)
+	InsertPartnerCreditReservation(ctx context.Context, arg InsertPartnerCreditReservationParams) (PartnerCreditReservation, error)
+	// ── Sub-customers ──────────────────────────────────────────────────────────
+	InsertPartnerCustomer(ctx context.Context, arg InsertPartnerCustomerParams) (PartnerCustomer, error)
+	InsertPartnerMessage(ctx context.Context, arg InsertPartnerMessageParams) (PartnerMessage, error)
+	// ── Opt-outs ───────────────────────────────────────────────────────────────
+	InsertPartnerOptOut(ctx context.Context, arg InsertPartnerOptOutParams) (PartnerOptOut, error)
 	// ── PayTR callbacks (platform) ──────────────────────────────────────────────
 	InsertPaytrCallback(ctx context.Context, arg InsertPaytrCallbackParams) (PaytrCallback, error)
 	// ── Plan change requests ───────────────────────────────────────────────────
@@ -763,6 +804,9 @@ type Querier interface {
 	// before and deleted since).
 	KnownQuotaPhones(ctx context.Context, arg KnownQuotaPhonesParams) ([]string, error)
 	LastAssistantMessage(ctx context.Context, threadID uuid.UUID) (AssistantMessage, error)
+	// The newest send to a recipient from a number (reply attribution).
+	LastPartnerMessageTo(ctx context.Context, arg LastPartnerMessageToParams) (PartnerMessage, error)
+	LastPartnerSend(ctx context.Context) (time.Time, error)
 	// The newest automatic charge of a proforma (renewal retries).
 	LastRecurringPayment(ctx context.Context, proformaID uuid.UUID) (CardPayment, error)
 	// When an operator last resumed the campaign from a spam protection pause.
@@ -876,6 +920,7 @@ type Querier interface {
 	// in the last few minutes: the periodic check verifies them once their
 	// TXT record is in place, without the admin pressing "Verify".
 	ListDomainsToRecheck(ctx context.Context) ([]uuid.UUID, error)
+	ListDuePartnerCustomers(ctx context.Context, arg ListDuePartnerCustomersParams) ([]uuid.UUID, error)
 	// Referrals whose hold ended.
 	ListDueReferrals(ctx context.Context, arg ListDueReferralsParams) ([]uuid.UUID, error)
 	ListFXRates(ctx context.Context, arg ListFXRatesParams) ([]ListFXRatesRow, error)
@@ -903,6 +948,7 @@ type Querier interface {
 	ListMobileDevices(ctx context.Context, userID uuid.UUID) ([]MobileDevice, error)
 	// The person's signed-in devices with a push token.
 	ListMobilePushTargets(ctx context.Context, userID uuid.UUID) ([]ListMobilePushTargetsRow, error)
+	ListNotificationNumbers(ctx context.Context) ([]PhoneNumber, error)
 	// A person's notifications, newest first (cursor: older than before).
 	ListNotifications(ctx context.Context, arg ListNotificationsParams) ([]Notification, error)
 	// Notifications created or updated since a moment (realtime re-sync).
@@ -918,6 +964,28 @@ type Querier interface {
 	ListOAuthGrants(ctx context.Context, userID *uuid.UUID) ([]ListOAuthGrantsRow, error)
 	ListOffers(ctx context.Context, status *string) ([]Offer, error)
 	ListOpenInvitations(ctx context.Context) ([]ListOpenInvitationsRow, error)
+	ListOpenPartnerCreditLots(ctx context.Context, customerID uuid.UUID) ([]PartnerCreditLot, error)
+	ListOpenPartnerCreditLotsFor(ctx context.Context, ids []uuid.UUID) ([]PartnerCreditLot, error)
+	// The workspaces the account with this address owns (an approval may
+	// enable one of them instead of opening a new one).
+	ListOwnedWorkspacesByEmail(ctx context.Context, email string) ([]ListOwnedWorkspacesByEmailRow, error)
+	ListPartnerApplicationEvents(ctx context.Context, applicationID uuid.UUID) ([]PartnerApplicationEvent, error)
+	ListPartnerApplications(ctx context.Context, arg ListPartnerApplicationsParams) ([]ListPartnerApplicationsRow, error)
+	ListPartnerCreditEntries(ctx context.Context, arg ListPartnerCreditEntriesParams) ([]PartnerCreditEntry, error)
+	ListPartnerCustomers(ctx context.Context, arg ListPartnerCustomersParams) ([]PartnerCustomer, error)
+	ListPartnerCustomersByID(ctx context.Context, ids []uuid.UUID) ([]PartnerCustomer, error)
+	// Sends, newest first (message ids are time-ordered).
+	ListPartnerMessages(ctx context.Context, arg ListPartnerMessagesParams) ([]ListPartnerMessagesRow, error)
+	ListPartnerOptOuts(ctx context.Context, arg ListPartnerOptOutsParams) ([]PartnerOptOut, error)
+	// ── Platform panel ─────────────────────────────────────────────────────────
+	// Platform role: the companies whose plan includes the partner feature or
+	// that have sub-customers (a provider whose plan changed keeps its
+	// history).
+	ListPartnerProviders(ctx context.Context) ([]ListPartnerProvidersRow, error)
+	// The lots a reservation holds credits from (its reserve entries).
+	ListPartnerReservationEntries(ctx context.Context, reservationID *uuid.UUID) ([]PartnerCreditEntry, error)
+	ListPartnerTemplateCosts(ctx context.Context) ([]PartnerTemplateCost, error)
+	ListPartnerTemplateSettings(ctx context.Context) ([]PartnerTemplateSetting, error)
 	// Passkeys and linked sign-in accounts. Global, like users.
 	ListPasskeysOfUser(ctx context.Context, userID uuid.UUID) ([]WebauthnCredential, error)
 	ListPaytrCallbacks(ctx context.Context, arg ListPaytrCallbacksParams) ([]ListPaytrCallbacksRow, error)
@@ -963,6 +1031,7 @@ type Querier interface {
 	// The workspaces a person can sign in to at the shared app host, the one
 	// they signed in to most recently first (support sessions do not count).
 	ListSignInMemberships(ctx context.Context, userID uuid.UUID) ([]ListSignInMembershipsRow, error)
+	ListStalePartnerSends(ctx context.Context, arg ListStalePartnerSendsParams) ([]PartnerMessage, error)
 	ListStaleSupportAttachments(ctx context.Context, arg ListStaleSupportAttachmentsParams) ([]SupportAttachment, error)
 	ListStaleUpgrades(ctx context.Context, now time.Time) ([]Proforma, error)
 	// A ticket's files (internal ones only for the platform role).
@@ -990,6 +1059,12 @@ type Querier interface {
 	ListTenantReferralRewards(ctx context.Context, tenantID uuid.UUID) ([]ReferralReward, error)
 	ListTenantReferrals(ctx context.Context, arg ListTenantReferralsParams) ([]ListTenantReferralsRow, error)
 	ListTenants(ctx context.Context, arg ListTenantsParams) ([]ListTenantsRow, error)
+	// The expiry job (platform role): companies with lots past their expiry
+	// that still have credits left.
+	ListTenantsWithDuePartnerLots(ctx context.Context, arg ListTenantsWithDuePartnerLotsParams) ([]uuid.UUID, error)
+	// ── Unsettled sends (the partners job) ─────────────────────────────────────
+	// Platform role: companies with sends still reserved since before a time.
+	ListTenantsWithStalePartnerSends(ctx context.Context, arg ListTenantsWithStalePartnerSendsParams) ([]uuid.UUID, error)
 	// A conversation's messages, newest first, before the cursor message.
 	ListThreadMessages(ctx context.Context, arg ListThreadMessagesParams) ([]Message, error)
 	// Usage rows of conversations without a campaign since @since (the
@@ -1028,6 +1103,11 @@ type Querier interface {
 	// Serializes changes that could remove an owner, so two concurrent
 	// demotions cannot both pass the "at least one owner" check.
 	LockOwnerChanges(ctx context.Context) error
+	// The customer's lots with credits left, soonest expiry first (FEFO).
+	LockPartnerCreditLots(ctx context.Context, customerID uuid.UUID) ([]PartnerCreditLot, error)
+	// Every change of a customer's credits locks the customer first, so the
+	// ledger's operations on one customer run one after the other.
+	LockPartnerCustomer(ctx context.Context, id uuid.UUID) (PartnerCustomer, error)
 	// Serialises the limit checks of campaigns sharing an account. Advisory
 	// locks are database-wide, so the key names the tenant too.
 	LockPortfolio(ctx context.Context, accountID uuid.UUID) error
@@ -1061,6 +1141,8 @@ type Querier interface {
 	MarkMobilePushSent(ctx context.Context, id uuid.UUID) error
 	MarkMobileRefreshTokenUsed(ctx context.Context, id uuid.UUID) error
 	MarkNotificationRead(ctx context.Context, arg MarkNotificationReadParams) (int64, error)
+	// Records that the provider is told about a state; nothing when it was.
+	MarkPartnerMessageEvent(ctx context.Context, arg MarkPartnerMessageEventParams) (PartnerMessage, error)
 	MarkPlatformAIModelsSynced(ctx context.Context, id uuid.UUID) error
 	MarkPlatformSessionReauthenticated(ctx context.Context, id uuid.UUID) (*time.Time, error)
 	MarkProformaFulfilled(ctx context.Context, id uuid.UUID) error
@@ -1155,7 +1237,33 @@ type Querier interface {
 	OpsWaitingReply(ctx context.Context, arg OpsWaitingReplyParams) ([]OpsWaitingReplyRow, error)
 	// Waiting runs whose resume task may have been lost.
 	OverdueWaitingRuns(ctx context.Context) ([]uuid.UUID, error)
+	// Each customer's latest send (whenever it was).
+	PartnerLastSends(ctx context.Context, ids []uuid.UUID) ([]PartnerLastSendsRow, error)
+	// Whether a recipient opted out of every customer or of this one.
+	PartnerOptedOut(ctx context.Context, arg PartnerOptedOutParams) (bool, error)
+	PartnerUsageCostByCustomer(ctx context.Context, arg PartnerUsageCostByCustomerParams) ([]PartnerUsageCostByCustomerRow, error)
+	// Meta's cost of the sends: the per-message estimate (Meta's pricing
+	// category × the imported rate card, messages.cost_amount) per currency.
+	// unpriced: sends Meta took without a stored cost (no rate, no pricing
+	// reported yet).
+	PartnerUsageCostPeriods(ctx context.Context, arg PartnerUsageCostPeriodsParams) ([]PartnerUsageCostPeriodsRow, error)
+	PartnerUsageCreditPeriods(ctx context.Context, arg PartnerUsageCreditPeriodsParams) ([]PartnerUsageCreditPeriodsRow, error)
+	PartnerUsageCreditsByCustomer(ctx context.Context, arg PartnerUsageCreditsByCustomerParams) ([]PartnerUsageCreditsByCustomerRow, error)
+	// Why sends failed in the range, the most frequent first.
+	PartnerUsageFailures(ctx context.Context, arg PartnerUsageFailuresParams) ([]PartnerUsageFailuresRow, error)
+	// Usage reports of the Partner API (docs/PARTNERS.md "Usage"), the
+	// partners job's seven-day release and the platform panel's provider
+	// report. Every tenant-scoped query runs in the provider's own
+	// transaction (row-level security).
+	//
+	// A send counts in the period it was created in; its status is the
+	// message's current one. Ledger entries count in the period they were
+	// written in. The customer filter (customer_id, status, q) applies to
+	// every figure.
+	PartnerUsageMessagePeriods(ctx context.Context, arg PartnerUsageMessagePeriodsParams) ([]PartnerUsageMessagePeriodsRow, error)
+	PartnerUsageMessagesByCustomer(ctx context.Context, arg PartnerUsageMessagesByCustomerParams) ([]PartnerUsageMessagesByCustomerRow, error)
 	PhoneNumberExists(ctx context.Context, id uuid.UUID) (bool, error)
+	PhoneNumberNotificationOnly(ctx context.Context, id uuid.UUID) (bool, error)
 	// Reports the marker of a plan-limit notification already sent (read
 	// before InsertPlanLimitNotice so creations above the threshold do not
 	// write, and wait on, the marker every time).
@@ -1217,6 +1325,9 @@ type Querier interface {
 	ReachedRecently(ctx context.Context, arg ReachedRecentlyParams) (bool, error)
 	// A working token was stored: an account flagged by Meta errors is usable again.
 	ReactivateWhatsAppAccount(ctx context.Context, id uuid.UUID) error
+	// The customers that messaged a recipient from a number since a time,
+	// the latest first.
+	RecentPartnerCustomersTo(ctx context.Context, arg RecentPartnerCustomersToParams) ([]uuid.UUID, error)
 	RecentRunForContact(ctx context.Context, arg RecentRunForContactParams) (bool, error)
 	// Who a recipient is, for the automation triggers about their response
 	// (reaction, campaign_reply): contact, the campaign's number and the
@@ -1344,7 +1455,13 @@ type Querier interface {
 	SetMetaWebhookKey(ctx context.Context, arg SetMetaWebhookKeyParams) (MetaConnection, error)
 	SetMobilePreviews(ctx context.Context, arg SetMobilePreviewsParams) error
 	SetNotificationEmailPending(ctx context.Context, id uuid.UUID) error
+	SetPartnerCreditLot(ctx context.Context, arg SetPartnerCreditLotParams) error
+	// ── Sending (Phase 20 P2) ──────────────────────────────────────────────────
+	SetPartnerCustomerLimits(ctx context.Context, arg SetPartnerCustomerLimitsParams) (PartnerCustomer, error)
+	SetPartnerCustomerLowNotified(ctx context.Context, arg SetPartnerCustomerLowNotifiedParams) error
 	SetPaytrCallbackOutcome(ctx context.Context, arg SetPaytrCallbackOutcomeParams) (PaytrCallback, error)
+	// ── Numbers ────────────────────────────────────────────────────────────────
+	SetPhoneNumberNotificationOnly(ctx context.Context, arg SetPhoneNumberNotificationOnlyParams) (PhoneNumber, error)
 	// Values from a webhook; NULL keeps what is stored.
 	SetPhoneNumberSignals(ctx context.Context, arg SetPhoneNumberSignalsParams) error
 	SetPlanContactTiers(ctx context.Context, arg SetPlanContactTiersParams) (Plan, error)
@@ -1395,6 +1512,10 @@ type Querier interface {
 	SetWhatsAppAccountCurrency(ctx context.Context, arg SetWhatsAppAccountCurrencyParams) error
 	// Records what Meta's debug_token said about the stored token.
 	SetWhatsAppTokenInfo(ctx context.Context, arg SetWhatsAppTokenInfoParams) (WhatsappAccount, error)
+	SettlePartnerCreditReservation(ctx context.Context, arg SettlePartnerCreditReservationParams) (PartnerCreditReservation, error)
+	// Settles a send once: the update locks the row, and a second settlement
+	// (a retried webhook) finds it settled and changes nothing.
+	SettlePartnerMessage(ctx context.Context, arg SettlePartnerMessageParams) (PartnerMessage, error)
 	// Deleted tenants keep their slug: an address is never handed to someone else.
 	SlugInUse(ctx context.Context, arg SlugInUseParams) (bool, error)
 	// The campaign's last n attempts (recipients whose message reached Meta)
@@ -1430,6 +1551,8 @@ type Querier interface {
 	ThreadHasTemplateAsset(ctx context.Context, arg ThreadHasTemplateAssetParams) (bool, error)
 	// The first message names an untitled thread.
 	TitleAssistantThread(ctx context.Context, arg TitleAssistantThreadParams) error
+	// The customers with the most sends in the range.
+	TopPartnerCustomers(ctx context.Context, arg TopPartnerCustomersParams) ([]TopPartnerCustomersRow, error)
 	// Updates at most once a minute to avoid write amplification under load.
 	TouchApiKey(ctx context.Context, id uuid.UUID) error
 	TouchAssistantThread(ctx context.Context, id uuid.UUID) error
@@ -1470,6 +1593,7 @@ type Querier interface {
 	UpdateMobileDevice(ctx context.Context, arg UpdateMobileDeviceParams) (MobileDevice, error)
 	// Replaces every editable field (the service merges the request first).
 	UpdateOffer(ctx context.Context, arg UpdateOfferParams) (Offer, error)
+	UpdatePartnerCustomer(ctx context.Context, arg UpdatePartnerCustomerParams) (PartnerCustomer, error)
 	UpdatePasswordHash(ctx context.Context, arg UpdatePasswordHashParams) error
 	UpdatePlan(ctx context.Context, arg UpdatePlanParams) (Plan, error)
 	UpdatePlatformAIProvider(ctx context.Context, arg UpdatePlatformAIProviderParams) (PlatformAiProvider, error)
@@ -1520,6 +1644,11 @@ type Querier interface {
 	// https URL): created on first use, refreshed from every fetch. Only such
 	// public clients are ever updated here.
 	UpsertOAuthMetadataClient(ctx context.Context, arg UpsertOAuthMetadataClientParams) (OauthClient, error)
+	UpsertPartnerSettings(ctx context.Context, creditLowThreshold *int64) (PartnerSetting, error)
+	// ── Template tariff ────────────────────────────────────────────────────────
+	UpsertPartnerTemplateCost(ctx context.Context, arg UpsertPartnerTemplateCostParams) (PartnerTemplateCost, error)
+	// ── Company name variable ──────────────────────────────────────────────────
+	UpsertPartnerTemplateSetting(ctx context.Context, arg UpsertPartnerTemplateSettingParams) (PartnerTemplateSetting, error)
 	// ── Phone numbers ───────────────────────────────────────────────────────────
 	// Called with Meta's current values (connect, sync and the hourly signal
 	// sync); a throughput Meta did not report keeps the stored one.

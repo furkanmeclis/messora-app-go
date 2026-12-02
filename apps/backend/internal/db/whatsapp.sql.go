@@ -363,7 +363,7 @@ func (q *Queries) GetContact(ctx context.Context, id uuid.UUID) (Contact, error)
 }
 
 const getDefaultPhoneNumber = `-- name: GetDefaultPhoneNumber :one
-SELECT id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id FROM phone_numbers ORDER BY is_default DESC, created_at LIMIT 1
+SELECT id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only FROM phone_numbers ORDER BY is_default DESC, created_at LIMIT 1
 `
 
 func (q *Queries) GetDefaultPhoneNumber(ctx context.Context) (PhoneNumber, error) {
@@ -386,6 +386,7 @@ func (q *Queries) GetDefaultPhoneNumber(ctx context.Context) (PhoneNumber, error
 		&i.ThroughputMps,
 		&i.SignalsCheckedAt,
 		&i.TenantID,
+		&i.NotificationOnly,
 	)
 	return i, err
 }
@@ -522,7 +523,7 @@ func (q *Queries) GetMessageByWAMID(ctx context.Context, wamid *string) (Message
 }
 
 const getPhoneNumber = `-- name: GetPhoneNumber :one
-SELECT id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id FROM phone_numbers WHERE id = $1
+SELECT id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only FROM phone_numbers WHERE id = $1
 `
 
 func (q *Queries) GetPhoneNumber(ctx context.Context, id uuid.UUID) (PhoneNumber, error) {
@@ -545,12 +546,13 @@ func (q *Queries) GetPhoneNumber(ctx context.Context, id uuid.UUID) (PhoneNumber
 		&i.ThroughputMps,
 		&i.SignalsCheckedAt,
 		&i.TenantID,
+		&i.NotificationOnly,
 	)
 	return i, err
 }
 
 const getPhoneNumberByMetaID = `-- name: GetPhoneNumberByMetaID :one
-SELECT id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id FROM phone_numbers WHERE phone_number_id = $1
+SELECT id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only FROM phone_numbers WHERE phone_number_id = $1
 `
 
 func (q *Queries) GetPhoneNumberByMetaID(ctx context.Context, phoneNumberID string) (PhoneNumber, error) {
@@ -573,6 +575,7 @@ func (q *Queries) GetPhoneNumberByMetaID(ctx context.Context, phoneNumberID stri
 		&i.ThroughputMps,
 		&i.SignalsCheckedAt,
 		&i.TenantID,
+		&i.NotificationOnly,
 	)
 	return i, err
 }
@@ -1176,7 +1179,7 @@ func (q *Queries) ListMessagesByContact(ctx context.Context, arg ListMessagesByC
 }
 
 const listPhoneNumbers = `-- name: ListPhoneNumbers :many
-SELECT p.id, p.account_id, p.phone_number_id, p.display_phone_number, p.verified_name, p.quality_rating, p.messaging_limit, p.throughput_level, p.code_verification_status, p.meta_status, p.is_default, p.created_at, p.updated_at, p.throughput_mps, p.signals_checked_at, p.tenant_id, a.name AS account_name, a.waba_id
+SELECT p.id, p.account_id, p.phone_number_id, p.display_phone_number, p.verified_name, p.quality_rating, p.messaging_limit, p.throughput_level, p.code_verification_status, p.meta_status, p.is_default, p.created_at, p.updated_at, p.throughput_mps, p.signals_checked_at, p.tenant_id, p.notification_only, a.name AS account_name, a.waba_id
 FROM phone_numbers p JOIN whatsapp_accounts a ON a.id = p.account_id
 ORDER BY p.is_default DESC, p.created_at
 `
@@ -1198,6 +1201,7 @@ type ListPhoneNumbersRow struct {
 	ThroughputMps          *int32
 	SignalsCheckedAt       *time.Time
 	TenantID               uuid.UUID
+	NotificationOnly       bool
 	AccountName            string
 	WabaID                 string
 }
@@ -1228,6 +1232,7 @@ func (q *Queries) ListPhoneNumbers(ctx context.Context) ([]ListPhoneNumbersRow, 
 			&i.ThroughputMps,
 			&i.SignalsCheckedAt,
 			&i.TenantID,
+			&i.NotificationOnly,
 			&i.AccountName,
 			&i.WabaID,
 		); err != nil {
@@ -1921,7 +1926,7 @@ ON CONFLICT (phone_number_id) DO UPDATE SET
     meta_status              = excluded.meta_status,
     updated_at               = now()
 WHERE phone_numbers.account_id = excluded.account_id
-RETURNING id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id
+RETURNING id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only
 `
 
 type UpsertPhoneNumberParams struct {
@@ -1971,6 +1976,7 @@ func (q *Queries) UpsertPhoneNumber(ctx context.Context, arg UpsertPhoneNumberPa
 		&i.ThroughputMps,
 		&i.SignalsCheckedAt,
 		&i.TenantID,
+		&i.NotificationOnly,
 	)
 	return i, err
 }

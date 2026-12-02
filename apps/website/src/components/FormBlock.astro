@@ -4,12 +4,14 @@ import type { Lang } from '../data/types';
 import { forms } from '../../server/forms-spec.mjs';
 import { t } from '../i18n/ui';
 import { legalRoutes } from '../data/routes';
-interface Props { type: keyof typeof forms; lang: Lang; submit?: string; compact?: boolean }
-const { type, lang, submit, compact = false } = Astro.props;
+// ok and okMail replace the success title and the success note under the reference (e.g. when the
+// confirmation e-mail comes from the app, not from this site).
+interface Props { type: keyof typeof forms; lang: Lang; submit?: string; compact?: boolean; ok?: string; okMail?: string }
+const { type, lang, submit, compact = false, ok, okMail } = Astro.props;
 const spec = forms[type] as { fields: any[] };
 const u = t(lang).form;
 const id = (n: string) => `f-${type}-${n}`;
-const pairs = new Set(['name', 'email', 'company', 'phone', 'idno', 'waphone', 'business', 'website', 'team', 'interest', 'ptype', 'clients', 'rtype', 'relation']);
+const pairs = new Set(['name', 'email', 'company', 'phone', 'idno', 'waphone', 'business', 'website', 'team', 'interest', 'ptype', 'clients', 'rtype', 'relation', 'volume']);
 // Group consecutive short fields into two-column rows.
 const rows: any[][] = [];
 for (const f of spec.fields) {
@@ -20,7 +22,7 @@ for (const f of spec.fields) {
 }
 const kvkkHref = legalRoutes.kvkk[lang];
 ---
-<form class="form" data-form={type} novalidate data-ok={u.ok} data-okmail={u.okMail} data-err={u.err} data-rate={u.rate} data-sending={u.sending}>
+<form class="form" data-form={type} novalidate data-ok={ok ?? u.ok} data-okmail={okMail ?? u.okMail} data-err={u.err} data-rate={u.rate} data-sending={u.sending}>
   {rows.map((row) => (
     <div class={row.length === 2 ? 'row2' : undefined} style={row.length === 1 ? 'display:contents' : undefined}>
       {row.map((f: any) => f.type === 'checkbox' ? (

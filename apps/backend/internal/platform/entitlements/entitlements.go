@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 	"sync"
 	"time"
@@ -50,6 +51,11 @@ const (
 	// AIAssistant is the in-panel AI assistant (docs/ASSISTANT.md): it
 	// works with the plan's MCP tool packs and Messora's AI keys.
 	AIAssistant Feature = "ai_assistant"
+	// Partner makes the workspace a notification provider: the Partner API
+	// (/partner/*: sub-customers, their credits, the template tariff;
+	// docs/PARTNERS.md). Providers are admitted by application only, so
+	// the built-in plan leaves it off and rewards and codes never grant it.
+	Partner Feature = "partner"
 )
 
 // MCP tool packs: each category of MCP tools needs its feature next to
@@ -71,7 +77,25 @@ var MCPPacks = []Feature{MCPContacts, MCPInbox, MCPMessaging, MCPTemplates, MCPC
 	MCPLibrary, MCPInsights}
 
 // AllFeatures lists every feature in a stable order.
-var AllFeatures = append([]Feature{CustomSMTP, BYOAIKeys, CustomDomain, PublicAPI, Webhooks, AIAgents, MCPServer, AIAssistant}, MCPPacks...)
+var AllFeatures = append(append([]Feature{CustomSMTP, BYOAIKeys, CustomDomain, PublicAPI, Webhooks, AIAgents, MCPServer, AIAssistant}, MCPPacks...),
+	Partner)
+
+// admissionOnly features are switched on by a platform admin's decision
+// only (an approved application): never by the built-in plan, a reward or
+// a code.
+var admissionOnly = []Feature{Partner}
+
+// AdmissionOnly reports whether f is switched on only by a platform admin's
+// decision on an application (partner). The /me summary leaves such
+// features out: the panel reads them from the plan overview, and the
+// mobile app has no use for them.
+func AdmissionOnly(f Feature) bool { return slices.Contains(admissionOnly, f) }
+
+// Grantable reports whether f may be granted for a while (rewards, codes):
+// a switchable feature that is not admitted by application.
+func Grantable(f Feature) bool {
+	return Known(f) && !slices.Contains(admissionOnly, f)
+}
 
 // Resource is something a plan counts.
 type Resource string
@@ -191,11 +215,12 @@ func Default() Plan {
 	}
 }
 
-// defaultFeatures switches every feature on (the built-in plan).
+// defaultFeatures switches every feature on (the built-in plan), except
+// the ones admitted by application.
 func defaultFeatures() map[Feature]bool {
 	m := make(map[Feature]bool, len(AllFeatures))
 	for _, f := range AllFeatures {
-		m[f] = true
+		m[f] = !slices.Contains(admissionOnly, f)
 	}
 	return m
 }
@@ -336,15 +361,22 @@ func For(ctx context.Context, p Provider) (Plan, error) {
 // Error codes.
 const (
 	CodeFeatureNotInPlan = "FEATURE_NOT_IN_PLAN"
-	CodePlanLimitReached = "PLAN_LIMIT_REACHED"
-	CodeQuotaExceeded    = "QUOTA_EXCEEDED"
+	// CodePartnerNotEnabled is the 403 of the Partner API for a workspace
+	// whose plan does not include the partner feature.
+	CodePartnerNotEnabled = "PARTNER_NOT_ENABLED"
+	CodePlanLimitReached  = "PLAN_LIMIT_REACHED"
+	CodeQuotaExceeded     = "QUOTA_EXCEEDED"
 )
 
 // ErrFeature is the 403 for a feature the plan does not include; the
 // feature key is in the error details (field "feature").
 func ErrFeature(f Feature) *apperr.Error {
-	return &apperr.Error{Status: http.StatusForbidden, Code: CodeFeatureNotInPlan,
-		Message: "Your plan does not include this feature",
+	code, msg := CodeFeatureNotInPlan, "Your plan does not include this feature"
+	if f == Partner {
+		code, msg = CodePartnerNotEnabled, "The provider programme is not enabled for this workspace"
+	}
+	return &apperr.Error{Status: http.StatusForbidden, Code: code,
+		Message: msg,
 		Details: []apperr.Detail{{Field: "feature", Code: string(f), Message: "Not included in the workspace's plan"}}}
 }
 

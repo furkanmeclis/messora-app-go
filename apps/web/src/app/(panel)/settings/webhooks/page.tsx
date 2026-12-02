@@ -19,11 +19,45 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function WebhooksPage() {
     const me = await requirePermission('webhooks.manage');
     const enabled = hasFeature(me, 'webhooks');
-    const [endpoints, catalogue, t] = await Promise.all([
-        api<Schemas['WebhookEndpoint'][]>('/webhook-endpoints'),
-        api<Schemas['WebhookEventTypeInfo'][]>('/webhook-event-types'),
-        getT(),
-    ]);
+    const [endpoints, standardCatalogue, partnerCatalogue, partnerSubs, t] =
+        await Promise.all([
+            api<Schemas['WebhookEndpoint'][]>('/webhook-endpoints'),
+            api<Schemas['WebhookEventTypeInfo'][]>('/webhook-event-types'),
+            // A provider workspace (the partner feature) also subscribes to
+            // the Partner API's events; others get 403 and see none.
+            api<Schemas['PartnerWebhookEventTypeInfo'][]>(
+                '/partner/webhook-events',
+            )
+                .then((r) => r.data)
+                .catch(() => null),
+            api<Schemas['PartnerWebhookSubscription'][]>(
+                '/partner/webhook-endpoints',
+            )
+                .then((r) => r.data)
+                .catch(() => null),
+            getT(),
+        ]);
+    const partner = partnerCatalogue !== null;
+    // The Partner API's events join the catalogue (their own group) and
+    // each endpoint's list, so the editor treats them alike.
+    const catalogue = {
+        data: [
+            ...standardCatalogue.data,
+            ...((partnerCatalogue ??
+                []) as unknown as Schemas['WebhookEventTypeInfo'][]),
+        ],
+    };
+    const subs = new Map(
+        (partnerSubs ?? []).map((s) => [s.endpoint_id, s.event_types]),
+    );
+    endpoints.data = endpoints.data.map((e) => ({
+        ...e,
+        event_types: [
+            ...e.event_types,
+            ...((subs.get(e.id) ??
+                []) as string[] as Schemas['WebhookEventType'][]),
+        ],
+    }));
     // Locked and nothing to clean up: the feature intro, full page.
     if (!enabled && endpoints.data.length === 0) {
         return (
@@ -36,7 +70,12 @@ export default async function WebhooksPage() {
                 title={t('webhooks.title')}
                 description={t('webhooks.description')}
                 actions={
-                    enabled && <EndpointDialog catalogue={catalogue.data} />
+                    enabled && (
+                        <EndpointDialog
+                            catalogue={catalogue.data}
+                            partner={partner}
+                        />
+                    )
                 }
             />
             {!enabled && (
@@ -49,6 +88,7 @@ export default async function WebhooksPage() {
             <EndpointTable
                 endpoints={endpoints.data}
                 catalogue={catalogue.data}
+                partner={partner}
             />
         </>
     );

@@ -66,7 +66,7 @@ func (q *Queries) CountBillableInMonth(ctx context.Context, arg CountBillableInM
 }
 
 const findPhoneNumberByDisplay = `-- name: FindPhoneNumberByDisplay :one
-SELECT id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id FROM phone_numbers
+SELECT id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only FROM phone_numbers
 WHERE account_id = $1
   AND regexp_replace(display_phone_number, '[^0-9]', '', 'g') = regexp_replace($2::text, '[^0-9]', '', 'g')
 LIMIT 1
@@ -97,6 +97,7 @@ func (q *Queries) FindPhoneNumberByDisplay(ctx context.Context, arg FindPhoneNum
 		&i.ThroughputMps,
 		&i.SignalsCheckedAt,
 		&i.TenantID,
+		&i.NotificationOnly,
 	)
 	return i, err
 }

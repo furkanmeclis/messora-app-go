@@ -12,6 +12,7 @@ import { createOpenAPI } from 'fumadocs-openapi/server';
 import type { TOCItemType } from 'fumadocs-core/toc';
 import type { StructuredData } from 'fumadocs-core/mdx-plugins/remark-structure';
 import { fetchSpec, type OpenAPIDocument } from './spec';
+import { partnerGuides, type Guide } from '@/content/partner-guides';
 
 /** File and folder names: "Contacts & audiences" → contacts-and-audiences. */
 export function slugify(name: string): string {
@@ -83,6 +84,20 @@ function intro(doc: OpenAPIDocument): IntroData {
     };
 }
 
+/** The navigation group of the partner operations (apidocs.TagGroups). */
+const PARTNER_GROUP = 'Partner API';
+
+/** A guide page, rendered and searched like the introduction. */
+function guide(g: Guide): IntroData {
+    return {
+        title: g.title,
+        description: g.description,
+        body: g.body,
+        toc: getTableOfContents(g.body),
+        structuredData: structure(g.body),
+    };
+}
+
 async function build(doc: OpenAPIDocument) {
     const openapi = createOpenAPI({
         input: { messora: () => doc as never },
@@ -123,13 +138,33 @@ async function build(doc: OpenAPIDocument) {
         const group = groups.find(
             (g) => file.path === `${slugify(g.name)}/meta.json`,
         );
-        if (group) data.pages = group.tags.map(slugify);
+        if (!group) continue;
+        data.pages = group.tags.map(slugify);
+        // The Partner API group starts with its guides, then the reference.
+        if (group.name === PARTNER_GROUP)
+            data.pages = [
+                '---Guides---',
+                ...partnerGuides.map((g) => g.slug),
+                '---Reference---',
+                ...data.pages,
+            ];
     }
     const introPage = intro(doc);
+    const pages: { type: 'page'; path: string; data: IntroData }[] = [
+        { type: 'page', path: 'index.json', data: introPage },
+    ];
+    // The guides only where the document has the Partner API group.
+    if (groups.some((g) => g.name === PARTNER_GROUP))
+        for (const g of partnerGuides)
+            pages.push({
+                type: 'page',
+                path: `${slugify(PARTNER_GROUP)}/${g.slug}.json`,
+                data: guide(g),
+            });
     const introSource: Source<{
         pageData: PageData & IntroData;
         metaData: MetaData;
-    }> = { files: [{ type: 'page', path: 'index.json', data: introPage }] };
+    }> = { files: pages };
     const source = loader(
         {
             intro: introSource,

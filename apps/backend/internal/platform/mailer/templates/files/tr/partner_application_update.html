@@ -1,0 +1,12 @@
+{{define "content"}}
+{{if eq .D.Stage "received"}}<p {{ui "p"}}>Sağlayıcı programı başvurunuz bize ulaştı. Ekibimiz başvurunuzu inceleyip iş günlerinde size e-postayla dönecek.</p>
+{{else if eq .D.Stage "approved"}}<p {{ui "p"}}>Başvurunuz onaylandı: <strong>{{.D.Company}}</strong> artık Messora sağlayıcısı. Alt müşterilerinizi, kredilerini ve şablon kredi tarifenizi Partner API ile yönetebilirsiniz.</p>
+{{if .D.Invited}}<p {{ui "p"}}>Sağlayıcı çalışma alanınızın davet bağlantısını ayrı bir e-postayla gönderdik. Daveti kabul edip hesabınızı oluşturduktan sonra API anahtarınızı Ayarlar → API anahtarları sayfasından alabilirsiniz.</p>
+{{else}}<p {{ui "p"}}>Mevcut çalışma alanınızda Partner API açıldı. API anahtarınızı Ayarlar → API anahtarları sayfasından alabilirsiniz.</p>
+{{end}}{{else}}<p {{ui "p"}}>Ekibimiz başvurunuzu inceledi ve şu an onaylayamıyor.</p>
+{{end}}
+{{template "rows" (rows "Başvuru numarası" .D.Reference "Firma" .D.Company "Gerekçe" .D.Reason)}}
+{{if and (eq .D.Stage "approved") .D.WorkspaceURL}}{{template "button" (dict "URL" .D.WorkspaceURL "Label" "Çalışma alanını aç")}}
+{{else if and (eq .D.Stage "approved") .D.DocsURL}}{{template "button" (dict "URL" .D.DocsURL "Label" "Partner API belgeleri")}}
+{{end}}
+{{end}}

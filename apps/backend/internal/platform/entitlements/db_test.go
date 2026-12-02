@@ -157,7 +157,7 @@ func TestAllowAddAndLimitDetails(t *testing.T) {
 	if p.Limited(Contacts) || !p.Limited(PhoneNumbers) {
 		t.Fatal("Limited")
 	}
-	if got := p.FeatureList(); len(got) != len(AllFeatures) {
+	if got := p.FeatureList(); len(got) != len(AllFeatures)-1 { // all but partner
 		t.Fatalf("features: %v", got)
 	}
 	// For answers the default outside a tenant (platform work).

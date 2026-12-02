@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -39,6 +40,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/offers"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ops"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/partners"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/plans"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/platform"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/privacy"
@@ -101,6 +103,7 @@ type (
 	quietHandler      = quiethours.Handler
 	privacyHandler    = privacy.Handler
 	referralsHandler  = referrals.Handler
+	partnersHandler   = partners.Handler
 )
 
 // apiServer composes every module handler into api.ServerInterface; the
@@ -137,6 +140,7 @@ type apiServer struct {
 	*quietHandler
 	*privacyHandler
 	*referralsHandler
+	*partnersHandler
 }
 
 var _ api.ServerInterface = apiServer{}
@@ -198,6 +202,10 @@ type services struct {
 	// referrals is the referral programme (docs/BILLING.md "Referral
 	// programme").
 	referrals *referrals.Service
+	// partners is the notification provider programme: applications,
+	// sub-customers, the credit ledger and the template tariff
+	// (docs/PARTNERS.md).
+	partners *partners.Service
 	// notify is the per-user notification layer (docs/NOTIFICATIONS.md).
 	notify *notify.Service
 	// status is the status page's data, alerts the operations alerts,
@@ -468,6 +476,29 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	idsvc.SetReferral(out.referrals.Signup)
 	out.plansSvc = plans.New(pool, plans.Options{Plans: func() entitlements.Provider { return out.plans },
 		Invalidate: planDB.Invalidate, InvalidateAll: planDB.InvalidateAll, Credits: credit, AI: aiSvc, Identity: idsvc, Redis: rdb, Logger: log})
+	// The provider programme: approvals open the workspace through the
+	// platform module and assign the plan through the plans module.
+	out.partners = partners.New(pool, partners.Options{Identity: idsvc, Limiter: ratelimit.New(rdb, "messora:rl"), Logger: log,
+		CreateWorkspace: plat.CreateTenant, SetPlan: out.plansSvc.SetTenantPlan, DocsURL: docsURL(hosts), Messaging: msg,
+		Timezone: func(ctx context.Context) string {
+			v, err := st.Get(ctx)
+			if err != nil {
+				return ""
+			}
+			return v.DefaultTimezone
+		},
+		PlanFeatures: func(ctx context.Context, key string) (map[string]bool, bool, error) {
+			p, err := q.GetPlan(tenant.Platform(ctx), key)
+			if err != nil {
+				return nil, false, err
+			}
+			f := map[string]bool{}
+			_ = json.Unmarshal(p.Features, &f)
+			return f, p.Active, nil
+		}})
+	// Partner API sends settle their credits and reach the provider's
+	// webhooks in the transactions that record their states and replies.
+	msg.SetPartnerHooks(messaging.PartnerHooks{State: out.partners.OnMessageState, Inbound: out.partners.OnInbound})
 	// /me tells the panel the plan's features, whether AI credits ran out
 	// and the subscription's state (billing banners).
 	out.plansSvc.SetMeBilling(func(ctx context.Context, id uuid.UUID) plans.MeBilling { return plans.MeBilling(bill.Me(ctx, id)) })
@@ -560,6 +591,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		quietHandler:     quiethours.NewHandler(svc.quiet, log),
 		privacyHandler:   privacy.NewHandler(svc.privacy, log),
 		referralsHandler: referrals.NewHandler(svc.referrals, log),
+		partnersHandler:  partners.NewHandler(svc.partners, log),
 	}
 	// The MCP server (docs/MCP.md): its tools are API
 	// operations, called in-process through the guard as the member.
@@ -693,6 +725,11 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	r.Method(http.MethodHead, PublicPlansPath, catalog)
 	// The service status (status.<base>, the login page's banner): public
 	// like the catalogue, coarse states only (docs/OPERATIONS.md).
+	// The provider programme's application form (the website's server
+	// posts it): public like the catalogue, with the module's own limits
+	// per address and per applicant on top.
+	r.Method(http.MethodPost, PartnerApplicationsPath, publicRoute("partner-applications", srv.CreatePartnerApplication,
+		ratelimit.New(rdb, "messora:rl"), log))
 	current := publicRoute("status", srv.GetPublicStatus, ratelimit.New(rdb, "messora:rl"), log)
 	r.Method(http.MethodGet, PublicStatusPath, current)
 	r.Method(http.MethodHead, PublicStatusPath, current)
@@ -818,6 +855,19 @@ func campaignCap(fair *fairness.Source, plans entitlements.Provider) func(contex
 
 // MetaRatesPath is the public Meta rate card.
 const MetaRatesPath = "/api/v1/meta-rates"
+
+// PartnerApplicationsPath is the provider programme's public application
+// form (operation createPartnerApplication, x-messora-public).
+const PartnerApplicationsPath = "/api/v1/partner-applications"
+
+// docsURL is the API reference an approved provider is pointed to (the
+// panel's API page at the shared app host).
+func docsURL(h tenant.Hosts) string {
+	if u := h.SharedURL(); u != "" {
+		return u + "/docs/api"
+	}
+	return ""
+}
 
 // PublicPlansPath is the public plan catalogue (operation listPublicPlans,
 // x-messora-public; the spec's x-rate-limit states publicPerMinute).

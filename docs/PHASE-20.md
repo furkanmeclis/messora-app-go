@@ -44,6 +44,13 @@ Bütün alt müşteriler sağlayıcının tek numarasını paylaşır:
 - P2'de alt müşteri bazında günlük üst sınır ayarı ve askıya alma bulunur.
 - Kalite izleme ve otomatik askı Faz 2'dedir.
 
+## 3a. P3 kararları (2026-12-02, sahibin vekili)
+
+- **Sonucu bilinmeyen gönderim:** Meta 7 gün içinde gönderildi/başarısız demezse rezervasyon **iade edilir** (alt müşteri bilinmeyen sonuç için ödemez); sağlayıcıya `message.unknown` gider. Sonradan gelen rapor kredi düşmez.
+- **İptal kelimeleri global kalır:** izin iptali sağlayıcının numarasının tamamı için geçerlidir; belgede açıkça yazılı.
+- **`partner.send` kapsamı:** yalnızca `POST /partner/messages`, `GET /partner/messages/{id}` ve `GET /partner/templates`. `partner.manage` her şeyi kapsar.
+- **`reply.received` yalnızca bildirim modundaki numaralarda;** diğer numaralarda normal `message.received` kalır.
+
 ## 4. Kabul ölçütleri
 
 - Her paket OpenAPI'de tanımlı ve üretilen kod güncel; `make check` temiz.

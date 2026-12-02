@@ -4,6 +4,7 @@ import {
     BookUser,
     Bot,
     FileText,
+    Handshake,
     Images,
     Inbox,
     KeyRound,
@@ -32,6 +33,9 @@ export type NavItem = {
     group: 'workspace' | 'administration' | 'account';
     /** Second key of the "G then …" shortcut. */
     goKey?: string;
+    /** Shown only to workspaces with this plan feature (/me leaves some
+     * features out, so the layout tells: see visibleNav). */
+    feature?: 'partner';
 };
 
 /**
@@ -118,6 +122,16 @@ export const NAV: NavItem[] = [
         icon: Bot,
         permission: 'ai.read',
         group: 'workspace',
+    },
+    {
+        // The provider programme's sub-customers (docs/PARTNERS.md "Panel").
+        id: 'partner',
+        href: '/partner/customers',
+        label: 'nav.partner',
+        icon: Handshake,
+        permission: 'partner.read',
+        group: 'workspace',
+        feature: 'partner',
     },
     {
         id: 'channels',
@@ -216,11 +230,17 @@ export const NAV: NavItem[] = [
 ];
 
 /** Items the user may open. While two-factor enrolment is pending only
- * the security page is available. */
-export function visibleNav(permissions: string[], restricted: boolean) {
+ * the security page is available; an item of a feature shows only with
+ * that feature. */
+export function visibleNav(
+    permissions: string[],
+    restricted: boolean,
+    features: readonly string[] = [],
+) {
     return NAV.filter(
         (i) =>
             (!i.permission || permissions.includes(i.permission)) &&
+            (!i.feature || features.includes(i.feature)) &&
             (!restricted || i.id === 'security'),
     );
 }
@@ -228,6 +248,8 @@ export function visibleNav(permissions: string[], restricted: boolean) {
 /** The most specific item matching a path (/settings/webhooks is not also
  * /settings). */
 export function activeNav(pathname: string): NavItem | undefined {
+    if (pathname === '/partner' || pathname.startsWith('/partner/'))
+        return NAV.find((i) => i.id === 'partner');
     return NAV.filter((i) =>
         i.href === '/'
             ? pathname === '/'

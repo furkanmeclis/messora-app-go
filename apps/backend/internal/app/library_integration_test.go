@@ -421,6 +421,13 @@ func TestMediaLibrary(t *testing.T) {
 				t.Fatalf("campaign header: %s", s.Raw)
 			}
 		}
+		// A finished campaign is a use that is no longer live (its active
+		// check was NULL and the detail failed with 500).
+		d = h.do(call{method: "GET", path: "/api/v1/library/assets/" + bannerID, token: owner})
+		h.expect(d, 200, "")
+		if uses := d.data()["uses"].([]any); len(uses) != 1 || dig(uses, 0, "active") != false {
+			t.Fatalf("uses after the campaign: %s", d.raw)
+		}
 		// Finished: no longer blocks the delete.
 		h.expect(h.do(call{method: "DELETE", path: "/api/v1/library/assets/" + bannerID, token: agent}), 403, "")
 	})

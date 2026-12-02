@@ -426,6 +426,9 @@ a.card:hover .ibox { transform: translateY(-2px) rotate(-4deg); }
 .check { display: flex; gap: 10px; align-items: flex-start; font-size: .9rem; color: var(--muted); }
 .check input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--indigo); flex: none; }
 .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+/* A sent form hides its fields and button (site.ts); [hidden] must win over
+   their own display. */
+.form [hidden] { display: none !important; }
 .form-status { border-radius: 14px; padding: 16px 18px; font-size: .96rem; display: none; }
 .form-status.ok { display: block; background: var(--mint-soft); color: #064E3B; }
 .form-status.bad { display: block; background: #FEE4E2; color: #7A271A; }

@@ -1,0 +1,12 @@
+{{define "content"}}
+{{if eq .D.Stage "received"}}<p {{ui "p"}}>We received your provider programme application. Our team reviews it and gets back to you by e-mail on business days.</p>
+{{else if eq .D.Stage "approved"}}<p {{ui "p"}}>Your application is approved: <strong>{{.D.Company}}</strong> is now a Messora provider. You can manage your sub-customers, their credits and your template credit tariff with the Partner API.</p>
+{{if .D.Invited}}<p {{ui "p"}}>We sent the invitation to your provider workspace in a separate e-mail. Once you accept it and create your account, get your API key under Settings → API keys.</p>
+{{else}}<p {{ui "p"}}>The Partner API is now on in your existing workspace. Get your API key under Settings → API keys.</p>
+{{end}}{{else}}<p {{ui "p"}}>Our team reviewed your application and can't approve it at this time.</p>
+{{end}}
+{{template "rows" (rows "Reference" .D.Reference "Company" .D.Company "Reason" .D.Reason)}}
+{{if and (eq .D.Stage "approved") .D.WorkspaceURL}}{{template "button" (dict "URL" .D.WorkspaceURL "Label" "Open your workspace")}}
+{{else if and (eq .D.Stage "approved") .D.DocsURL}}{{template "button" (dict "URL" .D.DocsURL "Label" "Partner API documentation")}}
+{{end}}
+{{end}}

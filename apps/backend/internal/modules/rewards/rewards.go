@@ -150,7 +150,7 @@ func (r Reward) Validate() error {
 		if r.Days < 1 || r.Days > MaxDays {
 			return fmt.Errorf("%w: between 1 and %d days", ErrInvalid, MaxDays)
 		}
-		if !entitlements.Known(r.Feature) {
+		if !entitlements.Grantable(r.Feature) {
 			return fmt.Errorf("%w: unknown feature %q", ErrInvalid, r.Feature)
 		}
 	case PeriodExtension:

@@ -53,6 +53,8 @@ var personalTables = []string{
 	"media_asset_uses", "media_asset_meta", "media_assets", "media_files", "whatsapp_account_events",
 	"password_reset_tokens", "email_verification_tokens", "tenant_attribution", "audit_logs",
 	"meta_routes", "meta_webhook_keys", "support_access_grants",
+	// A provider's opt-out list: recipients' numbers only.
+	"partner_opt_outs",
 	// Last: the search queue the statements above filled (the company's
 	// documents are purged instead).
 	"search_outbox",
@@ -85,6 +87,13 @@ var anonymizeStatements = []string{
 		requester_email = NULL, requester_name = NULL WHERE tenant_id = $1`,
 	`UPDATE support_messages SET body = '', body_html = NULL WHERE tenant_id = $1`,
 	`UPDATE feedback_items SET message = '', page_url = '', context = '{}'::jsonb WHERE tenant_id = $1`,
+	// A provider's sub-customers keep their key, names and credits; their
+	// contact details and the provider's own data go.
+	`UPDATE partner_customers SET contact_name = NULL, contact_email = NULL, contact_phone = NULL, metadata = '{}'::jsonb,
+		updated_at = now() WHERE tenant_id = $1`,
+	// Their sends keep customer, credits and template; the recipient
+	// becomes the contact's placeholder number.
+	`UPDATE partner_messages pm SET recipient = c.phone_e164 FROM contacts c WHERE c.id = pm.contact_id AND pm.tenant_id = $1`,
 }
 
 // billingStatements keep the money records with the personal contact
@@ -104,6 +113,11 @@ var billingStatements = []string{
 // e-mail domain, kept on the inviting company's referral).
 var invitedStatements = []string{
 	`UPDATE referrals SET signup_ip = NULL, email_domain = '', updated_at = now() WHERE referee_tenant_id = $1`,
+	// The provider programme application that opened or enabled the
+	// workspace (a platform record): the applicant's personal details.
+	`UPDATE partner_applications SET contact_name = 'Anonymized', email = 'erased-' || id::text || '@invalid.messora', phone = '-',
+		use_case = 'Anonymized', submitted_ip = NULL, submitted_user_agent = '', attribution = '{}'::jsonb, updated_at = now()
+	 WHERE tenant_id = $1`,
 }
 
 // erase anonymizes or deletes r's company.

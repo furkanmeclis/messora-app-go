@@ -303,6 +303,20 @@ Sent by "send test event"; cannot be subscribed to.
 {"endpoint_id": "01a2…", "message": "This is a test event from Messora."}
 ```
 
+### Partner API events
+
+A provider workspace (the partner feature) can also subscribe an endpoint
+to the Partner API's events: `message.sent`, `message.delivered`,
+`message.read`, `message.failed`, `message.unknown` (no outcome within 7
+days; the credits are released), `credit.low`, `credit.expired`,
+`recipient.opted_out` and `reply.received` (numbers in notification mode
+only; replies to other numbers are `message.received`). They are set through
+`/partner/webhook-endpoints` (or the "Partner API" group of the panel's
+endpoint form), signed and delivered like the events above, and every
+payload names the sub-customer. `GET /webhook-endpoints` lists only the
+events of this page. Payloads and rules: docs/PARTNERS.md "Webhook
+events".
+
 ## For operators
 
 - Delivery runs in the worker (`webhook:fanout` and `webhook:deliver` on the

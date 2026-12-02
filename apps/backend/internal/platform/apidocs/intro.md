@@ -89,6 +89,15 @@ Messora's Tech Provider connection pays Meta's fees from its message
 balance: a template sent while it is used up answers `402
 MESSAGE_BALANCE_EXHAUSTED`.
 
+The Partner API (`/partner/…`, for notification providers) answers `403
+PARTNER_NOT_ENABLED` for a workspace that is not a provider. Its credit
+operations answer `402 INSUFFICIENT_CREDITS` when a customer does not have
+enough credits available and `422 CREDIT_EXPIRY_REQUIRED` for credits
+without a future `expires_at`. A send (`POST /partner/messages`) answers
+`409 PARTNER_CUSTOMER_SUSPENDED` for a suspended customer, `422
+RECIPIENT_OPTED_OUT` for a recipient that opted out and `429
+PARTNER_DAILY_LIMIT` past the customer's daily limit (with `Retry-After`).
+
 ## Idempotency
 
 `POST` operations accept an `Idempotency-Key` header (8–200 characters, e.g. a

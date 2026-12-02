@@ -8,16 +8,25 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
 // The default plan keeps every feature on and the documented API budgets,
-// so no workspace loses anything without the plan table.
+// so no workspace loses anything without the plan table; only the
+// features admitted by application (partner) stay off, and they can never
+// be granted for a while.
 func TestDefaultPlan(t *testing.T) {
 	p := Default()
 	for _, f := range AllFeatures {
-		if !p.Has(f) {
-			t.Errorf("default plan lacks %s", f)
+		if want := f != Partner; p.Has(f) != want || Grantable(f) != want {
+			t.Errorf("default plan %s: %v, grantable %v", f, p.Has(f), Grantable(f))
 		}
+	}
+	if e, ok := apperr.As(p.Require(Partner)); !ok || e.Status != 403 || e.Code != CodePartnerNotEnabled || e.Details[0].Code != "partner" {
+		t.Fatalf("partner: %+v", e)
+	}
+	if e, _ := apperr.As(Plan{}.Require(Webhooks)); e.Code != CodeFeatureNotInPlan {
+		t.Fatalf("webhooks: %+v", e)
 	}
 	if p.SessionRequestsPerMinute != 600 || p.APIKeyRequestsPerMinute != 300 || p.WebhookEndpoints != 50 {
 		t.Fatalf("default budgets: %+v", p)

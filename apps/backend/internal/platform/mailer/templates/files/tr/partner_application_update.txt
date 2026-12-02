@@ -1,0 +1,16 @@
+{{define "subject"}}{{if eq .D.Stage "received"}}Sağlayıcı programı başvurunuz alındı{{else if eq .D.Stage "approved"}}Sağlayıcı programı başvurunuz onaylandı{{else}}Sağlayıcı programı başvurunuz hakkında{{end}}{{end}}
+{{define "preheader"}}{{if eq .D.Stage "received"}}Başvurunuzu inceleyip iş günlerinde size dönüyoruz.{{else if eq .D.Stage "approved"}}{{if .D.Invited}}Çalışma alanınızın davet bağlantısı ayrı bir e-postayla geliyor.{{else}}Çalışma alanınızda Partner API açıldı.{{end}}{{else}}Başvurunuzu şu an onaylayamıyoruz.{{end}}{{end}}
+{{define "title"}}{{template "subject" .}}{{end}}
+{{define "reason"}}Bu e-postayı, {{.D.Company}} adına Messora sağlayıcı programına başvurduğunuz için aldınız.{{end}}
+{{define "content"}}{{if eq .D.Stage "received"}}Sağlayıcı programı başvurunuz bize ulaştı. Ekibimiz başvurunuzu inceleyip iş günlerinde size e-postayla dönecek.
+{{else if eq .D.Stage "approved"}}Başvurunuz onaylandı: {{.D.Company}} artık Messora sağlayıcısı. Alt müşterilerinizi, kredilerini ve şablon kredi tarifenizi Partner API ile yönetebilirsiniz.
+{{if .D.Invited}}Sağlayıcı çalışma alanınızın davet bağlantısını ayrı bir e-postayla gönderdik. Daveti kabul edip hesabınızı oluşturduktan sonra API anahtarınızı Ayarlar → API anahtarları sayfasından alabilirsiniz.
+{{else}}Mevcut çalışma alanınızda Partner API açıldı. API anahtarınızı Ayarlar → API anahtarları sayfasından alabilirsiniz.
+{{end}}{{else}}Ekibimiz başvurunuzu inceledi ve şu an onaylayamıyor.
+{{end}}
+{{template "rows" (rows "Başvuru numarası" .D.Reference "Firma" .D.Company "Gerekçe" .D.Reason)}}
+{{if and (eq .D.Stage "approved") .D.WorkspaceURL}}Çalışma alanınızı açın:
+{{.D.WorkspaceURL}}
+{{end}}{{if and (eq .D.Stage "approved") .D.DocsURL}}Partner API belgeleri:
+{{.D.DocsURL}}
+{{end}}{{end}}

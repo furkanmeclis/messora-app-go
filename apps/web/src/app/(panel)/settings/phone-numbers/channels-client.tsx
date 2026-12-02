@@ -7,6 +7,7 @@ import {
     AlertTriangle,
     Copy,
     KeyRound,
+    BellRing,
     Phone,
     Plus,
     RefreshCw,
@@ -49,6 +50,7 @@ import { FieldGroup } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { Switch } from '@/components/ui/switch';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { useT } from '@/i18n/client';
 import type { ActionResult, PhoneNumber, WhatsAppAccount } from '@/lib/types';
@@ -56,6 +58,7 @@ import {
     connectAccountAction,
     disconnectAccountAction,
     setDefaultNumberAction,
+    setNotificationModeAction,
     syncAccountAction,
     updateAccountAction,
 } from './actions';
@@ -669,12 +672,106 @@ const QUALITY_RANK: Record<string, number> = {
     LOW: 2,
 };
 
+/**
+ * The number's notification mode (Partner API): a switch for providers.
+ * Turning it on asks first, since the number's conversations leave the
+ * inbox and the AI and automations stop answering on it.
+ */
+function NotificationModeSwitch({
+    number,
+    on,
+    editable,
+}: {
+    number: PhoneNumber;
+    on: boolean;
+    editable: boolean;
+}) {
+    const t = useT();
+    const { guard } = useReauth();
+    const [pending, startTransition] = useTransition();
+    const [value, setValue] = useState(on);
+    const [ask, setAsk] = useState(false);
+    const apply = (enabled: boolean) =>
+        startTransition(async () => {
+            setValue(enabled);
+            const res = await guard(() =>
+                setNotificationModeAction(number.id, enabled),
+            );
+            if (!notify(res)) setValue(!enabled);
+            setAsk(false);
+        });
+    if (!editable) {
+        return value ? (
+            <Badge variant="secondary" className="whitespace-nowrap">
+                <BellRing /> {t('channels.numbers.notificationOnly')}
+            </Badge>
+        ) : (
+            <span className="text-sm text-muted-foreground">
+                {t('channels.numbers.notificationOffLabel')}
+            </span>
+        );
+    }
+    return (
+        <>
+            <label className="flex items-center gap-2 text-sm whitespace-nowrap">
+                <Switch
+                    checked={value}
+                    disabled={pending}
+                    data-testid={`notification-mode-${number.id}`}
+                    aria-label={t('channels.numbers.notificationMode')}
+                    onCheckedChange={(v) => (v ? setAsk(true) : apply(false))}
+                />
+                <span className={value ? '' : 'text-muted-foreground'}>
+                    {value
+                        ? t('channels.numbers.notificationOnly')
+                        : t('channels.numbers.notificationOffLabel')}
+                </span>
+            </label>
+            <AlertDialog open={ask} onOpenChange={setAsk}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>
+                            {t('channels.numbers.notificationConfirmTitle', {
+                                number: number.display_phone_number,
+                            })}
+                        </AlertDialogTitle>
+                        <AlertDialogDescription>
+                            {t('channels.numbers.notificationConfirmBody')}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel disabled={pending}>
+                            {t('common.cancel')}
+                        </AlertDialogCancel>
+                        <AlertDialogAction
+                            data-testid="notification-mode-confirm"
+                            disabled={pending}
+                            onClick={(e) => {
+                                e.preventDefault();
+                                apply(true);
+                            }}
+                        >
+                            {pending && <Spinner />}{' '}
+                            {t('channels.numbers.notificationConfirm')}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+        </>
+    );
+}
+
 export function PhoneNumberTable({
     numbers,
     manage,
+    modes = null,
+    manageModes = false,
 }: {
     numbers: PhoneNumber[];
     manage: boolean;
+    /** Notification mode by number id; null: not a provider (no column). */
+    modes?: Record<string, boolean> | null;
+    manageModes?: boolean;
 }) {
     const t = useT();
     const formatDateTime = useFormatDateTime();
@@ -722,6 +819,25 @@ export function PhoneNumberTable({
                     sortValue: (n) => n.verified_name || undefined,
                     cell: (n) => n.verified_name || '—',
                 },
+                // Next to the number, so the switch stays in view without
+                // scrolling the table sideways.
+                ...(modes
+                    ? [
+                          {
+                              id: 'notificationMode',
+                              header: t('channels.numbers.notificationMode'),
+                              sortValue: (n: PhoneNumber) =>
+                                  modes[n.id] ? 1 : 0,
+                              cell: (n: PhoneNumber) => (
+                                  <NotificationModeSwitch
+                                      number={n}
+                                      on={modes[n.id] ?? false}
+                                      editable={manageModes}
+                                  />
+                              ),
+                          },
+                      ]
+                    : []),
                 {
                     id: 'account',
                     header: t('channels.numbers.account'),
