@@ -157,6 +157,7 @@ const library: Messages['library'] = {
         },
         size: 'Bu dosya {size} MB; WhatsApp {kind} dosyalarını en fazla {max} MB kabul eder.',
         edge: 'WhatsApp bir kenarı {max} pikselden büyük görselleri reddeder.',
+        resized: 'Gönderilirken WhatsApp için yeniden boyutlandırılır.',
     },
 };
 export default library;

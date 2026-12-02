@@ -16,6 +16,8 @@ import {
     kindOfMime,
     setSave,
     setShare,
+    CONVERTIBLE_IMAGES,
+    resizedForWhatsapp,
     whatsappProblem,
     WHATSAPP_LIMITS,
     type AssetKind,
@@ -109,9 +111,22 @@ export function MediaLibraryPicker({
         }
     };
 
+    const kindFor = (f: File) => {
+        const k = kindOfMime(f.type);
+        return (k && kinds.includes(k) ? k : kinds[0]) as AssetKind;
+    };
     const fileProblem = (f: File): string | null => {
         const k = kindOfMime(f.type);
-        const use = (k && kinds.includes(k) ? k : kinds[0]) as AssetKind;
+        const use = kindFor(f);
+        // A JPEG, PNG or WebP image saved to the library is measured there
+        // and, beyond WhatsApp's limits, sent as a prepared copy: checked
+        // once stored.
+        if (
+            choice.save &&
+            use === 'image' &&
+            CONVERTIBLE_IMAGES.includes(f.type.toLowerCase())
+        )
+            return null;
         const p = whatsappProblem(
             {
                 name: f.name,
@@ -144,6 +159,11 @@ export function MediaLibraryPicker({
                     toast.info(
                         t('library.alreadyThere', { name: r.asset.name }),
                     );
+                }
+                const p = whatsappProblem(r.asset, kindFor(file));
+                if (p) {
+                    setError(limitMessage(t, p));
+                    return;
                 }
                 await onAsset(r.asset);
             } else if (onFile) {
@@ -382,19 +402,23 @@ function LibraryGrid({
             ) : (
                 <div className="grid max-h-72 grid-cols-3 gap-2 overflow-y-auto @md:grid-cols-4">
                     {shown.map((a) => {
-                        const p = whatsappProblem(
-                            a,
-                            kinds.includes(a.kind)
-                                ? a.kind
-                                : (kinds[0] ?? a.kind),
-                        );
+                        const use = kinds.includes(a.kind)
+                            ? a.kind
+                            : (kinds[0] ?? a.kind);
+                        const p = whatsappProblem(a, use);
                         return (
                             <button
                                 key={a.id}
                                 type="button"
                                 disabled={disabled}
                                 onClick={() => void pick(a)}
-                                title={p ? limitMessage(t, p) : a.name}
+                                title={
+                                    p
+                                        ? limitMessage(t, p)
+                                        : resizedForWhatsapp(a, use)
+                                          ? `${a.name} · ${t('library.limits.resized')}`
+                                          : a.name
+                                }
                                 data-testid={`${testId}-asset`}
                                 data-name={a.name}
                                 className={cn(

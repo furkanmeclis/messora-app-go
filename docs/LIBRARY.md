@@ -68,12 +68,21 @@ when a campaign, automation or offer is saved:
 
 | Use | Accepted |
 |---|---|
-| image | JPEG, PNG; ≤ 5 MB; ≤ 4096 px on an edge |
+| image | JPEG, PNG; ≤ 5 MB; ≤ 4096 px on an edge — or any JPEG, PNG or WebP measured at upload (≤ 40 M pixels), sent as a prepared copy |
 | video | MP4, 3GPP (H.264 + AAC); ≤ 16 MB |
 | audio | AAC, AMR, MP3, M4A, OGG (Opus); ≤ 16 MB |
 | document | PDF, Word, Excel, PowerPoint, text; ≤ 100 MB |
 
 Source: Meta's Cloud API media reference, "Supported media types".
+
+An image beyond these limits (a 5120 px phone photo, a 9 MB JPEG, a WebP)
+is still usable when it decoded at upload: when it is sent (and when it
+becomes a template example) the server uploads a copy instead of the
+original, scaled to fit 4096×4096 on white and encoded as a JPEG of at most
+5 MB (quality 85 stepping down, then smaller). The stored original stays as
+it is; the copy is made once per sending number, like any Meta upload
+below. GIFs (their animation would be lost), images that never decoded and
+images over 40 M pixels are refused as before.
 
 ## Sending library files
 

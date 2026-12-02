@@ -20,11 +20,6 @@ export type HeaderMedia = {
     type: 'image' | 'video' | 'document';
     assetId: string;
     name: string;
-    /**
-     * A short-lived public link to the file, for POST /messages, which
-     * takes Meta's raw components (no library reference).
-     */
-    link?: string;
 };
 
 export const emptyValues = (): TemplateValues => ({
@@ -95,14 +90,17 @@ export function metaComponents(
     });
     const out: Record<string, unknown>[] = [];
     const media = v.headerMedia;
-    if (slots.headerMediaKind && media?.link)
+    if (slots.headerMediaKind && media)
         out.push({
             type: 'header',
             parameters: [
                 {
                     type: media.type,
+                    // The library file by id: the server sends it with a
+                    // Meta media id of the sending number (images beyond
+                    // WhatsApp's limits as a prepared copy).
                     [media.type]: {
-                        link: media.link,
+                        messora_asset_id: media.assetId,
                         ...(media.type === 'document'
                             ? { filename: media.name.slice(0, 240) }
                             : {}),

@@ -153,6 +153,7 @@ const library = {
         },
         size: 'This file is {size} MB; WhatsApp accepts {kind} files up to {max} MB.',
         edge: 'WhatsApp refuses images larger than {max} pixels on an edge.',
+        resized: 'Resized for WhatsApp when sent.',
     },
 };
 export default library;

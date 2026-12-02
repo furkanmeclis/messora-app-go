@@ -91,12 +91,12 @@ func (s *Service) SetLimits(l *notify.Limits) { s.limits = l }
 func New(pool *pgxpool.Pool, stores *storage.Stores, msg *messaging.Service, plans entitlements.Provider, log *slog.Logger) *Service {
 	s := &Service{pool: pool, q: db.New(pool), stores: stores, plans: plans, log: log, now: time.Now}
 	s.upload = func(ctx context.Context, pn uuid.UUID, a db.MediaAsset) (messaging.UploadedMedia, error) {
-		rc, _, err := s.open(ctx, a.StorageKey)
+		name, mime, size, rc, err := s.whatsAppFile(ctx, a)
 		if err != nil {
 			return messaging.UploadedMedia{}, err
 		}
 		defer func() { _ = rc.Close() }()
-		return msg.Upload(ctx, &pn, a.Name, a.MimeType, a.SizeBytes, rc)
+		return msg.Upload(ctx, &pn, name, mime, size, rc)
 	}
 	return s
 }

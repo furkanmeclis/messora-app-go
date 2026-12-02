@@ -831,6 +831,13 @@ func (s *Server) Uploads() int {
 	return s.uploads
 }
 
+// Media returns an uploaded (or added) media file and its content type.
+func (s *Server) Media(id string) ([]byte, string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.media[id], s.mediaType[id]
+}
+
 // AddMedia makes a media ID resolvable (inbound media in tests).
 func (s *Server) AddMedia(id, mimeType string, data []byte) {
 	s.mu.Lock()
