@@ -328,3 +328,34 @@ export function companyNameOptions(t: Schemas['PartnerTemplate']): string[] {
         ...t.variables.body.map((v) => `body.${v}`),
     ];
 }
+
+/** What the tariff dialog saves. */
+export type TemplateChange = {
+    credits?: number;
+    /** The cost is this language's own, not every language's. */
+    language?: string;
+    variable?: string | null;
+};
+
+/**
+ * The tariff dialog's change of a template row, only what differs. A row
+ * whose cost is its language's own keeps it that way: changing the cost of
+ * every language would leave this row as it is and change the others.
+ */
+export function templateChange(
+    t: Pick<
+        Schemas['PartnerTemplate'],
+        'credits' | 'cost_source' | 'language' | 'company_name'
+    >,
+    d: { credits: number | null; variable: string | null },
+): TemplateChange {
+    const out: TemplateChange = {};
+    if (d.credits != null && d.credits !== t.credits) {
+        out.credits = d.credits;
+        if (t.cost_source === 'language') out.language = t.language;
+    }
+    const mapped =
+        t.company_name.source === 'mapped' ? t.company_name.variable : null;
+    if (d.variable !== mapped) out.variable = d.variable;
+    return out;
+}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CheckCheck, Coins, Download, Receipt, Send } from 'lucide-react';
 import { ClientDataTable } from '@/components/client-data-table';
@@ -26,7 +27,7 @@ import {
 } from '@/lib/partner-panel';
 import type { Schemas } from '@/lib/types';
 import { PageHeading } from '../../panel-header';
-import { CostValue, fmtNumber, Kpi } from '../partner-ui';
+import { CostValue, fmtNumber, Kpi, NAME_CELL } from '../partner-ui';
 import {
     CreditsChart,
     SendsChart,
@@ -170,9 +171,7 @@ export function UsageClient({
                 <Kpi
                     icon={Receipt}
                     label={t('provider.usage.kpi.cost')}
-                    value={
-                        <CostValue cost={tot.meta_cost} className="text-2xl" />
-                    }
+                    value={<CostValue cost={tot.meta_cost} kpi />}
                     info={t('provider.common.estimatedHint')}
                 />
             </div>
@@ -246,10 +245,14 @@ export function UsageClient({
                             hideable: false,
                             sortValue: (r) => r.customer.display_name,
                             cell: (r) => (
-                                <div className="min-w-0">
-                                    <div className="truncate font-medium">
+                                <div className={NAME_CELL}>
+                                    <Link
+                                        href={`/partner/customers/${r.customer.id}`}
+                                        title={r.customer.display_name}
+                                        className="block truncate font-medium hover:underline"
+                                    >
                                         {r.customer.display_name}
-                                    </div>
+                                    </Link>
                                     <div className="truncate font-mono text-xs text-muted-foreground">
                                         {r.customer.external_id}
                                     </div>

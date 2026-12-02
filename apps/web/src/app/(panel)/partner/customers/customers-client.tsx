@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AlertTriangle, Eye, Plus, Search, Users } from 'lucide-react';
 import { ClientDataTable } from '@/components/client-data-table';
@@ -43,7 +44,7 @@ import { balanceTone, customerBody, type FormError } from '@/lib/partner-panel';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { createCustomerAction, loadCustomersPage } from '../actions';
-import { CustomerStatus, fmtNumber } from '../partner-ui';
+import { CustomerStatus, fmtNumber, NAME_CELL } from '../partner-ui';
 
 type Row = Schemas['PartnerUsageCustomer'];
 
@@ -186,10 +187,14 @@ export function CustomersTable({
                     hideable: false,
                     sortValue: (r) => r.customer.display_name,
                     cell: (r) => (
-                        <div className="min-w-0">
-                            <div className="truncate font-medium">
+                        <div className={NAME_CELL}>
+                            <Link
+                                href={`/partner/customers/${r.customer.id}`}
+                                title={r.customer.display_name}
+                                className="block truncate font-medium hover:underline"
+                            >
                                 {r.customer.display_name}
-                            </div>
+                            </Link>
                             <div className="truncate font-mono text-xs text-muted-foreground">
                                 {r.customer.external_id}
                                 {r.name !== r.customer.display_name && (
@@ -221,7 +226,10 @@ export function CustomersTable({
                                     {t('provider.common.unlimited')}
                                 </span>
                             );
-                        const tone = balanceTone(r.balance, threshold);
+                        const tone = balanceTone(
+                            r.balance,
+                            r.credit_low_threshold ?? threshold,
+                        );
                         return (
                             <div className="text-sm">
                                 <span
@@ -321,6 +329,7 @@ export function CreateCustomerDialog() {
     const [apiErrors, setApiErrors] = useState<Record<string, string>>({});
 
     const submit = (form: FormData) => {
+        setApiErrors({});
         const r = customerBody({
             externalId: String(form.get('external_id') ?? ''),
             name: String(form.get('name') ?? ''),
@@ -344,7 +353,14 @@ export function CreateCustomerDialog() {
         e ? t(`provider.detail.errors.${e}`) : undefined;
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog
+            open={open}
+            onOpenChange={(o) => {
+                setOpen(o);
+                setError(null);
+                setApiErrors({});
+            }}
+        >
             <DialogTrigger asChild>
                 <Button data-testid="partner-customer-new">
                     <Plus />
@@ -360,7 +376,16 @@ export function CreateCustomerDialog() {
                         {t('provider.customers.create.description')}
                     </DialogDescription>
                 </DialogHeader>
-                <form action={submit} noValidate className="grid gap-4">
+                {/* onSubmit, not action: an action empties the fields after it
+                    ran, also when it was refused. */}
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        submit(new FormData(e.currentTarget));
+                    }}
+                    noValidate
+                    className="grid gap-4"
+                >
                     <FieldGroup>
                         <TextField
                             name="external_id"

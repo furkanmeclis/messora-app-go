@@ -16,7 +16,7 @@ const provider: Messages['provider'] = {
         unlimited: 'Sınırsız',
         estimated: 'Tahmin',
         estimatedHint:
-            'Meta size doğrudan fatura keser. Bu, Messora’nın mesaj başına tahminidir (Meta’nın fiyat kategorisi × içe aktarılan fiyat kartı).',
+            'Bu, Messora’nın mesaj başına tahminidir (Meta’nın fiyat kategorisi × içe aktarılan fiyat kartı). Faturayı numaranın bağlantısı belirler: kendi Meta uygulamanızla bağlıysa Meta size keser, Messora üzerinden bağlıysa tutar mesaj bakiyenizden düşer.',
         unpriced: 'Fiyatı bilinmeyen {count} gönderim',
         loadError: 'Veriler yüklenemedi. Birazdan tekrar deneyin.',
         retry: 'Tekrar dene',
@@ -235,6 +235,8 @@ const provider: Messages['provider'] = {
             removeTitle: 'Bu izin iptali kaldırılsın mı?',
             removeDescription:
                 'Müşteri {phone} numarasına yeniden mesaj gönderebilir.',
+            removeGlobalDescription:
+                'Bu iptal tüm müşterileriniz için geçerli: kaldırınca hepsi {phone} numarasına yeniden mesaj gönderebilir. Yalnızca alıcı istediyse kaldırın.',
             removed: 'İzin iptali kaldırıldı.',
         },
     },
@@ -326,6 +328,8 @@ const provider: Messages['provider'] = {
             credits: 'Gönderim başına kredi',
             creditsHint:
                 '0 şablonu ücretsiz yapar; tüm diller için geçerlidir.',
+            creditsHintLanguage:
+                '0 şablonu ücretsiz yapar. Bu dilin kendi maliyeti var: yalnızca {language} değişir.',
             companyName: 'Firma adı değişkeni',
             companyNameHint:
                 'İstek bir değer vermedikçe müşterinin görünen adı bu değişkeni doldurur.',

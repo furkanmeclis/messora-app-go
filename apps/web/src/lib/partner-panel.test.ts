@@ -15,6 +15,7 @@ import {
     monthStart,
     profilePatch,
     statusTone,
+    templateChange,
     todayIn,
     usageQuery,
     usageRange,
@@ -302,4 +303,27 @@ test('creditStateKey: unlimited sends are counted, not charged', () => {
         creditStateKey({ amount: 2, unlimited: false, state: 'consumed' }),
         'consumed',
     );
+});
+
+test('templateChange keeps a language’s own cost to that language', () => {
+    const row = {
+        credits: 3,
+        cost_source: 'template',
+        language: 'en',
+        company_name: { variable: 'body.1', source: 'mapped' },
+    } as const;
+    const same = { credits: 4, variable: 'body.1' };
+    assert.deepEqual(
+        templateChange({ ...row, cost_source: 'language' }, same),
+        {
+            credits: 4,
+            language: 'en',
+        },
+    );
+    assert.deepEqual(templateChange(row, same), { credits: 4 });
+    // Only what changed is sent.
+    assert.deepEqual(templateChange(row, { ...same, credits: 3 }), {});
+    assert.deepEqual(templateChange(row, { credits: null, variable: null }), {
+        variable: null,
+    });
 });

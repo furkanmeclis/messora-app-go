@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { api } from '@/lib/server/api';
 import { runAction } from '@/lib/server/actions';
+import type { TemplateChange } from '@/lib/partner-panel';
 import type { ActionResult, Schemas } from '@/lib/types';
 import { getT } from '@/i18n/server';
 
@@ -39,18 +40,26 @@ export async function createCustomerAction(
     body: Schemas['PartnerCustomerCreate'],
 ): Promise<ActionResult<Schemas['PartnerCustomer']>> {
     const t = await getT();
-    const res = await runAction(
-        async () =>
-            (
-                await api<Schemas['PartnerCustomer']>('/partner/customers', {
-                    method: 'POST',
-                    body,
-                })
-            ).data,
-        t('provider.customers.create.done'),
-    );
+    let existed = false;
+    const res = await runAction(async () => {
+        const r = await api<Schemas['PartnerCustomer']>('/partner/customers', {
+            method: 'POST',
+            body,
+        });
+        // 200: the external id was taken, the answer is that customer.
+        existed = r.status === 200;
+        return r.data;
+    });
     customerPaths();
-    return res;
+    if (!res.ok) return res;
+    return {
+        ...res,
+        message: t(
+            existed
+                ? 'provider.customers.create.exists'
+                : 'provider.customers.create.done',
+        ),
+    };
 }
 
 export async function updateCustomerAction(
@@ -181,7 +190,7 @@ const TEMPLATE = /^[a-z0-9_]{1,512}$/;
 
 export async function saveTemplateAction(
     name: string,
-    change: { credits?: number; variable?: string | null },
+    change: TemplateChange,
 ): Promise<ActionResult> {
     if (!TEMPLATE.test(name)) throw new Error('invalid template');
     const t = await getT();
@@ -189,7 +198,10 @@ export async function saveTemplateAction(
         if (change.credits !== undefined) {
             await api(`/partner/templates/${name}/cost`, {
                 method: 'PUT',
-                body: { credits: change.credits },
+                body: {
+                    credits: change.credits,
+                    ...(change.language ? { language: change.language } : {}),
+                },
             });
         }
         if (change.variable !== undefined) {
