@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { getT } from '@/i18n/server';
 import { api } from '@/lib/server/api';
 import { requirePermission } from '@/lib/server/auth';
-import { todayIn, usageQuery, usageRange } from '@/lib/partner-panel';
+import { workspaceToday } from '@/lib/server/partner';
+import { usageQuery, usageRange } from '@/lib/partner-panel';
 import type { Schemas } from '@/lib/types';
 import { UsageClient } from './usage-client';
 
@@ -17,9 +18,9 @@ export default async function PartnerUsagePage({
 }: {
     searchParams: Promise<Record<string, string | undefined>>;
 }) {
-    const me = await requirePermission('partner.read');
+    await requirePermission('partner.read');
     const sp = await searchParams;
-    const range = usageRange(sp, todayIn(me.user.timezone));
+    const range = usageRange(sp, await workspaceToday());
     // The breakdown lists every customer of the range (up to 1,000 here; the
     // CSV has them all).
     const first = await api<Schemas['PartnerUsage']>(
