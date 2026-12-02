@@ -896,46 +896,52 @@ func ceilSeconds(d time.Duration) int {
 }
 
 // validationError converts kin-openapi errors into a 422 with field details.
+// A parameter's schema error points into its value ("" for the value
+// itself), so the parameter's name comes first; a body's points into the
+// body.
 func validationError(err error) error {
 	out := &httpx.ValidationErrors{}
-	var walk func(error)
-	walk = func(e error) {
+	var walk func(e error, param string)
+	walk = func(e error, param string) {
+		// A MultiError answers errors.As for what its members hold: take it
+		// apart before asking for a RequestError or SchemaError.
 		var multi openapi3.MultiError
-		if errors.As(e, &multi) {
-			for _, m := range multi {
-				walk(m)
-			}
-			return
-		}
 		var re *openapi3filter.RequestError
-		if errors.As(e, &re) {
-			var inner openapi3.MultiError
-			if errors.As(re.Err, &inner) {
-				for _, m := range inner {
-					walk(m)
-				}
-				return
+		var se *openapi3.SchemaError
+		if list, ok := e.(openapi3.MultiError); ok { //nolint:errorlint // only an unwrapped list
+			for _, m := range list {
+				walk(m, param)
 			}
-			var se *openapi3.SchemaError
-			if errors.As(re.Err, &se) {
-				out.Add(strings.Join(se.JSONPointer(), "."), se.Reason)
-				return
-			}
-			field := ""
-			if re.Parameter != nil {
-				field = re.Parameter.Name
-			}
-			out.Add(field, re.Reason)
 			return
 		}
-		var se *openapi3.SchemaError
-		if errors.As(e, &se) {
-			out.Add(strings.Join(se.JSONPointer(), "."), se.Reason)
+		if errors.As(e, &re) {
+			if re.Parameter != nil {
+				param = re.Parameter.Name
+			}
+			if errors.As(re.Err, &multi) {
+				walk(multi, param)
+				return
+			}
+			if !errors.As(re.Err, &se) {
+				out.Add(param, re.Reason)
+				return
+			}
+		}
+		if se != nil || errors.As(e, &se) {
+			field := strings.Join(se.JSONPointer(), ".")
+			if param != "" {
+				field = strings.TrimSuffix(param+"."+field, ".")
+			}
+			out.Add(field, se.Reason)
+			return
+		}
+		if errors.As(e, &multi) {
+			walk(multi, param)
 			return
 		}
 		out.Add("", "Invalid request")
 	}
-	walk(err)
+	walk(err, "")
 	return out
 }
 
