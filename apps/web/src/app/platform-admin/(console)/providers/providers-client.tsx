@@ -104,7 +104,13 @@ export function ProvidersAdmin({
             csv: (a) => a.company,
             cell: (a) => (
                 <div className="min-w-0">
-                    <div className="font-medium">{a.company}</div>
+                    <button
+                        type="button"
+                        onClick={() => open(a)}
+                        className="text-left font-medium hover:underline"
+                    >
+                        {a.company}
+                    </button>
                     <div className="font-mono text-xs text-muted-foreground">
                         {a.reference}
                     </div>
@@ -504,7 +510,7 @@ function Detail({
                 />
             )}
             {a && dialog === 'reject' && (
-                <RejectDialog id={a.id} onClose={() => setDialog(null)} />
+                <RejectDialog application={a} onClose={() => setDialog(null)} />
             )}
         </>
     );
@@ -606,10 +612,18 @@ function ApproveDialog({
             <DialogContent className="sm:max-w-lg">
                 <DialogHeader>
                     <DialogTitle>
-                        {t('partners.admin.approve.title')}
+                        {t(
+                            invitation
+                                ? 'partners.admin.approve.done'
+                                : 'partners.admin.approve.title',
+                        )}
                     </DialogTitle>
                     <DialogDescription>
-                        {t('partners.admin.approve.description')}
+                        {t(
+                            invitation
+                                ? 'partners.admin.approve.doneDescription'
+                                : 'partners.admin.approve.description',
+                        )}
                     </DialogDescription>
                 </DialogHeader>
                 {invitation ? (
@@ -808,7 +822,13 @@ function ApproveDialog({
     );
 }
 
-function RejectDialog({ id, onClose }: { id: string; onClose: () => void }) {
+function RejectDialog({
+    application: { id, locale },
+    onClose,
+}: {
+    application: Application;
+    onClose: () => void;
+}) {
     const t = useT();
     const router = useRouter();
     const [reason, setReason] = useState('');
@@ -832,7 +852,11 @@ function RejectDialog({ id, onClose }: { id: string; onClose: () => void }) {
                             {t('partners.admin.reject.title')}
                         </DialogTitle>
                         <DialogDescription>
-                            {t('partners.admin.reject.description')}
+                            {t('partners.admin.reject.description', {
+                                language: t(
+                                    `partners.admin.locales.${locale}` as MessageKey,
+                                ),
+                            })}
                         </DialogDescription>
                     </DialogHeader>
                     <Field>

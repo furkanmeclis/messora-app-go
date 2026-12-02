@@ -75,6 +75,8 @@ const partners: Messages['partners'] = {
             note: 'İç not (isteğe bağlı)',
             noteHint: 'Zaman çizelgesinde kalır; başvurana gönderilmez.',
             done: 'Başvuru onaylandı.',
+            doneDescription:
+                'Çalışma alanı açıldı. Sahibi aşağıdaki davet bağlantısıyla katılır.',
             invitation: 'Sahip davet bağlantısı',
             invitationHint:
                 'Yalnızca bir kez gösterilir. Davet başvurana e-postayla da gönderildi.',
@@ -84,7 +86,7 @@ const partners: Messages['partners'] = {
             button: 'Reddet',
             title: 'Bu başvuru reddedilsin mi?',
             description:
-                'Gerekçe başvurana e-postayla gönderilir. Daha sonra yeniden başvurabilir.',
+                'Gerekçe, yazdığınız gibi başvurana e-postayla gönderilir: onun dilinde yazın ({language}). Daha sonra yeniden başvurabilir.',
             reason: 'Gerekçe',
             done: 'Başvuru reddedildi.',
         },
