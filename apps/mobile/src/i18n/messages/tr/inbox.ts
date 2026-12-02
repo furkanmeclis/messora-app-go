@@ -111,6 +111,18 @@ const inbox: Messages['inbox'] = {
         document: 'Belge',
         close: 'Kapat',
     },
+    save: {
+        toGallery: 'Galeriye kaydet',
+        document: 'Kaydet veya paylaş',
+        saving: 'Kaydediliyor…',
+        savedPhoto: 'Fotoğraf galeriye kaydedildi',
+        savedVideo: 'Video galeriye kaydedildi',
+        failed: 'Dosya kaydedilemedi. Bağlantınızı ve boş alanı kontrol edip tekrar deneyin.',
+        denied: 'Galeriye ekleme izni verilmediği için dosya kaydedilmedi.',
+        deniedTitle: 'Galeriye kaydetmeye izin verin',
+        deniedBody:
+            'Messora yalnızca kaydettiğiniz dosyaları ekler, fotoğraflarınıza bakmaz. Bu izni ayarlardan verebilirsiniz.',
+    },
     template: {
         meta: 'Şablon {name} · {language}',
         notFound: 'Bu şablon artık yok.',

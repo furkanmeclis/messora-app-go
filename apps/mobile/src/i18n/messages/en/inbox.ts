@@ -109,6 +109,18 @@ const inbox = {
         document: 'Document',
         close: 'Close',
     },
+    save: {
+        toGallery: 'Save to gallery',
+        document: 'Save or share',
+        saving: 'Saving…',
+        savedPhoto: 'Photo saved to the gallery',
+        savedVideo: 'Video saved to the gallery',
+        failed: 'The file could not be saved. Check your connection and free space, then try again.',
+        denied: 'Messora may not add to the gallery, so nothing was saved.',
+        deniedTitle: 'Allow saving to the gallery',
+        deniedBody:
+            'Messora only adds the files you save; it does not look at your photos. You can allow this in the settings.',
+    },
     template: {
         meta: 'Template {name} · {language}',
         notFound: 'This template no longer exists.',
