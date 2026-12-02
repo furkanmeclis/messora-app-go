@@ -73,6 +73,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Mobile: Expo SDK 58 patches** (expo 58.1.1, @expo/ui 58.1.0,
+  expo-router 58.0.34, expo-file-system 58.0.16, expo-notifications
+  58.1.11). On Android, sheets sized to their content open in full instead
+  of halfway. The native fingerprint changes, so the next release is a new
+  build.
 - **Website:** the cookie banner showed "Manage preferences" and "Save my
   choice" together and its top was out of reach on small phones; the plans'
   structured data had no image.
