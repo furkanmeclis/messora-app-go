@@ -5,6 +5,8 @@ import {
     screen,
     waitFor,
 } from '@testing-library/react-native';
+import { File } from 'expo-file-system';
+import { Asset } from 'expo-media-library';
 import type { ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -178,6 +180,7 @@ const json = (body: unknown, status = 200) =>
     });
 
 let windowOpen = true;
+let extraMessages: object[] = [];
 let requests: Request[] = [];
 
 function mockApi() {
@@ -211,6 +214,7 @@ function mockApi() {
         if (p === `/conversations/${CID}/messages`)
             return json({
                 data: [
+                    ...extraMessages,
                     message('m2', 'Siparişim ne zaman gelir?', {
                         wamid: 'wamid.m2',
                     }),
@@ -293,6 +297,7 @@ function wrap(children: ReactNode) {
 beforeEach(async () => {
     mockPush.mockClear();
     windowOpen = true;
+    extraMessages = [];
     outbox.update(() => []);
     await writeSession(WS, {
         origin: 'https://app.messora.tech',
@@ -399,6 +404,42 @@ test('the message menu replies with a quote and shows message info', async () =>
     expect(
         await screen.findByText('Received', undefined, { timeout: 5000 }),
     ).toBeTruthy();
+});
+
+test('a photo is saved from its menu and from the full-screen view', async () => {
+    mockWidth = 390;
+    extraMessages = [
+        message('m3', '', {
+            type: 'image',
+            media: {
+                id: 'f1',
+                filename: '',
+                mime_type: 'image/jpeg',
+                size_bytes: 1000,
+                status: 'stored',
+            },
+        }),
+    ];
+    jest.mocked(File.downloadFileAsync).mockImplementation(
+        async (_url, dest) => dest as File,
+    );
+    await render(wrap(<ConversationView id={CID} native />));
+    expect(await screen.findByText(/^Siparişim ne zaman gelir\?/)).toBeTruthy();
+    // Only the photo can be saved.
+    const save = screen.container.queryAll(
+        (n) => n.props.label === 'Save to gallery',
+    );
+    expect(save).toHaveLength(1);
+    await fireEvent(save[0]!, 'buttonPress');
+    expect(await screen.findByText('Photo saved to the gallery')).toBeTruthy();
+
+    // Full screen, the result shows in the viewer itself.
+    jest.mocked(Asset.create).mockRejectedValueOnce(new Error('full'));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Photo' }));
+    await fireEvent.press(await screen.findByTestId('media-save'));
+    expect(await screen.findByTestId('media-save-result')).toHaveTextContent(
+        /could not be saved/,
+    );
 });
 
 test('an empty composer offers a voice message', async () => {
