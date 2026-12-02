@@ -193,6 +193,9 @@ type Querier interface {
 	// A customer's sends since the start of its day; released ones (failed)
 	// do not count.
 	CountPartnerSendsSince(ctx context.Context, arg CountPartnerSendsSinceParams) (int64, error)
+	// The customers the filter matches and those of them with sends in the
+	// range.
+	CountPartnerUsageCustomers(ctx context.Context, arg CountPartnerUsageCustomersParams) (CountPartnerUsageCustomersRow, error)
 	CountPasskeysOfUser(ctx context.Context, userID uuid.UUID) (int64, error)
 	CountPendingInvoices(ctx context.Context) (int64, error)
 	CountPendingRecipients(ctx context.Context, campaignID uuid.UUID) (int64, error)
@@ -483,6 +486,7 @@ type Querier interface {
 	GetPartnerMessageByKey(ctx context.Context, idempotencyKey string) (PartnerMessage, error)
 	GetPartnerMessageByWAMID(ctx context.Context, wamid string) (PartnerMessage, error)
 	GetPartnerOptOut(ctx context.Context, arg GetPartnerOptOutParams) (PartnerOptOut, error)
+	GetPartnerProvider(ctx context.Context, id uuid.UUID) (GetPartnerProviderRow, error)
 	GetPartnerSettings(ctx context.Context) (PartnerSetting, error)
 	GetPartnerTemplateCosts(ctx context.Context, arg GetPartnerTemplateCostsParams) ([]PartnerTemplateCost, error)
 	GetPartnerTemplateSetting(ctx context.Context, templateName string) (PartnerTemplateSetting, error)
@@ -802,6 +806,7 @@ type Querier interface {
 	LastAssistantMessage(ctx context.Context, threadID uuid.UUID) (AssistantMessage, error)
 	// The newest send to a recipient from a number (reply attribution).
 	LastPartnerMessageTo(ctx context.Context, arg LastPartnerMessageToParams) (PartnerMessage, error)
+	LastPartnerSend(ctx context.Context) (time.Time, error)
 	// The newest automatic charge of a proforma (renewal retries).
 	LastRecurringPayment(ctx context.Context, proformaID uuid.UUID) (CardPayment, error)
 	// When an operator last resumed the campaign from a spam protection pause.
@@ -956,6 +961,7 @@ type Querier interface {
 	ListOffers(ctx context.Context, status *string) ([]Offer, error)
 	ListOpenInvitations(ctx context.Context) ([]ListOpenInvitationsRow, error)
 	ListOpenPartnerCreditLots(ctx context.Context, customerID uuid.UUID) ([]PartnerCreditLot, error)
+	ListOpenPartnerCreditLotsFor(ctx context.Context, ids []uuid.UUID) ([]PartnerCreditLot, error)
 	// The workspaces the account with this address owns (an approval may
 	// enable one of them instead of opening a new one).
 	ListOwnedWorkspacesByEmail(ctx context.Context, email string) ([]ListOwnedWorkspacesByEmailRow, error)
@@ -964,7 +970,14 @@ type Querier interface {
 	ListPartnerCreditEntries(ctx context.Context, arg ListPartnerCreditEntriesParams) ([]PartnerCreditEntry, error)
 	ListPartnerCustomers(ctx context.Context, arg ListPartnerCustomersParams) ([]PartnerCustomer, error)
 	ListPartnerCustomersByID(ctx context.Context, ids []uuid.UUID) ([]PartnerCustomer, error)
+	// Sends, newest first (message ids are time-ordered).
+	ListPartnerMessages(ctx context.Context, arg ListPartnerMessagesParams) ([]ListPartnerMessagesRow, error)
 	ListPartnerOptOuts(ctx context.Context, arg ListPartnerOptOutsParams) ([]PartnerOptOut, error)
+	// ── Platform panel ─────────────────────────────────────────────────────────
+	// Platform role: the companies whose plan includes the partner feature or
+	// that have sub-customers (a provider whose plan changed keeps its
+	// history).
+	ListPartnerProviders(ctx context.Context) ([]ListPartnerProvidersRow, error)
 	// The lots a reservation holds credits from (its reserve entries).
 	ListPartnerReservationEntries(ctx context.Context, reservationID *uuid.UUID) ([]PartnerCreditEntry, error)
 	ListPartnerTemplateCosts(ctx context.Context) ([]PartnerTemplateCost, error)
@@ -1009,6 +1022,7 @@ type Querier interface {
 	// The workspaces a person can sign in to at the shared app host, the one
 	// they signed in to most recently first (support sessions do not count).
 	ListSignInMemberships(ctx context.Context, userID uuid.UUID) ([]ListSignInMembershipsRow, error)
+	ListStalePartnerSends(ctx context.Context, arg ListStalePartnerSendsParams) ([]PartnerMessage, error)
 	ListStaleSupportAttachments(ctx context.Context, arg ListStaleSupportAttachmentsParams) ([]SupportAttachment, error)
 	ListStaleUpgrades(ctx context.Context, now time.Time) ([]Proforma, error)
 	// A ticket's files (internal ones only for the platform role).
@@ -1039,6 +1053,9 @@ type Querier interface {
 	// The expiry job (platform role): companies with lots past their expiry
 	// that still have credits left.
 	ListTenantsWithDuePartnerLots(ctx context.Context, arg ListTenantsWithDuePartnerLotsParams) ([]uuid.UUID, error)
+	// ── Unsettled sends (the partners job) ─────────────────────────────────────
+	// Platform role: companies with sends still reserved since before a time.
+	ListTenantsWithStalePartnerSends(ctx context.Context, arg ListTenantsWithStalePartnerSendsParams) ([]uuid.UUID, error)
 	// A conversation's messages, newest first, before the cursor message.
 	ListThreadMessages(ctx context.Context, arg ListThreadMessagesParams) ([]Message, error)
 	// Usage rows of conversations without a campaign since @since (the
@@ -1207,8 +1224,31 @@ type Querier interface {
 	OpsWaitingReply(ctx context.Context, arg OpsWaitingReplyParams) ([]OpsWaitingReplyRow, error)
 	// Waiting runs whose resume task may have been lost.
 	OverdueWaitingRuns(ctx context.Context) ([]uuid.UUID, error)
+	// Each customer's latest send (whenever it was).
+	PartnerLastSends(ctx context.Context, ids []uuid.UUID) ([]PartnerLastSendsRow, error)
 	// Whether a recipient opted out of every customer or of this one.
 	PartnerOptedOut(ctx context.Context, arg PartnerOptedOutParams) (bool, error)
+	PartnerUsageCostByCustomer(ctx context.Context, arg PartnerUsageCostByCustomerParams) ([]PartnerUsageCostByCustomerRow, error)
+	// Meta's cost of the sends: the per-message estimate (Meta's pricing
+	// category × the imported rate card, messages.cost_amount) per currency.
+	// unpriced: sends Meta took without a stored cost (no rate, no pricing
+	// reported yet).
+	PartnerUsageCostPeriods(ctx context.Context, arg PartnerUsageCostPeriodsParams) ([]PartnerUsageCostPeriodsRow, error)
+	PartnerUsageCreditPeriods(ctx context.Context, arg PartnerUsageCreditPeriodsParams) ([]PartnerUsageCreditPeriodsRow, error)
+	PartnerUsageCreditsByCustomer(ctx context.Context, arg PartnerUsageCreditsByCustomerParams) ([]PartnerUsageCreditsByCustomerRow, error)
+	// Why sends failed in the range, the most frequent first.
+	PartnerUsageFailures(ctx context.Context, arg PartnerUsageFailuresParams) ([]PartnerUsageFailuresRow, error)
+	// Usage reports of the Partner API (docs/PARTNERS.md "Usage"), the
+	// partners job's seven-day release and the platform panel's provider
+	// report. Every tenant-scoped query runs in the provider's own
+	// transaction (row-level security).
+	//
+	// A send counts in the period it was created in; its status is the
+	// message's current one. Ledger entries count in the period they were
+	// written in. The customer filter (customer_id, status, q) applies to
+	// every figure.
+	PartnerUsageMessagePeriods(ctx context.Context, arg PartnerUsageMessagePeriodsParams) ([]PartnerUsageMessagePeriodsRow, error)
+	PartnerUsageMessagesByCustomer(ctx context.Context, arg PartnerUsageMessagesByCustomerParams) ([]PartnerUsageMessagesByCustomerRow, error)
 	PhoneNumberExists(ctx context.Context, id uuid.UUID) (bool, error)
 	PhoneNumberNotificationOnly(ctx context.Context, id uuid.UUID) (bool, error)
 	// Reports the marker of a plan-limit notification already sent (read
@@ -1498,6 +1538,8 @@ type Querier interface {
 	ThreadHasTemplateAsset(ctx context.Context, arg ThreadHasTemplateAssetParams) (bool, error)
 	// The first message names an untitled thread.
 	TitleAssistantThread(ctx context.Context, arg TitleAssistantThreadParams) error
+	// The customers with the most sends in the range.
+	TopPartnerCustomers(ctx context.Context, arg TopPartnerCustomersParams) ([]TopPartnerCustomersRow, error)
 	// Updates at most once a minute to avoid write amplification under load.
 	TouchApiKey(ctx context.Context, id uuid.UUID) error
 	TouchAssistantThread(ctx context.Context, id uuid.UUID) error

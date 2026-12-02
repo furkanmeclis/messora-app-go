@@ -307,8 +307,10 @@ Sent by "send test event"; cannot be subscribed to.
 
 A provider workspace (the partner feature) can also subscribe an endpoint
 to the Partner API's events: `message.sent`, `message.delivered`,
-`message.read`, `message.failed`, `credit.low`, `credit.expired`,
-`recipient.opted_out` and `reply.received`. They are set through
+`message.read`, `message.failed`, `message.unknown` (no outcome within 7
+days; the credits are released), `credit.low`, `credit.expired`,
+`recipient.opted_out` and `reply.received` (numbers in notification mode
+only; replies to other numbers are `message.received`). They are set through
 `/partner/webhook-endpoints` (or the "Partner API" group of the panel's
 endpoint form), signed and delivered like the events above, and every
 payload names the sub-customer. `GET /webhook-endpoints` lists only the

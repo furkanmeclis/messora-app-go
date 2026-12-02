@@ -201,7 +201,13 @@ func RunWorker(ctx context.Context) error {
 		if res.Credits > 0 {
 			log.InfoContext(ctx, "partner credits expired", "customers", res.Customers, "credits", res.Credits)
 		}
-		return err
+		// Sends whose outcome stayed unknown for seven days give their
+		// credits back.
+		rel, rerr := svc.partners.ReleaseUnsettled(ctx)
+		if rel.Sends > 0 {
+			log.InfoContext(ctx, "partner sends released (outcome unknown)", "sends", rel.Sends, "credits", rel.Credits)
+		}
+		return errors.Join(err, rerr)
 	})
 	mux.HandleFunc(referrals.TypeTick, func(ctx context.Context, _ *asynq.Task) error {
 		res, err := svc.referrals.Tick(ctx)

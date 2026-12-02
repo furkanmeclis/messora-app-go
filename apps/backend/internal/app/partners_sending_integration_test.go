@@ -45,13 +45,13 @@ func (h *harness) partnerHooks(key string, rc *hookReceiver) string {
 	h.allowLocalReceivers()
 	r := h.do(call{method: "POST", path: "/api/v1/partner/webhook-endpoints", token: key, body: map[string]any{
 		"url": rc.srv.URL + "/hooks", "event_types": []string{"message.sent", "message.delivered", "message.read", "message.failed",
-			"credit.low", "credit.expired", "recipient.opted_out", "reply.received"}}})
+			"message.unknown", "credit.low", "credit.expired", "recipient.opted_out", "reply.received"}}})
 	h.expect(r, 201, "")
 	rc.mu.Lock()
 	rc.secret = r.data()["secret"].(string)
 	rc.mu.Unlock()
 	ep := r.data()["endpoint"].(map[string]any)
-	if len(ep["event_types"].([]any)) != 0 || len(r.data()["event_types"].([]any)) != 8 {
+	if len(ep["event_types"].([]any)) != 0 || len(r.data()["event_types"].([]any)) != 9 {
 		h.t.Fatalf("partner endpoint: %s", r.raw)
 	}
 	return ep["id"].(string)

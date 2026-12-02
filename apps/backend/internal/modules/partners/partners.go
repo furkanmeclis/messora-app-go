@@ -20,8 +20,8 @@
 //     one.
 //
 // Every /partner/* operation needs the plan's partner feature (the API
-// guard answers 403 PARTNER_NOT_ENABLED otherwise) and the partner.read or
-// partner.manage permission (API key scopes).
+// guard answers 403 PARTNER_NOT_ENABLED otherwise) and the partner.read,
+// partner.manage or partner.send permission (API key scopes).
 package partners
 
 import (
@@ -46,10 +46,12 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
-// Permissions (API key scopes).
+// Permissions (API key scopes). partner.manage allows every operation;
+// partner.send only sending, a send's status and the templates.
 const (
 	PermissionRead   = "partner.read"
 	PermissionManage = "partner.manage"
+	PermissionSend   = "partner.send"
 )
 
 // TypeExpire is the platform job (every five minutes) that writes the

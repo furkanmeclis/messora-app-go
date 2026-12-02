@@ -101,6 +101,10 @@ type ReplyData struct {
 	ReceivedAt     time.Time     `json:"received_at"`
 }
 
+// StateUnknown is the event state of a send whose outcome stayed unknown
+// for UnsettledAfter: its credits were released (message.unknown).
+const StateUnknown = "unknown"
+
 // messageEvent is the event type of a reported state.
 func messageEvent(state string) string {
 	switch state {
@@ -112,6 +116,8 @@ func messageEvent(state string) string {
 		return webhooks.TypePartnerMessageRead
 	case "failed":
 		return webhooks.TypePartnerMessageFailed
+	case StateUnknown:
+		return webhooks.TypePartnerMessageUnknown
 	}
 	return ""
 }

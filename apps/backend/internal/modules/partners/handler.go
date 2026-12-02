@@ -6,6 +6,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"strings"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
@@ -279,5 +280,52 @@ func (h *Handler) SetPartnerNumberNotificationMode(w http.ResponseWriter, r *htt
 		return
 	}
 	v, err := h.svc.SetNotificationMode(r.Context(), id, req.Enabled)
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// GetPartnerUsage implements api.ServerInterface: JSON, or CSV with
+// format=csv or Accept: text/csv (without format=json).
+func (h *Handler) GetPartnerUsage(w http.ResponseWriter, r *http.Request, p api.GetPartnerUsageParams) {
+	if wantsCSV(p.Format, r.Header.Get("Accept")) {
+		if err := h.svc.WriteUsageCSV(r.Context(), w, p); err != nil {
+			httpx.WriteError(w, r, err, h.log)
+		}
+		return
+	}
+	v, next, err := h.svc.Usage(r.Context(), p)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSONPage(w, r, http.StatusOK, v, next)
+}
+
+// wantsCSV reports whether a usage request asks for CSV.
+func wantsCSV(format *api.GetPartnerUsageParamsFormat, accept string) bool {
+	if format != nil {
+		return *format == api.GetPartnerUsageParamsFormatCsv
+	}
+	return strings.Contains(strings.ToLower(accept), "text/csv")
+}
+
+// ListPartnerMessages implements api.ServerInterface.
+func (h *Handler) ListPartnerMessages(w http.ResponseWriter, r *http.Request, p api.ListPartnerMessagesParams) {
+	v, next, err := h.svc.Messages(r.Context(), p)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSONPage(w, r, http.StatusOK, v, next)
+}
+
+// GetPlatformPartnerReport implements api.ServerInterface.
+func (h *Handler) GetPlatformPartnerReport(w http.ResponseWriter, r *http.Request, p api.GetPlatformPartnerReportParams) {
+	v, err := h.svc.PlatformReport(r.Context(), p)
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// GetPlatformPartnerProviderReport implements api.ServerInterface.
+func (h *Handler) GetPlatformPartnerProviderReport(w http.ResponseWriter, r *http.Request, id api.TenantId, p api.GetPlatformPartnerProviderReportParams) {
+	v, err := h.svc.PlatformProviderReport(r.Context(), id, p)
 	respond(h, w, r, http.StatusOK, v, err)
 }
