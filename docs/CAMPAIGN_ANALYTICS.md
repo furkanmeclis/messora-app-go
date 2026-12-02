@@ -184,8 +184,10 @@ clauses of one query, at most 30). Contacts have an optional free-text
 
 ## Report
 
-The report export: XLSX with the sheets **Özet, Maliyet, Teslimat,
-Alıcılar, Segment, Etiket, Tahmin vs Gerçek**, or a one-page PDF summary
+The report export, in the workspace's language: XLSX with the sheets
+**Summary, Cost, Delivery, Recipients, Segment, Tag, Forecast vs actual**
+(Turkish: Özet, Maliyet, Teslimat, Alıcılar, Segment, Etiket, Tahmin vs
+Gerçek), or a one-page PDF summary
 (go-pdf/fpdf, MIT; Go fonts, BSD, embedded for Turkish characters).
 
 ## Spam protection

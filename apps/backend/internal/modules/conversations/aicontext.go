@@ -183,14 +183,14 @@ func FallbackSummary(msgs []db.Message, reason Reason, intent string, lang ai.La
 		s.Text = "The customer's last messages: " + strings.Join(last, " · ")
 	}
 	next := map[Reason][2]string{
-		ReasonCustomerRequest:    {"Müşteri bir temsilciyle görüşmek istiyor; sohbeti devralıp yanıtlayın.", "The customer asked for a person; take over and answer."},
+		ReasonCustomerRequest:    {"Müşteri bir temsilciyle görüşmek istiyor; konuşmayı devralıp yanıtlayın.", "The customer asked for a person; take over and answer."},
 		ReasonWindowClosed:       {"24 saatlik pencere kapalı; onaylı bir şablonla yazın.", "The 24-hour window is closed; write with an approved template."},
 		ReasonAIError:            {"AI yanıt veremedi; müşteriyi siz yanıtlayın.", "The AI could not answer; answer the customer yourself."},
 		ReasonLowConfidence:      {"AI yanıtından emin değildi; yanıtı kontrol edip müşteriye dönün.", "The AI was unsure; check and answer the customer."},
 		ReasonCriticalIntent:     {"Kritik bir konu; müşteriyle ilgilenin.", "A critical matter; take care of the customer."},
 		ReasonUnauthorizedAction: {"Müşterinin istediği işlem AI'ın yetkisinde değil; işlemi siz yapın.", "The customer needs an action the AI may not take; do it yourself."},
 		ReasonNoAnswer:           {"AI cevap bulamadı; müşteriyi yanıtlayın.", "The AI found no answer; answer the customer."},
-		ReasonManual:             {"Sohbeti devralın.", "Take the conversation over."},
+		ReasonManual:             {"Konuşmayı devralın.", "Take the conversation over."},
 		ReasonAIBudget:           {"Aylık AI bütçesi doldu; müşteriyi siz yanıtlayın.", "The monthly AI budget is used up; answer the customer yourself."},
 		ReasonAICredits:          {"Bu ayın AI kredisi bitti; müşteriyi siz yanıtlayın.", "This month's AI credits are used up; answer the customer yourself."},
 		ReasonProfileComplete:    {"Yeni müşterinin bilgileri toplandı; ihtiyacıyla ilgilenin.", "The new customer's details are collected; take care of their need."},
