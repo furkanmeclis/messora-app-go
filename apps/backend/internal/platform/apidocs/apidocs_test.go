@@ -27,9 +27,15 @@ func embedded(t *testing.T) []byte {
 	return raw
 }
 
-func publicDoc(t *testing.T) apidocs.Doc {
+func publicDoc(t *testing.T) apidocs.Doc { return document(t, apidocs.Main) }
+
+func partnerDoc(t *testing.T) apidocs.Doc { return document(t, apidocs.Partner) }
+
+func document(t *testing.T, doc apidocs.Document) apidocs.Doc {
 	t.Helper()
-	b, err := apidocs.PublicJSON(embedded(t), opts)
+	o := opts
+	o.Document = doc
+	b, err := apidocs.PublicJSON(embedded(t), o)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,6 +101,7 @@ func TestPublicKeepsOnlyAPIKeyOperations(t *testing.T) {
 		t.Fatal(err)
 	}
 	pub := publicDoc(t)
+	partner := partnerDoc(t)
 
 	var wantPublic, internal []string
 	for _, o := range apidocs.Operations(full) {
@@ -105,9 +112,25 @@ func TestPublicKeepsOnlyAPIKeyOperations(t *testing.T) {
 			internal = append(internal, id)
 		}
 	}
+	// Every published operation is in the main document or the Partner
+	// API's; only GET /api-keys/whoami is in both.
 	var got []string
+	inMain := map[string]bool{}
 	for _, o := range apidocs.Operations(pub) {
-		got = append(got, o.Method+" "+o.Path)
+		inMain[o.Method+" "+o.Path] = true
+		if strings.HasPrefix(o.Path, "/partner/") {
+			t.Errorf("main document lists %s %s", o.Method, o.Path)
+		}
+	}
+	for _, o := range append(apidocs.Operations(pub), apidocs.Operations(partner)...) {
+		id := o.Method + " " + o.Path
+		if inMain[id] && slices.Contains(got, id) {
+			if id != "get /api-keys/whoami" {
+				t.Errorf("%s is in both documents", id)
+			}
+			continue
+		}
+		got = append(got, id)
 		for _, req := range o.Op["security"].([]any) {
 			for scheme := range req.(map[string]any) {
 				if scheme != apidocs.SchemeAPIKey {
@@ -122,6 +145,8 @@ func TestPublicKeepsOnlyAPIKeyOperations(t *testing.T) {
 			t.Errorf("%s %s: description does not state scope and rate limit", o.Method, o.Path)
 		}
 	}
+	slices.Sort(got)
+	slices.Sort(wantPublic)
 	if !slices.Equal(got, wantPublic) {
 		t.Fatalf("public operations differ:\n got %v\nwant %v", got, wantPublic)
 	}
@@ -135,6 +160,8 @@ func TestPublicKeepsOnlyAPIKeyOperations(t *testing.T) {
 	}
 	// Known panel-only operations never leak.
 	b, _ := json.Marshal(pub)
+	pb, _ := json.Marshal(partner)
+	b = append(b, pb...)
 	for _, leak := range []string{`"/auth/login"`, `"/auth/signup"`, `"/users"`, `"/roles"`, `"/api-keys"`, `"panel":`, `"session":`, `"platform":`,
 		`"/platform/`, "msp_", "X-Messora-BFF", "LoginRequest", "PlatformTenant", "SupportGrant", "x-messora-host"} {
 		if strings.Contains(string(b), leak) {
@@ -188,7 +215,12 @@ func TestPublicMetadata(t *testing.T) {
 
 // Every $ref resolves and nothing unreferenced is left behind.
 func TestPublicComponentsArePruned(t *testing.T) {
-	pub := publicDoc(t)
+	for _, doc := range []apidocs.Document{apidocs.Main, apidocs.Partner} {
+		t.Run(doc.Title(), func(t *testing.T) { testPruned(t, document(t, doc)) })
+	}
+}
+
+func testPruned(t *testing.T, pub apidocs.Doc) {
 	b, _ := json.Marshal(pub)
 	loader := openapi3.NewLoader()
 	doc, err := loader.LoadFromData(b)
@@ -237,7 +269,13 @@ func TestInventoryIsUpToDate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := apidocs.Inventory(pub)
+	po := opts
+	po.Document = apidocs.Partner
+	partner, err := apidocs.Public(full, po)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := apidocs.Inventory(pub, partner)
 	got, err := os.ReadFile("../../../../../docs/API.md")
 	if err != nil {
 		t.Fatal(err)
@@ -245,8 +283,10 @@ func TestInventoryIsUpToDate(t *testing.T) {
 	if string(got) != string(want) {
 		t.Fatal("docs/API.md is stale: run make api-docs")
 	}
-	if !strings.Contains(string(want), "| POST | `/messages` |") {
-		t.Fatal("inventory lacks POST /messages")
+	for _, op := range []string{"| POST | `/messages` |", "| POST | `/partner/messages` |"} {
+		if !strings.Contains(string(want), op) {
+			t.Fatalf("inventory lacks %s", op)
+		}
 	}
 }
 
@@ -366,5 +406,66 @@ paths:
 	}
 	if lint := apidocs.Lint(d); !slices.ContainsFunc(lint, func(l string) bool { return strings.HasPrefix(l, "GET /hidden:") }) {
 		t.Fatalf("lint skips the unlisted operation: %v", lint)
+	}
+}
+
+// The Partner API's document: its own title, introduction and navigation
+// (guides come from the reference), only the partner operations and the key
+// check, and samples built from the schemas' examples.
+func TestPartnerDocument(t *testing.T) {
+	d := partnerDoc(t)
+	info := d["info"].(map[string]any)
+	if info["title"] != "Messora Partner API" {
+		t.Fatalf("title %v", info["title"])
+	}
+	desc := info["description"].(string)
+	for _, want := range []string{"notification providers", "partner.send", "PARTNER_DAILY_LIMIT", "Idempotency-Key",
+		"curl https://app.messora.tech/api/v1/partner/customers", "https://app.messora.tech/docs/partner/guides/onboarding",
+		"https://app.messora.tech/docs/api", "300 requests per minute"} {
+		if !strings.Contains(desc, want) {
+			t.Errorf("introduction lacks %q", want)
+		}
+	}
+	var groups []string
+	grouped := map[string]bool{}
+	for _, g := range d["x-tagGroups"].([]any) {
+		groups = append(groups, g.(map[string]any)["name"].(string))
+		for _, tag := range g.(map[string]any)["tags"].([]any) {
+			grouped[tag.(string)] = true
+		}
+	}
+	if want := []string{"Customers & credits", "Sending", "Events", "Reporting", "Setup"}; !slices.Equal(groups, want) {
+		t.Fatalf("groups %v", groups)
+	}
+	for _, tag := range d["tags"].([]any) {
+		m := tag.(map[string]any)
+		if !grouped[m["name"].(string)] || m["x-displayName"] == nil || m["description"] == nil {
+			t.Errorf("tag %v: not grouped or without a display name and description", m)
+		}
+	}
+	for _, o := range apidocs.Operations(d) {
+		if !strings.HasPrefix(o.Path, "/partner/") && o.Path != "/api-keys/whoami" {
+			t.Errorf("partner document lists %s %s", o.Method, o.Path)
+		}
+		if tags := o.Op["tags"].([]any); len(tags) != 1 || (!strings.HasPrefix(tags[0].(string), "partner-") && tags[0] != "api-keys") {
+			t.Errorf("%s %s: tags %v", o.Method, o.Path, tags)
+		}
+	}
+	if len(apidocs.Operations(d)) < 25 {
+		t.Fatalf("%d operations", len(apidocs.Operations(d)))
+	}
+	// The send's sample request and response come from the schemas.
+	send := d["paths"].(map[string]any)["/partner/messages"].(map[string]any)["post"].(map[string]any)
+	body, _ := json.Marshal(send["requestBody"])
+	resp, _ := json.Marshal(send["responses"].(map[string]any)["202"])
+	if !strings.Contains(string(body), `"example":{"external_id":"acc-1042"`) ||
+		!strings.Contains(string(resp), `"example":{"data":{"created_at":"2026-12-02T09:00:00Z","credits":{"amount":2,"state":"reserved"}`) ||
+		!strings.Contains(string(resp), `"meta":{"request_id":`) {
+		t.Fatalf("samples:\n%s\n%s", body, resp)
+	}
+	// The main introduction points to the Partner API's reference.
+	main := publicDoc(t)["info"].(map[string]any)["description"].(string)
+	if !strings.Contains(main, "(https://app.messora.tech/docs/partner)") || strings.Contains(main, "PARTNER_DAILY_LIMIT") {
+		t.Errorf("main introduction:\n%s", main)
 	}
 }

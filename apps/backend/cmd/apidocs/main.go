@@ -1,10 +1,11 @@
 // Command apidocs derives the public API documentation from
 // packages/openapi/openapi.yaml: the public OpenAPI document
-// (openapi.public.json) and the endpoint inventory (docs/API.md). With -check
-// it fails when the inventory is stale. Paths below are relative to
+// (openapi.public.json), the Partner API's (openapi.partner.json) and the
+// endpoint inventory of both (docs/API.md). With -check it fails when the
+// inventory is stale. Paths below are relative to
 // apps/backend (`make api-docs` runs it there).
 //
-//	go run ./cmd/apidocs -md ../../docs/API.md -json ../../bin/openapi.public.json -version v0.12.0
+//	go run ./cmd/apidocs -md ../../docs/API.md -json ../../bin/openapi.public.json -partner-json ../../bin/openapi.partner.json -version v0.12.0
 //	go run ./cmd/apidocs -md ../../docs/API.md -check
 package main
 
@@ -30,6 +31,7 @@ func run() error {
 	spec := flag.String("spec", "../../packages/openapi/openapi.yaml", "full OpenAPI spec")
 	md := flag.String("md", "", "write (or with -check, compare) the inventory markdown here")
 	out := flag.String("json", "", "write the public OpenAPI document here")
+	partnerOut := flag.String("partner-json", "", "write the Partner API's OpenAPI document here")
 	version := flag.String("version", "dev", "application version for info.version")
 	check := flag.Bool("check", false, "fail if -md is out of date instead of writing it")
 	flag.Parse()
@@ -49,15 +51,23 @@ func run() error {
 		return fmt.Errorf("%d public operations are not fully documented", len(problems))
 	}
 	opts := apidocs.Options{Version: *version, APIKeyPerMinute: apiguard.APIKeyPerMinute}
-	if *out != "" {
-		b, err := apidocs.PublicJSON(raw, opts)
+	partnerOpts := opts
+	partnerOpts.Document = apidocs.Partner
+	for _, w := range []struct {
+		path string
+		o    apidocs.Options
+	}{{*out, opts}, {*partnerOut, partnerOpts}} {
+		if w.path == "" {
+			continue
+		}
+		b, err := apidocs.PublicJSON(raw, w.o)
 		if err != nil {
 			return err
 		}
-		if err := os.MkdirAll(filepath.Dir(*out), 0o750); err != nil {
+		if err := os.MkdirAll(filepath.Dir(w.path), 0o750); err != nil {
 			return err
 		}
-		if err := os.WriteFile(*out, b, 0o644); err != nil { //nolint:gosec // a public document
+		if err := os.WriteFile(w.path, b, 0o644); err != nil { //nolint:gosec // a public document
 			return err
 		}
 	}
@@ -66,7 +76,11 @@ func run() error {
 		if err != nil {
 			return err
 		}
-		inv := apidocs.Inventory(pub)
+		partner, err := apidocs.Public(full, partnerOpts)
+		if err != nil {
+			return err
+		}
+		inv := apidocs.Inventory(pub, partner)
 		if *check {
 			cur, _ := os.ReadFile(*md)
 			if !bytes.Equal(cur, inv) {

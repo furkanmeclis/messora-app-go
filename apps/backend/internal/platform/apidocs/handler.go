@@ -12,6 +12,17 @@ import (
 // authentication: it describes only what an API key can already call).
 const Path = "/api/v1/openapi.json"
 
+// PartnerPath is where the server publishes the Partner API's document.
+const PartnerPath = "/api/v1/partner/openapi.json"
+
+// Path returns where the server publishes the document.
+func (d Document) Path() string {
+	if d == Partner {
+		return PartnerPath
+	}
+	return Path
+}
+
 // Handler serves a prepared public document. Any origin may read it, so code
 // generators and API clients can import it by URL.
 func Handler(doc []byte) http.Handler {

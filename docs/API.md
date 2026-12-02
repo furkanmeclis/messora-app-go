@@ -12,7 +12,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 **Rate limit**: the default plan's budget; a workspace's plan may set another
 (docs/ENTITLEMENTS.md).
 
-109 operations.
+84 operations.
 
 ## Messaging
 
@@ -157,38 +157,6 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 |---|---|---|---|---|
 | GET | `/api-keys/whoami` | Describe the API key used for this request | any key | 300/min per key |
 
-## Partner API
-
-### Partner
-
-| Method | Path | Summary | Scope | Rate limit |
-|---|---|---|---|---|
-| GET | `/partner/customers` | Sub-customers, newest first | `partner.manage`, `partner.read` | 300/min per key |
-| POST | `/partner/customers` | Create a sub-customer (idempotent on external_id) | `partner.manage` | 300/min per key |
-| GET | `/partner/customers/{customerId}` | A sub-customer | `partner.manage`, `partner.read` | 300/min per key |
-| PATCH | `/partner/customers/{customerId}` | Change a sub-customer | `partner.manage` | 300/min per key |
-| GET | `/partner/customers/{customerId}/credits` | A sub-customer's credit balance and ledger | `partner.manage`, `partner.read` | 300/min per key |
-| POST | `/partner/customers/{customerId}/credits` | Grant credits to a sub-customer | `partner.manage` | 300/min per key |
-| POST | `/partner/customers/{customerId}/credits/adjustments` | Correct a sub-customer's credits | `partner.manage` | 300/min per key |
-| GET | `/partner/messages` | Sends, newest first | `partner.manage`, `partner.read` | 300/min per key |
-| POST | `/partner/messages` | Send a template for a sub-customer (credit-checked) | `partner.manage`, `partner.send` | 300/min per key |
-| GET | `/partner/messages/{messageId}` | A send's status and credits | `partner.manage`, `partner.read`, `partner.send` | 300/min per key |
-| GET | `/partner/numbers` | The provider's WhatsApp numbers and their notification mode | `partner.manage`, `partner.read` | 300/min per key |
-| PUT | `/partner/numbers/{phoneNumberId}/notification-mode` | Switch a number's notification mode | `partner.manage` | 300/min per key |
-| GET | `/partner/opt-outs` | Recipients that opted out, newest first | `partner.manage`, `partner.read` | 300/min per key |
-| POST | `/partner/opt-outs` | Record an opt-out | `partner.manage` | 300/min per key |
-| DELETE | `/partner/opt-outs` | Remove an opt-out | `partner.manage` | 300/min per key |
-| GET | `/partner/settings` | The provider's defaults | `partner.manage`, `partner.read` | 300/min per key |
-| PATCH | `/partner/settings` | Change the provider's defaults | `partner.manage` | 300/min per key |
-| GET | `/partner/templates` | Approved templates with their credit cost | `partner.manage`, `partner.read`, `partner.send` | 300/min per key |
-| PUT | `/partner/templates/{templateName}/company-name` | Choose the variable that carries the sub-customer's name | `partner.manage` | 300/min per key |
-| PUT | `/partner/templates/{templateName}/cost` | Set a template's credit cost | `partner.manage` | 300/min per key |
-| GET | `/partner/usage` | Usage per sub-customer and per period (JSON or CSV) | `partner.manage`, `partner.read` | 300/min per key |
-| GET | `/partner/webhook-endpoints` | Webhook endpoints with their Partner API events | `webhooks.manage` | 300/min per key |
-| POST | `/partner/webhook-endpoints` | Register an endpoint for Partner API events | `webhooks.manage` | 300/min per key |
-| PUT | `/partner/webhook-endpoints/{endpointId}/events` | Choose an endpoint's Partner API events | `webhooks.manage` | 300/min per key |
-| GET | `/partner/webhook-events` | The Partner API's webhook events | `webhooks.manage` | 300/min per key |
-
 ## Service status
 
 ### Service status
@@ -205,3 +173,97 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | Method | Path | Summary | Scope | Rate limit |
 |---|---|---|---|---|
 | GET | `/search` | Search the workspace | `search.read` | 300/min per key |
+
+## Partner API
+
+The notification providers' API (docs/PARTNERS.md), published as a document of its own:
+the reference under `/docs/partner`, the machine-readable document at
+`/api/v1/partner/openapi.json`.
+
+26 operations.
+
+### Customers & credits
+
+#### Sub-customers
+
+| Method | Path | Summary | Scope | Rate limit |
+|---|---|---|---|---|
+| GET | `/partner/customers` | List sub-customers | `partner.manage`, `partner.read` | 300/min per key |
+| POST | `/partner/customers` | Create a sub-customer | `partner.manage` | 300/min per key |
+| GET | `/partner/customers/{customerId}` | Get a sub-customer | `partner.manage`, `partner.read` | 300/min per key |
+| PATCH | `/partner/customers/{customerId}` | Update a sub-customer | `partner.manage` | 300/min per key |
+
+#### Credits
+
+| Method | Path | Summary | Scope | Rate limit |
+|---|---|---|---|---|
+| GET | `/partner/customers/{customerId}/credits` | Get a sub-customer's credits | `partner.manage`, `partner.read` | 300/min per key |
+| POST | `/partner/customers/{customerId}/credits` | Grant credits | `partner.manage` | 300/min per key |
+| POST | `/partner/customers/{customerId}/credits/adjustments` | Adjust credits | `partner.manage` | 300/min per key |
+
+### Sending
+
+#### Messages
+
+| Method | Path | Summary | Scope | Rate limit |
+|---|---|---|---|---|
+| GET | `/partner/messages` | List sends | `partner.manage`, `partner.read` | 300/min per key |
+| POST | `/partner/messages` | Send a template | `partner.manage`, `partner.send` | 300/min per key |
+| GET | `/partner/messages/{messageId}` | Get a send | `partner.manage`, `partner.read`, `partner.send` | 300/min per key |
+
+#### Templates & tariff
+
+| Method | Path | Summary | Scope | Rate limit |
+|---|---|---|---|---|
+| GET | `/partner/templates` | List templates with their cost | `partner.manage`, `partner.read`, `partner.send` | 300/min per key |
+| PUT | `/partner/templates/{templateName}/company-name` | Set a template's company-name variable | `partner.manage` | 300/min per key |
+| PUT | `/partner/templates/{templateName}/cost` | Set a template's cost | `partner.manage` | 300/min per key |
+
+#### Opt-outs
+
+| Method | Path | Summary | Scope | Rate limit |
+|---|---|---|---|---|
+| GET | `/partner/opt-outs` | List opt-outs | `partner.manage`, `partner.read` | 300/min per key |
+| POST | `/partner/opt-outs` | Record an opt-out | `partner.manage` | 300/min per key |
+| DELETE | `/partner/opt-outs` | Remove an opt-out | `partner.manage` | 300/min per key |
+
+### Events
+
+#### Webhooks
+
+| Method | Path | Summary | Scope | Rate limit |
+|---|---|---|---|---|
+| GET | `/partner/webhook-endpoints` | List webhook endpoints | `webhooks.manage` | 300/min per key |
+| POST | `/partner/webhook-endpoints` | Create a webhook endpoint | `webhooks.manage` | 300/min per key |
+| PUT | `/partner/webhook-endpoints/{endpointId}/events` | Set an endpoint's events | `webhooks.manage` | 300/min per key |
+| GET | `/partner/webhook-events` | List event types | `webhooks.manage` | 300/min per key |
+
+### Reporting
+
+#### Usage reports
+
+| Method | Path | Summary | Scope | Rate limit |
+|---|---|---|---|---|
+| GET | `/partner/usage` | Get the usage report | `partner.manage`, `partner.read` | 300/min per key |
+
+### Setup
+
+#### Numbers
+
+| Method | Path | Summary | Scope | Rate limit |
+|---|---|---|---|---|
+| GET | `/partner/numbers` | List numbers | `partner.manage`, `partner.read` | 300/min per key |
+| PUT | `/partner/numbers/{phoneNumberId}/notification-mode` | Set a number's notification mode | `partner.manage` | 300/min per key |
+
+#### Settings
+
+| Method | Path | Summary | Scope | Rate limit |
+|---|---|---|---|---|
+| GET | `/partner/settings` | Get the settings | `partner.manage`, `partner.read` | 300/min per key |
+| PATCH | `/partner/settings` | Update the settings | `partner.manage` | 300/min per key |
+
+#### API keys
+
+| Method | Path | Summary | Scope | Rate limit |
+|---|---|---|---|---|
+| GET | `/api-keys/whoami` | Describe the API key used for this request | any key | 300/min per key |

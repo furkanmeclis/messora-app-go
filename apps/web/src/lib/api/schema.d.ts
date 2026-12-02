@@ -7064,13 +7064,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Sub-customers, newest first
+         * List sub-customers
          * @description The provider's sub-customers, newest first, paged with `cursor`. `q` matches the external id, the name or the display name. Needs the provider feature (`403 PARTNER_NOT_ENABLED` otherwise).
          */
         get: operations['listPartnerCustomers'];
         put?: never;
         /**
-         * Create a sub-customer (idempotent on external_id)
+         * Create a sub-customer
          * @description Records a sub-customer under the provider's own key (`external_id`, unique per provider). When a customer with that `external_id` exists already, it is returned unchanged with `200` (use PATCH to change it); a new one is `201`. `display_name` is the company name its messages carry (defaults to `name`).
          */
         post: operations['createPartnerCustomer'];
@@ -7088,7 +7088,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * A sub-customer
+         * Get a sub-customer
          * @description The sub-customer with its contact details, status and metadata.
          */
         get: operations['getPartnerCustomer'];
@@ -7098,7 +7098,7 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Change a sub-customer
+         * Update a sub-customer
          * @description Changes the fields sent; `null` clears a contact field. `metadata` replaces the stored object. A suspended customer keeps its credits; `external_id` cannot change.
          */
         patch: operations['updatePartnerCustomer'];
@@ -7112,13 +7112,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * A sub-customer's credit balance and ledger
+         * Get a sub-customer's credits
          * @description The balance (`available`, `reserved`, the next expiry), the lots that still hold credits (soonest expiry first: the order they are spent in) and the ledger entries, newest first, paged with `cursor`.
          */
         get: operations['getPartnerCustomerCredits'];
         put?: never;
         /**
-         * Grant credits to a sub-customer
+         * Grant credits
          * @description Adds a lot of `amount` credits that expires at `expires_at` (required, in the future: `422 CREDIT_EXPIRY_REQUIRED` otherwise). The `Idempotency-Key` header is required: a grant with a key this customer already used returns that grant (`200`) instead of adding credits again, for good (not only for 24 hours). Credits are spent soonest expiry first.
          */
         post: operations['grantPartnerCredits'];
@@ -7138,7 +7138,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Correct a sub-customer's credits
+         * Adjust credits
          * @description A signed correction with a reason. A negative `amount` takes credits from the available balance, soonest expiry first; more than is available is `402 INSUFFICIENT_CREDITS` (the balance never goes below zero). A positive `amount` adds a lot like a grant and needs `expires_at` (`422 CREDIT_EXPIRY_REQUIRED`).
          */
         post: operations['adjustPartnerCredits'];
@@ -7156,7 +7156,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Approved templates with their credit cost
+         * List templates with their cost
          * @description The approved templates of the provider's WhatsApp numbers with their variables and what one send costs a sub-customer in credits: the template's language's own cost, else the template's cost for every language, else 1.
          */
         get: operations['listPartnerTemplates'];
@@ -7177,7 +7177,7 @@ export interface paths {
         };
         get?: never;
         /**
-         * Set a template's credit cost
+         * Set a template's cost
          * @description Sets how many credits (a whole number, 0 or more) one send of the template costs a sub-customer. Without `language` the cost applies to every language of the template; with it, to that language only (and it wins over the general one).
          */
         put: operations['setPartnerTemplateCost'];
@@ -7197,7 +7197,7 @@ export interface paths {
         };
         get?: never;
         /**
-         * Choose the variable that carries the sub-customer's name
+         * Set a template's company-name variable
          * @description Names the template variable that every send fills with the sub-customer's `display_name`, for every language of the template: `header.<key>` or `body.<key>`, where the key is the variable's name (`{{firma}}`) or number (`{{1}}`). `null` removes the choice; then a variable named `company_name` is filled, if the template has one. A value the request gives for that variable always wins.
          */
         put: operations['setPartnerTemplateCompanyName'];
@@ -7216,7 +7216,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Usage per sub-customer and per period (JSON or CSV)
+         * Get the usage report
          * @description What the provider's sub-customers sent and spent in a date range (days of the workspace's time zone; the last 30 days by default), with totals, a series by `group_by` period and a page of customers (newest first, paged with `cursor`; customers without sends are listed with zeros). Messages count in the period they were created in, by their current status (`queued`, `sent`, `delivered`, `read`, `failed`, `unknown`; they add up to `total`). Credits are the ledger's entries in the range (`consumed`, `released`, `reserved`, `granted`, `expired` and the net of `adjusted`); a customer's `balance` is its balance now, with `expiring_soon` the available credits that expire in the next 30 days. `meta_cost` is Meta's cost of the sends as Messora estimates it per message (Meta's pricing category × the imported rate card), per currency, always `estimated: true`; `unpriced` counts sends Meta took without a known price. Filter one customer with `customer_id` or `external_id`, or several with `q` and `status`. With `format=csv` (or `Accept: text/csv`) the answer is one CSV row per customer of the filter (no paging, at most 10,000) followed by a totals row.
          */
         get: operations['getPartnerUsage'];
@@ -7236,13 +7236,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Sends, newest first
+         * List sends
          * @description The provider's sends, newest first, paged with `cursor`, each as `GET /partner/messages/{messageId}` returns it. Filter by customer (`customer_id` or `external_id`), by `status` and by the days `from`–`to` (the workspace's time zone).
          */
         get: operations['listPartnerMessages'];
         put?: never;
         /**
-         * Send a template for a sub-customer (credit-checked)
+         * Send a template
          * @description Sends an approved template to `to` on behalf of a sub-customer (`customer_id` or `external_id`). In order: the customer must be active (`409 PARTNER_CUSTOMER_SUSPENDED`); the recipient must not have opted out of every customer or of this one (`422 RECIPIENT_OPTED_OUT`); the template must be approved on the sending number's account (`422`); the customer's daily limit must not be reached (`429 PARTNER_DAILY_LIMIT`); then the template's cost in credits is reserved (`402 INSUFFICIENT_CREDITS`) and the message is queued, all in one transaction. The reservation is consumed when Meta reports the message sent (or delivered or read) and released when it fails, exactly once. The customer's `display_name` fills the template's company-name variable unless `variables` gives it. The `Idempotency-Key` header is required and unique per provider for good: the same key returns the first send (`200`), a different request with it is `409 IDEMPOTENCY_KEY_REUSED`.
          */
         post: operations['sendPartnerMessage'];
@@ -7260,7 +7260,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * A send's status and credits
+         * Get a send
          * @description The send's delivery status, its timestamps and what happened to its credits.
          */
         get: operations['getPartnerMessage'];
@@ -7280,7 +7280,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Recipients that opted out, newest first
+         * List opt-outs
          * @description Opt-outs of every sub-customer (`customer` null, global) and of one, newest first, paged with `cursor`. `phone` and `customer_id` filter; `scope=global` lists only the global ones.
          */
         get: operations['listPartnerOptOuts'];
@@ -7308,8 +7308,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The provider's defaults
-         * @description `credit_low_threshold`: the default threshold of `credit.low` (null: off).
+         * Get the settings
+         * @description Your defaults for every sub-customer: `credit_low_threshold` is the threshold below which `credit.low` fires for a sub-customer without its own (`null`: off).
          */
         get: operations['getPartnerSettings'];
         put?: never;
@@ -7318,7 +7318,7 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Change the provider's defaults
+         * Update the settings
          * @description `credit_low_threshold`: `credit.low` fires once when a sub-customer's available credits fall below it (a customer's own threshold wins); `null` switches the default off.
          */
         patch: operations['updatePartnerSettings'];
@@ -7332,7 +7332,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The provider's WhatsApp numbers and their notification mode
+         * List numbers
          * @description Every connected number with `notification_only`; use its `id` as `phone_number_id` when sending from one of several numbers.
          */
         get: operations['listPartnerNumbers'];
@@ -7353,7 +7353,7 @@ export interface paths {
         };
         get?: never;
         /**
-         * Switch a number's notification mode
+         * Set a number's notification mode
          * @description A number in notification mode only sends notifications: its conversations are left out of the inbox, the AI and automations do not answer on it and no auto-reply is sent. Replies and statuses are still stored and reach the webhooks (`reply.received`); a stop word (İPTAL, DUR, STOP, …) records a global opt-out.
          */
         put: operations['setPartnerNumberNotificationMode'];
@@ -7372,7 +7372,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The Partner API's webhook events
+         * List event types
          * @description Events of the Partner API an endpoint can subscribe to. Each payload carries `customer` (`id`, `external_id`, `display_name`), null only when no sub-customer can be named.
          */
         get: operations['listPartnerWebhookEventTypes'];
@@ -7392,13 +7392,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Webhook endpoints with their Partner API events
+         * List webhook endpoints
          * @description Every webhook endpoint of the workspace with the Partner API events it receives (its other events are listed by `GET /webhook-endpoints`).
          */
         get: operations['listPartnerWebhookEndpoints'];
         put?: never;
         /**
-         * Register an endpoint for Partner API events
+         * Create a webhook endpoint
          * @description Like `POST /webhook-endpoints`, but the endpoint may receive Partner API events (`event_types`), the workspace's other events (`standard_event_types`) or both; at least one in all. The signing secret is returned once.
          */
         post: operations['createPartnerWebhookEndpoint'];
@@ -7417,7 +7417,7 @@ export interface paths {
         };
         get?: never;
         /**
-         * Choose an endpoint's Partner API events
+         * Set an endpoint's events
          * @description Replaces the Partner API events the endpoint receives and, when `standard_event_types` is given, its other events too (otherwise they stay as they are); at least one event must remain. Deliveries are signed like every other event of the endpoint.
          */
         put: operations['setPartnerWebhookEvents'];
@@ -21592,9 +21592,15 @@ export interface components {
         PartnerCustomerId: string;
         /** @description The template's name in Meta. */
         PartnerTemplateName: string;
-        /** @description Required. A grant repeated with the same key returns the first grant instead of adding credits again, for as long as the lot exists. */
+        /**
+         * @description Required. A grant repeated with the same key returns the first grant instead of adding credits again, for as long as the lot exists.
+         * @example inv-2026-12-1042
+         */
         PartnerIdempotencyKey: string;
-        /** @description Required, unique per provider for good. A send repeated with the same key returns the first send instead of sending again; the same key with a different request is `409 IDEMPOTENCY_KEY_REUSED`. */
+        /**
+         * @description Required, unique per provider for good. A send repeated with the same key returns the first send instead of sending again; the same key with a different request is `409 IDEMPOTENCY_KEY_REUSED`.
+         * @example invoice-1042-2026-12
+         */
         PartnerMessageIdempotencyKey: string;
         /** @description The id `POST /partner/messages` returned. */
         PartnerMessageId: string;
@@ -33165,6 +33171,7 @@ export interface operations {
             query?: {
                 /** @description External id, name or display name contains */
                 q?: string;
+                /** @description Only active or only suspended sub-customers. */
                 status?: components['schemas']['PartnerCustomerStatus'];
                 /** @description Opaque cursor from `meta.next_cursor`. */
                 cursor?: components['parameters']['Cursor'];
@@ -33333,7 +33340,10 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description Required. A grant repeated with the same key returns the first grant instead of adding credits again, for as long as the lot exists. */
+                /**
+                 * @description Required. A grant repeated with the same key returns the first grant instead of adding credits again, for as long as the lot exists.
+                 * @example inv-2026-12-1042
+                 */
                 'Idempotency-Key': components['parameters']['PartnerIdempotencyKey'];
             };
             path: {
@@ -33505,7 +33515,9 @@ export interface operations {
     getPartnerUsage: {
         parameters: {
             query?: {
+                /** @description One sub-customer, by its id. */
                 customer_id?: string;
+                /** @description One sub-customer, by your own key. */
                 external_id?: string;
                 /** @description First day (inclusive); defaults to 29 days before `to`. */
                 from?: string;
@@ -33514,6 +33526,7 @@ export interface operations {
                 group_by?: components['schemas']['PartnerUsageGroupBy'];
                 /** @description External id, name or display name contains */
                 q?: string;
+                /** @description Only active or only suspended sub-customers. */
                 status?: components['schemas']['PartnerCustomerStatus'];
                 /** @description csv: the CSV export. Without it, `Accept: text/csv` asks for the CSV too. */
                 format?: 'json' | 'csv';
@@ -33548,10 +33561,15 @@ export interface operations {
     listPartnerMessages: {
         parameters: {
             query?: {
+                /** @description One sub-customer, by its id. */
                 customer_id?: string;
+                /** @description One sub-customer, by your own key. */
                 external_id?: string;
+                /** @description Only sends with this status. */
                 status?: components['schemas']['PartnerMessageStatus'];
+                /** @description First day (inclusive), in the workspace's time zone. */
                 from?: string;
+                /** @description Last day (inclusive), in the workspace's time zone. */
                 to?: string;
                 /** @description Opaque cursor from `meta.next_cursor`. */
                 cursor?: components['parameters']['Cursor'];
@@ -33584,7 +33602,10 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description Required, unique per provider for good. A send repeated with the same key returns the first send instead of sending again; the same key with a different request is `409 IDEMPOTENCY_KEY_REUSED`. */
+                /**
+                 * @description Required, unique per provider for good. A send repeated with the same key returns the first send instead of sending again; the same key with a different request is `409 IDEMPOTENCY_KEY_REUSED`.
+                 * @example invoice-1042-2026-12
+                 */
                 'Idempotency-Key': components['parameters']['PartnerMessageIdempotencyKey'];
             };
             path?: never;
@@ -33658,7 +33679,9 @@ export interface operations {
             query?: {
                 /** @description The recipient (international format). */
                 phone?: string;
+                /** @description One sub-customer, by its id. */
                 customer_id?: string;
+                /** @description global: only the opt-outs that cover every sub-customer. */
                 scope?: 'global';
                 /** @description Opaque cursor from `meta.next_cursor`. */
                 cursor?: components['parameters']['Cursor'];

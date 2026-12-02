@@ -38,6 +38,9 @@ type introData struct {
 	// SharedBase is the shared API base (a Kurumsal workspace's document
 	// names it next to the workspace's own address).
 	SharedBase string
+	// DocsOrigin is the origin the references are served at (…/docs/api
+	// and …/docs/partner), for links between them.
+	DocsOrigin string
 }
 
 // sharedOrigin is the origin of the shared app host.
@@ -85,7 +88,9 @@ func ForWorkspace(pub Doc, o Options, w Workspace) Doc {
 	if info == nil {
 		info = map[string]any{}
 	}
-	info["description"] = renderIntro(introData{APIKeyPerMinute: o.APIKeyPerMinute, BaseURL: base, Workspace: w.Name, SharedBase: o.genericBase()})
+	origin := strings.TrimSuffix(base, "/api/v1")
+	info["description"] = renderIntro(o.Document, introData{APIKeyPerMinute: o.APIKeyPerMinute, BaseURL: base, Workspace: w.Name,
+		SharedBase: o.genericBase(), DocsOrigin: origin})
 	out["info"] = info
 	if comps, ok := pub["components"].(map[string]any); ok {
 		c := maps.Clone(comps)

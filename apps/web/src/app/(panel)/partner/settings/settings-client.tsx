@@ -530,7 +530,7 @@ export function ConnectCard({
                     </Link>
                 ))}
                 <Link
-                    href="/docs/api/partner-api/overview"
+                    href="/docs/partner"
                     target="_blank"
                     prefetch={false}
                     className="group flex items-start gap-3 rounded-xl border p-4 transition-colors outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"

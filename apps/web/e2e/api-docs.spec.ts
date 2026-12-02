@@ -51,7 +51,7 @@ test('only the API reference home page is indexed', async ({
         .locator('meta[property="og:image"]')
         .first()
         .getAttribute('content');
-    expect(image).toBe(`${origin}/docs/api/og.png`);
+    expect(image).toBe(`${origin}/docs/og.png`);
     expect((await request.get(image!)).status()).toBe(200);
 
     const op = await page.goto('/docs/api/messaging/messages/send-message');
@@ -61,6 +61,7 @@ test('only the API reference home page is indexed', async ({
     // robots.txt lets crawlers read both (the panel stays disallowed).
     const txt = await (await request.get('/robots.txt')).text();
     expect(txt).toContain('Allow: /docs/api');
+    expect(txt).toContain('Allow: /docs/partner');
     expect(txt).toContain('Disallow: /');
 });
 
@@ -99,8 +100,11 @@ test('the API reference renders, searches and shows code samples', async ({
     const nav = page.getByRole('complementary');
     await expect(nav.getByText('Messaging', { exact: true })).toBeVisible();
     await expect(nav.getByText('API keys', { exact: true })).toBeVisible();
-    // The plan catalogue is not part of the reference.
+    // The plan catalogue and the Partner API are not part of the reference.
     await expect(nav.getByText('Plans', { exact: true })).toHaveCount(0);
+    await expect(nav.getByText('Sub-customers', { exact: true })).toHaveCount(
+        0,
+    );
 
     // The sidebar's system health reads the public status on this origin.
     await nav.getByRole('button', { name: 'System health' }).click();
@@ -137,4 +141,56 @@ test('the API reference renders, searches and shows code samples', async ({
 
     expect(foreign, 'requests to other origins').toEqual([]);
     expect(problems, 'CSP violations or page errors').toEqual([]);
+});
+
+test('the Partner API has its own reference, document and search', async ({
+    page,
+    request,
+    baseURL,
+}) => {
+    const origin = new URL(baseURL!).origin;
+    const res = await request.get('/api/v1/partner/openapi.json');
+    expect(res.status()).toBe(200);
+    const doc = await res.json();
+    expect(doc.info.title).toBe('Messora Partner API');
+    expect(doc.paths['/partner/messages'].post).toBeTruthy();
+    expect(doc.paths['/messages']).toBeUndefined();
+    const main = await (await request.get('/api/v1/openapi.json')).json();
+    expect(main.paths['/partner/messages']).toBeUndefined();
+
+    const home = await page.goto('/docs/partner');
+    expect(home?.headers()['x-robots-tag']).toBeUndefined();
+    await expect(page).toHaveTitle('Messora Partner API reference');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        'href',
+        `${origin}/docs/partner`,
+    );
+    const nav = page.getByRole('complementary');
+    await expect(nav.getByText('Guides', { exact: true })).toBeVisible();
+    await expect(
+        nav.getByText('Customers & credits', { exact: true }),
+    ).toBeVisible();
+    await expect(nav.getByText('Messaging', { exact: true })).toHaveCount(0);
+
+    // Search stays inside the Partner API.
+    await nav
+        .getByRole('button', { name: /^Search/ })
+        .first()
+        .click();
+    await page.keyboard.type('Send a template');
+    const hit = page.getByRole('option').filter({ hasText: 'Send a template' });
+    await expect(hit.first()).toBeVisible();
+    await hit.first().click();
+    await expect(page).toHaveURL(/\/docs\/partner\/sending\/messages\/send-message/);
+    const sample = page
+        .locator('pre')
+        .filter({ hasText: 'curl -X POST' })
+        .filter({ hasText: '/api/v1/partner/messages' });
+    await expect(sample.first()).toBeVisible();
+
+    // The old addresses inside the main reference lead here.
+    await page.goto('/docs/api/partner-api/credits');
+    await expect(page).toHaveURL(/\/docs\/partner\/guides\/credits$/);
+    await page.goto('/docs/api/partner-api/partner/send-partner-message');
+    await expect(page).toHaveURL(/\/docs\/partner\/sending\/messages\/send-message$/);
 });

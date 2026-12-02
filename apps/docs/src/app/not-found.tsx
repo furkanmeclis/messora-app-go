@@ -14,7 +14,7 @@ export default function NotFound() {
                 </p>
             </div>
             <Link
-                href="/"
+                href="/api"
                 className="rounded-lg bg-fd-primary px-3 py-2 text-sm font-medium text-fd-primary-foreground"
             >
                 Back to the reference

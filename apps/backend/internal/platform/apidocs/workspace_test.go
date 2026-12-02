@@ -63,3 +63,32 @@ func TestDocumentPerWorkspace(t *testing.T) {
 		t.Fatalf("beta servers: %v %v", err, d["servers"])
 	}
 }
+
+// The Partner API's document per workspace: the workspace's address in the
+// samples and links to the references at that address.
+func TestPartnerDocumentPerWorkspace(t *testing.T) {
+	o := opts
+	o.Document = apidocs.Partner
+	p, err := apidocs.NewPublished(embedded(t), o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := p.For(apidocs.Workspace{Name: "Acme Gıda", BaseURL: "https://acme.messora.tech", RequestURL: "https://api.acmegida.com.tr"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var d apidocs.Doc
+	if err := json.Unmarshal(b, &d); err != nil {
+		t.Fatal(err)
+	}
+	desc := d["info"].(map[string]any)["description"].(string)
+	for _, want := range []string{"Partner API of the **Acme Gıda** workspace", "curl https://api.acmegida.com.tr/api/v1/partner/customers",
+		"(https://api.acmegida.com.tr/docs/partner/guides/errors)", "(https://api.acmegida.com.tr/docs/api)"} {
+		if !strings.Contains(desc, want) {
+			t.Errorf("introduction lacks %q", want)
+		}
+	}
+	if d["info"].(map[string]any)["title"] != "Messora Partner API" {
+		t.Fatalf("title %v", d["info"])
+	}
+}
