@@ -58,10 +58,10 @@ test('server: the CSP allows Google only for the tags that are configured', () =
   assert.equal(dir(none, 'frame-src'), "frame-src 'none'");
   const ga = csp(tagConfig({ GTAG_ID: 'G-TEST1234' }), media);
   assert.equal(dir(ga, 'script-src'), "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com");
-  assert.match(dir(ga, 'connect-src')!, /google-analytics\.com/);
+  assert.ok(dir(ga, 'connect-src')!.split(' ').includes('https://*.google-analytics.com'));
   assert.doesNotMatch(ga, /googleadservices/);
   const gtm = csp(tagConfig({ GTM_ID: 'GTM-TEST123' }), media);
-  assert.match(dir(gtm, 'script-src')!, /googletagmanager/);
+  assert.equal(dir(gtm, 'script-src'), "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com");
   assert.doesNotMatch(gtm, /google-analytics|doubleclick/);
   assert.match(csp(tagConfig({ ADS_ID: 'AW-123456789' }), media), /googleadservices/);
 });
