@@ -1,0 +1,56 @@
+import type { Messages } from '../en';
+import auth from './auth';
+import common from './common';
+import contacts from './contacts';
+import errors from './errors';
+import inbox from './inbox';
+import nav from './nav';
+import notifications from './notifications';
+import search from './search';
+import settings from './settings';
+import states from './states';
+import welcome from './welcome';
+import workspace from './workspace';
+import gates from './gates';
+import dashboard from './dashboard';
+import campaigns from './campaigns';
+import templates from './templates';
+import automations from './automations';
+import offers from './offers';
+import library from './library';
+import support from './support';
+import assistant from './assistant';
+import agents from './agents';
+import team from './team';
+import developer from './developer';
+import channels from './channels';
+import audit from './audit';
+
+export const de: Messages = {
+    common,
+    nav,
+    states,
+    workspace,
+    welcome,
+    settings,
+    errors,
+    auth,
+    inbox,
+    contacts,
+    notifications,
+    search,
+    gates,
+    dashboard,
+    campaigns,
+    templates,
+    automations,
+    offers,
+    library,
+    support,
+    assistant,
+    agents,
+    team,
+    developer,
+    channels,
+    audit,
+};

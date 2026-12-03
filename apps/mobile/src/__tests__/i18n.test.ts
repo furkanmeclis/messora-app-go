@@ -1,6 +1,6 @@
-import { deviceLocale } from '@/i18n/config';
+import { deviceLocale, locales } from '@/i18n/config';
 import { dictionaries } from '@/i18n/messages';
-import { createTranslator } from '@/i18n/translate';
+import { createTranslator, isOne } from '@/i18n/translate';
 
 function leaves(obj: unknown, prefix = ''): [string, string][] {
     if (typeof obj === 'string') return [[prefix, obj]];
@@ -9,26 +9,35 @@ function leaves(obj: unknown, prefix = ''): [string, string][] {
     );
 }
 
-describe('dictionaries', () => {
-    const en = new Map(leaves(dictionaries.en));
-    const tr = new Map(leaves(dictionaries.tr));
+const vars = (s: string) => [...new Set(s.match(/\{\w+\}/g) ?? [])].sort();
 
-    it('Turkish has exactly the English keys', () => {
-        expect([...tr.keys()].sort()).toEqual([...en.keys()].sort());
+describe.each(locales.filter((l) => l !== 'en'))('%s dictionary', (locale) => {
+    const en = new Map(leaves(dictionaries.en));
+    const other = new Map(leaves(dictionaries[locale]));
+
+    it('has exactly the English keys', () => {
+        expect([...other.keys()].sort()).toEqual([...en.keys()].sort());
     });
 
     it('no message is empty and placeholders match', () => {
         for (const [key, msg] of en) {
-            const other = tr.get(key)!;
+            const o = other.get(key)!;
             expect(msg.trim()).not.toBe('');
-            expect(other.trim()).not.toBe('');
-            const vars = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
-            expect({ key, vars: vars(other) }).toEqual({
-                key,
-                vars: vars(msg),
-            });
+            expect(o.trim()).not.toBe('');
+            expect({ key, vars: vars(o) }).toEqual({ key, vars: vars(msg) });
         }
     });
+
+    if (locale !== 'tr') {
+        it('keeps the plural forms of English', () => {
+            for (const [key, msg] of en) {
+                expect({
+                    key,
+                    forms: other.get(key)!.split('|').length,
+                }).toEqual({ key, forms: msg.split('|').length });
+            }
+        });
+    }
 });
 
 describe('translator', () => {
@@ -43,15 +52,28 @@ describe('translator', () => {
         const t = createTranslator(dictionaries.tr, 'tr');
         expect(t('nav.inbox')).toBe('Gelen kutusu');
     });
+
+    it('picks plural forms without Intl.PluralRules', () => {
+        expect(isOne(1, 'en')).toBe(true);
+        expect(isOne(0, 'en')).toBe(false);
+        expect(isOne(0, 'de')).toBe(false);
+        expect(isOne(0, 'fr')).toBe(true);
+        expect(isOne(1, 'fr')).toBe(true);
+        expect(isOne(2, 'fr')).toBe(false);
+        expect(isOne(1, 'es')).toBe(true);
+        expect(isOne(2, 'it')).toBe(false);
+    });
 });
 
 describe('device locale', () => {
     it('picks the first supported language, else English', () => {
         expect(deviceLocale([{ languageCode: 'tr' }])).toBe('tr');
         expect(
-            deviceLocale([{ languageCode: 'de' }, { languageCode: 'tr' }]),
+            deviceLocale([{ languageCode: 'nl' }, { languageCode: 'tr' }]),
         ).toBe('tr');
-        expect(deviceLocale([{ languageCode: 'de' }])).toBe('en');
+        expect(deviceLocale([{ languageCode: 'de' }])).toBe('de');
+        expect(deviceLocale([{ languageCode: 'FR' }])).toBe('fr');
+        expect(deviceLocale([{ languageCode: 'nl' }])).toBe('en');
         expect(deviceLocale([])).toBe('en');
     });
 });

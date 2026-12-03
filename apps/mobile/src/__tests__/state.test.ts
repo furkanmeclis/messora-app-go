@@ -47,8 +47,12 @@ describe('preferences', () => {
             haptics: false,
         });
         expect(
-            parsePreferences(JSON.stringify({ theme: 'sepia', locale: 'de' })),
+            parsePreferences(JSON.stringify({ theme: 'sepia', locale: 'nl' })),
         ).toEqual(defaultPreferences);
+        expect(parsePreferences(JSON.stringify({ locale: 'de' }))).toEqual({
+            ...defaultPreferences,
+            locale: 'de',
+        });
     });
 });
 

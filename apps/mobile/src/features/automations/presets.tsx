@@ -18,6 +18,7 @@ import {
 import { useInstallPreset, usePresets, type Automation } from './api';
 import { triggerLabel } from './format';
 import { Line, Pill } from './parts';
+import { contentLocale } from '@/i18n/config';
 
 /**
  * The automation library: ready-made automations, installed turned off.
@@ -35,7 +36,7 @@ export function PresetList({
     const presets = usePresets();
     const install = useInstallPreset();
     const [done, setDone] = useState<Set<string>>(new Set());
-    const lang = locale === 'tr' ? 'tr' : 'en';
+    const lang = contentLocale(locale);
     if (presets.isPending) return <StateView kind="loading" />;
     if (presets.isError)
         return (
