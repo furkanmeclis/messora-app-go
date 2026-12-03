@@ -101,9 +101,11 @@ panel `/login`, API ve webhook girişi yoklandı (70 yoklama).
 - Worker kesinti boyunca kuyruğa ulaşamadı (63 hata satırı); Redis
   döndüğü saniye hatalar kesildi, yeniden başlatma gerekmedi.
 - Outbox'ta bekleyen olay kalmadı; hiçbir konteyner yeniden başlamadı.
-- **Dikkat:** sağlık kontrolleri (`/readyz`) Redis kesintisinde "healthy"
-  kalıyor (bilerek: Redis'siz de hizmet veriliyor). Kesintiyi fark etmek
-  için `messora_redis_up` metriğine alarm kurulmalı.
+- Konteyner sağlık kontrolleri (`/readyz`) Redis kesintisinde "healthy"
+  kalıyor (bilerek: Redis'siz de hizmet veriliyor). Kesintiyi durum
+  sayfasının yoklaması yakalar ("Redis: çalışmıyor" uyarısı), ama dakikada
+  bir yokladığı için 30 sn'lik bu kesinti iki yoklamanın arasına düştü ve
+  kaydedilmedi. Bir dakikayı aşan kesintiler uyarı üretir.
 
 ### Postgres kesildi
 
