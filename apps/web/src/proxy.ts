@@ -7,6 +7,7 @@ import {
     workspaceImageSource,
 } from '@/lib/platform-host';
 import { isSignupPage, SDK_CSP } from '@/lib/embedded-signup';
+import { isTurnstilePage, TURNSTILE_ORIGIN } from '@/lib/turnstile';
 import { allowsRemoteImages } from '@/lib/remote-images';
 import { legacySettingsRedirect } from '@/lib/settings-nav';
 import {
@@ -183,18 +184,21 @@ export async function proxy(req: NextRequest) {
         ? paytrFrameOrigin(process.env.PAYTR_FRAME_ORIGIN)
         : '';
     const framedBySelf = isPaymentReturnPage(pathname);
+    // Cloudflare Turnstile's script and challenge frame, only on the pages
+    // that show the widget (sign-up, forgot password).
+    const turnstile = isTurnstilePage(pathname) ? TURNSTILE_ORIGIN : '';
     // Template previews may show a header image from any https host.
     const remoteImages = allowsRemoteImages(pathname);
     const csp = [
         `default-src 'self'`,
-        `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${meta ? ' ' + SDK_CSP.script : ''}${dev ? " 'unsafe-eval'" : ''}`,
+        `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${meta ? ' ' + SDK_CSP.script : ''}${turnstile ? ' ' + turnstile : ''}${dev ? " 'unsafe-eval'" : ''}`,
         `style-src 'self' 'unsafe-inline'`,
         `img-src 'self' data: blob:${remoteImages ? ' https:' : ''}${logos ? ' ' + logos : ''}${meta ? ' ' + SDK_CSP.img : ''}`,
         `font-src 'self'`,
         `connect-src 'self'${socket ? ' ' + socket : ''}${meta ? ' ' + SDK_CSP.connect : ''}${dev ? ' ws: wss:' : ''}`,
         // The push-only service worker (public/push-sw.js).
         `worker-src 'self'`,
-        `frame-src 'self'${meta ? ' ' + SDK_CSP.frame : ''}${paytr ? ' ' + paytr : ''}`,
+        `frame-src 'self'${meta ? ' ' + SDK_CSP.frame : ''}${paytr ? ' ' + paytr : ''}${turnstile ? ' ' + turnstile : ''}`,
         `object-src 'none'`,
         `base-uri 'self'`,
         `form-action 'self'`,
