@@ -41,6 +41,16 @@ const templates = {
         allStatuses: 'All statuses',
         clear: 'Clear filters',
     },
+    rejections: {
+        ABUSIVE_CONTENT: 'the content was found abusive or misleading',
+        INCORRECT_CATEGORY: 'the category does not match the content',
+        INVALID_FORMAT:
+            'the format is not valid (check variables and special characters)',
+        PROMOTIONAL: 'the content is promotional; use the Marketing category',
+        SCAM: 'the content looks like a scam',
+        TAG_CONTENT_MISMATCH:
+            'the language or category does not match the content',
+    },
     list: {
         search: 'Search templates',
         category: 'Category',

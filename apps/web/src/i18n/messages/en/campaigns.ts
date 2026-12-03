@@ -110,7 +110,7 @@ const campaigns = {
         heldHelp: 'Claimed while the campaign was paused; sent after resume.',
         deferredHelp:
             'Meta held these back to protect the customer experience (error 131049). They are tried again after about a day and do not take up the sending window meanwhile.',
-        window: 'Window: {size} messages in flight · created {date}',
+        window: 'Messages in flight at once: {size} · created {date}',
         automatic: 'automatic',
         recipients: 'Recipients',
         recipientsHint:

@@ -7,7 +7,7 @@ const users: Messages['users'] = {
     invitationsExpire: 'Davetlerin süresi 7 gün sonra dolar.',
     roles: 'Roller',
     rolesHint: 'Her rolün neler yapabildiği.',
-    permissionCount: '— {total} yetkiden {count} tanesi',
+    permissionCount: '{count} / {total} yetki',
     columns: {
         name: 'Ad',
         role: 'Rol',
@@ -21,7 +21,7 @@ const users: Messages['users'] = {
     disable: 'Devre dışı bırak',
     enable: 'Etkinleştir',
     you: 'Siz',
-    statuses: { active: 'etkin', disabled: 'devre dışı' },
+    statuses: { active: 'Etkin', disabled: 'Devre dışı' },
     updated: 'Kullanıcı güncellendi.',
     invite: {
         button: 'Kullanıcı davet et',

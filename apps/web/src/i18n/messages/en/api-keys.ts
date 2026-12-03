@@ -1,7 +1,7 @@
 const apiKeys = {
     title: 'API keys',
     description:
-        'Credentials for integrations. Use them as `Authorization: Bearer msk_live_…`.',
+        'Credentials for integrations. Use them as Authorization: Bearer msk_live_….',
     empty: 'No API keys yet',
     emptyHint: 'Create a key to connect another system to Messora.',
     columns: {

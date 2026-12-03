@@ -138,14 +138,21 @@ export function PasskeySignIn({
             if (!o.ok || stopped) return;
             const ctrl = new AbortController();
             conditional.current = ctrl;
+            let cred: Record<string, unknown> | null;
             try {
-                const cred = await getPasskey(o.data.options, {
+                cred = await getPasskey(o.data.options, {
                     conditional: true,
                     signal: ctrl.signal,
                 });
+            } catch {
+                // Nobody asked for a passkey yet: the form stays usable, and
+                // the button reports its own problems.
+                return;
+            }
+            try {
                 if (cred) await finish(o.data.ceremony_token, cred);
-            } catch (err) {
-                if (!isCancel(err)) setError(t('signin.passkey.failed'));
+            } catch {
+                setError(t('signin.passkey.failed'));
             }
         })();
         return () => {

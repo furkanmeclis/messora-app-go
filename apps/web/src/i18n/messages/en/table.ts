@@ -9,6 +9,7 @@ const table = {
     pageSelected: 'All {count} on this page are selected.',
     allSelected: 'All {count} matching items are selected.',
     clearSelection: 'Clear selection',
+    noRows: 'No records',
     rows: '{from}–{to} of {total}',
     rowsMore: '{from}–{to} of {total}+',
     moreExist: 'More rows follow; they load as you page on.',

@@ -38,7 +38,7 @@ export async function errorMessage(err: ApiError): Promise<string> {
             resource: inSentence(resource),
         });
     }
-    return apiErrorText(locale, err.code, err.message);
+    return apiErrorText(locale, err.code, err.message, err.details);
 }
 
 /**

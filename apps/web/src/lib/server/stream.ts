@@ -62,13 +62,18 @@ function plain(status: number, text: string) {
 /** The error's message in the user's language, for a failed download. */
 async function errorText(res: Response): Promise<string> {
     const body = (await res.json().catch(() => null)) as {
-        error?: { code?: string; message?: string };
+        error?: {
+            code?: string;
+            message?: string;
+            details?: { field?: string; message?: string }[];
+        };
     } | null;
     return body?.error?.message
         ? apiErrorText(
               await getLocale(),
               body.error.code ?? '',
               body.error.message,
+              body.error.details,
           )
         : (await getT())('errors.UNEXPECTED_RESPONSE');
 }
@@ -79,13 +84,12 @@ async function errorText(res: Response): Promise<string> {
  */
 async function localizedError(text: string): Promise<string> {
     const locale = await getLocale();
-    if (locale === 'en') return text;
     try {
         const body = JSON.parse(text) as {
             error?: {
                 code?: string;
                 message?: string;
-                details?: { message?: string }[];
+                details?: { field?: string; message?: string }[];
             };
         };
         if (!body.error?.message) return text;
@@ -93,6 +97,7 @@ async function localizedError(text: string): Promise<string> {
             locale,
             body.error.code ?? '',
             body.error.message,
+            body.error.details,
         );
         for (const d of body.error.details ?? []) {
             if (d.message) d.message = validationMessage(locale, d.message);

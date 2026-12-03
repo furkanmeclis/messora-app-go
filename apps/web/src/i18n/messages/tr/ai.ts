@@ -63,7 +63,7 @@ const ai: Messages['ai'] = {
         classifyHint:
             'AI, her kişinin kampanyaya ilk yazılı cevabını olumlu, olumsuz veya nötr olarak okur ve alıcıyı etiketler (cevap başına bir ek istek). Basılan hızlı cevaplar ve kişilerin verdiği etiketler korunur. Atama penceresi Kampanya koruması ayarındadır.',
         training:
-            'Messora, seçenek sunan sağlayıcılardan konuşma verisini saklamamalarını ve eğitimde kullanmamalarını ister (OpenAI: store=false). Sağlayıcı bazında ayrıntı için docs/AI.md.',
+            'Messora, seçenek sunan sağlayıcılardan konuşma verisini saklamamalarını ve eğitimde kullanmamalarını ister (OpenAI: store=false).',
     },
     usage: {
         title: 'AI kullanımı',
@@ -271,6 +271,8 @@ const ai: Messages['ai'] = {
             no_number: 'Henüz bir numaraya bağlı değil.',
         },
         back: 'Tüm profiller',
+        general: 'Genel',
+        openSettings: 'Yapay zekâ ayarlarını aç',
         name: 'Profil adı',
         number: 'WhatsApp numarası',
         numberHint: 'Her numaranın en fazla bir profili olur.',
@@ -370,8 +372,8 @@ const ai: Messages['ai'] = {
         confidence: 'Güven',
         intent: 'Niyet',
         escalate: 'Devir',
-        yes: 'evet',
-        no: 'hayır',
+        yes: 'Evet',
+        no: 'Hayır',
         reason: 'Sebep',
         extracted: 'Toplanan bilgiler',
         usage: 'Token: {input} girdi · {cached} önbellek · {output} çıktı',

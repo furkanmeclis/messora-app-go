@@ -3,7 +3,7 @@ import type { Messages } from '../en';
 const apiKeys: Messages['apiKeys'] = {
     title: 'API anahtarları',
     description:
-        'Entegrasyonlar için kimlik bilgileri. `Authorization: Bearer msk_live_…` başlığıyla kullanın.',
+        'Entegrasyonlar için kimlik bilgileri. Authorization: Bearer msk_live_… başlığıyla kullanın.',
     empty: 'Henüz API anahtarı yok',
     emptyHint:
         "Başka bir sistemi Messora'ya bağlamak için bir anahtar oluşturun.",

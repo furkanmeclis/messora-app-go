@@ -28,7 +28,7 @@ const templates: Messages['templates'] = {
         category: 'Kategori',
         categoryHint:
             'Kimlik doğrulama şablonlarının oluşturucuda kendi türü vardır.',
-        footer: 'Altbilgi (isteğe bağlı)',
+        footer: 'Alt bilgi (isteğe bağlı)',
         footerHint:
             'Mesajın altında tek satır, en çok 60 karakter, değişkensiz. Boş bırakılırsa altbilgi eklenmez.',
         footerPlaceholder: 'Abonelikten çıkmak için DUR yazın',
@@ -42,6 +42,15 @@ const templates: Messages['templates'] = {
         status: 'Durum',
         allStatuses: 'Tüm durumlar',
         clear: 'Filtreleri temizle',
+    },
+    rejections: {
+        ABUSIVE_CONTENT: 'içerik rahatsız edici ya da aldatıcı bulundu',
+        INCORRECT_CATEGORY: 'kategori içerikle uyuşmuyor',
+        INVALID_FORMAT:
+            'biçim geçersiz (değişkenleri ve özel karakterleri kontrol edin)',
+        PROMOTIONAL: 'içerik tanıtım amaçlı; kategoriyi Pazarlama yapın',
+        SCAM: 'içerik dolandırıcılık şüphesi taşıyor',
+        TAG_CONTENT_MISMATCH: 'dil ya da kategori içerikle uyuşmuyor',
     },
     list: {
         search: 'Şablon ara',
@@ -225,7 +234,7 @@ const templates: Messages['templates'] = {
         ltoTextHint: 'Geri sayımın üstünde görünür, en fazla 16 karakter.',
         ltoTextPlaceholder: 'Son fırsat!',
         ltoExpiration: 'Geri sayımı göster',
-        footer: 'Altbilgi',
+        footer: 'Alt bilgi',
         footerHint:
             'Mesajın altında isteğe bağlı küçük metin; değişken içermez.',
         buttons: 'Butonlar',

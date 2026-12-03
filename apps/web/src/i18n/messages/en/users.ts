@@ -5,7 +5,7 @@ const users = {
     invitationsExpire: 'Invitations expire after 7 days.',
     roles: 'Roles',
     rolesHint: 'What each role is allowed to do.',
-    permissionCount: '— {count} of {total} permissions',
+    permissionCount: '{count} of {total} permissions',
     columns: {
         name: 'Name',
         role: 'Role',

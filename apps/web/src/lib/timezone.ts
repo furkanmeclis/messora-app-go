@@ -76,10 +76,14 @@ export function utcToZoned(iso: string | Date, timeZone: string): string {
     }
 }
 
-/** e.g. "22 Nov 2026, 14:05 (Europe/Istanbul)". */
-export function formatInZone(iso: string | Date, timeZone: string): string {
+/** e.g. "22 Nov 2026, 14:05 (Europe/Istanbul)", in the language of `tag`. */
+export function formatInZone(
+    iso: string | Date,
+    timeZone: string,
+    tag: string,
+): string {
     try {
-        return `${new Intl.DateTimeFormat('en-GB', {
+        return `${new Intl.DateTimeFormat(tag, {
             dateStyle: 'medium',
             timeStyle: 'short',
             timeZone,

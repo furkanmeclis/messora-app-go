@@ -12,7 +12,7 @@ const admin: Messages['admin'] = {
     },
     nav: {
         system: 'Sistem',
-        failedJobs: 'Hatalı işler',
+        failedJobs: 'Başarısız işler',
         onboardings: 'Tech Provider bağlantıları',
     },
     table: {

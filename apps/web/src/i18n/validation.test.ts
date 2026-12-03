@@ -34,6 +34,40 @@ test('validation messages are translated by their text', () => {
     assert.equal(validationMessage('tr', 'Something new.'), 'Something new.');
 });
 
+test('request schema messages are reworded for people', () => {
+    const cases: [string, string, string][] = [
+        [
+            'minimum string length is 1',
+            'This field is required.',
+            'Bu alan zorunlu.',
+        ],
+        [
+            'minimum string length is 3',
+            'Enter at least 3 characters.',
+            'En az 3 karakter girin.',
+        ],
+        [
+            'number must be at most 100',
+            'Enter 100 or less.',
+            'En fazla 100 girin.',
+        ],
+        [
+            'string doesn\'t match the format "email" (regexp)',
+            'Enter a valid e-mail address.',
+            'Geçerli bir e-posta adresi girin.',
+        ],
+        [
+            'string doesn\'t match the regular expression "^[a-z]+$"',
+            'The format is not valid.',
+            'Biçim geçerli değil.',
+        ],
+    ];
+    for (const [message, en, tr] of cases) {
+        assert.equal(validationMessage('en', message), en);
+        assert.equal(validationMessage('tr', message), tr);
+    }
+});
+
 test('every listed validation message still exists in the API', () => {
     const root = join(import.meta.dirname, '../../../backend/internal');
     const go = readdirSync(root, { recursive: true, encoding: 'utf8' })
@@ -55,6 +89,9 @@ test('stored problems are translated by their text', () => {
         'Erişim token’ında şu izin eksik: whatsapp_business_messaging.',
     );
     for (const en of Object.keys(storedErrors)) {
-        assert.notEqual(storedError('tr', en.replace(/%[sq]/g, 'x')), en);
+        assert.notEqual(
+            storedError('tr', en.replace(/%d/g, '7').replace(/%[sq]/g, 'x')),
+            en,
+        );
     }
 });

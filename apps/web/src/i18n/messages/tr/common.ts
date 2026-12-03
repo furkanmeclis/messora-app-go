@@ -23,6 +23,12 @@ const common: Messages['common'] = {
     searchPlaceholder: 'Ara…',
     noResults: 'Sonuç yok',
     loading: 'Yükleniyor…',
+    notFound: {
+        title: 'Sayfa bulunamadı',
+        description:
+            'Adres yanlış olabilir ya da kayıt silinmiş olabilir. Adresi kontrol edin veya ana sayfaya dönün.',
+        home: 'Ana sayfaya dön',
+    },
     retry: 'Tekrar dene',
     yes: 'Evet',
     no: 'Hayır',
@@ -49,6 +55,7 @@ const common: Messages['common'] = {
     managedByEnv: 'Ortam değişkeniyle yönetiliyor',
     managedByEnvHint:
         'Bu değer sunucu yapılandırmasındaki {name} değişkeninden gelir ve buradan değiştirilemez.',
+    checkInput: 'Girilen bilgileri kontrol edip tekrar deneyin.',
     invalidValue: 'Geçersiz değer',
     retryIn: '({minutes} dk sonra tekrar deneyin.)',
     fileTooLarge: 'Dosya {mb} MB’tan büyük.',

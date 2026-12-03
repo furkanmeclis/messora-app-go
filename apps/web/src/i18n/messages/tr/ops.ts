@@ -273,6 +273,12 @@ const ops: Messages['ops'] = {
             worker: 'Worker',
             web: 'Panel',
         },
+        kinds: {
+            panic: 'Çökme',
+            error: 'Hata',
+            unhandled: 'Yakalanmamış hata',
+            rejection: 'Yakalanmamış asenkron hata',
+        },
         columns: {
             message: 'Mesaj',
             source: 'Kaynak',

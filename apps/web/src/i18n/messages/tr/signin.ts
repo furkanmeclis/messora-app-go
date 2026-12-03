@@ -82,7 +82,7 @@ const signin: Messages['signin'] = {
         allowSignup: 'GitHub ya da Google ile kayda izin ver',
         allowSignupHint:
             'Hesabı olmayan biri kayda bir sağlayıcıyla başlayabilir (doğrulanmış adresi kullanılır).',
-        enabled: 'Açık',
+        enabled: 'Kullanıma aç',
         clientId: 'Client ID',
         clientSecret: 'Client secret',
         secretSet: 'Kayıtlı — değiştirmek için yenisini girin',

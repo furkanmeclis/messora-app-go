@@ -45,6 +45,8 @@ const acquisition: Messages['acquisition'] = {
     verifiedYes: 'Onaylı',
     verifiedNo: 'Bekliyor',
     admin: 'Yönetici açtı',
+    direct: 'Doğrudan',
+    none: 'Yok',
     empty: 'Bu aralıkta açılan firma yok.',
     invalidRange: 'Başlangıç tarihi bitiş tarihinden sonra olamaz.',
 };

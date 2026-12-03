@@ -43,6 +43,8 @@ const acquisition = {
     verifiedYes: 'Confirmed',
     verifiedNo: 'Waiting',
     admin: 'Opened by admin',
+    direct: 'Direct',
+    none: 'None',
     empty: 'No company was opened in this range.',
     invalidRange: 'The start date must not be after the end date.',
 };
