@@ -112,11 +112,80 @@ panel `/login`, API ve webhook girişi yoklandı (70 yoklama).
 API 503 döner, webhook'lar 503 alır ve **Meta yeniden dener** (24 saate
 kadar). Yedekten dönüş: her gece 02:30 UTC `ops/backups/postgres/` (S3).
 
+**Tatbikat: yedekten tam geri dönüş (2026-12-03, staging).**
+
+1. Uygulama servisleri durduruldu (veritabanı sabit kalsın diye) ve
+   veritabanının parmak izi alındı: her tablonun tam satır sayısı,
+   `tenants` ve `users` içerik özeti, şema sürümü (156 tablo, 114.714
+   satır, şema 92).
+2. `docker exec <backup> messora-backup once`: dump (1,9 MB) S3'e yüklendi.
+3. Dump S3'ten **geri indirildi**, ayrı bir veritabanına (`messora_drill`)
+   açıldı: parmak izi birebir aynı.
+4. Canlı veritabanı **silindi** (`dropdb`), boş oluşturuldu ve aynı
+   dump'tan geri yüklendi: **4 sn**, parmak izi birebir aynı; 113 tabloda
+   RLS (zorunlu) ve 145 politika yerinde, `messora_app` yetkileri tamam.
+5. Servisler başlatıldı: 11 sn'de hepsi sağlıklı, API ve worker'da hata
+   yok, zamanlayıcı yazmaya devam etti.
+
+Toplam kesinti 48 sn'ydi (çoğu el ile yapılan adımlar). Komutlar:
+
+```bash
+P=<compose proje adı>   # ör. messora-staging-7ffulu
+docker stop $P-messora-{web,api,worker,scheduler,status}-1
+docker exec $P-backup-1 sh -c 'aws s3 cp s3://$BACKUP_S3_BUCKET/$BACKUP_S3_PREFIX/<dump> /work/db.dump'
+docker cp $P-backup-1:/work/db.dump /tmp/db.dump && docker cp /tmp/db.dump $P-postgres-1:/tmp/db.dump
+docker exec $P-postgres-1 sh -c 'dropdb -U "$POSTGRES_USER" messora && createdb -U "$POSTGRES_USER" -O "$POSTGRES_USER" messora && pg_restore --no-owner -U "$POSTGRES_USER" -d messora /tmp/db.dump'
+docker start $P-messora-{api,worker,scheduler,status,web}-1
+```
+
+Dump yalnız veritabanıdır: aynı `APP_ENCRYPTION_KEY` (secrets volume /
+Dokploy ortamı) olmadan şifreli alanlar (WhatsApp anahtarları, TOTP)
+okunamaz. Medya S3'te ayrı durur.
+
 ### Deploy sırasında hata
 
 Hazır imajlarla deploy yalnız `pull` + yeniden başlatmadır; Caddy kısa
 kesintiyi bekleyerek karşılar. Geri almak için `MESSORA_VERSION` değerini
 bir önceki `main-<sha>` yap ve yeniden deploy et.
+
+## Soğuk başlatma: sunucu çöktü, açılırken istek yağıyor
+
+**Tatbikat (2026-12-03, staging):** `loadtest/k6/storm.js` saniyede ~150
+istek gönderirken (%20 panel, %40 API, %40 webhook; her istek en çok
+10 sn bekler) EC2 sunucusu yeniden başlatıldı.
+
+| Zaman | Olan |
+| --- | --- |
+| 0 sn | Yeniden başlatma; kapanırken panel 17 kez 502, API 1 kez 503 |
+| 0–35 sn | Sunucu kapalı: bağlantı kurulamıyor |
+| 30 sn | SSH geri geldi; konteynerler `restart: unless-stopped` ile kendiliğinden başladı |
+| 35–45 sn | Traefik ayakta ama Messora'nın yönlendirmesi henüz yok: API ve panel **404** |
+| 45 sn | Her şey sağlıklı; istek yağmuru altında açılışta takılan, tekrar tekrar çöken servis yok |
+
+Toplam 89.387 isteğin 84.330'u doğru yanıt aldı; kayıplar yalnız bu
+45 sn'lik pencerede. Webhook'larda kayıp yok: Meta 2xx almadığı her
+teslimatı 24 saate kadar yeniden dener.
+
+**Bu senaryoyu nasıl karşılıyoruz:**
+
+1. **Sunucu kendiliğinden kalkar.** Donanım arızasında EC2 otomatik
+   kurtarma (varsayılan açık); işletim sistemi kilitlenirse CloudWatch
+   alarmı `messora-staging-instance-check-reboot` 3 dakika yanıt
+   alınamayınca sunucuyu yeniden başlatır.
+2. **Servisler sırayla ve kendiliğinden başlar** (`restart: unless-stopped`,
+   sağlık kontrolleri); açılışta veri tabanı göçü çalışmaz, beklenmez.
+3. **"Yok" değil "sonra dene" denir.** Messora'nın Traefik yönlendirmesi
+   yokken (açılış, deploy) yedek yönlendirme 503 + `Retry-After: 10` döner
+   (`deployments/dokploy/traefik-fallback.yml`, öncelik 1; Messora'nın
+   kendi yönlendirmesi 2). 404 alan bir istemci "kaynak silindi" diye
+   vazgeçebilir; 503 alan yeniden dener.
+4. **Konteyner yeniden başlarken bekleme:** Caddy, ulaşamadığı API/panel
+   isteğini 15 sn boyunca yeniden dener (502 yerine).
+5. **Webhook'lar kaybolmaz:** Meta yeniden dener; gelenler önce Postgres'e
+   yazılır.
+6. **Açılışta yük:** Go API ve Postgres açılışta 150 istek/sn'yi rahat
+   karşıladı (yük ortalaması 4,3). Daha büyük yağmurlarda ilk dolan yer
+   panel (`WEB_REPLICAS`); gerekirse Traefik'te IP başına hız sınırı.
 
 ## Deploy (hazır imajlarla)
 
