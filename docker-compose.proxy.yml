@@ -52,9 +52,9 @@ services:
       # this long catch-all would otherwise beat every plain Host() router of
       # other applications under the same domain (Dokploy's own panel at
       # dokploy.<base domain>, for one). Those keep winning; the rest is ours.
-      # 2, not 1: priority 1 is left to the optional "unavailable" fallback
-      # (deployments/dokploy/traefik-fallback.yml), which answers 503 while
-      # this container is not running (a reboot, a deploy) instead of 404.
+      # These labels vanish while this container is recreated. The optional
+      # file route (deployments/dokploy/traefik-messora.yml, priority 3) does
+      # not: Traefik then waits for Caddy instead of answering 404.
       - traefik.http.routers.${PROXY_ROUTER:-messora}.priority=2
       # HTTP: redirect to HTTPS (ACME HTTP-01 challenges are answered by
       # Traefik itself before any router).

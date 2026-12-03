@@ -144,8 +144,8 @@ okunamaz. Medya S3'te ayrı durur.
 
 ### Deploy sırasında hata
 
-Hazır imajlarla deploy yalnız `pull` + yeniden başlatmadır; Caddy kısa
-kesintiyi bekleyerek karşılar. Geri almak için `MESSORA_VERSION` değerini
+Yeni sürüm sağlıklı açılmazsa deploy durur ve eski kopya hizmet vermeye
+devam eder (bkz. "Deploy"). Geri almak için `MESSORA_VERSION` değerini
 bir önceki `main-<sha>` yap ve yeniden deploy et.
 
 ## Soğuk başlatma: sunucu çöktü, açılırken istek yağıyor
@@ -174,11 +174,9 @@ teslimatı 24 saate kadar yeniden dener.
    alınamayınca sunucuyu yeniden başlatır.
 2. **Servisler sırayla ve kendiliğinden başlar** (`restart: unless-stopped`,
    sağlık kontrolleri); açılışta veri tabanı göçü çalışmaz, beklenmez.
-3. **"Yok" değil "sonra dene" denir.** Messora'nın Traefik yönlendirmesi
-   yokken (açılış, deploy) yedek yönlendirme 503 + `Retry-After: 10` döner
-   (`deployments/dokploy/traefik-fallback.yml`, öncelik 1; Messora'nın
-   kendi yönlendirmesi 2). 404 alan bir istemci "kaynak silindi" diye
-   vazgeçebilir; 503 alan yeniden dener.
+3. **"Yok" denmez, beklenir.** Messora'nın yönlendirmesi Traefik'in kendi
+   dosyasında da durur (`deployments/dokploy/traefik-messora.yml`); Caddy
+   henüz açılmamışken Traefik 404 dönmek yerine ~15 sn yeniden dener.
 4. **Konteyner yeniden başlarken bekleme:** Caddy, ulaşamadığı API/panel
    isteğini 15 sn boyunca yeniden dener (502 yerine).
 5. **Webhook'lar kaybolmaz:** Meta yeniden dener; gelenler önce Postgres'e
@@ -187,7 +185,11 @@ teslimatı 24 saate kadar yeniden dener.
    karşıladı (yük ortalaması 4,3). Daha büyük yağmurlarda ilk dolan yer
    panel (`WEB_REPLICAS`); gerekirse Traefik'te IP başına hız sınırı.
 
-## Deploy (hazır imajlarla)
+## Deploy (hazır imajlarla, kesintisiz)
+
+`staging-images.yml` main'deki her değişiklikte imajları yayımlar. Derleme
+klasörü değişmeyen imaj yeniden derlenmez, aynı içerik yeni etiketi alır;
+`:main` çeken sunucuda o konteyner yeniden oluşturulmaz (Caddy gibi).
 
 Dokploy ortamında:
 
@@ -197,13 +199,37 @@ MESSORA_WEB_IMAGE=ghcr.io/<owner>/messora-web
 MESSORA_DOCS_IMAGE=ghcr.io/<owner>/messora-docs
 MESSORA_CADDY_IMAGE=ghcr.io/<owner>/messora-caddy
 MESSORA_BACKUP_IMAGE=ghcr.io/<owner>/messora-backup
-MESSORA_VERSION=main-<sha>
+MESSORA_VERSION=main
 MESSORA_PULL=always
 MESSORA_INIT_PULL=always
 ```
 
-GHCR paketleri gizliyse sunucu, yalnız `read:packages` izinli bir anahtarla
-`ghcr.io`'ya giriş yapmış olmalıdır (Dokploy → Registry).
+Düz bir `docker compose up -d` eski konteynerlerin hepsini durdurup
+yenilerini sırayla açar: staging'de ölçülen kesinti **29 sn** (10 sn 502,
+18 sn 404). Kesintisiz deploy bunun yerine yedek kopyalarla ilerler
+(`messora-api-standby`, `messora-web-standby`; `standby` profili, düz bir
+`up` ile başlamaz):
+
+```bash
+C="docker compose -p <proje> --env-file .env -f ./docker-compose.dokploy.yml"
+$C --profile standby pull -q
+$C up -d --no-build --wait messora-api-standby messora-web-standby  # yeni sürüm, eskisinin yanında
+$C up -d --no-build --wait messora-api messora-web                  # trafiği yedekler taşır
+$C up -d --no-build --wait caddy                                    # yalnız değiştiyse yenilenir
+$C up -d --no-build --remove-orphans                                # worker, scheduler, docs …
+$C --profile standby rm -sf messora-api-standby messora-web-standby
+```
+
+- Dokploy'da bu adımlar uygulamanın **Command** alanına `&&` ile tek satır
+  yazılır (ilk komut `docker` olmadan `compose …` ile başlar). Bir adım
+  başarısız olursa zincir durur ve yedekler hizmet vermeye devam eder.
+- Veritabanı göçü ilk adımda, eski sürüm çalışırken uygulanır: göçler bir
+  önceki sürümle uyumlu olmalıdır (sütun silme ayrı bir sürümde).
+- Yedekler kalıcı değildir: API'nin ayar önbellekleri kopya başınadır ve
+  sürekli iki kopyada yeni kaydedilen bir ayar birkaç saniye eski görünür.
+- Traefik'teki dosya yönlendirmesi (`traefik-messora.yml`) Caddy'nin
+  yenilendiği nadir deploy'ları karşılar.
+- **Geri alma:** `MESSORA_VERSION=main-<eski sha>` ve yeniden deploy.
 
 ## Testi yeniden çalıştırmak
 

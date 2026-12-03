@@ -1,0 +1,36 @@
+# Optional Traefik route for a Messora installation behind Dokploy's
+# Traefik. Messora's own route comes from the labels of its Caddy
+# container (docker-compose.proxy.yml), so it disappears while that
+# container is recreated or the server boots, and Traefik answers 404.
+# This file keeps the same route in Traefik itself and retries for about
+# 15 s while Caddy cannot be reached: callers wait instead of failing.
+# Only connections that never reached Caddy are retried.
+#
+# Install: replace messora.tech (TENANT_BASE_DOMAIN), messora-staging-edge
+# (<PROXY_ROUTER>-edge) and letsencrypt-dns (PROXY_DNS_CERTRESOLVER), then
+# copy to /etc/dokploy/traefik/dynamic/messora.yml on the server; Traefik
+# loads it at once. Priority 3 beats Messora's label route (2) and stays
+# below every plain Host() route (their priority is the rule's length).
+http:
+  routers:
+    messora-edge:
+      rule: "Host(`messora.tech`) || HostRegexp(`^[a-z0-9-]+\\.messora\\.tech$`)"
+      priority: 3
+      entryPoints: [websecure]
+      middlewares: [messora-edge-retry]
+      service: messora-edge
+      tls:
+        certResolver: letsencrypt-dns
+        domains:
+          - main: messora.tech
+            sans: ["*.messora.tech"]
+  middlewares:
+    messora-edge-retry:
+      retry:
+        attempts: 40
+        initialInterval: 250ms
+  services:
+    messora-edge:
+      loadBalancer:
+        servers:
+          - url: "http://messora-staging-edge:80"
