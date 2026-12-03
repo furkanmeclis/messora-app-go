@@ -125,7 +125,7 @@ export function AutomationTable({
                     sortValue: (a) =>
                         describeTrigger(a.trigger_type, a.trigger, t, names),
                     cell: (a) => (
-                        <div className="max-w-80 text-sm whitespace-normal">
+                        <div className="max-w-80 text-sm whitespace-normal max-md:min-w-40">
                             {describeTrigger(
                                 a.trigger_type,
                                 a.trigger,

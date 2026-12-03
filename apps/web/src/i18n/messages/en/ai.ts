@@ -137,7 +137,7 @@ const ai = {
         create: 'Connect',
         created: 'Provider connected.',
         createdNotWorking:
-            'The provider is saved, but the key did not work: {status}. Check the key and the endpoint.',
+            'The provider is saved, but the key did not work (status: {status}). Check the key and the endpoint.',
         empty: 'No AI provider yet',
         emptyHint:
             'Connect OpenAI, Anthropic, Gemini or DeepSeek with an API key.',

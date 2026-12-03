@@ -138,7 +138,7 @@ const ai: Messages['ai'] = {
         create: 'Bağla',
         created: 'Sağlayıcı bağlandı.',
         createdNotWorking:
-            'Sağlayıcı kaydedildi ama anahtar çalışmadı: {status}. Anahtarı ve uç noktayı kontrol edin.',
+            'Sağlayıcı kaydedildi ama anahtar çalışmadı (durum: {status}). Anahtarı ve uç noktayı kontrol edin.',
         empty: 'Henüz yapay zekâ sağlayıcısı yok',
         emptyHint:
             'OpenAI, Anthropic, Gemini veya DeepSeek’i bir API anahtarıyla bağlayın.',
