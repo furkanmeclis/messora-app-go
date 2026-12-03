@@ -84,7 +84,7 @@ test('a company is opened, visited through support access, suspended and restore
     await expect(page.getByText('Plan saved.')).toBeVisible();
     await page.reload();
     await expect(page.getByTestId('hosting-mode')).toHaveText(
-        'Own addresses (Kurumsal)',
+        'Own addresses (Enterprise)',
     );
     await page.getByRole('button', { name: 'Turn on sub-domain' }).click();
     await expect(page.getByText('Sub-domain saved.')).toBeVisible();

@@ -147,7 +147,7 @@ const platform = {
         subdomain: 'Sub-domain',
         notServing: 'Not answering (plan)',
         hosting: 'Addresses',
-        ownHosts: 'Own addresses (Kurumsal)',
+        ownHosts: 'Own addresses (Enterprise)',
         sharedOnly: 'Shared address only',
         sharedUrl: 'Shared address',
         linksUrl: 'Links and e-mails',
@@ -156,9 +156,9 @@ const platform = {
         subdomainRename: 'Rename sub-domain',
         subdomainSaved: 'Sub-domain saved.',
         ownHostsKurumsal:
-            'Own addresses (sub-domain and custom domains) are for the Kurumsal plan. This company works at the shared address.',
+            'Own addresses (sub-domain and custom domains) are for the Enterprise plan. This company works at the shared address.',
         ownHostsPaused:
-            'The plan no longer includes own addresses: they are kept but do not answer, and come back with the Kurumsal plan.',
+            'The plan no longer includes own addresses: they are kept but do not answer, and come back with the Enterprise plan.',
         custom: 'Custom',
         dns: {
             intro: 'Add these two records in the domain’s DNS panel (Spaceship, GoDaddy, Cloudflare, …).',

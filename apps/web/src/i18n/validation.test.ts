@@ -28,6 +28,13 @@ test('validation messages are translated by their text', () => {
         'Şablon {{name}} için bir değer istiyor.',
     );
     assert.equal(
+        validationMessage(
+            'tr',
+            '{{Ad}}: named variables use lowercase letters, digits and underscores, e.g. {{first_name}}.',
+        ),
+        '{{Ad}}: adlı değişkenlerde küçük harf (a–z), rakam ve alt çizgi kullanılır, örneğin {{first_name}}.',
+    );
+    assert.equal(
         validationMessage('tr', 'This destination is not allowed: private'),
         'Bu hedefe izin verilmiyor: private',
     );
