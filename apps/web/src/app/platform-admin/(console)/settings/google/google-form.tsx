@@ -51,6 +51,7 @@ export function GoogleForm({ config }: { config: Config }) {
                 service="analytics"
                 fields={['ga4_property_id', 'ga4_measurement_id']}
             />
+            <ApiSecret config={config} />
             <Service
                 config={config}
                 service="search_console"
@@ -193,6 +194,118 @@ function Account({ config }: { config: Config }) {
                         </Button>
                     )}
                 </div>
+            </CardContent>
+        </Card>
+    );
+}
+
+/** The Measurement Protocol's secret: written here, never shown again. */
+function ApiSecret({ config }: { config: Config }) {
+    const t = useT();
+    const ask = useConfirm();
+    const [secret, setSecret] = useState('');
+    const [error, setError] = useState<string>();
+    const [pending, start] = useTransition();
+    const s = config.ga4_api_secret;
+    const save = (value: string) =>
+        start(async () => {
+            const r = await updateGoogleSettingsAction({
+                ga4_api_secret: value,
+            });
+            setError(r.ok ? undefined : r.fieldErrors?.ga4_api_secret);
+            if (notify(r)) setSecret('');
+        });
+    return (
+        <Card data-testid="google-api-secret">
+            <CardHeader className="flex items-center justify-between gap-3">
+                <CardTitle className="text-base">
+                    {t('google.settings.signups')}
+                </CardTitle>
+                <Badge variant={s.source === 'none' ? 'outline' : 'secondary'}>
+                    {t(`google.settings.source.${s.source}`)}
+                </Badge>
+            </CardHeader>
+            <CardContent>
+                <form
+                    className="grid gap-4"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        if (secret.trim()) save(secret.trim());
+                    }}
+                >
+                    <p className="text-sm text-muted-foreground">
+                        {t('google.settings.signupsText')}
+                    </p>
+                    {s.error && (
+                        <p role="alert" className="text-sm text-destructive">
+                            {t('google.settings.accountBroken', {
+                                detail: s.error,
+                            })}
+                        </p>
+                    )}
+                    <div className="grid gap-1.5">
+                        <Label htmlFor="ga4_api_secret">
+                            {s.source === 'none'
+                                ? t('google.settings.secret')
+                                : t('google.settings.secretReplace')}
+                        </Label>
+                        <Input
+                            id="ga4_api_secret"
+                            type="password"
+                            value={secret}
+                            autoComplete="new-password"
+                            spellCheck={false}
+                            className="font-mono"
+                            aria-invalid={!!error}
+                            aria-describedby="ga4_api_secret-note"
+                            onChange={(e) => setSecret(e.target.value)}
+                        />
+                        {error && (
+                            <p className="text-xs text-destructive">{error}</p>
+                        )}
+                        <p
+                            id="ga4_api_secret-note"
+                            className="text-xs text-muted-foreground"
+                        >
+                            {t('google.settings.secretHint')}
+                        </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                        <Button
+                            type="submit"
+                            disabled={pending || !secret.trim()}
+                        >
+                            {t('google.settings.save')}
+                        </Button>
+                        {s.source === 'panel' && (
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                className="text-destructive"
+                                disabled={pending}
+                                onClick={async () => {
+                                    if (
+                                        await ask({
+                                            title: t(
+                                                'google.settings.secretRemove',
+                                            ),
+                                            description: t(
+                                                'google.settings.secretRemoveText',
+                                            ),
+                                            confirmLabel: t(
+                                                'google.settings.secretRemove',
+                                            ),
+                                            destructive: true,
+                                        })
+                                    )
+                                        save('');
+                                }}
+                            >
+                                {t('google.settings.secretRemove')}
+                            </Button>
+                        )}
+                    </div>
+                </form>
             </CardContent>
         </Card>
     );

@@ -172,6 +172,9 @@ type GoogleConfig struct {
 	// GA4PropertyID and GA4MeasurementID: GOOGLE_GA4_PROPERTY_ID,
 	// GOOGLE_GA4_MEASUREMENT_ID (G-…).
 	GA4PropertyID, GA4MeasurementID string
+	// GA4APISecret is the data stream's Measurement Protocol secret
+	// (GOOGLE_GA4_API_SECRET); without it no sign_up event is sent.
+	GA4APISecret Secret
 	// GTMAccountID and GTMContainerID are the numeric ids:
 	// GOOGLE_GTM_ACCOUNT_ID, GOOGLE_GTM_CONTAINER_ID.
 	GTMAccountID, GTMContainerID string
@@ -420,6 +423,7 @@ func loadFrom(getenv func(string) string, file map[string]string) (*Config, erro
 			ServiceAccount:    Secret(l.str("GOOGLE_SERVICE_ACCOUNT", "")),
 			GA4PropertyID:     strings.TrimSpace(l.str("GOOGLE_GA4_PROPERTY_ID", "")),
 			GA4MeasurementID:  strings.TrimSpace(l.str("GOOGLE_GA4_MEASUREMENT_ID", "")),
+			GA4APISecret:      Secret(strings.TrimSpace(l.str("GOOGLE_GA4_API_SECRET", ""))),
 			GTMAccountID:      strings.TrimSpace(l.str("GOOGLE_GTM_ACCOUNT_ID", "")),
 			GTMContainerID:    strings.TrimSpace(l.str("GOOGLE_GTM_CONTAINER_ID", "")),
 			SearchConsoleSite: strings.TrimSpace(l.str("GOOGLE_SEARCH_CONSOLE_SITE", "")),

@@ -2164,33 +2164,37 @@ type Tenant struct {
 }
 
 type TenantAttribution struct {
-	TenantID      uuid.UUID
-	FtSource      *string
-	FtMedium      *string
-	FtCampaign    *string
-	FtTerm        *string
-	FtContent     *string
-	FtGclid       *string
-	FtGbraid      *string
-	FtWbraid      *string
-	FtFbclid      *string
-	FtLandingPage *string
-	FtReferrer    *string
-	FtAt          *time.Time
-	LtSource      *string
-	LtMedium      *string
-	LtCampaign    *string
-	LtTerm        *string
-	LtContent     *string
-	LtGclid       *string
-	LtGbraid      *string
-	LtWbraid      *string
-	LtFbclid      *string
-	LtLandingPage *string
-	LtReferrer    *string
-	LtAt          *time.Time
-	SignupAt      time.Time
-	VerifiedAt    *time.Time
+	TenantID         uuid.UUID
+	FtSource         *string
+	FtMedium         *string
+	FtCampaign       *string
+	FtTerm           *string
+	FtContent        *string
+	FtGclid          *string
+	FtGbraid         *string
+	FtWbraid         *string
+	FtFbclid         *string
+	FtLandingPage    *string
+	FtReferrer       *string
+	FtAt             *time.Time
+	LtSource         *string
+	LtMedium         *string
+	LtCampaign       *string
+	LtTerm           *string
+	LtContent        *string
+	LtGclid          *string
+	LtGbraid         *string
+	LtWbraid         *string
+	LtFbclid         *string
+	LtLandingPage    *string
+	LtReferrer       *string
+	LtAt             *time.Time
+	SignupAt         time.Time
+	VerifiedAt       *time.Time
+	MarketingConsent bool
+	GaClientID       *string
+	GaSessionID      *string
+	GaSentAt         *time.Time
 }
 
 type TenantDomain struct {

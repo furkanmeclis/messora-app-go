@@ -11,6 +11,9 @@
 // the page only reads them. Every write at Google is audited before it is
 // made and again with its outcome.
 //
+// Conversions (conversions.go) come from Messora's own records; the sign_up
+// event is sent to Analytics from the server.
+//
 // Nothing here puts a tag on a page of Messora: the container is loaded by
 // the public website only.
 package google
@@ -48,7 +51,10 @@ import (
 // SettingKey is the platform setting of the connection.
 const SettingKey = "google"
 
-const serviceAccountAD = "platform:google.service_account"
+const (
+	serviceAccountAD = "platform:google.service_account"
+	apiSecretAD      = "platform:google.ga4_api_secret"
+)
 
 // Options are the module's dependencies.
 type Options struct {
@@ -111,6 +117,7 @@ type stored struct {
 	ServiceAccountEnc []byte     `json:"service_account_enc,omitempty"`
 	PropertyID        string     `json:"ga4_property_id,omitempty"`
 	MeasurementID     string     `json:"ga4_measurement_id,omitempty"`
+	APISecretEnc      []byte     `json:"ga4_api_secret_enc,omitempty"`
 	GTMAccountID      string     `json:"gtm_account_id,omitempty"`
 	GTMContainerID    string     `json:"gtm_container_id,omitempty"`
 	Site              string     `json:"search_console_site,omitempty"`
@@ -144,6 +151,11 @@ type connection struct {
 	accountSource api.PlatformGoogleSource
 	accountKey    [32]byte // identifies the key, for the client's cache
 
+	// apiSecret is the Measurement Protocol's.
+	apiSecret       string
+	apiSecretErr    error
+	apiSecretSource api.PlatformGoogleSource
+
 	property, measurement, gtmAccount, gtmContainer, site value
 	updatedAt                                             *time.Time
 }
@@ -151,6 +163,9 @@ type connection struct {
 func (c connection) hasAccount() bool {
 	return c.accountSource != api.PlatformGoogleSourceNone && c.accountErr == nil
 }
+
+// sendsEvents reports whether sign_up events go to Analytics.
+func (c connection) sendsEvents() bool { return c.measurement.v != "" && c.apiSecret != "" }
 
 // configured reports whether the service's settings are complete.
 func (c connection) configured(svc api.PlatformGoogleService) bool {
@@ -191,6 +206,7 @@ func (s *Service) resolve(st stored) connection {
 	c := connection{property: pick(st.PropertyID, env.GA4PropertyID), measurement: pick(st.MeasurementID, env.GA4MeasurementID),
 		gtmAccount: pick(st.GTMAccountID, env.GTMAccountID), gtmContainer: pick(st.GTMContainerID, env.GTMContainerID),
 		site: pick(st.Site, env.SearchConsoleSite), accountSource: api.PlatformGoogleSourceNone, updatedAt: st.UpdatedAt}
+	c.apiSecret, c.apiSecretSource, c.apiSecretErr = s.resolveAPISecret(st, env)
 	var raw string
 	switch {
 	case len(st.ServiceAccountEnc) > 0:
@@ -214,6 +230,35 @@ func (s *Service) resolve(st stored) connection {
 	c.account, c.accountErr = googleapi.ParseServiceAccount(raw)
 	c.accountKey = sha256.Sum256([]byte(raw))
 	return c
+}
+
+func (s *Service) resolveAPISecret(st stored, env config.GoogleConfig) (string, api.PlatformGoogleSource, error) {
+	switch {
+	case len(st.APISecretEnc) > 0:
+		if s.o.Sealer != nil {
+			if b, err := s.o.Sealer.Open(st.APISecretEnc, apiSecretAD); err == nil {
+				return string(b), api.PlatformGoogleSourcePanel, nil
+			}
+		}
+		return "", api.PlatformGoogleSourcePanel, errors.New("The stored API secret cannot be opened (another APP_ENCRYPTION_KEY?). Add it again.") //nolint:staticcheck // shown in the panel
+	case env.GA4APISecret.IsSet():
+		return env.GA4APISecret.Reveal(), api.PlatformGoogleSourceEnvironment, nil
+	}
+	return "", api.PlatformGoogleSourceNone, nil
+}
+
+// endpoints are Google's, or the fake's.
+func (s *Service) endpoints() googleapi.Endpoints {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return endpointsOf(s.o.Env)
+}
+
+func endpointsOf(env config.GoogleConfig) googleapi.Endpoints {
+	if env.APIBaseURL != "" {
+		return googleapi.At(env.APIBaseURL)
+	}
+	return googleapi.DefaultEndpoints()
 }
 
 func (s *Service) connection(ctx context.Context) (connection, error) {
@@ -241,11 +286,7 @@ func (s *Service) connect(ctx context.Context, svc api.PlatformGoogleService) (*
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.client == nil || s.clientKey != c.accountKey {
-		ep := googleapi.DefaultEndpoints()
-		if s.o.Env.APIBaseURL != "" {
-			ep = googleapi.At(s.o.Env.APIBaseURL)
-		}
-		s.client, s.clientKey = googleapi.New(c.account, ep, s.o.HTTP), c.accountKey
+		s.client, s.clientKey = googleapi.New(c.account, endpointsOf(s.o.Env), s.o.HTTP), c.accountKey
 	}
 	return s.client, c, nil
 }
@@ -253,6 +294,10 @@ func (s *Service) connect(ctx context.Context, svc api.PlatformGoogleService) (*
 func settingsView(c connection) api.PlatformGoogleSettings {
 	out := api.PlatformGoogleSettings{Ga4PropertyId: c.property.api(), Ga4MeasurementId: c.measurement.api(), GtmAccountId: c.gtmAccount.api(),
 		GtmContainerId: c.gtmContainer.api(), SearchConsoleSite: c.site.api(), Configured: []api.PlatformGoogleService{}, UpdatedAt: c.updatedAt}
+	out.Ga4ApiSecret.Source = c.apiSecretSource
+	if c.apiSecretErr != nil {
+		out.Ga4ApiSecret.Error = ptr(c.apiSecretErr.Error())
+	}
 	out.ServiceAccount.Source = c.accountSource
 	if c.accountErr != nil {
 		out.ServiceAccount.Error = ptr(c.accountErr.Error())
@@ -279,6 +324,7 @@ func (s *Service) Settings(ctx context.Context) (api.PlatformGoogleSettings, err
 var (
 	digits        = regexp.MustCompile(`^[0-9]{1,20}$`)
 	measurementRe = regexp.MustCompile(`^G-[A-Z0-9]{4,20}$`)
+	apiSecretRe   = regexp.MustCompile(`^[A-Za-z0-9_-]{10,100}$`)
 	domainRe      = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}$`)
 )
 
@@ -376,6 +422,25 @@ func (s *Service) UpdateSettings(ctx context.Context, req api.UpdatePlatformGoog
 					return err
 				}
 				changes["service_account"] = acc.ClientEmail
+			}
+		}
+		if req.Ga4ApiSecret != nil {
+			raw := strings.TrimSpace(*req.Ga4ApiSecret)
+			switch {
+			case raw == "" && len(st.APISecretEnc) > 0:
+				st.APISecretEnc = nil
+				changes["ga4_api_secret"] = "removed"
+			case raw != "":
+				if !apiSecretRe.MatchString(raw) {
+					return apperr.Validation("ga4_api_secret", "Use the secret's value (Analytics → Admin → Data streams → Measurement Protocol API secrets).")
+				}
+				if s.o.Sealer == nil {
+					return apperr.Unavailable("SEALER_UNAVAILABLE", "Secrets cannot be stored.")
+				}
+				if st.APISecretEnc, err = s.o.Sealer.Seal([]byte(raw), apiSecretAD); err != nil {
+					return err
+				}
+				changes["ga4_api_secret"] = "set"
 			}
 		}
 		if len(changes) > 0 {

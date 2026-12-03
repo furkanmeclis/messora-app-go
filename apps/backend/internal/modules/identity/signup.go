@@ -261,6 +261,11 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 		}
 		ticket = &t
 	}
+	// The provider's round trip comes back without the sign-up page's
+	// address: what the start of it knew counts.
+	if ticket != nil && ticket.Attribution != nil {
+		req.Attribution = ticket.Attribution
+	}
 	hash, err := crypto.HashPassword(req.Password, s.o.Argon2)
 	if err != nil {
 		return api.Signup{}, err

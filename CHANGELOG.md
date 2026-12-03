@@ -8,6 +8,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Conversions in the admin panel.** "Google → Conversions" shows which
+  campaigns bring completed sign-ups and first payments, from Messora's own
+  records, and gives the CSV files Google Ads takes for offline conversions
+  (only ad clicks stored with marketing consent; audited). With a
+  Measurement Protocol API secret (Platform settings → Google or
+  `GOOGLE_GA4_API_SECRET`) the worker sends GA4 one `sign_up` event per
+  completed sign-up of visitors who allowed analytics cookies on the website,
+  without personal data (`google:signups_tick`, migration 00096,
+  docs/GOOGLE.md "Conversions").
 - **Google in the admin panel.** Platform admins see the public website's
   Google accounts under "Google" (docs/GOOGLE.md): Analytics (visitors,
   sources, campaigns, pages, key events and who is there now), Search
@@ -90,6 +99,17 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **Ad click ids need proof of consent.** The website hands over that the
+  visitor allowed marketing cookies, and the API stores ad click ids of a
+  sign-up only with it; an ad that leads straight to the sign-up page keeps
+  the network's name. Deploy the website together with the app: until then
+  click ids of new sign-ups are not stored.
+- **Sign-ups with GitHub or Google keep where they came from.** The
+  provider's round trip used to lose the campaign.
+- **Website: the cookie question is asked again** (`CONSENT_VERSION` 2) of
+  visitors who had accepted, because both categories now cover completed
+  sign-ups and first payments; a full refusal stands. The cookie, KVKK,
+  privacy and sub-processor pages (1.2) say what is passed on.
 - **Website measurement.** Google Ads and GA4 each run only with the consent
   of their own category, events before consent are dropped, and withdrawing
   consent deletes the Google cookies. The Content-Security-Policy allows Google

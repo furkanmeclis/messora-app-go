@@ -74,7 +74,10 @@ against `https://messora.tech`.
 visitor in the first-party cookie `msr_attr`: `utm_source/medium/campaign/term/content`,
 the landing path, the referring site's host name and times. Ad click IDs (`gclid`,
 `gbraid`, `wbraid`, `fbclid`) are kept only with marketing consent; rejecting all optional
-cookies deletes the cookie. Every link to `https://app.messora.tech/signup` carries the last
+cookies deletes the cookie. Two more things go with a sign-up link, each only with its consent:
+`mc=1` (marketing; the app stores click IDs only with it) and `cid`/`sid` (analytics; Google
+Analytics' visitor and session id, asked from the tag, for one `sign_up` event sent by the
+app's server: docs/GOOGLE.md "Conversions"). Every link to `https://app.messora.tech/signup` carries the last
 touch as `utm_*`, click IDs, `lp`, `ref`, `at` and the first touch as `ft_*`; the app stores
 both on the new workspace (admin panel → Edinim). KVKK reasoning: docs/PHASE-18.md §5.
 
@@ -189,7 +192,8 @@ use the cross-domain linker for app.messora.tech.
   event before consent is dropped, not queued. Withdrawing a category switches its tags
   off and deletes its Google cookies (with a GTM container loaded, the page reloads).
 - **Events:** `sign_up_click` (links to the app's sign-up) and `generate_lead` (a form was
-  accepted; parameter `form_type`; not the data protection request form).
+  accepted; parameter `form_type`; not the data protection request form). A completed sign-up
+  is `sign_up`, sent by the app's server and never by a page (docs/GOOGLE.md "Conversions").
 - **GA4 is loaded by the site's own tag, never by GTM.** The container has its own data
   layer (`gtmLayer`) and its Google tag and GA4 event tags are blocked there
   (`gtm.blocklist`), so GA4 cannot be counted twice. Triggers in the container can use

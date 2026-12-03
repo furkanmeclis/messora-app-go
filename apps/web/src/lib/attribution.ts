@@ -6,7 +6,9 @@ import type { Schemas } from '@/lib/types';
  * touch to every sign-up link as utm_*, gclid/gbraid/wbraid/fbclid, lp, ref
  * and at, and the first touch with an ft_ prefix when it differs. An ad may
  * also point straight at /signup?utm_…; then the sign-up page is the
- * landing page. The sign-up form sends both touches with the request; the
+ * landing page. What the visitor allowed comes along: mc=1 for marketing
+ * consent (without it the API stores no ad click id), cid and sid, Google
+ * Analytics' ids, for consent to analytics. The sign-up form sends both touches with the request; the
  * API stores them on the new workspace for the platform admin panel only.
  */
 
@@ -137,8 +139,43 @@ export function attributionFromRequest(
     } else if (last && !last.referrer && !fromSite && ref && !OWN.test(ref)) {
         last = { ...last, referrer: ref };
     }
-    if (!last && !first) return undefined;
-    return { first_touch: first ?? last, last_touch: last ?? first };
+    const allowed = consentOf(
+        one(query.mc) === '1',
+        one(query.cid),
+        one(query.sid),
+    );
+    if (!last && !first) {
+        return allowed.ga_client_id ? allowed : undefined;
+    }
+    return {
+        first_touch: first ?? last,
+        last_touch: last ?? first,
+        ...allowed,
+    };
+}
+
+/** What the website's visitor allowed; ids of another form are dropped. */
+function consentOf(
+    marketing: unknown,
+    client: unknown,
+    session: unknown,
+): Pick<
+    SignupAttribution,
+    'marketing_consent' | 'ga_client_id' | 'ga_session_id'
+> {
+    const cid =
+        typeof client === 'string' && /^\d{1,20}\.\d{1,20}$/.test(client)
+            ? client
+            : undefined;
+    const sid =
+        cid && typeof session === 'string' && /^\d{1,20}$/.test(session)
+            ? session
+            : undefined;
+    return {
+        ...(marketing === true ? { marketing_consent: true } : {}),
+        ...(cid ? { ga_client_id: cid } : {}),
+        ...(sid ? { ga_session_id: sid } : {}),
+    };
 }
 
 /** Reads the form's hidden attribution field (JSON), checking every value. */
@@ -154,12 +191,20 @@ export function parseAttribution(
         return undefined;
     }
     if (!v || typeof v !== 'object') return undefined;
-    const o = v as Record<string, Record<string, unknown> | undefined>;
-    const first = cleanTouch(o.first_touch, now);
-    const last = cleanTouch(o.last_touch, now);
-    if (!first && !last) return undefined;
+    const o = v as Record<string, unknown>;
+    const touch = (t: unknown) =>
+        cleanTouch(t as Record<string, unknown> | undefined, now);
+    const first = touch(o.first_touch);
+    const last = touch(o.last_touch);
+    const allowed = consentOf(
+        o.marketing_consent,
+        o.ga_client_id,
+        o.ga_session_id,
+    );
+    if (!first && !last && !allowed.ga_client_id) return undefined;
     return {
         ...(first ? { first_touch: first } : {}),
         ...(last ? { last_touch: last } : {}),
+        ...allowed,
     };
 }

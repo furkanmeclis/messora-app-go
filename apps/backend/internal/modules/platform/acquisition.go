@@ -14,20 +14,17 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/channel"
 )
 
 // Acquisition: sign-ups by marketing source, from
 // tenant_attribution (written by the sign-up, read only here).
 
 const (
-	acquisitionMaxRows  = 5000
-	acquisitionMaxDays  = 731
-	acquisitionDefault  = 30
-	labelDirect         = "(direct)"
-	labelNone           = "(none)"
-	labelAdmin          = "(admin)"
-	mediumCPC, mediumSo = "cpc", "social"
-	mediumReferral      = "referral"
+	acquisitionMaxRows = 5000
+	acquisitionMaxDays = 731
+	acquisitionDefault = 30
+	labelAdmin         = "(admin)"
 )
 
 // acquisitionRange resolves the inclusive [from, to] dates (UTC) to the
@@ -58,40 +55,13 @@ func deref(p *string) string {
 	return *p
 }
 
-// channel reports the first touch the way analytics tools do.
-func channel(r db.ListAcquisitionRow) (source, medium, campaign string) {
+// firstChannel is the first touch's channel.
+func firstChannel(r db.ListAcquisitionRow) (source, medium, campaign string) {
 	if !r.SelfSignup {
-		return labelAdmin, labelNone, labelNone
+		return labelAdmin, channel.None, channel.None
 	}
-	source, medium, campaign = deref(r.FtSource), deref(r.FtMedium), deref(r.FtCampaign)
-	google := r.FtGclid != nil || r.FtGbraid != nil || r.FtWbraid != nil
-	switch {
-	case source != "":
-	case google:
-		source = "google"
-	case r.FtFbclid != nil:
-		source = "facebook"
-	case r.FtReferrer != nil:
-		source = *r.FtReferrer
-	default:
-		source = labelDirect
-	}
-	if medium == "" {
-		switch {
-		case google:
-			medium = mediumCPC
-		case r.FtFbclid != nil:
-			medium = mediumSo
-		case r.FtReferrer != nil:
-			medium = mediumReferral
-		default:
-			medium = labelNone
-		}
-	}
-	if campaign == "" {
-		campaign = labelNone
-	}
-	return source, medium, campaign
+	return channel.Of(channel.Visit{Source: r.FtSource, Medium: r.FtMedium, Campaign: r.FtCampaign,
+		GoogleClick: r.FtGclid != nil || r.FtGbraid != nil || r.FtWbraid != nil, FacebookClick: r.FtFbclid != nil, Referrer: r.FtReferrer})
 }
 
 func touchView(source, medium, campaign, term, content, gclid, gbraid, wbraid, fbclid, landing, referrer *string, at *time.Time) api.AttributionTouch {
@@ -100,7 +70,7 @@ func touchView(source, medium, campaign, term, content, gclid, gbraid, wbraid, f
 }
 
 func acquisitionRow(r db.ListAcquisitionRow) api.PlatformAcquisitionRow {
-	source, medium, campaign := channel(r)
+	source, medium, campaign := firstChannel(r)
 	out := api.PlatformAcquisitionRow{
 		TenantId: r.ID, Slug: r.Slug, Name: r.Name, PlanKey: r.PlanKey, Status: api.TenantStatus(r.Status),
 		SubscriptionStatus: api.SubscriptionStatus(r.SubscriptionStatus), CreatedAt: r.CreatedAt, SelfSignup: r.SelfSignup,

@@ -5,6 +5,7 @@ import { requestOrigin } from '@/lib/server/tenant-host';
 import { isProvider } from '@/lib/auth/providers';
 import { safeNext } from '@/lib/server/actions';
 import { workspaceId } from '@/lib/workspace-link';
+import { parseAttribution } from '@/lib/attribution';
 import { setInviteCookie } from '@/lib/server/invite';
 import type { Schemas } from '@/lib/types';
 
@@ -38,6 +39,10 @@ export async function GET(
                     next: safeNext(sp.get('next') ?? '/'),
                     workspace:
                         workspaceId(sp.get('workspace') ?? '') ?? undefined,
+                    attribution:
+                        intent === 'signup'
+                            ? parseAttribution(sp.get('attribution'))
+                            : undefined,
                 },
             },
         );

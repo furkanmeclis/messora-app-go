@@ -120,6 +120,22 @@ export function signupParams(a: Attribution): Record<string, string> {
   return out;
 }
 
+/** What the visitor allowed, for the sign-up link: `mc` proves marketing
+ * consent (the app stores ad click identifiers only with it), `cid` and `sid`
+ * are Google Analytics' ids of the visitor and the session, only with consent
+ * to analytics. The app's server uses them once, to report a completed
+ * sign-up. The app reads the same names. */
+export const CONSENT_PARAMS = ['mc', 'cid', 'sid'] as const;
+export function consentParams(c: { a: boolean; m: boolean } | null, ga: { client?: string; session?: string }): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (c?.m) out.mc = '1';
+  if (c?.a && ga.client) {
+    out.cid = ga.client;
+    if (ga.session) out.sid = ga.session;
+  }
+  return out;
+}
+
 /** A flat summary for the contact forms' internal e-mail. */
 export function formSummary(a: Attribution | null): Record<string, string> {
   if (!a) return {};

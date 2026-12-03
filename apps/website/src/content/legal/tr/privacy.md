@@ -2,7 +2,7 @@
 title: "Gizlilik Politikası"
 description: "Messora web sitesi ve WhatsApp Business API hizmetinde kişisel verilerin nasıl korunduğunu, rollerimizi, güvenlik önlemlerini ve haklarınızı açıklar."
 updated: 2026-12-03
-version: "1.1"
+version: "1.2"
 ---
 
 Bu Gizlilik Politikası, {{unvan}} ("**{{marka}}**", "**biz**") tarafından işletilen {{web}} web sitesi ile resmi WhatsApp Business Cloud API üzerine kurulu {{marka}} yazılım hizmetinin ("**Hizmet**") kullanımı sırasında kişisel verilerin nasıl işlendiğini ve korunduğunu genel hatlarıyla açıklar.
@@ -30,7 +30,7 @@ WhatsApp mesajlarının iletimi Meta Platforms Ireland Ltd. (WhatsApp) tarafınd
 
 ## 3. Topladığımız veriler
 
-- **Ziyaret verileri:** IP adresi, tarayıcı ve cihaz bilgisi, ziyaret zamanı, istek kayıtları. Analitik ve pazarlama çerezleriyle (Google Analytics, Google Ads, Google Etiket Yöneticisi) toplanan kullanım verileri yalnızca onay vermeniz hâlinde işlenir. Ana sayfadaki tanıtım filmi bir içerik dağıtım ağından (bunny.net) yüklenir; bu sırada IP adresiniz bu sağlayıcıya ulaşır.
+- **Ziyaret verileri:** IP adresi, tarayıcı ve cihaz bilgisi, ziyaret zamanı, istek kayıtları. Analitik ve pazarlama çerezleriyle (Google Analytics, Google Ads, Google Etiket Yöneticisi) toplanan kullanım verileri yalnızca onay vermeniz hâlinde işlenir. Onay verdiyseniz, hesap açmanız ve ilk ödemeniz de bu verilerle ilişkilendirilerek adınız ve iletişim bilgileriniz olmadan Google'a bildirilebilir ([Çerez Politikası](/legal/cookie-policy) 2.2 ve 2.3). Ana sayfadaki tanıtım filmi bir içerik dağıtım ağından (bunny.net) yüklenir; bu sırada IP adresiniz bu sağlayıcıya ulaşır.
 - **Form ve iletişim verileri:** ad, soyad, e-posta, telefon, şirket, unvan, mesaj içeriği.
 - **Hesap verileri:** ad, soyad, e-posta, rol, parola özeti, iki adımlı doğrulama bilgisi, oturum ve giriş kayıtları.
 - **Ticari veriler:** plan, sipariş, fatura bilgileri (unvan, vergi dairesi ve numarası, adres; şahıs şirketlerinde T.C. kimlik numarası), ödeme kayıtları.
