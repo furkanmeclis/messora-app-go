@@ -1,0 +1,92 @@
+import type { Messages } from '../en';
+
+const search: Messages['search'] = {
+    placeholder:
+        'Kontakte, Unterhaltungen, Kampagnen suchen … oder Befehl eingeben',
+    label: 'Suche',
+    notFound:
+        'Der Datensatz wurde nicht gefunden. Er wurde möglicherweise gelöscht oder Sie haben keinen Zugriff darauf.',
+    sections: {
+        recent: 'Letzte Suchen',
+        contacts: 'Kontakte',
+        conversations: 'Unterhaltungen',
+        messages: 'Nachrichten',
+        campaigns: 'Kampagnen',
+        templates: 'Vorlagen',
+        automations: 'Automatisierungen',
+        offers: 'Angebote',
+        ai_profiles: 'KI-Profile',
+        webhooks: 'Webhooks',
+        users: 'Team',
+        library: 'Bibliothek',
+        actions: 'Schnellaktionen',
+        pages: 'Seiten',
+        settings: 'Einstellungen',
+    },
+    quick: {
+        askAssistant: 'Assistenten fragen: „{q}“',
+        campaign_create: 'Neue Kampagne',
+        contact_create: 'Kontakt hinzufügen',
+        contact_import: 'Kontakte importieren',
+        library_upload: 'Datei in die Bibliothek hochladen',
+        template_create: 'Vorlage erstellen',
+        automation_create: 'Automatisierung erstellen',
+        offer_create: 'Angebot erstellen',
+        ai_profile_create: 'KI-Agent erstellen',
+        webhook_create: 'Webhook hinzufügen',
+        user_invite: 'Teammitglied einladen',
+        settings_open: 'Zu den Einstellungen',
+        theme: 'Helles / dunkles Design umschalten',
+        language: 'Sprache ändern',
+        logout: 'Abmelden',
+    },
+    keywords: {
+        theme: 'theme dark light mode design dunkel hell modus',
+        language: 'language locale sprache',
+        logout: 'logout sign out exit abmelden ausloggen',
+    },
+    context: {
+        title: 'Aktionen für {name}',
+        back: 'Zurück zu den Ergebnissen',
+        open: 'Öffnen',
+        openNewTab: 'In neuem Tab öffnen',
+        openConversation: 'Unterhaltung öffnen',
+        openContact: 'Kontakt öffnen',
+        addToCampaign: 'Zu einer Kampagne hinzufügen',
+        copyPhone: 'Telefonnummer kopieren',
+        edit: 'Entwurf bearbeiten',
+        runs: 'Ausführungen anzeigen',
+        newCampaign: 'In neuer Kampagne verwenden',
+        more: 'Weitere Aktionen',
+    },
+    status: {
+        active: 'Aktiv',
+        inactive: 'Inaktiv',
+    },
+    locked: 'Nicht in Ihrem Tarif',
+    copied: 'Kopiert',
+    loading: 'Suche läuft …',
+    error: 'Die Suche ist gerade nicht verfügbar. Seiten und Aktionen funktionieren weiterhin.',
+    rateLimited:
+        'Zu viele Suchanfragen. Warten Sie kurz und versuchen Sie es erneut.',
+    limited:
+        'Eingeschränkte Suche: Derzeit werden nur Kontakte nach Name, Telefonnummer oder E-Mail durchsucht.',
+    noResults: 'Keine Ergebnisse für „{query}“',
+    noResultsHint:
+        'Prüfen Sie die Schreibweise oder verwenden Sie weniger Wörter.',
+    emptyTitle: 'Workspace durchsuchen',
+    emptyHint:
+        'Kontakte, Unterhaltungen, Nachrichten, Kampagnen, Vorlagen und mehr. Türkische Sonderzeichen sind optional.',
+    suggestions: 'Probieren Sie',
+    clear: 'Suche leeren',
+    clearRecent: 'Leeren',
+    footer: {
+        navigate: 'navigieren',
+        open: 'öffnen',
+        newTab: 'neuer Tab',
+        groups: 'nächste Gruppe',
+        actions: 'Aktionen',
+        close: 'schließen',
+    },
+};
+export default search;

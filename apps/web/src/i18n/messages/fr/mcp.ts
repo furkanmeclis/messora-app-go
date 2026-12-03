@@ -1,0 +1,154 @@
+import type { Messages } from '../en';
+
+/** The MCP server: consent screen, connected apps, admin list. */
+const mcp: Messages['mcp'] = {
+    categories: {
+        contacts: {
+            name: 'Contacts',
+            desc: 'Rechercher, créer et mettre à jour des contacts ; étiquettes, groupes, notes.',
+        },
+        inbox: {
+            name: 'Boîte de réception',
+            desc: 'Lire les conversations, répondre, attribuer, clôturer, notes internes.',
+        },
+        messaging: {
+            name: 'Messages',
+            desc: 'Envoyer des messages WhatsApp et des modèles approuvés.',
+        },
+        templates: {
+            name: 'Modèles et offres',
+            desc: 'Lister les modèles, créer des brouillons de modèles et des offres.',
+        },
+        campaigns: {
+            name: 'Campagnes',
+            desc: 'Brouillons de campagne, vérification préalable, programmation, résultats.',
+        },
+        automations: {
+            name: 'Automatisations',
+            desc: 'Créer des automatisations, les activer et les désactiver.',
+        },
+        webhooks: {
+            name: 'Webhooks',
+            desc: 'Configurer des points de terminaison webhook et les tester.',
+        },
+        library: {
+            name: 'Médiathèque',
+            desc: 'Lister les fichiers de l’espace de travail.',
+        },
+        insights: {
+            name: 'Recherche et analyses',
+            desc: 'Rechercher dans l’espace de travail, vue d’ensemble et analyses.',
+        },
+    },
+    consent: {
+        metaTitle: 'Connecter une application',
+        title: '{client} souhaite travailler dans votre espace de travail Messora',
+        subtitle:
+            'Elle agira en votre nom, avec exactement les autorisations de votre rôle, jusqu’à ce que vous la déconnectiez.',
+        verified: 'Application reconnue',
+        unverified: 'Application non vérifiée',
+        unverifiedBody:
+            'Messora ne reconnaît pas cette application. Ne continuez que si vous avez lancé cette connexion vous-même et que vous faites confiance à l’application.',
+        claims: 'Cette application se présente comme {brand}, mais ses codes sont envoyés à {host}, et non à {brand}. Ne continuez pas sans en être certain.',
+        claimsMetadata:
+            'Cette application se présente comme {brand}, mais ses informations proviennent de {host} et ses codes sont envoyés à {redirect}, et non à {brand}. Ne continuez pas sans en être certain.',
+        metadataHost: 'Informations de l’application fournies par',
+        workspace: 'Espace de travail',
+        signedInAs: 'Connecté en tant que {name} · {email}',
+        switch: 'Utiliser un autre espace de travail',
+        accessTitle: 'Elle pourra',
+        accessHint:
+            'Uniquement dans les limites de votre rôle. La suppression de l’espace de travail, les membres et les rôles, la facturation, les clés API, les paramètres de sécurité et les exports de données ne sont jamais accessibles aux applications.',
+        tools: '{count} outil|{count} outils',
+        readOnly: 'Lecture seule',
+        notInPlan: 'Non inclus dans votre forfait',
+        noneForRole: 'Rien pour votre rôle',
+        redirect: 'Vous serez ensuite redirigé vers {host}.',
+        existing:
+            'Vous avez déjà connecté cette application : autoriser de nouveau met à jour son accès.',
+        approve: 'Autoriser l’accès',
+        deny: 'Annuler',
+        approving: 'Connexion…',
+        planTitle: 'Votre forfait n’inclut pas le serveur MCP',
+        planBody:
+            'Changez le forfait de l’espace de travail pour connecter des applications d’IA comme Claude, ChatGPT ou Cursor.',
+        errorTitle: 'Cette connexion ne peut pas aboutir',
+        back: 'Retour à l’application',
+        toPanel: 'Aller sur Messora',
+        support:
+            'Les sessions d’assistance ne peuvent pas connecter d’applications. Connectez-vous avec votre propre compte pour continuer.',
+    },
+    page: {
+        endpointTitle: 'Adresse MCP',
+        endpointHint:
+            'Ajoutez cette adresse à votre application d’IA comme serveur MCP distant (connecteur personnalisé). L’application ouvre alors Messora pour que vous puissiez l’autoriser.',
+        copy: 'Copier',
+        copied: 'Adresse copiée',
+        howTitle: 'Comment se connecter',
+        how: {
+            claude: 'Settings → Connectors → Add custom connector, collez l’adresse.',
+            chatgpt:
+                'Settings → Apps & Connectors → Create (mode développeur), collez l’adresse, authentification OAuth.',
+            cursor: 'Settings → Tools & MCP → New MCP server, saisissez l’adresse comme url.',
+            vscode: 'Command Palette → « MCP: Add Server » → HTTP, collez l’adresse.',
+        },
+        packsTitle: 'Packs d’outils',
+        packsHint:
+            'Avec tous les packs, {count} outils sont à votre disposition.',
+        locked: 'Non inclus',
+        mine: 'Mes applications',
+        workspace: 'Tous les membres',
+        listTitle: 'Applications connectées',
+        columns: {
+            app: 'Application',
+            member: 'Membre',
+            access: 'Accès',
+            lastUsed: 'Dernière utilisation',
+            calls: 'Appels',
+            connected: 'Connectée le',
+            status: 'Statut',
+        },
+        active: 'Connectée',
+        revoked: 'Déconnectée',
+        never: 'Jamais',
+        disconnect: 'Déconnecter',
+        confirmTitle: 'Déconnecter {client} ?',
+        confirmBody:
+            'L’application perd immédiatement l’accès. Elle ne pourra se reconnecter qu’après une nouvelle autorisation.',
+        disconnected: 'Application déconnectée',
+        emptyTitle: 'Aucune application connectée pour le moment',
+        emptyBody:
+            'Ajoutez l’adresse MCP à Claude, ChatGPT, Cursor ou une autre application d’IA pour travailler avec Messora depuis celle-ci.',
+        unverified: 'Non vérifiée',
+        all: 'Tous les packs',
+    },
+    admin: {
+        title: 'Connexions MCP',
+        description:
+            'Applications d’IA connectées aux espaces de travail via le serveur MCP ; déconnectez celles que vous voulez.',
+        search: 'Application, e-mail du membre ou entreprise',
+        active: 'Connexions actives',
+        tenants: 'Entreprises',
+        calls: 'Appels d’outils',
+        status: { all: 'Toutes', active: 'Connectée', revoked: 'Déconnectée' },
+        columns: {
+            company: 'Entreprise',
+            app: 'Application',
+            member: 'Membre',
+            access: 'Accès',
+            lastUsed: 'Dernière utilisation',
+            calls: 'Appels',
+            connected: 'Connectée le',
+            status: 'Statut',
+        },
+        revoke: 'Déconnecter',
+        confirmTitle: 'Déconnecter cette application ?',
+        confirmBody:
+            'Tous les jetons de la connexion expirent immédiatement ; le journal d’audit de l’espace de travail l’enregistre.',
+        revoked: 'Déconnectée',
+        empty: 'Aucune connexion',
+    },
+    via: 'via {client} (MCP)',
+};
+
+export default mcp;

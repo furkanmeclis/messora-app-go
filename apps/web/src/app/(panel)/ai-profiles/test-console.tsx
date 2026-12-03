@@ -17,6 +17,7 @@ import { useLocale, useNumbers, useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { testProfileAction } from './actions';
+import { contentLocale } from '@/i18n/config';
 
 type Msg = Schemas['AITestMessage'];
 type Role = Msg['role'];
@@ -63,7 +64,7 @@ export function TestConsole({
         start(async () => {
             const r = await testProfileAction(profileId, {
                 messages: all,
-                language: locale === 'en' ? 'en' : 'tr',
+                language: contentLocale(locale),
             });
             if (r.ok) {
                 setResult(r.data);

@@ -10,6 +10,7 @@ import type {
     AutomationRun,
     Schemas,
 } from '@/lib/types';
+import { contentLocale, type Locale } from '@/i18n/config';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -103,7 +104,7 @@ const PRESET_KEY = /^[a-z0-9_]{1,64}$/;
  */
 export async function installPresetAction(
     key: string,
-    lang: 'tr' | 'en',
+    lang: Locale,
 ): Promise<ActionResult<Automation>> {
     if (!PRESET_KEY.test(key)) throw new Error('invalid preset');
     const t = await getT();
@@ -111,7 +112,7 @@ export async function installPresetAction(
         async () =>
             (
                 await api<Automation>(
-                    `/automations/presets/${key}/install?lang=${lang === 'tr' ? 'tr' : 'en'}`,
+                    `/automations/presets/${key}/install?lang=${contentLocale(lang)}`,
                     { method: 'POST' },
                 )
             ).data,

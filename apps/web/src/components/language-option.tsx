@@ -1,6 +1,43 @@
 import { localeNames, type Locale } from '@/i18n/config';
 import { cn } from '@/lib/utils';
 
+/** Plain striped flags: horizontal or vertical bands (colour, share of
+ * the flag), top or left first. */
+const BANDS: Partial<Record<Locale, ['h' | 'v', [string, number][]]>> = {
+    de: [
+        'h',
+        [
+            ['#000000', 1],
+            ['#DD0000', 1],
+            ['#FFCE00', 1],
+        ],
+    ],
+    fr: [
+        'v',
+        [
+            ['#002654', 1],
+            ['#FFFFFF', 1],
+            ['#CE1126', 1],
+        ],
+    ],
+    it: [
+        'v',
+        [
+            ['#009246', 1],
+            ['#FFFFFF', 1],
+            ['#CE2B37', 1],
+        ],
+    ],
+    es: [
+        'h',
+        [
+            ['#AA151B', 1],
+            ['#F1BF00', 2],
+            ['#AA151B', 1],
+        ],
+    ],
+};
+
 /** Flag of a panel language (SVG). Decorative: the language name next to
  * it carries the meaning. */
 export function LanguageFlag({
@@ -14,6 +51,45 @@ export function LanguageFlag({
         'inline-block h-[0.9em] w-[1.2em] shrink-0 overflow-hidden rounded-[2px] shadow-[0_0_0_1px_rgb(0_0_0/0.08)]',
         className,
     );
+    const bands = BANDS[locale];
+    if (bands) {
+        const [dir, parts] = bands;
+        const total = parts.reduce((sum, [, share]) => sum + share, 0);
+        const rects = parts.map(([fill, share], i) => ({
+            fill,
+            from: parts.slice(0, i).reduce((sum, [, s]) => sum + s, 0) / total,
+            size: share / total,
+        }));
+        return (
+            <svg
+                viewBox="0 0 30 20"
+                className={cls}
+                aria-hidden
+                data-flag={locale}
+                preserveAspectRatio="none"
+            >
+                {rects.map(({ fill, from, size }, i) =>
+                    dir === 'h' ? (
+                        <rect
+                            key={i}
+                            y={20 * from}
+                            width="30"
+                            height={20 * size}
+                            fill={fill}
+                        />
+                    ) : (
+                        <rect
+                            key={i}
+                            x={30 * from}
+                            width={30 * size}
+                            height="20"
+                            fill={fill}
+                        />
+                    ),
+                )}
+            </svg>
+        );
+    }
     if (locale === 'tr') {
         return (
             <svg viewBox="0 0 30 20" className={cls} aria-hidden data-flag="tr">

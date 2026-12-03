@@ -1,0 +1,96 @@
+import type { Messages } from '../en';
+
+const params: Messages['params'] = {
+    fields: {
+        name: 'Nom complet',
+        first_name: 'Prénom',
+        phone: 'Téléphone',
+        email: 'E-mail',
+        var1: 'Variable 1',
+        var2: 'Variable 2',
+        var3: 'Variable 3',
+        var4: 'Variable 4',
+        var5: 'Variable 5',
+    },
+    attribute: 'Champ personnalisé : {key}',
+    modes: { field: 'Champ du contact', text: 'Texte fixe' },
+    header: 'En-tête {{{name}}}',
+    body: 'Corps {{{name}}}',
+    button: 'Bouton {n} : fin de l’adresse',
+    example: 'Exemple : {value}',
+    chooseField: 'Choisir un champ',
+    searchField: 'Rechercher des champs',
+    noField: 'Aucun champ de ce nom',
+    textPlaceholder: 'Saisissez le texte que tout le monde reçoit',
+    fallback: 'Si vide',
+    fallbackPlaceholder: 'Valeur à utiliser (sinon le contact est ignoré)',
+    fallbackHint:
+        'Les contacts sans {field} sont ignorés, sauf si vous indiquez une valeur.',
+    noVariables: 'Ce modèle n’a pas de variables.',
+    media: {
+        title: 'En-tête {kind}',
+        image: 'Image',
+        video: 'Vidéo',
+        document: 'Document',
+        location: 'Lieu',
+        upload: 'Importer',
+        link: 'Lien',
+        linkPlaceholder: 'https://…',
+        linkHint:
+            'Une adresse https publique. Meta la télécharge lors de l’envoi.',
+        uploadHint:
+            'Importé vers Meta via le numéro d’envoi ; utilisable pendant 30 jours.',
+        uploading: 'Importation…',
+        uploaded: 'Importé',
+        remove: 'Retirer',
+        needSender: 'Choisissez d’abord le numéro d’envoi.',
+        httpsOnly: 'Utilisez une adresse https.',
+        accept: {
+            image: 'JPEG ou PNG, jusqu’à 5 Mo',
+            video: 'MP4, jusqu’à 16 Mo',
+            document: 'PDF et autres documents, jusqu’à 100 Mo',
+        },
+    },
+    issues: {
+        title: 'Avant l’envoi',
+        media: 'Ajoutez l’en-tête {kind}.',
+        location: 'Indiquez la latitude et la longitude du lieu de l’en-tête.',
+        value: '{slot} doit avoir une valeur.',
+        cardMedia: 'La carte {n} doit avoir son image ou sa vidéo.',
+    },
+    coupon: 'Copier le code',
+    expiration: 'Fin de l’offre',
+    expirationHint:
+        'WhatsApp affiche un compte à rebours jusqu’à cette heure (offre à durée limitée). Fuseau horaire de votre navigateur.',
+    otp: 'Code à usage unique',
+    card: 'Carte {n}',
+    cardButton: 'Bouton {n} : fin de l’adresse',
+    cardPayload: 'Bouton {n} : payload de réponse rapide (facultatif)',
+    offerField: 'Offre : {field}',
+    offer: {
+        image: 'L’image de l’offre liée est utilisée pour l’en-tête.',
+        coupon: 'Le code promo de l’offre liée remplit le bouton de copie du code.',
+        ends: 'La date de fin de l’offre liée pilote le compte à rebours de WhatsApp.',
+    },
+    location: {
+        title: 'Lieu de l’en-tête',
+        latitude: 'Latitude',
+        longitude: 'Longitude',
+        name: 'Nom du lieu',
+        address: 'Adresse',
+        hint: 'Degrés décimaux, par ex. 41.0082 et 28.9784. Le nom et l’adresse peuvent contenir des variables.',
+    },
+    flow: {
+        title: 'Flux',
+        token: 'Jeton du flux (facultatif)',
+        data: 'Données du premier écran (JSON, facultatif)',
+        invalid: 'Les données du flux doivent être un objet JSON.',
+    },
+    preview: {
+        title: 'Aperçu',
+        as: 'Tel que {name} le voit',
+        sample: 'Valeurs d’exemple',
+    },
+};
+
+export default params;

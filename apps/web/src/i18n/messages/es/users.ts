@@ -1,0 +1,81 @@
+import type { Messages } from '../en';
+
+const users: Messages['users'] = {
+    title: 'Usuarios',
+    description:
+        'Personas que pueden iniciar sesión en este espacio de trabajo.',
+    pendingInvitations: 'Invitaciones pendientes',
+    invitationsExpire: 'Las invitaciones caducan a los 7 días.',
+    roles: 'Roles',
+    rolesHint: 'Qué puede hacer cada rol.',
+    permissionCount: '{count} de {total} permisos',
+    columns: {
+        name: 'Nombre',
+        role: 'Rol',
+        twoFactor: '2FA',
+        lastSignIn: 'Último inicio de sesión',
+        status: 'Estado',
+    },
+    roleOf: 'Rol de {name}',
+    on: 'Activada',
+    off: 'Desactivada',
+    disable: 'Desactivar',
+    enable: 'Activar',
+    you: 'Usted',
+    statuses: { active: 'Activo', disabled: 'Desactivado' },
+    updated: 'Usuario actualizado.',
+    invite: {
+        button: 'Invitar usuario',
+        title: 'Invitar a un usuario',
+        description: 'Recibirá un enlace para crear su cuenta.',
+        emailed:
+            'Hemos enviado una invitación por correo electrónico a {email}. También puede compartir este enlace:',
+        noEmail:
+            'El correo electrónico no está configurado. Comparta este enlace con {email}; solo se muestra una vez:',
+        copyLink: 'Copiar enlace',
+        linkCopied: 'Enlace copiado',
+        done: 'Hecho',
+        email: 'Correo electrónico',
+        role: 'Rol',
+        send: 'Enviar invitación',
+    },
+    invitation: {
+        invitedBy: 'Invitado por',
+        expires: 'Caduca',
+        unknown: 'desconocido',
+        expired: 'Caducada',
+        revoke: 'Revocar',
+        revokedMany:
+            '{count} invitación revocada.|{count} invitaciones revocadas.',
+    },
+    invitationRevoked: 'Invitación revocada.',
+    roleSummary: {
+        owner: 'Todo, incluidos el tema, la configuración de facturación y otros propietarios.',
+        admin: 'Gestiona el espacio de trabajo: usuarios, canales, configuración y todas las funciones.',
+        manager:
+            'Gestiona la mensajería: contactos, segmentos, campañas, automatizaciones y la bandeja de entrada; usa plantillas, pero no puede crearlas.',
+        agent: 'Atiende a los clientes en la bandeja de entrada.',
+    },
+    areas: {
+        ai: 'IA',
+        api_keys: 'Claves de API',
+        audit: 'Registro de auditoría',
+        automations: 'Automatizaciones',
+        campaigns: 'Campañas',
+        channels: 'Canales',
+        contacts: 'Contactos',
+        library: 'Biblioteca multimedia',
+        conversations: 'Bandeja de entrada',
+        messages: 'Mensajes',
+        search: 'Búsqueda',
+        segments: 'Segmentos',
+        settings: 'Configuración',
+        support: 'Soporte',
+        privacy: 'Datos y privacidad',
+        partner: 'Programa de proveedores',
+        templates: 'Plantillas',
+        users: 'Usuarios',
+        webhooks: 'Webhooks',
+    },
+};
+export default users;

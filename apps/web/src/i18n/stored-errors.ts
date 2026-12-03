@@ -1,5 +1,6 @@
+import { apiTexts } from './api-texts.ts';
 import { byText } from './by-text.ts';
-import type { Locale } from './config';
+import { locales, type Locale } from './config.ts';
 
 /**
  * Problems the API stores with an account or a campaign (last_error, token
@@ -47,8 +48,13 @@ export const storedErrors: Record<string, string> = {
     'The audience could not be resolved: ': 'Hedef kitle belirlenemedi: ',
 };
 
-const turkish = byText(storedErrors);
+const byLocale = Object.fromEntries(
+    locales.map((l) => [
+        l,
+        byText(l === 'tr' ? storedErrors : (apiTexts[l]?.stored ?? {})),
+    ]),
+) as Record<Locale, (text: string) => string>;
 
 export function storedError(locale: Locale, text: string): string {
-    return locale === 'en' ? text : turkish(text);
+    return locale === 'en' ? text : byLocale[locale](text);
 }

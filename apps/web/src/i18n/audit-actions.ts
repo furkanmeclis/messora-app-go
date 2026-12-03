@@ -1,3 +1,4 @@
+import { apiTexts } from './api-texts.ts';
 import type { Locale } from './config';
 
 /**
@@ -1061,5 +1062,8 @@ const BY_CODE = new Map(ACTIONS.map(([code, en, tr]) => [code, { en, tr }]));
 
 /** An audit action in the reader's language; undefined for an unknown code. */
 export function auditAction(locale: Locale, code: string): string | undefined {
-    return BY_CODE.get(code)?.[locale];
+    const known = BY_CODE.get(code);
+    if (!known) return undefined;
+    if (locale === 'en' || locale === 'tr') return known[locale];
+    return apiTexts[locale]?.audit[code] ?? known.en;
 }

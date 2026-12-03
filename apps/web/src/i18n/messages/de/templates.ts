@@ -1,0 +1,365 @@
+import type { Messages } from '../en';
+
+const templates: Messages['templates'] = {
+    title: 'Vorlagen',
+    description:
+        'Von Meta genehmigte Nachrichtenvorlagen können außerhalb des 24-Stunden-Fensters und in Kampagnen gesendet werden.',
+    loading: 'Wird geladen',
+    syncFromMeta: 'Mit Meta synchronisieren',
+    synced: 'Synchronisiert: 1 Vorlage.|Synchronisiert: {count} Vorlagen.',
+    statuses: {
+        APPROVED: 'Genehmigt',
+        PENDING: 'Ausstehend',
+        REJECTED: 'Abgelehnt',
+        PAUSED: 'Pausiert',
+        DISABLED: 'Deaktiviert',
+    },
+    categories: {
+        MARKETING: 'Marketing',
+        UTILITY: 'Utility',
+        AUTHENTICATION: 'Authentifizierung',
+    },
+    defaults: {
+        title: 'Neue Vorlagen',
+        description:
+            'Der Vorlagen-Builder setzt diese Werte für jede neue Vorlage ein; dort können sie weiterhin geändert werden. Bestehende Vorlagen sind nicht betroffen.',
+        language: 'Sprache',
+        languageHint: 'Meta-Sprachcode, z. B. tr oder en_US.',
+        category: 'Kategorie',
+        categoryHint:
+            'Authentifizierungsvorlagen haben im Builder einen eigenen Typ.',
+        footer: 'Fußzeile (optional)',
+        footerHint:
+            'Eine Zeile unter der Nachricht, höchstens 60 Zeichen, keine Variablen. Leer lassen für keine.',
+        footerPlaceholder: 'Antworten Sie STOP, um sich abzumelden',
+        saved: 'Vorlagen-Standards gespeichert.',
+        invalidLanguage: 'Verwenden Sie einen Sprachcode wie tr oder en_US.',
+        openBuilder: 'Vorlage erstellen',
+    },
+    filters: {
+        account: 'Konto',
+        allAccounts: 'Alle Konten',
+        status: 'Status',
+        allStatuses: 'Alle Status',
+        clear: 'Filter zurücksetzen',
+    },
+    rejections: {
+        ABUSIVE_CONTENT:
+            'der Inhalt wurde als missbräuchlich oder irreführend eingestuft',
+        INCORRECT_CATEGORY: 'die Kategorie passt nicht zum Inhalt',
+        INVALID_FORMAT:
+            'das Format ist ungültig (prüfen Sie Variablen und Sonderzeichen)',
+        PROMOTIONAL:
+            'der Inhalt ist werblich; verwenden Sie die Kategorie Marketing',
+        SCAM: 'der Inhalt wirkt betrügerisch',
+        TAG_CONTENT_MISMATCH: 'Sprache oder Kategorie passen nicht zum Inhalt',
+    },
+    list: {
+        search: 'Vorlagen suchen',
+        category: 'Kategorie',
+        allCategories: 'Alle Kategorien',
+        language: 'Sprache',
+        allLanguages: 'Alle Sprachen',
+        headerType: 'Kopfzeile',
+        allHeaders: 'Beliebige Kopfzeile',
+        mediaHeader: 'Bild, Video oder Dokument',
+        count: '1 Vorlage|{count} Vorlagen',
+        useInCampaign: 'In einer Kampagne verwenden',
+        details: 'Details',
+        status: 'Status',
+        parameterFormat: 'Variablen',
+        qualityLabel: 'Qualität',
+        syncedLabel: 'Synchronisiert',
+        variables: 'Variablen und Beispiele',
+        label: 'Vorlagen',
+        emptyFiltered: 'Keine Vorlagen entsprechen diesen Filtern',
+        empty: 'Noch keine Vorlagen',
+        emptyFilteredHint:
+            'Versuchen Sie ein anderes Konto oder einen anderen Status.',
+        emptyHint:
+            'Erstellen Sie hier eine Vorlage oder synchronisieren Sie das Konto, um die im Meta Business Suite erstellten zu importieren.',
+        emptyNoAccounts:
+            'Vorlagen erscheinen, sobald unter Kanäle ein WhatsApp-Konto verbunden ist.',
+        positional: 'positionell',
+        named: 'benannt',
+        rejected: 'Abgelehnt: {reason}',
+        synced: 'Synchronisiert {time}',
+        quality: ' · Qualität {score}',
+        qualities: {
+            HIGH: 'hoch',
+            MEDIUM: 'mittel',
+            LOW: 'niedrig',
+            GREEN: 'grün',
+            YELLOW: 'gelb',
+            RED: 'rot',
+        },
+    },
+    delete: {
+        label: '{name} ({language}) löschen',
+        title: '{name} ({language}) löschen?',
+        description:
+            'Diese Sprachversion wird auch bei Meta gelöscht. Kampagnen, die sie verwenden, können nicht mehr starten, und Meta erlaubt die Wiederverwendung des Namens erst nach 30 Tagen.',
+        done: 'Vorlage gelöscht.',
+    },
+    preview: {
+        title: 'Vorschau',
+        header: 'Kopfzeile: {format}',
+        formats: {
+            IMAGE: 'Bild',
+            VIDEO: 'Video',
+            DOCUMENT: 'Dokument',
+            LOCATION: 'Standort',
+        },
+        noBody: 'Kein Nachrichtentext',
+        copyCode: 'Code kopieren',
+        autofill: 'Automatisch ausfüllen',
+        callNow: 'Jetzt anrufen',
+        seeAll: 'Alle Optionen ansehen',
+        otpBody: 'ist Ihr Bestätigungscode.',
+        otpSecurity: 'Geben Sie diesen Code zu Ihrer Sicherheit nicht weiter.',
+        otpExpiry: 'Dieser Code läuft in {minutes} Minuten ab.',
+        offerHeading: 'Zeitlich begrenztes Angebot',
+        offerEndsIn: 'Angebot endet in {time}',
+        offerEndsSample: 'Angebot endet in … (beim Senden festgelegt)',
+        offerEnded: 'Angebot beendet',
+        daysHours: '{days} T {hours} Std.',
+        hoursMinutes: '{hours} Std. {minutes} Min.',
+        minutes: '{minutes} Min.',
+        buttonTypes: {
+            QUICK_REPLY: 'quick_reply',
+            URL: 'url',
+            PHONE_NUMBER: 'phone_number',
+            COPY_CODE: 'copy_code',
+            OTP: 'otp',
+        },
+    },
+    create: {
+        headerKinds: {
+            NONE: 'Keine',
+            TEXT: 'Text',
+            IMAGE: 'Bild',
+            VIDEO: 'Video',
+            DOCUMENT: 'Dokument',
+        },
+        sampleHint:
+            'Eine Beispieldatei für die Prüfung durch Meta (JPEG/PNG, MP4 oder PDF).',
+        sampleUploaded: 'Beispiel hochgeladen: {name}',
+        open: 'Neue Vorlage',
+        title: 'Neue Vorlage',
+        description:
+            'Wird Meta zur Prüfung vorgelegt; sie kann gesendet werden, sobald sie genehmigt ist.',
+        account: 'Konto',
+        chooseAccount: 'Konto wählen',
+        name: 'Name',
+        nameHint: 'Kleinbuchstaben (a–z), Ziffern und Unterstriche.',
+        namePlaceholder: 'order_update',
+        language: 'Sprache',
+        category: 'Kategorie',
+        variables: 'Variablen',
+        numbered: 'Nummeriert: {example}',
+        namedFormat: 'Benannt: {example}',
+        header: 'Kopfzeilentext (optional)',
+        body: 'Nachrichtentext',
+        bodyPlaceholderNamed:
+            'Hallo {{first_name}}, Ihre Bestellung {{order_id}} wurde versandt.',
+        bodyPlaceholderPositional:
+            'Hallo {{1}}, Ihre Bestellung {{2}} wurde versandt.',
+        bodyHintNamed: 'Fügen Sie Variablen als {{name}} ein.',
+        bodyHintPositional:
+            'Fügen Sie Variablen der Reihe nach als {{1}}, {{2}} … ein.',
+        examples: 'Beispielwerte',
+        examplesHint: 'Meta prüft die Vorlage mit diesen Werten.',
+        exampleHeader: 'Kopfzeile {variable}',
+        exampleBody: 'Nachrichtentext {variable}',
+        footer: 'Fußzeile (optional)',
+        footerPlaceholder: 'Antworten Sie STOP, um sich abzumelden',
+        buttons: 'Buttons (optional)',
+        buttonType: 'Typ von Button {n}',
+        buttonTypes: {
+            QUICK_REPLY: 'Schnellantwort',
+            URL: 'Website',
+            PHONE_NUMBER: 'Anrufen',
+        },
+        buttonText: 'Text von Button {n}',
+        buttonTextPlaceholder: 'Button-Text',
+        removeButton: 'Button {n} entfernen',
+        buttonAddress: 'Adresse von Button {n}',
+        buttonPhone: 'Telefonnummer von Button {n}',
+        buttonExample: 'Beispieladresse von Button {n}',
+        addButton: 'Button hinzufügen',
+        submit: 'Zur Prüfung einreichen',
+        submitted: 'Vorlage zur Prüfung eingereicht.',
+    },
+    builder: {
+        description:
+            'Erstellen Sie die Vorlage Schritt für Schritt; die Vorschau zeigt sie so, wie WhatsApp sie anzeigt. Die Limits von Meta werden während der Eingabe geprüft.',
+        fix: 'Einige Felder erfordern Ihre Aufmerksamkeit.',
+        basics: 'Typ, Kategorie und Sprache',
+        basicsHint:
+            'Der Typ bestimmt, welche Komponenten und Buttons verfügbar sind.',
+        kind: 'Vorlagentyp',
+        kinds: {
+            standard: 'Standard',
+            carousel: 'Karussell',
+            lto: 'Zeitlich begrenztes Angebot',
+            authentication: 'Einmalpasswort',
+        },
+        kindHints: {
+            standard:
+                'Kopfzeile, Nachrichtentext, Fußzeile und bis zu 10 Buttons.',
+            carousel: 'Marketing: eine Nachricht und 2–10 wischbare Karten.',
+            lto: 'Marketing: Countdown bis zum Angebotsende und ein Gutschein.',
+            authentication:
+                'Bestätigungscodes mit einem Kopier- oder Autofill-Button.',
+        },
+        marketingOnly: 'Dieser Typ ist nur für Marketing-Vorlagen.',
+        authOnly: 'Einmalpasswort-Vorlagen sind Authentifizierungsvorlagen.',
+        header: 'Kopfzeile',
+        headerHint:
+            'Optional: Text, Bild, Video, Dokument oder eine Standortkarte.',
+        ltoHeaderHint:
+            'Optional: ein Bild oder ein Video (keine Text-Kopfzeile).',
+        headerKinds: {
+            NONE: 'Keine',
+            TEXT: 'Text',
+            IMAGE: 'Bild',
+            VIDEO: 'Video',
+            DOCUMENT: 'Dokument',
+            LOCATION: 'Standort',
+        },
+        headerText: 'Kopfzeilentext',
+        headerTextHint: 'Bis zu 60 Zeichen und eine Variable.',
+        sample: 'Beispieldatei',
+        locationHint:
+            'Der Ort wird beim Senden gewählt (Breitengrad, Längengrad, Name, Adresse); WhatsApp zeigt ihn als Karte an.',
+        body: 'Nachrichtentext',
+        addVariable: 'Variable hinzufügen',
+        ltoText: 'Angebotstext',
+        ltoTextHint: 'Wird über dem Countdown angezeigt, bis zu 16 Zeichen.',
+        ltoTextPlaceholder: 'Angebot endet bald!',
+        ltoExpiration: 'Countdown anzeigen',
+        footer: 'Fußzeile',
+        footerHint:
+            'Optionaler kleiner Text unter der Nachricht, ohne Variablen.',
+        buttons: 'Buttons',
+        buttonsHint:
+            '{count} von {max}. Nur die Typen, die diese Kategorie erlaubt, werden angeboten.',
+        buttonTypes: {
+            QUICK_REPLY: 'Schnellantwort',
+            URL: 'Website',
+            PHONE_NUMBER: 'Nummer anrufen',
+            COPY_CODE: 'Code kopieren',
+            VOICE_CALL: 'WhatsApp-Anruf',
+            FLOW: 'Flow',
+        },
+        buttonN: 'Button {n} · {type}',
+        valueLabels: {
+            URL: 'Adresse',
+            PHONE_NUMBER: 'Telefonnummer',
+            COPY_CODE: 'Beispielcode',
+            FLOW: 'Flow-ID oder -Name',
+        },
+        urlHint:
+            'Höchstens eine Variable, ganz am Ende: https://shop.example/{{1}}',
+        flowHint:
+            'Ein vorhandener, veröffentlichter Flow; Zahlen werden als Flow-ID verwendet.',
+        flowAction: 'Beim Antippen',
+        flowActions: {
+            navigate: 'Bildschirm öffnen',
+            data_exchange: 'Datenaustausch',
+        },
+        quickReplyGroup:
+            'Schnellantworten bleiben zusammen, vor oder nach den anderen Buttons.',
+        ltoButtons: 'Gutschein und Link',
+        ltoButtonsHint:
+            'Ein zeitlich begrenztes Angebot hat einen optionalen Button zum Kopieren des Codes und einen Website-Button.',
+        couponExample: 'Beispielgutschein',
+        couponHint:
+            'Der echte Code wird beim Senden festgelegt (ein Angebot füllt ihn aus), bis zu 15 Zeichen.',
+        urlText: 'Button-Text',
+        url: 'Adresse',
+        urlExample: 'Vollständige Beispieladresse',
+        ltoNote:
+            'Die Endzeit ist nicht Teil der Vorlage: Sie wird mit jeder Nachricht gesendet (ein verknüpftes Angebot füllt sie aus). WhatsApp Web und Desktop zeigen das Angebot nicht an.',
+        cards: 'Karten',
+        cardsHint:
+            '{count} von {max} Karten (mindestens 2). Jede Karte hat dieselbe Struktur.',
+        cardHeader: 'Kartenmedien',
+        cardBody: 'Karten haben Text',
+        cardBodyText: 'Kartentext',
+        cardButtons: 'Karten-Buttons (bis zu 2)',
+        identical:
+            'Meta verlangt identische Karten: Die Struktur gilt für alle, Texte und Adressen können sich unterscheiden.',
+        removeCard: 'Karte {n} entfernen',
+        addCard: 'Karte hinzufügen',
+        urlSuffixExample: 'Beispiel für die Variable',
+        otp: 'Einmalpasswort',
+        otpHint:
+            'Meta schreibt die Nachricht („<code> ist Ihr Bestätigungscode.“) in der Sprache der Vorlage; Sie wählen den Button.',
+        otpType: 'Button',
+        otpTypes: {
+            COPY_CODE: 'Code kopieren',
+            ONE_TAP: 'Autofill mit einem Tippen',
+            ZERO_TAP: 'Ohne Tippen',
+        },
+        otpTypeHints: {
+            COPY_CODE: 'Funktioniert überall: Der Nutzer kopiert den Code.',
+            ONE_TAP:
+                'Android: Füllt den Code in Ihre App ein; andere Geräte erhalten einen Kopier-Button.',
+            ZERO_TAP:
+                'Android: Der Code erreicht Ihre App ohne Tippen; erfordert Ihre App und die Bedingungen von Meta.',
+        },
+        otpSecurity: 'Sicherheitsempfehlung hinzufügen',
+        otpExpiry: 'Code läuft ab nach (Minuten)',
+        otpExpiryHint: '1–90; wird unter der Nachricht angezeigt.',
+        otpButtonText: 'Text des Kopier-Buttons (optional)',
+        otpAutofill: 'Text des Autofill-Buttons (optional)',
+        otpPackage: 'Android-Paketname',
+        otpHash: 'Signatur-Hash der App',
+        otpHashHint: '11 Zeichen.',
+        otpTerms:
+            'Ich akzeptiere die Zero-Tap-Bedingungen von Meta (der Code des Nutzers wird automatisch an die App übermittelt).',
+        previewNote: 'Beispielwerte ersetzen die Variablen.',
+        ltoPreviewNote:
+            'Der Countdown zeigt ein Beispielende; jede Nachricht enthält das echte.',
+    },
+    validation: {
+        headerText: 'Geben Sie den Kopfzeilentext ein.',
+        headerSample: 'Laden Sie eine Beispieldatei für die Kopfzeile hoch.',
+        chooseAccount: 'Wählen Sie ein Konto.',
+        name: 'Verwenden Sie Kleinbuchstaben (a–z), Ziffern und Unterstriche.',
+        language: 'Sprachcode, z. B. en_US.',
+        bodyRequired: 'Nachrichtentext ist erforderlich.',
+        max1024: 'Höchstens 1024 Zeichen.',
+        max60: 'Höchstens 60 Zeichen.',
+        headerOneVariable: 'Eine Kopfzeile kann eine Variable haben.',
+        footerNoVariables: 'Die Fußzeile darf keine Variablen enthalten.',
+        exampleRequired: 'Meta benötigt einen Beispielwert.',
+        buttonTextRequired: 'Button-Text ist erforderlich.',
+        https: 'Eine https://-Adresse.',
+        urlVariable: 'Nur ein {{1}}, am Ende der Adresse.',
+        urlExample: 'Vollständige Beispieladresse.',
+        phone: 'Telefonnummer im internationalen Format.',
+        max: 'Höchstens {max} Zeichen.',
+        tooManyButtons: 'Höchstens 10 Buttons.',
+        quickReplyGroup:
+            'Halten Sie Schnellantworten zusammen, vor oder nach den anderen Buttons.',
+        couponRequired: 'Geben Sie einen Beispielcode an.',
+        flowRequired: 'Benennen Sie den Flow (ID oder Name).',
+        ltoText: 'Geben Sie den Angebotstext ein.',
+        cardCount: 'Ein Karussell hat 2 bis 10 Karten.',
+        cardSample: 'Laden Sie eine Beispieldatei für die Karte hoch.',
+        otpExpiry: 'Zwischen 1 und 90 Minuten.',
+        package: 'Ein Android-Paketname wie com.example.app.',
+        signature: '11 Zeichen: Buchstaben, Ziffern, + / =.',
+        zeroTapTerms:
+            'Zero-Tap erfordert die Annahme der Bedingungen von Meta.',
+        positionalNumbers:
+            'Positionelle Variablen sind Zahlen: Verwenden Sie {{1}}, {{2}} … statt {variable}.',
+        positionalOrder:
+            'Nummerieren Sie Variablen der Reihe nach ohne Lücken: {{1}}, {{2}}, {{3}} …',
+        namedChars:
+            'Benannte Variablen verwenden Kleinbuchstaben, Ziffern und Unterstriche: {variable} ist nicht erlaubt.',
+    },
+};
+export default templates;

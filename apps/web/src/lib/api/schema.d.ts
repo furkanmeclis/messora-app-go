@@ -10732,8 +10732,11 @@ export interface components {
             templates: string[];
             automations: string[];
         };
-        /** @enum {string} */
-        Locale: 'en' | 'tr';
+        /**
+         * @description A panel language. Texts the workspace or the platform writes (e-mails, plan names, consent messages) exist in Turkish and English; the other languages get the English ones.
+         * @enum {string}
+         */
+        Locale: 'en' | 'tr' | 'de' | 'fr' | 'it' | 'es';
         /** @enum {string} */
         DateFormat:
             | 'dd.MM.yyyy'

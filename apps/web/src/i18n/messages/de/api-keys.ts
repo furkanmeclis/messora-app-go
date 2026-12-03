@@ -1,0 +1,105 @@
+import type { Messages } from '../en';
+
+const apiKeys: Messages['apiKeys'] = {
+    title: 'API-Schlüssel',
+    description:
+        'Zugangsdaten für Integrationen. Verwenden Sie sie als Authorization: Bearer msk_live_….',
+    empty: 'Noch keine API-Schlüssel',
+    emptyHint:
+        'Erstellen Sie einen Schlüssel, um ein anderes System mit Messora zu verbinden.',
+    columns: {
+        name: 'Name',
+        scopes: 'Berechtigungen',
+        lastUsed: 'Zuletzt verwendet',
+        expires: 'Läuft ab',
+    },
+    base: {
+        title: 'Ihre API-Adresse',
+        description:
+            'Jeder Workspace hat eine eigene API-Adresse. Schlüssel dieses Workspace funktionieren nur hier; an jeder anderen Adresse antworten sie mit 401.',
+        copy: 'Basis-URL kopieren',
+        copied: 'Basis-URL kopiert',
+        sample: 'Schlüssel testen',
+    },
+    never: 'Nie',
+    revoke: 'Widerrufen',
+    revoked: 'API-Schlüssel widerrufen.',
+    revokedMany:
+        '{count} API-Schlüssel widerrufen.|{count} API-Schlüssel widerrufen.',
+    revokeManyTitle:
+        '{count} API-Schlüssel widerrufen?|{count} API-Schlüssel widerrufen?',
+    create: {
+        button: 'Schlüssel erstellen',
+        title: 'API-Schlüssel erstellen',
+        description:
+            'Gewähren Sie nur die Berechtigungen, die die Integration benötigt.',
+        copyNow:
+            'Kopieren Sie den Schlüssel jetzt. Aus Sicherheitsgründen wird er nicht erneut angezeigt.',
+        copyKey: 'Schlüssel kopieren',
+        keyCopied: 'Schlüssel kopiert',
+        done: 'Fertig',
+        name: 'Name',
+        namePlaceholder: 'CRM-Synchronisierung',
+        expiresAfter: 'Läuft ab nach (Tagen)',
+        expiresHint: 'Leer lassen für einen Schlüssel ohne Ablauf.',
+        scopes: 'Berechtigungen',
+    },
+    /** What each permission allows; the same keys as the API's catalogue. */
+    permissions: {
+        'ai.manage':
+            'KI-Anbieter verbinden, Preise, KI-Einstellungen und Profile bearbeiten',
+        'ai.read': 'KI-Anbieter, Modelle, Preise und Profile ansehen',
+        'api_keys.manage': 'API-Schlüssel erstellen und widerrufen',
+        'audit.read': 'Audit-Log ansehen',
+        'automations.manage':
+            'Automatisierungen erstellen, bearbeiten und ein-/ausschalten',
+        'automations.read': 'Automatisierungen ansehen',
+        'campaigns.create': 'Kampagnenentwürfe erstellen und bearbeiten',
+        'campaigns.delete': 'Kampagnen löschen oder archivieren',
+        'campaigns.pause': 'Kampagnen pausieren und abbrechen',
+        'campaigns.read': 'Kampagnen und Statistiken ansehen',
+        'campaigns.start': 'Kampagnen starten und fortsetzen',
+        'channels.manage': 'WhatsApp-Konten verbinden und Zugangsdaten ändern',
+        'channels.read': 'WhatsApp-Konten und Telefonnummern ansehen',
+        'contacts.create': 'Kontakte erstellen',
+        'contacts.delete': 'Kontakte löschen',
+        'contacts.export': 'Kontakte exportieren',
+        'contacts.import': 'Kontakte aus Dateien importieren',
+        'contacts.read': 'Kontakte, Tags und Gruppen ansehen',
+        'contacts.update': 'Kontakte, Tags, Gruppen und Notizen bearbeiten',
+        'conversations.assign':
+            'Unterhaltungen zuweisen, schließen und wieder öffnen',
+        'conversations.read':
+            'Eigene oder nicht zugewiesene Unterhaltungen ansehen',
+        'conversations.read_all': 'Alle Unterhaltungen ansehen',
+        'conversations.reply': 'Nachrichten in Unterhaltungen senden',
+        'library.manage':
+            'Alle Teamdateien der Mediathek bearbeiten, teilen und löschen',
+        'library.read': 'Mediathek ansehen und nutzen',
+        'library.upload':
+            'In die Mediathek hochladen und eigene Dateien bearbeiten',
+        'messages.send': 'Nachrichten über die Entwickler-API senden',
+        'partner.manage':
+            'Unterkunden anlegen und ändern, Credits gewähren und anpassen und den Credit-Tarif für Vorlagen festlegen',
+        'partner.read':
+            'Unterkunden des Anbieters, ihre Credits und den Credit-Tarif für Vorlagen ansehen',
+        'partner.send':
+            'Benachrichtigungen für Unterkunden senden und deren Status sowie die Vorlagen lesen (sonst nichts aus der Partner-API)',
+        'privacy.manage':
+            'Export, Anonymisierung oder Löschung der Unternehmensdaten beantragen',
+        'search.read':
+            'Den Workspace durchsuchen (jeder Typ benötigt zusätzlich seine eigene Leseberechtigung)',
+        'segments.manage': 'Segmente erstellen, bearbeiten und löschen',
+        'segments.read': 'Segmente ansehen',
+        'settings.read': 'Workspace-Einstellungen ansehen',
+        'settings.update': 'Workspace-Einstellungen ändern',
+        'support.manage':
+            'Alle Support-Anfragen des Workspace beantworten, schließen und bewerten',
+        'templates.manage': 'Vorlagen erstellen, löschen und synchronisieren',
+        'templates.read': 'Nachrichtenvorlagen ansehen',
+        'users.manage':
+            'Benutzer einladen, Rollen ändern und Konten deaktivieren',
+        'webhooks.manage': 'Ausgehende Webhooks verwalten',
+    },
+};
+export default apiKeys;
