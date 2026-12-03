@@ -92,6 +92,19 @@ kuyruk birikse de olay kaybolmaz, yalnız gecikir.
   uzarsa kötüye kullanım riski artar; Redis'i önce ayağa kaldır.
 - Gerçek zamanlı bildirimler (Centrifugo) ve oturum önbelleği etkilenir.
 
+**Tatbikat (2026-12-03, staging):** Redis 30 sn durduruldu, her saniye
+panel `/login`, API ve webhook girişi yoklandı (70 yoklama).
+
+- Dışarıya hiç hata dönmedi: panel 200, API 401, webhook 404.
+- Kesintinin ilk ~10 sn'sinde panel sayfaları ~2,2 sn'ye yavaşladı
+  (Redis bağlantı zaman aşımları), sonra normale döndü.
+- Worker kesinti boyunca kuyruğa ulaşamadı (63 hata satırı); Redis
+  döndüğü saniye hatalar kesildi, yeniden başlatma gerekmedi.
+- Outbox'ta bekleyen olay kalmadı; hiçbir konteyner yeniden başlamadı.
+- **Dikkat:** sağlık kontrolleri (`/readyz`) Redis kesintisinde "healthy"
+  kalıyor (bilerek: Redis'siz de hizmet veriliyor). Kesintiyi fark etmek
+  için `messora_redis_up` metriğine alarm kurulmalı.
+
 ### Postgres kesildi
 
 API 503 döner, webhook'lar 503 alır ve **Meta yeniden dener** (24 saate
