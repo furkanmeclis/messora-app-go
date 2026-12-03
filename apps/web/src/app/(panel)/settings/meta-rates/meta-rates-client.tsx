@@ -5,7 +5,10 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { ClientDataTable } from '@/components/client-data-table';
-import { useFormatDateTime } from '@/components/display-preferences';
+import {
+    useFormatDateTime,
+    useFormatDate,
+} from '@/components/display-preferences';
 import { Badge } from '@/components/ui/badge';
 import { FileDrop } from '@/components/ui/file-drop';
 import { useT } from '@/i18n/client';
@@ -29,6 +32,7 @@ export function MetaRates({
     readOnly: boolean;
 }) {
     const t = useT();
+    const formatDate = useFormatDate();
     const router = useRouter();
     const formatDateTime = useFormatDateTime();
     const [busy, start] = useTransition();
@@ -194,11 +198,11 @@ export function MetaRates({
                             <span className="whitespace-nowrap">
                                 {r.effective_to
                                     ? t('settings.metaRates.between', {
-                                          from: r.effective_from,
-                                          to: r.effective_to,
+                                          from: formatDate(r.effective_from),
+                                          to: formatDate(r.effective_to),
                                       })
                                     : t('settings.metaRates.since', {
-                                          from: r.effective_from,
+                                          from: formatDate(r.effective_from),
                                       })}
                             </span>
                         ),

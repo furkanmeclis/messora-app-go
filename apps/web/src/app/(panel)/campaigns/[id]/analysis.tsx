@@ -144,7 +144,7 @@ export function CampaignAnalysis({
             </CardHeader>
             <CardContent>
                 <Tabs defaultValue="overview" className="space-y-4">
-                    <TabsList className="flex h-auto flex-wrap">
+                    <TabsList className="flex h-auto! flex-wrap justify-start">
                         {(
                             [
                                 'overview',
@@ -278,7 +278,7 @@ function Overview({
                         className="space-y-1 rounded-lg border p-3"
                         data-metric={m.key}
                     >
-                        <dt className="flex items-center justify-between gap-1 text-xs text-muted-foreground">
+                        <dt className="flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground">
                             <span>{metricLabel(t, m.key)}</span>
                             <SourceBadge source={m.source} />
                         </dt>
@@ -332,7 +332,7 @@ function Overview({
                         >
                             <AreaChart
                                 data={series}
-                                margin={{ left: -16, right: 8 }}
+                                margin={{ left: 0, right: 8 }}
                             >
                                 <CartesianGrid vertical={false} />
                                 <XAxis
@@ -740,7 +740,7 @@ function Quality({
                     ] as const
                 ).map(([k, v, src]) => (
                     <div key={k} className="space-y-1 rounded-lg border p-3">
-                        <dt className="flex items-center justify-between gap-1 text-xs text-muted-foreground">
+                        <dt className="flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground">
                             {t(`analytics.quality.${k}`)}{' '}
                             <SourceBadge source={src} />
                         </dt>
@@ -754,7 +754,7 @@ function Quality({
                             className="space-y-1 rounded-lg border p-3"
                             data-metric={k}
                         >
-                            <dt className="flex items-center justify-between gap-1 text-xs text-muted-foreground">
+                            <dt className="flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground">
                                 {t(`analytics.metrics.${k}`)}{' '}
                                 <SourceBadge source="meta" />
                             </dt>
@@ -765,7 +765,7 @@ function Quality({
                     ),
                 )}
                 <div className="space-y-1 rounded-lg border p-3">
-                    <dt className="flex items-center justify-between gap-1 text-xs text-muted-foreground">
+                    <dt className="flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground">
                         {t('analytics.quality.optOutRate')}{' '}
                         <SourceBadge source="system" />
                     </dt>
@@ -857,7 +857,7 @@ function Breakdowns({ campaignId }: { campaignId: string }) {
                         load(v as Dimension, attrKey);
                     }}
                 >
-                    <TabsList>
+                    <TabsList className="h-auto! flex-wrap justify-start">
                         {DIMENSIONS.map((d) => (
                             <TabsTrigger key={d} value={d}>
                                 {t(`analytics.breakdown.${d}`)}

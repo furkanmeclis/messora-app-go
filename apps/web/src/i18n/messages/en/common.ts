@@ -21,6 +21,12 @@ const common = {
     searchPlaceholder: 'Search…',
     noResults: 'No results',
     loading: 'Loading…',
+    notFound: {
+        title: 'Page not found',
+        description:
+            'The address may be wrong, or the record may have been deleted. Check the address or go back to the start page.',
+        home: 'Go to the start page',
+    },
     retry: 'Try again',
     yes: 'Yes',
     no: 'No',
@@ -47,6 +53,7 @@ const common = {
     managedByEnv: 'Set by an environment variable',
     managedByEnvHint:
         'This value comes from {name} in the server configuration and cannot be changed here.',
+    checkInput: 'Check what you entered and try again.',
     invalidValue: 'Invalid value',
     retryIn: '(Try again in {minutes} min.)',
     fileTooLarge: 'The file is larger than {mb} MB.',

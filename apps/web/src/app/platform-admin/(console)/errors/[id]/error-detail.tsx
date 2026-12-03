@@ -6,7 +6,7 @@ import { useFormatDateTime } from '@/components/display-preferences';
 import { notify } from '@/components/notify';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { useT } from '@/i18n/client';
+import { useT, useNumbers } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import { updateErrorGroupAction } from '../../../ops-actions';
 import { ToneBadge } from '../../ops-ui';
@@ -17,6 +17,7 @@ export function ErrorDetail({
     group: Schemas['ErrorGroupDetail'];
 }) {
     const t = useT();
+    const { number } = useNumbers();
     const router = useRouter();
     const fmt = useFormatDateTime();
     const [pending, start] = useTransition();
@@ -32,8 +33,8 @@ export function ErrorDetail({
                 {t(`ops.errors.status.${g.status}`)}
             </ToneBadge>,
         ],
-        [t('ops.errors.detail.kind'), g.kind],
-        [t('ops.errors.detail.count'), g.count],
+        [t('ops.errors.detail.kind'), t(`ops.errors.kinds.${g.kind}`)],
+        [t('ops.errors.detail.count'), number(g.count)],
         [t('ops.errors.detail.firstSeen'), fmt(g.first_seen)],
         [t('ops.errors.detail.lastSeen'), fmt(g.last_seen)],
         [t('ops.errors.detail.release'), g.release || '—'],

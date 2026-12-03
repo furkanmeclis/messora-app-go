@@ -18,7 +18,12 @@ import {
 } from '@/components/ui/select';
 import { useLocale, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
-import { PRIORITIES, STATUSES, statusVariant } from '@/lib/support';
+import {
+    PRIORITIES,
+    STATUSES,
+    statusVariant,
+    adminStatus,
+} from '@/lib/support';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -125,7 +130,7 @@ export function InboxClient({
                     >
                         {s === 'all'
                             ? t('support.admin.inbox.all')
-                            : `${t(`support.status.${s}` as MessageKey)} · ${list.counts[s as keyof typeof list.counts]}`}
+                            : `${adminStatus(t, s)} · ${list.counts[s as keyof typeof list.counts]}`}
                     </button>
                 ))}
             </nav>
@@ -317,7 +322,7 @@ export function InboxClient({
                         sortValue: (x) => STATUSES.indexOf(x.status),
                         cell: (x) => (
                             <Badge variant={statusVariant(x.status)}>
-                                {t(`support.status.${x.status}`)}
+                                {adminStatus(t, x.status)}
                             </Badge>
                         ),
                     },

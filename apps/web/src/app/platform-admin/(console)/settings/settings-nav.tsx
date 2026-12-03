@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useT } from '@/i18n/client';
+import { useActiveInView } from '@/lib/use-active-in-view';
 import { cn } from '@/lib/utils';
 import { SETTINGS_NAV } from '../nav';
 
@@ -10,12 +11,14 @@ import { SETTINGS_NAV } from '../nav';
 export function SettingsNav() {
     const t = useT();
     const pathname = usePathname();
+    const strip = useActiveInView<HTMLElement>(pathname);
     const active = (href: string) =>
         href === '/settings'
             ? pathname === '/settings'
             : pathname === href || pathname.startsWith(href + '/');
     return (
         <nav
+            ref={strip}
             aria-label={t('platform.nav.settings')}
             data-testid="settings-nav"
             className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:overflow-visible lg:px-0"

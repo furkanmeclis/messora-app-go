@@ -154,6 +154,7 @@ const support = {
         learnMore: 'Learn more in the help center',
     },
     admin: {
+        awaitingCustomer: 'Waiting for customer',
         nav: {
             tickets: 'Support inbox',
             feedback: 'Feedback',

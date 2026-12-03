@@ -34,7 +34,7 @@ export function SessionList({ sessions }: { sessions: SessionInfo[] }) {
                         <li
                             key={s.id}
                             className={cn(
-                                'flex items-center gap-3 rounded-xl border p-3 transition-colors',
+                                'flex flex-wrap items-center gap-3 rounded-xl border p-3 transition-colors',
                                 s.current && 'border-primary/30 bg-primary/5',
                             )}
                         >
@@ -48,8 +48,8 @@ export function SessionList({ sessions }: { sessions: SessionInfo[] }) {
                             >
                                 <Device className="size-5" />
                             </span>
-                            <div className="min-w-0 flex-1 text-sm">
-                                <div className="flex items-center gap-2 font-medium">
+                            <div className="min-w-48 flex-1 text-sm">
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
                                     {describeUserAgent(s.user_agent, {
                                         unknown: t(
                                             'account.sessions.unknownDevice',
@@ -67,8 +67,8 @@ export function SessionList({ sessions }: { sessions: SessionInfo[] }) {
                                         </Badge>
                                     )}
                                 </div>
-                                <div className="flex items-center gap-1.5 truncate text-muted-foreground">
-                                    <Globe className="size-3.5 shrink-0" />
+                                <div className="flex items-start gap-1.5 text-muted-foreground">
+                                    <Globe className="mt-0.5 size-3.5 shrink-0" />
                                     {t('account.sessions.lastActive', {
                                         ip:
                                             s.ip ??

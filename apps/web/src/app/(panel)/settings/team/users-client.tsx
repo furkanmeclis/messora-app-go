@@ -258,6 +258,7 @@ export function InviteDialog({ roles }: { roles: RoleOption[] }) {
     const [open, setOpen] = useState(false);
     useOpenFromQuery(setOpen, 'invite');
     const [key, setKey] = useState(newIdempotencyKey);
+    const [email, setEmail] = useState('');
     const [state, action] = useActionState<
         ActionResult<Schemas['InvitationCreated']> | null,
         FormData
@@ -269,7 +270,10 @@ export function InviteDialog({ roles }: { roles: RoleOption[] }) {
             open={open}
             onOpenChange={(o) => {
                 setOpen(o);
-                if (!o) setKey(newIdempotencyKey());
+                if (!o) {
+                    setKey(newIdempotencyKey());
+                    setEmail('');
+                }
             }}
         >
             <DialogTrigger asChild>
@@ -338,6 +342,9 @@ export function InviteDialog({ roles }: { roles: RoleOption[] }) {
                                 type="email"
                                 required
                                 autoFocus
+                                // Kept when the invitation is refused.
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
                                 error={fieldError(state, 'email')}
                             />
                             <Field>

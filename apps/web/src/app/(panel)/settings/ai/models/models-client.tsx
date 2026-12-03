@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, Cpu, Pencil, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useFormatDate } from '@/components/display-preferences';
 import { ClientDataTable } from '@/components/client-data-table';
 import { useConfirm } from '@/components/confirm';
 import { notify } from '@/components/notify';
@@ -18,7 +19,7 @@ import {
 } from '@/components/ui/empty';
 import { FileDrop } from '@/components/ui/file-drop';
 import { DatePicker } from '@/components/ui/date-picker';
-import { useLocale, useT } from '@/i18n/client';
+import { useLocale, useT, useNumbers } from '@/i18n/client';
 import { intlLocale } from '@/i18n/config';
 import type { Schemas } from '@/lib/types';
 import { deletePriceAction } from '@/app/platform-admin/price-actions';
@@ -55,6 +56,8 @@ export function ModelsClient({
     const router = useRouter();
     const ask = useConfirm();
     const locale = intlLocale(useLocale());
+    const { amount } = useNumbers();
+    const formatDate = useFormatDate();
     const [editing, setEditing] = useState<
         | { price: Price; model?: undefined }
         | { price?: undefined; model?: Model }
@@ -121,7 +124,7 @@ export function ModelsClient({
         p ? (
             <div className="space-y-1 whitespace-nowrap">
                 <span className="font-mono text-sm">
-                    {p.input} / {p.output} {p.currency}
+                    {amount(p.input)} / {amount(p.output, p.currency)}
                 </span>
                 <div>
                     <Badge
@@ -208,7 +211,9 @@ export function ModelsClient({
                                         <div className="font-mono text-xs text-muted-foreground">
                                             {m.model_id}
                                             {m.lifecycle &&
-                                                m.lifecycle !== 'active' &&
+                                                !['active', 'stable'].includes(
+                                                    m.lifecycle,
+                                                ) &&
                                                 ` · ${m.lifecycle}`}
                                         </div>
                                     </div>
@@ -411,9 +416,9 @@ export function ModelsClient({
                             header: t('ai.prices.cachedInput'),
                             cell: (p) => (
                                 <span className="font-mono text-xs whitespace-nowrap text-muted-foreground">
-                                    {p.cached_input ?? '—'}
+                                    {amount(p.cached_input)}
                                     {(p.cache_write_5m || p.cache_write_1h) &&
-                                        ` · ${p.cache_write_5m ?? '—'} / ${p.cache_write_1h ?? '—'}`}
+                                        ` · ${amount(p.cache_write_5m)} / ${amount(p.cache_write_1h)}`}
                                 </span>
                             ),
                         },
@@ -443,8 +448,9 @@ export function ModelsClient({
                             sortValue: (p) => p.effective_from,
                             cell: (p) => (
                                 <span className="text-sm whitespace-nowrap">
-                                    {p.effective_from}
-                                    {p.effective_to && ` → ${p.effective_to}`}
+                                    {formatDate(p.effective_from)}
+                                    {p.effective_to &&
+                                        ` – ${formatDate(p.effective_to)}`}
                                 </span>
                             ),
                         },

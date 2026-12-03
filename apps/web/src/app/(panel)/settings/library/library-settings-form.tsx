@@ -20,7 +20,7 @@ export function LibrarySettingsForm({
     return (
         <div className="space-y-4 rounded-xl border p-4">
             <div className="flex items-start justify-between gap-3">
-                <div>
+                <div className="space-y-1">
                     <Label htmlFor="settings-library-share">
                         {t('library.settings.shareByDefault')}
                     </Label>

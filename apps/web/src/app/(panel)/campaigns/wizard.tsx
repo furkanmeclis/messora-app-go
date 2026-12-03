@@ -1,5 +1,7 @@
 'use client';
 
+import { messagingLimit } from '@/i18n/meta-terms';
+import { intlLocale } from '@/i18n/config';
 import { inSentence } from '@/i18n/text';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
@@ -48,7 +50,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
-import { useNumbers, useT } from '@/i18n/client';
+import { useNumbers, useT, useLocale } from '@/i18n/client';
 import type { Translate } from '@/i18n/translate';
 import {
     emptyValues,
@@ -264,6 +266,7 @@ export function CampaignWizard({
     initialContacts?: string[];
 }) {
     const t = useT();
+    const locale = useLocale();
     const { number: fmt } = useNumbers();
     const router = useRouter();
     const { guard } = useReauth();
@@ -804,7 +807,10 @@ export function CampaignWizard({
                                                 ? t(
                                                       'campaigns.wizard.messagingLimit',
                                                       {
-                                                          limit: sender.messaging_limit,
+                                                          limit: messagingLimit(
+                                                              t,
+                                                              sender.messaging_limit,
+                                                          ),
                                                       },
                                                   )
                                                 : t(
@@ -1439,6 +1445,9 @@ export function CampaignWizard({
                                                                           at,
                                                                           Intl.DateTimeFormat().resolvedOptions()
                                                                               .timeZone,
+                                                                          intlLocale(
+                                                                              locale,
+                                                                          ),
                                                                       ),
                                                                   },
                                                               )

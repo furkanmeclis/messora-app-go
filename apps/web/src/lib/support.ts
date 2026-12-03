@@ -4,6 +4,8 @@
  * functions; the unit tests run them under node --test.
  */
 
+import type { MessageKey, Translate } from '@/i18n/translate';
+
 export type SupportStatus = 'open' | 'pending' | 'resolved' | 'closed';
 export type SupportPriority = 'low' | 'normal' | 'high';
 
@@ -14,6 +16,16 @@ export const STATUSES: SupportStatus[] = [
     'closed',
 ];
 export const PRIORITIES: SupportPriority[] = ['low', 'normal', 'high'];
+
+/**
+ * A status as the support team reads it: `pending` waits for the customer,
+ * while the customer's own page says it waits for them.
+ */
+export function adminStatus(t: Translate, s: string): string {
+    return s === 'pending'
+        ? t('support.admin.awaitingCustomer')
+        : t(`support.status.${s}` as MessageKey);
+}
 
 /** Badge variant of a ticket status. */
 export function statusVariant(

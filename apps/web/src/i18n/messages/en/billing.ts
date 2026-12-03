@@ -153,6 +153,7 @@ const billing = {
         status: 'Status',
         noProformas: 'No proformas yet.',
         noInvoices: 'Invoices appear here once a payment is received.',
+        issuedManually: 'Issued by hand',
         invoiceState: { pending: 'Being issued', issued: 'Issued' },
         official: 'Invoice no {number}',
         download: 'Download',

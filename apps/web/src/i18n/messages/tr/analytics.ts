@@ -9,7 +9,7 @@ const analytics: Messages['analytics'] = {
         cost: 'Maliyet',
         quality: 'Spam ve kalite',
         breakdowns: 'Kırılımlar',
-        forecast: 'Tahmin vs gerçek',
+        forecast: 'Tahmin ve gerçekleşen',
         reports: 'Raporlar',
     },
     source: {
@@ -174,7 +174,7 @@ const analytics: Messages['analytics'] = {
         snapshotNote: 'Tahmin kampanya başladığında sabitlenir.',
     },
     fva: {
-        title: 'Tahmin vs gerçek',
+        title: 'Tahmin ve gerçekleşen',
         live: 'Canlı: kampanya hâlâ sürüyor.',
         final: 'Kesin rakamlar.',
         none: 'Bu kampanya için tahmin saklanmamış (tahminlerden önce başlamış).',

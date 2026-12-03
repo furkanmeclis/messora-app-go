@@ -29,6 +29,7 @@ import {
     useFormatDateTime,
 } from '@/components/display-preferences';
 import { useCursorRows } from '@/hooks/use-cursor-rows';
+import type { Translate } from '@/i18n/translate';
 import { useT } from '@/i18n/client';
 import type { AutomationRun, AutomationRunStep } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -616,7 +617,11 @@ export function TimelineItem({
     );
 }
 
-function humanize(key: string): string {
+/** A detail's name; keys without a text (event data) read as words. */
+function fieldLabel(key: string, t: Translate): string {
+    const id = `automations.runs.fields.${key}`;
+    const text = t(mk(id));
+    if (text !== id) return text;
     const s = key.replace(/_/g, ' ');
     return s[0]!.toUpperCase() + s.slice(1);
 }
@@ -636,7 +641,9 @@ function Detail({ data }: { data: Record<string, unknown> }) {
         <dl className="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-1 rounded-md bg-muted/50 p-3 text-xs">
             {entries.map(([k, v]) => (
                 <div key={k} className="contents">
-                    <dt className="text-muted-foreground">{humanize(k)}</dt>
+                    <dt className="text-muted-foreground">
+                        {fieldLabel(k, t)}
+                    </dt>
                     <dd className="min-w-0 font-mono break-words">
                         {v === null || v === undefined ? (
                             '—'

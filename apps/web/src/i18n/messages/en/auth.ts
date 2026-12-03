@@ -1,4 +1,6 @@
 const auth = {
+    brokenLink:
+        'The link is incomplete or damaged. Open the full link from the e-mail.',
     email: 'E-mail',
     password: 'Password',
     newPassword: 'New password',

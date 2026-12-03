@@ -1,0 +1,48 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+    deliveryError,
+    messagingLimit,
+    rejectionReason,
+    throughputLevel,
+} from './meta-terms.ts';
+import type { Translate } from './translate';
+
+// The key and its variables instead of a text.
+const t: Translate = (key, vars) =>
+    vars ? `${key} ${JSON.stringify(vars)}` : key;
+
+test('a messaging limit reads as people per day', () => {
+    assert.equal(
+        messagingLimit(t, 'TIER_250'),
+        'channels.numbers.perDay {"count":250}',
+    );
+    assert.equal(
+        messagingLimit(t, 'TIER_10K'),
+        'channels.numbers.perDay {"count":10000}',
+    );
+    assert.equal(
+        messagingLimit(t, 'TIER_UNLIMITED'),
+        'channels.numbers.unlimited',
+    );
+    assert.equal(messagingLimit(t, 'SOMETHING'), 'SOMETHING');
+});
+
+test('known codes are named, unknown ones stay as Meta sent them', () => {
+    assert.equal(
+        throughputLevel(t, 'STANDARD'),
+        'channels.numbers.throughputs.STANDARD',
+    );
+    assert.equal(throughputLevel(t, 'NEW'), 'NEW');
+    assert.equal(
+        rejectionReason(t, 'PROMOTIONAL'),
+        'templates.rejections.PROMOTIONAL',
+    );
+    assert.equal(rejectionReason(t, 'OTHER'), 'OTHER');
+    assert.equal(
+        deliveryError(t, '131047', 'Re-engagement message'),
+        'inbox.failures.131047',
+    );
+    assert.equal(deliveryError(t, '999', 'Some title'), 'Some title');
+    assert.equal(deliveryError(t, null, null), '');
+});

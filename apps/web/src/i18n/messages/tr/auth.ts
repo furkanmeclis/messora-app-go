@@ -1,6 +1,8 @@
 import type { Messages } from '../en';
 
 const auth: Messages['auth'] = {
+    brokenLink:
+        'Bağlantı eksik ya da bozuk. E-postadaki bağlantının tamamını açın.',
     email: 'E-posta',
     password: 'Şifre',
     newPassword: 'Yeni şifre',

@@ -92,7 +92,7 @@ const errors = {
     PLAN_LIMIT_REACHED: 'You have reached the limit of your plan.',
     FEATURE_NOT_IN_PLAN: 'Your plan does not include this feature.',
     TENANT_HOST_NOT_IN_PLAN:
-        'This address is for workspaces on the Kurumsal plan. Use the shared address instead.',
+        'This address is for workspaces on the Enterprise plan. Use the shared address instead.',
     PLAN_REQUEST_OPEN: 'A plan change request is already open.',
     AI_CREDITS_EXHAUSTED: 'This month’s AI credits are used up.',
     SUBSCRIPTION_READ_ONLY:

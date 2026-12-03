@@ -154,6 +154,7 @@ const billing: Messages['billing'] = {
         status: 'Durum',
         noProformas: 'Henüz proforma yok.',
         noInvoices: 'Ödeme alındığında faturalarınız burada görünür.',
+        issuedManually: 'Elle düzenlenir',
         invoiceState: { pending: 'Düzenleniyor', issued: 'Düzenlendi' },
         official: 'Fatura no {number}',
         download: 'İndir',

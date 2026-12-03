@@ -25,8 +25,11 @@ export default async function AcquisitionPage({
     if (sp.from && DATE.test(sp.from)) q.set('from', sp.from);
     if (sp.to && DATE.test(sp.to)) q.set('to', sp.to);
     const qs = q.toString() ? `?${q}` : '';
-    const [t, data] = await Promise.all([
+    const [t, plans, data] = await Promise.all([
         getT(),
+        papi<Schemas['PlatformPlan'][]>('/platform/plans')
+            .then((r) => r.data)
+            .catch(() => [] as Schemas['PlatformPlan'][]),
         papi<Schemas['PlatformAcquisition']>(`/platform/acquisition${qs}`).then(
             (r) => r.data,
         ),
@@ -51,7 +54,7 @@ export default async function AcquisitionPage({
                     </Button>
                 }
             />
-            <AcquisitionClient data={data} />
+            <AcquisitionClient data={data} plans={plans} />
         </>
     );
 }

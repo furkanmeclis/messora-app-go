@@ -277,7 +277,7 @@ function SubscriptionCard({
                     )}
                 </div>
             </div>
-            <dl className="grid gap-1 text-right text-sm">
+            <dl className="grid gap-1 text-sm sm:text-right">
                 <dt className="text-xs text-muted-foreground">
                     {t('billing.plan.accountCredit')}
                 </dt>

@@ -178,10 +178,11 @@ export function SmtpForm({
             {!readOnly && (
                 <div className="rounded-xl border border-dashed p-4">
                     <Row label={t('settings.email.testTo')} htmlFor="smtp-test">
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
                             <Input
                                 id="smtp-test"
                                 type="email"
+                                className="min-w-48 flex-1"
                                 value={testTo}
                                 onChange={(e) => setTestTo(e.target.value)}
                             />

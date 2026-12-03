@@ -40,6 +40,7 @@ import {
     Video,
     X,
 } from 'lucide-react';
+import { deliveryError } from '@/i18n/meta-terms';
 import { newIdempotencyKey, notify } from '@/components/notify';
 import { useContextMenu } from '@/components/context-menu';
 import { EmojiPicker, preloadEmojiPicker } from '@/components/emoji-picker';
@@ -1069,6 +1070,7 @@ function Bubble({
             {t('inbox.ai.aiLabel')}
         </p>
     );
+    const failure = deliveryError(t, m.error_code, m.error_title);
     const footer = (
         <>
             {m.status === 'skipped' && (
@@ -1082,10 +1084,10 @@ function Bubble({
                         : t('inbox.status.skipped')}
                 </p>
             )}
-            {m.status === 'failed' && m.error_title && (
+            {m.status === 'failed' && failure && (
                 <p className="flex items-start gap-1 text-xs text-destructive">
                     <AlertCircle className="mt-0.5 size-3 shrink-0" />
-                    {m.error_title}
+                    {failure}
                 </p>
             )}
             <p className="flex items-center justify-end gap-1 text-[11px] opacity-60">

@@ -38,7 +38,7 @@ export function WebPushForm({
         });
     return (
         <Card className="max-w-2xl">
-            <CardContent className="grid gap-5 pt-6">
+            <CardContent className="grid gap-5">
                 <label className="flex items-center gap-3 text-sm font-medium">
                     <Switch checked={enabled} onCheckedChange={setEnabled} />
                     {t('notifications.admin.enabled')}

@@ -11,6 +11,7 @@ const table: Messages['table'] = {
     pageSelected: 'Bu sayfadaki {count} kaydın tümü seçili.',
     allSelected: 'Eşleşen {count} kaydın tümü seçili.',
     clearSelection: 'Seçimi temizle',
+    noRows: 'Kayıt yok',
     rows: '{total} kayıttan {from}–{to}',
     rowsMore: '{total}+ kayıttan {from}–{to}',
     moreExist: 'Devamı var; sayfalar ilerledikçe yüklenir.',

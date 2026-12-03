@@ -32,6 +32,18 @@ export const storedErrors: Record<string, string> = {
         'Bu token’ın süresi {1} tarihinde doluyor. System User token’ının (Business Settings → System users → Generate token) süresi dolmaz; o tarihten önce değiştirin.',
     "Meta did not report this token's expiry, so Messora cannot warn before it stops working. Use a System User token, or add the App ID and App secret.":
         'Meta bu token’ın bitiş tarihini bildirmedi; Messora çalışmayı bırakmadan önce uyaramaz. System User token’ı kullanın ya da App ID ve App secret ekleyin.',
+    'The uploaded file is missing.':
+        'Yüklenen dosya bulunamadı. Dosyayı yeniden yükleyin.',
+    'Could not read the file header.':
+        'Dosyanın başlık satırı okunamadı. İlk satırda sütun adları olduğunu kontrol edip yeniden yükleyin.',
+    'The file is not valid CSV near line %d.':
+        'Dosya {1}. satır civarında geçerli bir CSV değil. Satırı düzeltip yeniden yükleyin.',
+    "The plan's contact limit is reached: %d rows that would add new contacts were not imported (see the error report). Deleted contacts still count until the billing period ends; choose a larger contact tier to import more.":
+        'Planınızın kişi sınırına ulaşıldı: yeni kişi ekleyecek {1} satır aktarılmadı (hata raporuna bakın). Silinen kişiler fatura dönemi bitene kadar sayılır; daha fazlası için daha büyük bir kişi kademesi seçin.',
+    '%d delivery attempts in a row failed since %s.':
+        '{2} tarihinden beri üst üste {1} teslimat denemesi başarısız oldu.',
+    'The receiver answered 410 Gone.':
+        'Alıcı 410 Gone yanıtı verdi (adres artık yok).',
     'The audience could not be resolved: ': 'Hedef kitle belirlenemedi: ',
 };
 

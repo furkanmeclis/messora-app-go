@@ -324,11 +324,18 @@ export function DataTable<T>({
                     className="text-sm text-muted-foreground tabular-nums"
                     data-testid="table-rows"
                 >
-                    {t(more ? 'table.rowsMore' : 'table.rows', {
-                        from: n(from),
-                        to: n(to),
-                        total: n(total),
-                    })}
+                    {t(
+                        total === 0
+                            ? 'table.noRows'
+                            : more
+                              ? 'table.rowsMore'
+                              : 'table.rows',
+                        {
+                            from: n(from),
+                            to: n(to),
+                            total: n(total),
+                        },
+                    )}
                     {busy && (
                         <Loader2 className="ml-2 inline size-3.5 animate-spin" />
                     )}
@@ -426,7 +433,7 @@ export function DataTable<T>({
             {/* inline-size containment: a wide table scrolls here and never
                 widens the grid or flex parents around the table. */}
             <div className="overflow-hidden rounded-2xl border bg-card shadow-xs [contain:inline-size]">
-                <div className="relative max-h-[calc(100svh-18rem)] overflow-auto">
+                <div className="[container-type:inline-size] relative max-h-[calc(100svh-18rem)] overflow-auto">
                     <table
                         className={cn(
                             'w-full caption-bottom text-sm',
@@ -527,7 +534,11 @@ export function DataTable<T>({
                                         colSpan={visible.length + 2}
                                         className="p-0"
                                     >
-                                        {empty}
+                                        {/* As wide as the visible part, not as
+                                            the table that scrolls sideways. */}
+                                        <div className="sticky left-0 w-[100cqw]">
+                                            {empty}
+                                        </div>
                                     </td>
                                 </tr>
                             )}
@@ -587,6 +598,10 @@ export function DataTable<T>({
                                                 className={cn(
                                                     'align-middle',
                                                     cellPad,
+                                                    // What the row is about stays
+                                                    // readable on phones.
+                                                    c.hideable === false &&
+                                                        'max-md:min-w-40',
                                                     c.className,
                                                 )}
                                             >

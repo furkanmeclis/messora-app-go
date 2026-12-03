@@ -18,7 +18,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { useT } from '@/i18n/client';
+import { useT, useNumbers } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import { ToneBadge } from '../ops-ui';
 
@@ -36,6 +36,7 @@ export function ErrorList({
     query: string;
 }) {
     const t = useT();
+    const { number } = useNumbers();
     const router = useRouter();
     const fmt = useFormatDateTime();
     const [q, setQ] = useState(query);
@@ -50,7 +51,7 @@ export function ErrorList({
             id: 'message',
             header: t('ops.errors.columns.message'),
             cell: (r) => (
-                <span className="line-clamp-2 max-w-xl font-mono text-xs break-all">
+                <span className="line-clamp-2 max-w-xl min-w-56 font-mono text-xs break-all">
                     {r.message}
                 </span>
             ),
@@ -77,7 +78,7 @@ export function ErrorList({
         {
             id: 'count',
             header: t('ops.errors.columns.count'),
-            cell: (r) => r.count,
+            cell: (r) => number(r.count),
             sortValue: (r) => r.count,
         },
         {

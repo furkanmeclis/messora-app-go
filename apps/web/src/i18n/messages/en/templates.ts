@@ -41,6 +41,16 @@ const templates = {
         allStatuses: 'All statuses',
         clear: 'Clear filters',
     },
+    rejections: {
+        ABUSIVE_CONTENT: 'the content was found abusive or misleading',
+        INCORRECT_CATEGORY: 'the category does not match the content',
+        INVALID_FORMAT:
+            'the format is not valid (check variables and special characters)',
+        PROMOTIONAL: 'the content is promotional; use the Marketing category',
+        SCAM: 'the content looks like a scam',
+        TAG_CONTENT_MISMATCH:
+            'the language or category does not match the content',
+    },
     list: {
         search: 'Search templates',
         category: 'Category',
@@ -136,7 +146,7 @@ const templates = {
         account: 'Account',
         chooseAccount: 'Choose an account',
         name: 'Name',
-        nameHint: 'Lowercase, digits and underscores.',
+        nameHint: 'Lowercase letters (a–z), digits and underscores.',
         namePlaceholder: 'order_update',
         language: 'Language',
         category: 'Category',
@@ -306,7 +316,7 @@ const templates = {
         headerText: 'Type the header text.',
         headerSample: 'Upload an example file for the header.',
         chooseAccount: 'Choose an account.',
-        name: 'Use lowercase letters, digits and underscores.',
+        name: 'Use lowercase letters (a–z), digits and underscores.',
         language: 'Language code, e.g. en_US.',
         bodyRequired: 'Body text is required.',
         max1024: 'At most 1024 characters.',

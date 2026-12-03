@@ -45,7 +45,8 @@ export function ProfilesTable({
             return `${providerName(p.provider_id) ?? '?'} · ${p.model ?? '—'}`;
         const base = settings.default_provider_id
             ? `${providerName(settings.default_provider_id) ?? '?'} · ${p.model ?? settings.default_model}`
-            : '—';
+            : '';
+        if (!base) return p.model ?? t('ai.profiles.companyDefault');
         return p.model ? base : `${t('ai.profiles.companyDefault')} (${base})`;
     };
 

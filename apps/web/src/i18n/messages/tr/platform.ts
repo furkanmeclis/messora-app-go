@@ -89,7 +89,7 @@ const platform: Messages['platform'] = {
         },
         subscription: {
             trial: 'Deneme',
-            active: 'Etkin',
+            active: 'Aktif',
             past_due: 'Ödeme gecikti',
             read_only: 'Salt okunur',
             canceled: 'İptal',

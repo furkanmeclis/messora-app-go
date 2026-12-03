@@ -215,13 +215,16 @@ export function ProfileEditor({
             {!data.settings.enabled && (
                 <Alert>
                     <AlertDescription>
-                        {t('ai.profiles.aiOff')}
+                        {t('ai.profiles.aiOff')}{' '}
+                        <Link href="/settings/ai">
+                            {t('ai.profiles.openSettings')}
+                        </Link>
                     </AlertDescription>
                 </Alert>
             )}
             <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_26rem]">
                 <div className="min-w-0 space-y-6">
-                    <Section title={t('ai.profiles.name')}>
+                    <Section title={t('ai.profiles.general')}>
                         <div className="grid gap-4 sm:grid-cols-2">
                             <Row
                                 label={t('ai.profiles.name')}

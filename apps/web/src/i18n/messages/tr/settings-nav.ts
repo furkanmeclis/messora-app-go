@@ -38,7 +38,7 @@ const settingsNav: Messages['settingsNav'] = {
         mcp: 'Bağlı uygulamalar (MCP)',
         'api-docs': 'API dokümanı',
         email: 'E-posta sunucusu',
-        security: 'İki adımlı doğrulama ve oturumlar',
+        security: '2 adımlı doğrulama, oturum',
         'audit-log': 'Denetim kaydı',
         privacy: 'Veri ve gizlilik',
         notifications: 'Bildirim varsayılanları',
@@ -90,7 +90,7 @@ const settingsNav: Messages['settingsNav'] = {
         'template-defaults': {
             title: 'Şablon varsayılanları',
             description:
-                'Şablon oluşturucuda yeni bir şablonun dili, kategorisi ve altbilgisi.',
+                'Şablon oluşturucuda yeni bir şablonun dili, kategorisi ve alt bilgisi.',
         },
         library: {
             title: 'Medya kütüphanesi',

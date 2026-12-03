@@ -26,6 +26,17 @@ export function usePlanName() {
         (p.key === 'default' ? t('plans.defaultPlan') : p.key);
 }
 
+/** The name of a plan known only by its key; the key when it is gone. */
+export function usePlanKeyName(
+    plans: { key: string; name_tr: string; name_en: string }[],
+) {
+    const name = usePlanName();
+    return (key: string | null | undefined) => {
+        const p = plans.find((x) => x.key === key);
+        return p ? name(p) : (key ?? '—');
+    };
+}
+
 /** A labelled bar of used against limit (0 = no limit). */
 export function UsageBar({
     label,
