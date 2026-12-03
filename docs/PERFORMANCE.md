@@ -231,6 +231,18 @@ $C --profile standby rm -sf messora-api-standby messora-web-standby
   yenilendiği nadir deploy'ları karşılar.
 - **Geri alma:** `MESSORA_VERSION=main-<eski sha>` ve yeniden deploy.
 
+Staging'de ölçülen (4 Aralık 2026, `storm.js`, saniyede 20 istek, k6 sunucuda,
+genel adres üzerinden):
+
+| Deploy | Süre | Yanlış cevap | En yavaş istek |
+| --- | --- | --- | --- |
+| Eski yöntem (düz `up -d`) | 46 sn | 29 sn kesinti | – |
+| Yedekli, bütün imajlar değişti (Caddy dahil) | 68 sn | 0 / 7.188 | 4,1 sn |
+| Yedekli, yalnız panel değişti | 46 sn | 0 / 4.803 | 1,3 sn |
+
+`storm.js` oturumsuz istek gönderir: API'den 401, webhook'tan 404 beklenen
+cevaptır, k6 bunları yine de `http_req_failed` sayar.
+
 ## Testi yeniden çalıştırmak
 
 ```
