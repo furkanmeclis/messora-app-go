@@ -19,3 +19,20 @@ export function isNetworkNoise(reason: unknown): boolean {
         reason.name === 'TypeError' && NETWORK_MESSAGES.includes(reason.message)
     );
 }
+
+const STALE_MESSAGES =
+    /Failed to load chunk|Loading (?:CSS )?chunk .+ failed|dynamically imported module|Importing a module script failed/i;
+
+/**
+ * Whether the page belongs to an earlier version than the server: a deploy
+ * replaced the server actions or the script files this tab knows. Not a
+ * bug, and only a reload helps.
+ */
+export function isStaleBuild(reason: unknown): boolean {
+    if (!(reason instanceof Error)) return false;
+    return (
+        reason.name === 'UnrecognizedActionError' ||
+        reason.name === 'ChunkLoadError' ||
+        STALE_MESSAGES.test(reason.message)
+    );
+}

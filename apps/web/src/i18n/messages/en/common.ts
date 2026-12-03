@@ -28,6 +28,11 @@ const common = {
         home: 'Go to the start page',
     },
     retry: 'Try again',
+    updated: {
+        title: 'Messora was updated',
+        body: 'This tab still runs the previous version. Reload the page to continue; copy anything you have not saved first.',
+        reload: 'Reload page',
+    },
     yes: 'Yes',
     no: 'No',
     on: 'On',

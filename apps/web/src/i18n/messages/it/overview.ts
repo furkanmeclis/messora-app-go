@@ -175,7 +175,7 @@ const overview: Messages['overview'] = {
     },
     error: {
         title: 'Impossibile caricare questa pagina',
-        body: 'Si è verificato un errore durante la comunicazione con l’API di Messora. Riprovi; se il problema persiste, controlli',
+        body: 'Riprovi tra un momento. Se il problema persiste, contatti l’assistenza.',
         reference: '(riferimento {digest})',
     },
 };

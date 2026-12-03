@@ -175,7 +175,7 @@ const overview: Messages['overview'] = {
     },
     error: {
         title: 'Bu sayfa yüklenemedi',
-        body: 'Messora API ile iletişim kurulurken bir sorun oluştu. Tekrar deneyin; sorun sürerse şunu kontrol edin:',
+        body: 'Birazdan tekrar deneyin. Sorun sürerse destekle iletişime geçin.',
         reference: '(referans {digest})',
     },
 };
