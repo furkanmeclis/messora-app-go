@@ -52,7 +52,14 @@ var platformTasks = map[string]bool{
 	// past their expiry, then writes each one's off in that company's own
 	// transaction.
 	TypePartnersExpire: true,
+	// The index status of the public website's pages (google module):
+	// platform tables only, read from Search Console.
+	TypeGoogleIndexTick: true,
 }
+
+// TypeGoogleIndexTick is the Google index status job
+// (google.TypeIndexTick).
+const TypeGoogleIndexTick = "google:index_tick"
 
 // TypePartnersExpire is the provider credit expiry job
 // (partners.TypeExpire).

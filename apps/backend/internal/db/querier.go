@@ -103,6 +103,9 @@ type Querier interface {
 	// Recipients whose withheld (131049) message may be sent again: a new
 	// message replaces message_id.
 	ClaimDueRetries(ctx context.Context, arg ClaimDueRetriesParams) ([]ClaimDueRetriesRow, error)
+	// The run that is due: asked for by the admin or by the clock, and not
+	// running already (a run started before @stale was lost).
+	ClaimGoogleIndexRun(ctx context.Context, arg ClaimGoogleIndexRunParams) (GoogleIndexState, error)
 	// ── Idempotency ─────────────────────────────────────────────────────────────
 	// Returns inserted=true for a new key; otherwise the stored row.
 	ClaimIdempotencyKey(ctx context.Context, arg ClaimIdempotencyKeyParams) (ClaimIdempotencyKeyRow, error)
@@ -327,6 +330,7 @@ type Querier interface {
 	DeleteTemplateDraft(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteTemplatesNotSynced(ctx context.Context, arg DeleteTemplatesNotSyncedParams) (int64, error)
 	DeleteTenantDomain(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteUnlistedGooglePages(ctx context.Context, arg DeleteUnlistedGooglePagesParams) (int64, error)
 	DeleteWebhookEndpoint(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteWhatsAppAccount(ctx context.Context, id uuid.UUID) (int64, error)
 	// Switches an active endpoint off; 0 rows when it already was off (so the
@@ -347,6 +351,9 @@ type Querier interface {
 	DueResumes(ctx context.Context) ([]uuid.UUID, error)
 	DueScheduledCampaigns(ctx context.Context) ([]uuid.UUID, error)
 	EndSupportGrant(ctx context.Context, id uuid.UUID) (SupportAccessGrant, error)
+	// The Google section of the platform admin panel (migration 00092,
+	// docs/GOOGLE.md): the stored index status of the website's pages.
+	EnsureGoogleIndexState(ctx context.Context, site string) error
 	// ── Message balance ─────────────────────────────────────────────────────────
 	EnsureMessageWallet(ctx context.Context) error
 	// ── AI credits (tenant context; amounts in millicredits) ───────────────────
@@ -382,6 +389,9 @@ type Querier interface {
 	FinishCampaignExport(ctx context.Context, arg FinishCampaignExportParams) error
 	FinishContactImport(ctx context.Context, arg FinishContactImportParams) error
 	FinishDataExport(ctx context.Context, arg FinishDataExportParams) (DataRequest, error)
+	// A request made while the run was going on stays for the next one, and so
+	// does the run's own when pages are left (@more).
+	FinishGoogleIndexRun(ctx context.Context, arg FinishGoogleIndexRunParams) error
 	FinishReplyClassification(ctx context.Context, arg FinishReplyClassificationParams) error
 	FinishSupportInboundEmail(ctx context.Context, arg FinishSupportInboundEmailParams) error
 	FinishWebhookDelivery(ctx context.Context, arg FinishWebhookDeliveryParams) (int64, error)
@@ -432,6 +442,8 @@ type Querier interface {
 	GetEmailVerification(ctx context.Context, tokenHash []byte) (GetEmailVerificationRow, error)
 	GetFeedbackIDByTicket(ctx context.Context, ticketID *uuid.UUID) (uuid.UUID, error)
 	GetFeedbackItem(ctx context.Context, id uuid.UUID) (FeedbackItem, error)
+	GetGoogleIndexState(ctx context.Context, site string) (GoogleIndexState, error)
+	GetGooglePage(ctx context.Context, arg GetGooglePageParams) (GoogleUrlInspection, error)
 	GetIdentity(ctx context.Context, arg GetIdentityParams) (UserIdentity, error)
 	GetInvoice(ctx context.Context, id uuid.UUID) (Invoice, error)
 	// The company's reserved or active discount (at most one), locked.
@@ -925,6 +937,8 @@ type Querier interface {
 	ListDueReferrals(ctx context.Context, arg ListDueReferralsParams) ([]uuid.UUID, error)
 	ListFXRates(ctx context.Context, arg ListFXRatesParams) ([]ListFXRatesRow, error)
 	ListFeedbackAttachments(ctx context.Context, ids []uuid.UUID) ([]SupportAttachment, error)
+	ListGooglePages(ctx context.Context, site string) ([]GoogleUrlInspection, error)
+	ListGooglePagesDue(ctx context.Context, arg ListGooglePagesDueParams) ([]string, error)
 	ListIdentitiesOfUser(ctx context.Context, userID uuid.UUID) ([]UserIdentity, error)
 	// ListThreadMessages for the inbox: a reaction whose target message is
 	// stored is left out, it is shown on the target (ListReactionsToWAMIDs).
@@ -1374,6 +1388,7 @@ type Querier interface {
 	RenamePasskey(ctx context.Context, arg RenamePasskeyParams) (WebauthnCredential, error)
 	RenameTenantDomain(ctx context.Context, arg RenameTenantDomainParams) (TenantDomain, error)
 	ReplaceRole(ctx context.Context, arg ReplaceRoleParams) error
+	RequestGoogleIndexRun(ctx context.Context, arg RequestGoogleIndexRunParams) error
 	RequestImportCancel(ctx context.Context, id uuid.UUID) (ContactImport, error)
 	RequirePasswordReset(ctx context.Context, id uuid.UUID) error
 	// Manual redelivery: a fresh attempt budget, due now.
@@ -1396,6 +1411,8 @@ type Querier interface {
 	RevokeUserSessionsEverywhere(ctx context.Context, arg RevokeUserSessionsEverywhereParams) (int64, error)
 	RolePermissionKeys(ctx context.Context, roleKey string) ([]string, error)
 	RotateMobileAccessToken(ctx context.Context, arg RotateMobileAccessTokenParams) (UserSession, error)
+	SaveGoogleInspection(ctx context.Context, arg SaveGoogleInspectionParams) (GoogleUrlInspection, error)
+	SaveGoogleInspectionError(ctx context.Context, arg SaveGoogleInspectionErrorParams) error
 	// Meta withheld an accepted campaign message (131049 in the status
 	// webhook): its recipient gets a new message no earlier than after_seconds,
 	// once, while the campaign is still running or paused and the recipient has
@@ -1544,6 +1561,9 @@ type Querier interface {
 	SuspendTenant(ctx context.Context, arg SuspendTenantParams) (Tenant, error)
 	TagsForContacts(ctx context.Context, contactIds []uuid.UUID) ([]TagsForContactsRow, error)
 	TakeDirtyCampaigns(ctx context.Context) ([]Campaign, error)
+	// Counts one inspection of @day while the day's use is below @max (no row
+	// otherwise).
+	TakeGoogleInspection(ctx context.Context, arg TakeGoogleInspectionParams) (int64, error)
 	// Takes (clears) a person's waiting e-mails, oldest first.
 	TakePendingEmails(ctx context.Context, arg TakePendingEmailsParams) ([]Notification, error)
 	TenantOwners(ctx context.Context, tenantID uuid.UUID) ([]TenantOwnersRow, error)
@@ -1622,6 +1642,7 @@ type Querier interface {
 	// ── Contacts ────────────────────────────────────────────────────────────────
 	UpsertContactByPhone(ctx context.Context, arg UpsertContactByPhoneParams) (Contact, error)
 	UpsertContactFieldSource(ctx context.Context, arg UpsertContactFieldSourceParams) error
+	UpsertGooglePages(ctx context.Context, arg UpsertGooglePagesParams) error
 	// Lead capture, field provenance, campaign attribution of AI
 	// usage, usage metrics, the AI budget and campaign reply classification.
 	// ── Lead capture ────────────────────────────────────────────────────────────

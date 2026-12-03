@@ -91,6 +91,9 @@ type Config struct {
 	// production; a fake in the E2E stack and tests. The merchant's
 	// credentials and every business setting live in the platform panel.
 	Payments PaymentsConfig
+	// Google is the platform admin panel's Google connection (GOOGLE_*,
+	// docs/GOOGLE.md); values saved in the panel win over it.
+	Google GoogleConfig
 	// ObsoleteEnv lists the ignored variables of ObsoleteMetaEnv that are
 	// set in the environment.
 	ObsoleteEnv []string
@@ -154,6 +157,26 @@ type PaymentsConfig struct {
 	// ResendAPIURL is Resend's API, where inbound e-mail is fetched
 	// (RESEND_API_URL; empty = https://api.resend.com).
 	ResendAPIURL string
+}
+
+// GoogleConfig connects the platform admin panel to the website's Google
+// accounts. Every field is optional.
+type GoogleConfig struct {
+	// ServiceAccount is the service account's JSON key, plain or
+	// base64-encoded (GOOGLE_SERVICE_ACCOUNT).
+	ServiceAccount Secret
+	// GA4PropertyID and GA4MeasurementID: GOOGLE_GA4_PROPERTY_ID,
+	// GOOGLE_GA4_MEASUREMENT_ID (G-…).
+	GA4PropertyID, GA4MeasurementID string
+	// GTMAccountID and GTMContainerID are the numeric ids:
+	// GOOGLE_GTM_ACCOUNT_ID, GOOGLE_GTM_CONTAINER_ID.
+	GTMAccountID, GTMContainerID string
+	// SearchConsoleSite is the property (sc-domain:example.com):
+	// GOOGLE_SEARCH_CONSOLE_SITE.
+	SearchConsoleSite string
+	// APIBaseURL points every Google API at a fake (GOOGLE_API_BASE_URL;
+	// empty = Google).
+	APIBaseURL string
 }
 
 // ObsoleteMetaEnv are the platform-wide Meta credentials of the
@@ -381,6 +404,15 @@ func loadFrom(getenv func(string) string, file map[string]string) (*Config, erro
 			PaytrIFrameURL: strings.TrimRight(l.str("PAYTR_IFRAME_BASE_URL", ""), "/"),
 			TCMBURL:        l.str("TCMB_RATES_URL", ""),
 			ResendAPIURL:   strings.TrimRight(l.str("RESEND_API_URL", ""), "/"),
+		},
+		Google: GoogleConfig{
+			ServiceAccount:    Secret(l.str("GOOGLE_SERVICE_ACCOUNT", "")),
+			GA4PropertyID:     strings.TrimSpace(l.str("GOOGLE_GA4_PROPERTY_ID", "")),
+			GA4MeasurementID:  strings.TrimSpace(l.str("GOOGLE_GA4_MEASUREMENT_ID", "")),
+			GTMAccountID:      strings.TrimSpace(l.str("GOOGLE_GTM_ACCOUNT_ID", "")),
+			GTMContainerID:    strings.TrimSpace(l.str("GOOGLE_GTM_CONTAINER_ID", "")),
+			SearchConsoleSite: strings.TrimSpace(l.str("GOOGLE_SEARCH_CONSOLE_SITE", "")),
+			APIBaseURL:        strings.TrimRight(l.str("GOOGLE_API_BASE_URL", ""), "/"),
 		},
 		AIFakeProvider: l.bool("AI_FAKE_PROVIDER", false),
 		webhookCIDRs:   l.str("WEBHOOK_ALLOWED_CIDRS", ""),

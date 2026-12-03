@@ -26,7 +26,7 @@ func (s *Service) Numbers(ctx context.Context) ([]api.PartnerNumber, error) {
 	}
 	out := make([]api.PartnerNumber, len(rows))
 	for i, n := range rows {
-		out[i] = api.PartnerNumber{Id: n.ID, DisplayPhoneNumber: n.DisplayPhoneNumber, VerifiedName: n.VerifiedName, AccountName: n.AccountName,
+		out[i] = api.PartnerNumber{Id: n.ID, DisplayPhoneNumber: n.DisplayPhoneNumber, VerifiedName: n.VerifiedName, AccountId: n.AccountID, AccountName: n.AccountName,
 			IsDefault: n.IsDefault, NotificationOnly: n.NotificationOnly}
 	}
 	return out, nil
@@ -49,7 +49,7 @@ func (s *Service) SetNotificationMode(ctx context.Context, id uuid.UUID, enabled
 		}
 		for _, r := range rows {
 			if r.ID == n.ID {
-				out = api.PartnerNumber{Id: r.ID, DisplayPhoneNumber: r.DisplayPhoneNumber, VerifiedName: r.VerifiedName, AccountName: r.AccountName,
+				out = api.PartnerNumber{Id: r.ID, DisplayPhoneNumber: r.DisplayPhoneNumber, VerifiedName: r.VerifiedName, AccountId: r.AccountID, AccountName: r.AccountName,
 					IsDefault: r.IsDefault, NotificationOnly: r.NotificationOnly}
 			}
 		}

@@ -8,6 +8,23 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Google in the admin panel.** Platform admins see the public website's
+  Google accounts under "Google" (docs/GOOGLE.md): Analytics (visitors,
+  sources, campaigns, pages, key events and who is there now), Search
+  Console (clicks, impressions, position, queries, pages, sitemaps with a
+  submit button and the index status of every page) and Tag Manager (tags,
+  triggers, variables, adding a GA4, Google Ads, Meta, LinkedIn or TikTok
+  pixel to the draft, publishing with a typed confirmation). Every write is
+  audited. The connection is one service account, saved encrypted and
+  write-only under Platform settings → Google or given by the server's
+  environment (`GOOGLE_SERVICE_ACCOUNT`, `GOOGLE_GA4_PROPERTY_ID`, …). The
+  index status is read in the background (`google:index_tick`, migration
+  00092) within Google's daily quota. The panels themselves stay free of
+  tracking code.
+- **Default account for templates.** `POST /templates` and
+  `POST /templates/samples` may leave `account_id` out when the workspace
+  has exactly one connected WhatsApp account, and `GET /partner/numbers`
+  returns each number's `account_id`.
 - **Mobile: save files, tag many contacts, export CSV.** Photos and videos
   in a conversation are saved to the phone's gallery from the message's
   menu or the full-screen view, documents through the share sheet. Several
@@ -113,6 +130,9 @@ All notable changes to this project are documented here. The format follows
   no longer see the "signature check is off" warning.
 - **Invitations.** The page shows the role in the visitor's language and
   the expiry in their time zone.
+- **Admin panel: no second render with a chosen colour scheme.** With light
+  or dark stored, the header's theme icon differed between server and
+  browser, so React rendered every admin page again in the browser.
 - **Mobile: Expo SDK 58 patches** (expo 58.1.1, @expo/ui 58.1.0,
   expo-router 58.0.34, expo-file-system 58.0.16, expo-notifications
   58.1.11). On Android, sheets sized to their content open in full instead

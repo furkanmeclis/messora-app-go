@@ -13,7 +13,7 @@ howto:
     - "Profile bir ad verin ve yanıt vereceği WhatsApp numarasını seçin."
     - "Talimatlar alanına işletmenizi, ürünlerinizi ve üslubunuzu yazın."
     - "Otomatik yanıt, insana devir, bilgi toplama ve izin verilen işlemleri ayarlayın."
-    - "Profili kaydedin ve Test konsolu'nda örnek bir sohbetle deneyin."
+    - "Profili kaydedin ve Test konsolu'nda örnek bir konuşmayla deneyin."
 faq:
   - q: "Müşteri bir insanla konuşmak isterse ne olur?"
     a: "AI görüşmeyi hemen ekibinize devreder. Bu kural her zaman açıktır ve kapatılamaz, çünkü Meta'nın politikası müşteriye bir insana hızlı ve açık bir yol sunulmasını zorunlu kılar."
@@ -34,7 +34,7 @@ Yapay zekâ çalışma alanında varsayılan olarak kapalıdır. **Ayarlar → Y
 - **Varsayılan model**: kendi modelini seçmeyen profiller bunu kullanır.
 - **Yapay zekâ bilgilendirmesi**: AI'ın müşteriye bir yapay zekâ asistanıyla konuştuğunu nasıl söyleyeceği (Türkçe ve İngilizce).
 - **Veri paylaşımı bilgilendirmesi**: mesajların AI sağlayıcısına iletildiğini ve eğitimde kullanılmadığını açıklayan metin.
-- **Sohbet ve saat başına AI yanıtı**: hız ve maliyet koruması; aşılınca sohbet bir temsilciye geçer.
+- **Konuşma ve saat başına AI yanıtı**: hız ve maliyet koruması; aşılınca konuşma bir temsilciye geçer.
 
 AI ayarlarını ve profilleri **Sahip**, **Yönetici** ve **Müdür** görebilir; değiştirmek **Sahip** ve **Yönetici** rollerine açıktır.
 
@@ -74,7 +74,7 @@ Devirde görüşme ekibin havuzuna (ya da atanan kişiye) geçer; gelen kutusund
 
 **Müşterilerden bilgi topla** açıkken AI yalnızca listelediğiniz alanları sorar (ad, e-posta, özel alanlar) ve bunları birer ikişer, yanıt verdikten sonra ister. Toplanan bilgi "yapay zekâ topladı, doğrulanmadı" olarak işaretlenir; ekibiniz kişi kartından doğrulayabilir. **Bilinmeyen numara için kişi oluşturabilir** ve **Mevcut kişi alanlarını güncelleyebilir** ayrı izinlerdir. **Zorunlu alanlar toplanınca yeni kişiyi ekibe devret** ile, örneğin satış ekibinize hazır bir müşteri aktarabilirsiniz. Sağlık, inanç, kimlik ya da kart numarası, parola gibi özel nitelikli veriler alan olarak eklenemez.
 
-**İzin verilen işlemler** AI'ın yapabileceklerini sınırlar: **Kişi oluşturma**, **Kişi alanlarını güncelleme**, **Etiket ekleme**, **Sohbet atama**, **İç not ekleme** ve **Çalıştırabileceği otomasyonlar**.
+**İzin verilen işlemler** AI'ın yapabileceklerini sınırlar: **Kişi oluşturma**, **Kişi alanlarını güncelleme**, **Etiket ekleme**, **Konuşma atama**, **İç not ekleme** ve **Çalıştırabileceği otomasyonlar**.
 
 ### Yapay zekâ olduğunu söyleme
 
@@ -102,4 +102,4 @@ Kalan krediyi **Ayarlar → Plan ve kullanım** sayfasında, isteklerin token ve
 
 Krediler her ay yenilenir. Plan ayrıntıları için [Plan ve faturalama](/help/billing-and-plans).
 
-> **Önemli:** Messora sohbetleri yalnızca yapılandırılmış AI sağlayıcısına gönderir ve sağlayıcılardan, seçenek sundukları yerde, veriyi saklamamalarını ister. WhatsApp verileri model eğitiminde kullanılmaz. Ayrıntılar: [Güvenlik](/security).
+> **Önemli:** Messora konuşmaları yalnızca yapılandırılmış AI sağlayıcısına gönderir ve sağlayıcılardan, seçenek sundukları yerde, veriyi saklamamalarını ister. WhatsApp verileri model eğitiminde kullanılmaz. Ayrıntılar: [Güvenlik](/security).

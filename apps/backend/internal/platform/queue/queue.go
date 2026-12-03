@@ -116,6 +116,9 @@ var policies = map[string]Policy{
 	// The provider credit expiry (every five minutes; idempotent: each
 	// customer's lots are re-read under a lock).
 	TypePartnersExpire: {Default, periodicMaxRetry},
+	// The Google index status (every minute; a run is claimed in its row,
+	// and the next minute goes on): a lost run waits for its claim to age.
+	TypeGoogleIndexTick: {Bulk, 1},
 }
 
 // campaignAware task types move to the Campaigns queue when their payload

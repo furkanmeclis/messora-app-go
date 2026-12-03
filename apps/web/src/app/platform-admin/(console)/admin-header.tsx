@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useTransition } from 'react';
+import { useSyncExternalStore, useTransition } from 'react';
 import { useTheme } from 'next-themes';
 import { Keyboard, Languages, Monitor, Moon, Sun } from 'lucide-react';
 import {
@@ -30,6 +30,8 @@ import { useT } from '@/i18n/client';
 import { setAdminLocaleAction } from '../admin-actions';
 import { activeItem, type NavContext } from './nav';
 
+const noSubscription = () => () => {};
+
 /**
  * The top bar: sidebar toggle, breadcrumbs from the navigation config, the
  * shortcut list, language and colour scheme.
@@ -55,8 +57,20 @@ export function AdminHeader({
     const sub = hit?.item.pages?.find(
         (p) => pathname === p.href || pathname.startsWith(p.href + '/'),
     );
-    const ThemeIcon =
-        theme === 'light' ? Sun : theme === 'dark' ? Moon : Monitor;
+    // The server does not know the stored theme: the first render shows the
+    // neutral icon, or the whole page would be rendered again in the browser.
+    const hydrated = useSyncExternalStore(
+        noSubscription,
+        () => true,
+        () => false,
+    );
+    const ThemeIcon = !hydrated
+        ? Monitor
+        : theme === 'light'
+          ? Sun
+          : theme === 'dark'
+            ? Moon
+            : Monitor;
     return (
         <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b bg-background/85 px-3 backdrop-blur md:px-4">
             <SidebarTrigger className="-ml-1" />

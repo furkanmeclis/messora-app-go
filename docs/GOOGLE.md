@@ -1,0 +1,124 @@
+# Google in the admin panel
+
+The platform admin panel shows the public website's Google accounts under
+**Google**: Analytics (GA4), Search Console and Tag Manager. One service
+account reads all three. Only platform admins reach it
+(`/api/v1/platform/google/*`, host `admin.<base domain>`); no company sees
+any of it, and **no tracking code is added to the customer or admin
+panels**. Code: `apps/backend/internal/modules/google`, the HTTP client in
+`apps/backend/internal/platform/googleapi`.
+
+## Connecting
+
+1. In Google Cloud create a service account and a JSON key. Switch on the
+   APIs: Google Analytics Data API, Google Analytics Admin API, Google
+   Search Console API, Tag Manager API.
+2. Give the service account's address access in each product:
+   - Analytics → Admin → Property access management: **Viewer**.
+   - Search Console → Settings → Users and permissions: **Full** (needed to
+     submit sitemaps and to inspect pages).
+   - Tag Manager → Admin → User management: container permission
+     **Publish**.
+3. Enter the values, in one of two places.
+
+**In the panel:** Platform settings → Google. Each service has a connection
+test. The key is encrypted with `APP_ENCRYPTION_KEY`, is never returned by
+the API and is not written to logs or the audit log (the audit entry names
+the service account's address).
+
+**In the server's environment** (API and worker; with the compose files the
+stack's `.env`), for an installation without clicking:
+
+| Variable | Value |
+|---|---|
+| `GOOGLE_SERVICE_ACCOUNT` | the JSON key, as it is or base64-encoded (one line) |
+| `GOOGLE_GA4_PROPERTY_ID` | the number of the property |
+| `GOOGLE_GA4_MEASUREMENT_ID` | `G-…`; only offered when adding a tag |
+| `GOOGLE_GTM_ACCOUNT_ID`, `GOOGLE_GTM_CONTAINER_ID` | the two numbers in Tag Manager's address (not `GTM-…`) |
+| `GOOGLE_SEARCH_CONSOLE_SITE` | `sc-domain:example.com` or `https://example.com/` |
+
+A value saved in the panel goes before the environment's, field by field;
+removing it there goes back to the environment's. The settings page says
+where each value comes from.
+
+## The pages
+
+- **Analytics:** visitors, sessions, page views and key events of a period
+  (28 days by default) against the period before, per day, with sources,
+  campaigns, pages and events, and who is on the website now (read again
+  every 30 seconds while the page is open). Days are the property's.
+- **Search Console:** clicks, impressions, click rate and position, the top
+  250 queries and pages, the sitemaps (with a submit button) and the index
+  status of every page in them.
+- **Tag Manager:** tags, triggers and variables of a workspace, the changes
+  waiting to be published, adding a pixel from a template, publishing.
+
+Answers are kept in the API's memory: reports 10 minutes (Analytics) and 30
+minutes (Search Console), sitemaps and the container 5 minutes. "Read again"
+asks Google, at most every few seconds. Each call has a timeout, and what
+Google refuses is shown with what to do about it (codes `GOOGLE_*`).
+
+## Index status
+
+Google allows 2,000 URL inspections a day for a property, so opening the
+page inspects nothing: it shows what the worker stored
+(`google_url_inspections`, `google_index_state`; platform tables).
+
+The platform job `google:index_tick` runs every minute and starts a run when
+the last one is an hour old or the admin pressed "Check now". A run reads
+the submitted sitemaps (or `/sitemap.xml` while none is submitted; indexes
+and gzip included, at most 50 sitemaps and 5,000 pages), drops pages that
+are no longer listed and inspects those whose last check is older than a
+day (an hour on request), the oldest first. A run lasts under a minute (about 50
+pages; Google takes 5 to 10 seconds for one) and the next tick goes on
+until nothing is due. Hourly runs use at most 1,500
+inspections a day and requested ones 1,900; the rest is for checking single
+pages. A refused or missing connection stops the run and is shown on the
+page.
+
+## Tag Manager
+
+Writing happens in two steps. **Adding a pixel** creates a tag (and, for an
+event, its trigger) in the workspace: the website does not load it yet.
+**Publishing** makes a version of the workspace and puts it live. It needs
+the container's id typed in, and the API refuses (`GOOGLE_CHANGES_OUTDATED`)
+when the workspace is not what the admin saw, for instance because somebody
+changed it in Tag Manager meanwhile. Going back to an earlier version is
+done in Tag Manager (Versions → Publish).
+
+| Template | Tag | Runs |
+|---|---|---|
+| Google Analytics 4 | Google tag | every page |
+| Google Ads conversion | conversion tag with label, optional value | on an event |
+| Meta Pixel, LinkedIn Insight, TikTok Pixel | the network's base code as custom HTML | every page, or on an event with the network's event |
+
+- Ids are checked against strict patterns before they go into code.
+- The Google tags follow Consent Mode by themselves. The others need
+  `ad_storage`, `ad_user_data` and `ad_personalization`: Tag Manager does
+  not fire them without consent, and consent given later on the same page
+  does not fire them for that page view.
+- An event is a `dataLayer` event of the website; it sends `generate_lead`
+  and `sign_up_click`.
+- **What the Messora website does with the container** (apps/website,
+  README "Adding a pixel to the container"): it loads it only with `GTM_ID`
+  set on the website's server and after marketing consent; it counts visits
+  with its own Google tag and blocks the container's GA4 tags, so the GA4
+  template has no effect there; its Content-Security-Policy blocks every
+  other network until its hosts are allowed in `server/tags.mjs`; a new
+  network also belongs in the cookie policy. Google Ads conversions come
+  either from the website's own `ADS_*` settings or from the container, not
+  from both.
+
+Every write at Google (sitemap, tag, publication) has two entries in the
+platform audit log: one before it, without which nothing is sent, and one
+with the outcome. Actions: `platform.google_settings_update`,
+`platform.google_sitemap_submit`, `platform.google_tag_create`,
+`platform.google_tags_publish`.
+
+## Tests
+
+`internal/modules/google/googlefake` is a fake Google: it checks the signed
+key and the scopes and keeps a container in memory. The integration tests
+(`TestGoogle*` in `internal/app`) and `apps/web/e2e/google.spec.ts`
+(`messora fake-meta`) use it. `GOOGLE_API_BASE_URL` points the client at a
+fake and stays empty everywhere else.

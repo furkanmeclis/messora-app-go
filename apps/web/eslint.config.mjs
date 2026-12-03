@@ -50,8 +50,7 @@ const config = [
     ...nextTs,
     {
         files: ['src/**/*.{ts,tsx}'],
-        rules: {
-            'no-restricted-syntax': [
+        rules: { 'no-restricted-syntax': [
                 'error',
                 ...nativeControls,
                 ...hardCodedText,

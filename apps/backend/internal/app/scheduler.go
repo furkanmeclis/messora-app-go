@@ -66,6 +66,9 @@ func PeriodicJobs() []scheduler.Job {
 		// Provider credits: the remainders of lots past their expiry are
 		// written off (an expire entry each).
 		{Name: "partner_credits_expire", Every: 5 * time.Minute, TaskType: queue.TypePartnersExpire, Platform: true},
+		// The website's index status in Search Console: a run starts when
+		// the admin asked for one or the last is an hour old.
+		{Name: "google_index_tick", Every: time.Minute, TaskType: queue.TypeGoogleIndexTick, Platform: true},
 		// Notification e-mail digests (hourly/daily, and what quiet hours
 		// held back) and the notification retention.
 		{Name: "notification_digest", Every: 15 * time.Minute, TaskType: notify.TypeDigest},

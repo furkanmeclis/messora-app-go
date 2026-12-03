@@ -1,0 +1,245 @@
+'use client';
+
+import { useState } from 'react';
+import { ChartNoAxesCombined } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import {
+    Empty,
+    EmptyDescription,
+    EmptyHeader,
+    EmptyMedia,
+    EmptyTitle,
+} from '@/components/ui/empty';
+import { useT } from '@/i18n/client';
+import { duration } from '@/lib/google';
+import type { Schemas } from '@/lib/types';
+import {
+    Metrics,
+    useNum,
+    RangeBar,
+    RankCard,
+    Refresh,
+    TrendChart,
+    usePercent,
+    type Metric,
+    type RankColumn,
+} from '../google-ui';
+
+type Data = Schemas['PlatformGoogleAnalytics'];
+type Channel = Schemas['PlatformGoogleAnalyticsChannel'];
+
+const CHARTED = ['visitors', 'sessions', 'page_views', 'key_events'] as const;
+type Charted = (typeof CHARTED)[number];
+
+export function AnalyticsClient({
+    data,
+    last,
+    live,
+}: {
+    data: Data;
+    last: string;
+    live: React.ReactNode;
+}) {
+    const t = useT();
+    const num = useNum();
+    const pct = usePercent();
+    const [metric, setMetric] = useState<Charted>('visitors');
+    const { totals: now, previous: before } = data;
+
+    const figure = (
+        id: Charted,
+        label: string,
+        note?: string,
+    ): Metric<Charted> => ({
+        id,
+        label,
+        note,
+        value: num(now[id]),
+        now: now[id],
+        before: before[id],
+        beforeText: num(before[id]),
+    });
+    const metrics = [
+        figure(
+            'visitors',
+            t('google.analytics.visitors'),
+            t('google.analytics.newVisitors', { value: num(now.new_visitors) }),
+        ),
+        figure('sessions', t('google.analytics.sessions')),
+        figure('page_views', t('google.analytics.pageViews')),
+        figure('key_events', t('google.analytics.keyEvents')),
+    ];
+    const label = metrics.find((m) => m.id === metric)!.label;
+
+    const channelColumns: RankColumn<Channel>[] = [
+        {
+            id: 'sessions',
+            header: t('google.analytics.sessions'),
+            value: (r) => num(r.sessions),
+        },
+        {
+            id: 'visitors',
+            header: t('google.analytics.visitors'),
+            value: (r) => num(r.visitors),
+            wide: true,
+        },
+        {
+            id: 'key',
+            header: t('google.analytics.keyEvents'),
+            value: (r) => num(r.key_events),
+        },
+    ];
+
+    return (
+        <>
+            <RangeBar
+                path="/google/analytics"
+                from={data.from}
+                to={data.to}
+                last={last}
+            >
+                <Refresh
+                    page="analytics"
+                    params={{ from: data.from, to: data.to }}
+                    fetchedAt={data.fetched_at}
+                />
+            </RangeBar>
+            {live}
+            {data.empty ? (
+                <Empty className="border" data-testid="google-empty">
+                    <EmptyHeader>
+                        <EmptyMedia variant="icon">
+                            <ChartNoAxesCombined />
+                        </EmptyMedia>
+                        <EmptyTitle>
+                            {t('google.analytics.empty.title')}
+                        </EmptyTitle>
+                        <EmptyDescription>
+                            {t('google.analytics.empty.description')}
+                        </EmptyDescription>
+                    </EmptyHeader>
+                </Empty>
+            ) : (
+                <>
+                    <Metrics
+                        items={metrics}
+                        days={data.days.length}
+                        selected={metric}
+                        selectable={CHARTED}
+                        onSelect={setMetric}
+                    />
+                    <p className="-mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">
+                        <span title={t('google.analytics.engagementInfo')}>
+                            {t('google.analytics.engagement')}:{' '}
+                            <span className="font-medium text-foreground tabular-nums">
+                                {pct(now.engagement_rate)}
+                            </span>
+                        </span>
+                        <span>
+                            {t('google.analytics.duration')}:{' '}
+                            <span className="font-medium text-foreground tabular-nums">
+                                {duration(now.average_session_seconds)}
+                            </span>
+                        </span>
+                    </p>
+                    <TrendChart
+                        title={t('google.analytics.perDay', { metric: label })}
+                        label={label}
+                        points={data.days.map((d) => ({
+                            date: d.date,
+                            value: d[metric],
+                        }))}
+                        format={num}
+                        note={t('google.analytics.zone', {
+                            zone: data.time_zone || 'Europe/Istanbul',
+                        })}
+                    />
+                    <div className="grid gap-6 xl:grid-cols-2">
+                        <RankCard
+                            title={t('google.analytics.sources')}
+                            nameHeader={t('google.analytics.source')}
+                            rows={data.sources}
+                            name={(r) => r.name}
+                            columns={channelColumns}
+                            testId="google-sources"
+                        />
+                        <RankCard
+                            title={t('google.analytics.campaigns')}
+                            nameHeader={t('google.analytics.campaign')}
+                            rows={data.campaigns}
+                            name={(r) => r.name}
+                            columns={channelColumns}
+                            empty={t('google.analytics.noCampaigns')}
+                            testId="google-campaigns"
+                        />
+                        <RankCard
+                            title={t('google.analytics.pages')}
+                            nameHeader={t('google.analytics.page')}
+                            rows={data.pages}
+                            name={(r) => r.path}
+                            columns={[
+                                {
+                                    id: 'views',
+                                    header: t('google.analytics.pageViews'),
+                                    value: (r) => num(r.page_views),
+                                },
+                                {
+                                    id: 'visitors',
+                                    header: t('google.analytics.visitors'),
+                                    value: (r) => num(r.visitors),
+                                    wide: true,
+                                },
+                                {
+                                    id: 'key',
+                                    header: t('google.analytics.keyEvents'),
+                                    value: (r) => num(r.key_events),
+                                },
+                            ]}
+                            testId="google-pages"
+                        />
+                        <Events data={data} />
+                    </div>
+                </>
+            )}
+            {data.empty && data.events.length > 0 && <Events data={data} />}
+        </>
+    );
+}
+
+/** Key events first, those nobody triggered yet included. */
+function Events({ data }: { data: Data }) {
+    const num = useNum();
+    const t = useT();
+    return (
+        <RankCard
+            title={t('google.analytics.events')}
+            nameHeader={t('google.analytics.event')}
+            rows={data.events}
+            name={(r) => r.name}
+            label={(r) => (
+                <span className="flex items-center gap-2">
+                    <span className="truncate">{r.name}</span>
+                    {r.key_event && (
+                        <Badge variant="secondary">
+                            {t('google.analytics.keyEvent')}
+                        </Badge>
+                    )}
+                </span>
+            )}
+            columns={[
+                {
+                    id: 'count',
+                    header: t('google.analytics.count'),
+                    value: (r) => num(r.count),
+                },
+                {
+                    id: 'visitors',
+                    header: t('google.analytics.visitors'),
+                    value: (r) => num(r.visitors),
+                    wide: true,
+                },
+            ]}
+            testId="google-events"
+        />
+    );
+}
