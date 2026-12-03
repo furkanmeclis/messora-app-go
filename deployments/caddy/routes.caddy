@@ -59,6 +59,10 @@
 	@api path /api/v1/* /webhooks/* /media/* /meta/* /mcp /mcp/* /.well-known/oauth-authorization-server* /.well-known/oauth-protected-resource* /oauth/register /oauth/token /oauth/revoke
 	handle @api {
 		reverse_proxy messora-api:8080 {
+			# While the API restarts (a deploy), wait for it instead of
+			# answering 502: only requests that never reached it are retried.
+			lb_try_duration 15s
+			lb_try_interval 250ms
 			# One verified address, never a client-supplied chain.
 			header_up X-Forwarded-For {client_ip}
 			header_up X-Forwarded-Host {hostport}
@@ -105,7 +109,20 @@
 	# the Host this edge received (Traefik in front passes the browser's
 	# Host through), never a value a client sent.
 	handle {
-		reverse_proxy messora-web:3000 {
+		reverse_proxy {
+			# Every panel replica (WEB_REPLICAS) by the service's DNS name;
+			# Node renders on one core, so a second replica uses the second.
+			dynamic a {
+				name messora-web
+				port 3000
+				refresh 5s
+			}
+			lb_policy least_conn
+			# A replica that is restarting (a deploy) is skipped or waited
+			# for instead of answering 502.
+			lb_try_duration 15s
+			lb_try_interval 250ms
+			fail_duration 10s
 			header_up X-Forwarded-For {client_ip}
 			header_up X-Forwarded-Host {hostport}
 		}
