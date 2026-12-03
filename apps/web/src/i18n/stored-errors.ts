@@ -40,6 +40,10 @@ export const storedErrors: Record<string, string> = {
         'Dosya {1}. satır civarında geçerli bir CSV değil. Satırı düzeltip yeniden yükleyin.',
     "The plan's contact limit is reached: %d rows that would add new contacts were not imported (see the error report). Deleted contacts still count until the billing period ends; choose a larger contact tier to import more.":
         'Planınızın kişi sınırına ulaşıldı: yeni kişi ekleyecek {1} satır aktarılmadı (hata raporuna bakın). Silinen kişiler fatura dönemi bitene kadar sayılır; daha fazlası için daha büyük bir kişi kademesi seçin.',
+    '%d delivery attempts in a row failed since %s.':
+        '{2} tarihinden beri üst üste {1} teslimat denemesi başarısız oldu.',
+    'The receiver answered 410 Gone.':
+        'Alıcı 410 Gone yanıtı verdi (adres artık yok).',
     'The audience could not be resolved: ': 'Hedef kitle belirlenemedi: ',
 };
 

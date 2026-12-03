@@ -98,10 +98,10 @@ function Details({ tenant }: { tenant: Tenant }) {
     const fmt = useFormatDateTime();
     const { timeZone } = useDisplayPrefs();
     const [name, setName] = useState(tenant.name);
-    const [trial, setTrial] = useState(
+    const savedTrial =
         // The panel's time zone, so server and browser render the same text.
-        tenant.trial_ends_at ? utcToZoned(tenant.trial_ends_at, timeZone) : '',
-    );
+        tenant.trial_ends_at ? utcToZoned(tenant.trial_ends_at, timeZone) : '';
+    const [trial, setTrial] = useState(savedTrial);
     const [sub, setSub] = useState(tenant.subscription_status);
     const [pending, start] = useTransition();
     const save = (body: Schemas['UpdatePlatformTenantRequest']) =>
@@ -167,7 +167,7 @@ function Details({ tenant }: { tenant: Tenant }) {
                         />
                         <Button
                             variant="outline"
-                            disabled={pending || !trial}
+                            disabled={pending || !trial || trial === savedTrial}
                             onClick={() =>
                                 save({
                                     trial_ends_at: zonedToUtc(

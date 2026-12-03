@@ -30,7 +30,7 @@ const templates: Messages['templates'] = {
             'Kimlik doğrulama şablonlarının oluşturucuda kendi türü vardır.',
         footer: 'Alt bilgi (isteğe bağlı)',
         footerHint:
-            'Mesajın altında tek satır, en çok 60 karakter, değişkensiz. Boş bırakılırsa altbilgi eklenmez.',
+            'Mesajın altında tek satır, en çok 60 karakter, değişkensiz. Boş bırakılırsa alt bilgi eklenmez.',
         footerPlaceholder: 'Abonelikten çıkmak için DUR yazın',
         saved: 'Şablon varsayılanları kaydedildi.',
         invalidLanguage: 'tr ya da en_US gibi bir dil kodu girin.',
@@ -148,7 +148,7 @@ const templates: Messages['templates'] = {
         account: 'Hesap',
         chooseAccount: 'Bir hesap seçin',
         name: 'Ad',
-        nameHint: 'Küçük harf, rakam ve alt çizgi.',
+        nameHint: 'Küçük harf (a–z, Türkçe harf olmadan), rakam ve alt çizgi.',
         namePlaceholder: 'siparis_durumu',
         language: 'Dil',
         category: 'Kategori',
@@ -202,7 +202,7 @@ const templates: Messages['templates'] = {
             authentication: 'Tek kullanımlık şifre',
         },
         kindHints: {
-            standard: 'Başlık, gövde, altbilgi ve en fazla 10 buton.',
+            standard: 'Başlık, gövde, alt bilgi ve en fazla 10 buton.',
             carousel: 'Pazarlama: bir mesaj ve kaydırılabilir 2–10 kart.',
             lto: 'Pazarlama: teklif bitişine geri sayım ve kupon.',
             authentication:
@@ -318,7 +318,7 @@ const templates: Messages['templates'] = {
         headerText: 'Başlık metnini yazın.',
         headerSample: 'Başlık için örnek bir dosya yükleyin.',
         chooseAccount: 'Bir hesap seçin.',
-        name: 'Küçük harf, rakam ve alt çizgi kullanın.',
+        name: 'Küçük harf (a–z, Türkçe harf olmadan), rakam ve alt çizgi kullanın.',
         language: 'Dil kodu, ör. tr veya en_US.',
         bodyRequired: 'Gövde metni zorunludur.',
         max1024: 'En fazla 1024 karakter.',

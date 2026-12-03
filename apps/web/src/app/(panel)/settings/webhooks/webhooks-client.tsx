@@ -71,7 +71,8 @@ import { Spinner } from '@/components/ui/spinner';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { useCursorRows } from '@/hooks/use-cursor-rows';
 import { useOpenRecordFromQuery } from '@/hooks/use-open-from-query';
-import { useNumbers, useT } from '@/i18n/client';
+import { useLocale, useNumbers, useT } from '@/i18n/client';
+import { storedError } from '@/i18n/stored-errors';
 import type { ActionResult, Schemas } from '@/lib/types';
 import {
     deleteWebhookAction,
@@ -106,6 +107,7 @@ export function EndpointTable({
     partner?: boolean;
 }) {
     const t = useT();
+    const locale = useLocale();
     const [pending, startTransition] = useTransition();
     const [busyId, setBusyId] = useState<string | null>(null);
     // The endpoint a dialog shows stays set while the dialog animates out.
@@ -234,7 +236,7 @@ export function EndpointTable({
                         header: t('webhooks.columns.endpoint'),
                         hideable: false,
                         sortValue: (e) => e.url,
-                        className: 'max-w-sm',
+                        className: 'max-w-56 2xl:max-w-sm',
                         cell: (e) => (
                             <div className="min-w-0">
                                 <div
@@ -298,7 +300,13 @@ export function EndpointTable({
                                     </Badge>
                                     {e.disabled_reason && (
                                         <span className="text-xs text-muted-foreground">
-                                            {e.disabled_reason}
+                                            {storedError(
+                                                locale,
+                                                e.disabled_reason.replace(
+                                                    /\d{4}-\d\d-\d\dT[\d:]+Z/,
+                                                    formatDateTime,
+                                                ),
+                                            )}
                                         </span>
                                     )}
                                     {e.disabled_at && (

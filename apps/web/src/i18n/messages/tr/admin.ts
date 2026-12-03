@@ -285,10 +285,10 @@ const admin: Messages['admin'] = {
                 'Her e-postada ve giriş ekranlarında platformun adı, yasal unvanı ve destek bağlantıları.',
             title: 'Marka',
             description:
-                'E-posta başlık ve altbilgileri bunları kullanır; firmaların e-postaları yine firmanın adıyla gider.',
+                'E-posta başlık ve alt bilgileri bunları kullanır; firmaların e-postaları yine firmanın adıyla gider.',
             product_name: 'Ürün adı',
             company_name: 'Yasal unvan',
-            company_nameHint: 'Her e-postanın altbilgisinde.',
+            company_nameHint: 'Her e-postanın alt bilgisinde.',
             company_address: 'Posta adresi (isteğe bağlı)',
             website_url: 'Web sitesi',
             support_url: 'Destek sayfası',

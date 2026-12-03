@@ -35,7 +35,7 @@ const acquisition: Messages['acquisition'] = {
         campaign: 'Kampanya',
         landing: 'Giriş sayfası',
         lastTouch: 'Son temas',
-        plan: 'Paket',
+        plan: 'Plan',
         status: 'Durum',
         verified: 'E-posta',
         paying: 'Ödeme',

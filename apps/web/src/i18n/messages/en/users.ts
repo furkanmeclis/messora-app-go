@@ -19,7 +19,7 @@ const users = {
     disable: 'Disable',
     enable: 'Enable',
     you: 'You',
-    statuses: { active: 'active', disabled: 'disabled' },
+    statuses: { active: 'Active', disabled: 'Disabled' },
     updated: 'User updated.',
     invite: {
         button: 'Invite user',

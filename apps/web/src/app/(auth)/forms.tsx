@@ -65,7 +65,9 @@ function ServerAlert({
     if (
         state.code === 'VALIDATION_ERROR' &&
         state.fieldErrors &&
-        Object.keys(state.fieldErrors).length > 0
+        Object.keys(state.fieldErrors).length > 0 &&
+        // The link's token is a hidden field: nothing else would speak.
+        !state.fieldErrors.token
     ) {
         return null;
     }

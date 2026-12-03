@@ -137,6 +137,8 @@ const ai: Messages['ai'] = {
             'Yalnızca DeepSeek veya OpenAI uyumlu bir uç nokta için. https olmalı.',
         create: 'Bağla',
         created: 'Sağlayıcı bağlandı.',
+        createdNotWorking:
+            'Sağlayıcı kaydedildi ama anahtar çalışmadı: {status}. Anahtarı ve uç noktayı kontrol edin.',
         empty: 'Henüz yapay zekâ sağlayıcısı yok',
         emptyHint:
             'OpenAI, Anthropic, Gemini veya DeepSeek’i bir API anahtarıyla bağlayın.',
@@ -157,7 +159,8 @@ const ai: Messages['ai'] = {
         keyEndsWith: '{last4} ile biter',
         checkedAt: '{time} denendi',
         syncedAt: '{time} yenilendi',
-        never: 'hiç',
+        neverChecked: 'Hiç denenmedi',
+        neverSynced: 'Hiç yenilenmedi',
         check: 'Anahtarı dene',
         checked: 'Anahtar denendi: {status}.',
         sync: 'Modelleri yenile',
