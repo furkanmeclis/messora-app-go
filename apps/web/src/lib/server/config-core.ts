@@ -12,6 +12,12 @@ export type ServerConfig = {
     publicAppUrl: string;
     /** HTTPS deployments get `__Host-` prefixed, Secure cookies. */
     secureCookies: boolean;
+    /**
+     * Cloudflare Turnstile public site key for the sign-up and password-reset
+     * widgets. Empty disables the widget; pair it with the API's
+     * TURNSTILE_SECRET. Public, so it is safe to send to the browser.
+     */
+    turnstileSitekey: string;
 };
 
 let cached: ServerConfig | undefined;
@@ -74,6 +80,7 @@ export function serverConfig(): ServerConfig {
         bffSharedSecret,
         publicAppUrl,
         secureCookies: publicAppUrl.startsWith('https://'),
+        turnstileSitekey: pick('TURNSTILE_SITEKEY'),
     };
     return cached;
 }

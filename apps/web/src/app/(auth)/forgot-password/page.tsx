@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { ArrowLeft, Info, KeyRound } from 'lucide-react';
 import { getT } from '@/i18n/server';
 import { getCapabilities } from '@/lib/server/auth-context';
+import { serverConfig } from '@/lib/server/config';
 import { FormAlert } from '../_components/fields';
 import { AuthCard, AuthLink } from '../_components/shell';
 import { ForgotPasswordForm } from '../forms';
@@ -26,7 +27,9 @@ export default async function ForgotPasswordPage() {
             }
         >
             {caps.password_reset ? (
-                <ForgotPasswordForm />
+                <ForgotPasswordForm
+                    turnstileSitekey={serverConfig().turnstileSitekey}
+                />
             ) : (
                 <FormAlert tone="info">
                     <Info

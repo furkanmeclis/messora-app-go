@@ -67,6 +67,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/ratelimit"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/turnstile"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
@@ -570,7 +571,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	aih := ai.NewHandler(svc.ai, log)
 	nh := notify.NewHandler(svc.notify, log)
 	srv := apiServer{
-		identityHandler: identity.NewHandler(svc.identity, log),
+		identityHandler: identity.NewHandler(svc.identity, log, turnstile.New(svc.cfg.Turnstile.Secret.Reveal(), log)),
 		settingsHandler: sh,
 		auditHandler:    audit.NewHandler(svc.queries, log),
 		systemHandler:   sys,

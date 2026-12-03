@@ -6,17 +6,25 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/turnstile"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
+// turnstileHeader carries the Cloudflare Turnstile token from the BFF (the
+// widget's own field name), used on sign-up and password-reset requests.
+const turnstileHeader = "Cf-Turnstile-Response"
+
 // Handler implements the identity operations of api.ServerInterface.
 type Handler struct {
-	svc *Service
-	log *slog.Logger
+	svc     *Service
+	log     *slog.Logger
+	captcha *turnstile.Verifier
 }
 
-// NewHandler returns the HTTP handler for s.
-func NewHandler(s *Service, log *slog.Logger) *Handler { return &Handler{svc: s, log: log} }
+// NewHandler returns the HTTP handler for s. captcha may be nil (disabled).
+func NewHandler(s *Service, log *slog.Logger, captcha *turnstile.Verifier) *Handler {
+	return &Handler{svc: s, log: log, captcha: captcha}
+}
 
 func (h *Handler) fail(w http.ResponseWriter, r *http.Request, err error) {
 	httpx.WriteError(w, r, err, h.log)
@@ -104,6 +112,10 @@ func (h *Handler) Reauthenticate(w http.ResponseWriter, r *http.Request) {
 
 // RequestPasswordReset implements api.ServerInterface.
 func (h *Handler) RequestPasswordReset(w http.ResponseWriter, r *http.Request) {
+	if err := h.captcha.Verify(r.Context(), r.Header.Get(turnstileHeader)); err != nil {
+		h.fail(w, r, err)
+		return
+	}
 	req, ok := decode[api.ForgotPasswordRequest](h, w, r)
 	if !ok {
 		return
@@ -384,6 +396,10 @@ func (h *Handler) GetApiKeySelf(w http.ResponseWriter, r *http.Request) { //noli
 
 // Signup implements api.ServerInterface.
 func (h *Handler) Signup(w http.ResponseWriter, r *http.Request) {
+	if err := h.captcha.Verify(r.Context(), r.Header.Get(turnstileHeader)); err != nil {
+		h.fail(w, r, err)
+		return
+	}
 	req, ok := decode[api.SignupRequest](h, w, r)
 	if !ok {
 		return

@@ -15,6 +15,7 @@ import {
 } from '@/lib/auth/providers';
 import { AlertCircle, BadgeCheck, Gift } from 'lucide-react';
 import { api } from '@/lib/server/api';
+import { serverConfig } from '@/lib/server/config';
 import { getInviteCookie } from '@/lib/server/invite';
 import { cleanInvite, INVITE_PARAM } from '@/lib/referrals';
 import type { Schemas } from '@/lib/types';
@@ -118,6 +119,7 @@ export default async function SignupPage({
                     closed={!caps.signup_enabled}
                     legal={caps.links}
                     attribution={attribution}
+                    turnstileSitekey={serverConfig().turnstileSitekey}
                     invite={invitation?.valid ? invite : undefined}
                     oauth={
                         oauth
