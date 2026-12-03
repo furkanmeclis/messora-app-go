@@ -100,7 +100,12 @@ export function Turnstile({ sitekey }: { sitekey?: string }) {
     return (
         <div>
             <div ref={ref} />
-            <input type="hidden" name="cf-turnstile-response" value={token} readOnly />
+            <input
+                type="hidden"
+                name="cf-turnstile-response"
+                value={token}
+                readOnly
+            />
         </div>
     );
 }
