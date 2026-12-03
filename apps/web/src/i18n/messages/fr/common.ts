@@ -30,6 +30,11 @@ const common: Messages['common'] = {
         home: 'Aller à la page d’accueil',
     },
     retry: 'Réessayer',
+    updated: {
+        title: 'Messora a été mis à jour',
+        body: 'Cet onglet utilise encore la version précédente. Rechargez la page pour continuer ; copiez d’abord ce que vous n’avez pas enregistré.',
+        reload: 'Recharger la page',
+    },
     yes: 'Oui',
     no: 'Non',
     on: 'Activé',

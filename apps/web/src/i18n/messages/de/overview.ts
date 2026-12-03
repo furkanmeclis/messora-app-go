@@ -176,7 +176,7 @@ const overview: Messages['overview'] = {
     },
     error: {
         title: 'Diese Seite konnte nicht geladen werden',
-        body: 'Bei der Kommunikation mit der Messora-API ist ein Fehler aufgetreten. Versuchen Sie es erneut; falls es weiterhin passiert, prüfen Sie',
+        body: 'Versuchen Sie es gleich noch einmal. Falls es weiterhin passiert, wenden Sie sich an den Support.',
         reference: '(Referenz {digest})',
     },
 };

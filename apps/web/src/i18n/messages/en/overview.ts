@@ -172,7 +172,7 @@ const overview = {
     },
     error: {
         title: 'This page could not be loaded',
-        body: 'Something went wrong while talking to the Messora API. Try again; if it keeps happening, check',
+        body: 'Try again in a moment. If it keeps happening, contact support.',
         reference: '(reference {digest})',
     },
 };

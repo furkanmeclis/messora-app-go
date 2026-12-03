@@ -177,7 +177,7 @@ const overview: Messages['overview'] = {
     },
     error: {
         title: 'No se ha podido cargar esta página',
-        body: 'Algo ha salido mal al comunicarse con la API de Messora. Inténtelo de nuevo; si sigue ocurriendo, compruebe',
+        body: 'Inténtelo de nuevo en un momento. Si sigue ocurriendo, contacte con soporte.',
         reference: '(referencia {digest})',
     },
 };
