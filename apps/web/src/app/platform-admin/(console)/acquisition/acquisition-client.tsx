@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import type { MessageKey } from '@/i18n/translate';
+import { usePlanKeyName } from '@/components/plan-usage';
 import { ClientDataTable } from '@/components/client-data-table';
 import { useFormatDate } from '@/components/display-preferences';
 import { Badge } from '@/components/ui/badge';
@@ -11,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Label } from '@/components/ui/label';
 import { useLocale, useT } from '@/i18n/client';
+import type { Translate } from '@/i18n/translate';
 import { intlLocale } from '@/i18n/config';
 import type { Schemas } from '@/lib/types';
 
@@ -27,8 +30,15 @@ function usePercent() {
         fmt.format(whole ? part / whole : 0);
 }
 
-export function AcquisitionClient({ data }: { data: Data }) {
+export function AcquisitionClient({
+    data,
+    plans,
+}: {
+    data: Data;
+    plans: Schemas['PlatformPlan'][];
+}) {
     const t = useT();
+    const planName = usePlanKeyName(plans);
     const router = useRouter();
     const formatDate = useFormatDate();
     const pct = usePercent();
@@ -170,7 +180,7 @@ export function AcquisitionClient({ data }: { data: Data }) {
                         r.medium,
                         r.campaign,
                         r.first_touch.landing_page,
-                        r.plan_key,
+                        planName(r.plan_key),
                     ]
                         .filter(Boolean)
                         .join(' ')
@@ -224,7 +234,7 @@ export function AcquisitionClient({ data }: { data: Data }) {
                                     className="text-sm"
                                     data-testid="acq-source"
                                 >
-                                    {r.source}
+                                    {bucketLabel(t, r.source)}
                                 </span>
                             ) : (
                                 <Badge variant="outline">
@@ -238,7 +248,7 @@ export function AcquisitionClient({ data }: { data: Data }) {
                         sortValue: (r) => r.medium,
                         cell: (r) => (
                             <span className="text-sm">
-                                {r.self_signup ? r.medium : '—'}
+                                {r.self_signup ? bucketLabel(t, r.medium) : '—'}
                             </span>
                         ),
                     },
@@ -251,7 +261,9 @@ export function AcquisitionClient({ data }: { data: Data }) {
                                 className="text-sm"
                                 data-testid="acq-campaign"
                             >
-                                {r.self_signup ? r.campaign : '—'}
+                                {r.self_signup
+                                    ? bucketLabel(t, r.campaign)
+                                    : '—'}
                             </span>
                         ),
                     },
@@ -286,12 +298,14 @@ export function AcquisitionClient({ data }: { data: Data }) {
                     {
                         id: 'plan',
                         header: t('acquisition.columns.plan'),
-                        sortValue: (r) => r.plan_key ?? '',
+                        sortValue: (r) => planName(r.plan_key),
                         cell: (r) => (
                             <span className="text-sm">
-                                {r.plan_key ?? '—'}
+                                {planName(r.plan_key)}
                                 <span className="block text-xs text-muted-foreground">
-                                    {r.subscription_status}
+                                    {t(
+                                        `platform.tenants.subscription.${r.subscription_status}` as MessageKey,
+                                    )}
                                 </span>
                             </span>
                         ),
@@ -336,6 +350,19 @@ export function AcquisitionClient({ data }: { data: Data }) {
     );
 }
 
+/** The report's own buckets in the panel's language; others are as reported. */
+function bucketLabel(t: Translate, key: string): string {
+    switch (key) {
+        case '(admin)':
+            return t('acquisition.admin');
+        case '(direct)':
+            return t('acquisition.direct');
+        case '(none)':
+            return t('acquisition.none');
+    }
+    return key;
+}
+
 function BucketCard({
     title,
     rows,
@@ -378,11 +405,9 @@ function BucketCard({
                                 <tr key={b.key} className="border-t">
                                     <td
                                         className="max-w-40 truncate py-1.5"
-                                        title={b.key}
+                                        title={bucketLabel(t, b.key)}
                                     >
-                                        {b.key === '(admin)'
-                                            ? t('acquisition.admin')
-                                            : b.key}
+                                        {bucketLabel(t, b.key)}
                                     </td>
                                     <td className="py-1.5 text-right tabular-nums">
                                         {b.signups}

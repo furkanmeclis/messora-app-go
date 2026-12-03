@@ -1,5 +1,6 @@
 'use client';
 
+import { utcToZoned, zonedToUtc } from '@/lib/timezone';
 import { ClientDataTable } from '@/components/client-data-table';
 import { DetailSheet, EmptyState } from '../../admin-table';
 
@@ -21,7 +22,10 @@ import {
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
 import { notify } from '@/components/notify';
-import { useFormatDateTime } from '@/components/display-preferences';
+import {
+    useFormatDateTime,
+    useDisplayPrefs,
+} from '@/components/display-preferences';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -72,14 +76,6 @@ import { DomainDns } from './domain-dns';
 
 type Tenant = Schemas['PlatformTenantDetail'];
 
-/** datetime-local value (local time) of an ISO instant. */
-function localInput(iso: string | null | undefined): string {
-    if (!iso) return '';
-    const d = new Date(iso);
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
 export function TenantDetail({ tenant }: { tenant: Tenant }) {
     return (
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
@@ -100,8 +96,12 @@ function Details({ tenant }: { tenant: Tenant }) {
     const t = useT();
     const router = useRouter();
     const fmt = useFormatDateTime();
+    const { timeZone } = useDisplayPrefs();
     const [name, setName] = useState(tenant.name);
-    const [trial, setTrial] = useState(localInput(tenant.trial_ends_at));
+    const [trial, setTrial] = useState(
+        // The panel's time zone, so server and browser render the same text.
+        tenant.trial_ends_at ? utcToZoned(tenant.trial_ends_at, timeZone) : '',
+    );
     const [sub, setSub] = useState(tenant.subscription_status);
     const [pending, start] = useTransition();
     const save = (body: Schemas['UpdatePlatformTenantRequest']) =>
@@ -170,9 +170,10 @@ function Details({ tenant }: { tenant: Tenant }) {
                             disabled={pending || !trial}
                             onClick={() =>
                                 save({
-                                    trial_ends_at: new Date(
+                                    trial_ends_at: zonedToUtc(
                                         trial,
-                                    ).toISOString(),
+                                        timeZone,
+                                    )?.toISOString(),
                                 })
                             }
                         >

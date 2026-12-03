@@ -194,7 +194,7 @@ export function SignInSettingsForm({
     return (
         <div className="grid max-w-4xl gap-6">
             <Card>
-                <CardContent className="flex items-start justify-between gap-4 pt-6">
+                <CardContent className="flex items-start justify-between gap-4">
                     <div className="space-y-1">
                         <p className="font-medium">
                             {t('signin.admin.allowSignup')}

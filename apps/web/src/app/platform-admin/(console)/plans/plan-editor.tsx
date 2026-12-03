@@ -370,7 +370,7 @@ export function PlanEditor({
                     if (k) setTab(k);
                 }}
             >
-                <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+                <div className="-mx-4 overflow-x-auto px-4 [contain:inline-size] md:mx-0 md:px-0">
                     <TabsList>
                         {trigger(
                             'general',

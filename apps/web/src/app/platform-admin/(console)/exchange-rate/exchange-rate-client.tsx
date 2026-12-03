@@ -25,7 +25,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { useT } from '@/i18n/client';
+import { useNumbers, useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import {
     fetchFXAction,
@@ -39,6 +39,7 @@ export function ExchangeRate({ fx }: { fx: Schemas['FXOverview'] }) {
     const t = useT();
     const fmtDate = useFormatDate();
     const fmt = useFormatDateTime();
+    const { amount } = useNumbers();
     const router = useRouter();
     const [pending, start] = useTransition();
     const [manual, setManual] = useState('');
@@ -56,7 +57,7 @@ export function ExchangeRate({ fx }: { fx: Schemas['FXOverview'] }) {
         },
         {
             id: 'currency',
-            header: 'Ccy',
+            header: t('cards.admin.fx.currency'),
             cell: (r) => r.currency,
             sortValue: (r) => r.currency,
         },
@@ -79,7 +80,7 @@ export function ExchangeRate({ fx }: { fx: Schemas['FXOverview'] }) {
             header: t('cards.admin.fx.rate'),
             cell: (r) => (
                 <span className="flex items-center gap-2 font-mono">
-                    {r.rate}
+                    {amount(r.rate)}
                     {r.applied && (
                         <Badge variant="outline">
                             {t('cards.admin.fx.inEffect')}
@@ -91,13 +92,13 @@ export function ExchangeRate({ fx }: { fx: Schemas['FXOverview'] }) {
         {
             id: 'fs',
             header: t('cards.admin.fx.forexSelling'),
-            cell: (r) => r.forex_selling || '—',
+            cell: (r) => amount(r.forex_selling),
             defaultHidden: true,
         },
         {
             id: 'bs',
             header: t('cards.admin.fx.banknoteSelling'),
-            cell: (r) => r.banknote_selling || '—',
+            cell: (r) => amount(r.banknote_selling),
             defaultHidden: true,
         },
         {
@@ -118,7 +119,7 @@ export function ExchangeRate({ fx }: { fx: Schemas['FXOverview'] }) {
                         className="font-mono text-3xl font-semibold"
                         data-testid="fx-current"
                     >
-                        {fx.usd_try}
+                        {amount(fx.usd_try)}
                     </span>
                     <span className="text-xs text-muted-foreground">
                         USD → TL

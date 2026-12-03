@@ -105,7 +105,10 @@ export function CallbacksTable({ rows }: { rows: Row[] }) {
         {
             id: 'status',
             header: t('cards.admin.callbacks.status'),
-            cell: (r) => r.status || '—',
+            cell: (r) =>
+                r.status === 'success' || r.status === 'failed'
+                    ? t(`cards.admin.callbacks.statuses.${r.status}`)
+                    : r.status || '—',
         },
         {
             id: 'amount',
