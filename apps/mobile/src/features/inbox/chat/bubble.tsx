@@ -42,6 +42,7 @@ import {
     VideoMedia,
     conversationMediaUrl,
     type Headers,
+    type SaveFile,
 } from '../media';
 import { snapshotView, TemplateMessage } from '../template-view';
 import { WaText } from '../wa-text';
@@ -54,6 +55,7 @@ import {
     reactionsLabel,
     REACTIONS,
 } from './reactions';
+import { saveableOf, type Saveable } from './save-logic';
 import { REPLY_SWIPE, replyDrag, replyTriggered } from './swipe-logic';
 import { outboxSnippet, type Bubble, type Quote } from './thread';
 import { TickIcon } from './ticks';
@@ -80,6 +82,10 @@ export type BubbleContext = {
     onReactions: (m: InboxMessage) => void;
     onInfo: (m: InboxMessage) => void;
     onCopy: (text: string) => void;
+    /** Keeps a photo, video or document on the phone and says how it went. */
+    onSave: (item: Saveable) => void;
+    /** The same for the full-screen viewer, which shows the result itself. */
+    saveQuietly: (item: Saveable) => ReturnType<SaveFile>;
     onJump: (messageId: string) => void;
     onRetry: (item: OutboxItem) => void;
     onDiscard: (item: OutboxItem) => void;
@@ -508,6 +514,8 @@ function useContent(m: InboxMessage, ctx: BubbleContext) {
             trailing={room ? spacer() : null}
         />
     );
+    const saveable = saveableOf(m, ctx.ws, ctx.conversationId);
+    const onSave = saveable ? () => ctx.saveQuietly(saveable) : undefined;
     if (m.template)
         return {
             node: (
@@ -516,6 +524,7 @@ function useContent(m: InboxMessage, ctx: BubbleContext) {
                         v={snapshotView(ctx.ws, ctx.conversationId, m.template)}
                         ws={ctx.ws}
                         headers={ctx.headers}
+                        onSave={onSave}
                     />
                 </View>
             ),
@@ -535,6 +544,7 @@ function useContent(m: InboxMessage, ctx: BubbleContext) {
                                 label={caption || kindLabel(t, 'image')}
                                 width={inner}
                                 radius={9}
+                                onSave={onSave}
                             />
                             {caption ? (
                                 <View style={{ paddingHorizontal: 5 }}>
@@ -573,6 +583,7 @@ function useContent(m: InboxMessage, ctx: BubbleContext) {
                                 label={media.filename || kindLabel(t, 'video')}
                                 width={inner}
                                 radius={9}
+                                onSave={onSave}
                             />
                             {caption ? (
                                 <View style={{ paddingHorizontal: 5 }}>
@@ -763,6 +774,11 @@ export const MessageBubble = memo(function MessageBubble({
     const mine = ownReaction(m.reactions);
     const badge = reactionBadge(m.reactions);
     const reactable = ctx.canReact && Boolean(m.wamid);
+    const saveable = saveableOf(m, ctx.ws, ctx.conversationId);
+    const saveLabel =
+        saveable?.kind === 'document'
+            ? t('inbox.save.document')
+            : t('inbox.save.toGallery');
     const menu: MenuItem[] = [
         {
             id: 'reply',
@@ -796,10 +812,17 @@ export const MessageBubble = memo(function MessageBubble({
             icon: 'doc.on.doc',
             hidden: !copy,
         },
+        {
+            id: 'save',
+            title: saveLabel,
+            icon: 'square.and.arrow.down',
+            hidden: !saveable,
+        },
         { id: 'info', title: t('inbox.chat.info'), icon: 'info.circle' },
     ];
     const onMenu = (id: string) => {
-        if (id === 'reply') ctx.onReply(m);
+        if (id === 'save' && saveable) ctx.onSave(saveable);
+        else if (id === 'reply') ctx.onReply(m);
         else if (id === 'copy') ctx.onCopy(copy);
         else if (id === 'info') ctx.onInfo(m);
         else if (id === 'unreact') ctx.onReact(m, '');
@@ -869,6 +892,9 @@ export const MessageBubble = memo(function MessageBubble({
                                                   label: t('inbox.chat.copy'),
                                               },
                                           ]
+                                        : []),
+                                    ...(saveable
+                                        ? [{ name: 'save', label: saveLabel }]
                                         : []),
                                     {
                                         name: 'info',

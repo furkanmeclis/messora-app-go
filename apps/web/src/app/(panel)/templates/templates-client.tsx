@@ -1,5 +1,6 @@
 'use client';
 
+import { inSentence } from '@/i18n/text';
 import { useState, useTransition } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useOpenRecordFromQuery } from '@/hooks/use-open-from-query';
@@ -53,7 +54,7 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { useFormatDateTime } from '@/components/display-preferences';
-import { useLocale, useT } from '@/i18n/client';
+import { useT } from '@/i18n/client';
 import type { Translate } from '@/i18n/translate';
 import {
     TEMPLATE_STATUSES,
@@ -85,6 +86,13 @@ function statusLabel(t: Translate, s: string): string {
     return (TEMPLATE_STATUSES as readonly string[]).includes(s)
         ? t(`templates.statuses.${s as (typeof TEMPLATE_STATUSES)[number]}`)
         : s.charAt(0) + s.slice(1).toLowerCase();
+}
+
+/** A template category inside a sentence or list: "marketing". */
+function categoryLabel(t: Translate, c: string): string {
+    return c in CATEGORIES
+        ? inSentence(t(`templates.categories.${c as Category}`))
+        : c.toLowerCase();
 }
 
 export function TemplateStatusBadge({ status }: { status: string }) {
@@ -206,7 +214,6 @@ export function TemplateList({
     hasAccounts: boolean;
 }) {
     const t = useT();
-    const locale = useLocale();
     const [q, setQ] = useState('');
     const [cat, setCat] = useState('all');
     const [lang, setLang] = useState('all');
@@ -219,12 +226,7 @@ export function TemplateList({
         setOpen,
         loadTemplate,
     );
-    const category = (c: string) =>
-        c in CATEGORIES
-            ? t(`templates.categories.${c as Category}`).toLocaleLowerCase(
-                  locale,
-              )
-            : c.toLowerCase();
+    const category = (c: string) => categoryLabel(t, c);
     const languages = [...new Set(templates.map((x) => x.language))].sort();
     const shown = templates.filter((x) => {
         const sh = shapeOf(x);
@@ -515,7 +517,8 @@ function TemplateDetails({
                                 {tpl.name}
                             </SheetTitle>
                             <SheetDescription>
-                                {tpl.language} · {tpl.category.toLowerCase()}
+                                {tpl.language} ·{' '}
+                                {categoryLabel(t, tpl.category)}
                                 {tpl.account_name
                                     ? ` · ${tpl.account_name}`
                                     : ''}

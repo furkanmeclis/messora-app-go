@@ -332,7 +332,8 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// Token problems reach the owners and admins by e-mail (when SMTP is
 	// set up); the panel shows them regardless.
 	ch.SetNotifier(func(ctx context.Context, a channels.Attention) {
-		idsvc.NotifyChannelAttention(ctx, identity.ChannelAttentionNotice{AccountName: a.AccountName, WabaID: a.WabaID, Reason: a.Reason})
+		idsvc.NotifyChannelAttention(ctx, identity.ChannelAttentionNotice{AccountName: a.AccountName, WabaID: a.WabaID,
+			Reason: func(locale string) string { return channels.ReasonIn(locale, a.Reason) }})
 	})
 	media := messaging.NewMediaStore(stores.Private)
 	msg := messaging.New(pool, ch, media, log)

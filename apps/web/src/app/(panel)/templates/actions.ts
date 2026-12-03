@@ -13,7 +13,11 @@ export async function deleteTemplateDraftAction(
     id: string,
 ): Promise<ActionResult> {
     if (!UUID.test(id)) {
-        return { ok: false, code: 'NOT_FOUND', message: 'Not found.' };
+        return {
+            ok: false,
+            code: 'NOT_FOUND',
+            message: (await getT())('errors.NOT_FOUND'),
+        };
     }
     const res = await runAction(() =>
         api(`/template-drafts/${id}`, { method: 'DELETE' }).then(
@@ -30,7 +34,7 @@ export async function createTemplateAction(
     idempotencyKey: string,
 ): Promise<ActionResult<Template>> {
     const t = await getT();
-    if (!UUID.test(input.account_id)) {
+    if (!UUID.test(input.account_id ?? '')) {
         const message = t('templates.validation.chooseAccount');
         return {
             ok: false,

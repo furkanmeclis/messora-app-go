@@ -23,7 +23,7 @@ faq:
     a: "Hesabınıza yeni bir giriş yapıldığında gelen bildirim panelde her zaman açıktır ve kapatılamaz. Bu giriş için ayrıca güvenlik e-postası gönderilir."
 ---
 
-Bildirimler, bu çalışma alanında sizinle ilgili olan her şeyi tek yerde toplar: size atanan sohbetler, notlarda sizden bahsedilmesi, biten kampanyalar, hata veren otomasyonlar, destek yanıtları. Her olayın size panelde mi, anlık bildirim olarak mı yoksa e-postayla mı ulaşacağını siz seçersiniz.
+Bildirimler, bu çalışma alanında sizinle ilgili olan her şeyi tek yerde toplar: size atanan konuşmalar, notlarda sizden bahsedilmesi, biten kampanyalar, hata veren otomasyonlar, destek yanıtları. Her olayın size panelde mi, anlık bildirim olarak mı yoksa e-postayla mı ulaşacağını siz seçersiniz.
 
 ## Bildirim merkezi
 
@@ -56,10 +56,10 @@ Messora'nın varsayılan ayarları aşağıdadır (Panelde / Anlık / E-posta). 
 
 | Olay | Varsayılan |
 |---|---|
-| **Bana bir sohbet atandığında** | açık / açık / açık |
-| **Sohbetime yeni mesaj geldiğinde** | açık / açık / kapalı |
+| **Bana bir konuşma atandığında** | açık / açık / açık |
+| **Konuşmalarıma yeni mesaj geldiğinde** | açık / açık / kapalı |
 | **Bir notta benden bahsedildiğinde** | açık / açık / açık |
-| **Bir sohbet bana devredildiğinde** | açık / açık / açık |
+| **Bir konuşma bana devredildiğinde** | açık / açık / açık |
 | **Bir kampanya tamamlandığında** | açık / kapalı / açık |
 | **Bir kampanya hatayla durduğunda** | açık / açık / açık |
 | **Kişi içe aktarma bittiğinde** | açık / kapalı / kapalı |

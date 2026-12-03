@@ -5,17 +5,11 @@ import { CalendarClock, Gauge, Receipt, TrendingUp } from 'lucide-react';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Spinner } from '@/components/ui/spinner';
-import { useT } from '@/i18n/client';
-import { NUMBER_LOCALE } from '@/lib/format';
+import { useNumbers, useT } from '@/i18n/client';
+import type { Translate } from '@/i18n/translate';
 import type { ActionResult, Schemas, Template } from '@/lib/types';
 import { forecastAction, type CampaignForecast } from './analytics-actions';
 import { SourceBadge } from './[id]/analysis';
-
-const n = (v: number) => v.toLocaleString(NUMBER_LOCALE);
-const pct = (r: number | null | undefined) =>
-    r == null
-        ? '—'
-        : `%${(r * 100).toLocaleString(NUMBER_LOCALE, { maximumFractionDigits: 1 })}`;
 
 /** The quick reply button texts of a template (keys of a reaction map). */
 export function quickRepliesOf(t: Template): string[] {
@@ -31,13 +25,15 @@ export function quickRepliesOf(t: Template): string[] {
     return out;
 }
 
-function duration(sec: number): string {
+function duration(t: Translate, sec: number): string {
     const d = Math.floor(sec / 86400);
     const h = Math.floor((sec % 86400) / 3600);
     const m = Math.ceil((sec % 3600) / 60);
-    if (d > 0) return `${d} g ${h} sa`;
-    if (h > 0) return `${h} sa ${m} dk`;
-    return sec < 60 ? `${Math.max(1, Math.round(sec))} sn` : `${m} dk`;
+    if (d > 0) return t('common.duration.daysHours', { d, h });
+    if (h > 0) return t('common.duration.hoursMinutes', { h, m });
+    return sec < 60
+        ? t('common.duration.seconds', { n: Math.max(1, Math.round(sec)) })
+        : t('common.duration.minutes', { n: m });
 }
 
 /**
@@ -51,6 +47,7 @@ export function ForecastPanel({
     input: Schemas['CampaignForecastRequest'];
 }) {
     const t = useT();
+    const { number: n, percent: pct } = useNumbers();
     const formatDateTime = useFormatDateTime();
     const key = JSON.stringify(input);
     const [result, setResult] = useState<{
@@ -133,7 +130,7 @@ export function ForecastPanel({
                         ) : (
                             <>
                                 <span className="text-lg font-semibold">
-                                    {duration(f.duration_seconds)}
+                                    {duration(t, f.duration_seconds)}
                                 </span>
                                 {f.finish_at && (
                                     <span className="ml-2 text-muted-foreground">
@@ -145,15 +142,11 @@ export function ForecastPanel({
                         )}
                         <p className="text-xs text-muted-foreground">
                             {t('analytics.forecast.sharePerSecond', {
-                                rate: f.capacity.share_mps.toLocaleString(
-                                    NUMBER_LOCALE,
-                                    { maximumFractionDigits: 1 },
+                                rate: n(f.capacity.share_mps, 1),
+                                capacity: n(
+                                    f.capacity.campaign_capacity_mps,
+                                    1,
                                 ),
-                                capacity:
-                                    f.capacity.campaign_capacity_mps.toLocaleString(
-                                        NUMBER_LOCALE,
-                                        { maximumFractionDigits: 1 },
-                                    ),
                             })}
                             {f.capacity.others.length > 0 &&
                                 ` ${t('analytics.forecast.others', { count: f.capacity.others.length })}`}
@@ -182,11 +175,7 @@ export function ForecastPanel({
                     </dt>
                     <dd data-testid="forecast-cost">
                         <span className="text-lg font-semibold tabular-nums">
-                            {Number(f.cost.amount).toLocaleString(
-                                NUMBER_LOCALE,
-                                { maximumFractionDigits: 4 },
-                            )}{' '}
-                            {f.cost.currency}
+                            {n(Number(f.cost.amount), 4)} {f.cost.currency}
                         </span>
                         {f.cost.not_in_rate_card > 0 && (
                             <p className="text-xs text-amber-600 dark:text-amber-400">

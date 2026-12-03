@@ -1,5 +1,6 @@
 'use client';
 
+import { inSentence } from '@/i18n/text';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Images, Search, Upload } from 'lucide-react';
 import { toast } from 'sonner';
@@ -395,7 +396,7 @@ function LibraryGrid({
                 <p className="text-sm text-muted-foreground">
                     {t('library.picker.empty', {
                         kind: kinds
-                            .map((k) => t(`library.kinds.${k}`).toLowerCase())
+                            .map((k) => inSentence(t(`library.kinds.${k}`)))
                             .join(' / '),
                     })}
                 </p>

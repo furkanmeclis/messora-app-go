@@ -7206,6 +7206,8 @@ components:
         parameter_format: NAMED
       properties:
         account_id:
+          description: The WhatsApp account to create the template on. May be left
+            out when the workspace has exactly one connected account.
           format: uuid
           type: string
         category:
@@ -7239,7 +7241,6 @@ components:
             - NAMED
           type: string
       required:
-        - account_id
         - name
         - language
         - category
@@ -22637,9 +22638,10 @@ paths:
         the `templates.manage` scope.
       operationId: uploadTemplateSample
       parameters:
-        - in: query
+        - description: The WhatsApp account. May be left out when the workspace has
+            exactly one connected account.
+          in: query
           name: account_id
-          required: true
           schema:
             format: uuid
             type: string

@@ -254,6 +254,12 @@ test('an agent opens a conversation, replies and sees the delivery update', asyn
     await asked.getByTestId('react').click();
     await page.getByTestId('reaction-more').click();
     await picker.getByRole('searchbox').fill('kalp');
+    // The list is filtered a moment after the typing; keys pressed before
+    // that act on the old list.
+    await expect(
+        picker.getByRole('gridcell', { name: /^grinning face$/i }),
+    ).toBeHidden();
+    await expect(picker.getByRole('gridcell').first()).toBeVisible();
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
     await expect(picker).toBeHidden();

@@ -316,8 +316,13 @@ func (h *Handler) CreateTemplate(w http.ResponseWriter, r *http.Request, _ api.C
 		httpx.WriteError(w, r, err, h.log)
 		return
 	}
+	account, err := h.svc.templateAccount(r.Context(), req.AccountId)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
 	comps, _ := json.Marshal(req.Components)
-	in := TemplateInput{AccountID: req.AccountId, Name: req.Name, Language: req.Language, Category: string(req.Category), Components: comps}
+	in := TemplateInput{AccountID: account, Name: req.Name, Language: req.Language, Category: string(req.Category), Components: comps}
 	if req.ParameterFormat != nil {
 		in.ParameterFormat = string(*req.ParameterFormat)
 	}
@@ -362,7 +367,12 @@ func deref(s *string) string {
 
 // UploadTemplateSample implements api.ServerInterface; the body is the file.
 func (h *Handler) UploadTemplateSample(w http.ResponseWriter, r *http.Request, p api.UploadTemplateSampleParams) {
-	handle, mime, size, err := h.svc.UploadTemplateSample(r.Context(), p.AccountId, p.Filename, r.Header.Get("Content-Type"), r.Body)
+	account, err := h.svc.templateAccount(r.Context(), p.AccountId)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	handle, mime, size, err := h.svc.UploadTemplateSample(r.Context(), account, p.Filename, r.Header.Get("Content-Type"), r.Body)
 	if err != nil {
 		httpx.WriteError(w, r, err, h.log)
 		return

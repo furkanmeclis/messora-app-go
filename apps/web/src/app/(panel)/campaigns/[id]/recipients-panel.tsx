@@ -46,9 +46,8 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { useT } from '@/i18n/client';
+import { useNumbers, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
-import { NUMBER_LOCALE } from '@/lib/format';
 import type { Campaign, Schemas } from '@/lib/types';
 import {
     bulkRecipientsAction,
@@ -136,6 +135,7 @@ export function RecipientsPanel({
     canEdit: boolean;
 }) {
     const t = useT();
+    const { number: fmt } = useNumbers();
     const router = useRouter();
     const formatDateTime = useFormatDateTime();
     const { guard } = useReauth();
@@ -373,7 +373,7 @@ export function RecipientsPanel({
             cell: (r) => (
                 <span className="text-xs whitespace-nowrap tabular-nums">
                     {r.cost
-                        ? `${Number(r.cost).toLocaleString(NUMBER_LOCALE, { maximumFractionDigits: 4 })} ${r.cost_currency ?? ''}`
+                        ? `${fmt(Number(r.cost), 4)} ${r.cost_currency ?? ''}`
                         : '—'}
                 </span>
             ),

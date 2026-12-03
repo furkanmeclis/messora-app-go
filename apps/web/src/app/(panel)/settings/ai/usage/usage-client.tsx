@@ -33,8 +33,8 @@ import {
     type ChartConfig,
 } from '@/components/ui/chart';
 import { Segmented } from '@/components/ui/segmented';
-import { useT } from '@/i18n/client';
-import { NUMBER_LOCALE } from '@/lib/format';
+import { useLocale, useNumbers, useT } from '@/i18n/client';
+import { intlLocale } from '@/i18n/config';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { RANGES, type Range } from './ranges';
@@ -42,18 +42,27 @@ import { RANGES, type Range } from './ranges';
 type Summary = Schemas['AIUsageSummary'];
 type Group = Schemas['AIUsageGroup'];
 
-const n = (v: number) => v.toLocaleString(NUMBER_LOCALE);
-const usd = (v: string | number) => {
-    const x = typeof v === 'number' ? v : Number(v);
-    return `$${x.toLocaleString(NUMBER_LOCALE, {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: x !== 0 && Math.abs(x) < 0.01 ? 6 : 2,
-    })}`;
-};
-const ms = (v: number) =>
-    v >= 1000
-        ? `${(v / 1000).toLocaleString(NUMBER_LOCALE, { maximumFractionDigits: 1 })} s`
-        : `${Math.round(v)} ms`;
+/** Dollar amounts and response times in the panel's language. */
+function useUsageFormat() {
+    const locale = intlLocale(useLocale());
+    const { number } = useNumbers();
+    const t = useT();
+    const usd = (v: string | number) => {
+        const x = Number(v);
+        return new Intl.NumberFormat(locale, {
+            style: 'currency',
+            currency: 'USD',
+            currencyDisplay: 'narrowSymbol',
+            minimumFractionDigits: 2,
+            maximumFractionDigits: x !== 0 && Math.abs(x) < 0.01 ? 6 : 2,
+        }).format(x);
+    };
+    const ms = (v: number) =>
+        v >= 1000
+            ? t('common.duration.seconds', { n: number(v / 1000, 1) })
+            : `${Math.round(v)} ms`;
+    return { usd, ms };
+}
 
 function Kpi({
     icon: Icon,
@@ -132,6 +141,8 @@ function GroupTable({
     testId: string;
 }) {
     const t = useT();
+    const { number: n } = useNumbers();
+    const { usd, ms } = useUsageFormat();
     const columns: ClientColumn<Group>[] = [
         {
             id: 'name',
@@ -218,6 +229,8 @@ export function UsageClient({
     byPurpose: Group[];
 }) {
     const t = useT();
+    const { number: n, percent } = useNumbers();
+    const { usd, ms } = useUsageFormat();
     const router = useRouter();
     const formatDate = useFormatDate();
     const s = summary.totals;
@@ -320,11 +333,7 @@ export function UsageClient({
                 <Kpi
                     icon={Repeat}
                     label={t('ai.usage.handoffRate')}
-                    value={
-                        rate == null
-                            ? '—'
-                            : `%${(rate * 100).toLocaleString(NUMBER_LOCALE, { maximumFractionDigits: 1 })}`
-                    }
+                    value={percent(rate)}
                     hint={t('ai.usage.handoffHint', {
                         escalations: n(summary.escalations),
                         conversations: n(summary.ai_conversations),

@@ -121,6 +121,7 @@ export function LibraryClient({
     focusUpload?: boolean;
 }) {
     const t = useT();
+    const locale = useLocale();
     const router = useRouter();
     const [assets, setAssets] = useState(initial);
     const [next, setNext] = useState(initialNext);
@@ -342,7 +343,7 @@ export function LibraryClient({
                                     <p className="flex items-center gap-1 text-xs text-muted-foreground">
                                         <VisibilityIcon v={a.visibility} />
                                         {t(`library.kinds.${a.kind}`)} ·{' '}
-                                        {formatBytes(a.size_bytes)}
+                                        {formatBytes(a.size_bytes, locale)}
                                     </p>
                                 </div>
                                 {menu(a)}
@@ -732,6 +733,7 @@ function AssetTable({
     onOpen: (a: MediaAsset) => void;
 }) {
     const t = useT();
+    const locale = useLocale();
     const formatDateTime = useFormatDateTime();
     return (
         <ClientDataTable
@@ -780,7 +782,7 @@ function AssetTable({
                     sortValue: (a) => a.size_bytes,
                     cell: (a) => (
                         <span className="text-sm whitespace-nowrap">
-                            {formatBytes(a.size_bytes)}
+                            {formatBytes(a.size_bytes, locale)}
                         </span>
                     ),
                 },
@@ -875,6 +877,7 @@ function DetailSheet({
     onDelete: (a: MediaAsset) => void;
 }) {
     const t = useT();
+    const locale = useLocale();
     const formatDateTime = useFormatDateTime();
     const [detail, setDetail] = useState<MediaAssetDetail | null>(null);
     const [form, setForm] = useState({ name: '', folder: '', tags: '' });
@@ -1094,7 +1097,7 @@ function DetailSheet({
                                 <dt className="text-muted-foreground">
                                     {t('library.detail.size')}
                                 </dt>
-                                <dd>{formatBytes(a.size_bytes)}</dd>
+                                <dd>{formatBytes(a.size_bytes, locale)}</dd>
                                 {dims && (
                                     <>
                                         <dt className="text-muted-foreground">

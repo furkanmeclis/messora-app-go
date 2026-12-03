@@ -327,6 +327,7 @@ const channels = {
             popupOpen: "Finish the steps in Meta's window…",
             cancelledByUser:
                 "Meta's window was closed before the end (at {step}). Nothing was connected.",
+            noNumber: 'No phone number was chosen in Meta’s window.',
             metaError: 'Meta reported an error: {message}',
             coexistence:
                 'Numbers that stay on the WhatsApp Business app (coexistence) are not supported yet; choose a number for the Cloud API.',

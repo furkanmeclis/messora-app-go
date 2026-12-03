@@ -92,7 +92,7 @@ const errors: Messages['errors'] = {
     TENANT_HOST_NOT_IN_PLAN:
         'Bu adres Kurumsal plandaki çalışma alanları içindir. Ortak adresi kullanın.',
     QUOTA_EXCEEDED: 'Çalışma alanının aylık API kotası doldu.',
-    AI_UNAVAILABLE: 'AI bu sohbette kullanılamıyor: {detail}',
+    AI_UNAVAILABLE: 'AI bu konuşmada kullanılamıyor: {detail}',
     DRAFT_DECIDED: 'Bu taslak için zaten karar verildi.',
     AI_DISABLED:
         'Yapay zekâ firma genelinde kapalı. Ayarlar → Yapay zekâ bölümünden açın.',
@@ -179,5 +179,109 @@ const errors: Messages['errors'] = {
         'Tag Manager kapsayıcıyı derleyemedi. Hangi etiketin hatalı olduğunu görmek için orada açın.',
     GOOGLE_VERSION_NOT_PUBLISHED:
         'Sürüm oluşturuldu ama yayınlanmadı. Tag Manager’da Sürümler altından yayınlayın. {detail}',
+    ACCESS_TOKEN_EXPIRED: 'Oturumunuz sona erdi. Yeniden giriş yapın.',
+    API_UNREACHABLE: 'Messora’ya şu an ulaşılamıyor. Birazdan tekrar deneyin.',
+    AI_BUDGET_EXCEEDED: 'Çalışma alanının aylık AI bütçesi doldu.',
+    ASSISTANT_BUSY: 'Asistan bu sohbette hâlâ yanıt veriyor.',
+    ASSISTANT_NOT_CONFIGURED: 'Asistan için henüz bir AI modeli seçilmedi.',
+    ASSISTANT_NOT_PENDING: 'Bu işlem için zaten karar verildi.',
+    ASSISTANT_RATE_LIMITED:
+        'Bir dakikada çok fazla soru soruldu. Biraz bekleyin.',
+    ASSISTANT_SUPPORT_SESSION: 'Asistan destek oturumlarında kullanılamaz.',
+    BATCH_FAILED: 'Benzersiz kodlar üretilemedi. Başka bir ön ek deneyin.',
+    BOOTSTRAP_COMPLETE: 'Platformun zaten bir yöneticisi var.',
+    BOOTSTRAP_TOKEN_INVALID:
+        'Bu bağlantı geçersiz veya süresi dolmuş. `messora admin create` ile yenisini oluşturun.',
+    CALLBACK_NOT_VERIFIED: 'Bu bildirimin hash değeri eşleşmedi; işlenemez.',
+    CAMPAIGN_FINISHED: 'Biten bir kampanya değiştirilemez.',
+    CARD_CHECKOUT_FAILED:
+        'PayTR ödeme sayfasını açmadı. Tekrar deneyin ya da havale ile ödeyin.',
+    CARD_DELETE_FAILED: 'PayTR kartı silmedi. Daha sonra tekrar deneyin.',
+    CARD_PAYMENTS_DISABLED: 'Kartla ödeme kullanılamıyor.',
+    CARD_PAYMENT_NOT_PAID: 'Yalnızca ödenmiş bir kart ödemesi iade edilebilir.',
+    CARD_REFUND_FAILED: 'PayTR iadeyi reddetti: {detail}',
+    CREDITS_UNAVAILABLE: 'AI kredileri kullanılamıyor.',
+    DATA_REQUEST_DECIDED: 'Talep artık karar beklemiyor.',
+    DATA_REQUEST_NOT_CANCELLABLE: 'Talep artık iptal edilemez.',
+    DECLARATIONS_CHANGED: 'Beyanlar değişti. Yeniden okuyun.',
+    DOMAIN_NOT_VERIFIED: 'Önce alan adını doğrulayın.',
+    DOMAIN_PRIMARY: 'Önce başka bir alan adını ana adres yapın.',
+    DOMAIN_REQUIRED: 'Firmanın kendi alt alan adı kaldırılamaz.',
+    DOMAIN_TAKEN: 'Bu alan adı zaten kullanılıyor.',
+    EMAIL_CHANGE_INVALID: 'Bu onay bağlantısı geçersiz veya süresi dolmuş.',
+    EMAIL_NOT_VERIFIED:
+        'Önce e-posta adresinizi doğrulayın: gönderdiğimiz bağlantıyı açın ya da yenisini isteyin.',
+    EXPORTS_UNAVAILABLE: 'Dışa aktarma kullanılamıyor.',
+    EXPORT_NOT_READY:
+        'Dışa aktarma hazır değil ya da bağlantısının süresi dolmuş.',
+    EXPORT_TOO_LARGE:
+        'Bu dışa aktarma doğrudan indirmek için çok büyük; rapor olarak oluşturun.',
+    FEEDBACK_CONVERTED: 'Bu geri bildirim zaten bir talebe dönüştürüldü.',
+    HANDOFF_INVALID:
+        'Bu giriş bağlantısı geçersiz veya süresi dolmuş. Yeniden giriş yapın.',
+    META_API_ERROR: 'Meta isteği reddetti: {detail}',
+    MOBILE_PUSH_UNAVAILABLE: 'Mobil bildirimler burada ayarlanamaz.',
+    NO_BASE_DOMAIN:
+        'Çalışma alanı adresleri ayarlanmamış (TENANT_BASE_DOMAIN).',
+    NO_SAVED_CARD: 'Kayıtlı kart yok.',
+    OAUTH_ACCOUNT_UNVERIFIED:
+        'Önce şifrenizle giriş yapıp Messora e-posta adresinizi doğrulayın, sonra bu hesabı bağlayın.',
+    OAUTH_ALREADY_LINKED:
+        'Bu sağlayıcıdan bir hesap zaten bağlı. Önce onun bağlantısını kaldırın.',
+    OAUTH_EMAIL_UNVERIFIED:
+        'Sağlayıcıda bu hesabın doğrulanmış e-posta adresi yok. Önce orada doğrulayın.',
+    OAUTH_FAILED: 'Sağlayıcı girişi onaylamadı. Tekrar deneyin.',
+    OAUTH_IDENTITY_TAKEN: 'Bu hesap zaten başka bir Messora hesabına bağlı.',
+    OAUTH_NONCE_INVALID: 'Bu giriş denemesinin süresi doldu. Baştan başlayın.',
+    OAUTH_NO_ACCOUNT:
+        'Bu adresle bir Messora hesabı yok. Şifrenizle giriş yapın ya da davet isteyin.',
+    OAUTH_PROVIDER_DISABLED: 'Bu giriş yöntemi kullanılamıyor.',
+    OAUTH_STATE_INVALID:
+        'Bu giriş denemesinin süresi doldu ya da zaten kullanıldı. Baştan başlayın.',
+    OFFER_EXPIRED:
+        'Teklifin süresi doldu. Süren bir teklif seçin ya da yenisini oluşturun.',
+    ONBOARDING_CODE_REQUIRED:
+        'Kod değişimi başarısız: firma kendi panelinden Meta ile yeniden bağlanmalı.',
+    OUTSIDE_SERVICE_WINDOW:
+        'Müşteri son 24 saatte bu numaraya yazmadı; yalnızca onaylı şablonlar gönderilebilir.',
+    PARTNERS_UNAVAILABLE: 'Onaylama kullanılamıyor.',
+    PASSKEYS_UNAVAILABLE:
+        'Passkey bu adreste kullanılamıyor. Şifrenizle giriş yapın.',
+    PASSKEY_EXISTS: 'Bu passkey zaten kayıtlı.',
+    PASSKEY_INVALID:
+        'Bu passkey doğrulanamadı. Tekrar deneyin ya da şifrenizle giriş yapın.',
+    PASSKEY_LIMIT: 'Passkey sınırına ulaştınız. Önce birini kaldırın.',
+    PASSWORD_RESET_REQUIRED:
+        'Devam etmek için “Şifremi unuttum” ile yeni bir şifre belirleyin.',
+    PAYTR_UNAVAILABLE: 'PayTR yanıt vermedi. Daha sonra tekrar deneyin.',
+    PLAN_EXISTS: 'Bu anahtara sahip bir plan zaten var.',
+    PLAN_REQUEST_CLOSED: 'Talep zaten kapatıldı.',
+    PROVIDER_EXISTS:
+        'Messora’nın bu sağlayıcı için zaten bir anahtarı var; onu düzenleyin.',
+    REFERRAL_DECIDED:
+        'Bu davet için zaten karar verildi; sayılan bir daveti geri alabilirsiniz.',
+    REFERRAL_NOT_IN_REVIEW:
+        'Yalnızca inceleme bekleyen bir davet onaylanabilir.',
+    REFERRAL_NOT_QUALIFIED: 'Yalnızca sayılan bir davet geri alınabilir.',
+    REWARD_REVOKED: 'Bu ödül zaten geri alındı.',
+    SEALER_UNAVAILABLE: 'Gizli bilgiler saklanamıyor.',
+    STORAGE_UNAVAILABLE: 'Dosya depolama kullanılamıyor.',
+    SUPPORT_ACCESS_UNAVAILABLE: 'Destek erişimi kullanılamıyor.',
+    SUPPORT_READ_ONLY: 'Bu destek oturumu salt okunur.',
+    SUPPORT_SESSION: 'Bu işlem destek oturumunda yapılamaz.',
+    SUPPORT_SESSION_NOT_ALLOWED: 'Bu işlem destek oturumunda yapılamaz.',
+    SUPPORT_TICKET_MERGED:
+        'Bu talep başka bir taleple birleştirildi; oradan devam edin.',
+    SUPPORT_TICKET_NOT_RESOLVED:
+        'Talep çözüldüğünde ya da kapandığında puanlanabilir.',
+    TENANT_NOT_ACTIVE: 'Firma etkin değil.',
+    TENANT_NOT_FOUND: 'Bu adreste bir Messora çalışma alanı yok.',
+    TENANT_NOT_SUSPENDED: 'Firma askıda değil.',
+    TENANT_SUSPENDED: 'Bu çalışma alanı askıya alındı.',
+    TOO_MANY_DRAFTS: 'Önce bazı şablon taslaklarını silin (en fazla 200).',
+    UNEXPECTED_RESPONSE:
+        'Sunucudan beklenmeyen bir yanıt geldi. Tekrar deneyin.',
+    WEB_PUSH_DISABLED: 'Tarayıcı bildirimleri kullanılamıyor.',
+    WEB_PUSH_UNAVAILABLE: 'Tarayıcı bildirimleri burada ayarlanamaz.',
 };
 export default errors;

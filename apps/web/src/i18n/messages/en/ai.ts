@@ -242,7 +242,7 @@ const ai = {
             litellm: 'LiteLLM',
             manual: 'Manual',
         },
-        rulesCount: '{count} rules',
+        rulesCount: '1 rule|{count} rules',
     },
     profiles: {
         nav: 'AI profiles',

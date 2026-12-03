@@ -1,3 +1,4 @@
+import { pausedReason, percent } from '@/features/campaigns/model';
 import { Stack, useRouter } from 'expo-router';
 import {
     AlertTriangle,
@@ -546,7 +547,7 @@ function CampaignRow({ c }: { c: OpsCampaign }) {
             <Pressable
                 testID={`ops-campaign-${c.id}`}
                 role="button"
-                accessibilityLabel={`${c.name}, ${t(`dashboard.campaigns.status.${c.status}`)}, ${s.percent}%`}
+                accessibilityLabel={`${c.name}, ${t(`dashboard.campaigns.status.${c.status}`)}, ${percent(s.percent / 100, intl)}`}
                 onPress={() => router.push(`/campaigns/${c.id}` as never)}
                 style={({ pressed }) => ({
                     gap: spacing.xs,
@@ -614,7 +615,9 @@ function CampaignRow({ c }: { c: OpsCampaign }) {
                         })}
                     </Body>
                 ) : null}
-                {c.paused_reason ? <Body muted>{c.paused_reason}</Body> : null}
+                {c.paused_reason ? (
+                    <Body muted>{pausedReason(t, c.paused_reason)}</Body>
+                ) : null}
             </Pressable>
             {sending && can('campaigns.pause') ? (
                 <View

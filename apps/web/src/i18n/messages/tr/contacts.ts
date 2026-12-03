@@ -85,7 +85,7 @@ const contacts: Messages['contacts'] = {
         apply: 'Uygula',
         deleteTitle: '{count} kişi silinsin mi?',
         deleteBody:
-            'Sohbetleri, mesajları ve notları da silinir. Bu işlem geri alınamaz.',
+            'Konuşmaları, mesajları ve notları da silinir. Bu işlem geri alınamaz.',
         optOutTitle: '{count} kişi abonelikten çıkarılsın mı?',
         optOutBody:
             'Kampanya ve otomatik mesaj almazlar. Her değişiklik bir izin kaydı olarak saklanır.',
@@ -110,7 +110,7 @@ const contacts: Messages['contacts'] = {
         title: 'AI tarafından toplanan bilgiler',
         description:
             'Bu kişi bilinmeyen bir numaradan yazdı; profili AI oluşturuyor.',
-        descriptionKnown: 'AI’ın sohbetlerde topladığı değerler.',
+        descriptionKnown: 'AI’ın konuşmalarda topladığı değerler.',
         status: {
             new: 'Yeni',
             collecting: 'Toplanıyor',

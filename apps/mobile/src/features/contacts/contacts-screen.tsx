@@ -3,10 +3,11 @@ import { Stack, useRouter } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { Ellipsis, UserPlus } from 'lucide-react-native';
 import { useEffect, useMemo, useReducer, useState } from 'react';
-import { Alert, Platform, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
-import { useCan, useTags } from '@/api/use-api';
+import { ApiError, isNetworkError } from '@/api/errors';
+import { useApi, useCan, useTags } from '@/api/use-api';
 import { useLayout } from '@/design/layout';
 import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
@@ -14,19 +15,20 @@ import {
     ActionMenu,
     HeaderButton,
     HeaderTextButton,
-    NativeSheet,
-    SheetRow,
     searchBarOptions,
     useToast,
     type MenuItem,
 } from '@/ui/kit';
 
 import { useBulkContacts, useContactList } from './api';
+import { BulkTagSheet } from './bulk-tag-sheet';
 import { ContactDetail, NoContactSelected } from './contact-detail';
 import { ContactList } from './contact-list';
+import { exportContacts } from './export';
 import { useDebounced } from './parts';
 import {
     allSelected,
+    bulkTagSteps,
     bulkTarget,
     NO_SELECTION,
     selectedCount,
@@ -34,8 +36,8 @@ import {
     selectionReducer,
     singleSelected,
     toVCard,
+    type BulkTagChoice,
 } from './selection';
-import { TagDot } from './tag-picker';
 
 /**
  * The contacts tab: a native large title with a search bar and the add
@@ -46,11 +48,14 @@ import { TagDot } from './tag-picker';
  * a selection: rows show checks, the header has select all, the count and
  * a native menu of bulk actions (tags, a conversation for one contact, a
  * vCard to share, delete), each shown only with the permission it needs.
+ * Outside the selection, the header's menu exports the list (with its
+ * search and tag filter) as CSV for roles with contacts.export.
  */
 export function ContactsScreen({ initialId }: { initialId?: string }) {
     const t = useT();
     const router = useRouter();
     const toast = useToast();
+    const { api } = useApi();
     const can = useCan();
     const { split, listWidth } = useLayout();
     const { colors } = useTheme();
@@ -70,7 +75,14 @@ export function ContactsScreen({ initialId }: { initialId?: string }) {
     );
     const total = list.data?.pages[0]?.meta.total;
     const [selection, dispatch] = useReducer(selectionReducer, NO_SELECTION);
-    const [tagSheet, setTagSheet] = useState<'add' | 'remove' | null>(null);
+    // `n` counts the openings: each starts with nothing picked.
+    const [tagSheet, setTagSheet] = useState<{
+        mode: 'add' | 'remove';
+        open: boolean;
+        n: number;
+    }>({ mode: 'add', open: false, n: 0 });
+    const [tagging, setTagging] = useState(false);
+    const [exporting, setExporting] = useState(false);
     const tags = useTags();
     const bulk = useBulkContacts();
     const count = selectedCount(selection, total);
@@ -85,6 +97,7 @@ export function ContactsScreen({ initialId }: { initialId?: string }) {
     const canUpdate = can('contacts.update');
     const canDelete = can('contacts.delete');
     const canMessage = can('conversations.reply');
+    const busy = bulk.isPending || tagging;
 
     const run = (
         body: Omit<
@@ -200,8 +213,12 @@ export function ContactsScreen({ initialId }: { initialId?: string }) {
         },
     ];
     const onAction = (id: string) => {
-        if (id === 'add-tag') setTagSheet('add');
-        else if (id === 'remove-tag') setTagSheet('remove');
+        if (id === 'add-tag' || id === 'remove-tag')
+            setTagSheet((s) => ({
+                mode: id === 'add-tag' ? 'add' : 'remove',
+                open: true,
+                n: s.n + 1,
+            }));
         else if (id === 'message' && one) {
             dispatch({ type: 'exit' });
             router.push({
@@ -211,17 +228,74 @@ export function ContactsScreen({ initialId }: { initialId?: string }) {
         } else if (id === 'share') void shareVCard();
         else if (id === 'delete') confirmDelete();
     };
-    const pickTag = (tag: { id: string }) => {
-        const mode = tagSheet;
-        setTagSheet(null);
-        if (mode === 'add')
-            run({ action: 'add_tag', tag_id: tag.id }, (n) =>
-                t('contacts.bulkTagged', { count: n }),
+    const applyTags = async (choice: BulkTagChoice) => {
+        setTagSheet((s) => ({ ...s, open: false }));
+        const target = bulkTarget(selection, filter);
+        if (!target) {
+            toast.show(t('contacts.bulkTooMany'), 'error');
+            return;
+        }
+        const steps = bulkTagSteps(choice, filter.tagId);
+        const add = choice.mode === 'add';
+        const affected: number[] = [];
+        setTagging(true);
+        try {
+            for (const step of steps)
+                affected.push(
+                    (await bulk.mutateAsync({ ...step, ...target })).affected,
+                );
+        } catch (err) {
+            const reason = errorMessage(t, err);
+            // The selection stays: applying again skips what is done.
+            toast.show(
+                affected.length
+                    ? t('contacts.bulkTagsPartial', {
+                          done: affected.length,
+                          total: steps.length,
+                          reason,
+                      })
+                    : reason,
+                'error',
             );
-        else if (mode === 'remove')
-            run({ action: 'remove_tag', tag_id: tag.id }, (n) =>
-                t('contacts.bulkUntagged', { count: n }),
+            return;
+        } finally {
+            setTagging(false);
+        }
+        dispatch({ type: 'exit' });
+        const most = Math.max(...affected);
+        if (most === 0) toast.show(t('contacts.bulkNothing'), 'info');
+        else if (steps.length === 1)
+            toast.show(
+                t(add ? 'contacts.bulkTagged' : 'contacts.bulkUntagged', {
+                    count: most,
+                }),
+                'success',
             );
+        else
+            toast.show(
+                t(add ? 'contacts.bulkTagsAdded' : 'contacts.bulkTagsRemoved', {
+                    tags: steps.length,
+                    count,
+                }),
+                'success',
+            );
+    };
+
+    const exportList = async () => {
+        setExporting(true);
+        try {
+            if (!(await exportContacts(api, filter, t('contacts.exportCsv'))))
+                toast.show(t('contacts.shareUnavailable'), 'error');
+        } catch (err) {
+            toast.show(
+                err instanceof ApiError || isNetworkError(err)
+                    ? errorMessage(t, err)
+                    : t('contacts.exportFailed'),
+                'error',
+            );
+        } finally {
+            setExporting(false);
+        }
     };
 
     const listView = (
@@ -281,7 +355,7 @@ export function ContactsScreen({ initialId }: { initialId?: string }) {
                       >
                           <Ellipsis
                               color={
-                                  count > 0 && !bulk.isPending
+                                  count > 0 && !busy
                                       ? colors.primary
                                       : colors.textMuted
                               }
@@ -292,7 +366,7 @@ export function ContactsScreen({ initialId }: { initialId?: string }) {
                           testID="contacts-select-done"
                           label={t('common.done')}
                           prominent
-                          loading={bulk.isPending}
+                          loading={busy}
                           onPress={() => dispatch({ type: 'exit' })}
                       />
                   </View>
@@ -326,6 +400,36 @@ export function ContactsScreen({ initialId }: { initialId?: string }) {
                                   router.push('/contacts/new' as never)
                               }
                           />
+                      ) : null}
+                      {can('contacts.export') && items.length > 0 ? (
+                          <ActionMenu
+                              testID="contacts-more"
+                              label={
+                                  exporting
+                                      ? t('contacts.exporting')
+                                      : t('contacts.more')
+                              }
+                              items={[
+                                  {
+                                      id: 'export',
+                                      title:
+                                          typeof total === 'number'
+                                              ? t('contacts.exportCsvCount', {
+                                                    count: total,
+                                                })
+                                              : t('contacts.exportCsv'),
+                                      icon: 'square.and.arrow.up',
+                                      disabled: exporting,
+                                  },
+                              ]}
+                              onSelect={() => void exportList()}
+                          >
+                              {exporting ? (
+                                  <ActivityIndicator color={colors.primary} />
+                              ) : (
+                                  <Ellipsis color={colors.primary} size={22} />
+                              )}
+                          </ActionMenu>
                       ) : null}
                   </View>
               ),
@@ -369,32 +473,14 @@ export function ContactsScreen({ initialId }: { initialId?: string }) {
             ) : (
                 listView
             )}
-            <NativeSheet
-                visible={tagSheet !== null}
-                onClose={() => setTagSheet(null)}
-                title={
-                    tagSheet === 'remove'
-                        ? t('contacts.bulkRemoveTag')
-                        : t('contacts.bulkAddTag')
-                }
-                size="half"
-                testID="bulk-tag-sheet"
-            >
-                <ScrollView accessibilityLabel={t('contacts.pickTag')}>
-                    {(tags.data ?? []).map((tag) => (
-                        <SheetRow
-                            key={tag.id}
-                            testID={`bulk-tag-${tag.id}`}
-                            title={tag.name}
-                            leading={<TagDot color={tag.color} />}
-                            onPress={() => pickTag(tag)}
-                        />
-                    ))}
-                    {tags.data && tags.data.length === 0 ? (
-                        <SheetRow title={t('contacts.noTags')} disabled />
-                    ) : null}
-                </ScrollView>
-            </NativeSheet>
+            <BulkTagSheet
+                key={tagSheet.n}
+                mode={tagSheet.mode}
+                visible={tagSheet.open}
+                tags={tags.data}
+                onClose={() => setTagSheet((s) => ({ ...s, open: false }))}
+                onApply={(choice) => void applyTags(choice)}
+            />
         </View>
     );
 }

@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
-import { useLocale, useT } from '@/i18n/client';
+import { useLocale, useNumbers, useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { testProfileAction } from './actions';
@@ -233,6 +233,7 @@ function TestResult({
     onUse: (reply: string) => void;
 }) {
     const t = useT();
+    const { percent } = useNumbers();
     const r = result.reply;
     const fields = r ? Object.entries(r.extracted_fields) : [];
     return (
@@ -258,7 +259,7 @@ function TestResult({
                             <dt className="text-muted-foreground">
                                 {t('ai.test.confidence')}
                             </dt>
-                            <dd>{Math.round(r.confidence * 100)}%</dd>
+                            <dd>{percent(r.confidence, 0)}</dd>
                         </div>
                         <div>
                             <dt className="text-muted-foreground">

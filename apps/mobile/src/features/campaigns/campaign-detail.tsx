@@ -50,6 +50,7 @@ import {
     statusTone,
     type Campaign,
     type CampaignAction,
+    pausedReason,
 } from './model';
 import { Notice, StatusPill } from './pills';
 
@@ -416,13 +417,7 @@ function Muted({ children }: { children: string }) {
 function PauseInfo({ campaign: c }: { campaign: Campaign }) {
     const { t, intl } = useI18n();
     if (c.status !== 'paused' && c.status !== 'paused_limit') return null;
-    const r = c.paused_reason ?? '';
-    const known = ['manual', 'messaging_limit', 'offer_expired'];
-    const text = known.includes(r)
-        ? t(`campaigns.pausedReason.${r}` as MessageKey)
-        : r
-          ? t('campaigns.pausedReason.other', { reason: r })
-          : null;
+    const text = c.paused_reason ? pausedReason(t, c.paused_reason) : null;
     return (
         <View style={{ gap: 2 }}>
             {text ? <Muted>{text}</Muted> : null}

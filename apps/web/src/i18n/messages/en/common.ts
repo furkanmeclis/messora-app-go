@@ -47,6 +47,11 @@ const common = {
     managedByEnv: 'Set by an environment variable',
     managedByEnvHint:
         'This value comes from {name} in the server configuration and cannot be changed here.',
+    invalidValue: 'Invalid value',
+    retryIn: '(Try again in {minutes} min.)',
+    fileTooLarge: 'The file is larger than {mb} MB.',
+    fileEmpty: 'The file is empty.',
+    textTooLong: 'The message is too long.',
     somethingWentWrong: 'Something went wrong',
     areYouSure: 'Are you sure?',
     cannotBeUndone: 'This cannot be undone.',
@@ -57,5 +62,16 @@ const common = {
     theme: 'Theme',
     signOut: 'Sign out',
     items: '{count} item|{count} items',
+    duration: {
+        seconds: '{n} s',
+        minutes: '{n} min',
+        hours: '{n} h',
+        days: '{n} d',
+        hoursMinutes: '{h} h {m} min',
+        daysHours: '{d} d {h} h',
+    },
+    appDescription: 'WhatsApp Business Cloud API platform',
+    previousMonth: 'Previous month',
+    nextMonth: 'Next month',
 };
 export default common;

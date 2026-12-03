@@ -1,10 +1,11 @@
+import { beforeUppercase } from '@/i18n/text';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { ApiError } from '@/api/errors';
 import { errorMessage } from '@/api/error-message';
 import { useTheme } from '@/design/theme';
 import { useFeature } from '@/features/gates/locked';
-import { useT } from '@/i18n/i18n';
+import { useI18n } from '@/i18n/i18n';
 import { MAX_FONT_SCALE, SheetRow, systemType, useToast } from '@/ui/kit';
 
 import { useSetConversationAIMode, type ConversationAIMode } from './api';
@@ -32,7 +33,7 @@ export function ConversationAIModePicker({
     mode: ConversationAIMode;
     onChanged?: (mode: ConversationAIMode) => void;
 }) {
-    const t = useT();
+    const { t, locale } = useI18n();
     const toast = useToast();
     const { colors, spacing } = useTheme();
     const has = useFeature('ai_agents');
@@ -57,7 +58,7 @@ export function ConversationAIModePicker({
                     },
                 ]}
             >
-                {t('agents.conversation.title')}
+                {beforeUppercase(t('agents.conversation.title'), locale)}
             </Text>
             {AI_MODES.map((m) => (
                 <SheetRow

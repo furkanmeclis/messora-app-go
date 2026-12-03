@@ -229,8 +229,8 @@ serve every sub-customer, so they are created with the workspace API, not
 per customer:
 
 1. `POST /templates` (scope `templates.manage`) with the account's
-   `account_id` (a number's `account_id` from `GET /channels/phone-numbers`,
-   which a `templates.read` or `templates.manage` key may call),
+   `account_id` (a number's `account_id` from `GET /partner/numbers`; leave
+   it out when the workspace has exactly one connected account),
    `name`, `language`, `category` and Meta's `components`. A media header
    needs its example uploaded first (`POST /templates/samples`, the raw
    file; the returned handle goes into `example.header_handle`). The

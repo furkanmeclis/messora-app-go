@@ -354,7 +354,7 @@ const admin: Messages['admin'] = {
                 },
                 passkeys: {
                     name: 'Passkey',
-                    hint: 'WebAuthn ile parolasız giriş.',
+                    hint: 'WebAuthn ile şifresiz giriş.',
                 },
                 global_search: {
                     name: 'Genel arama',

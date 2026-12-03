@@ -290,6 +290,7 @@ const platform = {
         more: 'Load more',
     },
     techProvider: {
+        statuses: { ok: 'OK', warning: 'Warning', error: 'Error' },
         title: 'Meta Tech Provider',
         description:
             "Messora's own Meta app, with which companies connect WhatsApp through Embedded Signup (“Connect with Meta”).",

@@ -27,6 +27,7 @@ import {
     conversationMediaUrl,
     libraryAssetUrl,
     type Headers,
+    type SaveFile,
 } from './media';
 import { templateView, type TemplateView } from './template-snapshot';
 import {
@@ -133,12 +134,14 @@ function Header({
     src,
     ws,
     headers,
+    onSave,
 }: {
     v: TemplateView;
     format?: string;
     src?: string;
     ws: Workspace;
     headers?: Headers;
+    onSave?: SaveFile;
 }) {
     const { colors, radius, spacing } = useTheme();
     const { t, intl } = useI18n();
@@ -151,6 +154,7 @@ function Header({
                     headers={headers}
                     label={t('inbox.media.image')}
                     width={256}
+                    onSave={onSave}
                 />
             ) : (
                 <Placeholder icon="image" label={t('inbox.media.image')} />
@@ -162,6 +166,7 @@ function Header({
                     ws={ws}
                     headers={headers}
                     label={v.mediaName ?? t('inbox.media.video')}
+                    onSave={onSave}
                 />
             ) : (
                 <Placeholder icon="video" label={t('inbox.media.video')} />
@@ -298,11 +303,14 @@ export function TemplateMessage({
     v,
     ws,
     headers,
+    onSave,
     compact = false,
 }: {
     v: TemplateView;
     ws: Workspace;
     headers?: Headers;
+    /** A sent message: its header's photo or video can be saved. */
+    onSave?: SaveFile;
     /** Without the meta line (the picker's preview). */
     compact?: boolean;
 }) {
@@ -342,6 +350,7 @@ export function TemplateMessage({
                 src={v.mediaSrc}
                 ws={ws}
                 headers={headers}
+                onSave={onSave}
             />
             {p.lto ? (
                 <View

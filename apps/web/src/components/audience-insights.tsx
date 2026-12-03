@@ -45,19 +45,12 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { useT } from '@/i18n/client';
-import { NUMBER_LOCALE } from '@/lib/format';
+import { useNumbers, useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 type Insights = Schemas['AudienceInsights'];
-
-const n = (v: number) => v.toLocaleString(NUMBER_LOCALE);
 const rate = (part: number, whole: number) => (whole > 0 ? part / whole : null);
-const pct = (r: number | null) =>
-    r == null
-        ? '—'
-        : `%${(r * 100).toLocaleString(NUMBER_LOCALE, { maximumFractionDigits: r < 0.1 ? 1 : 0 })}`;
 
 function Kpi({
     icon: Icon,
@@ -131,6 +124,8 @@ export function AudienceInsightsView({
     contactsHref?: string;
 }) {
     const t = useT();
+    const { number: n, percent } = useNumbers();
+    const pct = (r: number | null) => percent(r, r != null && r < 0.1 ? 1 : 0);
     const router = useRouter();
     const formatDate = useFormatDate();
     const { summary: s, messaging: m } = data;
@@ -690,6 +685,8 @@ export function AudienceInsightsView({
 }
 
 function RateCell({ part, whole }: { part: number; whole: number }) {
+    const { number: n, percent } = useNumbers();
+    const pct = (r: number | null) => percent(r, r != null && r < 0.1 ? 1 : 0);
     const r = rate(part, whole);
     return (
         <span className="whitespace-nowrap tabular-nums">

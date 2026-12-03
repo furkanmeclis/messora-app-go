@@ -1,5 +1,6 @@
 'use server';
 
+import { getT } from '@/i18n/server';
 import { revalidatePath } from 'next/cache';
 import { api } from '@/lib/server/api';
 import { runAction } from '@/lib/server/actions';
@@ -98,7 +99,11 @@ export async function linkIdentityAction(
     provider: string,
 ): Promise<ActionResult<string>> {
     if (!isProvider(provider)) {
-        return { ok: false, code: 'NOT_FOUND', message: 'Unknown provider' };
+        return {
+            ok: false,
+            code: 'NOT_FOUND',
+            message: (await getT())('errors.OAUTH_PROVIDER_DISABLED'),
+        };
     }
     return runAction(
         async () =>
@@ -114,7 +119,11 @@ export async function unlinkIdentityAction(
     provider: string,
 ): Promise<ActionResult> {
     if (!isProvider(provider)) {
-        return { ok: false, code: 'NOT_FOUND', message: 'Unknown provider' };
+        return {
+            ok: false,
+            code: 'NOT_FOUND',
+            message: (await getT())('errors.OAUTH_PROVIDER_DISABLED'),
+        };
     }
     const res = await runAction(() =>
         api(`/me/identities/${provider}`, { method: 'DELETE' }).then(

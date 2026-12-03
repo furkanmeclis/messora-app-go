@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from '@/i18n/client';
+import { fold } from '@/i18n/text';
 import * as React from 'react';
 import { cn } from 'cn';
 import { Check, ChevronsUpDown, Search } from 'lucide-react';
@@ -22,8 +24,8 @@ function Combobox({
     name,
     id,
     placeholder,
-    searchPlaceholder = 'Search…',
-    emptyText = 'No results',
+    searchPlaceholder,
+    emptyText,
     className,
     disabled,
     'aria-label': ariaLabel,
@@ -41,6 +43,7 @@ function Combobox({
     disabled?: boolean;
     'aria-label'?: string;
 }) {
+    const t = useT();
     const [open, setOpen] = React.useState(false);
     const [inner, setInner] = React.useState(defaultValue ?? '');
     const current = value ?? inner;
@@ -50,12 +53,10 @@ function Combobox({
     const listId = React.useId();
 
     const filtered = React.useMemo(() => {
-        const q = query.trim().toLocaleLowerCase();
+        const q = fold(query.trim());
         if (!q) return options;
         return options.filter((o) =>
-            `${o.label} ${o.value} ${o.keywords ?? ''}`
-                .toLocaleLowerCase()
-                .includes(q),
+            fold(`${o.label} ${o.value} ${o.keywords ?? ''}`).includes(q),
         );
     }, [options, query]);
 
@@ -119,7 +120,9 @@ function Combobox({
                     <input
                         autoFocus
                         value={query}
-                        placeholder={searchPlaceholder}
+                        placeholder={
+                            searchPlaceholder ?? t('common.searchPlaceholder')
+                        }
                         aria-controls={listId}
                         aria-activedescendant={`${listId}-${active}`}
                         className="h-10 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
@@ -152,7 +155,7 @@ function Combobox({
                 >
                     {filtered.length === 0 && (
                         <p className="px-2 py-6 text-center text-sm text-muted-foreground">
-                            {emptyText}
+                            {emptyText ?? t('common.noResults')}
                         </p>
                     )}
                     {filtered.map((o, i) => (

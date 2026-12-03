@@ -8,7 +8,7 @@ const channels: Messages['channels'] = {
     accounts: {
         title: 'WhatsApp hesapları',
         description:
-            'Erişim belirteçleri ve uygulama gizli anahtarları şifrelenerek saklanır ve bir daha gösterilmez.',
+            'Erişim token’ları ve uygulama gizli anahtarları şifrelenerek saklanır ve bir daha gösterilmez.',
         label: 'WhatsApp hesapları',
         empty: 'Bağlı WhatsApp hesabı yok',
         emptyManage:
@@ -39,14 +39,14 @@ const channels: Messages['channels'] = {
         open: 'Hesap bağla',
         title: 'WhatsApp Business hesabı bağlayın',
         description:
-            'whatsapp_business_messaging ve whatsapp_business_management izinlerine sahip, süresiz bir sistem kullanıcısı belirteci kullanın. Messora bir şey kaydetmeden önce belirteci Meta ile doğrular.',
+            'whatsapp_business_messaging ve whatsapp_business_management izinlerine sahip, süresiz bir sistem kullanıcısı token’ı kullanın. Messora bir şey kaydetmeden önce token’ı Meta ile doğrular.',
         name: 'Ad',
         namePlaceholder: 'Ana marka',
         wabaId: 'WhatsApp Business Hesap ID',
         digitsOnly: 'Yalnızca rakam',
         wabaIdHint:
             'Yalnızca rakam; Meta Business Suite → WhatsApp hesapları bölümünde bulunur.',
-        accessToken: 'Erişim belirteci',
+        accessToken: 'Erişim token’ı',
         accessTokenHint: 'Şifrelenerek saklanır; bir daha gösterilmez.',
         appId: 'Uygulama ID (App ID)',
         appIdHint: 'Meta uygulamanız: App settings → Basic.',
@@ -60,9 +60,9 @@ const channels: Messages['channels'] = {
         open: 'Düzenle / token değiştir',
         title: '{name} hesabını düzenle',
         description:
-            'Mevcut gizli bilgiyi korumak için alanı boş bırakın. Yeni belirteç önce Meta ile doğrulanır.',
+            'Mevcut gizli bilgiyi korumak için alanı boş bırakın. Yeni token önce Meta ile doğrulanır.',
         name: 'Ad',
-        accessToken: 'Yeni erişim belirteci',
+        accessToken: 'Yeni erişim token’ı',
         accessTokenHint:
             'Önce Meta ile kontrol edilir (geçerlilik, izinler, süre). Çalışan bir token hesabı hemen yeniden etkinleştirir.',
         appIdHint:
@@ -141,7 +141,7 @@ const channels: Messages['channels'] = {
         notificationConfirmTitle:
             '{number} yalnızca bildirim için mi kullanılsın?',
         notificationConfirmBody:
-            'Bu numaranın sohbetleri gelen kutusundan çıkar; AI, otomasyonlar ve otomatik yanıtlar bu numarada yanıt vermez. Cevaplar yine kaydedilir ve webhook’larınıza gider (reply.received); İPTAL veya STOP gibi bir durdurma kelimesi alıcının iznini iptal eder.',
+            'Bu numaranın konuşmaları gelen kutusundan çıkar; AI, otomasyonlar ve otomatik yanıtlar bu numarada yanıt vermez. Cevaplar yine kaydedilir ve webhook’larınıza gider (reply.received); İPTAL veya STOP gibi bir durdurma kelimesi alıcının iznini iptal eder.',
         notificationConfirm: 'Aç',
         qualities: {
             unknown: 'Bilinmiyor',
@@ -158,14 +158,14 @@ const channels: Messages['channels'] = {
         signatureOffHint:
             "Hiçbir hesapta uygulama gizli anahtarı olmadığından Meta'dan gelen tüm webhook'lar reddediliyor: gelen mesaj ve teslim bilgisi alınmaz. Bir hesaba uygulama gizli anahtarını ekleyin (Düzenle / token değiştir).",
         callbackUrl: 'Geri çağırma adresi (Callback URL)',
-        verifyToken: 'Doğrulama belirteci (Verify token)',
+        verifyToken: 'Doğrulama token’ı (Verify token)',
         copyCallbackUrl: 'Geri çağırma adresini kopyala',
-        copyVerifyToken: 'Doğrulama belirtecini kopyala',
+        copyVerifyToken: 'Doğrulama token’ını kopyala',
         copied: '{label} kopyalandı',
         copyFailed:
             'Burada kopyalamaya izin verilmiyor; metni seçip kopyalayın.',
         fields: 'Abone olunacak alanlar',
-        moved: 'Geri çağırma adresiniz, doğrulama belirteciniz, bağlantı testi ve webhook durumu Ayarlar → WhatsApp / Meta altında.',
+        moved: 'Geri çağırma adresiniz, doğrulama token’ınız, bağlantı testi ve webhook durumu Ayarlar → WhatsApp / Meta altında.',
         open: 'Meta bağlantısını aç',
     },
     meta: {
@@ -206,7 +206,7 @@ const channels: Messages['channels'] = {
             },
             webhook: {
                 title: "Uygulamanızda webhook'u ayarlayın",
-                body: 'Uygulamanızda WhatsApp → Configuration → Webhook → Edit\'i açın, aşağıdaki geri çağırma adresini ve doğrulama belirtecini yapıştırıp "Verify and save"e tıklayın. Ardından şu alanlara abone olun:',
+                body: 'Uygulamanızda WhatsApp → Configuration → Webhook → Edit\'i açın, aşağıdaki geri çağırma adresini ve doğrulama token’ını yapıştırıp "Verify and save"e tıklayın. Ardından şu alanlara abone olun:',
             },
             test: {
                 title: 'Bağlantıyı test edin',
@@ -231,12 +231,12 @@ const channels: Messages['channels'] = {
             previousUntil: 'Önceki adres {date} tarihine kadar çalışır.',
         },
         verify: {
-            open: 'Yeni doğrulama belirteci',
-            title: 'Doğrulama belirteci yenilensin mi?',
+            open: 'Yeni doğrulama token’ı',
+            title: 'Doğrulama token’ı yenilensin mi?',
             description:
-                'Meta bunu yalnızca geri çağırma adresi doğrulanırken ister. Eski belirteç hemen geçersiz olur; yeniden doğrularken yenisini girin.',
+                'Meta bunu yalnızca geri çağırma adresi doğrulanırken ister. Eski token hemen geçersiz olur; yeniden doğrularken yenisini girin.',
             confirm: 'Yenile',
-            done: 'Doğrulama belirteci yenilendi.',
+            done: 'Doğrulama token’ı yenilendi.',
         },
         health: {
             title: 'Bağlantı durumu',
@@ -294,7 +294,7 @@ const channels: Messages['channels'] = {
                 not_subscribed:
                     "Uygulamanız hâlâ hesabın webhook'larına abone değil.",
                 webhook_none:
-                    'Henüz webhook gelmedi. Uygulamanızdaki geri çağırma adresini, doğrulama belirtecini ve abone olunan alanları kontrol edin; ilk olay bir sonraki mesaj ya da durum bildirimiyle gelir.',
+                    'Henüz webhook gelmedi. Uygulamanızdaki geri çağırma adresini, doğrulama token’ını ve abone olunan alanları kontrol edin; ilk olay bir sonraki mesaj ya da durum bildirimiyle gelir.',
                 webhook_unknown: 'Webhook durumu okunamadı.',
                 webhook_signature:
                     "Webhook'lar geliyor ama sonuncusunun ({at}) imzası hatalıydı. App secret'ı kontrol edin.",
@@ -333,6 +333,7 @@ const channels: Messages['channels'] = {
             popupOpen: 'Meta penceresindeki adımları tamamlayın…',
             cancelledByUser:
                 'Meta penceresi sona ermeden kapatıldı ({step} adımında). Hiçbir şey bağlanmadı.',
+            noNumber: 'Meta’nın penceresinde telefon numarası seçilmedi.',
             metaError: 'Meta bir hata bildirdi: {message}',
             coexistence:
                 'WhatsApp Business uygulamasında kalan numaralar (coexistence) henüz desteklenmiyor; Cloud API için bir numara seçin.',

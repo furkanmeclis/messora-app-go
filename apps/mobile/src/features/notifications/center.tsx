@@ -1,3 +1,4 @@
+import { beforeUppercase } from '@/i18n/text';
 import { Stack, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import {
@@ -246,6 +247,7 @@ export function NotificationCenter() {
 
 function DayHeader({ title }: { title: string }) {
     const { colors, spacing } = useTheme();
+    const { locale } = useI18n();
     return (
         <Text
             role="heading"
@@ -263,7 +265,7 @@ function DayHeader({ title }: { title: string }) {
                 },
             ]}
         >
-            {title}
+            {beforeUppercase(title, locale)}
         </Text>
     );
 }

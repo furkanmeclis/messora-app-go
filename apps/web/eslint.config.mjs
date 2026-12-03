@@ -23,12 +23,39 @@ const nativeControls = [
     },
 ];
 
+/**
+ * Text people read comes from src/i18n/messages in both languages. Single
+ * words are left alone (brand names, codes, units).
+ */
+const hardCodedText = [
+    {
+        selector:
+            ':not(JSXElement[openingElement.name.name=/^(code|pre|kbd)$/]) > JSXText[value=/\\p{L}{2,}\\s+\\p{L}{2,}/u]',
+        message: 'Use t() with a message of src/i18n/messages.',
+    },
+    {
+        selector:
+            'JSXAttribute[name.name=/^(title|placeholder|alt|aria-label|aria-description|label|description)$/] > Literal[value=/\\p{L}{2,}\\s+\\p{L}{2,}/u]',
+        message: 'Use t() with a message of src/i18n/messages.',
+    },
+    {
+        selector:
+            'JSXAttribute[name.name=/^(title|alt|aria-label)$/] > Literal[value=/^(?!Messora$)[A-Z][a-z]+$/]',
+        message: 'Use t() with a message of src/i18n/messages.',
+    },
+];
+
 const config = [
     ...nextVitals,
     ...nextTs,
     {
         files: ['src/**/*.{ts,tsx}'],
-        rules: { 'no-restricted-syntax': ['error', ...nativeControls] },
+        rules: { 'no-restricted-syntax': [
+                'error',
+                ...nativeControls,
+                ...hardCodedText,
+            ],
+        },
     },
     { ignores: ['.next/**', 'node_modules/**', 'next-env.d.ts'] },
 ];

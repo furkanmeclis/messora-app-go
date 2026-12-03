@@ -1,5 +1,6 @@
 'use client';
 
+import { inSentence } from '@/i18n/text';
 import Link from 'next/link';
 import { Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
@@ -39,11 +40,9 @@ export function planErrorText(
             feature: label(t, `plans.features.${p.feature}.name`, p.feature),
         });
     }
-    const resource = label(
-        t,
-        `plans.resources.${p.resource}`,
-        p.resource,
-    ).toLowerCase();
+    const resource = inSentence(
+        label(t, `plans.resources.${p.resource}`, p.resource),
+    );
     if (p.limit !== null && p.current !== null) {
         return t('plans.upgrade.limit', {
             limit: p.limit,

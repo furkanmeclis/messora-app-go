@@ -45,7 +45,7 @@ func TestTemplatesWithAPIKey(t *testing.T) {
 
 	// The media header's example is uploaded with the key too.
 	png := []byte("\x89PNG\r\n\x1a\nfake image bytes")
-	samples := "/api/v1/templates/samples?account_id=" + acc + "&filename=header.png"
+	samples := "/api/v1/templates/samples?filename=header.png" // the only account
 	h.expect(h.rawUpload("POST", samples, read, "image/png", png), 403, "")
 	up := h.rawUpload("POST", samples, key, "image/png", png)
 	h.expect(up, 201, "")
@@ -135,13 +135,20 @@ func TestPartnerTemplatesWithAPIKey(t *testing.T) {
 	rc.mu.Unlock()
 
 	acc := h.do(call{method: "GET", path: "/api/v1/channels/phone-numbers", token: key, noBFF: true}).list()[0].(map[string]any)["account_id"]
+	if n := h.do(call{method: "GET", path: "/api/v1/partner/numbers", token: key}); n.list()[0].(map[string]any)["account_id"] != acc {
+		t.Fatalf("the partner's number has no account: %s", n.raw)
+	}
+	// The only account is the default.
 	r = h.do(call{method: "POST", path: "/api/v1/templates", token: key, noBFF: true, body: map[string]any{
-		"account_id": acc, "name": "appointment_reminder", "language": "tr", "category": "UTILITY", "parameter_format": "NAMED",
+		"name": "appointment_reminder", "language": "tr", "category": "UTILITY", "parameter_format": "NAMED",
 		"components": []any{map[string]any{"type": "BODY", "text": "{{company_name}}: randevunuz {{date}} tarihinde.",
 			"example": map[string]any{"body_text_named_params": []any{
 				map[string]any{"param_name": "company_name", "example": "Yıldız Muhasebe"},
 				map[string]any{"param_name": "date", "example": "3 Aralık"}}}}}}})
 	h.expect(r, 201, "")
+	if r.data()["account_id"] != acc {
+		t.Fatalf("created on another account: %s", r.raw)
+	}
 	metaID := r.data()["meta_template_id"].(string)
 	// Not sendable while pending.
 	list := func() map[string]any {
@@ -171,4 +178,18 @@ func TestPartnerTemplatesWithAPIKey(t *testing.T) {
 	if cn := got["company_name"].(map[string]any); cn["source"] != "convention" {
 		t.Fatalf("company name of the new template: %v", got)
 	}
+
+	// With a second account the choice has to be made; a disabled one does
+	// not count.
+	if _, err := h.pool.Exec(h.ctx(), `INSERT INTO whatsapp_accounts (name, waba_id, access_token_enc, status)
+		VALUES ('Second', '990000000000001', '\\x00', 'active')`); err != nil {
+		t.Fatal(err)
+	}
+	body := map[string]any{"name": "second_try", "language": "tr", "category": "UTILITY",
+		"components": []any{map[string]any{"type": "BODY", "text": "Merhaba, faturanız hazır."}}}
+	h.expect(h.do(call{method: "POST", path: "/api/v1/templates", token: key, noBFF: true, body: body}), 422, "VALIDATION_ERROR")
+	if _, err := h.pool.Exec(h.ctx(), `UPDATE whatsapp_accounts SET status = 'disabled' WHERE name = 'Second'`); err != nil {
+		t.Fatal(err)
+	}
+	h.expect(h.do(call{method: "POST", path: "/api/v1/templates", token: key, noBFF: true, body: body}), 201, "")
 }

@@ -28,5 +28,7 @@ const nav: Messages['nav'] = {
     finishSetup: '{organization} kurulumunu tamamlayın',
     finishSetupHint: '{total} adımdan {done} tanesi tamam.',
     resumeSetup: 'Kuruluma devam et',
+    sidebar: 'Menü',
+    sidebarHint: 'Panelin sayfaları.',
 };
 export default nav;
