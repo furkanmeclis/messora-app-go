@@ -154,8 +154,8 @@ Region `eu-central-1`:
 
 | Resource | Name | Notes |
 |---|---|---|
-| private bucket | `messora-media-575500997783` | Block Public Access on, SSE-S3 default encryption |
-| public bucket | `messora-public-575500997783` | Block Public Access on; read only by CloudFront through Origin Access Control |
+| private bucket | `messora-media-ACCOUNT_ID` | Block Public Access on, SSE-S3 default encryption |
+| public bucket | `messora-public-ACCOUNT_ID` | Block Public Access on; read only by CloudFront through Origin Access Control |
 | CDN | CloudFront distribution → `PUBLIC_ASSET_BASE_URL` (e.g. `https://cdn.messora.tech`) | **pending**: CloudFront is waiting for AWS account verification |
 | instance role | `messora-staging-ec2` | read/write on both buckets; the SDK picks it up from the instance metadata service, so no keys are configured |
 
@@ -164,8 +164,8 @@ Environment of the staging stack (Dokploy *Environment* tab):
 ```sh
 STORAGE_DRIVER=s3
 S3_REGION=eu-central-1
-S3_BUCKET_PRIVATE=messora-media-575500997783
-S3_BUCKET_PUBLIC=messora-public-575500997783
+S3_BUCKET_PRIVATE=messora-media-ACCOUNT_ID
+S3_BUCKET_PUBLIC=messora-public-ACCOUNT_ID
 # Once the CloudFront distribution exists:
 # PUBLIC_ASSET_BASE_URL=https://cdn.messora.tech
 ```
@@ -180,10 +180,10 @@ The instance role needs, on both buckets:
   "Version": "2012-10-17",
   "Statement": [
     { "Effect": "Allow", "Action": ["s3:ListBucket", "s3:ListBucketMultipartUploads"],
-      "Resource": ["arn:aws:s3:::messora-media-575500997783", "arn:aws:s3:::messora-public-575500997783"] },
+      "Resource": ["arn:aws:s3:::messora-media-ACCOUNT_ID", "arn:aws:s3:::messora-public-ACCOUNT_ID"] },
     { "Effect": "Allow",
       "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:AbortMultipartUpload", "s3:ListMultipartUploadParts"],
-      "Resource": ["arn:aws:s3:::messora-media-575500997783/*", "arn:aws:s3:::messora-public-575500997783/*"] }
+      "Resource": ["arn:aws:s3:::messora-media-ACCOUNT_ID/*", "arn:aws:s3:::messora-public-ACCOUNT_ID/*"] }
   ]
 }
 ```

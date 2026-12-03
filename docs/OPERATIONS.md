@@ -84,7 +84,7 @@ the database every night and uploads it to S3. Enable it in `.env`:
 
 ```dotenv
 COMPOSE_PROFILES=backup
-BACKUP_S3_BUCKET=messora-media-575500997783
+BACKUP_S3_BUCKET=messora-media-ACCOUNT_ID
 BACKUP_S3_PREFIX=ops/backups/postgres     # default
 BACKUP_AT=02:30                           # UTC, default
 BACKUP_RUN_ON_START=true                  # one dump right after each deploy
@@ -104,7 +104,7 @@ successful dump (alert on it). One dump now:
 Retention is an S3 lifecycle rule on the prefix, e.g. expire after 30 days:
 
 ```bash
-aws s3api put-bucket-lifecycle-configuration --bucket messora-media-575500997783 \
+aws s3api put-bucket-lifecycle-configuration --bucket messora-media-ACCOUNT_ID \
   --lifecycle-configuration '{"Rules":[{"ID":"messora-db-backups","Status":"Enabled",
   "Filter":{"Prefix":"ops/backups/postgres/"},"Expiration":{"Days":30}}]}'
 ```
@@ -123,7 +123,7 @@ versioning) and Redis.
 **Restore from S3** into a running stack:
 
 ```bash
-aws s3 cp s3://messora-media-575500997783/ops/backups/postgres/messora-<stamp>.dump /tmp/db.dump
+aws s3 cp s3://messora-media-ACCOUNT_ID/ops/backups/postgres/messora-<stamp>.dump /tmp/db.dump
 docker compose stop messora-api messora-worker messora-scheduler
 docker compose exec -T postgres sh -c 'pg_restore --clean --if-exists --no-owner -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < /tmp/db.dump
 docker compose up -d     # messora-migrate brings an older dump up to date
