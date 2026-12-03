@@ -188,7 +188,7 @@ test('a member opens a ticket, support answers, the member sees the reply', asyn
         'The filter is fixed',
     );
     await expect(admin.getByTestId('ticket-status')).toContainText(
-        'Waiting for you',
+        'Waiting for customer',
     );
     await shoot(admin, 'admin-ticket');
 
