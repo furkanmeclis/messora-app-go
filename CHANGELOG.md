@@ -65,6 +65,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Audit logs say what happened.** The panel and the platform admin show
+  each action in the user's language, with its code below it; search in the
+  panel finds both.
 - **Panel and admin screens checked in Turkish and English.** Messaging
   limits, throughput, delivery errors, template rejections, PayTR and
   subscription states are texts instead of raw codes; numbers, prices and

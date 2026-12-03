@@ -3,9 +3,10 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Copy, Eye, Filter, ScrollText } from 'lucide-react';
+import { AuditAction } from '@/components/audit-action';
 import { useFormatDateTime } from '@/components/display-preferences';
-import { Badge } from '@/components/ui/badge';
-import { useT } from '@/i18n/client';
+import { auditAction } from '@/i18n/audit-actions';
+import { useLocale, useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import {
     ClearFilters,
@@ -60,6 +61,7 @@ export function AuditList({
     compact?: boolean;
 }) {
     const t = useT();
+    const locale = useLocale();
     const fmt = useFormatDateTime();
     const { set } = useUrlParams();
     const [open, setOpen] = useState<Entry | null>(null);
@@ -94,11 +96,7 @@ export function AuditList({
             header: t('platform.audit.columns.action'),
             hideable: false,
             csv: (e) => e.action,
-            cell: (e) => (
-                <Badge variant="secondary" className="font-mono">
-                    {e.action}
-                </Badge>
-            ),
+            cell: (e) => <AuditAction code={e.action} />,
         },
         {
             id: 'company',
@@ -202,13 +200,20 @@ export function AuditList({
             <DetailSheet
                 open={open !== null}
                 onOpenChange={(o) => !o && setOpen(null)}
-                title={open?.action}
+                title={
+                    open && (auditAction(locale, open.action) ?? open.action)
+                }
                 description={open ? fmt(open.occurred_at) : undefined}
             >
                 {open && (
                     <>
                         <Facts
                             items={[
+                                {
+                                    label: t('platform.audit.columns.action'),
+                                    value: open.action,
+                                    mono: true,
+                                },
                                 {
                                     label: t('platform.audit.columns.who'),
                                     value: open.actor_email,
