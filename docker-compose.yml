@@ -317,6 +317,10 @@ services:
 
   messora-web:
     deploy:
+      # Node renders the panel on one core; on a host with spare cores a
+      # second replica roughly doubles the pages per second
+      # (docs/PERFORMANCE.md). Caddy spreads requests over all of them.
+      replicas: ${WEB_REPLICAS:-1}
       resources:
         limits:
           memory: "${MEM_MESSORA_WEB:-512m}"
