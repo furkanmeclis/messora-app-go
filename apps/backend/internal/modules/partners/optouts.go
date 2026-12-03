@@ -11,6 +11,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -141,23 +142,53 @@ func (s *Service) CreateOptOut(ctx context.Context, in api.PartnerOptOutCreate) 
 }
 
 // DeleteOptOut removes the global opt-out of phone (customer nil) or its
-// opt-out of one customer.
+// opt-out of one customer. A stop word also opted the contact out of
+// marketing: removing the global opt-out lifts that consent too, so the
+// provider can message the recipient again. A consent changed by anything
+// else (an agent, the recipient's "Stop" in WhatsApp) stays.
 func (s *Service) DeleteOptOut(ctx context.Context, phone string, customer *uuid.UUID) error {
 	p, err := phoneOf("phone", phone)
 	if err != nil {
 		return err
 	}
-	return s.tx(ctx, func(_ pgx.Tx, q *db.Queries) error {
-		n, err := q.DeletePartnerOptOut(ctx, db.DeletePartnerOptOutParams{PhoneE164: p, CustomerID: customer})
+	return s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+		_, err := q.DeletePartnerOptOut(ctx, db.DeletePartnerOptOutParams{PhoneE164: p, CustomerID: customer})
+		if noRows(err) {
+			return apperr.NotFound("No such opt-out")
+		}
 		if err != nil {
 			return err
 		}
-		if n == 0 {
-			return apperr.NotFound("No such opt-out")
+		if customer == nil {
+			if err := liftKeywordConsent(ctx, tx, q, p); err != nil {
+				return err
+			}
 		}
 		return audit.Record(ctx, q, audit.Entry{Action: "partner_opt_out.delete", EntityType: "partner_opt_out",
 			Changes: map[string]any{"customer_id": customer}})
 	})
+}
+
+// liftKeywordConsent resubscribes the contact of phone to marketing when a
+// stop word is what opted it out.
+func liftKeywordConsent(ctx context.Context, tx pgx.Tx, q *db.Queries, phone string) error {
+	c, err := q.GetContactByPhone(ctx, phone)
+	if noRows(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if c.MarketingConsent != string(consent.OptedOut) || deref(c.MarketingConsentSource) != consent.SourceKeyword {
+		return nil
+	}
+	ch := consent.Change{ContactID: c.ID, Categories: []string{consent.CatMarketing}, Status: consent.Resubscribed,
+		Source: consent.SourceAPI, Reason: "The provider removed the opt-out"}
+	if who := actorOf(ctx); who.kind == "user" {
+		ch.Source, ch.ActorID = consent.SourceManual, who.id
+	}
+	_, err = consent.Apply(ctx, tx, q, ch)
+	return err
 }
 
 // OptOuts returns a page of opt-outs (newest first) and the next cursor.

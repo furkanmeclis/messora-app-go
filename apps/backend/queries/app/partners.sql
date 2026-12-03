@@ -272,8 +272,9 @@ SELECT * FROM partner_opt_outs WHERE phone_e164 = @phone_e164 AND customer_id IS
 SELECT EXISTS (SELECT 1 FROM partner_opt_outs
     WHERE phone_e164 = @phone_e164 AND (customer_id IS NULL OR customer_id = @customer_id::uuid));
 
--- name: DeletePartnerOptOut :execrows
-DELETE FROM partner_opt_outs WHERE phone_e164 = @phone_e164 AND customer_id IS NOT DISTINCT FROM sqlc.narg(customer_id)::uuid;
+-- name: DeletePartnerOptOut :one
+DELETE FROM partner_opt_outs WHERE phone_e164 = @phone_e164 AND customer_id IS NOT DISTINCT FROM sqlc.narg(customer_id)::uuid
+RETURNING *;
 
 -- name: ListPartnerOptOuts :many
 SELECT * FROM partner_opt_outs

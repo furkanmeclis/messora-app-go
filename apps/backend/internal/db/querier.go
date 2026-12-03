@@ -308,7 +308,7 @@ type Querier interface {
 	DeleteOldWebhookEvents(ctx context.Context, before time.Time) (int64, error)
 	// Keeps a member's newest @keep threads.
 	DeleteOldestAssistantThreads(ctx context.Context, arg DeleteOldestAssistantThreadsParams) error
-	DeletePartnerOptOut(ctx context.Context, arg DeletePartnerOptOutParams) (int64, error)
+	DeletePartnerOptOut(ctx context.Context, arg DeletePartnerOptOutParams) (PartnerOptOut, error)
 	DeletePartnerTemplateSetting(ctx context.Context, templateName string) error
 	DeletePasskey(ctx context.Context, arg DeletePasskeyParams) (int64, error)
 	DeletePlatformAIProvider(ctx context.Context, id uuid.UUID) (int64, error)

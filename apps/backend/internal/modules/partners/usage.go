@@ -387,7 +387,7 @@ func (s *Service) customerRows(ctx context.Context, q *db.Queries, r usageRange,
 		f := get(c.ID)
 		b := balanceOf(lots[c.ID], now)
 		row := api.PartnerUsageCustomer{Customer: refToAPI(c), Name: c.Name, Status: api.PartnerCustomerStatus(c.Status),
-			UnlimitedCredits: c.UnlimitedCredits,
+			UnlimitedCredits: c.UnlimitedCredits, CreditLowThreshold: c.CreditLowThreshold,
 			Balance: api.PartnerUsageBalance{Available: b.Available, Reserved: b.Reserved, NextExpiry: b.NextExpiry,
 				NextExpiryAmount: b.NextExpiryAmount, ExpiringSoon: expiringSoon(lots[c.ID], now, expiringWindow)},
 			Messages: f.messages.api(), Credits: f.credits.api(), MetaCost: f.cost.api()}
@@ -600,19 +600,22 @@ func csvSafe(v string) string {
 
 // ── Sends ──────────────────────────────────────────────────────────────────
 
-// apiStatuses are the message states of a Partner API status.
-func apiStatuses(s api.PartnerMessageStatus) ([]string, error) {
+// apiStatuses are the message states of a Partner API status, and whether
+// Meta must (not) have reported the send (nil: either; see apiStatus).
+func apiStatuses(s api.PartnerMessageStatus) (states []string, reported *bool, err error) {
 	switch s {
 	case api.PartnerMessageStatusQueued:
-		return []string{"pending", "sending", "held"}, nil
+		return []string{"pending", "sending", "held"}, nil, nil
 	case api.PartnerMessageStatusAccepted:
-		return []string{"accepted"}, nil
-	case api.PartnerMessageStatusSent, api.PartnerMessageStatusDelivered, api.PartnerMessageStatusRead, api.PartnerMessageStatusUnknown:
-		return []string{string(s)}, nil
+		return []string{"accepted", "sent"}, ptr(false), nil
+	case api.PartnerMessageStatusSent:
+		return []string{"sent"}, ptr(true), nil
+	case api.PartnerMessageStatusDelivered, api.PartnerMessageStatusRead, api.PartnerMessageStatusUnknown:
+		return []string{string(s)}, nil, nil
 	case api.PartnerMessageStatusFailed:
-		return []string{"failed", "cancelled", "skipped"}, nil
+		return []string{"failed", "cancelled", "skipped"}, nil, nil
 	}
-	return nil, apperr.Validation("status", "Unknown status")
+	return nil, nil, apperr.Validation("status", "Unknown status")
 }
 
 // Messages lists sends, newest first, and the next cursor.
@@ -631,7 +634,7 @@ func (s *Service) Messages(ctx context.Context, p api.ListPartnerMessagesParams)
 		params.CustomerID, customers[c.ID] = &c.ID, c
 	}
 	if p.Status != nil {
-		if params.Statuses, err = apiStatuses(*p.Status); err != nil {
+		if params.Statuses, params.Reported, err = apiStatuses(*p.Status); err != nil {
 			return nil, "", err
 		}
 	}

@@ -46,6 +46,8 @@ type ErrorEnvelope = { error: ApiErrorBody; meta: { request_id: string } };
 
 export type ApiResult<T> = {
     data: T;
+    /** The HTTP status (a create that found the item answers 200, not 201). */
+    status?: number;
     requestId: string;
     nextCursor?: string;
     /** Matching items, for paged lists. */
@@ -181,6 +183,7 @@ export async function api<T>(
     }
     return {
         data: body.data,
+        status: res.status,
         requestId: body.meta.request_id,
         nextCursor: body.meta.next_cursor,
         total: body.meta.total,

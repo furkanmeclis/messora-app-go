@@ -53,10 +53,9 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { useNumbers, useT } from '@/i18n/client';
-import { companyNameOptions } from '@/lib/partner-panel';
+import { companyNameOptions, templateChange } from '@/lib/partner-panel';
 import type { Schemas } from '@/lib/types';
 import { saveTemplateAction, saveThresholdAction } from '../actions';
-import {} from '../partner-ui';
 
 type Template = Schemas['PartnerTemplate'];
 
@@ -233,11 +232,10 @@ function TemplateDialog({
     const options = companyNameOptions(template);
     const save = () =>
         startTransition(async () => {
-            const change: { credits?: number; variable?: string | null } = {};
-            if (credits != null && credits !== template.credits)
-                change.credits = credits;
-            const next = variable === AUTO ? null : variable;
-            if (next !== mapped) change.variable = next;
+            const change = templateChange(template, {
+                credits,
+                variable: variable === AUTO ? null : variable,
+            });
             if (Object.keys(change).length === 0) {
                 onClose();
                 return;
@@ -279,7 +277,12 @@ function TemplateDialog({
                                 max={1_000_000}
                             />
                             <FieldDescription>
-                                {t('provider.settings.tariff.creditsHint')}
+                                {t(
+                                    template.cost_source === 'language'
+                                        ? 'provider.settings.tariff.creditsHintLanguage'
+                                        : 'provider.settings.tariff.creditsHint',
+                                    { language: template.language },
+                                )}
                             </FieldDescription>
                         </Field>
                         <Field>

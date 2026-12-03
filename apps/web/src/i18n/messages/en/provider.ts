@@ -15,7 +15,7 @@ const provider = {
         unlimited: 'Unlimited',
         estimated: 'Estimate',
         estimatedHint:
-            'Meta bills you directly. This is Messora’s estimate per message (Meta’s pricing category × the imported rate card).',
+            'This is Messora’s estimate per message (Meta’s pricing category × the imported rate card). Who bills you depends on how the number is connected: Meta, when it uses your own Meta app; your message balance, when it is connected through Messora.',
         unpriced:
             '1 send without a known price|{count} sends without a known price',
         loadError: 'The data could not be loaded. Try again in a moment.',
@@ -91,7 +91,6 @@ const provider = {
             available: 'Available',
             reserved: 'Reserved',
             nextExpiry: 'Next expiry',
-            nextExpiryHint: '1 credit on {date}|{count} credits on {date}',
             expiringSoon: 'Expiring in 30 days',
             month: 'Sends this month',
         },
@@ -234,6 +233,8 @@ const provider = {
             remove: 'Remove',
             removeTitle: 'Remove this opt-out?',
             removeDescription: 'The customer can message {phone} again.',
+            removeGlobalDescription:
+                'This opt-out covers all your customers: without it, every one of them can message {phone} again. Remove it only if the recipient asked for it.',
             removed: 'The opt-out was removed.',
         },
     },
@@ -325,6 +326,8 @@ const provider = {
             credits: 'Credits per send',
             creditsHint:
                 '0 makes the template free; it applies to every language.',
+            creditsHintLanguage:
+                '0 makes the template free. This language has its own cost: only {language} changes.',
             companyName: 'Company name variable',
             companyNameHint:
                 'The customer’s display name fills it unless the request gives a value.',

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -321,10 +322,24 @@ func headerMediaOf(in api.PartnerMessageCreate) *HeaderMedia {
 	return &HeaderMedia{Link: in.HeaderMedia.Link, Filename: deref(in.HeaderMedia.Filename)}
 }
 
-// apiStatus maps a message's state to the Partner API's.
-func apiStatus(status string) api.PartnerMessageStatus {
+// metaSent reports whether Meta reported the send as sent (a message's own
+// state is "sent" as soon as Meta takes the request).
+func metaSent(status string, events []string) bool {
+	return status == "delivered" || status == "read" || slices.Contains(events, "sent") ||
+		slices.Contains(events, "delivered") || slices.Contains(events, "read")
+}
+
+// apiStatus maps a message's state to the Partner API's: "sent" is Meta's
+// report, which charges the credits; before it, a send Meta took is
+// "accepted".
+func apiStatus(status string, events []string) api.PartnerMessageStatus {
 	switch status {
-	case "accepted", "sent", "delivered", "read", "unknown":
+	case "sent":
+		if !metaSent(status, events) {
+			return api.PartnerMessageStatusAccepted
+		}
+		return api.PartnerMessageStatusSent
+	case "accepted", "delivered", "read", "unknown":
 		return api.PartnerMessageStatus(status)
 	case "failed", "skipped", "cancelled":
 		return api.PartnerMessageStatusFailed
@@ -333,8 +348,11 @@ func apiStatus(status string) api.PartnerMessageStatus {
 }
 
 func messageToAPI(m db.Message, pm db.PartnerMessage, c db.PartnerCustomer) api.PartnerMessage {
-	out := api.PartnerMessage{Id: m.ID, Customer: refToAPI(c), To: pm.Recipient, PhoneNumberId: m.PhoneNumberID, Status: apiStatus(m.Status),
-		Wamid: m.Wamid, CreatedAt: m.CreatedAt, SentAt: m.SentAt, DeliveredAt: m.DeliveredAt, ReadAt: m.ReadAt, FailedAt: m.FailedAt}
+	out := api.PartnerMessage{Id: m.ID, Customer: refToAPI(c), To: pm.Recipient, PhoneNumberId: m.PhoneNumberID, Status: apiStatus(m.Status, pm.Events),
+		Wamid: m.Wamid, CreatedAt: m.CreatedAt, DeliveredAt: m.DeliveredAt, ReadAt: m.ReadAt, FailedAt: m.FailedAt}
+	if metaSent(m.Status, pm.Events) {
+		out.SentAt = m.SentAt
+	}
 	out.Template.Name, out.Template.Language = pm.TemplateName, pm.Language
 	out.Credits.Amount, out.Credits.State = pm.Credits, api.PartnerMessageCreditState(pm.Settlement)
 	out.Credits.Unlimited = pm.Unlimited

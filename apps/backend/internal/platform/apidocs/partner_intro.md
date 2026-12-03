@@ -141,6 +141,7 @@ Branch on `error.code`, not on `message`. Besides the API's common codes
 |---|---|---|
 | `PARTNER_NOT_ENABLED` | 403 | The workspace's plan does not include the partner feature. |
 | `INSUFFICIENT_CREDITS` | 402 | A send or a negative adjustment needs more than the available credits. |
+| `MESSAGE_BALANCE_EXHAUSTED` | 402 | A send from a number connected through Messora's Meta app while your workspace's message balance is used up. |
 | `PARTNER_CUSTOMER_SUSPENDED` | 409 | A send for a suspended sub-customer. |
 | `IDEMPOTENCY_KEY_REUSED` | 409 | An `Idempotency-Key` used before for a different send or grant. |
 | `CREDIT_EXPIRY_REQUIRED` | 422 | Credits without a future `expires_at`. |

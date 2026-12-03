@@ -119,8 +119,9 @@ func (q *Queries) DecidePartnerApplication(ctx context.Context, arg DecidePartne
 	return i, err
 }
 
-const deletePartnerOptOut = `-- name: DeletePartnerOptOut :execrows
+const deletePartnerOptOut = `-- name: DeletePartnerOptOut :one
 DELETE FROM partner_opt_outs WHERE phone_e164 = $1 AND customer_id IS NOT DISTINCT FROM $2::uuid
+RETURNING id, tenant_id, phone_e164, customer_id, source, reason, actor_type, actor_id, created_at
 `
 
 type DeletePartnerOptOutParams struct {
@@ -128,12 +129,21 @@ type DeletePartnerOptOutParams struct {
 	CustomerID *uuid.UUID
 }
 
-func (q *Queries) DeletePartnerOptOut(ctx context.Context, arg DeletePartnerOptOutParams) (int64, error) {
-	result, err := q.db.Exec(ctx, deletePartnerOptOut, arg.PhoneE164, arg.CustomerID)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+func (q *Queries) DeletePartnerOptOut(ctx context.Context, arg DeletePartnerOptOutParams) (PartnerOptOut, error) {
+	row := q.db.QueryRow(ctx, deletePartnerOptOut, arg.PhoneE164, arg.CustomerID)
+	var i PartnerOptOut
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.PhoneE164,
+		&i.CustomerID,
+		&i.Source,
+		&i.Reason,
+		&i.ActorType,
+		&i.ActorID,
+		&i.CreatedAt,
+	)
+	return i, err
 }
 
 const deletePartnerTemplateSetting = `-- name: DeletePartnerTemplateSetting :exec

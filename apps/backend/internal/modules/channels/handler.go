@@ -205,6 +205,13 @@ func (h *Handler) connectionToAPI(r *http.Request, c Connection) (api.MetaConnec
 	if err != nil {
 		return api.MetaConnection{}, err
 	}
+	// Tech Provider numbers are signed with the platform's app secret.
+	signed := len(secrets) > 0
+	if !signed {
+		if signed, err = h.svc.usesTechProvider(r.Context()); err != nil {
+			return api.MetaConnection{}, err
+		}
+	}
 	row := c.Row
 	keyed := h.opts.WebhookBaseURL + WebhookKeyPath + c.WebhookKey
 	host := h.hostCallbackURL(r)
@@ -219,7 +226,7 @@ func (h *Handler) connectionToAPI(r *http.Request, c Connection) (api.MetaConnec
 		HostCallbackUrl:       host,
 		VerifyToken:           c.VerifyToken,
 		Fields:                append([]string(nil), WebhookFields...),
-		SignatureVerification: len(secrets) > 0,
+		SignatureVerification: signed,
 		TechProviderEnabled:   h.svc.TechProviderEnabled(r.Context()),
 		WebhookKeyRotatedAt:   row.WebhookKeyRotatedAt,
 		PreviousKeyExpiresAt:  futureOrNil(row.PreviousKeyExpiresAt),

@@ -169,9 +169,7 @@ export function ProviderReport({
                 <Kpi
                     icon={Receipt}
                     label={t('provider.admin.totals.cost')}
-                    value={
-                        <CostValue cost={tot.meta_cost} className="text-2xl" />
-                    }
+                    value={<CostValue cost={tot.meta_cost} kpi />}
                     info={t('provider.common.estimatedHint')}
                 />
             </div>

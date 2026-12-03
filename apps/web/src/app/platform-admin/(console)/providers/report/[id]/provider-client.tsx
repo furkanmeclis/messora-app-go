@@ -79,9 +79,7 @@ export function ProviderDetailReport({ report }: { report: Report }) {
                 <Kpi
                     icon={Receipt}
                     label={t('provider.admin.totals.cost')}
-                    value={
-                        <CostValue cost={p.meta_cost} className="text-2xl" />
-                    }
+                    value={<CostValue cost={p.meta_cost} kpi />}
                     info={t('provider.common.estimatedHint')}
                 />
             </div>
@@ -126,8 +124,11 @@ export function ProviderDetailReport({ report }: { report: Report }) {
                                 hideable: false,
                                 sortValue: (r) => r.customer.display_name,
                                 cell: (r) => (
-                                    <div className="min-w-0">
-                                        <div className="truncate font-medium">
+                                    <div className="max-w-40 min-w-0 sm:max-w-56">
+                                        <div
+                                            className="truncate font-medium"
+                                            title={r.customer.display_name}
+                                        >
                                             {r.customer.display_name}
                                         </div>
                                         <div className="truncate font-mono text-xs text-muted-foreground">
