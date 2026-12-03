@@ -55,7 +55,10 @@ export default async function AIProfilesPage() {
             {!settings.data.enabled && (
                 <Alert className="mb-4">
                     <AlertDescription>
-                        {t('ai.profiles.aiOff')}
+                        {t('ai.profiles.aiOff')}{' '}
+                        <Link href="/settings/ai">
+                            {t('ai.profiles.openSettings')}
+                        </Link>
                     </AlertDescription>
                 </Alert>
             )}

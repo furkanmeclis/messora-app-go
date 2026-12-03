@@ -1,5 +1,6 @@
 'use client';
 
+import { intlLocale } from '@/i18n/config';
 import { storedError } from '@/i18n/stored-errors';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
@@ -224,7 +225,11 @@ export function CampaignDashboard({
                     <CardDescription>
                         {c.status === 'scheduled' && c.scheduled_at
                             ? t('campaigns.dashboard.startsAt', {
-                                  date: formatInZone(c.scheduled_at, timezone),
+                                  date: formatInZone(
+                                      c.scheduled_at,
+                                      timezone,
+                                      intlLocale(uiLocale),
+                                  ),
                               })
                             : notStarted
                               ? t('campaigns.dashboard.collectedOnStart')

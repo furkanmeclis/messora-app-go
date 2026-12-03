@@ -1,5 +1,6 @@
 'use client';
 
+import { rejectionReason } from '@/i18n/meta-terms';
 import { inSentence } from '@/i18n/text';
 import { useState, useTransition } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
@@ -351,7 +352,7 @@ export function TemplateList({
                             sh.bodyVars.length +
                             sh.urlButtons.length;
                         return (
-                            <li key={tpl.id}>
+                            <li key={tpl.id} className="min-w-0">
                                 <Card
                                     className="flex h-full flex-col gap-3 py-4"
                                     data-testid="template"
@@ -436,7 +437,10 @@ export function TemplateList({
                                                         {t(
                                                             'templates.list.rejected',
                                                             {
-                                                                reason: tpl.rejected_reason,
+                                                                reason: rejectionReason(
+                                                                    t,
+                                                                    tpl.rejected_reason,
+                                                                ),
                                                             },
                                                         )}
                                                     </AlertDescription>
@@ -615,7 +619,10 @@ function TemplateDetails({
                                     <AlertCircle />
                                     <AlertDescription>
                                         {t('templates.list.rejected', {
-                                            reason: tpl.rejected_reason,
+                                            reason: rejectionReason(
+                                                t,
+                                                tpl.rejected_reason,
+                                            ),
                                         })}
                                     </AlertDescription>
                                 </Alert>

@@ -643,7 +643,7 @@ function CampaignsSection({
             header: t('overview.ops.campaigns.name'),
             sortValue: (c) => c.name,
             cell: (c) => (
-                <div className="min-w-0">
+                <div className="min-w-44">
                     <Link
                         href={`/campaigns/${c.id}`}
                         className="font-medium hover:underline"

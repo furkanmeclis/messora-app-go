@@ -155,7 +155,6 @@ export function GeneralForm({
                         <TimeFormatField
                             value={v.time_format}
                             onChange={(f) => set('time_format', f)}
-                            locale={v.default_locale as Locale}
                             disabled={readOnly || locked('time_format')}
                         />
                     </Row>

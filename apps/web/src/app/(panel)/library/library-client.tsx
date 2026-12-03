@@ -569,7 +569,7 @@ function UploadZone({
                     placeholder={t('library.folderForUpload')}
                     aria-label={t('library.folderForUpload')}
                     list="library-folders"
-                    className="h-8 w-56"
+                    className="h-8 w-64"
                 />
                 <datalist id="library-folders">
                     {folders.map((f) => (

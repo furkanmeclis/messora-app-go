@@ -1,5 +1,6 @@
 'use client';
 
+import { messagingLimit, throughputLevel } from '@/i18n/meta-terms';
 import { storedError } from '@/i18n/stored-errors';
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
@@ -845,7 +846,7 @@ export function PhoneNumberTable({
                     header: t('channels.numbers.account'),
                     sortValue: (n) => n.account_name,
                     cell: (n) => (
-                        <span className="text-muted-foreground">
+                        <span className="block min-w-32 text-muted-foreground">
                             {n.account_name}
                         </span>
                     ),
@@ -863,11 +864,16 @@ export function PhoneNumberTable({
                     sortValue: (n) => n.messaging_limit || undefined,
                     cell: (n) => (
                         <div className="text-sm">
-                            {n.messaging_limit || '—'}
+                            {n.messaging_limit
+                                ? messagingLimit(t, n.messaging_limit)
+                                : '—'}
                             {n.throughput_level && (
                                 <div className="text-xs text-muted-foreground">
                                     {t('channels.numbers.throughput', {
-                                        level: n.throughput_level,
+                                        level: throughputLevel(
+                                            t,
+                                            n.throughput_level,
+                                        ),
                                     })}
                                 </div>
                             )}
