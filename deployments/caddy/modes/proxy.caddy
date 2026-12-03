@@ -1,6 +1,9 @@
 # EDGE_MODE=proxy: plain HTTP for every host; TLS ends in front of Caddy.
 {
 	admin off
+	# Stopping: refuse new connections at once and give open ones a moment.
+	# Without it open WebSockets hold the port closed until Docker kills us.
+	grace_period 3s
 	servers {
 		# Whose X-Forwarded-For / X-Forwarded-Proto to believe. Behind
 		# Traefik set TRUSTED_PROXIES to the proxy network's subnet

@@ -1,22 +1,21 @@
 name: Staging images
 
-# Builds the stack's images for every push to main and publishes them to
-# GHCR as ghcr.io/<owner>/<image>:main-<short sha> (and :main), amd64 only.
-# The staging server then pulls ready images instead of building them on
-# its own two vCPUs during a deploy (docs/PERFORMANCE.md, "Deploy").
+# Publishes the stack's images for every push to main to GHCR, amd64 only:
+#   :main           what the staging server pulls (docs/PERFORMANCE.md, "Deploy")
+#   :main-<sha>     the same image by commit, for a rollback
+#   :content-<hash> the same image by the Git tree of its build context
+# An image whose context did not change is not rebuilt: the existing one gets
+# the new tags and keeps its digest, so a deploy leaves its container alone.
 # Version tags keep their own signed multi-arch images (release.yml).
 on:
   push:
     branches: [main]
-    paths:
-      - apps/backend/**
-      - apps/web/**
-      - apps/docs/**
-      - packages/openapi/**
-      - deployments/caddy/**
-      - deployments/backup/**
-      - .github/workflows/staging-images.yml
   workflow_dispatch:
+    inputs:
+      rebuild:
+        description: Rebuild every image even when nothing changed
+        type: boolean
+        default: false
 
 # docker/build-push-action uploads a build record per build; it only fills
 # the artifact quota.
@@ -58,18 +57,37 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - id: tag
-        name: Image tag
+        name: Image tags, and whether this content was built before
         env:
+          CONTEXT: ${{ matrix.image.context }}
+          IMAGE: ghcr.io/${{ github.repository_owner }}/${{ matrix.image.name }}
+          REBUILD: ${{ inputs.rebuild || false }}
           SHA: ${{ github.sha }}
-        run: echo "short=main-${SHA::7}" >> "$GITHUB_OUTPUT"
+        run: |
+          tree=$(git rev-parse "HEAD:${CONTEXT#./}")
+          content="$IMAGE:content-${tree::12}"
+          short="main-${SHA::7}"
+          {
+            echo "short=$short"
+            echo "image=$IMAGE"
+            echo "content=$content"
+          } >> "$GITHUB_OUTPUT"
+          if [ "$REBUILD" != true ] && docker buildx imagetools inspect "$content" > /dev/null 2>&1; then
+            docker buildx imagetools create -t "$IMAGE:$short" -t "$IMAGE:main" "$content"
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        if: steps.tag.outputs.build == 'true'
         with:
           context: ${{ matrix.image.context }}
           platforms: linux/amd64
           push: true
           tags: |
-            ghcr.io/${{ github.repository_owner }}/${{ matrix.image.name }}:${{ steps.tag.outputs.short }}
-            ghcr.io/${{ github.repository_owner }}/${{ matrix.image.name }}:main
+            ${{ steps.tag.outputs.content }}
+            ${{ steps.tag.outputs.image }}:${{ steps.tag.outputs.short }}
+            ${{ steps.tag.outputs.image }}:main
           build-args: VERSION=${{ steps.tag.outputs.short }}
           # The CI build of main fills the same layers (ci.yml "images").
           cache-from: |
