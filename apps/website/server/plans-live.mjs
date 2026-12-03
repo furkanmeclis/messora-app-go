@@ -8,6 +8,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { gzipSync, brotliCompressSync, constants } from 'node:zlib';
 import { normalize, hashPlans, rerender, phrases, PLANS_API_URL } from './plans-core.mjs';
+import { LANGS, prefix } from './i18n.mjs';
 
 const TTL = 5 * 60_000;
 const RETRY = 60_000;
@@ -17,7 +18,7 @@ export function createPlans({ dist, log, url = process.env.PLANS_API_URL || PLAN
   let live = null, liveHash = '', etag = '', fetchedAt = 0, inflight = null;
   const planPages = new Set();
   const cache = new Map(); // file -> { hash, body, gz, br, etag }
-  const contact = (l) => (l === 'tr' ? '/contact' : '/en/contact');
+  const contact = (l) => `${prefix(l)}/contact`;
 
   async function init() {
     try {
@@ -25,7 +26,7 @@ export function createPlans({ dist, log, url = process.env.PLANS_API_URL || PLAN
       snapHash = snapshot ? hashPlans(snapshot) : '';
     } catch (e) { log({ event: 'plans_snapshot_missing', err: e.message }); }
     if (!snapshot) return;
-    const marks = ['data-ps="', 'data-plans-ld="', ...['tr', 'en'].flatMap((l) => Object.values(phrases(snapshot, l)).filter(Boolean))];
+    const marks = ['data-ps="', 'data-plans-ld="', ...LANGS.flatMap((l) => Object.values(phrases(snapshot, l)).filter(Boolean))];
     const walk = async (d) => {
       for (const e of await readdir(d, { withFileTypes: true })) {
         const p = join(d, e.name);

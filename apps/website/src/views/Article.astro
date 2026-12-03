@@ -1,4 +1,5 @@
 ---
+import { translator } from '../i18n/tx';
 // Blog post or the pillar guide page.
 import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
@@ -13,6 +14,7 @@ import { articleLd, faqLd } from '../lib/schema';
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 interface Props { lang: Lang; entry: CollectionEntry<'blog'> | CollectionEntry<'pages'>; kind: 'blog' | 'guide' }
 const { lang, entry, kind } = Astro.props;
+const T = translator(lang);
 const u = t(lang);
 const tr = lang === 'tr';
 const { Content, headings } = await render(entry);
@@ -37,30 +39,30 @@ const ld = [articleLd({ lang, title: d.title, description: d.description, path, 
 if (d.faq?.length) ld.push(faqLd(d.faq) as any);
 ---
 <Base lang={lang} title={d.seoTitle ?? d.title} description={d.description} path={path} alt={alt} crumbs={crumbs} jsonLd={ld} ogType="article" article={{ published, modified: d.updated }}>
-  <PageHero lang={lang} eyebrow={kind === 'guide' ? (tr ? 'Rehber' : 'Guide') : d.tags?.[0]} title={d.title} lead={d.description} crumbs={crumbs}>
+  <PageHero lang={lang} eyebrow={kind === 'guide' ? (T('Rehber', 'Guide')) : d.tags?.[0]} title={d.title} lead={d.description} crumbs={crumbs}>
     <p class="docmeta"><span>{u.updated}: {fmtDate(d.updated ?? published, lang)}</span><span>{readingMinutes(d.words)} {u.minRead}</span><span>Messora</span></p>
   </PageHero>
   <section class="sec">
     <div class="wrap doc">
-      <aside class="toc" aria-label={tr ? 'İçindekiler' : 'Contents'}>
-        {h2.length > 2 && (<Fragment><strong>{tr ? 'İçindekiler' : 'Contents'}</strong><ol>{h2.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol></Fragment>)}
+      <aside class="toc" aria-label={T('İçindekiler', 'Contents')}>
+        {h2.length > 2 && (<Fragment><strong>{T('İçindekiler', 'Contents')}</strong><ol>{h2.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol></Fragment>)}
       </aside>
       <article class="prose" data-progress>
         <Content />
         {d.faq?.length > 0 && (
           <Fragment>
-            <h2 id="faq">{tr ? 'Sık sorulan sorular' : 'Frequently asked questions'}</h2>
+            <h2 id="faq">{T('Sık sorulan sorular', 'Frequently asked questions')}</h2>
             <FaqList items={d.faq} />
           </Fragment>
         )}
-        <div class="tl-note" style="margin-top:40px"><Icon name="info" /><div>{tr ? 'Bu yazı bilgilendirme amaçlıdır, hukuki veya mali tavsiye değildir. Meta’nın kuralları ve fiyatları değişebilir; güncel bilgi için Meta’nın resmi sayfalarını kontrol edin.' : 'This article is for information only and is not legal or financial advice. Meta’s rules and prices change; check Meta’s official pages for current details.'}</div></div>
+        <div class="tl-note" style="margin-top:40px"><Icon name="info" /><div>{T('Bu yazı bilgilendirme amaçlıdır, hukuki veya mali tavsiye değildir. Meta’nın kuralları ve fiyatları değişebilir; güncel bilgi için Meta’nın resmi sayfalarını kontrol edin.', 'This article is for information only and is not legal or financial advice. Meta’s rules and prices change; check Meta’s official pages for current details.')}</div></div>
       </article>
     </div>
   </section>
   {related.length > 0 && (
     <section class="sec-sm fog">
       <div class="wrap">
-        <div class="sec-head"><h2 style="font-size:clamp(1.4rem,2.4vw,1.9rem)">{tr ? 'Bunlar da işinize yarayabilir' : 'You may also find useful'}</h2></div>
+        <div class="sec-head"><h2 style="font-size:clamp(1.4rem,2.4vw,1.9rem)">{T('Bunlar da işinize yarayabilir', 'You may also find useful')}</h2></div>
         <div class="grid g3">
           {related.map((p) => (
             <a class="card" href={`${blogBase[lang]}/${p.data.slug}`}><p class="small muted">{readingMinutes(p.data.words)} {u.minRead}</p><h3 style="margin-top:8px">{p.data.title}</h3><span class="more">{u.readMore}<Icon name="arrow-right" /></span></a>

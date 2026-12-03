@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { allPages, type PageInfo } from '../../lib/pages';
 import { ogFor } from '../../lib/site';
+import { translator } from '../../i18n/tx';
 
 const fs = (p: string) => readFileSync(join(process.cwd(), 'node_modules/@fontsource', p));
 const fonts = [
@@ -41,7 +42,7 @@ export const GET: APIRoute = async ({ props }) => {
       h('div', { fontFamily: 'Jakarta, JakartaExt', fontSize: size, lineHeight: 1.08, letterSpacing: -2 }, page.title),
     ]),
     h('div', { display: 'flex', justifyContent: 'space-between', fontSize: 24, color: '#A3AECA' }, [
-      h('div', {}, page.lang === 'tr' ? 'Konuşmak, satmanın en kısa yolu.' : 'Talking is the shortest way to sell.'),
+      h('div', {}, translator(page.lang)('Konuşmak, satmanın en kısa yolu.', 'Talking is the shortest way to sell.')),
       h('div', { color: '#F4F6FB' }, 'messora.tech'),
     ]),
   ]);

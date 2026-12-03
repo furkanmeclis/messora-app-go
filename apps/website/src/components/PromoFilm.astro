@@ -3,16 +3,17 @@
 // view (nothing but a ~20 KB poster on page load), and the full 46 s film
 // with sound in a dialog on request. Videos come from the media CDN
 // (data/media.ts).
+import { translator } from '../i18n/tx';
 import Icon from './Icon.astro';
 import type { Lang } from '../data/types';
 import { promo } from '../data/media';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const tr = lang === 'tr';
-const T = (a: string, b: string) => (tr ? a : b);
+const T = translator(lang);
 const p = promo(lang);
 ---
-<section class="sec promo-sec dark lit" id={T('film', 'film')}>
+<section class="sec promo-sec dark lit" id="film">
   <div class="wrap">
     <div class="sec-head center">
       <p class="eyebrow rv">{T('46 saniyede Messora', 'Messora in 46 seconds')}</p>

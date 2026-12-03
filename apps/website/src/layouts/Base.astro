@@ -5,17 +5,22 @@ import type { Lang } from '../data/types';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import CookieBanner from '../components/CookieBanner.astro';
+import type { LangLink } from '../components/LangMenu.astro';
 import { t } from '../i18n/ui';
-import { abs, ogFor, SITE } from '../lib/site';
+import { translator, LANGS, LANG_INFO } from '../i18n/tx';
+import { abs, ogFor, r, SITE } from '../lib/site';
 import { plans, P } from '../lib/plans';
 
 export interface Crumb { name: string; path: string }
+type Paths = Partial<Record<Lang, string>>;
 interface Props {
   lang: Lang;
   title: string;            // without brand suffix (unless it already contains Messora)
   description: string;
   path: string;             // this page's path
-  alt?: { tr?: string; en?: string };   // language alternates (paths)
+  alt?: Paths;              // the page in other languages (hreflang)
+  switchTo?: Paths;         // language menu targets when they differ from alt (legal texts)
+  canonical?: string;       // path of the canonical page when it is another one (legal texts outside tr/en)
   noindex?: boolean;
   jsonLd?: Record<string, unknown>[];
   crumbs?: Crumb[];
@@ -25,26 +30,41 @@ interface Props {
   article?: { published: Date; modified?: Date };
   plansLd?: 'home' | 'pricing';   // plan/price structured data (re-rendered live by the server)
 }
-const { lang, title, description, path, alt = {}, noindex = false, jsonLd = [], crumbs, minimal = false, ogType = 'website', ogImage, article, plansLd } = Astro.props;
+const { lang, title, description, path, alt = {}, switchTo, canonical: canonicalPath = path, noindex = false, jsonLd = [], crumbs, minimal = false, ogType = 'website', ogImage, article, plansLd } = Astro.props;
 const u = t(lang);
+const T = translator(lang);
 const fullTitle = /messora/i.test(title) ? title : `${title} | Messora`;
-const canonical = abs(path);
+const canonical = abs(canonicalPath);
 const og = abs(ogImage ?? ogFor(path));
-const alternates = { tr: alt.tr ?? (lang === 'tr' ? path : undefined), en: alt.en ?? (lang === 'en' ? path : undefined) };
-const altPath = lang === 'tr' ? alternates.en : alternates.tr;
+// hreflang: every language the page exists in, itself included, in menu order.
+// A page whose canonical is another page (legal texts outside tr/en) has none.
+const own = canonicalPath === path;
+const alternates: Paths = own ? Object.fromEntries(LANGS.filter((l) => l === lang || alt[l]).map((l) => [l, l === lang ? path : alt[l]!])) : {};
+const altLangs = LANGS.filter((l) => alternates[l]);
+// x-default: the Turkish page (the root), else English — as before the new languages.
+const xDefault = alternates.tr ?? alternates.en;
+const targets: Paths = { ...alternates, ...switchTo };
+const langLinks: LangLink[] = LANGS.map((l) => ({ lang: l, href: l === lang ? path : targets[l] ?? r(l, 'home'), here: l === lang || !!targets[l] }));
+// Suggestion banner (ui.ts): shown once when the browser prefers another language of the page.
+const suggest = JSON.stringify(Object.fromEntries(langLinks.filter((l) => l.lang !== lang && l.here).map((l) => [l.lang, { href: l.href, ...t(l.lang).suggest }])));
 
 const org = {
   '@type': 'Organization', '@id': `${SITE}/#org`, name: 'Messora', url: SITE,
   logo: { '@type': 'ImageObject', url: `${SITE}/icons/icon-512.png`, width: 512, height: 512 },
-  slogan: lang === 'tr' ? 'Konuşmak, satmanın en kısa yolu.' : 'Talking is the shortest way to sell.',
-  contactPoint: [{ '@type': 'ContactPoint', contactType: 'customer support', url: `${SITE}${lang === 'tr' ? '/contact' : '/en/contact'}`, availableLanguage: ['Turkish', 'English'] }],
+  slogan: T('Konuşmak, satmanın en kısa yolu.', 'Talking is the shortest way to sell.'),
+  // Support answers in Turkish and English.
+  contactPoint: [{ '@type': 'ContactPoint', contactType: 'customer support', url: abs(r(lang, 'contact')), availableLanguage: ['Turkish', 'English'] }],
 };
-const website = { '@type': 'WebSite', '@id': `${SITE}/#website`, url: SITE, name: 'Messora', inLanguage: ['tr-TR', 'en'], publisher: { '@id': `${SITE}/#org` } };
+const website = { '@type': 'WebSite', '@id': `${SITE}/#website`, url: SITE, name: 'Messora', inLanguage: LANGS.map((l) => LANG_INFO[l].ld), publisher: { '@id': `${SITE}/#org` } };
 const graph: Record<string, unknown>[] = [org, website, ...jsonLd];
+// Every indexable page says which language it is in (a view may add its own WebPage node).
+if (own && !noindex && !jsonLd.some((n) => n['@id'] === abs(path))) {
+  graph.push({ '@type': 'WebPage', '@id': abs(path), url: abs(path), name: fullTitle, description, inLanguage: LANG_INFO[lang].ld, isPartOf: { '@id': `${SITE}/#website` } });
+}
 if (crumbs?.length) {
   graph.push({
     '@type': 'BreadcrumbList',
-    itemListElement: [{ name: u.breadcrumbHome, path: lang === 'tr' ? '/' : '/en' }, ...crumbs].map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: abs(c.path) })),
+    itemListElement: [{ name: u.breadcrumbHome, path: r(lang, 'home') }, ...crumbs].map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: abs(c.path) })),
   });
 }
 const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
@@ -58,9 +78,8 @@ const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })
   <meta name="description" content={description}>
   {noindex ? <meta name="robots" content="noindex, follow"> : <meta name="robots" content="index, follow, max-image-preview:large">}
   <link rel="canonical" href={canonical}>
-  {!noindex && alternates.tr && <link rel="alternate" hreflang="tr" href={abs(alternates.tr)}>}
-  {!noindex && alternates.en && <link rel="alternate" hreflang="en" href={abs(alternates.en)}>}
-  {!noindex && (alternates.tr || alternates.en) && <link rel="alternate" hreflang="x-default" href={abs(alternates.tr ?? alternates.en!)}>}
+  {!noindex && altLangs.map((l) => <link rel="alternate" hreflang={l} href={abs(alternates[l]!)}>)}
+  {!noindex && xDefault && <link rel="alternate" hreflang="x-default" href={abs(xDefault)}>}
   <link rel="preload" href="/fonts/jakarta-latin-800.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/inter-latin-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="/favicon.ico" sizes="32x32">
@@ -77,8 +96,8 @@ const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content={title}>
-  <meta property="og:locale" content={lang === 'tr' ? 'tr_TR' : 'en_GB'}>
-  {altPath && <meta property="og:locale:alternate" content={lang === 'tr' ? 'en_GB' : 'tr_TR'}>}
+  <meta property="og:locale" content={LANG_INFO[lang].og}>
+  {altLangs.filter((l) => l !== lang).map((l) => <meta property="og:locale:alternate" content={LANG_INFO[l].og}>)}
   {article && <meta property="article:published_time" content={article.published.toISOString()}>}
   {article?.modified && <meta property="article:modified_time" content={article.modified.toISOString()}>}
   <meta name="twitter:card" content="summary_large_image">
@@ -99,11 +118,17 @@ const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })
 </head>
 <body>
   <a class="skip" href="#main">{u.skip}</a>
-  <Header lang={lang} path={path} altPath={altPath ?? null} minimal={minimal} />
+  <Header lang={lang} path={path} langLinks={langLinks} minimal={minimal} />
   <main id="main">
     <slot />
   </main>
-  <Footer lang={lang} minimal={minimal} altPath={altPath ?? null} />
+  <Footer lang={lang} minimal={minimal} langLinks={langLinks} />
+  {!minimal && (
+    <div class="lsug" role="region" aria-label={u.language} hidden data-lsug={suggest}>
+      <p><span data-lsug-text></span> <a data-lsug-go></a></p>
+      <button type="button" class="lsug-x" data-lsug-x><span class="sr-only" data-lsug-dismiss></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+  )}
   <CookieBanner lang={lang} />
   <script>import '../scripts/site.ts';</script>
 </body>

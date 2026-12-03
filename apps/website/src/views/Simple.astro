@@ -1,4 +1,5 @@
 ---
+import { translator } from '../i18n/tx';
 // Status page and 404.
 import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
@@ -10,11 +11,12 @@ import { t } from '../i18n/ui';
 import { r } from '../lib/site';
 interface Props { lang: Lang; kind: 'status' | '404' }
 const { lang, kind } = Astro.props;
+const T = translator(lang);
 const u = t(lang);
 const tr = lang === 'tr';
 const STATUS_URL = 'https://status.messora.tech'; // the public status page (status/)
-const m = kind === 'status' ? meta.status[lang] : { title: tr ? 'Sayfa bulunamadı' : 'Page not found', description: tr ? 'Aradığınız sayfa taşınmış ya da hiç var olmamış olabilir.' : 'The page you are looking for may have moved or never existed.', eyebrow: '404' };
-const path = kind === 'status' ? r(lang, 'status') : (tr ? '/404' : '/en/404');
+const m = kind === 'status' ? meta.status[lang] : { title: T('Sayfa bulunamadı', 'Page not found'), description: T('Aradığınız sayfa taşınmış ya da hiç var olmamış olabilir.', 'The page you are looking for may have moved or never existed.'), eyebrow: '404' };
+const path = kind === 'status' ? r(lang, 'status') : (lang === 'tr' ? '/404' : `/${lang}/404`);
 ---
 <Base lang={lang} title={m.title} description={m.description} path={path} alt={kind === 'status' ? staticRoutes.status : {}} noindex>
   <PageHero lang={lang} eyebrow={m.eyebrow} title={m.title} lead={m.description}>
@@ -25,7 +27,7 @@ const path = kind === 'status' ? r(lang, 'status') : (tr ? '/404' : '/en/404');
       </div>
     ) : (
       <div class="actions">
-        {STATUS_URL ? <a class="btn btn-lg" href={STATUS_URL}>{tr ? 'Durum sayfasına git' : 'Open the status page'}</a> : null}
+        {STATUS_URL ? <a class="btn btn-lg" href={STATUS_URL}>{T('Durum sayfasına git', 'Open the status page')}</a> : null}
         <a class="btn btn-ghost btn-lg" href={appUrls.login}>{u.login}</a>
         <a class="btn btn-ghost btn-lg" href={r(lang, 'contact')}>{u.footer.contact}</a>
       </div>
@@ -41,7 +43,7 @@ const path = kind === 'status' ? r(lang, 'status') : (tr ? '/404' : '/en/404');
           <li><Icon name="arrow-right" /><a href={r(lang, 'faq')}>{u.nav.faq}</a></li>
         </ul>
       ) : (
-        <p class="muted">{tr ? 'Bir sorun yaşıyorsanız iletişim formunda “Teknik destek” konusunu seçin. Planlı bakımları önceden e-postayla duyururuz.' : 'If something is wrong, choose “Technical support” in the contact form. We announce planned maintenance by e-mail in advance.'}</p>
+        <p class="muted">{T('Bir sorun yaşıyorsanız iletişim formunda “Teknik destek” konusunu seçin. Planlı bakımları önceden e-postayla duyururuz.', 'If something is wrong, choose “Technical support” in the contact form. We announce planned maintenance by e-mail in advance.')}</p>
       )}
     </div>
   </section>

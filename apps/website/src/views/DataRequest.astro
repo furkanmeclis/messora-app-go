@@ -1,4 +1,5 @@
 ---
+import { translator } from '../i18n/tx';
 import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
 import Icon from '../components/Icon.astro';
@@ -10,27 +11,32 @@ import { staticRoutes, legalRoutes } from '../data/routes';
 import { t } from '../i18n/ui';
 import { r } from '../lib/site';
 import { companyText } from '../config/company';
+// @ts-ignore plain ES module shared with the server
+import { forms } from '../../server/forms-spec.mjs';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
+const T = translator(lang);
 const u = t(lang);
 const tr = lang === 'tr';
 const m = meta.dataRequest[lang];
 const crumbs = [{ name: u.footer.legal, path: r(lang, 'legal') }, { name: m.title, path: r(lang, 'dataRequest') }];
 const kvkkMail = companyText('kvkkEposta', lang);
+// The form option for WhatsApp data, as the form below shows it.
+const deleteOption: string = (forms.kvkk.fields[0] as any).options.find((o: any) => o.value === 'whatsapp').label[lang];
 // Meta's data deletion URL points at #data-deletion. The old ids stay as
 // anchors: /kvkk-basvuru#veri-silme answers 301 to /data-request and the
 // browser keeps the fragment.
-const oldDelId = tr ? 'veri-silme' : 'user-data-deletion';
+const oldDelId = lang === 'tr' ? 'veri-silme' : 'user-data-deletion';
 ---
 <Base lang={lang} title={m.title} description={m.description} path={r(lang, 'dataRequest')} alt={staticRoutes.dataRequest} crumbs={crumbs}>
   <PageHero lang={lang} eyebrow={m.eyebrow} crumbs={crumbs}
-    title={tr ? 'Kişisel verilerinizle ilgili başvuru ve veri silme talebi' : 'Requests about your personal data, and data deletion'}
-    lead={tr ? 'KVKK’nın 11. maddesindeki haklarınızı kullanmak ya da WhatsApp üzerinden Messora’ya ulaşan verilerinizin silinmesini istemek için bu sayfayı kullanın. Başvurunuzu en geç 30 gün içinde ücretsiz yanıtlarız.' : 'Use this page to exercise your rights under Article 11 of KVKK (and the GDPR where it applies), or to ask for deletion of your data that reached Messora through WhatsApp. We answer free of charge within 30 days at the latest.'} />
+    title={T('Kişisel verilerinizle ilgili başvuru ve veri silme talebi', 'Requests about your personal data, and data deletion')}
+    lead={T('KVKK’nın 11. maddesindeki haklarınızı kullanmak ya da WhatsApp üzerinden Messora’ya ulaşan verilerinizin silinmesini istemek için bu sayfayı kullanın. Başvurunuzu en geç 30 gün içinde ücretsiz yanıtlarız.', 'Use this page to exercise your rights under Article 11 of KVKK (and the GDPR where it applies), or to ask for deletion of your data that reached Messora through WhatsApp. We answer free of charge within 30 days at the latest.')} />
 
   <section class="sec">
     <div class="wrap split" style="align-items:start">
       <div class="stack prose">
-        <h2 style="margin-top:0">{tr ? 'Nasıl başvurabilirsiniz?' : 'How to apply'}</h2>
+        <h2 style="margin-top:0">{T('Nasıl başvurabilirsiniz?', 'How to apply')}</h2>
         {tr ? (
           <Fragment>
             <p>Veri Sorumlusuna Başvuru Usul ve Esasları Hakkında Tebliğ’e göre başvurunuzu şu yollardan biriyle yapabilirsiniz:</p>
@@ -45,20 +51,20 @@ const oldDelId = tr ? 'veri-silme' : 'user-data-deletion';
           </Fragment>
         ) : (
           <Fragment>
-            <p>Under the Communiqué on the Procedures for Applications to the Data Controller you can apply in one of these ways:</p>
+            <p>{T.e('Under the Communiqué on the Procedures for Applications to the Data Controller you can apply in one of these ways:')}</p>
             <ul>
-              <li>With the form on this page (we may contact you by e-mail to verify your identity);</li>
-              <li>With a signed letter sent by post or delivered to our registered address: <span set:html={companyText('adres', lang).startsWith('[') ? `<span class="ph">${companyText('adres', lang)}</span>` : companyText('adres', lang)} />;</li>
-              <li>To our KEP (registered e-mail) address: <span set:html={companyText('kep', lang).startsWith('[') ? `<span class="ph">${companyText('kep', lang)}</span>` : companyText('kep', lang)} />;</li>
-              <li>From the e-mail address registered with us, or signed with a secure electronic signature, to <a href={`mailto:${kvkkMail}`}>{kvkkMail}</a>.</li>
+              <li>{T.e('With the form on this page (we may contact you by e-mail to verify your identity);')}</li>
+              <li>{T.e('With a signed letter sent by post or delivered to our registered address:')} <span set:html={companyText('adres', lang).startsWith('[') ? `<span class="ph">${companyText('adres', lang)}</span>` : companyText('adres', lang)} />;</li>
+              <li>{T.e('To our KEP (registered e-mail) address:')} <span set:html={companyText('kep', lang).startsWith('[') ? `<span class="ph">${companyText('kep', lang)}</span>` : companyText('kep', lang)} />;</li>
+              <li>{T.e('From the e-mail address registered with us, or signed with a secure electronic signature, to')} <a href={`mailto:${kvkkMail}`}>{kvkkMail}</a>.</li>
             </ul>
-            <p>Your application should include your full name, national ID number (for foreigners: nationality and passport number), postal address, e-mail and phone if available, and what you are asking for. We reply within 30 days at the latest; if handling it involves an extra cost, the fee set by the Board may apply.</p>
-            <p>More: <a href={legalRoutes.kvkk[lang]}>Privacy Notice (KVKK)</a> · <a href={legalRoutes.privacy[lang]}>Privacy Policy</a></p>
+            <p>{T.e('Your application should include your full name, national ID number (for foreigners: nationality and passport number), postal address, e-mail and phone if available, and what you are asking for. We reply within 30 days at the latest; if handling it involves an extra cost, the fee set by the Board may apply.')}</p>
+            <p>{T.e('More:')} <a href={legalRoutes.kvkk[lang]}>{T.e('Privacy Notice (KVKK)')}</a> · <a href={legalRoutes.privacy[lang]}>{T.e('Privacy Policy')}</a></p>
           </Fragment>
         )}
 
         <span id={oldDelId} class="anchor-alias" aria-hidden="true"></span>
-        <h2 id="data-deletion">{tr ? 'WhatsApp / Meta kullanıcı verisi silme talimatları' : 'User Data Deletion instructions (WhatsApp / Meta)'}</h2>
+        <h2 id="data-deletion">{T('WhatsApp / Meta kullanıcı verisi silme talimatları', 'User Data Deletion instructions (WhatsApp / Meta)')}</h2>
         {tr ? (
           <Fragment>
             <p>Messora, işletmelerin WhatsApp Business Platform (Meta) üzerinden müşterileriyle yazışmasını sağlayan bir yazılımdır. Messora kullanan bir işletmeyle WhatsApp’ta yazıştıysanız, mesajlarınız ve telefon numaranız o işletme adına Messora’da işlenir. Bu verilerin silinmesini istemek için:</p>
@@ -72,20 +78,20 @@ const oldDelId = tr ? 'veri-silme' : 'user-data-deletion';
           </Fragment>
         ) : (
           <Fragment>
-            <p>Messora is software that lets businesses talk to their customers through the WhatsApp Business Platform (Meta). If you chatted on WhatsApp with a business that uses Messora, your messages and phone number are processed in Messora on behalf of that business. To ask for deletion of this data:</p>
+            <p>{T.e('Messora is software that lets businesses talk to their customers through the WhatsApp Business Platform (Meta). If you chatted on WhatsApp with a business that uses Messora, your messages and phone number are processed in Messora on behalf of that business. To ask for deletion of this data:')}</p>
             <ol>
-              <li>In the form on this page, choose “Delete my data received through WhatsApp / Meta”.</li>
-              <li>Enter the WhatsApp number you chatted from and, if you know it, the name of the business.</li>
-              <li>Send the form. You receive a reference number by e-mail.</li>
+              <li>{T.e('In the form on this page, choose “{0}”.', deleteOption)}</li>
+              <li>{T.e('Enter the WhatsApp number you chatted from and, if you know it, the name of the business.')}</li>
+              <li>{T.e('Send the form. You receive a reference number by e-mail.')}</li>
             </ol>
-            <p>We pass your request to the business that controls the data and, on its instruction, delete the contact record, conversations and media from our live systems. Data for which Messora itself is the controller (for example forms you sent on our website) is deleted directly. Deletion is completed within 30 days at the latest; encrypted backups roll over within 35 days at most. Records we must keep by law are destroyed when that period ends. We confirm the result by e-mail.</p>
-            <p>You can also reply “STOP” to the business on WhatsApp to stop marketing messages at once, or block the business in the WhatsApp app.</p>
+            <p>{T.e('We pass your request to the business that controls the data and, on its instruction, delete the contact record, conversations and media from our live systems. Data for which Messora itself is the controller (for example forms you sent on our website) is deleted directly. Deletion is completed within 30 days at the latest; encrypted backups roll over within 35 days at most. Records we must keep by law are destroyed when that period ends. We confirm the result by e-mail.')}</p>
+            <p>{T.e('You can also reply “STOP” to the business on WhatsApp to stop marketing messages at once, or block the business in the WhatsApp app.')}</p>
           </Fragment>
         )}
       </div>
       <div class="stack">
-        <div class="form-card"><h2 class="h3" style="margin-bottom:16px">{tr ? 'Başvuru formu' : 'Request form'}</h2><FormBlock type="kvkk" lang={lang} submit={tr ? 'Başvuruyu gönder' : 'Send request'} /></div>
-        <div class="tl-note"><Icon name="clock" /><div>{tr ? 'Yasal yanıt süresi: başvurunun bize ulaştığı tarihten itibaren en geç 30 gün.' : 'Legal response time: within 30 days of receiving your request.'}</div></div>
+        <div class="form-card"><h2 class="h3" style="margin-bottom:16px">{T('Başvuru formu', 'Request form')}</h2><FormBlock type="kvkk" lang={lang} submit={T('Başvuruyu gönder', 'Send request')} /></div>
+        <div class="tl-note"><Icon name="clock" /><div>{T('Yasal yanıt süresi: başvurunun bize ulaştığı tarihten itibaren en geç 30 gün.', 'Legal response time: within 30 days of receiving your request.')}</div></div>
         <CompanyCard lang={lang} />
       </div>
     </div>

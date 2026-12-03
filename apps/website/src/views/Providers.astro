@@ -3,6 +3,7 @@
 // companies send WhatsApp notifications to their own customers through
 // Messora. Accounts are opened only by application; the form goes to the
 // Messora API (server/provider.mjs).
+import { translator } from '../i18n/tx';
 import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
 import Icon from '../components/Icon.astro';
@@ -16,7 +17,7 @@ interface Props { lang: Lang }
 const { lang } = Astro.props;
 const u = t(lang);
 const tr = lang === 'tr';
-const T = (a: string, b: string) => (tr ? a : b);
+const T = translator(lang);
 const m = meta.providers[lang];
 const crumbs = [{ name: u.footer.providers, path: r(lang, 'providers') }];
 const blocks: { i: IconName; h: string; p: string }[] = [

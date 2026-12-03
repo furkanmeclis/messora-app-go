@@ -1,4 +1,5 @@
 ---
+import { translator } from '../i18n/tx';
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import Mock from '../components/Mock.astro';
@@ -8,7 +9,7 @@ import CtaBand from '../components/CtaBand.astro';
 import FaqList from '../components/FaqList.astro';
 import type { Lang, Faq } from '../data/types';
 import { meta } from '../data/meta';
-import { appUrls } from '../data/routes';
+import { appUrls, staticRoutes } from '../data/routes';
 import { plans, P } from '../lib/plans';
 import { t } from '../i18n/ui';
 import { features, solutions, fPath, sPath, r, readingMinutes } from '../lib/site';
@@ -17,13 +18,15 @@ import { getCollection } from 'astro:content';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const tr = lang === 'tr';
-const T = (a: string, b: string) => (tr ? a : b);
+const T = translator(lang);
 const u = t(lang);
 const m = meta.home[lang];
 const fs = features(lang);
 const f = (k: string) => fs.find((x) => x.key === k)!;
-const posts = (await getCollection('blog', (e) => e.data.lang === lang)).sort((a, b) => +b.data.date - +a.data.date).slice(0, 3);
-const blogBase = tr ? '/blog/' : '/en/blog/';
+const posts = (await getCollection('blog', (e) => e.data.lang === (lang === 'tr' ? 'tr' : 'en'))).sort((a, b) => +b.data.date - +a.data.date).slice(0, 3);
+// Blog posts exist in Turkish and English; the other languages show the English ones.
+const blogLang = lang === 'tr' ? 'tr' : 'en';
+const blogBase = lang === 'tr' ? '/blog/' : '/en/blog/';
 const ph = P.phrases(plans, lang);
 
 const rows = [
@@ -52,21 +55,21 @@ const rows = [
 const ft = f('templates'), fa = f('analytics'), fapi = f('api');
 const providers = [['Meta WhatsApp Cloud API', T('resmi API', 'official API')], ['OpenAI', T('AI ajanları', 'AI agents')], ['Anthropic', T('AI ajanları', 'AI agents')], ['Google Gemini', T('AI ajanları', 'AI agents')], ['AWS', 'eu-central-1 · Frankfurt'], ['PostgreSQL', T('satır bazlı güvenlik', 'row-level security')]];
 
-const faqs: Faq[] = tr ? [
+const faqs: Faq[] = T([
   { q: 'Messora resmi WhatsApp API’si mi kullanıyor?', a: 'Evet. Messora yalnızca Meta’nın resmi WhatsApp Business Cloud API’si ile çalışır. QR kodla bağlanan, WhatsApp Web’i taklit eden yöntemler kullanmayız; bu yüzden numaranız kapanma riskiyle karşılaşmaz ve şablonlarınız Meta onayından geçer.' },
   { q: 'Meta’nın mesaj ücretleri pakete dahil mi?', a: 'Hayır. Meta, iletilen her şablon mesajı için kategoriye ve ülkeye göre ayrıca ücret alır. Messora bu ücreti kampanyayı göndermeden önce gösterir. Ayrıntılar için [fiyatlar sayfasındaki Meta ücretleri bölümüne](/pricing#meta-fees) bakın.' },
   { q: 'Deneme süresinde neler açık?', a: 'Panelin tamamını 14 gün boyunca ücretsiz kullanırsınız; kart bilgisi istemeyiz. Süre bitince size uyan paketi seçip kaldığınız yerden devam edersiniz. Meta’nın mesaj ücretleri denemede de Meta tarafından ayrıca uygulanır.' },
   { q: 'Mevcut WhatsApp numaramı kullanabilir miyim?', a: 'Kullanabilirsiniz. Numara WhatsApp Business uygulamasında kayıtlıysa önce oradan kaldırılması ya da Meta’nın taşıma adımlarının izlenmesi gerekir. Kurulum sihirbazı ve [rehberimiz](/blog/what-is-whatsapp-business-api-how-to-apply) adım adım anlatır.' },
   { q: 'Verilerimiz nerede tutuluyor?', a: 'AWS’nin Frankfurt (eu-central-1) bölgesinde, Avrupa Birliği’nde. Her firmanın verisi veritabanında satır bazlı güvenlikle ayrılır ve her gece şifreli yedek alınır. Ayrıntılar [güvenlik sayfasında](/security).' },
-] : [
+], [
   { q: 'Does Messora use the official WhatsApp API?', a: 'Yes. Messora works only with Meta’s official WhatsApp Business Cloud API. We don’t use QR-code tools that imitate WhatsApp Web, so your number isn’t put at risk and your templates go through Meta’s approval.' },
   { q: 'Are Meta’s message fees included?', a: 'No. Meta charges for each delivered template message, by category and country. Messora shows that fee before you send a campaign. See the [Meta fees section of the pricing page](/en/pricing#meta-fees).' },
   { q: 'What is included in the trial?', a: 'You can use the whole panel free for 14 days, and we don’t ask for a card. When it ends, choose the plan that fits and carry on where you left off. Meta’s message fees still apply during the trial.' },
   { q: 'Can I use my existing WhatsApp number?', a: 'Yes. If the number is registered in the WhatsApp Business app, it has to be removed from there first or moved following Meta’s steps. The setup wizard and [our guide](/en/blog/what-is-whatsapp-business-api-how-to-apply) walk you through it.' },
   { q: 'Where is our data stored?', a: 'In AWS’s Frankfurt region (eu-central-1), in the European Union. Each company’s data is separated in the database with row-level security, and encrypted backups are taken every night. More on the [security page](/en/security).' },
-];
+]);
 ---
-<Base lang={lang} title={m.title} description={m.description} path={r(lang, 'home')} alt={{ tr: '/', en: '/en' }} jsonLd={[faqLd(faqs)]} plansLd="home">
+<Base lang={lang} title={m.title} description={m.description} path={r(lang, 'home')} alt={staticRoutes.home} jsonLd={[faqLd(faqs)]} plansLd="home">
   <section class="hero-home dark lit">
     <div class="wrap hh-copy">
       <p class="pill-eyebrow ld"><b>Meta</b>{m.eyebrow}</p>
@@ -229,7 +232,7 @@ const faqs: Faq[] = tr ? [
       <div class="sec-head center">
         <p class="eyebrow rv">{u.nav.pricing}</p>
         <h2 class="rv-h">{T('Taahhüt yok. Meta ücreti ayrı ve görünür.', 'No lock-in. Meta fees separate and visible.')}</h2>
-        <p class="lead rv">{T(`Fiyatlar TL + KDV, aylık. ${ph.yearly}`, `Prices in TL + VAT per month. ${ph.yearly}`)}</p>
+        <p class="lead rv">{T('Fiyatlar TL + KDV, aylık. {0}', 'Prices in TL + VAT per month. {0}', ph.yearly)}</p>
       </div>
       <Fragment set:html={P.slot(`teaser:${lang}`, P.teaser(plans, lang))} />
       <p class="center" style="margin-top:36px"><a class="btn btn-ghost" href={r(lang, 'pricing')}>{T('Paketleri karşılaştırın', 'Compare plans')}<Icon name="arrow-right" /></a></p>
@@ -248,7 +251,7 @@ const faqs: Faq[] = tr ? [
         </div>
         <div class="grid g3 posts">
           {posts.map((p, i) => (
-            <a class="card post rv" href={blogBase + p.data.slug}>
+            <a class="card post rv" href={blogBase + p.data.slug} hreflang={blogLang !== lang ? blogLang : undefined} lang={blogLang !== lang ? blogLang : undefined}>
               <span class:list={['post-art', `pa${i}`]} aria-hidden="true"><Icon name={(['chart', 'shield', 'message'] as const)[i % 3]} size={26} /></span>
               <p class="small muted">{p.data.tags[0]} · {readingMinutes(p.data.words)} {u.minRead}</p>
               <h3>{p.data.title}</h3>

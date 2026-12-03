@@ -18,6 +18,7 @@ import { createPlans } from './plans-live.mjs';
 import { redirectFor } from './redirects.mjs';
 import { tagConfig, csp } from './tags.mjs';
 import { payload as providerPayload, forward as forwardProvider } from './provider.mjs';
+import { isLang, langOfPath, prefix } from './i18n.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const DIST = normalize(process.env.DIST_DIR || join(here, '../dist'));
@@ -199,7 +200,7 @@ async function handleForm(req, res, type) {
   if (!Number.isFinite(age) || age < 3000 || age > 86_400_000) { log({ event: 'form', type, status: 'time_trap' }); return json(res, 400, { ok: false }); }
   const v = validate(spec, body);
   if (v.field) return json(res, 422, { ok: false, field: v.field });
-  const lang = body.lang === 'en' ? 'en' : 'tr';
+  const lang = isLang(body.lang) ? body.lang : 'tr';
   const meta = {
     lang, page: clean(body.page, 200),
     attribution: Object.fromEntries(Object.entries(typeof body.attribution === 'object' && body.attribution ? body.attribution : {}).slice(0, 16).map(([k, val]) => [clean(k, 30), clean(val, 200)])),
@@ -258,12 +259,12 @@ const server = createServer(async (req, res) => {
       return res.end();
     }
     if (/\/index(\.html)?$/.test(url.pathname) || url.pathname.endsWith('.br') || url.pathname.endsWith('.gz')) {
-      const f404 = await fileFor(url.pathname.startsWith('/en/') ? '/en/404' : '/404');
+      const f404 = await fileFor(`${prefix(langOfPath(url.pathname))}/404`);
       return serveFile(req, res, f404, 404);
     }
     const f = await fileFor(url.pathname);
     if (f) return serveFile(req, res, f, 200, url.pathname);
-    const f404 = await fileFor(url.pathname === '/en' || url.pathname.startsWith('/en/') ? '/en/404' : '/404');
+    const f404 = await fileFor(`${prefix(langOfPath(url.pathname))}/404`);
     return serveFile(req, res, f404, 404);
   } catch (e) {
     log({ event: 'error', error: String(e?.message || e).slice(0, 200) });

@@ -1,71 +1,83 @@
-// Every static page with its Turkish and English path. Every public path is
-// English (owner decision): Turkish pages live at the
-// root and English ones under /en with the same slug. Old Turkish paths
+// Every static page with its path in each language. Every public path is
+// English (owner decision): Turkish pages live at the root, the other
+// languages under /<code> with the English slug (/en/pricing, /de/pricing). Old Turkish paths
 // answer 301 (server/redirects.mjs). Keys pair the
 // languages for hreflang and the language switcher. Feature, solution,
 // legal and blog paths are derived from their data in src/lib/pages.ts.
-import type { Lang } from './types';
+import type { Lang, CoreLang } from './types';
+// @ts-ignore plain ES module shared with the server
+import { EXTRA } from '../../server/i18n.mjs';
+
+type Paths = Record<Lang, string>;
+/** The Turkish and English path plus the /de, /fr, /it, /es paths derived from the English one. */
+const all = (tr: string, en: string): Paths =>
+  ({ tr, en, ...Object.fromEntries((EXTRA as string[]).map((l) => [l, `/${l}${en.slice(3)}`])) }) as Paths;
+/** Only the languages a page exists in (for hreflang). */
+export const core = (p: Paths): Partial<Paths> => ({ tr: p.tr, en: p.en });
+
+/** Static pages that exist only in Turkish and English (the other languages link to the English page). */
+export const coreOnly = new Set<string>(['help']);
 
 export const staticRoutes = {
-  home: { tr: '/', en: '/en' },
-  features: { tr: '/features', en: '/en/features' },
-  solutions: { tr: '/solutions', en: '/en/solutions' },
-  pricing: { tr: '/pricing', en: '/en/pricing' },
-  security: { tr: '/security', en: '/en/security' },
-  guide: { tr: '/what-is-whatsapp-business-api', en: '/en/what-is-whatsapp-business-api' },
-  resources: { tr: '/resources', en: '/en/resources' },
-  about: { tr: '/about', en: '/en/about' },
-  contact: { tr: '/contact', en: '/en/contact' },
-  demo: { tr: '/demo', en: '/en/demo' },
-  faq: { tr: '/faq', en: '/en/faq' },
-  partners: { tr: '/partners', en: '/en/partners' },
-  providers: { tr: '/provider-programme', en: '/en/provider-programme' },
-  legal: { tr: '/legal', en: '/en/legal' },
-  dataRequest: { tr: '/data-request', en: '/en/data-request' },
-  status: { tr: '/status', en: '/en/status' },
-  help: { tr: '/help', en: '/en/help' },
-} as const satisfies Record<string, Record<Lang, string>>;
+  home: all('/', '/en'),
+  features: all('/features', '/en/features'),
+  solutions: all('/solutions', '/en/solutions'),
+  pricing: all('/pricing', '/en/pricing'),
+  security: all('/security', '/en/security'),
+  guide: all('/what-is-whatsapp-business-api', '/en/what-is-whatsapp-business-api'),
+  resources: all('/resources', '/en/resources'),
+  about: all('/about', '/en/about'),
+  contact: all('/contact', '/en/contact'),
+  demo: all('/demo', '/en/demo'),
+  faq: all('/faq', '/en/faq'),
+  partners: all('/partners', '/en/partners'),
+  providers: all('/provider-programme', '/en/provider-programme'),
+  legal: all('/legal', '/en/legal'),
+  dataRequest: all('/data-request', '/en/data-request'),
+  status: all('/status', '/en/status'),
+  help: all('/help', '/en/help'),
+} satisfies Record<string, Paths>;
 
 export type StaticKey = keyof typeof staticRoutes;
 
 /** Legal documents: key → localized path. Markdown lives in src/content/legal/<lang>/<key>.md */
 export const legalRoutes = {
-  kvkk: { tr: '/legal/kvkk-notice', en: '/en/legal/kvkk-notice' },
-  privacy: { tr: '/legal/privacy-policy', en: '/en/legal/privacy-policy' },
-  cookies: { tr: '/legal/cookie-policy', en: '/en/legal/cookie-policy' },
-  terms: { tr: '/legal/terms', en: '/en/legal/terms' },
-  'distance-sales': { tr: '/legal/distance-sales-agreement', en: '/en/legal/distance-sales-agreement' },
-  'pre-information': { tr: '/legal/pre-information-form', en: '/en/legal/pre-information-form' },
-  refund: { tr: '/legal/cancellation-refund', en: '/en/legal/cancellation-refund' },
-  delivery: { tr: '/legal/service-delivery', en: '/en/legal/service-delivery' },
-  dpa: { tr: '/legal/dpa', en: '/en/legal/dpa' },
-  subprocessors: { tr: '/legal/subprocessors', en: '/en/legal/subprocessors' },
-} as const satisfies Record<string, Record<Lang, string>>;
+  kvkk: all('/legal/kvkk-notice', '/en/legal/kvkk-notice'),
+  privacy: all('/legal/privacy-policy', '/en/legal/privacy-policy'),
+  cookies: all('/legal/cookie-policy', '/en/legal/cookie-policy'),
+  terms: all('/legal/terms', '/en/legal/terms'),
+  'distance-sales': all('/legal/distance-sales-agreement', '/en/legal/distance-sales-agreement'),
+  'pre-information': all('/legal/pre-information-form', '/en/legal/pre-information-form'),
+  refund: all('/legal/cancellation-refund', '/en/legal/cancellation-refund'),
+  delivery: all('/legal/service-delivery', '/en/legal/service-delivery'),
+  dpa: all('/legal/dpa', '/en/legal/dpa'),
+  subprocessors: all('/legal/subprocessors', '/en/legal/subprocessors'),
+} satisfies Record<string, Paths>;
 
 export type LegalKey = keyof typeof legalRoutes;
 
 export const featurePaths = {
-  inbox: { tr: '/features/team-inbox', en: '/en/features/team-inbox' },
-  campaigns: { tr: '/features/campaigns', en: '/en/features/campaigns' },
-  ai: { tr: '/features/ai-agents', en: '/en/features/ai-agents' },
-  automations: { tr: '/features/automations', en: '/en/features/automations' },
-  templates: { tr: '/features/template-builder', en: '/en/features/template-builder' },
-  analytics: { tr: '/features/analytics-and-reports', en: '/en/features/analytics-and-reports' },
-  api: { tr: '/features/api-and-webhooks', en: '/en/features/api-and-webhooks' },
-} as const;
+  inbox: all('/features/team-inbox', '/en/features/team-inbox'),
+  campaigns: all('/features/campaigns', '/en/features/campaigns'),
+  ai: all('/features/ai-agents', '/en/features/ai-agents'),
+  automations: all('/features/automations', '/en/features/automations'),
+  templates: all('/features/template-builder', '/en/features/template-builder'),
+  analytics: all('/features/analytics-and-reports', '/en/features/analytics-and-reports'),
+  api: all('/features/api-and-webhooks', '/en/features/api-and-webhooks'),
+} satisfies Record<string, Paths>;
 
 export const solutionPaths = {
-  ecommerce: { tr: '/solutions/ecommerce', en: '/en/solutions/ecommerce' },
-  retail: { tr: '/solutions/retail', en: '/en/solutions/retail' },
-  health: { tr: '/solutions/healthcare-and-clinics', en: '/en/solutions/healthcare-and-clinics' },
-  education: { tr: '/solutions/education', en: '/en/solutions/education' },
-  travel: { tr: '/solutions/travel-and-hotels', en: '/en/solutions/travel-and-hotels' },
-  realestate: { tr: '/solutions/real-estate', en: '/en/solutions/real-estate' },
-  services: { tr: '/solutions/service-businesses', en: '/en/solutions/service-businesses' },
-} as const;
+  ecommerce: all('/solutions/ecommerce', '/en/solutions/ecommerce'),
+  retail: all('/solutions/retail', '/en/solutions/retail'),
+  health: all('/solutions/healthcare-and-clinics', '/en/solutions/healthcare-and-clinics'),
+  education: all('/solutions/education', '/en/solutions/education'),
+  travel: all('/solutions/travel-and-hotels', '/en/solutions/travel-and-hotels'),
+  realestate: all('/solutions/real-estate', '/en/solutions/real-estate'),
+  services: all('/solutions/service-businesses', '/en/solutions/service-businesses'),
+} satisfies Record<string, Paths>;
 
 /** Blog posts live at /blog/<file-name> (TR) and /en/blog/<file-name> (EN). */
-export const blogBase = { tr: '/blog', en: '/en/blog' } as const;
+export const blogBase: Record<CoreLang, string> = { tr: '/blog', en: '/en/blog' };
 
 export const landingPaths = [
   '/lp/whatsapp-business-api',

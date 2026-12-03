@@ -1,4 +1,5 @@
 ---
+import { translator } from '../i18n/tx';
 import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
 import FaqList from '../components/FaqList.astro';
@@ -11,11 +12,12 @@ import { r } from '../lib/site';
 import { faqLd } from '../lib/schema';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
+const T = translator(lang);
 const u = t(lang);
 const tr = lang === 'tr';
 const m = meta.faq[lang];
 const crumbs = [{ name: m.title, path: r(lang, 'faq') }];
-const groups: { h: string; items: Faq[] }[] = tr ? [
+const groups: { h: string; items: Faq[] }[] = T([
   { h: 'WhatsApp Business API', items: [
     { q: 'WhatsApp Business API nedir?', a: 'Meta’nın işletmeler için sunduğu, WhatsApp’ı bir yazılım üzerinden ekipçe ve ölçekli kullanmayı sağlayan resmi arayüzdür. Uygulamadan farkı; birden çok kullanıcı, otomasyon, onaylı şablonlarla toplu gönderim ve entegrasyon imkânıdır. Ayrıntılar [rehberimizde](/what-is-whatsapp-business-api).' },
     { q: 'Messora bir BSP (Meta iş ortağı) mı?', a: 'Hayır. Messora, Meta’nın Cloud API’sine kendi Meta uygulamanız üzerinden bağlanan bir yazılımdır. Tek tıkla bağlantı (Embedded Signup) için Tech Provider başvurumuz sürüyor; onaylandığında duyuracağız.' },
@@ -38,7 +40,7 @@ const groups: { h: string; items: Faq[] }[] = tr ? [
     { q: 'Kendi alan adımı kullanabilir miyim?', a: 'Kurumsal pakette evet: firmanız firma.messora.tech gibi kendi alt alan adıyla açılır ya da panel.firmaniz.com gibi kendi alan adınızı bağlarsınız; TLS sertifikası otomatik alınır. Başlangıç, Büyüme, Pro ve 14 günlük deneme ortak panelde, app.messora.tech adresinde çalışır.' },
     { q: 'Hangi sistemlerle entegre olur?', a: 'Hazır eklenti yerine açık bir REST API ve imzalı webhook’lar sunuyoruz; e-ticaret, CRM veya ERP sisteminizi bunlarla bağlayabilirsiniz. API’nin temel adresi app.messora.tech/api/v1; firmanızı API anahtarı belirler.' },
   ] },
-] : [
+], [
   { h: 'WhatsApp Business API', items: [
     { q: 'What is the WhatsApp Business API?', a: 'Meta’s official interface that lets businesses use WhatsApp through software, as a team and at scale. Unlike the app, it supports many users, automation, broadcasts with approved templates and integrations. See [our guide](/en/what-is-whatsapp-business-api).' },
     { q: 'Is Messora a BSP (Meta partner)?', a: 'No. Messora is software that connects to Meta’s Cloud API through your own Meta app. Our Tech Provider application for one-click connection (Embedded Signup) is in progress; we will announce it when approved.' },
@@ -61,11 +63,11 @@ const groups: { h: string; items: Faq[] }[] = tr ? [
     { q: 'Can I use my own domain?', a: 'On Enterprise, yes: your company gets its own subdomain such as company.messora.tech, or you connect your own domain such as panel.yourcompany.com, with the TLS certificate issued automatically. Starter, Growth, Pro and the 14-day trial use the shared panel at app.messora.tech.' },
     { q: 'What does it integrate with?', a: 'Instead of ready-made plug-ins we offer an open REST API and signed webhooks to connect your e-commerce, CRM or ERP system. The API base URL is app.messora.tech/api/v1, and your API key identifies your company.' },
   ] },
-];
+]);
 const all = groups.flatMap((g) => g.items);
 ---
 <Base lang={lang} title={m.title} description={m.description} path={r(lang, 'faq')} alt={staticRoutes.faq} crumbs={crumbs} jsonLd={[faqLd(all)]}>
-  <PageHero lang={lang} eyebrow={m.eyebrow} crumbs={crumbs} title={m.title} lead={tr ? 'Bulamadığınız bir soru varsa iletişim formundan yazın.' : 'If your question isn’t here, use the contact form.'} />
+  <PageHero lang={lang} eyebrow={m.eyebrow} crumbs={crumbs} title={m.title} lead={T('Bulamadığınız bir soru varsa iletişim formundan yazın.', 'If your question isn’t here, use the contact form.')} />
   <section class="sec">
     <div class="wrap narrow">
       {groups.map((g) => (<div style="margin-bottom:48px"><h2 style="font-size:1.5rem;margin-bottom:18px">{g.h}</h2><FaqList items={g.items} /></div>))}
