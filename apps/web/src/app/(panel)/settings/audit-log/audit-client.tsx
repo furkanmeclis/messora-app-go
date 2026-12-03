@@ -2,13 +2,15 @@
 
 import { useRouter } from 'next/navigation';
 import { Filter, X } from 'lucide-react';
+import { AuditAction } from '@/components/audit-action';
 import { ClientDataTable } from '@/components/client-data-table';
 import { notify } from '@/components/notify';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { useCursorRows } from '@/hooks/use-cursor-rows';
-import { useT } from '@/i18n/client';
+import { auditAction } from '@/i18n/audit-actions';
+import { useLocale, useT } from '@/i18n/client';
 import type { AuditLog } from '@/lib/types';
 import { loadAuditPage } from '../../actions';
 
@@ -32,6 +34,8 @@ export function AuditTable({
     action?: string;
 }) {
     const t = useT();
+    const locale = useLocale();
+    const name = (a: string) => auditAction(locale, a) ?? a;
     const formatDateTime = useFormatDateTime();
     const router = useRouter();
     const { rows: entries, paging } = useCursorRows({
@@ -60,16 +64,14 @@ export function AuditTable({
             initialSort="-when"
             pageSize={50}
             searchText={(e) =>
-                `${who(e)} ${e.actor.via_client ?? ''} ${e.ip ?? ''} ${e.action} ${summarize(e.changes)}`
+                `${who(e)} ${e.actor.via_client ?? ''} ${e.ip ?? ''} ${name(e.action)} ${e.action} ${summarize(e.changes)}`
             }
             searchPlaceholder={t('table.search')}
             toolbar={
                 action && (
                     <div className="flex items-center gap-2 text-sm">
                         {t('audit.filteredBy')}
-                        <Badge variant="secondary" className="font-mono">
-                            {action}
-                        </Badge>
+                        <Badge variant="secondary">{name(action)}</Badge>
                         <Button
                             size="icon"
                             variant="ghost"
@@ -143,14 +145,14 @@ export function AuditTable({
                     id: 'action',
                     header: t('audit.columns.action'),
                     hideable: false,
-                    sortValue: (e) => e.action,
+                    sortValue: (e) => name(e.action),
                     cell: (e) => (
                         <button
                             type="button"
-                            className="font-mono text-xs hover:underline"
+                            className="text-left hover:underline"
                             onClick={() => filterBy(e.action)}
                         >
-                            {e.action}
+                            <AuditAction code={e.action} />
                         </button>
                     ),
                 },
@@ -171,7 +173,7 @@ export function AuditTable({
                 [
                     {
                         id: 'filter',
-                        label: t('audit.filterBy', { action: e.action }),
+                        label: t('audit.filterBy', { action: name(e.action) }),
                         icon: Filter,
                         disabled: e.action === action,
                         run: () => filterBy(e.action),
