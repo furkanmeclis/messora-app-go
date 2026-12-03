@@ -152,6 +152,33 @@ const errors: Messages['errors'] = {
     INVOICE_PDF_PENDING: 'Resmî fatura PDF’i henüz eklenmedi.',
     TRANSFER_NOT_UNMATCHED: 'Bu havale zaten eşleştirildi ya da yok sayıldı.',
     PERIOD_ENDING: 'Dönem bugün bitiyor; bir sonraki dönemin planını seçin.',
+    GOOGLE_NOT_CONFIGURED:
+        'Bu Google hizmeti bağlı değil; Platform ayarları → Google sayfasından ekleyin.',
+    GOOGLE_KEY_INVALID: 'Hizmet hesabının anahtarı kullanılamıyor: {detail}',
+    GOOGLE_AUTH_FAILED:
+        'Google, hizmet hesabının anahtarını kabul etmedi. Silinmiş veya kapatılmış olabilir; yeni bir anahtar ekleyin.',
+    GOOGLE_ACCESS_DENIED:
+        'Hizmet hesabının oraya erişimi yok. Adresine ilgili Google ürününde erişim verin.',
+    GOOGLE_API_DISABLED:
+        'API, hizmet hesabının Google Cloud projesinde kapalı: {detail}',
+    GOOGLE_NOT_FOUND:
+        'Google bu kimliği bilmiyor veya hizmet hesabı göremiyor. Bağlantı ayarlarını kontrol edin.',
+    GOOGLE_QUOTA:
+        'Google’ın istek sınırına ulaşıldı. Daha sonra yeniden deneyin.',
+    GOOGLE_REJECTED: 'Google isteği reddetti: {detail}',
+    GOOGLE_UNAVAILABLE: 'Google yanıt vermedi. Birazdan yeniden deneyin.',
+    GOOGLE_WORKSPACE_GONE:
+        'Bu çalışma alanı artık yok. Kapsayıcıyı yeniden okuyun.',
+    GOOGLE_TAG_EXISTS: 'Bu etiket çalışma alanında zaten var: {detail}',
+    GOOGLE_CHANGES_OUTDATED:
+        'Siz sayfayı açtıktan sonra çalışma alanı değişti. Yayınlamadan önce değişikliklere yeniden bakın.',
+    GOOGLE_NOTHING_TO_PUBLISH: 'Çalışma alanında yayınlanacak değişiklik yok.',
+    GOOGLE_TAG_CONFLICTS:
+        'Çalışma alanı daha yeni bir sürümle çakışıyor. Önce çakışmaları Tag Manager’da çözün.',
+    GOOGLE_COMPILER_ERROR:
+        'Tag Manager kapsayıcıyı derleyemedi. Hangi etiketin hatalı olduğunu görmek için orada açın.',
+    GOOGLE_VERSION_NOT_PUBLISHED:
+        'Sürüm oluşturuldu ama yayınlanmadı. Tag Manager’da Sürümler altından yayınlayın. {detail}',
     ACCESS_TOKEN_EXPIRED: 'Oturumunuz sona erdi. Yeniden giriş yapın.',
     API_UNREACHABLE: 'Messora’ya şu an ulaşılamıyor. Birazdan tekrar deneyin.',
     AI_BUDGET_EXCEEDED: 'Çalışma alanının aylık AI bütçesi doldu.',

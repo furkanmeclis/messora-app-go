@@ -8061,6 +8061,293 @@ paths:
               schema: { $ref: "#/components/schemas/PlatformMobilePushResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  # ── Google (docs/GOOGLE.md) ─────────────────────────────────────────────
+  /platform/google/settings:
+    get:
+      operationId: getPlatformGoogleSettings
+      tags: [platform]
+      summary: Google connection settings
+      description: >-
+        The service account's key is never returned. A value set in the panel wins over the server's environment variable.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformGoogleSettingsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updatePlatformGoogleSettings
+      tags: [platform]
+      summary: Change the Google connection settings
+      description: >-
+        Fields left out keep their value. An empty string removes the panel's value; the
+        environment variable of the field (if any) applies again. The service account's JSON
+        key is stored sealed and is write-only.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdatePlatformGoogleSettingsRequest" }
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformGoogleSettingsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/google/test:
+    post:
+      operationId: testPlatformGoogle
+      tags: [platform]
+      summary: Test the connection to one Google service
+      description: >-
+        Makes one read against the service with the settings in effect. A failed connection
+        is a normal answer (`ok` false) with the reason.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlatformGoogleTestRequest" }
+      responses:
+        "200":
+          description: The outcome
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformGoogleTestResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/google/analytics:
+    get:
+      operationId: getPlatformGoogleAnalytics
+      tags: [platform]
+      summary: Website visitors from Google Analytics 4
+      description: >-
+        Totals with the previous period, days, sources, campaigns, pages and events of the
+        range (inclusive, in the property's time zone; default the last 28 days). Cached for
+        ten minutes.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+        - { name: refresh, in: query, required: false, description: Read from Google again instead of the cached answer., schema: { type: boolean, default: false } }
+      responses:
+        "200":
+          description: The report
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformGoogleAnalyticsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/google/analytics/realtime:
+    get:
+      operationId: getPlatformGoogleRealtime
+      tags: [platform]
+      summary: Visitors on the website in the last 30 minutes
+      description: >-
+        Cached for a few seconds.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Realtime figures
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformGoogleRealtimeResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/google/search:
+    get:
+      operationId: getPlatformGoogleSearch
+      tags: [platform]
+      summary: Google search results of the website (Search Console)
+      description: >-
+        Totals with the previous period, days, and the top queries and pages of the range
+        (inclusive; default the last 28 days). Cached for 30 minutes.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+        - { name: refresh, in: query, required: false, description: Read from Google again instead of the cached answer., schema: { type: boolean, default: false } }
+      responses:
+        "200":
+          description: The report
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformGoogleSearchResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/google/sitemaps:
+    get:
+      operationId: listPlatformGoogleSitemaps
+      tags: [platform]
+      summary: Sitemaps submitted to Search Console
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: refresh, in: query, required: false, description: Read from Google again instead of the cached answer., schema: { type: boolean, default: false } }
+      responses:
+        "200":
+          description: Sitemaps
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformGoogleSitemapsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: submitPlatformGoogleSitemap
+      tags: [platform]
+      summary: Submit a sitemap to Search Console
+      description: >-
+        The address must belong to the connected Search Console property. Submitting a known
+        sitemap again asks Google to read it again.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SubmitPlatformGoogleSitemapRequest" }
+      responses:
+        "200":
+          description: Sitemaps
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformGoogleSitemapsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/google/index:
+    get:
+      operationId: getPlatformGoogleIndex
+      tags: [platform]
+      summary: Index status of the sitemap pages
+      description: >-
+        Stored results of Search Console's URL Inspection API; reading them never calls
+        Google. The worker refreshes them in the background within the daily quota.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Stored index status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformGoogleIndexResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/google/index/refresh:
+    post:
+      operationId: refreshPlatformGoogleIndex
+      tags: [platform]
+      summary: Ask the worker to refresh the index status
+      description: >-
+        Reads the sitemaps again and inspects the pages not inspected in the last hour,
+        oldest first, within the daily quota. Starts within a minute.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "202":
+          description: Queued
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformGoogleIndexResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/google/index/inspect:
+    post:
+      operationId: inspectPlatformGoogleUrl
+      tags: [platform]
+      summary: Inspect one sitemap page now
+      description: >-
+        Uses one request of the daily quota.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InspectPlatformGoogleUrlRequest" }
+      responses:
+        "200":
+          description: The result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformGoogleIndexPageResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/google/tags:
+    get:
+      operationId: getPlatformGoogleTags
+      tags: [platform]
+      summary: The Tag Manager container
+      description: >-
+        Workspaces, the published version and one workspace's tags, triggers, variables and
+        unpublished changes. Cached for five minutes (Tag Manager's API allows few requests).
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: workspace, in: query, required: false, description: "A workspace's id; default the first workspace.", schema: { type: string, pattern: "^[0-9]{1,20}$" } }
+        - { name: refresh, in: query, required: false, description: Read from Google again instead of the cached answer., schema: { type: boolean, default: false } }
+      responses:
+        "200":
+          description: The container
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformGoogleTagsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createPlatformGoogleTag
+      tags: [platform]
+      summary: Add a pixel from a template
+      description: >-
+        Creates the tag (and its trigger for an event) in the workspace. Nothing reaches the
+        website before a version is published. Audited.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreatePlatformGoogleTagRequest" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformGoogleTagCreatedResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/google/tags/publish:
+    post:
+      operationId: publishPlatformGoogleTags
+      tags: [platform]
+      summary: Publish a workspace's changes to the website
+      description: >-
+        Creates a version from the workspace and makes it live. `confirm` must be the
+        container's public id and `changes_hash` the one of the changes shown to the admin;
+        other changes made since then are refused. Audited.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PublishPlatformGoogleTagsRequest" }
+      responses:
+        "200":
+          description: Published
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformGoogleTagsPublishedResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /platform/plan-requests:
     get:
       operationId: listPlatformPlanRequests
@@ -22566,6 +22853,393 @@ components:
         enabled: { type: boolean }
         access_token: { type: string, minLength: 20, maxLength: 200 }
         clear_access_token: { type: boolean }
+
+    # ── Google (docs/GOOGLE.md) ──────────────────────────────────────────────
+    PlatformGoogleService:
+      type: string
+      enum: [analytics, search_console, tag_manager]
+    PlatformGoogleSource:
+      type: string
+      enum: [panel, environment, none]
+      description: Where the value in effect comes from.
+    PlatformGoogleSettingValue:
+      type: object
+      required: [value, source]
+      properties:
+        value: { type: string }
+        source: { $ref: "#/components/schemas/PlatformGoogleSource" }
+    PlatformGoogleSettings:
+      type: object
+      required: [service_account, ga4_property_id, ga4_measurement_id, gtm_account_id, gtm_container_id, search_console_site, configured]
+      properties:
+        service_account:
+          type: object
+          required: [source]
+          properties:
+            source: { $ref: "#/components/schemas/PlatformGoogleSource" }
+            client_email: { type: string, description: The address to grant access to in the Google products. }
+            project_id: { type: string }
+            error: { type: string, description: Set when the stored or environment key cannot be read. }
+        ga4_property_id: { $ref: "#/components/schemas/PlatformGoogleSettingValue" }
+        ga4_measurement_id: { $ref: "#/components/schemas/PlatformGoogleSettingValue" }
+        gtm_account_id: { $ref: "#/components/schemas/PlatformGoogleSettingValue" }
+        gtm_container_id: { $ref: "#/components/schemas/PlatformGoogleSettingValue" }
+        search_console_site: { $ref: "#/components/schemas/PlatformGoogleSettingValue" }
+        configured:
+          type: array
+          items: { $ref: "#/components/schemas/PlatformGoogleService" }
+          description: Services whose settings are complete (not a connection test).
+        updated_at: { type: string, format: date-time }
+    UpdatePlatformGoogleSettingsRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        service_account_json: { type: string, maxLength: 20000, description: "The key file's JSON, or its base64 form; empty removes it." }
+        ga4_property_id: { type: string, maxLength: 40 }
+        ga4_measurement_id: { type: string, maxLength: 40 }
+        gtm_account_id: { type: string, maxLength: 40 }
+        gtm_container_id: { type: string, maxLength: 40, description: "The container's numeric id (not GTM-…)." }
+        search_console_site: { type: string, maxLength: 300, description: "sc-domain:example.com or a URL-prefix property (https://example.com/)." }
+    PlatformGoogleTestRequest:
+      type: object
+      additionalProperties: false
+      required: [service]
+      properties:
+        service: { $ref: "#/components/schemas/PlatformGoogleService" }
+    PlatformGoogleTest:
+      type: object
+      required: [service, ok, detail]
+      properties:
+        service: { $ref: "#/components/schemas/PlatformGoogleService" }
+        ok: { type: boolean }
+        code: { type: string, description: "The error's code when the connection failed." }
+        detail: { type: string, description: "What was found (a property, container or site), or the reason of the failure." }
+    PlatformGoogleAnalyticsTotals:
+      type: object
+      required: [visitors, new_visitors, sessions, page_views, engagement_rate, average_session_seconds, key_events]
+      properties:
+        visitors: { type: integer, format: int64 }
+        new_visitors: { type: integer, format: int64 }
+        sessions: { type: integer, format: int64 }
+        page_views: { type: integer, format: int64 }
+        engagement_rate: { type: number, format: double, description: 0 to 1. }
+        average_session_seconds: { type: number, format: double }
+        key_events: { type: number, format: double }
+    PlatformGoogleAnalyticsDay:
+      type: object
+      required: [date, visitors, sessions, page_views, key_events]
+      properties:
+        date: { type: string, format: date }
+        visitors: { type: integer, format: int64 }
+        sessions: { type: integer, format: int64 }
+        page_views: { type: integer, format: int64 }
+        key_events: { type: number, format: double }
+    PlatformGoogleAnalyticsChannel:
+      type: object
+      required: [name, visitors, sessions, key_events]
+      properties:
+        name: { type: string }
+        visitors: { type: integer, format: int64 }
+        sessions: { type: integer, format: int64 }
+        key_events: { type: number, format: double }
+    PlatformGoogleAnalyticsPage:
+      type: object
+      required: [path, page_views, visitors, key_events]
+      properties:
+        path: { type: string }
+        page_views: { type: integer, format: int64 }
+        visitors: { type: integer, format: int64 }
+        key_events: { type: number, format: double }
+    PlatformGoogleAnalyticsEvent:
+      type: object
+      required: [name, count, visitors, key_event]
+      properties:
+        name: { type: string }
+        count: { type: integer, format: int64 }
+        visitors: { type: integer, format: int64 }
+        key_event: { type: boolean, description: Marked as a key event in Analytics. }
+    PlatformGoogleAnalytics:
+      type: object
+      required: [from, to, time_zone, empty, totals, previous, days, sources, campaigns, pages, events, fetched_at]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        time_zone: { type: string, description: "The property's time zone." }
+        empty: { type: boolean, description: Analytics has no data for the range. }
+        totals: { $ref: "#/components/schemas/PlatformGoogleAnalyticsTotals" }
+        previous: { $ref: "#/components/schemas/PlatformGoogleAnalyticsTotals" }
+        days: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleAnalyticsDay" } }
+        sources: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleAnalyticsChannel" }, description: Session source / medium. }
+        campaigns: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleAnalyticsChannel" } }
+        pages: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleAnalyticsPage" } }
+        events: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleAnalyticsEvent" }, description: "Events of the range and every key event, also those not seen yet." }
+        fetched_at: { type: string, format: date-time }
+    PlatformGoogleRealtimeItem:
+      type: object
+      required: [name, value]
+      properties:
+        name: { type: string }
+        value: { type: integer, format: int64 }
+    PlatformGoogleRealtime:
+      type: object
+      required: [visitors, minutes, pages, countries, events, fetched_at]
+      properties:
+        visitors: { type: integer, format: int64, description: Active users in the last 30 minutes. }
+        minutes: { type: array, items: { type: integer, format: int64 }, description: "Active users per minute, 30 values, the oldest first." }
+        pages: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleRealtimeItem" }, description: By page title. }
+        countries: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleRealtimeItem" } }
+        events: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleRealtimeItem" } }
+        fetched_at: { type: string, format: date-time }
+    PlatformGoogleSearchRow:
+      type: object
+      required: [key, clicks, impressions, ctr, position]
+      properties:
+        key: { type: string, description: "The day, query or page; empty for totals." }
+        clicks: { type: integer, format: int64 }
+        impressions: { type: integer, format: int64 }
+        ctr: { type: number, format: double, description: 0 to 1. }
+        position: { type: number, format: double, description: "The average position, 1 is the top; 0 without impressions." }
+    PlatformGoogleSearch:
+      type: object
+      required: [from, to, site, empty, totals, previous, days, queries, pages, fetched_at]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        site: { type: string }
+        empty: { type: boolean }
+        totals: { $ref: "#/components/schemas/PlatformGoogleSearchRow" }
+        previous: { $ref: "#/components/schemas/PlatformGoogleSearchRow" }
+        days: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleSearchRow" } }
+        queries: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleSearchRow" }, description: "Google leaves out rare queries, so their sum is below the totals." }
+        pages: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleSearchRow" } }
+        incomplete_from: { type: string, format: date, description: Figures from this day on may still change. }
+        fetched_at: { type: string, format: date-time }
+    PlatformGoogleSitemap:
+      type: object
+      required: [url, pending, index, errors, warnings, submitted_urls]
+      properties:
+        url: { type: string }
+        pending: { type: boolean, description: Google has not read it yet. }
+        index: { type: boolean, description: A sitemap index. }
+        errors: { type: integer, format: int64 }
+        warnings: { type: integer, format: int64 }
+        submitted_urls: { type: integer, format: int64 }
+        submitted_at: { type: string, format: date-time }
+        read_at: { type: string, format: date-time }
+    PlatformGoogleSitemaps:
+      type: object
+      required: [site, items, suggested, fetched_at]
+      properties:
+        site: { type: string }
+        items: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleSitemap" } }
+        suggested: { type: string, description: "The website's usual sitemap address." }
+        fetched_at: { type: string, format: date-time }
+    SubmitPlatformGoogleSitemapRequest:
+      type: object
+      additionalProperties: false
+      required: [url]
+      properties:
+        url: { type: string, minLength: 8, maxLength: 1000 }
+    PlatformGoogleIndexPage:
+      type: object
+      required: [url, status]
+      properties:
+        url: { type: string }
+        status:
+          type: string
+          enum: [indexed, not_indexed, problem, waiting]
+          description: "waiting: not inspected yet; problem: Google reports an error on the page."
+        coverage: { type: string, description: "Google's own words, in English." }
+        robots: { type: string }
+        indexing: { type: string }
+        fetch: { type: string }
+        google_canonical: { type: string }
+        user_canonical: { type: string }
+        link: { type: string, description: The page in Search Console. }
+        last_crawled_at: { type: string, format: date-time }
+        inspected_at: { type: string, format: date-time }
+        error: { type: string, description: Why the last inspection failed; the earlier result is kept. }
+    PlatformGoogleIndex:
+      type: object
+      required: [site, pages, counts, state, quota_used, quota_limit]
+      properties:
+        site: { type: string }
+        pages: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleIndexPage" } }
+        counts:
+          type: object
+          required: [total, indexed, not_indexed, problem, waiting]
+          properties:
+            total: { type: integer }
+            indexed: { type: integer }
+            not_indexed: { type: integer }
+            problem: { type: integer }
+            waiting: { type: integer }
+        state: { type: string, enum: [idle, queued, running] }
+        finished_at: { type: string, format: date-time }
+        error: { type: string, description: Why the last refresh stopped. }
+        quota_used: { type: integer, format: int64, description: Inspections made today (Google counts days in Pacific time). }
+        quota_limit: { type: integer, format: int64 }
+    InspectPlatformGoogleUrlRequest:
+      type: object
+      additionalProperties: false
+      required: [url]
+      properties:
+        url: { type: string, minLength: 8, maxLength: 2000 }
+    PlatformGoogleTag:
+      type: object
+      required: [id, name, type, paused, triggers, change]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        type: { type: string, description: "Tag Manager's type, e.g. googtag, awct or html." }
+        paused: { type: boolean }
+        triggers: { type: array, items: { type: string }, description: Names of the firing triggers. }
+        change: { $ref: "#/components/schemas/PlatformGoogleChangeState" }
+        url: { type: string }
+    PlatformGoogleTagItem:
+      type: object
+      required: [name, type, change]
+      properties:
+        name: { type: string }
+        type: { type: string }
+        change: { $ref: "#/components/schemas/PlatformGoogleChangeState" }
+        url: { type: string }
+    PlatformGoogleChangeState:
+      type: string
+      enum: [none, added, updated, deleted]
+    PlatformGoogleTagChange:
+      type: object
+      required: [kind, name, change]
+      properties:
+        kind: { type: string, enum: [tag, trigger, variable, folder, misc] }
+        name: { type: string }
+        change: { $ref: "#/components/schemas/PlatformGoogleChangeState" }
+    PlatformGoogleTags:
+      type: object
+      required: [container, workspaces, workspace_id, tags, triggers, variables, changes, changes_hash, conflicts, fetched_at]
+      properties:
+        container:
+          type: object
+          required: [name, public_id, url]
+          properties:
+            name: { type: string }
+            public_id: { type: string, examples: [GTM-ABC1234] }
+            url: { type: string }
+        live_version:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: string }
+            name: { type: string }
+        workspaces:
+          type: array
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id: { type: string }
+              name: { type: string }
+        workspace_id: { type: string }
+        tags: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleTag" } }
+        triggers: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleTagItem" } }
+        variables: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleTagItem" }, description: "User-defined variables and the built-in ones switched on (type built_in)." }
+        changes: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleTagChange" }, description: "The workspace's changes not published yet." }
+        changes_hash: { type: string, description: Sent back when publishing. }
+        conflicts: { type: integer, description: Merge conflicts to solve in Tag Manager before publishing. }
+        fetched_at: { type: string, format: date-time }
+    PlatformGoogleTagTemplate:
+      type: string
+      enum: [ga4, google_ads, meta_pixel, linkedin, tiktok]
+    CreatePlatformGoogleTagRequest:
+      type: object
+      additionalProperties: false
+      required: [workspace_id, template, pixel_id]
+      properties:
+        workspace_id: { type: string, pattern: "^[0-9]{1,20}$" }
+        template: { $ref: "#/components/schemas/PlatformGoogleTagTemplate" }
+        name: { type: string, maxLength: 100, description: Default a name made from the template and the id. }
+        pixel_id:
+          type: string
+          minLength: 1
+          maxLength: 60
+          description: "GA4: the measurement id (G-…); Google Ads: the conversion id (AW-…); the pixel or partner id of the others."
+        event_name:
+          type: string
+          maxLength: 100
+          description: "Fire on this dataLayer event instead of on every page. Required for google_ads; not for ga4."
+        conversion_label: { type: string, maxLength: 60, description: "Google Ads: the conversion label (required)." }
+        conversion_value: { type: string, maxLength: 20, description: "Google Ads: a fixed value, e.g. 100 or 49.90." }
+        conversion_currency: { type: string, pattern: "^[A-Z]{3}$" }
+        pixel_event:
+          type: string
+          maxLength: 60
+          description: "The network's own event to send: meta_pixel and tiktok an event name (Lead, SubmitForm), linkedin a conversion id. Only together with event_name."
+    PlatformGoogleTagCreated:
+      type: object
+      required: [tag_name]
+      properties:
+        tag_name: { type: string }
+        trigger_name: { type: string, description: Set when the trigger was created too. }
+    PublishPlatformGoogleTagsRequest:
+      type: object
+      additionalProperties: false
+      required: [workspace_id, confirm, changes_hash]
+      properties:
+        workspace_id: { type: string, pattern: "^[0-9]{1,20}$" }
+        confirm: { type: string, maxLength: 40 }
+        changes_hash: { type: string, maxLength: 100 }
+        name: { type: string, maxLength: 100 }
+        notes: { type: string, maxLength: 1000 }
+    PlatformGoogleTagsPublished:
+      type: object
+      required: [version_id, version_name]
+      properties:
+        version_id: { type: string }
+        version_name: { type: string }
+    PlatformGoogleSettingsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformGoogleSettings" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformGoogleTestResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformGoogleTest" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformGoogleAnalyticsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformGoogleAnalytics" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformGoogleRealtimeResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformGoogleRealtime" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformGoogleSearchResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformGoogleSearch" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformGoogleSitemapsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformGoogleSitemaps" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformGoogleIndexResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformGoogleIndex" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformGoogleIndexPageResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformGoogleIndexPage" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformGoogleTagsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformGoogleTags" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformGoogleTagCreatedResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformGoogleTagCreated" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformGoogleTagsPublishedResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformGoogleTagsPublished" }, meta: { $ref: "#/components/schemas/Meta" } }
 
     # ── Notifications ────────────────────────────────────────────────────────
     NotificationChannels:

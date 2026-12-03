@@ -1,0 +1,118 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+    addDays,
+    change,
+    dayIn,
+    duration,
+    pixelErrors,
+    pixelRequest,
+    preset,
+    rangeQuery,
+    reasonKey,
+    shortUrl,
+    type PixelForm,
+} from './google.ts';
+
+const form: PixelForm = {
+    template: 'google_ads',
+    pixelId: ' AW-123456789 ',
+    event: 'generate_lead',
+    label: 'abcDEF_123',
+    value: '',
+    currency: 'TRY',
+    pixelEvent: '',
+    name: '',
+};
+
+test('rangeQuery keeps only real dates', () => {
+    assert.equal(rangeQuery({}), '');
+    assert.equal(
+        rangeQuery({ from: '2026-11-01', to: '2026-11-30' }),
+        '?from=2026-11-01&to=2026-11-30',
+    );
+    assert.equal(rangeQuery({ from: '1&refresh=true', to: '2026-1-1' }), '');
+});
+
+test('days are counted in the given zone', () => {
+    const night = new Date('2026-12-02T22:30:00Z');
+    assert.equal(dayIn('Europe/Istanbul', night), '2026-12-03');
+    assert.equal(dayIn('America/Los_Angeles', night), '2026-12-02');
+    assert.equal(addDays('2026-03-01', -1), '2026-02-28');
+    assert.deepEqual(preset('2026-12-03', 28), {
+        from: '2026-11-06',
+        to: '2026-12-03',
+    });
+});
+
+test('change has no value without an earlier figure', () => {
+    assert.equal(change(5, 0), null);
+    assert.equal(change(15, 10), 0.5);
+    assert.equal(change(0, 10), -1);
+});
+
+test('duration and shortUrl', () => {
+    assert.equal(duration(94.5), '1:35');
+    assert.equal(duration(5), '0:05');
+    assert.equal(duration(3661), '1:01:01');
+    const site = 'sc-domain:example.com';
+    assert.equal(shortUrl('https://example.com', site), '/');
+    assert.equal(shortUrl('https://example.com/a%C5%9F?x=1', site), '/aş?x=1');
+    assert.equal(
+        shortUrl('https://www.example.com/', site),
+        'www.example.com/',
+    );
+    assert.equal(shortUrl('http://example.com/', site), 'http://example.com/');
+    assert.equal(
+        shortUrl('https://example.com/blog/a', 'https://example.com/blog/'),
+        '/blog/a',
+    );
+    assert.equal(shortUrl('not a url', site), 'not a url');
+});
+
+test('reasonKey knows Google’s words in any punctuation', () => {
+    assert.equal(reasonKey('Submitted and indexed'), 'indexed');
+    assert.equal(reasonKey('Excluded by ‘noindex’ tag'), 'noindex');
+    assert.equal(reasonKey('Discovered - currently not indexed'), 'discovered');
+    assert.equal(reasonKey('Something new'), null);
+    assert.equal(reasonKey(undefined), null);
+});
+
+test('pixelErrors checks what the template needs', () => {
+    assert.deepEqual(pixelErrors(form), {});
+    assert.deepEqual(pixelErrors({ ...form, label: '', event: '' }), {
+        event: 'required',
+        label: 'required',
+    });
+    assert.deepEqual(pixelErrors({ ...form, value: '1,5' }), {
+        value: 'format',
+    });
+    const meta: PixelForm = {
+        ...form,
+        template: 'meta_pixel',
+        pixelId: "1');alert(1)",
+        label: '',
+        event: '',
+    };
+    assert.deepEqual(pixelErrors(meta), { pixelId: 'format' });
+    // LinkedIn needs its conversion's number once there is an event.
+    const li: PixelForm = { ...meta, template: 'linkedin', pixelId: '1234567' };
+    assert.deepEqual(pixelErrors(li), {});
+    assert.deepEqual(pixelErrors({ ...li, event: 'generate_lead' }), {
+        pixelEvent: 'required',
+    });
+});
+
+test('pixelRequest sends only what the template uses', () => {
+    assert.deepEqual(pixelRequest('2', { ...form, pixelEvent: 'Lead' }), {
+        workspace_id: '2',
+        template: 'google_ads',
+        pixel_id: 'AW-123456789',
+        event_name: 'generate_lead',
+        conversion_label: 'abcDEF_123',
+    });
+    assert.deepEqual(
+        pixelRequest('2', { ...form, template: 'ga4', pixelId: 'G-ABC1234' }),
+        { workspace_id: '2', template: 'ga4', pixel_id: 'G-ABC1234' },
+    );
+});

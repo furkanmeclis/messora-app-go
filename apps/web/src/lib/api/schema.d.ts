@@ -5579,6 +5579,235 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/google/settings': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Google connection settings
+         * @description The service account's key is never returned. A value set in the panel wins over the server's environment variable.
+         */
+        get: operations['getPlatformGoogleSettings'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change the Google connection settings
+         * @description Fields left out keep their value. An empty string removes the panel's value; the environment variable of the field (if any) applies again. The service account's JSON key is stored sealed and is write-only.
+         */
+        patch: operations['updatePlatformGoogleSettings'];
+        trace?: never;
+    };
+    '/platform/google/test': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test the connection to one Google service
+         * @description Makes one read against the service with the settings in effect. A failed connection is a normal answer (`ok` false) with the reason.
+         */
+        post: operations['testPlatformGoogle'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/google/analytics': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Website visitors from Google Analytics 4
+         * @description Totals with the previous period, days, sources, campaigns, pages and events of the range (inclusive, in the property's time zone; default the last 28 days). Cached for ten minutes.
+         */
+        get: operations['getPlatformGoogleAnalytics'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/google/analytics/realtime': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Visitors on the website in the last 30 minutes
+         * @description Cached for a few seconds.
+         */
+        get: operations['getPlatformGoogleRealtime'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/google/search': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Google search results of the website (Search Console)
+         * @description Totals with the previous period, days, and the top queries and pages of the range (inclusive; default the last 28 days). Cached for 30 minutes.
+         */
+        get: operations['getPlatformGoogleSearch'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/google/sitemaps': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sitemaps submitted to Search Console */
+        get: operations['listPlatformGoogleSitemaps'];
+        put?: never;
+        /**
+         * Submit a sitemap to Search Console
+         * @description The address must belong to the connected Search Console property. Submitting a known sitemap again asks Google to read it again.
+         */
+        post: operations['submitPlatformGoogleSitemap'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/google/index': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Index status of the sitemap pages
+         * @description Stored results of Search Console's URL Inspection API; reading them never calls Google. The worker refreshes them in the background within the daily quota.
+         */
+        get: operations['getPlatformGoogleIndex'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/google/index/refresh': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the worker to refresh the index status
+         * @description Reads the sitemaps again and inspects the pages not inspected in the last hour, oldest first, within the daily quota. Starts within a minute.
+         */
+        post: operations['refreshPlatformGoogleIndex'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/google/index/inspect': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Inspect one sitemap page now
+         * @description Uses one request of the daily quota.
+         */
+        post: operations['inspectPlatformGoogleUrl'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/google/tags': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Tag Manager container
+         * @description Workspaces, the published version and one workspace's tags, triggers, variables and unpublished changes. Cached for five minutes (Tag Manager's API allows few requests).
+         */
+        get: operations['getPlatformGoogleTags'];
+        put?: never;
+        /**
+         * Add a pixel from a template
+         * @description Creates the tag (and its trigger for an event) in the workspace. Nothing reaches the website before a version is published. Audited.
+         */
+        post: operations['createPlatformGoogleTag'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/google/tags/publish': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish a workspace's changes to the website
+         * @description Creates a version from the workspace and makes it live. `confirm` must be the container's public id and `changes_hash` the one of the changes shown to the admin; other changes made since then are refused. Audited.
+         */
+        post: operations['publishPlatformGoogleTags'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/plan-requests': {
         parameters: {
             query?: never;
@@ -19944,6 +20173,408 @@ export interface components {
             access_token?: string;
             clear_access_token?: boolean;
         };
+        /** @enum {string} */
+        PlatformGoogleService: 'analytics' | 'search_console' | 'tag_manager';
+        /**
+         * @description Where the value in effect comes from.
+         * @enum {string}
+         */
+        PlatformGoogleSource: 'panel' | 'environment' | 'none';
+        PlatformGoogleSettingValue: {
+            value: string;
+            source: components['schemas']['PlatformGoogleSource'];
+        };
+        PlatformGoogleSettings: {
+            service_account: {
+                source: components['schemas']['PlatformGoogleSource'];
+                /** @description The address to grant access to in the Google products. */
+                client_email?: string;
+                project_id?: string;
+                /** @description Set when the stored or environment key cannot be read. */
+                error?: string;
+            };
+            ga4_property_id: components['schemas']['PlatformGoogleSettingValue'];
+            ga4_measurement_id: components['schemas']['PlatformGoogleSettingValue'];
+            gtm_account_id: components['schemas']['PlatformGoogleSettingValue'];
+            gtm_container_id: components['schemas']['PlatformGoogleSettingValue'];
+            search_console_site: components['schemas']['PlatformGoogleSettingValue'];
+            /** @description Services whose settings are complete (not a connection test). */
+            configured: components['schemas']['PlatformGoogleService'][];
+            /** Format: date-time */
+            updated_at?: string;
+        };
+        UpdatePlatformGoogleSettingsRequest: {
+            /** @description The key file's JSON, or its base64 form; empty removes it. */
+            service_account_json?: string;
+            ga4_property_id?: string;
+            ga4_measurement_id?: string;
+            gtm_account_id?: string;
+            /** @description The container's numeric id (not GTM-…). */
+            gtm_container_id?: string;
+            /** @description sc-domain:example.com or a URL-prefix property (https://example.com/). */
+            search_console_site?: string;
+        };
+        PlatformGoogleTestRequest: {
+            service: components['schemas']['PlatformGoogleService'];
+        };
+        PlatformGoogleTest: {
+            service: components['schemas']['PlatformGoogleService'];
+            ok: boolean;
+            /** @description The error's code when the connection failed. */
+            code?: string;
+            /** @description What was found (a property, container or site), or the reason of the failure. */
+            detail: string;
+        };
+        PlatformGoogleAnalyticsTotals: {
+            /** Format: int64 */
+            visitors: number;
+            /** Format: int64 */
+            new_visitors: number;
+            /** Format: int64 */
+            sessions: number;
+            /** Format: int64 */
+            page_views: number;
+            /**
+             * Format: double
+             * @description 0 to 1.
+             */
+            engagement_rate: number;
+            /** Format: double */
+            average_session_seconds: number;
+            /** Format: double */
+            key_events: number;
+        };
+        PlatformGoogleAnalyticsDay: {
+            /** Format: date */
+            date: string;
+            /** Format: int64 */
+            visitors: number;
+            /** Format: int64 */
+            sessions: number;
+            /** Format: int64 */
+            page_views: number;
+            /** Format: double */
+            key_events: number;
+        };
+        PlatformGoogleAnalyticsChannel: {
+            name: string;
+            /** Format: int64 */
+            visitors: number;
+            /** Format: int64 */
+            sessions: number;
+            /** Format: double */
+            key_events: number;
+        };
+        PlatformGoogleAnalyticsPage: {
+            path: string;
+            /** Format: int64 */
+            page_views: number;
+            /** Format: int64 */
+            visitors: number;
+            /** Format: double */
+            key_events: number;
+        };
+        PlatformGoogleAnalyticsEvent: {
+            name: string;
+            /** Format: int64 */
+            count: number;
+            /** Format: int64 */
+            visitors: number;
+            /** @description Marked as a key event in Analytics. */
+            key_event: boolean;
+        };
+        PlatformGoogleAnalytics: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** @description The property's time zone. */
+            time_zone: string;
+            /** @description Analytics has no data for the range. */
+            empty: boolean;
+            totals: components['schemas']['PlatformGoogleAnalyticsTotals'];
+            previous: components['schemas']['PlatformGoogleAnalyticsTotals'];
+            days: components['schemas']['PlatformGoogleAnalyticsDay'][];
+            /** @description Session source / medium. */
+            sources: components['schemas']['PlatformGoogleAnalyticsChannel'][];
+            campaigns: components['schemas']['PlatformGoogleAnalyticsChannel'][];
+            pages: components['schemas']['PlatformGoogleAnalyticsPage'][];
+            /** @description Events of the range and every key event, also those not seen yet. */
+            events: components['schemas']['PlatformGoogleAnalyticsEvent'][];
+            /** Format: date-time */
+            fetched_at: string;
+        };
+        PlatformGoogleRealtimeItem: {
+            name: string;
+            /** Format: int64 */
+            value: number;
+        };
+        PlatformGoogleRealtime: {
+            /**
+             * Format: int64
+             * @description Active users in the last 30 minutes.
+             */
+            visitors: number;
+            /** @description Active users per minute, 30 values, the oldest first. */
+            minutes: number[];
+            /** @description By page title. */
+            pages: components['schemas']['PlatformGoogleRealtimeItem'][];
+            countries: components['schemas']['PlatformGoogleRealtimeItem'][];
+            events: components['schemas']['PlatformGoogleRealtimeItem'][];
+            /** Format: date-time */
+            fetched_at: string;
+        };
+        PlatformGoogleSearchRow: {
+            /** @description The day, query or page; empty for totals. */
+            key: string;
+            /** Format: int64 */
+            clicks: number;
+            /** Format: int64 */
+            impressions: number;
+            /**
+             * Format: double
+             * @description 0 to 1.
+             */
+            ctr: number;
+            /**
+             * Format: double
+             * @description The average position, 1 is the top; 0 without impressions.
+             */
+            position: number;
+        };
+        PlatformGoogleSearch: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            site: string;
+            empty: boolean;
+            totals: components['schemas']['PlatformGoogleSearchRow'];
+            previous: components['schemas']['PlatformGoogleSearchRow'];
+            days: components['schemas']['PlatformGoogleSearchRow'][];
+            /** @description Google leaves out rare queries, so their sum is below the totals. */
+            queries: components['schemas']['PlatformGoogleSearchRow'][];
+            pages: components['schemas']['PlatformGoogleSearchRow'][];
+            /**
+             * Format: date
+             * @description Figures from this day on may still change.
+             */
+            incomplete_from?: string;
+            /** Format: date-time */
+            fetched_at: string;
+        };
+        PlatformGoogleSitemap: {
+            url: string;
+            /** @description Google has not read it yet. */
+            pending: boolean;
+            /** @description A sitemap index. */
+            index: boolean;
+            /** Format: int64 */
+            errors: number;
+            /** Format: int64 */
+            warnings: number;
+            /** Format: int64 */
+            submitted_urls: number;
+            /** Format: date-time */
+            submitted_at?: string;
+            /** Format: date-time */
+            read_at?: string;
+        };
+        PlatformGoogleSitemaps: {
+            site: string;
+            items: components['schemas']['PlatformGoogleSitemap'][];
+            /** @description The website's usual sitemap address. */
+            suggested: string;
+            /** Format: date-time */
+            fetched_at: string;
+        };
+        SubmitPlatformGoogleSitemapRequest: {
+            url: string;
+        };
+        PlatformGoogleIndexPage: {
+            url: string;
+            /**
+             * @description waiting: not inspected yet; problem: Google reports an error on the page.
+             * @enum {string}
+             */
+            status: 'indexed' | 'not_indexed' | 'problem' | 'waiting';
+            /** @description Google's own words, in English. */
+            coverage?: string;
+            robots?: string;
+            indexing?: string;
+            fetch?: string;
+            google_canonical?: string;
+            user_canonical?: string;
+            /** @description The page in Search Console. */
+            link?: string;
+            /** Format: date-time */
+            last_crawled_at?: string;
+            /** Format: date-time */
+            inspected_at?: string;
+            /** @description Why the last inspection failed; the earlier result is kept. */
+            error?: string;
+        };
+        PlatformGoogleIndex: {
+            site: string;
+            pages: components['schemas']['PlatformGoogleIndexPage'][];
+            counts: {
+                total: number;
+                indexed: number;
+                not_indexed: number;
+                problem: number;
+                waiting: number;
+            };
+            /** @enum {string} */
+            state: 'idle' | 'queued' | 'running';
+            /** Format: date-time */
+            finished_at?: string;
+            /** @description Why the last refresh stopped. */
+            error?: string;
+            /**
+             * Format: int64
+             * @description Inspections made today (Google counts days in Pacific time).
+             */
+            quota_used: number;
+            /** Format: int64 */
+            quota_limit: number;
+        };
+        InspectPlatformGoogleUrlRequest: {
+            url: string;
+        };
+        PlatformGoogleTag: {
+            id: string;
+            name: string;
+            /** @description Tag Manager's type, e.g. googtag, awct or html. */
+            type: string;
+            paused: boolean;
+            /** @description Names of the firing triggers. */
+            triggers: string[];
+            change: components['schemas']['PlatformGoogleChangeState'];
+            url?: string;
+        };
+        PlatformGoogleTagItem: {
+            name: string;
+            type: string;
+            change: components['schemas']['PlatformGoogleChangeState'];
+            url?: string;
+        };
+        /** @enum {string} */
+        PlatformGoogleChangeState: 'none' | 'added' | 'updated' | 'deleted';
+        PlatformGoogleTagChange: {
+            /** @enum {string} */
+            kind: 'tag' | 'trigger' | 'variable' | 'folder' | 'misc';
+            name: string;
+            change: components['schemas']['PlatformGoogleChangeState'];
+        };
+        PlatformGoogleTags: {
+            container: {
+                name: string;
+                /** @example GTM-ABC1234 */
+                public_id: string;
+                url: string;
+            };
+            live_version?: {
+                id: string;
+                name: string;
+            };
+            workspaces: {
+                id: string;
+                name: string;
+            }[];
+            workspace_id: string;
+            tags: components['schemas']['PlatformGoogleTag'][];
+            triggers: components['schemas']['PlatformGoogleTagItem'][];
+            /** @description User-defined variables and the built-in ones switched on (type built_in). */
+            variables: components['schemas']['PlatformGoogleTagItem'][];
+            /** @description The workspace's changes not published yet. */
+            changes: components['schemas']['PlatformGoogleTagChange'][];
+            /** @description Sent back when publishing. */
+            changes_hash: string;
+            /** @description Merge conflicts to solve in Tag Manager before publishing. */
+            conflicts: number;
+            /** Format: date-time */
+            fetched_at: string;
+        };
+        /** @enum {string} */
+        PlatformGoogleTagTemplate:
+            'ga4' | 'google_ads' | 'meta_pixel' | 'linkedin' | 'tiktok';
+        CreatePlatformGoogleTagRequest: {
+            workspace_id: string;
+            template: components['schemas']['PlatformGoogleTagTemplate'];
+            /** @description Default a name made from the template and the id. */
+            name?: string;
+            /** @description GA4: the measurement id (G-…); Google Ads: the conversion id (AW-…); the pixel or partner id of the others. */
+            pixel_id: string;
+            /** @description Fire on this dataLayer event instead of on every page. Required for google_ads; not for ga4. */
+            event_name?: string;
+            /** @description Google Ads: the conversion label (required). */
+            conversion_label?: string;
+            /** @description Google Ads: a fixed value, e.g. 100 or 49.90. */
+            conversion_value?: string;
+            conversion_currency?: string;
+            /** @description The network's own event to send: meta_pixel and tiktok an event name (Lead, SubmitForm), linkedin a conversion id. Only together with event_name. */
+            pixel_event?: string;
+        };
+        PlatformGoogleTagCreated: {
+            tag_name: string;
+            /** @description Set when the trigger was created too. */
+            trigger_name?: string;
+        };
+        PublishPlatformGoogleTagsRequest: {
+            workspace_id: string;
+            confirm: string;
+            changes_hash: string;
+            name?: string;
+            notes?: string;
+        };
+        PlatformGoogleTagsPublished: {
+            version_id: string;
+            version_name: string;
+        };
+        PlatformGoogleSettingsResponse: {
+            data: components['schemas']['PlatformGoogleSettings'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformGoogleTestResponse: {
+            data: components['schemas']['PlatformGoogleTest'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformGoogleAnalyticsResponse: {
+            data: components['schemas']['PlatformGoogleAnalytics'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformGoogleRealtimeResponse: {
+            data: components['schemas']['PlatformGoogleRealtime'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformGoogleSearchResponse: {
+            data: components['schemas']['PlatformGoogleSearch'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformGoogleSitemapsResponse: {
+            data: components['schemas']['PlatformGoogleSitemaps'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformGoogleIndexResponse: {
+            data: components['schemas']['PlatformGoogleIndex'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformGoogleIndexPageResponse: {
+            data: components['schemas']['PlatformGoogleIndexPage'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformGoogleTagsResponse: {
+            data: components['schemas']['PlatformGoogleTags'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformGoogleTagCreatedResponse: {
+            data: components['schemas']['PlatformGoogleTagCreated'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformGoogleTagsPublishedResponse: {
+            data: components['schemas']['PlatformGoogleTagsPublished'];
+            meta: components['schemas']['Meta'];
+        };
         NotificationChannels: {
             in_app: boolean;
             /** @description Web push (browsers). */
@@ -30995,6 +31626,342 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformMobilePushResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformGoogleSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformGoogleSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformGoogleSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdatePlatformGoogleSettingsRequest'];
+            };
+        };
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformGoogleSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    testPlatformGoogle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PlatformGoogleTestRequest'];
+            };
+        };
+        responses: {
+            /** @description The outcome */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformGoogleTestResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformGoogleAnalytics: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                /** @description Read from Google again instead of the cached answer. */
+                refresh?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformGoogleAnalyticsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformGoogleRealtime: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Realtime figures */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformGoogleRealtimeResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformGoogleSearch: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                /** @description Read from Google again instead of the cached answer. */
+                refresh?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformGoogleSearchResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformGoogleSitemaps: {
+        parameters: {
+            query?: {
+                /** @description Read from Google again instead of the cached answer. */
+                refresh?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sitemaps */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformGoogleSitemapsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    submitPlatformGoogleSitemap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['SubmitPlatformGoogleSitemapRequest'];
+            };
+        };
+        responses: {
+            /** @description Sitemaps */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformGoogleSitemapsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformGoogleIndex: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stored index status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformGoogleIndexResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    refreshPlatformGoogleIndex: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformGoogleIndexResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    inspectPlatformGoogleUrl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['InspectPlatformGoogleUrlRequest'];
+            };
+        };
+        responses: {
+            /** @description The result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformGoogleIndexPageResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformGoogleTags: {
+        parameters: {
+            query?: {
+                /** @description A workspace's id; default the first workspace. */
+                workspace?: string;
+                /** @description Read from Google again instead of the cached answer. */
+                refresh?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The container */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformGoogleTagsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createPlatformGoogleTag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CreatePlatformGoogleTagRequest'];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformGoogleTagCreatedResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    publishPlatformGoogleTags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PublishPlatformGoogleTagsRequest'];
+            };
+        };
+        responses: {
+            /** @description Published */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformGoogleTagsPublishedResponse'];
                 };
             };
             default: components['responses']['Error'];

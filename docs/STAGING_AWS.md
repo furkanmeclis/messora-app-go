@@ -195,6 +195,14 @@ starts on its own and never waits for the API.
 5. **CloudFront**, once AWS verifies the account: CNAME `cdn.messora.tech`
    to the distribution, add `PUBLIC_ASSET_BASE_URL=https://cdn.messora.tech`
    to the environment, redeploy.
+6. **Google in the admin panel** ([GOOGLE.md](GOOGLE.md)): the six
+   `GOOGLE_*` lines of `deployments/dokploy/messora.env.example` in the
+   stack's environment, then redeploy. `GOOGLE_SERVICE_ACCOUNT` is the
+   Keychain value `messora/google/service-account` (account `messora`,
+   already base64 on one line), e.g. straight to the clipboard:
+   `security find-generic-password -a messora -s messora/google/service-account -w | tr -d '\n' | pbcopy`.
+   Check: Platform settings → Google, "Test the connection" of each service;
+   the index status fills within a few minutes.
 
 ## 6. Later deploys and rollback
 

@@ -69,6 +69,8 @@ var platformTables = []string{
 	// tenant_id names the provider workspace once approved. Their
 	// timeline has no tenant.
 	"partner_applications", "partner_application_events",
+	// The Google index status of the public website's pages.
+	"google_index_state", "google_url_inspections",
 }
 
 // routingTables are platform tables whose tenant_id names the tenant a
