@@ -74,6 +74,8 @@ const partners = {
             note: 'Internal note (optional)',
             noteHint: 'Kept in the timeline; not sent to the applicant.',
             done: 'The application was approved.',
+            doneDescription:
+                'The workspace is open. Its owner joins with the invitation link below.',
             invitation: 'Owner invitation link',
             invitationHint:
                 'Shown only once. The invitation was also e-mailed to the applicant.',
@@ -83,7 +85,7 @@ const partners = {
             button: 'Reject',
             title: 'Reject this application?',
             description:
-                'The reason is e-mailed to the applicant. They can apply again later.',
+                'The reason is e-mailed to the applicant as you write it: use their language ({language}). They can apply again later.',
             reason: 'Reason',
             done: 'The application was rejected.',
         },

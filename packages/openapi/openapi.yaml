@@ -10589,7 +10589,9 @@ paths:
         template's company-name variable unless `variables` gives it. The
         `Idempotency-Key` header is required and unique per provider for
         good: the same key returns the first send (`200`), a different
-        request with it is `409 IDEMPOTENCY_KEY_REUSED`.
+        request with it is `409 IDEMPOTENCY_KEY_REUSED`. A number connected
+        through Messora's Meta app also needs your workspace's message
+        balance: without one, `402 MESSAGE_BALANCE_EXHAUSTED`.
       security: [{ session: [partner.manage] }, { apiKey: [partner.manage] }, { session: [partner.send] }, { apiKey: [partner.send] }]
       x-messora-feature: partner
       parameters:
@@ -12760,7 +12762,11 @@ components:
           schema: { $ref: "#/components/schemas/ErrorEnvelope" }
           example: {"error": {"code": "PARTNER_NOT_ENABLED", "message": "The provider programme is not enabled for this workspace", "details": [{"field": "feature", "code": "partner", "message": "Not included in the workspace's plan"}]}, "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
     InsufficientCredits:
-      description: The sub-customer does not have that many credits available.
+      description: >-
+        The sub-customer does not have that many credits available
+        (`INSUFFICIENT_CREDITS`), or, for a send from a number connected
+        through Messora's Meta app, your workspace's message balance is used
+        up (`MESSAGE_BALANCE_EXHAUSTED`).
       content:
         application/json:
           schema: { $ref: "#/components/schemas/ErrorEnvelope" }
@@ -13259,8 +13265,9 @@ components:
       type: string
       enum: [queued, accepted, sent, delivered, read, failed, unknown]
       description: >-
-        queued: waiting to be sent; accepted: Meta took it; sent, delivered,
-        read: Meta's reports; failed: Meta or Messora refused it (its credits
+        queued: waiting to be sent; accepted: Meta took the request but has
+        not reported on it yet (the credits stay reserved); sent, delivered,
+        read: Meta's reports (the credits are charged); failed: Meta or Messora refused it (its credits
         are released); unknown: the outcome of the request to Meta is not
         known yet (the status webhook settles it).
     PartnerMessageCreditState:
@@ -13358,7 +13365,9 @@ components:
       description: >-
         Meta's cost of the sends as Messora estimates it per message (Meta's
         pricing category × the imported rate card), one amount per currency.
-        Meta bills the provider directly; this is an estimate, not an invoice.
+        This is an estimate, not an invoice: Meta bills a number connected with
+        your own Meta app to you; one connected through Messora's is paid from
+        your message balance.
       required: [estimated, amounts, priced, unpriced]
       properties:
         estimated: { type: boolean, description: Always true. }
@@ -13404,6 +13413,10 @@ components:
         name: { type: string }
         status: { $ref: "#/components/schemas/PartnerCustomerStatus" }
         unlimited_credits: { type: boolean, description: The customer is exempt from credits. }
+        credit_low_threshold:
+          type: [integer, "null"]
+          format: int64
+          description: "The customer's own low-credit threshold; null: your default applies."
         last_sent_at: { type: [string, "null"], format: date-time, description: "The customer's latest send (whenever it was)." }
         balance: { $ref: "#/components/schemas/PartnerUsageBalance" }
         messages: { $ref: "#/components/schemas/PartnerUsageMessages" }

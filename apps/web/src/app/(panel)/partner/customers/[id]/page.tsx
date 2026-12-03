@@ -75,7 +75,7 @@ export default async function PartnerCustomerPage({
     ]);
     return (
         <CustomerDetail
-            key={customer.updated_at}
+            key={customer.id}
             customer={customer}
             statement={statement.data}
             entriesCursor={statement.nextCursor}

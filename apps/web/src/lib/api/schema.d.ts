@@ -7512,7 +7512,7 @@ export interface paths {
         put?: never;
         /**
          * Send a template
-         * @description Sends an approved template to `to` on behalf of a sub-customer (`customer_id` or `external_id`). In order: the customer must be active (`409 PARTNER_CUSTOMER_SUSPENDED`); the recipient must not have opted out of every customer or of this one (`422 RECIPIENT_OPTED_OUT`); the template must be approved on the sending number's account (`422`); the customer's daily limit must not be reached (`429 PARTNER_DAILY_LIMIT`); then the template's cost in credits is reserved (`402 INSUFFICIENT_CREDITS`) and the message is queued, all in one transaction. The reservation is consumed when Meta reports the message sent (or delivered or read) and released when it fails, exactly once. The customer's `display_name` fills the template's company-name variable unless `variables` gives it. The `Idempotency-Key` header is required and unique per provider for good: the same key returns the first send (`200`), a different request with it is `409 IDEMPOTENCY_KEY_REUSED`.
+         * @description Sends an approved template to `to` on behalf of a sub-customer (`customer_id` or `external_id`). In order: the customer must be active (`409 PARTNER_CUSTOMER_SUSPENDED`); the recipient must not have opted out of every customer or of this one (`422 RECIPIENT_OPTED_OUT`); the template must be approved on the sending number's account (`422`); the customer's daily limit must not be reached (`429 PARTNER_DAILY_LIMIT`); then the template's cost in credits is reserved (`402 INSUFFICIENT_CREDITS`) and the message is queued, all in one transaction. The reservation is consumed when Meta reports the message sent (or delivered or read) and released when it fails, exactly once. The customer's `display_name` fills the template's company-name variable unless `variables` gives it. The `Idempotency-Key` header is required and unique per provider for good: the same key returns the first send (`200`), a different request with it is `409 IDEMPOTENCY_KEY_REUSED`. A number connected through Messora's Meta app also needs your workspace's message balance: without one, `402 MESSAGE_BALANCE_EXHAUSTED`.
          */
         post: operations['sendPartnerMessage'];
         delete?: never;
@@ -9617,7 +9617,7 @@ export interface components {
             phone_number_id?: string;
         };
         /**
-         * @description queued: waiting to be sent; accepted: Meta took it; sent, delivered, read: Meta's reports; failed: Meta or Messora refused it (its credits are released); unknown: the outcome of the request to Meta is not known yet (the status webhook settles it).
+         * @description queued: waiting to be sent; accepted: Meta took the request but has not reported on it yet (the credits stay reserved); sent, delivered, read: Meta's reports (the credits are charged); failed: Meta or Messora refused it (its credits are released); unknown: the outcome of the request to Meta is not known yet (the status webhook settles it).
          * @enum {string}
          */
         PartnerMessageStatus:
@@ -9771,7 +9771,7 @@ export interface components {
              */
             unlimited: number;
         };
-        /** @description Meta's cost of the sends as Messora estimates it per message (Meta's pricing category × the imported rate card), one amount per currency. Meta bills the provider directly; this is an estimate, not an invoice. */
+        /** @description Meta's cost of the sends as Messora estimates it per message (Meta's pricing category × the imported rate card), one amount per currency. This is an estimate, not an invoice: Meta bills a number connected with your own Meta app to you; one connected through Messora's is paid from your message balance. */
         PartnerMetaCost: {
             /** @description Always true. */
             estimated: boolean;
@@ -9828,6 +9828,11 @@ export interface components {
             status: components['schemas']['PartnerCustomerStatus'];
             /** @description The customer is exempt from credits. */
             unlimited_credits: boolean;
+            /**
+             * Format: int64
+             * @description The customer's own low-credit threshold; null: your default applies.
+             */
+            credit_low_threshold?: number | null;
             /**
              * Format: date-time
              * @description The customer's latest send (whenever it was).
@@ -22266,7 +22271,7 @@ export interface components {
                 'application/json': components['schemas']['ErrorEnvelope'];
             };
         };
-        /** @description The sub-customer does not have that many credits available. */
+        /** @description The sub-customer does not have that many credits available (`INSUFFICIENT_CREDITS`), or, for a send from a number connected through Messora's Meta app, your workspace's message balance is used up (`MESSAGE_BALANCE_EXHAUSTED`). */
         InsufficientCredits: {
             headers: {
                 [name: string]: unknown;

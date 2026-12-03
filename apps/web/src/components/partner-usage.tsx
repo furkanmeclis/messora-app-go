@@ -23,6 +23,13 @@ import { chartRows, formatCost, type MetaCost } from '@/lib/partner-panel';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
+/** Figures of the Partner API's usage reports, shared by the provider panel
+ * and the platform admin's provider report. */
+
+/** The customer column of the provider tables: a long name is cut, so it
+ * does not push the figures out of sight. */
+export const NAME_CELL = 'max-w-44 min-w-0 sm:max-w-xs xl:max-w-md';
+
 export function Kpi({
     icon: Icon,
     label,
@@ -84,13 +91,16 @@ export function Kpi({
     );
 }
 
-/** Meta's estimated cost, per currency, marked as an estimate. */
+/** Meta's estimated cost, per currency, marked as an estimate; kpi: as a
+ * KPI card's value, with the sends without a price below it like a hint. */
 export function CostValue({
     cost,
     className,
+    kpi,
 }: {
     cost: MetaCost;
     className?: string;
+    kpi?: boolean;
 }) {
     const t = useT();
     const locale = intlLocale(useLocale());
@@ -98,12 +108,17 @@ export function CostValue({
         <span className={cn('tabular-nums', className)}>
             {formatCost(cost, locale)}
             {cost.unpriced > 0 && (
-                <span className="ml-1 text-xs text-muted-foreground">
-                    (
+                <span
+                    className={cn(
+                        'text-xs text-muted-foreground',
+                        kpi ? 'mt-2 block font-normal' : 'ml-1',
+                    )}
+                >
+                    {!kpi && '('}
                     {t('provider.common.unpriced', {
                         count: cost.unpriced,
                     })}
-                    )
+                    {!kpi && ')'}
                 </span>
             )}
         </span>

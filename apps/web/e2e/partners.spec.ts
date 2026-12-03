@@ -116,11 +116,14 @@ test('the platform admin approves one with a provider plan', async ({
     await dialog.getByTestId('partner-approve-plan').click();
     await page.getByRole('option', { name: 'Provider E2E' }).click();
     await dialog.getByTestId('partner-approve-confirm').click();
-    await expect(page.getByText('The application was approved.')).toBeVisible();
-    await expect(dialog.getByTestId('partner-owner-accept-url')).toHaveValue(
+    // The dialog turns from the question into the result.
+    const done = page.getByRole('dialog', {
+        name: 'The application was approved.',
+    });
+    await expect(done.getByTestId('partner-owner-accept-url')).toHaveValue(
         /^https?:\/\/.+/,
     );
-    await dialog.getByRole('button', { name: 'Done' }).click();
+    await done.getByRole('button', { name: 'Done' }).click();
 
     await expect(
         sheet.getByTestId('partner-application-status').first(),

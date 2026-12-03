@@ -22,7 +22,8 @@ export const partnerGuides: Guide[] = [
         description:
             "From the application to the first send: your number, an API key, a webhook endpoint, the tariff and your first sub-customer.",
         body: `Provider accounts are opened by application. Once yours is approved,
-these steps take you to the first notification.
+these steps take you to the first notification. Steps 2 and 4 to 6 call
+the API: create the key of step 3 first if you work without the panel.
 
 ## 1. Apply
 
@@ -44,6 +45,12 @@ A number in notification mode only sends notifications: its conversations
 stay out of the inbox, no AI or automation answers on it, and no auto-reply
 is sent. Replies are still stored and reach your webhooks as
 \`reply.received\`.
+
+**Who pays Meta** depends on how the number is connected. With your own
+Meta app, Meta bills your WhatsApp account directly. Through Messora's
+Meta app, the messages are paid from your workspace's **message balance**
+(under Billing in the panel): top it up before the first send, because
+without a balance a send answers \`402 MESSAGE_BALANCE_EXHAUSTED\`.
 
 ### Your templates
 
@@ -93,6 +100,11 @@ If the variable that carries the company name is not called
 
 ## 6. Create a sub-customer, give it credits and send
 
+The example sends an approved template \`invoice_ready\` whose body is
+*Hello, the invoice of \`{{1}}\` dated \`{{2}}\` is ready.* Its \`{{1}}\` is
+the company name, so it is chosen first; a template with a
+\`{{company_name}}\` variable needs no such step.
+
 \`\`\`shell
 # A sub-customer (idempotent on external_id)
 curl -X POST {{BASE_URL}}/partner/customers \\
@@ -104,6 +116,11 @@ curl -X POST {{BASE_URL}}/partner/customers/{customerId}/credits \\
   -H "Authorization: Bearer msk_live_…" -H "Idempotency-Key: inv-2026-12-1042" \\
   -H "Content-Type: application/json" \\
   -d '{"amount": 500, "expires_at": "2027-01-31T21:00:00Z", "reason": "December package"}'
+
+# The company name goes into the body's {{1}} (once per template)
+curl -X PUT {{BASE_URL}}/partner/templates/invoice_ready/company-name \\
+  -H "Authorization: Bearer msk_live_…" -H "Content-Type: application/json" \\
+  -d '{"variable": "body.1"}'
 
 # An invoice notification for that sub-customer
 curl -X POST {{BASE_URL}}/partner/messages \\
@@ -127,8 +144,8 @@ and [Sending](/partner/guides/sending).
 ## Out of scope
 
 No inbox or AI for notification numbers, no logins for sub-customers and
-no İYS integration. Meta bills your WhatsApp account directly for every
-message; the cost the usage report shows is an estimate.
+no İYS integration. The Meta cost the usage report shows is an estimate,
+not an invoice.
 `,
     },
     {
@@ -274,9 +291,14 @@ Idempotency-Key: invoice-1042-2026-12
 
 {"external_id": "acc-1042", "to": "+905551112233",
  "template": {"name": "invoice_ready", "language": "tr"},
- "variables": {"header": {"1": "Fatura"}, "body": {"2": "1 Aralık"}, "buttons": {"0": "inv-1042"}},
+ "variables": {"body": {"2": "1 Aralık"}, "buttons": {"0": "inv-1042"}},
  "header_media": {"link": "https://files.example/fatura.pdf", "filename": "fatura.pdf"}}
 \`\`\`
+
+This template has a document header, a body with \`{{1}}\` (the company name)
+and \`{{2}}\`, and a URL button with a variable. Send only what your template
+has: a value for a part it lacks is \`422\`. A text header's variable is
+\`"header": {"1": "Fatura"}\` in \`variables\`, without \`header_media\`.
 
 - The customer is \`customer_id\` or \`external_id\` (exactly one).
 - \`variables\` holds text values by variable name (\`{{first_name}}\`) or
@@ -298,8 +320,9 @@ newest first (filter by customer, status and days).
  "created_at": "2026-12-02T09:00:00Z", "sent_at": null, "delivered_at": null, "read_at": null, "failed_at": null}
 \`\`\`
 
-\`status\` is \`queued\`, \`accepted\`, \`sent\`, \`delivered\`, \`read\`, \`failed\` or
-\`unknown\`; \`credits.state\` is \`reserved\`, \`consumed\`, \`released\` or \`free\`.
+\`status\` is \`queued\`, \`accepted\` (Meta took the request and has not
+reported on it yet), \`sent\`, \`delivered\`, \`read\`, \`failed\` or \`unknown\`;
+\`credits.state\` is \`reserved\`, \`consumed\`, \`released\` or \`free\`.
 
 ## The checks, in order
 
@@ -316,8 +339,12 @@ credits are held, nothing is queued).
 5. **Cost** from your tariff.
 6. **Daily limit**, else \`429 PARTNER_DAILY_LIMIT\`.
 7. **Credits** reserved, else \`402 INSUFFICIENT_CREDITS\`.
-8. The message is queued through the regular sender (consent, pacing per
-   number and Meta's errors apply as for every message).
+8. **The regular sender's checks**, as for every message: the message
+   balance of a number connected through Messora's Meta app, else
+   \`402 MESSAGE_BALANCE_EXHAUSTED\`; and what is known about the recipient,
+   else \`422 CONTACT_UNDELIVERABLE\`, \`CONTACT_OPTED_OUT\` or
+   \`MARKETING_STOPPED\` (see [Error codes](/partner/guides/errors)). Then it is
+   queued.
 
 ## Idempotency
 
@@ -376,7 +403,8 @@ A recipient on your opt-out list cannot be messaged:
 [Remove an opt-out](/partner/sending/opt-outs/delete-opt-out)
 (\`DELETE /partner/opt-outs?phone=…[&customer_id=…]\`) removes the global one
 or the customer's. A stop word the recipient sends records a global opt-out
-(see Webhooks).
+(see Webhooks) and also ends their consent to marketing; removing the global
+opt-out restores it.
 
 ## Templates the Partner API cannot send
 
@@ -572,7 +600,8 @@ GET /partner/usage?from=2026-11-01&to=2026-11-30&group_by=week
  "totals": {"messages": {…}, "credits": {…}, "meta_cost": {…}},
  "periods": [{"period": "2026-10-26", "messages": {…}, "credits": {…}, "meta_cost": {…}}, …],
  "customers": [{"customer": {"id": "…", "external_id": "acc-1042", "display_name": "Yıldız Muhasebe"},
-   "name": "Yıldız Mali Müşavirlik", "status": "active", "last_sent_at": "2026-11-30T15:04:05Z",
+   "name": "Yıldız Mali Müşavirlik", "status": "active", "unlimited_credits": false, "credit_low_threshold": null,
+   "last_sent_at": "2026-11-30T15:04:05Z",
    "balance": {"available": 260, "reserved": 0, "next_expiry": "2027-01-31T21:00:00Z", "next_expiry_amount": 260, "expiring_soon": 0},
    "messages": {…}, "credits": {…}, "meta_cost": {…}}]}
 \`\`\`
@@ -597,12 +626,14 @@ up to \`total\`.
 The ledger's entries written in the range, by kind:
 
 \`\`\`json
-{"granted": 500, "consumed": 228, "released": 12, "reserved": 240, "expired": 0, "adjusted": 0}
+{"granted": 500, "consumed": 228, "released": 12, "reserved": 240, "expired": 0, "adjusted": 0, "unlimited": 0}
 \`\`\`
 
 \`reserved\` is what was held when sends were made; each held credit is later
 either \`consumed\` or \`released\` (failed, or no outcome for 7 days).
-\`adjusted\` is the net of the adjustments (signed).
+\`adjusted\` is the net of the adjustments (signed). \`unlimited\` is not a
+ledger entry: it adds up the cost of what customers with
+[unlimited credits](/partner/guides/credits) sent, for your invoice.
 
 ### balance
 
@@ -616,13 +647,13 @@ The customer's balance **now** (not at the end of the range):
 {"estimated": true, "amounts": [{"currency": "USD", "amount": "1.218000"}], "priced": 114, "unpriced": 0}
 \`\`\`
 
-Meta bills your WhatsApp account directly. \`meta_cost\` is Messora's
-**estimate** of that cost: each message's pricing category as Meta reports
+\`meta_cost\` is Messora's **estimate** of what Meta charges: each message's pricing category as Meta reports
 it, priced with the imported rate card in your account's currency. It is
 always \`estimated: true\`, with one amount per currency. \`priced\` counts the
 sends with a cost (free ones count with 0); \`unpriced\` the sends Meta took
-without a known price (no rate yet, or no pricing reported yet). For the
-invoice, Meta's own billing is authoritative.
+without a known price (no rate yet, or no pricing reported yet). The
+estimate is not an invoice: with your own Meta app, Meta's billing is
+authoritative; through Messora's, what was taken from your message balance.
 
 ## CSV export
 
@@ -640,6 +671,8 @@ a final \`total\` row, as UTF-8 CSV with a header row:
 | \`last_sent_at\` | The customer's latest send. |
 | \`meta_cost_estimate\`, \`meta_cost_currency\` | The estimate; several currencies are joined with \`\\|\` in the same order. |
 | \`meta_cost_unpriced\` | Sends without a known price. |
+| \`unlimited_credits\` | \`true\` for a customer with unlimited credits now. |
+| \`credits_unlimited\` | The cost of what it sent with unlimited credits. |
 
 Values that start with \`=\`, \`+\`, \`-\` or \`@\` are prefixed with \`'\` so that
 spreadsheets do not run them as formulas.
@@ -667,9 +700,13 @@ These codes are the Partner API's own.
 | \`PARTNER_NOT_ENABLED\` | 403 | The workspace's plan does not include the partner feature (\`details\`: \`{"field": "feature", "code": "partner"}\`). |
 | \`FORBIDDEN\` | 403 | The key lacks the operation's scope (\`partner.read\`, \`partner.manage\` or \`partner.send\`). |
 | \`INSUFFICIENT_CREDITS\` | 402 | A send or a negative adjustment needs more than the available credits (\`details\`: the available amount). |
+| \`MESSAGE_BALANCE_EXHAUSTED\` | 402 | A send from a number connected through Messora's Meta app while your workspace's message balance is used up. Top it up under Billing; the customer's credits are not touched. |
 | \`CREDIT_EXPIRY_REQUIRED\` | 422 | A grant or positive adjustment without a future \`expires_at\` (at most ten years ahead). |
 | \`PARTNER_CUSTOMER_SUSPENDED\` | 409 | A send for a suspended customer. |
 | \`RECIPIENT_OPTED_OUT\` | 422 | A send to a recipient that opted out of every customer or of this one. |
+| \`CONTACT_UNDELIVERABLE\` | 422 | Meta could not deliver to this number before (error 131026): nothing is sent until the recipient writes to you. |
+| \`CONTACT_OPTED_OUT\` | 422 | The recipient opted out with your workspace itself, e.g. a stop word before any of your customers messaged them, or a change in the panel. |
+| \`MARKETING_STOPPED\` | 422 | A marketing template to a recipient who chose "Stop" for your business in WhatsApp. |
 | \`PARTNER_DAILY_LIMIT\` | 429 | A send over the customer's daily limit (\`details\`: \`daily_limit\`, \`resets_at\`; \`Retry-After\` header). |
 | \`IDEMPOTENCY_KEY_REUSED\` | 409 | An \`Idempotency-Key\` used before for a different send or grant. |
 | \`PARTNER_RESERVATION_SETTLED\` | 409 | A reservation settled a second time (internal; you do not see it from sends). |

@@ -130,6 +130,26 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Partner API.** A send Meta took but has not reported on is `accepted`
+  without `sent_at` (it was shown as `sent` while its credits were still
+  reserved), also in the status filter. Removing a stop word's global
+  opt-out restores the marketing consent the word ended, so marketing
+  templates reach the recipient again. The guides cover the message
+  balance of numbers connected through Messora's Meta app, the consent
+  errors and the `unlimited` figures, and their samples work as written.
+- **API errors name the parameter.** A `422` for a header, query or path
+  parameter that breaks its schema gives its name in `field`.
+- **Provider panel.** Changing the cost of a template row with a
+  language's own cost changes that language, not all the others. A refused
+  new customer keeps the form, an existing external id says so, and
+  customers open with the keyboard. Suspending a customer keeps the open
+  tab, long names no longer push the figures out of the tables, the list
+  warns by the customer's own low-credit threshold, and removing an opt-out
+  that covers every customer says so.
+- **WhatsApp connection.** Workspaces connected through Messora's Meta app
+  no longer see the "signature check is off" warning.
+- **Invitations.** The page shows the role in the visitor's language and
+  the expiry in their time zone.
 - **Admin panel: no second render with a chosen colour scheme.** With light
   or dark stored, the header's theme icon differed between server and
   browser, so React rendered every admin page again in the browser.

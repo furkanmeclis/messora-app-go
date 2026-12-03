@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { AlertCircle, UserPlus } from 'lucide-react';
 import { getLocale, getT } from '@/i18n/server';
 import { intlLocale } from '@/i18n/config';
+import { roleLabel } from '@/i18n/roles';
 import { api, ApiError } from '@/lib/server/api';
 import { errorMessage } from '@/lib/server/actions';
 import { getAppearance } from '@/lib/server/appearance';
@@ -9,6 +10,7 @@ import type { Schemas } from '@/lib/types';
 import { FormAlert } from '../_components/fields';
 import { AuthCard } from '../_components/shell';
 import { AcceptInvitationForm } from '../forms';
+import { LocalDateTime } from './local-date-time';
 import { workspaceId } from '@/lib/workspace-link';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -79,10 +81,7 @@ export default async function InvitePage({
         (appearance.logo
             ? `/bff/logo?v=${encodeURIComponent(appearance.logo.version ?? '')}`
             : null);
-    const expires = new Intl.DateTimeFormat(intlLocale(locale), {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-    }).format(new Date(invitation.expires_at));
+    const role = roleLabel(t, invitation.role);
 
     return (
         <AuthCard
@@ -103,7 +102,7 @@ export default async function InvitePage({
                             .{' '}
                         </>
                     )}
-                    {t('auth.invite.invitedAs', { role: invitation.role.name })}
+                    {t('auth.invite.invitedAs', { role })}
                 </>
             }
         >
@@ -121,16 +120,17 @@ export default async function InvitePage({
                         <dt className="text-xs text-muted-foreground">
                             {t('auth.invite.role')}
                         </dt>
-                        <dd className="mt-0.5 font-medium">
-                            {invitation.role.name}
-                        </dd>
+                        <dd className="mt-0.5 font-medium">{role}</dd>
                     </div>
                     <div className="bg-card px-4 py-3">
                         <dt className="text-xs text-muted-foreground">
                             {t('auth.invite.expires')}
                         </dt>
                         <dd className="mt-0.5 font-medium tabular-nums">
-                            {expires}
+                            <LocalDateTime
+                                iso={invitation.expires_at}
+                                locale={intlLocale(locale)}
+                            />
                         </dd>
                     </div>
                 </dl>

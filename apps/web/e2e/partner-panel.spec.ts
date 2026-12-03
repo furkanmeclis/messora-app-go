@@ -90,8 +90,14 @@ test('a provider manages a customer and its credits', async ({ page }) => {
     // A new customer opens its page.
     await page.getByTestId('partner-customer-new').click();
     const create = page.getByRole('dialog', { name: 'New customer' });
-    await create.getByLabel('External id').fill(CUSTOMER.externalId);
     await create.getByLabel('Name', { exact: true }).fill(CUSTOMER.name);
+    // A refused form keeps what was typed.
+    await create.getByRole('button', { name: 'Create' }).click();
+    await expect(create.getByText('Enter an external id')).toBeVisible();
+    await expect(create.getByLabel('Name', { exact: true })).toHaveValue(
+        CUSTOMER.name,
+    );
+    await create.getByLabel('External id').fill(CUSTOMER.externalId);
     await create.getByLabel('Display name').fill(CUSTOMER.display);
     await create.getByRole('button', { name: 'Create' }).click();
     await expect(page.getByText('The customer was created.')).toBeVisible();
@@ -146,7 +152,8 @@ test('a provider manages a customer and its credits', async ({ page }) => {
         ),
     ).toBe('500');
 
-    // Suspend and reactivate.
+    // Suspend and reactivate; the open tab stays.
+    await page.getByTestId('partner-tab-credits').click();
     await page.getByTestId('partner-status-toggle').click();
     await page
         .getByRole('alertdialog')
@@ -162,6 +169,10 @@ test('a provider manages a customer and its credits', async ({ page }) => {
         .getByRole('button', { name: 'Reactivate' })
         .click();
     await expect(page.getByText('The customer was reactivated.')).toBeVisible();
+    await expect(page.getByTestId('partner-tab-credits')).toHaveAttribute(
+        'data-state',
+        'active',
+    );
 
     // The list shows the balance; search finds the customer.
     await page.getByRole('link', { name: 'My customers' }).first().click();
@@ -169,6 +180,23 @@ test('a provider manages a customer and its credits', async ({ page }) => {
     await expect(row).toHaveCount(1);
     await expect(row).toContainText(CUSTOMER.display);
     await expect(row).toContainText('200');
+
+    // A taken external id opens the customer it belongs to and says so.
+    await page.getByTestId('partner-customer-new').click();
+    await create.getByLabel('External id').fill(CUSTOMER.externalId);
+    await create.getByLabel('Name', { exact: true }).fill('Someone else');
+    await create.getByRole('button', { name: 'Create' }).click();
+    await expect(
+        page.getByText('A customer with this external id exists already'),
+    ).toBeVisible();
+    await expect(
+        page.getByRole('heading', { name: CUSTOMER.display }),
+    ).toBeVisible();
+    await page.getByRole('link', { name: 'My customers' }).first().click();
+    // The keyboard opens a customer too.
+    await expect(
+        row.getByRole('link', { name: CUSTOMER.display }),
+    ).toHaveAttribute('href', /\/partner\/customers\/.+/);
     await page.getByTestId('partner-customer-search').fill('nobody-here');
     await page.getByTestId('partner-customer-search').press('Enter');
     await expect(

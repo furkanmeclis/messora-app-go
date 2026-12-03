@@ -202,9 +202,8 @@ export function CustomerDetail({
                     }
                     hint={
                         b.next_expiry
-                            ? t('provider.detail.stats.nextExpiryHint', {
+                            ? t('provider.common.credits', {
                                   count: b.next_expiry_amount,
-                                  date: formatDate(b.next_expiry),
                               })
                             : month && month.balance.expiring_soon > 0
                               ? `${t('provider.detail.stats.expiringSoon')}: ${fmtNumber(month.balance.expiring_soon)}`
@@ -253,7 +252,10 @@ export function CustomerDetail({
                     </TabsTrigger>
                 </TabsList>
                 <TabsContent value="overview">
+                    {/* A saved change resets the form to it, and only the
+                        form: the open tab stays. */}
                     <ProfileCard
+                        key={customer.updated_at}
                         customer={customer}
                         defaultThreshold={defaultThreshold}
                         manage={manage}
@@ -1134,9 +1136,12 @@ function OptOutsCard({
     const remove = async (o: Schemas['PartnerOptOut']) => {
         const ok = await ask({
             title: t('provider.detail.optOuts.removeTitle'),
-            description: t('provider.detail.optOuts.removeDescription', {
-                phone: o.phone,
-            }),
+            description: t(
+                o.customer
+                    ? 'provider.detail.optOuts.removeDescription'
+                    : 'provider.detail.optOuts.removeGlobalDescription',
+                { phone: o.phone },
+            ),
             confirmLabel: t('provider.detail.optOuts.remove'),
             destructive: true,
         });
