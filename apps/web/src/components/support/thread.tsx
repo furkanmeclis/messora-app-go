@@ -4,6 +4,7 @@ import { Bot, Lock, UserRound } from 'lucide-react';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { useT } from '@/i18n/client';
 import type { MessageKey, Translate } from '@/i18n/translate';
+import { adminStatus } from '@/lib/support';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { AttachmentChip } from './attachments';
@@ -17,13 +18,17 @@ export function eventText(
     t: Translate,
     m: Message,
     categoryLabel: (key: string) => string,
+    side: 'customer' | 'support',
 ): string {
     const d = (m.event_data ?? {}) as Record<string, unknown>;
     const s = (v: unknown) => (typeof v === 'string' ? v : String(v ?? ''));
     switch (m.event) {
         case 'status':
             return t('support.events.status', {
-                to: t(`support.status.${s(d.to)}` as MessageKey),
+                to:
+                    side === 'support'
+                        ? adminStatus(t, s(d.to))
+                        : t(`support.status.${s(d.to)}` as MessageKey),
             });
         case 'priority':
             return t('support.events.priority', {
@@ -206,7 +211,7 @@ export function Thread({
                         data-testid="support-event"
                     >
                         <span className="flex items-center gap-2">
-                            <span>{eventText(t, m, categoryLabel)}</span>
+                            <span>{eventText(t, m, categoryLabel, side)}</span>
                             <span aria-hidden>·</span>
                             <time dateTime={m.created_at}>
                                 {fmt(m.created_at)}
@@ -240,7 +245,7 @@ export function Thread({
                         data-testid="support-event"
                     >
                         {m.internal && <Lock className="size-3" />}
-                        <span>{eventText(t, m, categoryLabel)}</span>
+                        <span>{eventText(t, m, categoryLabel, side)}</span>
                         <span aria-hidden>·</span>
                         <time dateTime={m.created_at}>{fmt(m.created_at)}</time>
                     </li>

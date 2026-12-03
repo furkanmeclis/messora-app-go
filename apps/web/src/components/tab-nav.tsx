@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import type { LucideIcon } from 'lucide-react';
+import { useActiveInView } from '@/lib/use-active-in-view';
 import { cn } from '@/lib/utils';
 
 export type TabNavItem = {
@@ -24,19 +25,22 @@ export function TabNav({
     label: string;
     className?: string;
 }) {
+    const strip = useActiveInView<HTMLUListElement>(
+        items.find((i) => i.active)?.href ?? '',
+    );
     return (
         <nav
             aria-label={label}
             className={cn('border-b [contain:inline-size]', className)}
         >
-            <ul className="-mb-px flex gap-1 overflow-x-auto">
+            <ul ref={strip} className="-mb-px flex overflow-x-auto">
                 {items.map((i) => (
                     <li key={i.href} className="shrink-0">
                         <Link
                             href={i.href}
                             aria-current={i.active ? 'page' : undefined}
                             className={cn(
-                                'group relative flex items-center gap-2 px-3 pt-2 pb-3 text-sm whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
+                                'group relative flex items-center gap-1.5 px-2.5 pt-2 pb-3 text-sm whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
                                 i.active && 'font-medium text-foreground',
                             )}
                         >
