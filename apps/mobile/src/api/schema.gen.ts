@@ -8119,8 +8119,11 @@ export interface components {
             data: components["schemas"]["LinkedIdentity"][];
             meta: components["schemas"]["Meta"];
         };
-        /** @enum {string} */
-        Locale: "en" | "tr";
+        /**
+         * @description A panel language. Texts the workspace or the platform writes (e-mails, plan names, consent messages) exist in Turkish and English; the other languages get the English ones.
+         * @enum {string}
+         */
+        Locale: "en" | "tr" | "de" | "fr" | "it" | "es";
         LocalizedText: {
             en: string;
             tr: string;
