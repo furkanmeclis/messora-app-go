@@ -1,0 +1,13 @@
+---
+// German, French, Italian and Spanish: /de, /fr, /it, /es (server/i18n.mjs EXTRA).
+import V from '../../../views/FeaturePage.astro';
+// @ts-ignore plain ES module shared with the server
+import { EXTRA } from '../../../../server/i18n.mjs';
+import { featurePaths } from '../../../data/routes';
+export function getStaticPaths() {
+  return EXTRA.flatMap((lang: string) => Object.entries(featurePaths).map(([k, p]) => ({ params: { lang, slug: p.en.split('/').pop() }, props: { k } })));
+}
+const { k } = Astro.props as any;
+const { lang } = Astro.params as any;
+---
+<V lang={lang} k={k} />

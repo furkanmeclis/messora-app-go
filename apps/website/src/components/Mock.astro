@@ -1,13 +1,14 @@
 ---
 // Product illustrations drawn in HTML/CSS (no screenshots): small, sharp,
 // translatable. Data shown is illustrative.
+import { translator } from '../i18n/tx';
 import type { Lang } from '../data/types';
 import Icon from './Icon.astro';
 type Kind = 'inbox' | 'team' | 'campaigns' | 'ai' | 'automations' | 'templates' | 'analytics' | 'api' | 'security';
 interface Props { kind: Kind; lang: Lang; class?: string }
 const { kind, lang, class: cls } = Astro.props;
 const tr = lang === 'tr';
-const T = (a: string, b: string) => (tr ? a : b);
+const T = translator(lang);
 ---
 <div class:list={['mk', `mk-${kind}`, cls]} role="img" aria-label={T('Messora arayüzünden örnek görünüm', 'Illustrative view of the Messora interface')}>
   {kind === 'inbox' && (

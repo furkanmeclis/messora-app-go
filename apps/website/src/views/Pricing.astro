@@ -1,4 +1,7 @@
 ---
+import { translator } from '../i18n/tx';
+// @ts-ignore plain ES module shared with the server
+import { fill } from '../../server/i18n.mjs';
 import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
 import Icon from '../components/Icon.astro';
@@ -14,33 +17,34 @@ import { faqLd } from '../lib/schema';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const tr = lang === 'tr';
-const T = (a: string, b: string) => (tr ? a : b);
+const T = translator(lang);
 const u = t(lang);
 const m = meta.pricing[lang];
 const crumbs = [{ name: u.nav.pricing, path: r(lang, 'pricing') }];
 const ph = P.phrases(plans, lang);
 const contactHref = (l: Lang) => r(l, 'contact');
-const description = T(`Messora paketleri ${ph.from}. ${ph.yearly} Meta mesaj ücretleri ayrıdır ve göndermeden önce gösterilir.`, `Messora plans ${ph.from}. ${ph.yearly} Meta message fees are separate and shown before you send.`);
-const faqs: Faq[] = tr ? [
-  { q: 'Fiyatlara KDV dahil mi?', a: `Hayır. Tüm fiyatlar TL cinsindendir ve ${ph.vat}. ${ph.vatExample} Faturanız e-Fatura ya da e-Arşiv olarak kesilir.` },
+const description = T('Messora paketleri {0}. {1} Meta mesaj ücretleri ayrıdır ve göndermeden önce gösterilir.', 'Messora plans {0}. {1} Meta message fees are separate and shown before you send.', ph.from, ph.yearly);
+// {0} VAT rate, {1} VAT example, {2} yearly offer: filled from the plan data after translation.
+const faqs: Faq[] = (T([
+  { q: 'Fiyatlara KDV dahil mi?', a: 'Hayır. Tüm fiyatlar TL cinsindendir ve {0}. {1} Faturanız e-Fatura ya da e-Arşiv olarak kesilir.' },
   { q: 'Nasıl ödeme yapabilirim?', a: 'Şu an havale/EFT ile ödeme alıyoruz. Paketinizi seçtiğinizde IBAN bilgisini ve size özel ödeme referansını iletiyoruz; referansı açıklamaya yazmanız eşleştirmeyi hızlandırır. Kartla ödeme yakında PayTR altyapısıyla açılacak.' },
-  { q: 'Taahhüt var mı?', a: `Aylık paketlerde taahhüt yok; istediğiniz zaman iptal edebilirsiniz, iptal dönem sonunda geçerli olur. ${ph.yearly} Ayrıntılar [İptal, İade ve Cayma Koşulları](/legal/cancellation-refund) sayfasında.` },
+  { q: 'Taahhüt var mı?', a: 'Aylık paketlerde taahhüt yok; istediğiniz zaman iptal edebilirsiniz, iptal dönem sonunda geçerli olur. {2} Ayrıntılar [İptal, İade ve Cayma Koşulları](/legal/cancellation-refund) sayfasında.' },
   { q: 'Meta’ya ayrıca ödeme yapacak mıyım?', a: 'Evet. Meta, iletilen şablon mesajları için kategori ve ülkeye göre ücret alır ve bu ücret paket fiyatına dahil değildir. Messora her kampanyadan önce tahmini Meta ücretini gösterir. Aşağıdaki “Meta ücretleri nasıl hesaplanır” bölümüne bakın.' },
   { q: 'Paket limitini aşarsam ne olur?', a: 'Kullanıcı, numara, AI ajanı ve aktif akış limitleri paketinize göre uygulanır; daha fazlası için üst pakete geçebilir ya da Kurumsal teklif isteyebilirsiniz. Kişi sayısı sınırsızdır, yalnızca adil kullanım koşulu geçerlidir.' },
   { q: 'AI kredisi nedir?', a: 'AI ajanlarının ve otomasyondaki AI adımlarının kullanımını ölçen birimdir. Standart modelde bir kredi yaklaşık bir AI yanıtına denk gelir. Plana dahil kredi her ay yenilenir. Kurumsal pakette kendi AI anahtarlarınızı kullanabilirsiniz.' }
-] : [
-  { q: 'Is VAT included?', a: `No. All prices are in Turkish lira and ${ph.vat}. ${ph.vatExample} You receive an e-Fatura or e-Arşiv invoice.` },
+], [
+  { q: 'Is VAT included?', a: 'No. All prices are in Turkish lira and {0}. {1} You receive an e-Fatura or e-Arşiv invoice.' },
   { q: 'How can I pay?', a: 'For now we take bank transfers. When you choose a plan we send you the IBAN and your own payment reference; putting the reference in the description speeds up matching. Card payments via PayTR are coming soon.' },
-  { q: 'Is there a commitment?', a: `Monthly plans have no commitment; cancel any time and it takes effect at the end of the period. ${ph.yearly} See the [Cancellation and Refund Terms](/en/legal/cancellation-refund).` },
+  { q: 'Is there a commitment?', a: 'Monthly plans have no commitment; cancel any time and it takes effect at the end of the period. {2} See the [Cancellation and Refund Terms](/en/legal/cancellation-refund).' },
   { q: 'Do I pay Meta separately?', a: 'Yes. Meta charges for delivered template messages by category and country, and this isn’t part of the plan price. Messora shows the estimated Meta fee before every campaign. See “How Meta fees are calculated” below.' },
   { q: 'What if I hit a plan limit?', a: 'Users, numbers, AI agents and active flows are limited by plan; move up a plan or ask for an Enterprise quote for more. Contacts are unlimited, subject to fair use.' },
   { q: 'What is an AI credit?', a: 'The unit that measures use of AI agents and AI steps in automations. On the standard model one credit is roughly one AI reply. Included credits renew every month. On Enterprise you can use your own AI keys.' }
-];
+]) as Faq[]).map((f) => ({ q: f.q, a: fill(f.a, [ph.vat, ph.vatExample, ph.yearly]) }));
 ---
 <Base lang={lang} title={m.title} description={description} path={r(lang, 'pricing')} alt={staticRoutes.pricing} crumbs={crumbs} jsonLd={[faqLd(faqs)]} plansLd="pricing">
   <PageHero lang={lang} eyebrow={m.eyebrow} crumbs={crumbs}
     title={T('Sade paketler. Meta ücreti ayrı ve göndermeden önce ekranda.', 'Simple plans. Meta fees separate — and on screen before you send.')}
-    lead={T(`Fiyatlar TL + KDV, aylık. ${ph.yearly} 14 gün ücretsiz deneyin, kart gerekmez.`, `Prices in TL + VAT per month. ${ph.yearly} Try it free for 14 days, no card needed.`)} />
+    lead={T('Fiyatlar TL + KDV, aylık. {0} 14 gün ücretsiz deneyin, kart gerekmez.', 'Prices in TL + VAT per month. {0} Try it free for 14 days, no card needed.', ph.yearly)} />
 
   <section class="sec-sm pr">
     <div class="wrap">
@@ -116,7 +120,7 @@ const faqs: Faq[] = tr ? [
   const n = document.getElementById('c-n') as HTMLInputElement;
   const fx = document.getElementById('c-fx') as HTMLInputElement;
   const c = document.getElementById('c-c') as HTMLSelectElement;
-  const loc = document.documentElement.lang === 'en' ? 'en-GB' : 'tr-TR';
+  const loc = ({ en: 'en-GB', de: 'de-DE', fr: 'fr-FR', it: 'it-IT', es: 'es-ES' } as Record<string, string>)[document.documentElement.lang] ?? 'tr-TR';
   const f = (v: number) => new Intl.NumberFormat(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
   function calc() {
     const usd = Math.max(0, +n.value || 0) * (+c.value || 0);

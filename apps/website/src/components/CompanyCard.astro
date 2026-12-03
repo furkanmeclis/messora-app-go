@@ -1,28 +1,30 @@
 ---
+import { translator } from '../i18n/tx';
 // Full company information block (legal pages, contact). Values come from
 // src/config/company.ts; unset fields render as visible placeholders.
 import type { Lang } from '../data/types';
 import { companyText, isPlaceholder, type CompanyKey } from '../config/company';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
+const T = translator(lang);
 const tr = lang === 'tr';
 const rows: [CompanyKey, string][] = [
-  ['unvan', tr ? 'Unvan' : 'Legal name'],
-  ['marka', tr ? 'Marka' : 'Brand'],
-  ['adres', tr ? 'Adres' : 'Address'],
+  ['unvan', T('Unvan', 'Legal name')],
+  ['marka', T('Marka', 'Brand')],
+  ['adres', T('Adres', 'Address')],
   ['mersis', 'MERSİS'],
-  ['ticaretSicil', tr ? 'Ticaret sicili' : 'Trade registry'],
-  ['vergiDairesi', tr ? 'Vergi dairesi' : 'Tax office'],
-  ['vergiNo', tr ? 'Vergi no' : 'Tax number'],
+  ['ticaretSicil', T('Ticaret sicili', 'Trade registry')],
+  ['vergiDairesi', T('Vergi dairesi', 'Tax office')],
+  ['vergiNo', T('Vergi no', 'Tax number')],
   ['kep', 'KEP'],
-  ['telefon', tr ? 'Telefon' : 'Phone'],
-  ['eposta', tr ? 'E-posta' : 'E-mail'],
-  ['kvkkEposta', tr ? 'KVKK' : 'Privacy'],
-  ['temsilci', tr ? 'Veri sorumlusu irtibat kişisi' : 'Data controller contact'],
+  ['telefon', T('Telefon', 'Phone')],
+  ['eposta', T('E-posta', 'E-mail')],
+  ['kvkkEposta', T('KVKK', 'Privacy')],
+  ['temsilci', T('Veri sorumlusu irtibat kişisi', 'Data controller contact')],
 ];
 ---
 <div class="card co">
-  <h2 class="h3">{tr ? 'Şirket bilgileri' : 'Company details'}</h2>
+  <h2 class="h3">{T('Şirket bilgileri', 'Company details')}</h2>
   <dl>
     {rows.map(([k, label]) => {
       const v = companyText(k, lang);

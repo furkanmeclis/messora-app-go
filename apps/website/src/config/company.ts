@@ -5,9 +5,11 @@
 // visible placeholder (e.g. "[Şirket unvanı]") on the site, in the legal
 // texts and in e-mails. Fill the value in and rebuild; nothing else changes.
 // ─────────────────────────────────────────────────────────────────────────
-import type { Lang } from '../data/types';
+import type { Lang, CoreLang } from '../data/types';
+// @ts-ignore plain ES module shared with the server
+import { phrase, prefix } from '../../server/i18n.mjs';
 
-type Field = { value: string | null; label: Record<Lang, string> };
+type Field = { value: string | null; label: Record<CoreLang, string> };
 
 export const company = {
   unvan: { value: null, label: { tr: 'Şirket unvanı', en: 'Company legal name' } },
@@ -32,9 +34,9 @@ export type CompanyKey = keyof typeof company;
 
 /** Value for display: the configured value or the bracketed placeholder. */
 export function companyText(key: CompanyKey, lang: Lang): string {
-  if (key === 'basvuruUrl') return lang === 'tr' ? 'https://messora.tech/data-request' : 'https://messora.tech/en/data-request';
+  if (key === 'basvuruUrl') return `https://messora.tech${prefix(lang)}/data-request`;
   const f = company[key] as Field;
-  return f.value ?? `[${f.label[lang]}]`;
+  return f.value ?? `[${phrase(lang, f.label.tr, f.label.en)}]`;
 }
 
 export function isPlaceholder(key: CompanyKey): boolean {

@@ -2,10 +2,12 @@
 // static pages. Also used for the generated OpenGraph images.
 import type { Lang } from './types';
 import type { StaticKey } from './routes';
+import { deepT, EXTRA } from '../i18n/tx';
 
 export interface PageMeta { title: string; description: string; og?: string; eyebrow?: string }
 
-export const meta: Record<StaticKey, Record<Lang, PageMeta>> = {
+type Written = Record<StaticKey, Record<'tr' | 'en', PageMeta>>;
+const written: Written = {
   home: {
     tr: { title: 'Messora — Resmi WhatsApp Business API platformu', og: 'WhatsApp’ta satış, destek ve kampanya tek panelde', eyebrow: 'Resmi WhatsApp Business API',
       description: 'Ekip gelen kutusu, izinli WhatsApp kampanyaları, yapay zekâ ajanları ve otomasyonlar. Meta ücretini göndermeden görün. 14 gün ücretsiz deneyin.' },
@@ -109,3 +111,7 @@ export const meta: Record<StaticKey, Record<Lang, PageMeta>> = {
       description: 'The Messora help center: illustrated guides to setup, connecting WhatsApp with Meta, the inbox, templates, campaigns, automations, the API and billing.' },
   },
 };
+
+/** Page titles and descriptions in every language; German, French, Italian and Spanish are translated from English. */
+export const meta = Object.fromEntries(Object.entries(written).map(([k, v]) =>
+  [k, { ...v, ...Object.fromEntries(EXTRA.map((l) => [l, deepT(v.en, l)])) }])) as Record<StaticKey, Record<Lang, PageMeta>>;

@@ -2,12 +2,13 @@
 // Home hero product visual: a layered mock of the Messora inbox built in
 // HTML/CSS. Elements with data-at appear step by step (ui.ts); without JS or
 // with reduced motion the final state is shown. Data shown is illustrative.
+import { translator } from '../i18n/tx';
 import type { Lang } from '../data/types';
 import Icon from './Icon.astro';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const tr = lang === 'tr';
-const T = (a: string, b: string) => (tr ? a : b);
+const T = translator(lang);
 const list = [
   { n: 'Ayşe Yılmaz', i: 'AY', c: 'a', p: T('Adresi değiştirebilir miyim?', 'Can I change the address?'), t: '14:02', on: true },
   { n: 'Mert Kaya', i: 'MK', c: 'b', p: T('Teşekkürler, ulaştı.', 'Thanks, it arrived.'), t: '13:48', chip: ['ai', 'AI'] },

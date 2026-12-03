@@ -9,13 +9,16 @@ import { pathToFileURL } from 'node:url';
 import { parse as parseYaml } from 'yaml';
 import type { Loader } from 'astro/loaders';
 import { company, companyHtml, type CompanyKey } from './config/company';
+// @ts-ignore plain ES module shared with the server
+import { LANGS } from '../server/i18n.mjs';
+import type { Lang } from './data/types';
 
 function markdownLoader(dir: string): Loader {
   return {
     name: 'messora-markdown',
     async load({ store, parseData, renderMarkdown, generateDigest, logger }) {
       store.clear();
-      for (const lang of ['tr', 'en'] as const) {
+      for (const lang of LANGS as Lang[]) {
         const base = join(process.cwd(), 'src/content', dir, lang);
         let files: string[] = [];
         try { files = (await readdir(base)).filter((f) => f.endsWith('.md')); } catch { continue; }
@@ -65,7 +68,7 @@ const pages = defineCollection({
   schema: z.object({
     title: z.string(), seoTitle: z.string().optional(), description: z.string(),
     updated: date.optional(), faq,
-    lang: z.enum(['tr', 'en']), slug: z.string(), words: z.number(),
+    lang: z.enum(['tr', 'en', 'de', 'fr', 'it', 'es']), slug: z.string(), words: z.number(),
   }),
 });
 

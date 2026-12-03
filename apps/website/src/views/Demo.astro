@@ -1,4 +1,5 @@
 ---
+import { translator } from '../i18n/tx';
 import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
 import Icon from '../components/Icon.astro';
@@ -10,6 +11,7 @@ import { t } from '../i18n/ui';
 import { r } from '../lib/site';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
+const T = translator(lang);
 const u = t(lang);
 const tr = lang === 'tr';
 const m = meta.demo[lang];
@@ -20,18 +22,18 @@ const agenda = tr
 ---
 <Base lang={lang} title={m.title} description={m.description} path={r(lang, 'demo')} alt={staticRoutes.demo} crumbs={crumbs}>
   <PageHero lang={lang} eyebrow={m.eyebrow} crumbs={crumbs}
-    title={tr ? 'Messora’yı kendi iş akışınızla görün.' : 'See Messora with your own workflow.'}
-    lead={tr ? '30 dakikalık bir görüşmede genel bir sunum değil, sizin mesaj trafiğinize göre bir kurulum gösteriyoruz.' : 'In a 30-minute call we don’t give a generic pitch — we show a setup built around your own message traffic.'} />
+    title={T('Messora’yı kendi iş akışınızla görün.', 'See Messora with your own workflow.')}
+    lead={T('30 dakikalık bir görüşmede genel bir sunum değil, sizin mesaj trafiğinize göre bir kurulum gösteriyoruz.', 'In a 30-minute call we don’t give a generic pitch — we show a setup built around your own message traffic.')} />
   <section class="sec">
     <div class="wrap split" style="align-items:start">
       <div>
-        <h2 class="h2s">{tr ? 'Görüşmede neler var?' : 'What we cover'}</h2>
+        <h2 class="h2s">{T('Görüşmede neler var?', 'What we cover')}</h2>
         <ol class="steps" style="margin-top:28px;grid-template-columns:1fr">
           {agenda.map((a) => <li><h3>{a}</h3></li>)}
         </ol>
-        <div class="tl-note" style="margin-top:28px"><Icon name="info" /><div>{tr ? 'Formu gönderdikten sonra iş günlerinde size e-postayla dönüp uygun bir saat öneriyoruz.' : 'After you send the form we get back to you by e-mail on business days to suggest a time.'}</div></div>
+        <div class="tl-note" style="margin-top:28px"><Icon name="info" /><div>{T('Formu gönderdikten sonra iş günlerinde size e-postayla dönüp uygun bir saat öneriyoruz.', 'After you send the form we get back to you by e-mail on business days to suggest a time.')}</div></div>
       </div>
-      <div class="form-card"><FormBlock type="demo" lang={lang} submit={tr ? 'Demo isteyin' : 'Request a demo'} /></div>
+      <div class="form-card"><FormBlock type="demo" lang={lang} submit={T('Demo isteyin', 'Request a demo')} /></div>
     </div>
   </section>
 </Base>

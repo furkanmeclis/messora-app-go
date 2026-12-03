@@ -1,0 +1,11 @@
+---
+// German, French, Italian and Spanish: /de, /fr, /it, /es (server/i18n.mjs EXTRA).
+import V from '../../views/Simple.astro';
+// @ts-ignore plain ES module shared with the server
+import { EXTRA } from '../../../server/i18n.mjs';
+export function getStaticPaths() {
+  return EXTRA.map((lang: string) => ({ params: { lang } }));
+}
+const { lang } = Astro.params as any;
+---
+<V lang={lang} kind="404" />

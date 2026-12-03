@@ -10,7 +10,7 @@ declare global {
 }
 
 const cfg: TagConfig = window.__MSR_CFG || {};
-const lang = document.documentElement.lang === 'en' ? 'en' : 'tr';
+const lang = ['en', 'de', 'fr', 'it', 'es'].includes(document.documentElement.lang) ? document.documentElement.lang : 'tr';
 
 /* ── Consent + Google tag (Consent Mode v2) ─────────────── */
 const CK = 'msr_consent';
