@@ -8,7 +8,7 @@ import { errorMessage } from '@/api/error-message';
 import { qk } from '@/api/keys';
 import { useApi, useMe } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
-import { localeNames, locales, type Locale } from '@/i18n/config';
+import { isLocale, localeNames, locales, type Locale } from '@/i18n/config';
 import { useT } from '@/i18n/i18n';
 import {
     Form,
@@ -85,7 +85,7 @@ function ProfileForm({
     const { colors } = useTheme();
     const [name, setName] = useState(user.name);
     const [locale, setLocale] = useState<Locale>(
-        user.locale === 'tr' ? 'tr' : 'en',
+        isLocale(user.locale) ? user.locale : 'en',
     );
     const [timezone, setTimezone] = useState(user.timezone);
     // The time zone field keeps its own text; a new key resets it.

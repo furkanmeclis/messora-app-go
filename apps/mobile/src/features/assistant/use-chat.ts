@@ -15,6 +15,7 @@ import {
     type LiveState,
 } from './logic';
 import { streamAssistant } from './stream';
+import { contentLocale } from '@/i18n/config';
 
 /**
  * One chat with the assistant: the stored messages, the run streaming into
@@ -144,7 +145,7 @@ export function useAssistantChat(
             }
             await run(id, `/assistant/threads/${id}/messages`, {
                 text: body,
-                locale: locale === 'en' ? 'en' : 'tr',
+                locale: contentLocale(locale),
                 page: '/mobile',
             });
         },
@@ -158,7 +159,7 @@ export function useAssistantChat(
             void run(
                 id,
                 `/assistant/threads/${id}/tool-calls/${encodeURIComponent(callId)}`,
-                { approve, locale: locale === 'en' ? 'en' : 'tr' },
+                { approve, locale: contentLocale(locale) },
             );
         },
         [threadId, running, run, locale],

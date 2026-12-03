@@ -9,7 +9,7 @@ import {
     type ReactNode,
 } from 'react';
 
-import type { Locale } from '@/i18n/config';
+import { isLocale, type Locale } from '@/i18n/config';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 export type LocalePreference = 'system' | Locale;
@@ -49,7 +49,7 @@ export function parsePreferences(raw: string | null): Preferences {
                     ? v.theme
                     : defaultPreferences.theme,
             locale:
-                v.locale === 'en' || v.locale === 'tr' || v.locale === 'system'
+                isLocale(v.locale) || v.locale === 'system'
                     ? v.locale
                     : defaultPreferences.locale,
             haptics:

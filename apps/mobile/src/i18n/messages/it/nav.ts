@@ -1,0 +1,30 @@
+import type { Messages } from '../en';
+
+const nav: Messages['nav'] = {
+    primary: 'Navigazione principale',
+    workspace: 'Spazio di lavoro',
+    tools: 'Strumenti',
+    account: 'Account',
+    overview: 'Panoramica',
+    inbox: 'Posta in arrivo',
+    contacts: 'Contatti',
+    notifications: 'Notifiche',
+    search: 'Cerca',
+    campaigns: 'Campagne',
+    automations: 'Automazioni',
+    templates: 'Modelli',
+    offers: 'Offerte',
+    library: 'Libreria',
+    assistant: 'Assistente IA',
+    agents: 'Agenti IA',
+    channels: 'Numeri di telefono',
+    audit: 'Registro di controllo',
+    analytics: 'Analisi',
+    team: 'Team',
+    developer: 'Sviluppatori',
+    support: 'Guida e assistenza',
+    settings: 'Impostazioni',
+    more: 'Altro',
+    tabHint: 'Scheda {index} di {count}',
+};
+export default nav;

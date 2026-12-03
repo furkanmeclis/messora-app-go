@@ -1,0 +1,91 @@
+import type { Messages } from '../en';
+
+const offers: Messages['offers'] = {
+    title: 'Offerte',
+    description:
+        'Offerte a tempo promosse dalle Sue campagne. I modelli di offerta a tempo limitato mostrano su WhatsApp il conto alla rovescia fino alla fine.',
+    new: 'Nuova offerta',
+    edit: 'Modifica offerta',
+    create: 'Crea offerta',
+    save: 'Salva offerta',
+    statuses: {
+        draft: 'Bozza',
+        scheduled: 'Programmata',
+        active: 'Attiva',
+        expired: 'Terminata',
+    },
+    fields: {
+        title: 'Titolo',
+        discount: 'Sconto',
+        discountPlaceholder: '25% di sconto',
+        coupon: 'Codice coupon',
+        couponHint:
+            'Massimo 15 caratteri per i modelli di offerta a tempo limitato.',
+        starts: 'Inizio',
+        ends: 'Fine',
+        product: 'Prodotto o servizio',
+        description: 'Descrizione',
+        image: 'Immagine',
+        imageUrl: 'Indirizzo dell’immagine (https)',
+        cta: 'Pagina dell’offerta',
+        template: 'Modello',
+    },
+    chooseImage: 'Scegli dalla libreria',
+    removeImage: 'Rimuovi immagine',
+    libraryImage: 'Immagine della libreria',
+    noTemplate: 'Nessun modello',
+    chooseTemplate: 'Scegli un modello',
+    publish: 'Pubblica (attiva tra inizio e fine)',
+    dialogHint:
+        'Le campagne collegate all’offerta ne usano fine, coupon e immagine; si fermano quando termina.',
+    fallbackNote:
+        'Solo i modelli di offerta a tempo limitato mostrano il conto alla rovescia di WhatsApp. Con un normale modello di marketing, l’immagine dell’offerta riempie un’intestazione immagine vuota.',
+    stepper: {
+        minusDay: '1 giorno prima',
+        plusDay: '1 giorno dopo',
+        minusHour: '1 ora prima',
+        plusHour: '1 ora dopo',
+    },
+    problems: {
+        title: 'Dia un titolo all’offerta.',
+        ends: 'La fine deve essere successiva all’inizio.',
+    },
+    empty: 'Ancora nessuna offerta',
+    searchPlaceholder: 'Titolo o sconto',
+    statusFilter: 'Stato',
+    allStatuses: 'Tutte',
+    noResults: 'Nessuna offerta corrispondente',
+    details: 'Dettagli',
+    manage: 'Gestisci',
+    emptyHint:
+        'Crei un’offerta e la colleghi a una campagna: alla scadenza la campagna si ferma.',
+    selectTitle: 'Selezioni un’offerta per vederla.',
+    period: '{start} – {end}',
+    created: 'Offerta creata.',
+    saved: 'Offerta salvata.',
+    end: 'Termina ora',
+    endTitle: 'Terminare {title} ora?',
+    endBody: 'Le campagne che la usano vengono messe in pausa.',
+    ended: 'Offerta terminata; le campagne che la usano sono in pausa.',
+    delete: 'Elimina',
+    deleteTitle: 'Eliminare {title}?',
+    deleteBody:
+        'Le campagne che l’hanno usata mantengono i propri valori; non viene inviato nulla di nuovo.',
+    deleted: 'Offerta eliminata.',
+    send: {
+        action: 'Invia in una conversazione',
+        title: 'Invia {title}',
+        searchLabel: 'Cerca conversazioni',
+        searchPlaceholder: 'Nome o telefono',
+        hint: 'Conversazioni aperte. Entro la finestra di 24 ore l’offerta parte come messaggio; altrimenti la conversazione si apre con il suo modello.',
+        windowOpen: 'Finestra aperta',
+        windowClosed: 'Finestra chiusa',
+        sent: 'Offerta inviata a {name}.',
+        noTemplate:
+            'La finestra è chiusa e l’offerta non ha un modello. Colleghi un modello per inviarla.',
+        openTemplate: 'La finestra è chiusa: invii lì il modello dell’offerta.',
+        empty: 'Nessuna conversazione aperta',
+        notActive: 'Si possono inviare solo offerte attive.',
+    },
+};
+export default offers;

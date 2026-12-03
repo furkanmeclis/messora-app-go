@@ -26,10 +26,12 @@ function lookup(messages: Messages, key: string): string | undefined {
 
 /**
  * Whether count takes the "one" form. Hermes (the app's JavaScript engine)
- * lacks the plural-rules part of Intl, so the rule is written out: in both Turkish and
- * English (CLDR) only exactly 1 is "one".
+ * lacks the plural-rules part of Intl, so the CLDR rules are written out for
+ * whole numbers: French counts 0 and 1 as "one"; Turkish, English, German,
+ * Italian and Spanish only exactly 1.
  */
-export function isOne(count: number, _locale: Locale): boolean {
+export function isOne(count: number, locale: Locale): boolean {
+    if (locale === 'fr') return count === 0 || count === 1;
     return count === 1;
 }
 
