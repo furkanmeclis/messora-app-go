@@ -5,7 +5,7 @@ const users = {
     invitationsExpire: 'Invitations expire after 7 days.',
     roles: 'Roles',
     rolesHint: 'What each role is allowed to do.',
-    permissionCount: '— {count} of {total} permissions',
+    permissionCount: '{count} of {total} permissions',
     columns: {
         name: 'Name',
         role: 'Role',
@@ -19,7 +19,7 @@ const users = {
     disable: 'Disable',
     enable: 'Enable',
     you: 'You',
-    statuses: { active: 'active', disabled: 'disabled' },
+    statuses: { active: 'Active', disabled: 'Disabled' },
     updated: 'User updated.',
     invite: {
         button: 'Invite user',

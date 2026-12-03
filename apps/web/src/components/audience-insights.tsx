@@ -251,7 +251,7 @@ export function AudienceInsightsView({
                         >
                             <AreaChart
                                 data={daily}
-                                margin={{ left: -16, right: 8 }}
+                                margin={{ left: 0, right: 8 }}
                             >
                                 <defs>
                                     {(['sent', 'read', 'inbound'] as const).map(
@@ -414,7 +414,9 @@ export function AudienceInsightsView({
                                             <YAxis
                                                 tickLine={false}
                                                 axisLine={false}
-                                                unit="%"
+                                                tickFormatter={(v: number) =>
+                                                    percent(v / 100)
+                                                }
                                                 width={52}
                                                 domain={[0, 100]}
                                             />

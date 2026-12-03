@@ -67,7 +67,13 @@ export default async function TenantPage({
             {plan && (
                 <TenantPlan tenantId={tenant.id} data={plan} plans={plans} />
             )}
-            {billing && <TenantBilling tenantId={tenant.id} data={billing} />}
+            {billing && (
+                <TenantBilling
+                    tenantId={tenant.id}
+                    data={billing}
+                    plans={plans}
+                />
+            )}
         </>
     );
 }

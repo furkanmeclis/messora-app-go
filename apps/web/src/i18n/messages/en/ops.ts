@@ -271,6 +271,12 @@ const ops = {
             worker: 'Worker',
             web: 'Panel',
         },
+        kinds: {
+            panic: 'Panic',
+            error: 'Error',
+            unhandled: 'Uncaught error',
+            rejection: 'Unhandled promise rejection',
+        },
         columns: {
             message: 'Message',
             source: 'Source',

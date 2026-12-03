@@ -8,7 +8,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { useT } from '@/i18n/client';
 import { LanguageOption } from '@/components/language-option';
 import { locales, type Locale } from '@/i18n/config';
-import { formatDate, formatTime, prefsFor } from '@/lib/format';
+import { formatDate, prefsFor } from '@/lib/format';
 import type { RoleKey, Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -138,16 +138,13 @@ export function DateFormatField({
 export function TimeFormatField({
     value,
     onChange,
-    locale,
     disabled,
 }: {
     value: Schemas['TimeFormat'];
     onChange: (v: Schemas['TimeFormat']) => void;
-    locale: Locale;
     disabled?: boolean;
 }) {
-    const sample = (f: '24h' | '12h') =>
-        formatTime(SAMPLE, prefsFor('UTC', locale, undefined, f));
+    const t = useT();
     return (
         <Segmented
             value={value}
@@ -157,7 +154,7 @@ export function TimeFormatField({
                 value: f,
                 label: (
                     <span className="tabular-nums">
-                        {f} · {sample(f)}
+                        {t(`settings.general.timeFormats.${f}`)}
                     </span>
                 ),
             }))}
@@ -179,7 +176,7 @@ export function MfaRolesField({
 }) {
     const t = useT();
     return (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="flex flex-wrap gap-2">
             {ROLES.map((r) => {
                 const on = value.includes(r);
                 return (
@@ -204,7 +201,7 @@ export function MfaRolesField({
                     >
                         <span
                             className={cn(
-                                'flex size-4 items-center justify-center rounded border border-input transition-colors',
+                                'flex size-4 shrink-0 items-center justify-center rounded border border-input transition-colors',
                                 on && 'border-primary bg-primary',
                             )}
                         >

@@ -65,6 +65,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Panel and admin screens checked in Turkish and English.** Messaging
+  limits, throughput, delivery errors, template rejections, PayTR and
+  subscription states are texts instead of raw codes; numbers, prices and
+  dates follow the panel's language everywhere; a missing page explains
+  itself and leads back. Forms say which field is wrong instead of
+  "Invalid request", a broken e-mail link says what to do, and the sign-in
+  page no longer opens with a passkey error. On phones, lists keep the
+  name column readable, empty lists stay in view, the current tab is
+  scrolled into view, and pages no longer scroll sideways.
 - **Turkish and English everywhere.** API errors, validation messages and
   stored problems (WhatsApp account, token, campaign) that reached the
   Turkish panel and app in English are translated; raw values (pause

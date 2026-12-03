@@ -159,6 +159,7 @@ const support: Messages['support'] = {
         learnMore: 'Yardım merkezinde ayrıntılar',
     },
     admin: {
+        awaitingCustomer: 'Müşteri bekleniyor',
         nav: {
             tickets: 'Destek kutusu',
             feedback: 'Geri bildirim',

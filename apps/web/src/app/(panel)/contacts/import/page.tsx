@@ -37,7 +37,7 @@ export default async function ImportPage() {
                             {t('contacts.imports.recentHint')}
                         </CardDescription>
                     </CardHeader>
-                    <CardContent className="p-0">
+                    <CardContent>
                         <ImportList imports={imports} />
                     </CardContent>
                 </Card>

@@ -243,13 +243,15 @@ export function ProvidersClient({
                                             </p>
                                         )}
                                         <p className="text-xs text-muted-foreground">
-                                            {t('ai.providers.checkedAt', {
-                                                time: p.checked_at
-                                                    ? formatDateTime(
+                                            {p.checked_at
+                                                ? t('ai.providers.checkedAt', {
+                                                      time: formatDateTime(
                                                           p.checked_at,
-                                                      )
-                                                    : t('ai.providers.never'),
-                                            })}
+                                                      ),
+                                                  })
+                                                : t(
+                                                      'ai.providers.neverChecked',
+                                                  )}
                                         </p>
                                     </div>
                                 ),
@@ -269,13 +271,13 @@ export function ProvidersClient({
                                 sortValue: (p) => p.models_synced_at,
                                 cell: (p) => (
                                     <span className="text-sm whitespace-nowrap text-muted-foreground">
-                                        {t('ai.providers.syncedAt', {
-                                            time: p.models_synced_at
-                                                ? formatDateTime(
+                                        {p.models_synced_at
+                                            ? t('ai.providers.syncedAt', {
+                                                  time: formatDateTime(
                                                       p.models_synced_at,
-                                                  )
-                                                : t('ai.providers.never'),
-                                        })}
+                                                  ),
+                                              })
+                                            : t('ai.providers.neverSynced')}
                                     </span>
                                 ),
                             },
@@ -298,7 +300,7 @@ export function ProvidersClient({
                         rowActions={
                             canManage
                                 ? (p) => (
-                                      <div className="flex gap-1">
+                                      <div className="flex flex-wrap gap-1">
                                           <Button
                                               size="sm"
                                               variant="outline"
@@ -429,7 +431,16 @@ function AddProviderDialog({
                     ? { base_url: baseURL.trim() }
                     : {}),
             });
-            if (notify(r)) {
+            // The key is tried at once; a saved one may still not work.
+            const failed =
+                r.ok && r.data.status !== 'ok' && r.data.status !== 'unknown';
+            if (failed)
+                toast.error(
+                    t('ai.providers.createdNotWorking', {
+                        status: t(`ai.providers.status.${r.data.status}`),
+                    }),
+                );
+            if (failed || notify(r)) {
                 reset();
                 onOpenChange(false);
                 onDone();

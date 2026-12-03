@@ -35,7 +35,7 @@ const acquisition: Messages['acquisition'] = {
         campaign: 'Kampanya',
         landing: 'Giriş sayfası',
         lastTouch: 'Son temas',
-        plan: 'Paket',
+        plan: 'Plan',
         status: 'Durum',
         verified: 'E-posta',
         paying: 'Ödeme',
@@ -45,6 +45,8 @@ const acquisition: Messages['acquisition'] = {
     verifiedYes: 'Onaylı',
     verifiedNo: 'Bekliyor',
     admin: 'Yönetici açtı',
+    direct: 'Doğrudan',
+    none: 'Yok',
     empty: 'Bu aralıkta açılan firma yok.',
     invalidRange: 'Başlangıç tarihi bitiş tarihinden sonra olamaz.',
 };

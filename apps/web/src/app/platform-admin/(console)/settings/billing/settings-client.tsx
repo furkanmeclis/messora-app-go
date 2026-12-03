@@ -154,7 +154,7 @@ export function BillingSettingsForm({
                 pending={pending}
                 testId="seller-settings"
             >
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid items-start gap-3 sm:grid-cols-2">
                     <Field
                         id="s-company"
                         label={t('billing.admin.settings.companyName')}
@@ -293,7 +293,7 @@ export function BillingSettingsForm({
                 pending={pending}
                 testId="pricing-settings"
             >
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid items-start gap-3 sm:grid-cols-3">
                     <Field
                         id="p-vat"
                         label={t('billing.admin.settings.vat')}

@@ -103,7 +103,7 @@ const overview: Messages['overview'] = {
             progress: 'İlerleme',
             rate: 'Hız',
             eta: 'Kalan süre',
-            cost: 'Gerçekleşen maliyet',
+            cost: 'Maliyet',
             warnings: 'Sinyaller',
             priority: 'Öncelik',
             spam: '{count} spam/kalite hatası|{count} spam/kalite hatası',

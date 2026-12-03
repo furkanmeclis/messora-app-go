@@ -409,7 +409,7 @@ const contacts: Messages['contacts'] = {
         createdUpdated: 'Oluşturulan / güncellenen',
         uploaded: 'Yüklenme',
         targets: {
-            skip: 'İçe aktarma',
+            skip: 'Bu sütunu atla',
             phone: 'Telefon numarası',
             name: 'Ad',
             email: 'E-posta',

@@ -44,7 +44,12 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { useLocale, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
-import { PRIORITIES, STATUSES, type SupportStatus } from '@/lib/support';
+import {
+    PRIORITIES,
+    STATUSES,
+    type SupportStatus,
+    adminStatus,
+} from '@/lib/support';
 import type { Schemas } from '@/lib/types';
 import {
     mergeTicketAction,
@@ -205,7 +210,7 @@ export function AdminTicket({
                             <SelectContent>
                                 {STATUSES.map((s) => (
                                     <SelectItem key={s} value={s}>
-                                        {t(`support.status.${s}`)}
+                                        {adminStatus(t, s)}
                                     </SelectItem>
                                 ))}
                             </SelectContent>
@@ -497,7 +502,7 @@ function Composer({
                             <SelectContent>
                                 {STATUSES.map((s) => (
                                     <SelectItem key={s} value={s}>
-                                        {t(`support.status.${s}`)}
+                                        {adminStatus(t, s)}
                                     </SelectItem>
                                 ))}
                             </SelectContent>

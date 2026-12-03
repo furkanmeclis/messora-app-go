@@ -62,7 +62,7 @@ const ai = {
         classifyHint:
             'The AI reads each contact’s first written reply to a campaign as positive, negative or neutral and labels the recipient (one extra request per reply). Tapped quick replies and labels set by people are kept. The attribution window is set in Campaign protection.',
         training:
-            'Messora asks providers not to retain or train on conversation data where they offer the option (OpenAI: store=false). See docs/AI.md for each provider.',
+            'Messora asks providers not to retain or train on conversation data where they offer the option (OpenAI: store=false).',
     },
     usage: {
         title: 'AI usage',
@@ -136,6 +136,8 @@ const ai = {
             'Only for DeepSeek or an OpenAI-compatible endpoint. Must be https.',
         create: 'Connect',
         created: 'Provider connected.',
+        createdNotWorking:
+            'The provider is saved, but the key did not work (status: {status}). Check the key and the endpoint.',
         empty: 'No AI provider yet',
         emptyHint:
             'Connect OpenAI, Anthropic, Gemini or DeepSeek with an API key.',
@@ -156,7 +158,8 @@ const ai = {
         keyEndsWith: 'ends in {last4}',
         checkedAt: 'checked {time}',
         syncedAt: 'refreshed {time}',
-        never: 'never',
+        neverChecked: 'Never checked',
+        neverSynced: 'Never refreshed',
         check: 'Check key',
         checked: 'Key checked: {status}.',
         sync: 'Refresh models',
@@ -270,6 +273,8 @@ const ai = {
             no_number: 'Not bound to a number yet.',
         },
         back: 'All profiles',
+        general: 'General',
+        openSettings: 'Open AI settings',
         name: 'Profile name',
         number: 'WhatsApp number',
         numberHint: 'Each number has at most one profile.',
@@ -367,8 +372,8 @@ const ai = {
         confidence: 'Confidence',
         intent: 'Intent',
         escalate: 'Hand over',
-        yes: 'yes',
-        no: 'no',
+        yes: 'Yes',
+        no: 'No',
         reason: 'Reason',
         extracted: 'Collected information',
         usage: 'Tokens: {input} in · {cached} cached · {output} out',

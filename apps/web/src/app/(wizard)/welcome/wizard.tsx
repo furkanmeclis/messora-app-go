@@ -722,7 +722,6 @@ function RegionStep({
                 <TimeFormatField
                     value={v.time_format}
                     onChange={(f) => setV({ ...v, time_format: f })}
-                    locale={l}
                     disabled={settings.locked.includes('time_format')}
                 />
             </Row>

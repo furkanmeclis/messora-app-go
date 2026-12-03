@@ -14,6 +14,7 @@ import {
     Users,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { deliveryError } from '@/i18n/meta-terms';
 import {
     DataTable,
     type Column,
@@ -677,8 +678,8 @@ function RecipientReason({ r }: { r: RecipientRow }) {
         : '';
     // A consent skip's code is the reason the status already names.
     const code = r.message_status === 'skipped' ? null : r.error_code;
-    const title =
-        r.error_title && r.error_title !== label ? r.error_title : null;
+    const text = deliveryError(t, code, r.error_title);
+    const title = text && text !== label ? text : null;
     if (!label && !code && !title)
         return <span className="text-muted-foreground">—</span>;
     return (

@@ -101,7 +101,11 @@ export function InvoicesTable({ rows }: { rows: Invoice[] }) {
                     <Badge variant="outline">
                         {t(`billing.docs.invoiceState.${i.status}`)}
                     </Badge>
-                    <Badge variant="outline">{i.issuer}</Badge>
+                    <Badge variant="outline">
+                        {i.issuer === 'manual'
+                            ? t('billing.docs.issuedManually')
+                            : i.issuer}
+                    </Badge>
                 </div>
             ),
         },
@@ -264,7 +268,11 @@ function InvoiceRow({
                     <Badge variant="outline">
                         {t(`billing.docs.invoiceState.${i.status}`)}
                     </Badge>
-                    <Badge variant="outline">{i.issuer}</Badge>
+                    <Badge variant="outline">
+                        {i.issuer === 'manual'
+                            ? t('billing.docs.issuedManually')
+                            : i.issuer}
+                    </Badge>
                 </div>
                 <div className="text-sm text-muted-foreground">
                     {money(i.total)} · {fmtDate(i.created_at)}

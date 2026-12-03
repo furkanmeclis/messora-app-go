@@ -172,7 +172,7 @@ function Field({
     children: React.ReactNode;
 }) {
     return (
-        <div className="space-y-1.5">
+        <div className="min-w-0 space-y-1.5">
             <div className="text-xs font-medium text-muted-foreground">
                 {label}
             </div>
@@ -228,7 +228,7 @@ function Tiers({ overview: o }: { overview: Overview }) {
                             return (
                                 <li
                                     key={tier.referrals}
-                                    className="flex items-center gap-3 px-4 py-3 text-sm"
+                                    className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm"
                                     data-testid="referral-tier"
                                 >
                                     {reached ? (
@@ -243,7 +243,7 @@ function Tiers({ overview: o }: { overview: Overview }) {
                                                   n: String(tier.referrals),
                                               })}
                                     </span>
-                                    <span className="flex-1 font-medium">
+                                    <span className="min-w-40 flex-1 font-medium">
                                         <Gift className="mr-1.5 inline size-4 text-primary" />
                                         {reward(tier.reward)}
                                     </span>

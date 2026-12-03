@@ -156,7 +156,7 @@ export function PaytrForm({
                     {t('cards.admin.paytr.allowedIpsHint')}
                 </p>
             </div>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2 sm:items-end">
                 <div className="grid gap-2">
                     <Label htmlFor="paytr-days">
                         {t('cards.admin.paytr.autoRenewDays')}

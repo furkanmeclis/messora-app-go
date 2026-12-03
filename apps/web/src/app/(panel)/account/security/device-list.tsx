@@ -43,7 +43,7 @@ export function DeviceList({ devices }: { devices: Device[] }) {
                         <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
                             <Smartphone className="size-5" />
                         </span>
-                        <div className="min-w-0 flex-1 text-sm">
+                        <div className="min-w-48 flex-1 text-sm">
                             <div className="flex flex-wrap items-center gap-2 font-medium">
                                 {name}
                                 {d.push && (
@@ -53,7 +53,7 @@ export function DeviceList({ devices }: { devices: Device[] }) {
                                     </Badge>
                                 )}
                             </div>
-                            <div className="truncate text-muted-foreground">
+                            <div className="text-muted-foreground">
                                 {[
                                     ...details,
                                     t('account.devices.lastActive', {

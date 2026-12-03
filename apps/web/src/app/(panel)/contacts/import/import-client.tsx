@@ -1,5 +1,6 @@
 'use client';
 
+import { storedError } from '@/i18n/stored-errors';
 import { fold } from '@/i18n/text';
 import { formatBytes } from '@/lib/plan';
 import { planErrorText } from '@/components/plan-hint';
@@ -490,14 +491,19 @@ const targetLabel = (t: Translate, target: Target) =>
 function guess(header: string): Target {
     const h = fold(header.trim()).replace(/[\s_-]+/g, '');
     if (
-        /^(phone|phonenumber|mobile|msisdn|gsm|telefon|tel|cep|number|whatsapp)$/.test(
+        /^(phone|phonenumber|mobile|mobilephone|msisdn|gsm|telefon|tel|cep|ceptel|ceptelefonu|number|numara|whatsapp)(no|numarasi|numarası)?$/.test(
             h,
         )
     )
         return 'phone';
-    if (/^(name|fullname|ad|adsoyad|isim|contact|contactname)$/.test(h))
+    if (
+        /^(name|fullname|ad|adi|adı|adsoyad|adisoyadi|adısoyadı|isim|isimsoyisim|contact|contactname)$/.test(
+            h,
+        )
+    )
         return 'name';
-    if (/^(email|e-?mail|mail|eposta)$/.test(h)) return 'email';
+    if (/^(email|mail|emailaddress|eposta|epostaadresi)$/.test(h))
+        return 'email';
     const v = /^var([1-5])$/.exec(h);
     if (v) return `var${v[1]}` as Target;
     if (/^(tags?|etiket(ler)?|labels?)$/.test(h)) return 'tags';
@@ -624,10 +630,10 @@ function MappingStep({
                                 <TableHead>
                                     {t('contacts.imports.column')}
                                 </TableHead>
-                                <TableHead>
+                                <TableHead className="max-sm:hidden">
                                     {t('contacts.imports.firstValues')}
                                 </TableHead>
-                                <TableHead className="w-72">
+                                <TableHead className="sm:w-72">
                                     {t('contacts.imports.importAs')}
                                 </TableHead>
                             </TableRow>
@@ -637,7 +643,7 @@ function MappingStep({
                                 const c = choices[i]!;
                                 return (
                                     <TableRow key={`${i}-${h}`}>
-                                        <TableCell className="font-medium">
+                                        <TableCell className="font-medium whitespace-normal">
                                             {h || (
                                                 <span className="text-muted-foreground">
                                                     {t(
@@ -645,8 +651,11 @@ function MappingStep({
                                                     )}
                                                 </span>
                                             )}
+                                            <span className="line-clamp-2 text-xs font-normal break-all text-muted-foreground sm:hidden">
+                                                {sample(i).join(' · ')}
+                                            </span>
                                         </TableCell>
-                                        <TableCell className="max-w-xs text-sm text-muted-foreground">
+                                        <TableCell className="max-w-xs text-sm text-muted-foreground max-sm:hidden">
                                             <span className="line-clamp-2 break-all">
                                                 {sample(i).join(' · ') || '—'}
                                             </span>
@@ -830,6 +839,7 @@ function ProgressView({
     imp: ContactImport;
     onChange: (i: ContactImport) => void;
 }) {
+    const locale = useLocale();
     const t = useT();
     const { number } = useNumbers();
     const formatDateTime = useFormatDateTime();
@@ -918,7 +928,9 @@ function ProgressView({
                     <Alert variant="destructive">
                         <AlertCircle />
                         <AlertTitle>{t('contacts.imports.stopped')}</AlertTitle>
-                        <AlertDescription>{imp.last_error}</AlertDescription>
+                        <AlertDescription>
+                            {storedError(locale, imp.last_error)}
+                        </AlertDescription>
                     </Alert>
                 )}
             </CardContent>

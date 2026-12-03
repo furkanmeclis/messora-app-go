@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { usePlanKeyName } from '@/components/plan-usage';
 import { BillingStatusBadge, useMoney } from '@/components/billing';
 import { useFormatDate } from '@/components/display-preferences';
 import { notify } from '@/components/notify';
@@ -40,11 +41,14 @@ const ACTIONS: Action[] = [
 export function TenantBilling({
     tenantId,
     data,
+    plans,
 }: {
     tenantId: string;
     data: Schemas['PlatformTenantBilling'];
+    plans: Schemas['PlatformPlan'][];
 }) {
     const t = useT();
+    const planName = usePlanKeyName(plans);
     const money = useMoney();
     const fmtDate = useFormatDate();
     const s = data.subscription;
@@ -60,7 +64,7 @@ export function TenantBilling({
                 </h2>
                 <BillingStatusBadge status={s.status} />
                 <Badge variant="outline">
-                    {s.plan_key ?? '—'} ·{' '}
+                    {planName(s.plan_key)} ·{' '}
                     {t(`billing.cycle.${s.billing_cycle}`)}
                 </Badge>
                 <span className="font-mono text-xs text-muted-foreground">
@@ -113,7 +117,8 @@ export function TenantBilling({
                             t('billing.plan.graceUntil', {
                                 date: fmtDate(s.grace_ends_at),
                             }),
-                        s.pending_plan_key && `→ ${s.pending_plan_key}`,
+                        s.pending_plan_key &&
+                            `→ ${planName(s.pending_plan_key)}`,
                     ]
                         .filter(Boolean)
                         .join(' · ')}

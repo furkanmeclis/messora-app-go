@@ -399,4 +399,383 @@ export const validationMessages: Record<string, string> = {
         'Başvuranın çalışma alanlarından birini seçin.',
     'Give the applicant a reason': 'Başvurana bir gerekçe yazın.',
     'Give the company a reason': 'Firmaya bir gerekçe yazın.',
+
+    // Account, sign-up and sign-in
+    'An account with this e-mail address already exists. Sign in, or reset your password.':
+        'Bu e-posta adresiyle bir hesap zaten var. Giriş yapın ya da şifrenizi sıfırlayın.',
+    'This verification link is invalid or was already used.':
+        'Bu doğrulama bağlantısı geçersiz ya da daha önce kullanılmış.',
+    'This verification link has expired. Request a new one.':
+        'Bu doğrulama bağlantısının süresi doldu. Yenisini isteyin.',
+    "Enter your company's name": 'Firmanızın adını yazın',
+    'This address is already taken': 'Bu adres alınmış',
+    'This address is reserved': 'Bu adres ayrılmış; başka bir adres seçin',
+    'Passkeys are not available at this address. Sign in with your password.':
+        'Passkey bu adreste kullanılamıyor. Şifrenizle giriş yapın.',
+    "The authenticator's answer could not be read. Try again.":
+        'Cihazınızın passkey yanıtı okunamadı. Tekrar deneyin.',
+    'This sign-in method is not available.': 'Bu giriş yöntemi kullanılamıyor.',
+    'This sign-in attempt expired or was already used. Start again.':
+        'Bu giriş denemesinin süresi doldu ya da daha önce kullanıldı. Baştan başlayın.',
+    'The provider did not confirm the sign-in. Try again.':
+        'Sağlayıcı girişi onaylamadı. Tekrar deneyin.',
+    'Unknown sector.': 'Bilinmeyen sektör.',
+    'Choose immediate, hourly or daily.':
+        'Hemen, saatlik ya da günlük seçeneklerinden birini seçin.',
+    'Write a message of at most %d characters':
+        'En çok {1} karakterlik bir mesaj yazın',
+    'The title is at most 200 characters':
+        'Başlık en çok 200 karakter olabilir',
+    // Contacts, groups and segments
+    'The saved segment is no longer valid: ':
+        'Kayıtlı segment artık geçerli değil: ',
+    'Unknown contact field %q.': 'Bilinmeyen kişi alanı: “{1}”.',
+    'definition is empty': 'Kural yok; en az bir kural ekleyin',
+    'a group needs at least one rule': 'Kural grubunda en az bir kural olmalı',
+    'must be a string': 'Bir değer yazın',
+    'must be a whole number of days between 1 and 3650':
+        '1 ile 3650 arasında bir gün sayısı yazın',
+    'must be a date (2026-01-31) or RFC 3339 time': 'Bir tarih seçin',
+    'Choose contacts either by ids or by filter.':
+        'Kişileri ya tek tek ya da filtreyle seçin.',
+    // Campaigns
+    "Choose exactly one audience: a segment, a group, a tag, all contacts, a previous campaign's unreached customers or a list of contacts.":
+        'Tek bir hedef kitle seçin: segment, grup, etiket, tüm kişiler, önceki bir kampanyada ulaşılamayanlar ya da bir kişi listesi.',
+    'Window must be between 1 and 10000 (0 = automatic).':
+        'Aynı anda yolda olan mesaj sayısı 1 ile 10000 arasında olmalı (0 = otomatik).',
+    'This template has a %s header: add the %s (upload or https link).':
+        'Şablonun başlığında {1} var: dosyayı yükleyin ya da https bağlantısını girin.',
+    "This template's header is a %s, not a %s.":
+        'Şablonun başlığı {1} türünde; {2} kullanılamaz.',
+    'Templates with a %s header are not supported.':
+        '{1} başlıklı şablonlar desteklenmiyor.',
+    'Button %d needs the end of its web address.':
+        '{1}. butonun web adresinin sonunu girin.',
+    'At most 50 buttons can be mapped.': 'En çok 50 buton eşlenebilir.',
+    'Button payloads are 1–256 characters.':
+        'Buton değeri 1–256 karakter olmalı.',
+    'Each button is positive, negative or neutral.':
+        'Her buton olumlu, olumsuz ya da nötr olmalı.',
+    'Each quick reply maps to positive, negative or neutral.':
+        'Her hızlı yanıt olumlu, olumsuz ya da nötr olmalı.',
+    'Choose the attribute.': 'Alanı seçin.',
+    'Choose red, yellow or off.': 'Kırmızı, sarı ya da kapalı seçin.',
+    // Templates
+    'Category must be MARKETING, UTILITY or AUTHENTICATION.':
+        'Kategori pazarlama, hizmet ya da kimlik doğrulama olmalı.',
+    'Language code is required, e.g. en_US.':
+        'Dil kodu zorunludur, örneğin tr ya da en_US.',
+    'Connect a WhatsApp account first.': 'Önce bir WhatsApp hesabı bağlayın.',
+    'This workspace has several WhatsApp accounts: choose one.':
+        'Birden fazla WhatsApp hesabınız var: birini seçin.',
+    'A template has at most one %s component.':
+        'Bir şablonda en çok bir {1} bölümü olabilir.',
+    'A template is either a carousel or a limited-time offer, not both.':
+        'Bir şablon ya carousel ya da süreli teklif olabilir, ikisi birden olamaz.',
+    'A limited-time offer needs a URL button (and optionally a copy code button).':
+        'Süreli teklifte bir URL butonu olmalı (isterseniz bir de kod kopyalama butonu).',
+    '{{%s}}: named variables use lowercase letters, digits and underscores, e.g. {{first_name}}.':
+        '{{{1}}}: adlı değişkenlerde küçük harf (a–z), rakam ve alt çizgi kullanılır, örneğin {{first_name}}.',
+    '{{%s}}: numbered templates use {{1}}, {{2}} …; switch the variable format to named for {{%s}}.':
+        '{{{1}}}: numaralı şablonlarda değişkenler sırayla numaralanır; ad vermek için değişken biçimini “adlı” yapın.',
+    'Give %d sample value(s), one per variable (got %d).':
+        'Her değişken için bir örnek değer girin: {1} gerekli, {2} girildi.',
+    "A limited-time offer's header is an image or a video.":
+        'Süreli teklifin başlığı görsel ya da video olmalı.',
+    'Location headers are for utility and marketing templates only.':
+        'Konum başlığı yalnızca hizmet ve pazarlama şablonlarında kullanılır.',
+    'Limited-time offer templates cannot have a footer.':
+        'Süreli teklif şablonunda alt bilgi olamaz.',
+    'Carousel templates have a message body and cards only, no footer.':
+        'Carousel şablonunda yalnızca gövde metni ve kartlar olur, alt bilgi olmaz.',
+    'In a carousel, buttons belong to the cards.':
+        'Carousel şablonunda butonlar kartlara eklenir.',
+    'A limited-time offer has a copy code button and a URL button only.':
+        'Süreli teklifte yalnızca kod kopyalama ve URL butonu olabilir.',
+    'A template has at most %d %s button(s).':
+        'Bir şablonda en çok {1} adet {2} butonu olabilir.',
+    'A limited-time offer needs exactly one URL button.':
+        'Süreli teklifte tam olarak bir URL butonu olmalı.',
+    'The call button stays active between 1440 minutes (1 day) and 43200 (30 days).':
+        'Arama butonu 1440 dakika (1 gün) ile 43200 dakika (30 gün) arasında etkin kalabilir.',
+    'One-time password buttons are for AUTHENTICATION templates only.':
+        'Tek kullanımlık şifre butonu yalnızca kimlik doğrulama şablonlarında kullanılır.',
+    'The offer needs its short text (e.g. "Expiring offer!").':
+        'Teklifin kısa metnini yazın (örneğin “Son günler!”).',
+    'The offer text is at most %d characters.':
+        'Teklif metni en çok {1} karakter olabilir.',
+    'A carousel has %d to %d cards.':
+        'Carousel şablonunda {1} ile {2} arasında kart olmalı.',
+    "A card's header is an image or a video.":
+        'Kartın başlığı görsel ya da video olmalı.',
+    'A card has 1 to %d buttons (or none).':
+        'Bir kartta en çok {1} buton olabilir.',
+    'Card buttons are quick reply, URL or phone number buttons.':
+        'Kart butonları hızlı yanıt, URL ya da telefon numarası olabilir.',
+    'An authentication template needs its one-time password button.':
+        'Kimlik doğrulama şablonunda tek kullanımlık şifre butonu olmalı.',
+    'The code expires after 1 to 90 minutes.':
+        'Kodun geçerlilik süresi 1 ile 90 dakika arasında olmalı.',
+    'The autofill label is at most %d characters.':
+        'Otomatik doldurma etiketi en çok {1} karakter olabilir.',
+    'Name 1 to %d Android apps (package name and signature hash).':
+        '1 ile {1} arasında Android uygulaması girin (paket adı ve imza özeti).',
+    "Zero-tap needs Meta's zero-tap terms to be accepted.":
+        'Sıfır dokunuş için Meta’nın sıfır dokunuş koşullarını kabul edin.',
+    'Template examples are JPEG or PNG images, MP4 videos or PDF documents.':
+        'Şablon örneği JPEG ya da PNG görsel, MP4 video ya da PDF belge olabilir.',
+    'Add the App ID to this WhatsApp account (Channels → Edit) to create media templates.':
+        'Medyalı şablon oluşturmak için bu WhatsApp hesabına App ID’yi ekleyin (Kanallar → Düzenle).',
+    'Meta rejected the file: ': 'Meta dosyayı reddetti: ',
+    'The offer must end in the future (or end it now with status expired).':
+        'Teklifin bitişi ileri bir tarih olmalı.',
+    // Inbox and messages
+    'Template is %s; only approved templates can be sent.':
+        'Şablonun durumu: {1}. Yalnızca onaylı şablonlar gönderilebilir.',
+    'The customer has not written to this number in the last 24 hours; only approved templates can be sent.':
+        'Müşteri son 24 saatte bu numaraya yazmadı; yalnızca onaylı şablon gönderebilirsiniz.',
+    'Recipient must be a phone number in international format, e.g. +905551112233.':
+        'Alıcı, ülke koduyla yazılmış bir telefon numarası olmalı, örneğin +905551112233.',
+    'Stickers cannot come from the library.':
+        'Çıkartma kütüphaneden gönderilemez.',
+    'The library file of this message was deleted.':
+        'Bu mesajın kütüphane dosyası silinmiş.',
+    '%q cannot be sent as WhatsApp %s: WhatsApp accepts %s.':
+        '“{1}” WhatsApp’ta {2} olarak gönderilemez. WhatsApp’ın kabul ettikleri: {3}.',
+    // WhatsApp accounts
+    "Connecting through Messora's Meta app is not available.":
+        'Messora’nın Meta uygulamasıyla bağlanma şu an kullanılamıyor.',
+    "The code from Meta's popup is missing.":
+        'Meta penceresinden kod gelmedi. Bağlantıyı baştan başlatın.',
+    'Phone number ID must be numeric.':
+        'Telefon numarası kimliği yalnızca rakamlardan oluşur.',
+    'Business ID must be numeric.':
+        'İşletme kimliği yalnızca rakamlardan oluşur.',
+    'Turning the Tech Provider on needs the App ID, the App secret and the Embedded Signup configuration ID.':
+        'Tech Provider’ı açmak için App ID, App secret ve Embedded Signup yapılandırma kimliği gerekir.',
+    'This value looks too short (at least %d characters, no spaces).':
+        'Bu değer çok kısa görünüyor (en az {1} karakter, boşluksuz).',
+    'This value looks too short (at least 8 characters, no spaces).':
+        'Bu değer çok kısa görünüyor (en az 8 karakter, boşluksuz).',
+    // Webhooks
+    'Credentials in the URL are not supported; verify requests with the signature instead.':
+        'URL’de kullanıcı adı ve şifre kullanılamaz; istekleri imzayla doğrulayın.',
+    'The URL must not contain a fragment (#…).':
+        'URL’de # ile başlayan bölüm olamaz.',
+    'The overlap must be between 0 and %d hours.':
+        'Eski anahtarın geçerli kalacağı süre 0 ile {1} saat arasında olmalı.',
+    'Unknown event type %q.': 'Bilinmeyen olay türü: “{1}”.',
+    // AI
+    'The API key looks wrong (8–500 characters, no spaces).':
+        'API anahtarı hatalı görünüyor (8–500 karakter, boşluksuz).',
+    'Name is required (at most 120 characters).':
+        'Ad zorunludur (en çok 120 karakter).',
+    'A provider with this name already exists.':
+        'Bu adda bir sağlayıcı zaten var.',
+    'A price for this model pattern and date already exists; edit it instead.':
+        'Bu model ve tarih için bir fiyat zaten var; onu düzenleyin.',
+    'A price for this model pattern and date already exists.':
+        'Bu model ve tarih için bir fiyat zaten var.',
+    'The system prompt is limited to %d characters.':
+        'Sistem promptu en çok {1} karakter olabilir.',
+    'Model id is too long.': 'Model kimliği çok uzun.',
+    'The confidence threshold is between 0 and 1.':
+        'Güven eşiği 0 ile 1 arasında olmalı.',
+    'Intents use lowercase letters, digits and underscores (at most 40).':
+        'Niyetlerde küçük harf (a–z), rakam ve alt çizgi kullanılır (en çok 40 karakter).',
+    'At most 50 critical intents.': 'En çok 50 niyet girilebilir.',
+    '%q has an unknown type %q.': '“{1}” alanının türü bilinmiyor: “{2}”.',
+    'The name field is text.': 'Ad alanı metin türünde olmalı.',
+    'Options are limited to 100 characters.':
+        'Seçenekler en çok 100 karakter olabilir.',
+    '%q needs 1–50 options.': '“{1}” için 1–50 seçenek girin.',
+    '%q is not a contact field or a custom attribute (attr:<key>).':
+        '“{1}” bir kişi alanı ya da özel alan değil.',
+    '%q is listed twice.': '“{1}” iki kez eklenmiş.',
+    'Labels are limited to 120 characters.':
+        'Etiketler en çok 120 karakter olabilir.',
+    '%q looks like a special category of personal data or a secret (health, beliefs, identity numbers, card numbers, passwords …); the AI may not ask for it.':
+        '“{1}” özel nitelikli kişisel veri ya da gizli bilgi gibi görünüyor (sağlık, inanç, kimlik ya da kart numarası, şifre …); yapay zekâ bunu soramaz.',
+    'At most 50 fields.': 'En çok 50 alan eklenebilir.',
+    'Texts are limited to 1000 characters.':
+        'Metinler en çok 1000 karakter olabilir.',
+    'Write the AI disclosure in at least one language.':
+        'Yapay zekâ bilgilendirmesini en az bir dilde yazın.',
+    'Between 1 and 1000 AI replies per conversation and hour.':
+        'Konuşma başına saatte 1 ile 1000 arasında yapay zekâ yanıtı.',
+    'Between 2 and %d messages.': '2 ile {1} arasında mesaj.',
+    'The monthly budget is an amount in USD above 0, e.g. 50 or 12.5.':
+        'Aylık bütçe 0’dan büyük bir USD tutarı olmalı, örneğin 50 ya da 12.5.',
+    'Choose the default model of the provider.':
+        'Sağlayıcının varsayılan modelini seçin.',
+    'Choose the provider of the default model.':
+        'Varsayılan modelin sağlayıcısını seçin.',
+    "Choose the assistant's model.": 'Asistanın modelini seçin.',
+    "Choose the provider of the assistant's model.":
+        'Asistan modelinin sağlayıcısını seçin.',
+    'Choose the provider of the model, or set a default provider first.':
+        'Modelin sağlayıcısını seçin ya da önce varsayılan sağlayıcıyı belirleyin.',
+    'This number already has an AI profile.':
+        'Bu numaranın zaten bir yapay zekâ profili var.',
+    'Use a model id, or a prefix ending in * (letters, digits and . _ : / @ -).':
+        'Bir model kimliği ya da * ile biten bir önek yazın (harf, rakam ve . _ : / @ -).',
+    'Currency must be a three-letter ISO code.':
+        'Para birimi üç harfli ISO kodu olmalı, örneğin USD.',
+    'Effective date is required.': 'Geçerlilik başlangıcı zorunludur.',
+    'End date must be after the start date.':
+        'Bitiş tarihi başlangıçtan sonra olmalı.',
+    'AI is turned off for the company: turn it on in Settings → AI, or remove the AI steps.':
+        'Yapay zekâ firma genelinde kapalı: Ayarlar → Yapay zekâ’dan açın ya da yapay zekâ adımlarını kaldırın.',
+    'AI is not available on this server.':
+        'Yapay zekâ bu sunucuda kullanılamıyor.',
+    'Enter a decimal number above 0, e.g. 0.001.':
+        '0’dan büyük bir ondalık sayı girin, örneğin 0.001.',
+    'Use 0 or more': '0 ya da daha büyük bir sayı girin',
+    'Use a share above 0 and at most 1':
+        '0’dan büyük, en çok 1 olan bir oran girin',
+    // Billing
+    'Choose one of the AI credit packs.':
+        'AI kredi paketlerinden birini seçin.',
+    'The account credit cannot go below zero.':
+        'Hesap alacağı sıfırın altına düşemez.',
+    'Choose monthly or yearly.': 'Aylık ya da yıllık seçin.',
+    'Choose company or individual.': 'Firma ya da şahıs seçin.',
+    'This plan has no contact tiers.': 'Bu planın kişi kademeleri yok.',
+    "Choose one of the plan's contact tiers.":
+        'Planın kişi kademelerinden birini seçin.',
+    'Only incoming transfers (an amount above 0) are recorded.':
+        'Yalnızca gelen havaleler kaydedilir (tutar 0’dan büyük olmalı).',
+    'This is not a valid payment reference (check the characters).':
+        'Geçerli bir ödeme referansı değil; karakterleri kontrol edin.',
+    'This is not an IBAN.': 'Geçerli bir IBAN değil.',
+    'Unknown proforma.': 'Proforma bulunamadı.',
+    'Unknown company.': 'Firma bulunamadı.',
+    'Choose the proforma (or the company) the transfer belongs to.':
+        'Havalenin ait olduğu proformayı (ya da firmayı) seçin.',
+    'The file must be UTF-8 encoded.':
+        'Dosya UTF-8 kodlamasıyla kaydedilmiş olmalı.',
+    'The file has no header row.': 'Dosyada başlık satırı yok.',
+    'The header needs the columns date, amount and description (and optionally sender, sender_iban).':
+        'Başlıkta date, amount ve description sütunları olmalı (isteğe bağlı: sender, sender_iban).',
+    'Enter an IP address or a CIDR range, e.g. 193.192.0.0/24.':
+        'Bir IP adresi ya da CIDR aralığı girin, örneğin 193.192.0.0/24.',
+    'Turning card payments on needs the merchant id, key and salt.':
+        'Kartla ödemeyi açmak için mağaza numarası, anahtar ve tuz gerekir.',
+    'At most %s TL can be refunded.': 'En çok {1} TL iade edilebilir.',
+    'The end must be after the start.': 'Bitiş başlangıçtan sonra olmalı.',
+    'Enter the amount (TL, VAT excluded).': 'Tutarı girin (TL, KDV hariç).',
+    'Enter a TL amount above zero (VAT excluded).':
+        'Sıfırdan büyük bir TL tutarı girin (KDV hariç).',
+    'Enter a TL amount above zero, or leave it empty.':
+        'Sıfırdan büyük bir TL tutarı girin ya da boş bırakın.',
+    'Enter a TL amount (VAT excluded).': 'Bir TL tutarı girin (KDV hariç).',
+    'Enter a TL amount other than zero.':
+        'Sıfırdan farklı bir TL tutarı girin.',
+    'Enter the amount (negative to take away).':
+        'Tutarı girin (düşmek için eksi yazın).',
+    'Enter the percentage.': 'Yüzdeyi girin.',
+    'A percentage between 0.01 and 100.':
+        '0,01 ile 100 arasında bir yüzde girin.',
+    'How many billing periods (1–120)?': 'Kaç fatura dönemi (1–120)?',
+    'How many AI credits?': 'Kaç AI kredisi?',
+    'How many days?': 'Kaç gün?',
+    'How many months?': 'Kaç ay?',
+    'Between 1 and %d days.': '1 ile {1} gün arasında olmalı.',
+    'Choose a plan feature.': 'Bir plan özelliği seçin.',
+    'Choose the kind of code.': 'Kodun türünü seçin.',
+    '3–40 letters, digits, - or _, starting with a letter or digit.':
+        '3–40 karakter: harf, rakam, - ya da _; harf ya da rakamla başlamalı.',
+    'The code has %d redemptions already.': 'Kod zaten {1} kez kullanıldı.',
+    '2–12 letters or digits.': '2–12 harf ya da rakam.',
+    'Name the batch (2–120 characters).':
+        'Partiye bir ad verin (2–120 karakter).',
+    'Between 1 and 10,000 codes.': '1 ile 10.000 kod arasında olmalı.',
+    'Say why (3–500 characters).': 'Gerekçeyi yazın (3–500 karakter).',
+    'Say why the credits are granted (3–500 characters).':
+        'Kredinin neden verildiğini yazın (3–500 karakter).',
+    'The expiry must be in the future.': 'Bitiş ileri bir tarih olmalı.',
+    'Enter the official invoice number.': 'Resmî fatura numarasını girin.',
+    'The PDF is larger than 5 MB.': 'PDF 5 MB’tan büyük.',
+    'This is not a PDF file.': 'Bu dosya PDF değil.',
+    'Enter the USD → TL rate, e.g. 42.18.':
+        'USD → TL kurunu girin, örneğin 42.18.',
+    'Choose a discount code (percent or fixed), not a bonus code.':
+        'Bonus kodu değil, bir indirim kodu seçin (yüzde ya da sabit tutar).',
+    'A tier needs 1 to 1000 paying referrals':
+        'Bir kademe için 1 ile 1000 arasında ödeme yapan davet gerekir',
+    'Two tiers for %d referrals': '{1} davet için iki kademe var',
+    'Tier %d: %s': '{1}. kademe: {2}',
+    'At most 20 tiers': 'En çok 20 kademe',
+    'Between 0 and 90 days': '0 ile 90 gün arasında olmalı',
+    'Between 1 and 90 days': '1 ile 90 gün arasında olmalı',
+    'Between 1 and 30 days': '1 ile 30 gün arasında olmalı',
+    'Between 1 and 365 days': '1 ile 365 gün arasında olmalı',
+    'Between 1 and 1000': '1 ile 1000 arasında olmalı',
+    // Platform administration
+    'Name the plan in Turkish and English':
+        'Plana Türkçe ve İngilizce ad verin',
+    'Unknown feature: ': 'Bilinmeyen özellik: ',
+    'Unknown feature or value: ': 'Bilinmeyen özellik ya da değer: ',
+    'Unknown limit: ': 'Bilinmeyen limit: ',
+    'A limit is a whole number ≥ 0 (0 = no limit): ':
+        'Limit 0 ya da daha büyük bir tam sayı olmalı (0 = sınırsız): ',
+    'Unknown plan': 'Plan bulunamadı',
+    'This plan is switched off; switch it on first':
+        'Bu plan kapalı; önce açın',
+    "Enter the company's name": 'Firmanın adını yazın',
+    'Say why the company is suspended':
+        'Firmanın neden askıya alındığını yazın',
+    'Enter a domain name such as panel.example.com':
+        'Bir alan adı yazın, örneğin panel.ornek.com',
+    "Addresses under the platform domain are the companies' own sub-domains":
+        'Platform alan adının altındaki adresler firmaların kendi alt alan adlarıdır',
+    "Say why you open the company's panel":
+        'Firmanın panelini neden açtığınızı yazın',
+    'The start date is after the end date': 'Başlangıç tarihi bitişten sonra',
+    'Choose a range of at most two years': 'En çok iki yıllık bir aralık seçin',
+    'This access token looks wrong (at least 20 characters, no spaces).':
+        'Erişim token’ı hatalı görünüyor (en az 20 karakter, boşluksuz).',
+    'Use a mailto: address or an https:// URL.':
+        'Bir mailto: adresi ya da https:// bağlantısı yazın.',
+    'The client ID has no spaces.': 'Client ID’de boşluk olamaz.',
+    'A client ID has no spaces.': 'İstemci kimliğinde boşluk olamaz.',
+    'This secret looks too short (at least 8 characters, no spaces).':
+        'Client secret çok kısa görünüyor (en az 8 karakter, boşluksuz).',
+    'Turning a provider on needs its client ID and client secret.':
+        'Bir giriş yöntemini açmak için client ID ve client secret gerekir.',
+    'Not a valid e-mail address': 'Geçerli bir e-posta adresi değil',
+    'Not an e-mail address: ': 'E-posta adresi değil: ',
+    'Listed twice': 'İki kez yazılmış',
+    'Between 1 and 1440 minutes': '1 ile 1440 dakika arasında olmalı',
+    'Use an http(s) address':
+        'http:// ya da https:// ile başlayan bir adres yazın',
+    'Use a host name such as app.example.com':
+        'Bir alan adı yazın, örneğin app.ornek.com',
+    'Must be after starts_at': 'Bitiş başlangıçtan sonra olmalı',
+    'Use a–z, 0–9 and _ (starting with a letter)':
+        'a–z, 0–9 ve _ kullanın (harfle başlamalı)',
+    'Category keys must be unique': 'Her kategorinin anahtarı farklı olmalı',
+    'Both labels are required': 'Türkçe ve İngilizce adın ikisi de zorunludur',
+    'Between 1 and 8760 hours': '1 ile 8760 saat arasında olmalı',
+    'The resolution target cannot be shorter than the first response target':
+        'Çözüm hedefi ilk yanıt hedefinden kısa olamaz',
+    'The alert must come before the resolution target':
+        'Uyarı, çözüm hedefinden önce gelmeli',
+    'At least one category must be active': 'En az bir kategori etkin olmalı',
+    'Files of 100 KB to 25 MB, 1 to 10 per message':
+        'Dosya başına 100 KB–25 MB, mesaj başına 1–10 dosya',
+    'Not an allowed media type: ': 'İzin verilmeyen medya türü: ',
+    'Allow at least one type': 'En az bir dosya türüne izin verin',
+    'Between 1 MB and 40 MB': '1 MB ile 40 MB arasında olmalı',
+    'Letters, digits and . _ + - before the @':
+        '@ işaretinden önce harf, rakam ve . _ + - kullanılabilir',
+    'Each address once': 'Her adres bir kez yazılabilir',
+    'Not an active platform admin': 'Etkin bir platform yöneticisi değil',
+    'A ticket cannot be merged into itself':
+        'Bir talep kendisiyle birleştirilemez',
+    'Ticket not found': 'Talep bulunamadı',
+    'Only tickets of the same company can be merged':
+        'Yalnızca aynı firmanın talepleri birleştirilebilir',
+    'This ticket has no company': 'Bu talebin bir firması yok',
+    'The test e-mail could not be sent: ': 'Test e-postası gönderilemedi: ',
 };
