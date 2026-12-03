@@ -1,0 +1,165 @@
+import type { Messages } from '../en';
+
+const notifications: Messages['notifications'] = {
+    title: 'Notificaciones',
+    description: 'Todo lo que le ha ocurrido en este espacio de trabajo.',
+    bell: 'Notificaciones',
+    unread: '{count} notificación sin leer|{count} notificaciones sin leer',
+    tabs: {
+        notifications: 'Notificaciones',
+        activity: 'Actividad en directo',
+    },
+    filter: {
+        all: 'Todas',
+        unread: 'Sin leer',
+    },
+    markAllRead: 'Marcar todo como leído',
+    markRead: 'Marcar como leída',
+    open: 'Abrir',
+    seeAll: 'Ver todas las notificaciones',
+    settings: 'Configuración de notificaciones',
+    empty: 'Está al día.',
+    emptyUnread: 'No hay notificaciones sin leer.',
+    loadMore: 'Cargar más',
+    loadFailed: 'No se han podido cargar las notificaciones.',
+    times: '×{count}',
+    groups: {
+        today: 'Hoy',
+        yesterday: 'Ayer',
+        earlier: 'Anteriores',
+    },
+    categories: {
+        inbox: 'Bandeja de entrada',
+        campaigns: 'Campañas',
+        contacts: 'Contactos',
+        automations: 'Automatizaciones',
+        billing: 'Plan y facturación',
+        support: 'Soporte',
+        security: 'Seguridad',
+    },
+    kinds: {
+        'conversation.assigned': 'Se me asigna una conversación',
+        'conversation.message': 'Hay un mensaje nuevo en mi conversación',
+        'note.mention': 'Alguien me menciona en una nota',
+        'conversation.handoff': 'Se me transfiere una conversación',
+        'campaign.finished': 'Una campaña termina',
+        'campaign.failed': 'Una campaña se detiene por un error',
+        'import.finished': 'Una importación de contactos termina',
+        'automation.failed': 'Una automatización falla',
+        'plan.limit_approaching': 'Se acerca un límite del plan',
+        'plan.limit_reached': 'Se alcanza un límite del plan',
+        'billing.payment_due': 'Hay un pago pendiente',
+        'billing.payment_failed': 'Un pago falla',
+        'support.reply': 'El soporte responde a mi solicitud',
+        'security.new_login': 'Hay un nuevo inicio de sesión en mi cuenta',
+    },
+    channels: {
+        in_app: 'En el panel',
+        push: 'Push del navegador',
+        mobile_push: 'App móvil',
+        email: 'Correo electrónico',
+    },
+    locked: 'Siempre activado',
+    defaultHint: 'Predeterminado: {value}',
+    on: 'activado',
+    off: 'desactivado',
+    prefs: {
+        title: 'Notificaciones',
+        description:
+            'Elija qué eventos le llegan y cómo: en el panel, como notificación push en su navegador o en la app móvil de Messora, o por correo electrónico.',
+        matrix: 'Eventos',
+        matrixHint:
+            'Sus preferencias solo se aplican en este espacio de trabajo. Lo que no cambie sigue la configuración predeterminada del espacio de trabajo.',
+        saved: 'Configuración de notificaciones guardada.',
+        save: 'Guardar',
+        reset: 'Usar los valores predeterminados del espacio de trabajo',
+        digest: {
+            title: 'Envío por correo electrónico',
+            hint: 'Enviar cada correo al momento o agruparlos en un resumen.',
+            immediate: 'Al momento',
+            hourly: 'Resumen cada hora',
+            daily: 'Resumen diario (08:00)',
+            default: 'Predeterminado del espacio de trabajo ({value})',
+        },
+        quiet: {
+            title: 'Horas de silencio',
+            hint: 'Sin notificaciones push del navegador o del móvil ni correos inmediatos entre estas horas ({timezone}). Esperan hasta que terminen las horas de silencio; el panel sigue mostrándolo todo.',
+            enable: 'Usar horas de silencio',
+            from: 'Desde',
+            to: 'Hasta',
+        },
+    },
+    mobile: {
+        title: 'App móvil',
+        description:
+            'Notificaciones en los teléfonos y tabletas en los que ha iniciado sesión en la app de Messora.',
+        previews: 'Mostrar vista previa de los mensajes',
+        previewsHint:
+            'Desactivado: la pantalla de bloqueo solo muestra «Tiene una notificación nueva». Activado: muestra el título y el texto, como el mensaje del cliente.',
+        devices:
+            '{count} dispositivo recibe notificaciones push.|{count} dispositivos reciben notificaciones push.',
+        noDevices:
+            'Ningún dispositivo con sesión iniciada recibe notificaciones push. Inicie sesión en la app de Messora y permita las notificaciones.',
+        manage: 'Gestionar dispositivos',
+    },
+    push: {
+        title: 'Notificaciones push',
+        description:
+            'Reciba avisos en este dispositivo aunque Messora no esté abierto. Funciona en Chrome, Edge, Firefox y Safari (macOS, e iOS si se añade a la pantalla de inicio).',
+        unavailable:
+            'Las notificaciones push aún no están configuradas para Messora.',
+        unsupported: 'Este navegador no admite notificaciones push.',
+        denied: 'Las notificaciones están bloqueadas para este sitio. Permítalas en la configuración del navegador y vuelva a intentarlo.',
+        enable: 'Activar en este dispositivo',
+        disable: 'Desactivar en este dispositivo',
+        enabled: 'Las notificaciones push están activadas en este dispositivo.',
+        test: 'Enviar una prueba',
+        testSent:
+            'Se ha enviado una notificación de prueba a {count} dispositivo.|Se ha enviado una notificación de prueba a {count} dispositivos.',
+        testNone: 'Ningún dispositivo ha recibido la prueba.',
+        devices: 'Dispositivos',
+        noDevices: 'Aún no hay dispositivos que reciban notificaciones push.',
+        thisDevice: 'Este dispositivo',
+        remove: 'Quitar',
+        removed: 'Dispositivo quitado.',
+        lastUsed: 'Último uso: {time}',
+        neverUsed: 'Aún no se ha usado',
+    },
+    workspace: {
+        tab: 'Notificaciones',
+        title: 'Notificaciones predeterminadas',
+        description:
+            'Lo que reciben los miembros si no han elegido otra cosa. Cada persona puede cambiar las suyas en Cuenta → Notificaciones.',
+        saved: 'Notificaciones predeterminadas guardadas.',
+        catalog: 'Predeterminado de Messora',
+    },
+    admin: {
+        title: 'Push web',
+        description:
+            'El par de claves VAPID con el que se suscriben los navegadores. La clave privada se guarda cifrada y nunca se muestra.',
+        enabled: 'Push web activado',
+        subject: 'Contacto para los servicios push',
+        subjectHint: 'Una dirección mailto: o una URL https://.',
+        publicKey: 'Clave pública',
+        notConfigured: 'Aún no hay par de claves: al guardar se crea uno.',
+        regenerate: 'Crear un nuevo par de claves',
+        regenerateHint:
+            'Los navegadores suscritos con la clave antigua dejan de recibir notificaciones hasta que las vuelvan a activar.',
+        saved: 'Configuración de push web guardada.',
+    },
+    mobileAdmin: {
+        title: 'Push móvil',
+        description:
+            'Las notificaciones a la app móvil de Messora pasan por el servicio push de Expo (FCM y APNs). El token de acceso se guarda cifrado y nunca se muestra.',
+        enabled: 'Push móvil activado',
+        accessToken: 'Token de acceso de Expo',
+        accessTokenHint:
+            'Necesario cuando la seguridad push mejorada está activada en el proyecto de Expo (Expo → Project settings → Access tokens).',
+        tokenSet: 'Hay un token de acceso guardado.',
+        tokenUnset: 'No hay ningún token de acceso guardado.',
+        clearToken: 'Quitar el token de acceso',
+        saved: 'Configuración de push móvil guardada.',
+    },
+};
+
+export default notifications;

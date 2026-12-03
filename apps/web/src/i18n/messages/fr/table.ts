@@ -1,0 +1,43 @@
+import type { Messages } from '../en';
+
+const table: Messages['table'] = {
+    search: 'Rechercher…',
+    noMatch: 'Aucun résultat pour cette recherche.',
+    selectAll: 'Tout sélectionner sur cette page',
+    selectRow: 'Sélectionner la ligne',
+    selected: '{count} sélectionné(s)',
+    selectedAll: 'Les {count} sont sélectionnés',
+    selectAllMatching: 'Sélectionner les {count} résultats',
+    pageSelected: 'Les {count} éléments de cette page sont sélectionnés.',
+    allSelected: 'Les {count} éléments correspondants sont sélectionnés.',
+    clearSelection: 'Effacer la sélection',
+    noRows: 'Aucun enregistrement',
+    rows: '{from}–{to} sur {total}',
+    rowsMore: '{from}–{to} sur {total}+',
+    moreExist: 'D’autres lignes suivent ; elles se chargent au fil des pages.',
+    loadedOnly: 'Lignes chargées uniquement',
+    loadedOnlyHint:
+        'La recherche et le tri portent sur les lignes déjà chargées ; le reste est en cours de chargement.',
+    capped: 'Les {count} premières lignes sont chargées. Utilisez les filtres ou un export pour le reste.',
+    rowsPerPage: 'Lignes par page',
+    page: 'Page',
+    of: 'sur {count}',
+    first: 'Première page',
+    previous: 'Page précédente',
+    next: 'Page suivante',
+    last: 'Dernière page',
+    columns: 'Colonnes',
+    density: 'Densité',
+    compact: 'Compacte',
+    comfortable: 'Confortable',
+    sortAsc: 'Tri croissant',
+    sortDesc: 'Tri décroissant',
+    actions: 'Actions',
+    refresh: 'Actualiser',
+    loading: 'Chargement…',
+    bulkDone: '{count} mis à jour|{count} mis à jour',
+    bulkNothing:
+        'Rien à modifier : les éléments sélectionnés correspondent déjà.',
+    keyboard: 'Maj-clic pour sélectionner une plage · Échap pour effacer',
+};
+export default table;

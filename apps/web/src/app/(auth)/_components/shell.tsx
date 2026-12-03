@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import { setLocaleAction } from '../actions';
 
 /** Turkish first: most workspaces are in Türkiye. */
-const LOCALE_ORDER: readonly Locale[] = ['tr', 'en'];
+const LOCALE_ORDER: readonly Locale[] = ['tr', 'en', 'de', 'fr', 'it', 'es'];
 
 /**
  * The frame every sign-in screen shares. Wide screens get a Night brand
@@ -180,7 +180,7 @@ async function AuthFooter() {
                             lang={l}
                             aria-pressed={l === locale}
                             className={cn(
-                                'min-h-9 min-w-11 rounded-full px-3 text-[13px] font-semibold transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+                                'min-h-9 min-w-11 rounded-full px-2 text-[13px] font-semibold transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:px-3',
                                 l === locale
                                     ? 'bg-card text-foreground shadow-sm'
                                     : 'text-muted-foreground hover:text-foreground',
@@ -190,7 +190,10 @@ async function AuthFooter() {
                                 aria-hidden
                                 className="inline-flex items-center gap-1.5"
                             >
-                                <LanguageFlag locale={l} />
+                                <LanguageFlag
+                                    locale={l}
+                                    className="hidden sm:inline-block"
+                                />
                                 {l.toUpperCase()}
                             </span>
                             <span className="sr-only">{localeNames[l]}</span>

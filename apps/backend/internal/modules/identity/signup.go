@@ -158,7 +158,7 @@ func (s *Service) createTenant(ctx context.Context, q *db.Queries, nt NewTenant,
 	if err := q.SetTenantLocal(ctx, t.ID.String()); err != nil {
 		return db.Tenant{}, err
 	}
-	locale := templates.Locale(nt.Locale)
+	locale := settings.Locale(nt.Locale)
 	tz := "UTC"
 	if locale == "tr" {
 		tz = "Europe/Istanbul"
@@ -269,7 +269,7 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 	if err != nil {
 		return api.Signup{}, err
 	}
-	locale := templates.Locale(string(req.Locale))
+	locale := settings.Locale(string(req.Locale))
 	var (
 		t db.Tenant
 		u db.User

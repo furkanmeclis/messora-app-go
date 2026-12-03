@@ -21,7 +21,7 @@ import { Input } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
 import { notify } from '@/components/notify';
 import { useT } from '@/i18n/client';
-import type { Locale } from '@/i18n/config';
+import { isLocale, type Locale } from '@/i18n/config';
 import { formatTime, prefsFor } from '@/lib/format';
 import type { User } from '@/lib/types';
 import { updateProfileAction } from '../../actions';
@@ -35,7 +35,7 @@ export function ProfileForm({ user }: { user: User }) {
     const initial = {
         name: user.name,
         timezone: user.timezone,
-        locale: (user.locale === 'tr' ? 'tr' : 'en') as Locale,
+        locale: (isLocale(user.locale) ? user.locale : 'en') as Locale,
     };
     const [saved, setSaved] = useState(initial);
     const [v, setV] = useState(initial);

@@ -1,0 +1,353 @@
+import type { Messages } from '../en';
+
+const google: Messages['google'] = {
+    nav: {
+        group: 'Google',
+        analytics: 'Analytics',
+        search: 'Search Console',
+        tags: 'Tag Manager',
+        settings: 'Google',
+    },
+    common: {
+        refresh: 'Relire',
+        updated: 'Données Google de {time}',
+        settings: 'Paramètres de connexion',
+        all: 'Tout afficher ({count})',
+        less: 'Afficher moins',
+        filter: 'Filtrer',
+        noMatch: 'Aucun résultat.',
+        none: 'Rien sur cette période.',
+        asTable: 'Afficher sous forme de tableau',
+        day: 'Jour',
+        presets: 'Période',
+        lastDays: '{count} jours',
+        before: '{value} sur les {count} jours précédents',
+        noBefore: 'Rien sur les {count} jours précédents',
+    },
+    notConnected: {
+        title: 'Pas encore connecté à Google',
+        analytics:
+            'Ajoutez le compte de service et l’ID de propriété GA4 pour voir qui visite le site web.',
+        search_console:
+            'Ajoutez le compte de service et la propriété Search Console pour voir les performances du site web dans la recherche Google.',
+        tag_manager:
+            'Ajoutez le compte de service et le conteneur Tag Manager pour voir et modifier les balises du site web.',
+        action: 'Connecter Google',
+    },
+    failed: {
+        title: 'Google n’a pas fourni les données',
+    },
+    analytics: {
+        title: 'Analytics',
+        description:
+            'Les visiteurs du site web public, d’après Google Analytics. Les panneaux eux-mêmes ne sont pas suivis.',
+        visitors: 'Visiteurs',
+        newVisitors: 'dont {value} nouveaux',
+        sessions: 'Sessions',
+        pageViews: 'Pages vues',
+        keyEvents: 'Événements clés',
+        engagement: 'Sessions avec engagement',
+        engagementInfo:
+            'Sessions de plus de 10 secondes, avec un événement clé ou d’au moins deux pages.',
+        duration: 'Session moyenne',
+        perDay: '{metric} par jour',
+        zone: 'Jours dans le fuseau horaire {zone}.',
+        sources: 'Sources',
+        source: 'Source / support',
+        campaigns: 'Campagnes',
+        campaign: 'Campagne',
+        noCampaigns:
+            'Aucune visite avec une campagne. Ajoutez utm_campaign aux liens de vos annonces et publications.',
+        pages: 'Pages',
+        page: 'Page',
+        events: 'Événements',
+        event: 'Événement',
+        count: 'Nombre',
+        keyEvent: 'Événement clé',
+        empty: {
+            title: 'Aucune visite enregistrée sur cette période',
+            description:
+                'La connexion fonctionne, mais Analytics n’a pas encore de données. Les visiteurs sont comptés dès que le site web charge la balise et qu’ils acceptent les cookies d’analyse ; les premiers chiffres apparaissent ici après quelques heures, ceux des 30 dernières minutes immédiatement.',
+        },
+        live: {
+            title: 'En ce moment',
+            visitors: 'visiteurs au cours des 30 dernières minutes',
+            minutes: 'Visiteurs par minute, 30 dernières minutes',
+            ago: 'il y a {count} min',
+            now: 'maintenant',
+            pages: 'Pages consultées',
+            countries: 'Pays',
+            events: 'Événements',
+            nobody: 'Personne n’est sur le site web en ce moment.',
+            failed: 'Les chiffres en direct n’ont pas pu être lus.',
+        },
+    },
+    search: {
+        title: 'Search Console',
+        description:
+            'Les performances de {site} dans la recherche Google, et lesquelles de ses pages sont indexées.',
+        descriptionShort:
+            'Les performances du site web dans la recherche Google, et lesquelles de ses pages sont indexées.',
+        tabs: {
+            results: 'Résultats de recherche',
+            index: 'État d’indexation',
+        },
+        clicks: 'Clics',
+        impressions: 'Impressions',
+        ctr: 'Taux de clics',
+        position: 'Position moyenne',
+        positionInfo:
+            'La place dans les résultats, 1 étant la première ; plus c’est bas, mieux c’est.',
+        perDay: '{metric} par jour',
+        positionPerDay: 'Position moyenne par jour (1 en haut)',
+        incomplete:
+            'Les chiffres à partir du {date} ne sont pas encore définitifs.',
+        queries: 'Requêtes',
+        query: 'Requête',
+        pages: 'Pages',
+        page: 'Page',
+        hidden: 'Google omet les requêtes rares : la liste totalise donc moins que le total.',
+        empty: {
+            title: 'Absent de la recherche Google sur cette période',
+            description:
+                'Google transmet les données après un ou deux jours. Choisissez une période plus longue, ou vérifiez sous État d’indexation si les pages sont indexées.',
+        },
+        sitemaps: {
+            title: 'Sitemaps',
+            none: 'Aucun sitemap n’est envoyé. En envoyer un aide Google à trouver les pages.',
+            address: 'Adresse du sitemap',
+            submit: 'Envoyer',
+            again: 'Renvoyer',
+            submitted: 'Le sitemap est envoyé. Google le lira bientôt.',
+            confirm: 'Envoyer le sitemap à Google ?',
+            confirmText:
+                'Google Search Console reçoit {url} pour la propriété {site}.',
+            pending: 'En attente de Google',
+            read: 'Lu',
+            errors: '{count} erreurs',
+            warnings: '{count} avertissements',
+            urls: '{count} pages',
+            submittedAt: 'Envoyé {date}',
+            readAt: 'Lu par Google {date}',
+            notRead: 'Pas encore lu par Google',
+        },
+        index: {
+            title: 'État d’indexation des pages',
+            description:
+                'Les pages du sitemap et ce que Google en dit. Google autorise {limit} vérifications par jour ; chaque page est vérifiée une fois par jour.',
+            refresh: 'Vérifier maintenant',
+            requested:
+                'La vérification démarre dans la minute. Les pages vérifiées au cours de la dernière heure sont ignorées.',
+            queued: 'La vérification démarre dans la minute.',
+            running: 'Les pages sont en cours de vérification.',
+            finished: 'Dernière vérification {date}',
+            quota: '{used} vérifications sur {limit} utilisées aujourd’hui',
+            failed: 'La dernière vérification s’est arrêtée',
+            indexed: 'Indexée',
+            not_indexed: 'Non indexée',
+            problem: 'Erreur',
+            waiting: 'Non vérifiée',
+            page: 'Page',
+            status: 'Statut',
+            reason: 'Avis de Google',
+            crawled: 'Dernière exploration',
+            checked: 'Vérifiée',
+            never: 'Jamais',
+            inspect: 'Vérifier cette page',
+            inspected: 'La page est vérifiée.',
+            open: 'Ouvrir dans Search Console',
+            canonical: 'Google affiche {url} à la place',
+            none: 'Aucune page pour le moment. Elles apparaissent une fois que la première vérification a lu le sitemap.',
+        },
+        reasons: {
+            indexed: 'Envoyée et indexée',
+            indexedUnsubmitted: 'Indexée, absente du sitemap',
+            indexedBlocked: 'Indexée malgré le blocage par robots.txt',
+            unknown: 'Google ne connaît pas encore la page',
+            discovered: 'Détectée, pas encore explorée',
+            crawled: 'Explorée, non indexée pour le moment',
+            redirect: 'Redirige vers une autre page',
+            notFound: 'Introuvable (404)',
+            soft404: 'Ressemble à une page vide (soft 404)',
+            serverError: 'Erreur serveur (5xx)',
+            redirectError: 'Erreur de redirection',
+            noindex: 'Exclue volontairement (noindex)',
+            robots: 'Bloquée par robots.txt',
+            alternate: 'Autre version d’une page indexée',
+            duplicate: 'Doublon sans page principale choisie',
+            otherCanonical:
+                'Doublon ; Google a choisi une autre page principale',
+        },
+    },
+    tags: {
+        title: 'Tag Manager',
+        description:
+            'Le conteneur de pixels du site web public. Les modifications vont dans un brouillon et deviennent actives lorsque vous les publiez.',
+        container: 'Conteneur',
+        live: 'Version publiée',
+        version: 'Version {id}',
+        nothingLive: 'Rien n’a encore été publié',
+        workspace: 'Espace de travail',
+        open: 'Ouvrir dans Tag Manager',
+        pending: 'En attente de publication',
+        pendingNone:
+            'Aucune modification. Ce que vous voyez ci-dessous est publié.',
+        pendingSome:
+            'Ces modifications ne sont que dans le brouillon ; le site web ne les charge pas encore.',
+        websiteNote:
+            'Le site web ne charge ce conteneur que si GTM_ID est défini sur son serveur, et seulement après que le visiteur a accepté les cookies marketing.',
+        conflicts:
+            'L’espace de travail est en conflit avec une version plus récente. Résolvez les conflits dans Tag Manager, puis publiez.',
+        list: 'Balises',
+        triggers: 'Déclencheurs',
+        variables: 'Variables',
+        name: 'Nom',
+        type: 'Type',
+        firesOn: 'Se déclenche sur',
+        paused: 'En pause',
+        noTags: 'Aucune balise pour le moment. Ajoutez un pixel pour commencer.',
+        noTriggers:
+            'Aucun déclencheur personnalisé. « All Pages » et les déclencheurs de consentement sont intégrés.',
+        noVariables: 'Aucune variable.',
+        change: {
+            added: 'Nouveau',
+            updated: 'Modifié',
+            deleted: 'Supprimé',
+        },
+        kind: {
+            tag: 'Balise',
+            trigger: 'Déclencheur',
+            variable: 'Variable',
+            folder: 'Dossier',
+            misc: 'Autre',
+        },
+        types: {
+            googtag: 'Balise Google',
+            gaawe: 'Événement GA4',
+            awct: 'Conversion Google Ads',
+            sp: 'Remarketing Google Ads',
+            gclidw: 'Linker de conversion',
+            html: 'HTML personnalisé',
+            img: 'Image personnalisée',
+            built_in: 'Intégré',
+        },
+        add: {
+            button: 'Ajouter un pixel',
+            title: 'Ajouter un pixel',
+            description:
+                'La balise est ajoutée au brouillon de {container}. Le site web la charge une fois publiée.',
+            added: 'La balise est dans le brouillon. Publiez-la pour l’activer.',
+            template: 'Modèle',
+            templates: {
+                ga4: 'Google Analytics 4',
+                google_ads: 'Conversion Google Ads',
+                meta_pixel: 'Meta Pixel',
+                linkedin: 'LinkedIn Insight',
+                tiktok: 'TikTok Pixel',
+            },
+            hints: {
+                ga4: 'Compte les visites sur chaque page.',
+                google_ads: 'Signale une conversion à vos annonces.',
+                meta_pixel: 'Annonces Facebook et Instagram.',
+                linkedin: 'Annonces LinkedIn.',
+                tiktok: 'Annonces TikTok.',
+            },
+            ids: {
+                ga4: 'ID de mesure',
+                google_ads: 'ID de conversion',
+                meta_pixel: 'ID du pixel',
+                linkedin: 'ID partenaire',
+                tiktok: 'ID du pixel',
+            },
+            ga4Warning:
+                'Le site web Messora compte les visites avec sa propre balise et bloque les balises GA4 du conteneur : celle-ci n’y a donc aucun effet.',
+            label: 'Libellé de conversion',
+            value: 'Valeur (facultatif)',
+            currency: 'Devise',
+            event: 'Événement du site web',
+            eventOptional: 'Événement du site web (facultatif)',
+            eventHint:
+                'Le nom de l’événement dans le dataLayer. Le site web envoie generate_lead (formulaire de contact) et sign_up_click.',
+            eventHintOptional:
+                'Laissez vide pour l’exécuter sur toutes les pages. Le site web envoie generate_lead (formulaire de contact) et sign_up_click.',
+            pixelEvent: {
+                meta_pixel: 'Événement Meta',
+                tiktok: 'Événement TikTok',
+                linkedin: 'ID de conversion LinkedIn',
+            },
+            name: 'Nom de la balise (facultatif)',
+            consent:
+                'Le pixel attend le consentement du visiteur aux cookies marketing. Avant de publier, le site web doit autoriser les adresses du réseau (server/tags.mjs) et le mentionner dans la politique de cookies.',
+            consentGoogle:
+                'La balise suit le choix du visiteur en matière de cookies (Consent Mode). Le site web peut aussi signaler lui-même les conversions Google Ads ; utilisez l’une des deux méthodes, sinon elles sont comptées deux fois.',
+            submit: 'Ajouter au brouillon',
+            errors: {
+                required: 'Ce champ est requis.',
+                format: 'Cela ne semble pas correct. Exemple : {example}',
+                formatPlain: 'Cela ne semble pas correct.',
+            },
+        },
+        publish: {
+            button: 'Publier',
+            title: 'Publier sur le site web ?',
+            description:
+                'Tous les visiteurs du site web reçoivent immédiatement ces modifications. Une version antérieure peut être republiée dans Tag Manager.',
+            name: 'Nom de la version (facultatif)',
+            notes: 'Notes (facultatif)',
+            confirm: 'Saisissez {id} pour confirmer',
+            submit: 'Publier maintenant',
+            published: 'La version {version} est en ligne.',
+        },
+    },
+    settings: {
+        title: 'Google',
+        description:
+            'Les comptes Google du site web public : Analytics, Search Console et Tag Manager. Un seul compte de service lit les trois.',
+        saved: 'Les paramètres Google sont enregistrés.',
+        save: 'Enregistrer',
+        account: 'Compte de service',
+        accountNone:
+            'Aucun compte de service pour le moment. Créez-en un dans Google Cloud, téléchargez sa clé JSON et donnez à son adresse l’accès à chacun des produits ci-dessous.',
+        accountPanel: 'Enregistré ici, chiffré.',
+        accountEnvironment: 'Issu de l’environnement du serveur.',
+        accountBroken: 'La clé est inutilisable : {detail}',
+        project: 'Projet {id}',
+        key: 'Clé JSON',
+        keyReplace: 'Remplacer la clé JSON',
+        keyHint:
+            'Collez le fichier entier ou sélectionnez-le. Il est stocké chiffré et n’est plus jamais affiché.',
+        keyPlaceholder: 'Collez le contenu du fichier de clé',
+        keyInvalid: 'Ce n’est pas la clé JSON d’un compte de service.',
+        remove: 'Supprimer la clé',
+        removeText:
+            'Les pages cessent de fonctionner, sauf si l’environnement du serveur fournit une clé.',
+        source: {
+            panel: 'Enregistré ici',
+            environment: 'Issu de l’environnement',
+            none: 'Non défini',
+        },
+        environmentHint:
+            'L’environnement du serveur définit cette valeur ; une valeur saisie ici est prioritaire. Videz le champ pour revenir à l’environnement.',
+        property: 'ID de propriété GA4',
+        propertyHint:
+            'Le numéro sous Administration → Informations sur la propriété. Le compte de service a besoin du rôle Lecteur.',
+        measurement: 'ID de mesure',
+        measurementHint:
+            'G-…, issu du flux de données. Proposé lors de l’ajout d’une balise ; les rapports n’en ont pas besoin.',
+        site: 'Propriété',
+        siteHint:
+            'sc-domain:example.com pour un domaine, ou https://example.com/ pour une adresse. Le compte de service a besoin d’un accès complet pour envoyer des sitemaps.',
+        gtmAccount: 'ID du compte',
+        gtmContainer: 'ID du conteneur',
+        gtmHint:
+            'Les deux numéros dans l’adresse de Tag Manager : accounts/…/containers/… (pas GTM-…). Le compte de service a besoin de l’autorisation Publier.',
+        test: 'Tester la connexion',
+        testOk: 'Connecté : {detail}',
+        testFailed: 'Non connecté',
+        unsaved:
+            'Enregistrez d’abord ; le test utilise les valeurs enregistrées.',
+        ready: 'Configuré',
+        notReady: 'Incomplet',
+    },
+};
+export default google;

@@ -19,6 +19,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useLocale, useT } from '@/i18n/client';
+import { intlLocale } from '@/i18n/config';
 import type { ActionResult, Schemas } from '@/lib/types';
 import { Section } from '../section';
 import {
@@ -282,7 +283,7 @@ export function SavedCards({
 export function useTierRange() {
     const t = useT();
     const locale = useLocale();
-    const n = (v: number) => v.toLocaleString(locale === 'tr' ? 'tr-TR' : 'en');
+    const n = (v: number) => v.toLocaleString(intlLocale(locale));
     return (tier: Schemas['ContactTier']) =>
         tier.max_contacts === 0
             ? t('cards.tier.unlimited', {

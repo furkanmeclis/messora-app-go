@@ -1,5 +1,6 @@
+import { apiTexts } from './api-texts.ts';
 import { byText } from './by-text.ts';
-import type { Locale } from './config';
+import { locales, type Locale } from './config.ts';
 
 /**
  * What the API's request schema says about a value, written for developers
@@ -89,10 +90,19 @@ const REASONS: [string, string, string][] = [
     ['property "%s" is missing', 'This field is required.', 'Bu alan zorunlu.'],
 ];
 
-const texts = {
-    en: byText(Object.fromEntries(REASONS.map(([k, en]) => [k, en]))),
-    tr: byText(Object.fromEntries(REASONS.map(([k, , tr]) => [k, tr]))),
-};
+const texts = Object.fromEntries(
+    locales.map((l) => [
+        l,
+        byText(
+            Object.fromEntries(
+                REASONS.map(([k, en, tr]) => [
+                    k,
+                    l === 'tr' ? tr : (apiTexts[l]?.schema[k] ?? en),
+                ]),
+            ),
+        ),
+    ]),
+) as Record<Locale, (message: string) => string>;
 
 /** A schema message for people; any other text stays as it is. */
 export function schemaMessage(locale: Locale, message: string): string {

@@ -5,6 +5,7 @@
  */
 
 import type { MessageKey, Translate } from '@/i18n/translate';
+import { intlLocale, isLocale } from '../i18n/config.ts';
 
 export type SupportStatus = 'open' | 'pending' | 'resolved' | 'closed';
 export type SupportPriority = 'low' | 'normal' | 'high';
@@ -49,7 +50,7 @@ export const RATING_EMOJI = ['😞', '🙁', '😐', '🙂', '😍'] as const;
 /** A file size for people: 512 B, 12 KB, 3.4 MB. */
 export function formatBytes(n: number, locale = 'tr'): string {
     const fmt = (v: number, d: number) =>
-        v.toLocaleString(locale === 'tr' ? 'tr-TR' : 'en-US', {
+        v.toLocaleString(isLocale(locale) ? intlLocale(locale) : 'en-US', {
             maximumFractionDigits: d,
         });
     if (n < 1024) return `${n} B`;

@@ -1,0 +1,346 @@
+import type { Messages } from '../en';
+
+/** Messages for API error codes. */
+const errors: Messages['errors'] = {
+    ACCOUNT_DISABLED: 'Dieses Konto ist deaktiviert.',
+    ACCOUNT_EXISTS: 'Dieses WhatsApp-Konto ist bereits verbunden.',
+    ACCOUNT_HAS_CAMPAIGNS:
+        'Dieses Konto hat noch Kampagnen. Löschen oder verschieben Sie diese zuerst.',
+    ACCOUNT_HAS_MESSAGES:
+        'Dieses Konto hat einen Nachrichtenverlauf und kann nicht entfernt werden.',
+    ACCOUNT_LOCKED:
+        'Zu viele fehlgeschlagene Versuche. Versuchen Sie es später erneut.',
+    API_KEY_INVALID: 'Der API-Schlüssel ist ungültig.',
+    CAMPAIGN_ACTIVE: 'Die Kampagne läuft. Pausieren Sie sie zuerst.',
+    CAMPAIGN_STARTED: 'Die Kampagne hat bereits begonnen.',
+    CAPTCHA_FAILED:
+        'Wir konnten nicht bestätigen, dass Sie ein Mensch sind. Bitte versuchen Sie es erneut.',
+    CHANNEL_FORBIDDEN: 'Sie können diesen Kanal nicht verwenden.',
+    CONFLICT:
+        'Dies steht im Konflikt mit dem aktuellen Stand. Laden Sie neu und versuchen Sie es erneut.',
+    CONTACT_EXISTS: 'Ein Kontakt mit dieser Telefonnummer existiert bereits.',
+    CREDIT_EXPIRY_REQUIRED: 'Credits benötigen ein Ablaufdatum in der Zukunft.',
+    DATA_REQUEST_OPEN:
+        'Sie haben bereits einen offenen Datenantrag dieser Art.',
+    DELIVERY_IN_PROGRESS:
+        'Eine Zustellung läuft. Versuchen Sie es gleich erneut.',
+    EMAIL_NOT_CONFIGURED: 'E-Mail ist nicht konfiguriert.',
+    FORBIDDEN: 'Sie sind dazu nicht berechtigt.',
+    GROUP_EXISTS: 'Eine Gruppe mit diesem Namen existiert bereits.',
+    IDEMPOTENCY_IN_PROGRESS: 'Dieselbe Anfrage wird noch verarbeitet.',
+    IDEMPOTENCY_KEY_REUSED:
+        'Diese Anfrage wurde bereits mit anderem Inhalt gesendet.',
+    IMPORT_FINISHED: 'Dieser Import ist bereits abgeschlossen.',
+    IMPORT_STARTED: 'Dieser Import hat bereits begonnen.',
+    INSUFFICIENT_CREDITS: 'Der Kunde hat nicht genügend Credits.',
+    INSUFFICIENT_ROLE: 'Ihre Rolle erlaubt dies nicht.',
+    INTERNAL_ERROR:
+        'Auf dem Server ist ein Fehler aufgetreten. Versuchen Sie es erneut.',
+    INVALID_CREDENTIALS: 'E-Mail-Adresse oder Passwort ist falsch.',
+    INVALID_TRANSITION: 'Diese Aktion ist im aktuellen Zustand nicht möglich.',
+    INVITATION_EXISTS: 'Diese Person hat bereits eine ausstehende Einladung.',
+    INVITATION_INVALID: 'Diese Einladung ist ungültig oder abgelaufen.',
+    LAST_OWNER: 'Der Workspace benötigt mindestens einen Inhaber.',
+    MAIL_UNAVAILABLE: 'E-Mail-Einstellungen sind nicht verfügbar.',
+    MEDIA_NOT_STORED: 'Diese Datei ist nicht mehr gespeichert.',
+    META_DRY_RUN:
+        'Anfragen an Meta sind auf diesem Server deaktiviert (Probelauf).',
+    META_UNREACHABLE: 'Meta war nicht erreichbar. Versuchen Sie es erneut.',
+    METHOD_NOT_ALLOWED: 'Diese Aktion wird nicht unterstützt.',
+    MFA_ALREADY_ENABLED:
+        'Die Zwei-Faktor-Authentifizierung ist bereits aktiviert.',
+    MFA_EXPIRED:
+        'Der Anmeldeschritt ist abgelaufen. Melden Sie sich erneut an.',
+    MFA_INVALID: 'Der Code ist falsch oder abgelaufen.',
+    MFA_NOT_ENABLED: 'Die Zwei-Faktor-Authentifizierung ist nicht aktiviert.',
+    MFA_NOT_STARTED:
+        'Starten Sie zuerst die Einrichtung der Zwei-Faktor-Authentifizierung.',
+    MFA_REQUIRED_BY_POLICY:
+        'Ihre Rolle erfordert die Zwei-Faktor-Authentifizierung.',
+    MFA_SETUP_REQUIRED:
+        'Richten Sie die Zwei-Faktor-Authentifizierung ein, um fortzufahren.',
+    ASSET_IN_USE:
+        'Diese Datei wird noch von Kampagnen, Automatisierungen oder Angeboten verwendet.',
+    LIBRARY_ASSET_DELETED:
+        'Die Bibliotheksdatei dieser Nachricht wurde gelöscht.',
+    NOT_FOUND: 'Nicht gefunden. Möglicherweise wurde es gelöscht.',
+    NO_PHONE_NUMBER: 'Verbinden Sie zuerst eine WhatsApp-Nummer.',
+    NUMBER_OWNED_ELSEWHERE: 'Diese Nummer gehört zu einem anderen Konto.',
+    OWNER_ONLY: 'Nur der Inhaber kann dies tun.',
+    PAYLOAD_TOO_LARGE: 'Die Datei oder Anfrage ist zu groß.',
+    PARTNER_APPLICATION_DECIDED:
+        'Über diese Bewerbung wurde bereits entschieden. Laden Sie die Seite neu.',
+    PARTNER_CUSTOMER_SUSPENDED:
+        'Dieser Kunde ist gesperrt und kann keine Nachrichten senden.',
+    PARTNER_DAILY_LIMIT:
+        'Dieser Kunde hat sein tägliches Nachrichtenlimit erreicht. Versuchen Sie es morgen erneut.',
+    PARTNER_NOT_ENABLED:
+        'Das Anbieterprogramm ist für diesen Workspace nicht aktiviert.',
+    PARTNER_RESERVATION_SETTLED:
+        'Diese Credits wurden bereits belastet oder erstattet.',
+    RATE_LIMITED:
+        'Zu viele Anfragen. Warten Sie einen Moment und versuchen Sie es erneut.',
+    RECIPIENT_OPTED_OUT:
+        'Der Empfänger hat sich von den Nachrichten dieses Kunden abgemeldet.',
+    REAUTH_REQUIRED: 'Bestätigen Sie Ihr Passwort, um fortzufahren.',
+    RESET_TOKEN_INVALID:
+        'Dieser Link zum Zurücksetzen ist ungültig oder abgelaufen.',
+    SCOPE_NOT_ALLOWED:
+        'Diese Berechtigung für API-Schlüssel ist nicht erlaubt.',
+    SEGMENT_EXISTS: 'Ein Segment mit diesem Namen existiert bereits.',
+    SELF_MODIFICATION:
+        'Sie können Ihre eigene Rolle oder Ihren eigenen Status nicht ändern.',
+    SERVICE_UNAVAILABLE: 'Der Dienst ist vorübergehend nicht verfügbar.',
+    SESSION_INVALID: 'Ihre Sitzung ist beendet. Melden Sie sich erneut an.',
+    SETTING_MANAGED_BY_ENV:
+        'Diese Einstellung wird über eine Umgebungsvariable verwaltet.',
+    SETUP_COMPLETE: 'Die Einrichtung ist bereits abgeschlossen.',
+    SETUP_TOKEN_INVALID: 'Das Einrichtungstoken ist ungültig oder abgelaufen.',
+    SMTP_MANAGED_BY_ENV: 'E-Mail wird über Umgebungsvariablen konfiguriert.',
+    TAG_EXISTS: 'Ein Tag mit diesem Namen existiert bereits.',
+    UNAUTHORIZED: 'Melden Sie sich an, um fortzufahren.',
+    USER_EXISTS: 'Ein Benutzer mit dieser E-Mail-Adresse existiert bereits.',
+    EMAIL_TAKEN:
+        'Ein Konto mit dieser E-Mail existiert bereits. Melden Sie sich stattdessen an.',
+    SLUG_TAKEN: 'Diese Panel-Adresse wird bereits verwendet.',
+    SLUG_RESERVED:
+        'Diese Panel-Adresse ist reserviert. Versuchen Sie eine andere.',
+    SIGNUP_DISABLED: 'Registrierungen sind derzeit geschlossen.',
+    VERIFICATION_TOKEN_EXPIRED: 'Dieser Bestätigungslink ist abgelaufen.',
+    VERIFICATION_TOKEN_INVALID:
+        'Dieser Bestätigungslink ist ungültig oder wurde bereits verwendet.',
+    EMAIL_ALREADY_VERIFIED: 'Diese E-Mail-Adresse ist bereits bestätigt.',
+    VALIDATION_ERROR: 'Prüfen Sie die markierten Felder: {detail}',
+    WEBHOOK_LIMIT: 'Das Webhook-Limit ist erreicht.',
+    PLAN_LIMIT_REACHED: 'Sie haben das Limit Ihres Tarifs erreicht.',
+    FEATURE_NOT_IN_PLAN: 'Ihr Tarif enthält diese Funktion nicht.',
+    TENANT_HOST_NOT_IN_PLAN:
+        'Diese Adresse ist für Workspaces im Enterprise-Tarif. Verwenden Sie stattdessen die gemeinsame Adresse.',
+    PLAN_REQUEST_OPEN: 'Es ist bereits eine Anfrage zum Tarifwechsel offen.',
+    AI_CREDITS_EXHAUSTED: 'Die KI-Credits dieses Monats sind aufgebraucht.',
+    SUBSCRIPTION_READ_ONLY:
+        'Der Workspace ist schreibgeschützt, bis das Abonnement bezahlt ist: Lesen und Exporte funktionieren, Senden und Erstellen nicht.',
+    MESSAGE_BALANCE_EXHAUSTED:
+        'Das Nachrichten-Guthaben ist aufgebraucht; laden Sie es unter Abrechnung auf, um wieder Vorlagen zu senden.',
+    BILLING_PROFILE_REQUIRED: 'Geben Sie zuerst die Rechnungsdaten ein.',
+    BILLING_NOT_CONFIGURED: 'Zahlungen sind noch nicht eingerichtet.',
+    PLAN_NOT_SELF_SERVE:
+        'Dieser Tarif wird auf Angebot berechnet; fordern Sie bei Messora ein Angebot an.',
+    RENEWAL_DUE:
+        'Bezahlen Sie zuerst die offene Verlängerung; ändern Sie dann den Tarif.',
+    CODE_NOT_FOUND: 'Diesen Code gibt es nicht. Prüfen Sie die Schreibweise.',
+    CODE_INACTIVE: 'Dieser Code ist nicht mehr gültig.',
+    CODE_NOT_STARTED: 'Dieser Code ist noch nicht gültig.',
+    CODE_EXPIRED: 'Dieser Code ist abgelaufen.',
+    CODE_LIMIT_REACHED: 'Dieser Code ist aufgebraucht.',
+    CODE_ALREADY_USED: 'Dieser Workspace hat diesen Code bereits verwendet.',
+    CODE_NOT_APPLICABLE:
+        'Dieser Code gilt hier nicht (Regeln zu Tarif, Abrechnungszyklus, Erstkauf oder Testphase).',
+    CODE_NOT_STACKABLE:
+        'Für diesen Workspace gilt bereits ein Rabatt; Rabatte lassen sich nicht kombinieren.',
+    CODE_EXISTS: 'Dieser Code existiert bereits.',
+    REDEMPTION_RELEASED: 'Diese Einlösung ist bereits freigegeben.',
+    PROFORMA_OPEN:
+        'Eine Proforma-Rechnung mit einer Teilzahlung ist offen; bezahlen Sie sie zuerst vollständig.',
+    PROFORMA_NOT_OPEN:
+        'Nur eine offene Proforma-Rechnung ohne Zahlung kann storniert werden.',
+    INVOICE_PDF_PENDING:
+        'Das PDF der offiziellen Rechnung ist noch nicht angehängt.',
+    TRANSFER_NOT_UNMATCHED:
+        'Diese Überweisung ist bereits zugeordnet oder ignoriert.',
+    PERIOD_ENDING:
+        'Der Zeitraum endet heute; wählen Sie den Tarif für den nächsten Zeitraum.',
+    QUOTA_EXCEEDED:
+        'Das monatliche API-Kontingent dieses Workspace ist aufgebraucht.',
+    AI_UNAVAILABLE: 'KI ist hier nicht verfügbar: {detail}',
+    DRAFT_DECIDED: 'Über diesen Entwurf wurde bereits entschieden.',
+    AI_DISABLED:
+        'KI ist für das Unternehmen ausgeschaltet. Schalten Sie sie unter Einstellungen → KI ein.',
+    AI_NOT_CONFIGURED: 'KI ist nicht konfiguriert: {detail}',
+    AI_RATE_LIMITED:
+        'Der KI-Anbieter drosselt Anfragen. Versuchen Sie es gleich erneut.',
+    AI_QUOTA_EXCEEDED:
+        'Das Konto beim KI-Anbieter hat kein Guthaben oder hat sein Ausgabenlimit erreicht.',
+    AI_AUTH_FAILED: 'Der KI-Anbieter hat den API-Schlüssel abgelehnt.',
+    AI_PROVIDER_UNAVAILABLE:
+        'Der KI-Anbieter ist nicht verfügbar oder überlastet. Versuchen Sie es gleich erneut.',
+    AI_BAD_REQUEST: 'Der KI-Anbieter hat die Anfrage abgelehnt: {detail}',
+    AI_REFUSED: 'Das Modell hat die Antwort verweigert.',
+    AI_INVALID_OUTPUT:
+        'Die Antwort des Modells entsprach nicht dem erwarteten Format.',
+    AI_PROVIDER_ERROR:
+        'Die Anfrage an den KI-Anbieter ist fehlgeschlagen: {detail}',
+    NETWORK: 'Der Server war nicht erreichbar. Prüfen Sie Ihre Verbindung.',
+    TECH_PROVIDER_DISABLED:
+        'Die Verbindung über die Meta-App von Messora ist nicht verfügbar.',
+    ONBOARDING_RUNNING:
+        'Dieses Konto wird bereits verbunden; warten Sie einen Moment.',
+    ONBOARDING_FINISHED:
+        'Diese Verbindung ist abgeschlossen; starten Sie eine neue.',
+    MANAGED_BY_MESSORA:
+        'Dieses Konto ist über die Meta-App von Messora verbunden; Messora verwaltet seine Zugangsdaten.',
+    TECH_PROVIDER_DISCONNECTED:
+        'Dieses Konto wurde von Messora getrennt; verbinden Sie es erneut mit Meta.',
+    WABA_CONNECTED_TECH_PROVIDER:
+        'Dieses WhatsApp-Business-Konto ist über die Meta-App von Messora verbunden; trennen Sie es zuerst dort.',
+    NOT_TECH_PROVIDER: 'Dieses Konto ist mit Ihrer eigenen Meta-App verbunden.',
+    PLATFORM_WRITE_DENIED:
+        'Nur der Plattform-Admin kann die Tech-Provider-Einstellungen von Messora ändern.',
+    GOOGLE_NOT_CONFIGURED:
+        'Dieser Google-Dienst ist nicht verbunden; fügen Sie ihn unter Plattformeinstellungen → Google hinzu.',
+    GOOGLE_KEY_INVALID:
+        'Der Schlüssel des Dienstkontos kann nicht verwendet werden: {detail}',
+    GOOGLE_AUTH_FAILED:
+        'Google hat den Schlüssel des Dienstkontos abgelehnt. Möglicherweise wurde er gelöscht oder deaktiviert; fügen Sie einen neuen Schlüssel hinzu.',
+    GOOGLE_ACCESS_DENIED:
+        'Das Dienstkonto hat dort keinen Zugriff. Gewähren Sie seiner Adresse im Google-Produkt Zugriff.',
+    GOOGLE_API_DISABLED:
+        'Die API ist im Google-Cloud-Projekt des Dienstkontos ausgeschaltet: {detail}',
+    GOOGLE_NOT_FOUND:
+        'Google kennt diese ID nicht, oder das Dienstkonto kann sie nicht sehen. Prüfen Sie die Verbindungseinstellungen.',
+    GOOGLE_QUOTA:
+        'Das Anfragelimit von Google ist erreicht. Versuchen Sie es später erneut.',
+    GOOGLE_REJECTED: 'Google hat die Anfrage abgelehnt: {detail}',
+    GOOGLE_UNAVAILABLE:
+        'Google hat nicht geantwortet. Versuchen Sie es gleich erneut.',
+    GOOGLE_WORKSPACE_GONE:
+        'Dieser Arbeitsbereich existiert nicht mehr. Lesen Sie den Container erneut ein.',
+    GOOGLE_TAG_EXISTS: 'Der Arbeitsbereich hat dieses Tag bereits: {detail}',
+    GOOGLE_CHANGES_OUTDATED:
+        'Der Arbeitsbereich hat sich geändert, seit Sie die Seite geöffnet haben. Prüfen Sie die Änderungen vor dem Veröffentlichen erneut.',
+    GOOGLE_NOTHING_TO_PUBLISH:
+        'Der Arbeitsbereich hat keine Änderungen zum Veröffentlichen.',
+    GOOGLE_TAG_CONFLICTS:
+        'Der Arbeitsbereich steht im Konflikt mit einer neueren Version. Lösen Sie die Konflikte zuerst in Tag Manager.',
+    GOOGLE_COMPILER_ERROR:
+        'Tag Manager konnte den Container nicht erstellen. Öffnen Sie ihn dort, um zu sehen, welches Tag fehlerhaft ist.',
+    GOOGLE_VERSION_NOT_PUBLISHED:
+        'Die Version wurde erstellt, aber nicht veröffentlicht. Veröffentlichen Sie sie in Tag Manager unter Versionen. {detail}',
+    ACCESS_TOKEN_EXPIRED:
+        'Ihre Sitzung ist beendet. Melden Sie sich erneut an.',
+    API_UNREACHABLE:
+        'Die Messora-API ist nicht erreichbar. Versuchen Sie es gleich erneut.',
+    AI_BUDGET_EXCEEDED:
+        'Das monatliche KI-Budget des Workspace ist aufgebraucht.',
+    ASSISTANT_BUSY: 'Der Assistent antwortet in diesem Chat noch.',
+    ASSISTANT_NOT_CONFIGURED: 'Der Assistent hat noch kein KI-Modell.',
+    ASSISTANT_NOT_PENDING: 'Über diese Aktion wurde bereits entschieden.',
+    ASSISTANT_RATE_LIMITED:
+        'Zu viele Fragen in einer Minute. Bitte warten Sie einen Moment.',
+    ASSISTANT_SUPPORT_SESSION:
+        'Der Assistent ist in Support-Sitzungen nicht verfügbar.',
+    BATCH_FAILED:
+        'Eindeutige Codes konnten nicht erzeugt werden. Versuchen Sie ein anderes Präfix.',
+    BOOTSTRAP_COMPLETE: 'Die Plattform hat bereits einen Admin.',
+    BOOTSTRAP_TOKEN_INVALID:
+        'Dieser Link ist ungültig oder abgelaufen. Erstellen Sie mit `messora admin create` einen neuen.',
+    CALLBACK_NOT_VERIFIED:
+        'Der Hash dieses Callbacks stimmte nicht überein; er kann nicht verarbeitet werden.',
+    CAMPAIGN_FINISHED: 'Eine beendete Kampagne kann nicht geändert werden.',
+    CARD_CHECKOUT_FAILED:
+        'PayTR hat die Zahlungsseite nicht geöffnet. Versuchen Sie es erneut oder zahlen Sie per Banküberweisung.',
+    CARD_DELETE_FAILED:
+        'PayTR hat die Karte nicht gelöscht. Versuchen Sie es später erneut.',
+    CARD_PAYMENTS_DISABLED: 'Kartenzahlungen sind nicht verfügbar.',
+    CARD_PAYMENT_NOT_PAID:
+        'Nur eine bezahlte Kartenzahlung kann erstattet werden.',
+    CARD_REFUND_FAILED: 'PayTR hat die Erstattung abgelehnt: {detail}',
+    CREDITS_UNAVAILABLE: 'KI-Credits sind nicht verfügbar.',
+    DATA_REQUEST_DECIDED: 'Der Antrag wartet nicht mehr auf eine Entscheidung.',
+    DATA_REQUEST_NOT_CANCELLABLE:
+        'Der Antrag kann nicht mehr zurückgezogen werden.',
+    DECLARATIONS_CHANGED:
+        'Die Erklärungen haben sich geändert. Lesen Sie sie erneut.',
+    DOMAIN_NOT_VERIFIED: 'Verifizieren Sie zuerst die Domain.',
+    DOMAIN_PRIMARY:
+        'Legen Sie zuerst eine andere Domain als Hauptadresse fest.',
+    DOMAIN_REQUIRED:
+        'Die eigene Subdomain des Unternehmens kann nicht entfernt werden.',
+    DOMAIN_TAKEN: 'Diese Domain wird bereits verwendet.',
+    EMAIL_CHANGE_INVALID:
+        'Dieser Bestätigungslink ist ungültig oder abgelaufen.',
+    EMAIL_NOT_VERIFIED:
+        'Bestätigen Sie zuerst Ihre E-Mail-Adresse: Öffnen Sie den Link, den wir Ihnen gesendet haben, oder fordern Sie einen neuen an.',
+    EXPORTS_UNAVAILABLE: 'Exporte sind nicht verfügbar.',
+    EXPORT_NOT_READY:
+        'Der Export ist nicht bereit oder sein Link ist abgelaufen.',
+    EXPORT_TOO_LARGE:
+        'Der Export ist für einen direkten Download zu groß; erstellen Sie ihn als Bericht.',
+    FEEDBACK_CONVERTED: 'Dieses Feedback ist bereits eine Support-Anfrage.',
+    HANDOFF_INVALID:
+        'Dieser Anmeldelink ist ungültig oder abgelaufen. Melden Sie sich erneut an.',
+    META_API_ERROR: 'Meta hat die Anfrage abgelehnt: {detail}',
+    MOBILE_PUSH_UNAVAILABLE:
+        'Mobile Push-Benachrichtigungen können hier nicht konfiguriert werden.',
+    NO_BASE_DOMAIN:
+        'Workspace-Adressen sind nicht eingerichtet (TENANT_BASE_DOMAIN).',
+    NO_SAVED_CARD: 'Es gibt keine gespeicherte Karte.',
+    OAUTH_ACCOUNT_UNVERIFIED:
+        'Bestätigen Sie zuerst Ihre Messora-E-Mail-Adresse (melden Sie sich mit Ihrem Passwort an) und verknüpfen Sie dann dieses Konto.',
+    OAUTH_ALREADY_LINKED:
+        'Ein Konto dieses Anbieters ist bereits verknüpft. Heben Sie die Verknüpfung zuerst auf.',
+    OAUTH_EMAIL_UNVERIFIED:
+        'Der Anbieter hat für dieses Konto keine bestätigte E-Mail-Adresse. Bestätigen Sie sie zuerst dort.',
+    OAUTH_FAILED:
+        'Der Anbieter hat die Anmeldung nicht bestätigt. Versuchen Sie es erneut.',
+    OAUTH_IDENTITY_TAKEN:
+        'Dieses Konto ist bereits mit einem anderen Messora-Konto verknüpft.',
+    OAUTH_NONCE_INVALID:
+        'Dieser Anmeldeversuch ist abgelaufen. Beginnen Sie erneut.',
+    OAUTH_NO_ACCOUNT:
+        'Für diese Adresse gibt es kein Messora-Konto. Melden Sie sich mit Ihrem Passwort an oder bitten Sie um eine Einladung.',
+    OAUTH_PROVIDER_DISABLED: 'Diese Anmeldemethode ist nicht verfügbar.',
+    OAUTH_STATE_INVALID:
+        'Dieser Anmeldeversuch ist abgelaufen oder wurde bereits verwendet. Beginnen Sie erneut.',
+    OFFER_EXPIRED:
+        'Das Angebot ist beendet. Wählen Sie ein laufendes Angebot oder erstellen Sie ein neues.',
+    ONBOARDING_CODE_REQUIRED:
+        'Der Code-Austausch ist fehlgeschlagen: Das Unternehmen muss sich in seinem Panel erneut mit Meta verbinden.',
+    OUTSIDE_SERVICE_WINDOW:
+        'Der Kunde hat dieser Nummer in den letzten 24 Stunden nicht geschrieben; nur genehmigte Vorlagen können gesendet werden.',
+    PARTNERS_UNAVAILABLE: 'Genehmigungen sind nicht verfügbar.',
+    PASSKEYS_UNAVAILABLE:
+        'Passkeys sind unter dieser Adresse nicht verfügbar. Melden Sie sich mit Ihrem Passwort an.',
+    PASSKEY_EXISTS: 'Dieser Passkey ist bereits registriert.',
+    PASSKEY_INVALID:
+        'Dieser Passkey konnte nicht verifiziert werden. Versuchen Sie es erneut oder melden Sie sich mit Ihrem Passwort an.',
+    PASSKEY_LIMIT:
+        'Sie haben das Passkey-Limit erreicht. Entfernen Sie zuerst einen.',
+    PASSWORD_RESET_REQUIRED:
+        'Wählen Sie über „Passwort vergessen“ ein neues Passwort, um fortzufahren.',
+    PAYTR_UNAVAILABLE:
+        'PayTR hat nicht geantwortet. Versuchen Sie es später erneut.',
+    PLAN_EXISTS: 'Ein Tarif mit diesem Schlüssel existiert bereits.',
+    PLAN_REQUEST_CLOSED: 'Die Anfrage ist bereits geschlossen.',
+    PROVIDER_EXISTS:
+        'Messora hat bereits einen Schlüssel für diesen Anbieter; bearbeiten Sie stattdessen diesen.',
+    REFERRAL_DECIDED:
+        'Über diese Empfehlung wurde bereits entschieden; widerrufen Sie stattdessen eine zählende.',
+    REFERRAL_NOT_IN_REVIEW:
+        'Nur eine Empfehlung, die auf Prüfung wartet, kann genehmigt werden.',
+    REFERRAL_NOT_QUALIFIED:
+        'Nur eine zählende Empfehlung kann widerrufen werden.',
+    REWARD_REVOKED: 'Diese Prämie wurde bereits widerrufen.',
+    SEALER_UNAVAILABLE: 'Geheimnisse können nicht gespeichert werden.',
+    STORAGE_UNAVAILABLE: 'Der Dateispeicher ist nicht verfügbar.',
+    SUPPORT_ACCESS_UNAVAILABLE: 'Support-Zugriff ist nicht verfügbar.',
+    SUPPORT_READ_ONLY: 'Diese Support-Sitzung ist schreibgeschützt.',
+    SUPPORT_SESSION: 'Dies ist in einer Support-Sitzung nicht möglich.',
+    SUPPORT_SESSION_NOT_ALLOWED:
+        'Dies ist in einer Support-Sitzung nicht möglich.',
+    SUPPORT_TICKET_MERGED:
+        'Diese Support-Anfrage wurde mit einer anderen zusammengeführt; fahren Sie dort fort.',
+    SUPPORT_TICKET_NOT_RESOLVED:
+        'Eine Support-Anfrage kann bewertet werden, sobald sie gelöst oder geschlossen ist.',
+    TENANT_NOT_ACTIVE: 'Das Unternehmen ist nicht aktiv.',
+    TENANT_NOT_FOUND: 'Unter dieser Adresse gibt es keinen Messora-Workspace.',
+    TENANT_NOT_SUSPENDED: 'Das Unternehmen ist nicht gesperrt.',
+    TENANT_SUSPENDED: 'Dieser Workspace ist gesperrt.',
+    TOO_MANY_DRAFTS:
+        'Löschen Sie zuerst einige Vorlagenentwürfe (höchstens 200).',
+    UNEXPECTED_RESPONSE:
+        'Der Server hat eine unerwartete Antwort gesendet. Versuchen Sie es erneut.',
+    WEB_PUSH_DISABLED: 'Web-Push ist nicht verfügbar.',
+    WEB_PUSH_UNAVAILABLE: 'Web-Push kann hier nicht konfiguriert werden.',
+};
+export default errors;

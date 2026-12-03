@@ -91,13 +91,26 @@ type Suggestions struct {
 
 // Locales, date and time formats the panel supports.
 var (
-	Locales     = []string{"en", "tr"}
+	Locales     = []string{"en", "tr", "de", "fr", "it", "es"}
 	DateFormats = []string{"dd.MM.yyyy", "dd/MM/yyyy", "MM/dd/yyyy", "yyyy-MM-dd", "d MMM yyyy"}
 	TimeFormats = []string{"24h", "12h"}
 	SetupSteps  = []string{"organization", "industry", "language", "region", "email", "whatsapp", "security", "team"}
 	// Industries are the sectors of the setup wizard (migration 00040).
 	Industries = []string{"ecommerce", "retail", "health", "education", "travel", "realestate", "services", "other"}
 )
+
+// Locale is the panel language of a language tag ("de-DE" → "de"), English
+// when the panel has no such language.
+func Locale(tag string) string {
+	tag = strings.ToLower(strings.TrimSpace(tag))
+	if i := strings.IndexAny(tag, "-_,;"); i >= 0 {
+		tag = tag[:i]
+	}
+	if slices.Contains(Locales, tag) {
+		return tag
+	}
+	return "en"
+}
 
 // Defaults returns the initial settings. Two-factor authentication is not
 // required for any role until an owner or admin turns it on.

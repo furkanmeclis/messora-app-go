@@ -1,3 +1,5 @@
+import { intlLocale, isLocale } from '../i18n/config.ts';
+
 /** How dates are shown: the signed-in user's zone and language, and the
  * workspace's date and time formats. */
 export type DisplayPrefs = {
@@ -31,7 +33,7 @@ export function prefsFor(
     }
     return {
         timeZone: tz,
-        locale: locale === 'tr' ? 'tr-TR' : 'en-GB',
+        locale: isLocale(locale) ? intlLocale(locale) : 'en-GB',
         dateFormat,
         timeFormat: timeFormat === '12h' ? '12h' : '24h',
     };

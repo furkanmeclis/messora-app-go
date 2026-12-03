@@ -1,0 +1,43 @@
+import type { Messages } from '../en';
+
+const table: Messages['table'] = {
+    search: 'Buscar…',
+    noMatch: 'Nada coincide con la búsqueda.',
+    selectAll: 'Seleccionar todo en esta página',
+    selectRow: 'Seleccionar fila',
+    selected: '{count} seleccionados',
+    selectedAll: 'Los {count} seleccionados',
+    selectAllMatching: 'Seleccionar los {count} coincidentes',
+    pageSelected: 'Están seleccionados los {count} de esta página.',
+    allSelected: 'Están seleccionados los {count} elementos coincidentes.',
+    clearSelection: 'Borrar selección',
+    noRows: 'No hay registros',
+    rows: '{from}–{to} de {total}',
+    rowsMore: '{from}–{to} de más de {total}',
+    moreExist: 'Hay más filas; se cargan a medida que avanza de página.',
+    loadedOnly: 'Solo en las filas cargadas',
+    loadedOnlyHint:
+        'La búsqueda y la ordenación abarcan las filas cargadas hasta ahora; el resto se está cargando.',
+    capped: 'Se han cargado las primeras {count} filas. Use los filtros o una exportación para el resto.',
+    rowsPerPage: 'Filas por página',
+    page: 'Página',
+    of: 'de {count}',
+    first: 'Primera página',
+    previous: 'Página anterior',
+    next: 'Página siguiente',
+    last: 'Última página',
+    columns: 'Columnas',
+    density: 'Densidad',
+    compact: 'Compacta',
+    comfortable: 'Cómoda',
+    sortAsc: 'Orden ascendente',
+    sortDesc: 'Orden descendente',
+    actions: 'Acciones',
+    refresh: 'Actualizar',
+    loading: 'Cargando…',
+    bulkDone: '{count} actualizado|{count} actualizados',
+    bulkNothing:
+        'No hay nada que cambiar: los elementos seleccionados ya coinciden.',
+    keyboard: 'Mayús + clic para seleccionar un rango · Esc borra la selección',
+};
+export default table;

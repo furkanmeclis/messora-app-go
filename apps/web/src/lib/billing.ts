@@ -7,6 +7,8 @@
  * same rule as the API.
  */
 
+import { intlLocale, isLocale } from '../i18n/config.ts';
+
 /** Kuruş of a TL decimal string ("3588.00", "2990", "1.234,56" is not). */
 export function toKurus(amount: string | null | undefined): number | null {
     if (amount === null || amount === undefined) return null;
@@ -54,10 +56,13 @@ export function formatTL(
 ): string {
     const k = typeof value === 'number' ? value : toKurus(value ?? null);
     if (k === null) return '—';
-    const num = new Intl.NumberFormat(locale === 'tr' ? 'tr-TR' : 'en-GB', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    }).format(k / 100);
+    const num = new Intl.NumberFormat(
+        isLocale(locale) ? intlLocale(locale) : 'en-GB',
+        {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        },
+    ).format(k / 100);
     return locale === 'tr' ? `${num} TL` : `TRY ${num}`;
 }
 

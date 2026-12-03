@@ -5,6 +5,7 @@
  * values and quick tips the guide recommends. Pure: unit-tested.
  */
 import { SECTOR_CONTENT, type GuideTemplate } from './sector-content.ts';
+import { isLocale } from '../i18n/config.ts';
 
 export const INDUSTRIES = [
     'ecommerce',
@@ -119,7 +120,11 @@ const PRESETS: Record<Industry, PresetSuggestion[]> = {
 /** The website's solution page of a sector ("other" has none). */
 export function solutionPath(industry: Industry, locale: string): string {
     const slug = SECTOR_CONTENT[industry]?.slug;
-    const prefix = lang(locale) === 'en' ? '/en' : '';
+    const prefix = !isLocale(locale)
+        ? '/en'
+        : locale === 'tr'
+          ? ''
+          : `/${locale}`;
     return slug ? `${prefix}/solutions/${slug}` : `${prefix}/solutions`;
 }
 
