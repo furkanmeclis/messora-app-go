@@ -94,6 +94,10 @@ type Config struct {
 	// Google is the platform admin panel's Google connection (GOOGLE_*,
 	// docs/GOOGLE.md); values saved in the panel win over it.
 	Google GoogleConfig
+	// Turnstile is the Cloudflare Turnstile secret that guards the sign-up
+	// and password-reset endpoints (TURNSTILE_SECRET). An empty secret
+	// disables the check, so panels and CI without it keep working.
+	Turnstile TurnstileConfig
 	// ObsoleteEnv lists the ignored variables of ObsoleteMetaEnv that are
 	// set in the environment.
 	ObsoleteEnv []string
@@ -215,6 +219,13 @@ type S3Config struct {
 	AccessKeyID     string
 	SecretAccessKey Secret
 	SSE             string
+}
+
+// TurnstileConfig holds the Cloudflare Turnstile secret used to verify the
+// challenge token on sign-up and password-reset requests. An empty Secret
+// disables verification (the endpoints then accept requests without a token).
+type TurnstileConfig struct {
+	Secret Secret // TURNSTILE_SECRET
 }
 
 // SMTPConfig configures outgoing e-mail; an empty Host disables e-mail.
@@ -413,6 +424,9 @@ func loadFrom(getenv func(string) string, file map[string]string) (*Config, erro
 			GTMContainerID:    strings.TrimSpace(l.str("GOOGLE_GTM_CONTAINER_ID", "")),
 			SearchConsoleSite: strings.TrimSpace(l.str("GOOGLE_SEARCH_CONSOLE_SITE", "")),
 			APIBaseURL:        strings.TrimRight(l.str("GOOGLE_API_BASE_URL", ""), "/"),
+		},
+		Turnstile: TurnstileConfig{
+			Secret: Secret(l.str("TURNSTILE_SECRET", "")),
 		},
 		AIFakeProvider: l.bool("AI_FAKE_PROVIDER", false),
 		webhookCIDRs:   l.str("WEBHOOK_ALLOWED_CIDRS", ""),

@@ -140,11 +140,13 @@ export async function forgotPasswordAction(
     form: FormData,
 ): Promise<ActionResult<{ email: string }>> {
     const email = field(form, 'email');
+    const captcha = field(form, 'cf-turnstile-response');
     return runAction(
         () =>
             api('/auth/password/forgot', {
                 method: 'POST',
                 auth: 'none',
+                captcha,
                 body: { email },
             }).then(() => ({ email })),
         (await getT())('auth.forgot.sent'),
@@ -220,6 +222,7 @@ export async function signupAction(
             await api<SignupResponse>('/auth/signup', {
                 method: 'POST',
                 auth: 'none',
+                captcha: field(form, 'cf-turnstile-response'),
                 body,
             })
         ).data;

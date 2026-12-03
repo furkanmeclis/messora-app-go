@@ -74,6 +74,12 @@ type Options = {
      * confirmation tokens live in that workspace.
      */
     workspace?: string;
+    /**
+     * A Cloudflare Turnstile token, forwarded to the API as the
+     * `Cf-Turnstile-Response` header on the sign-up and password-reset
+     * endpoints. Empty or omitted sends no header.
+     */
+    captcha?: string;
 };
 
 /**
@@ -119,6 +125,7 @@ export async function api<T>(
     }
     if (o.body !== undefined) h.set('Content-Type', 'application/json');
     if (o.idempotencyKey) h.set('Idempotency-Key', o.idempotencyKey);
+    if (o.captcha) h.set('Cf-Turnstile-Response', o.captcha);
     const workspace = workspaceId(o.workspace);
     if (workspace) h.set(WORKSPACE_HEADER, workspace);
 

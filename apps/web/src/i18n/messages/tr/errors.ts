@@ -10,6 +10,8 @@ const errors: Messages['errors'] = {
     API_KEY_INVALID: 'API anahtarı geçersiz.',
     CAMPAIGN_ACTIVE: 'Kampanya çalışıyor. Önce duraklatın.',
     CAMPAIGN_STARTED: 'Kampanya zaten başladı.',
+    CAPTCHA_FAILED:
+        'İnsan olduğunuzu doğrulayamadık. Lütfen tekrar deneyin.',
     CHANNEL_FORBIDDEN: 'Bu kanalı kullanamazsınız.',
     CONFLICT:
         'Bu işlem mevcut durumla çakışıyor. Sayfayı yenileyip tekrar deneyin.',

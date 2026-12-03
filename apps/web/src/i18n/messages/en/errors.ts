@@ -10,6 +10,7 @@ const errors = {
     API_KEY_INVALID: 'The API key is invalid.',
     CAMPAIGN_ACTIVE: 'The campaign is running. Pause it first.',
     CAMPAIGN_STARTED: 'The campaign has already started.',
+    CAPTCHA_FAILED: 'Could not verify that you are human. Please try again.',
     CHANNEL_FORBIDDEN: 'You cannot use this channel.',
     CONFLICT: 'This conflicts with the current state. Reload and try again.',
     CONTACT_EXISTS: 'A contact with this phone number already exists.',

@@ -333,6 +333,9 @@ services:
       PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost}
       # The admin host (admin.<base>) and the workspace addresses.
       MESSORA_BASE_DOMAIN: ${TENANT_BASE_DOMAIN:-}
+      # Cloudflare Turnstile site key (public) for the sign-up / reset widget;
+      # the matching TURNSTILE_SECRET goes to the API through .env.
+      TURNSTILE_SITEKEY: ${TURNSTILE_SITEKEY:-}
     volumes:
       - type: volume
         source: messora-secrets
