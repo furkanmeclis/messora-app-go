@@ -30,6 +30,11 @@ const common: Messages['common'] = {
         home: 'Ir a la página de inicio',
     },
     retry: 'Reintentar',
+    updated: {
+        title: 'Messora se ha actualizado',
+        body: 'Esta pestaña sigue usando la versión anterior. Recargue la página para continuar; copie antes lo que no haya guardado.',
+        reload: 'Recargar la página',
+    },
     yes: 'Sí',
     no: 'No',
     on: 'Activado',

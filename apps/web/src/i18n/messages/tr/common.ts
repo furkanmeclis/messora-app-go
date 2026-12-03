@@ -30,6 +30,11 @@ const common: Messages['common'] = {
         home: 'Ana sayfaya dön',
     },
     retry: 'Tekrar dene',
+    updated: {
+        title: 'Messora güncellendi',
+        body: 'Bu sekme hâlâ önceki sürümle çalışıyor. Devam etmek için sayfayı yenileyin; kaydetmediğiniz bir şey varsa önce kopyalayın.',
+        reload: 'Sayfayı yenile',
+    },
     yes: 'Evet',
     no: 'Hayır',
     on: 'Açık',

@@ -30,6 +30,11 @@ const common: Messages['common'] = {
         home: 'Vai alla pagina iniziale',
     },
     retry: 'Riprova',
+    updated: {
+        title: 'Messora è stato aggiornato',
+        body: 'Questa scheda usa ancora la versione precedente. Ricarichi la pagina per continuare; copi prima ciò che non ha salvato.',
+        reload: 'Ricarica la pagina',
+    },
     yes: 'Sì',
     no: 'No',
     on: 'Attivo',

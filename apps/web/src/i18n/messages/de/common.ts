@@ -30,6 +30,11 @@ const common: Messages['common'] = {
         home: 'Zur Startseite',
     },
     retry: 'Erneut versuchen',
+    updated: {
+        title: 'Messora wurde aktualisiert',
+        body: 'Dieser Tab verwendet noch die vorherige Version. Laden Sie die Seite neu, um fortzufahren; kopieren Sie vorher alles, was Sie noch nicht gespeichert haben.',
+        reload: 'Seite neu laden',
+    },
     yes: 'Ja',
     no: 'Nein',
     on: 'An',
