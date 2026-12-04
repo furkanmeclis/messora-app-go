@@ -63,13 +63,14 @@ Listede her passkey'in eklenme ve son kullanım tarihini görürsünüz; **Yenid
 
 > **Not:** Passkey'ler Messora adreslerinde (`app.messora.tech` ve firmanızın Messora alt alan adı) çalışır, özel alan adlarında çalışmaz. Orada şifre ve doğrulayıcı uygulamayla giriş yaparsınız.
 
-## Bağlı hesaplar (GitHub ve Google)
+## Bağlı hesaplar (GitHub, Google ve Apple)
 
-GitHub ya da Google ile giriş, yalnızca Messora bu sağlayıcıları açtıysa kullanılabilir; açık değilse **Bağlı hesaplar** kartı görünmez. Kart görünüyorsa:
+GitHub, Google ya da Apple ile giriş, yalnızca Messora bu sağlayıcıları açtıysa kullanılabilir; açık değilse **Bağlı hesaplar** kartı görünmez. Kart görünüyorsa:
 
 - Bir sağlayıcıyı bağlamak için **Bağla**'ya, kaldırmak için **Bağlantıyı kaldır**'a basın. İkisi de kimliğinizi yeniden doğrulamanızı ister.
 - Bağlantıyı kaldırsanız da şifreniz çalışmaya devam eder.
 - Sağlayıcıyla giriş tek bir adım sayılır: iki adımlı doğrulamanız açıksa doğrulayıcı uygulamadaki kod yine sorulur.
+- Apple ile girerken e-posta adresinizi gizleyebilirsiniz. Başka bir adrese davet edildiyseniz önce o adresle giriş yapın, sonra Apple'ı buradan bağlayın: Messora gizli bir adresi hesabınızla kendiliğinden eşleştiremez.
 
 ## Açık oturumlar
 

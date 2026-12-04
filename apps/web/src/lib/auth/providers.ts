@@ -1,10 +1,11 @@
 /** External sign-in providers. */
-export const PROVIDERS = ['github', 'google'] as const;
+export const PROVIDERS = ['github', 'google', 'apple'] as const;
 export type Provider = (typeof PROVIDERS)[number];
 
 export const PROVIDER_LABELS: Record<Provider, string> = {
     github: 'GitHub',
     google: 'Google',
+    apple: 'Apple',
 };
 
 export function isProvider(v: string): v is Provider {
@@ -18,6 +19,7 @@ export const OAUTH_ERROR_CODES = [
     'OAUTH_FAILED',
     'OAUTH_EMAIL_UNVERIFIED',
     'OAUTH_NO_ACCOUNT',
+    'OAUTH_RELAY_NO_ACCOUNT',
     'OAUTH_ACCOUNT_UNVERIFIED',
     'OAUTH_IDENTITY_TAKEN',
     'OAUTH_ALREADY_LINKED',

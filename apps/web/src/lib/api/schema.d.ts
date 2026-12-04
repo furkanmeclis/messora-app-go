@@ -173,7 +173,7 @@ export interface paths {
         };
         /**
          * Sign-in methods the mobile app may offer at this address
-         * @description Google sign-in is offered when the Google provider is on (admin panel → Sign-in methods) and an Android or iOS client ID is set. `workspace` names the workspace of a Kurumsal address or custom domain (null at the shared app host).
+         * @description Google sign-in is offered when the Google provider is on (admin panel → Sign-in methods) and an Android or iOS client ID is set; Apple's when it is on with the app's bundle ID (shown on iOS only). `workspace` names the workspace of a Kurumsal address or custom domain (null at the shared app host).
          */
         get: operations['getMobileAuthCapabilities'];
         put?: never;
@@ -255,6 +255,46 @@ export interface paths {
          * @description The token's signature, issuer, audience (the Android and iOS client IDs; or the web client ID with one of them as authorized party) and nonce are checked. Accounts are linked as on the web (verified addresses on both sides); without an account the answer is 403 OAUTH_NO_ACCOUNT (sign-up stays on the web). A second factor is asked when TOTP is on.
          */
         post: operations['mobileGoogleLogin'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/mobile/auth/apple/nonce': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A one-time nonce for Sign in with Apple
+         * @description The app passes the nonce to iOS's Apple sign-in; the identity token must carry it. Single use, 10 minutes.
+         */
+        post: operations['createMobileAppleNonce'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/mobile/auth/apple': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign the mobile app in with an Apple identity token
+         * @description The token's signature, issuer, audience (the app's bundle ID), expiry and nonce are checked. The authorization code is exchanged for a refresh token, kept sealed to revoke the authorization later. Accounts are linked as with Google; without one the answer is 403 OAUTH_NO_ACCOUNT, or 403 OAUTH_RELAY_NO_ACCOUNT when Apple hides the address. A second factor is asked when TOTP is on.
+         */
+        post: operations['mobileAppleLogin'];
         delete?: never;
         options?: never;
         head?: never;
@@ -3910,8 +3950,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Begin signing in (or up) with GitHub or Google
-         * @description Returns the provider's authorization address (PKCE, state and, for Google, an OpenID Connect nonce; valid 10 minutes). The callback is always the shared app host; a sign-in started at a Kurumsal address returns there afterwards. 404 OAUTH_PROVIDER_DISABLED unless the platform admin turned the provider on.
+         * Begin signing in (or up) with GitHub, Google or Apple
+         * @description Returns the provider's authorization address (state; PKCE for GitHub and Google; an OpenID Connect nonce for Google and Apple; valid 10 minutes). Apple answers with a cross-site form post, so at the shared app host its sign-in is bound to the browser with `browser`. The callback is always the shared app host; a sign-in started at a Kurumsal address returns there afterwards. 404 OAUTH_PROVIDER_DISABLED unless the platform admin turned the provider on.
          */
         post: operations['startOAuthLogin'];
         delete?: never;
@@ -3930,8 +3970,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Finish a GitHub or Google sign-in at the shared app host
-         * @description Exchanges the code (with the PKCE verifier) and reads the provider's verified e-mail address. A linked account signs in; an account with the same verified address is linked first (never when either side is unverified). Errors: 400 OAUTH_STATE_INVALID, 403 OAUTH_EMAIL_UNVERIFIED, 403 OAUTH_NO_ACCOUNT, 409 OAUTH_IDENTITY_TAKEN, 404 OAUTH_PROVIDER_DISABLED.
+         * Finish a GitHub, Google or Apple sign-in at the shared app host
+         * @description Exchanges the code (with the PKCE verifier) and reads the provider's verified e-mail address. A linked account signs in; an account with the same verified address is linked first (never when either side is unverified). Errors: 400 OAUTH_STATE_INVALID, 403 OAUTH_EMAIL_UNVERIFIED, 403 OAUTH_NO_ACCOUNT, 403 OAUTH_RELAY_NO_ACCOUNT (Apple hides the address, and no account uses the relay address), 409 OAUTH_IDENTITY_TAKEN, 404 OAUTH_PROVIDER_DISABLED.
          */
         post: operations['completeOAuth'];
         delete?: never;
@@ -3947,7 +3987,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** GitHub and Google accounts linked to the signed-in person */
+        /** GitHub, Google and Apple accounts linked to the signed-in person */
         get: operations['listMyIdentities'];
         put?: never;
         post?: never;
@@ -3967,13 +4007,13 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Begin linking a GitHub or Google account
-         * @description Requires recent re-authentication. Returns the provider's authorization address.
+         * Begin linking a GitHub, Google or Apple account
+         * @description Requires recent re-authentication. Returns the provider's authorization address. Apple needs `browser` at the shared app host (see startOAuthLogin).
          */
         post: operations['linkMyIdentity'];
         /**
-         * Unlink a GitHub or Google account
-         * @description Requires recent re-authentication.
+         * Unlink a GitHub, Google or Apple account
+         * @description Requires recent re-authentication. Apple's authorization is revoked at Apple too.
          */
         delete: operations['unlinkMyIdentity'];
         options?: never;
@@ -4570,7 +4610,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** GitHub and Google sign-in settings */
+        /** GitHub, Google and Apple sign-in settings */
         get: operations['getPlatformSignInSettings'];
         put?: never;
         post?: never;
@@ -4578,10 +4618,30 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Change GitHub and Google sign-in settings
-         * @description Turning a provider on needs its client ID and secret. Both are off by default.
+         * Change GitHub, Google and Apple sign-in settings
+         * @description Turning a provider on needs its client ID and secret; Apple needs its Services ID, team ID, key ID and private key. All are off by default.
          */
         patch: operations['updatePlatformSignInSettings'];
+        trace?: never;
+    };
+    '/platform/settings/sign-in/apple/test': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check the stored Apple key and identifiers
+         * @description Signs a client secret with the stored private key and asks Apple's token endpoint whether it accepts the Services ID (and the bundle ID, when set) with it. Nothing is changed and nobody signs in.
+         */
+        post: operations['testPlatformAppleSignIn'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     '/platform/overview': {
@@ -17447,7 +17507,7 @@ export interface components {
             locale: components['schemas']['Locale'];
             /** @enum {boolean} */
             accept_terms: true;
-            /** @description From a GitHub or Google sign-in without an account (signup_required): the provider's verified address becomes the account's (email must match), and it is linked; no verification e-mail follows. */
+            /** @description From a GitHub, Google or Apple sign-in without an account (signup_required): the provider's verified address becomes the account's (email must match), and it is linked; no verification e-mail follows. */
             oauth_ticket?: string;
             attribution?: components['schemas']['SignupAttribution'];
             /** @description An invitation code (the sign-up link's invite parameter). A working code makes the new company a referral of the inviting one and gives it the programme's advantage; an unknown or switched-off code is ignored (the sign-up goes on). */
@@ -17598,8 +17658,11 @@ export interface components {
             /** @description The passkey is backed up (synced across the person's devices). */
             synced: boolean;
         };
-        /** @enum {string} */
-        OAuthProviderName: 'github' | 'google';
+        /**
+         * @description More providers may be added; a client ignores one it does not know.
+         * @enum {string}
+         */
+        OAuthProviderName: 'github' | 'google' | 'apple';
         OAuthStartRequest: {
             /** @enum {string} */
             intent: 'login' | 'signup';
@@ -17610,6 +17673,12 @@ export interface components {
             workspace?: string;
             /** @description Panel path to open afterwards. */
             next?: string;
+            browser?: components['schemas']['OAuthBrowser'];
+        };
+        /** @description A random value the panel keeps in a cookie of the browser that starts the sign-in; the callback must present the same one. Required for Apple at the shared app host. */
+        OAuthBrowser: string;
+        OAuthLinkRequest: {
+            browser?: components['schemas']['OAuthBrowser'];
         };
         OAuthStart: {
             authorize_url: string;
@@ -17617,6 +17686,9 @@ export interface components {
         OAuthCallbackRequest: {
             code: string;
             state: string;
+            browser?: components['schemas']['OAuthBrowser'];
+            /** @description Apple only: the person's name, which Apple hands to the browser at the first consent and never again. */
+            name?: string;
         };
         OAuthResult: {
             /**
@@ -17636,10 +17708,16 @@ export interface components {
             signup_ticket?: string;
             email?: string;
             name?: string;
+            /** @description With signup_required: email is Apple's relay address (the person hides their own). */
+            private_email?: boolean;
         };
         LinkedIdentity: {
             provider: components['schemas']['OAuthProviderName'];
             email: string;
+            /** @description Apple only: email is a relay address that forwards to the person's own. */
+            private_email?: boolean;
+            /** @description Apple only: the person stopped the forwarding of the relay address. */
+            email_disabled?: boolean;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -17648,8 +17726,18 @@ export interface components {
         PlatformSignInProvider: {
             provider: components['schemas']['OAuthProviderName'];
             enabled: boolean;
+            /** @description Apple: the Services ID. */
             client_id?: string;
+            /** @description Apple: whether the private key is stored. */
             client_secret_set: boolean;
+            /** @description Apple only: the developer team's ID. */
+            team_id?: string;
+            /** @description Apple only: the private key's ID. */
+            key_id?: string;
+            /** @description Apple only: the iOS app's bundle ID (native sign-in). */
+            bundle_id?: string;
+            /** @description Apple only: the server-to-server notification endpoint to register at Apple. */
+            notification_url?: string;
             /** @description The redirect URI to register at the provider. */
             callback_url: string;
             /** @description Google only: the Android OAuth client IDs of the mobile app (ID token audiences). */
@@ -17666,8 +17754,16 @@ export interface components {
         };
         PlatformSignInProviderPatch: {
             enabled?: boolean;
+            /** @description Apple: the Services ID. */
             client_id?: string;
+            /** @description Apple: the private key, the content of the .p8 file. */
             client_secret?: string;
+            /** @description Apple only: the developer team's ID (10 characters). */
+            team_id?: string;
+            /** @description Apple only: the private key's ID (10 characters). */
+            key_id?: string;
+            /** @description Apple only: the iOS app's bundle ID; empty turns native sign-in off. */
+            bundle_id?: string;
             clear_secret?: boolean;
             /** @description Google only: replaces the Android client IDs of the mobile app. */
             android_client_ids?: string[];
@@ -17678,6 +17774,22 @@ export interface components {
             allow_signup?: boolean;
             github?: components['schemas']['PlatformSignInProviderPatch'];
             google?: components['schemas']['PlatformSignInProviderPatch'];
+            apple?: components['schemas']['PlatformSignInProviderPatch'];
+        };
+        /**
+         * @description accepted — Apple knows the identifier and accepts the key for it; refused — it does not; unknown — Apple did not answer as expected.
+         * @enum {string}
+         */
+        PlatformAppleSignInCheck: 'accepted' | 'refused' | 'unknown';
+        PlatformAppleSignInTest: {
+            /** @description The stored key signs a client secret. */
+            signed: boolean;
+            services_id: components['schemas']['PlatformAppleSignInCheck'];
+            bundle_id?: components['schemas']['PlatformAppleSignInCheck'];
+        };
+        PlatformAppleSignInTestResponse: {
+            data: components['schemas']['PlatformAppleSignInTest'];
+            meta: components['schemas']['Meta'];
         };
         PasskeyOptionsResponse: {
             data: components['schemas']['PasskeyOptions'];
@@ -20457,6 +20569,26 @@ export interface components {
             data: components['schemas']['MobileGoogleNonce'];
             meta: components['schemas']['Meta'];
         };
+        MobileAppleLoginRequest: {
+            /** @description Apple's identityToken. */
+            id_token: string;
+            /** @description The nonce of createMobileAppleNonce. */
+            nonce: string;
+            /** @description Apple's authorizationCode (single use, 5 minutes). */
+            authorization_code?: string;
+            device: components['schemas']['MobileDeviceInput'];
+            /** Format: uuid */
+            workspace?: string;
+        };
+        MobileAppleNonce: {
+            nonce: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        MobileAppleNonceResponse: {
+            data: components['schemas']['MobileAppleNonce'];
+            meta: components['schemas']['Meta'];
+        };
         MobileRefreshRequest: {
             refresh_token: string;
             installation_id: string;
@@ -20519,6 +20651,14 @@ export interface components {
                 enabled: boolean;
                 /** @description The web client ID, for Android's server client ID (the ID token's audience). */
                 web_client_id: string | null;
+                /** @description An Android client ID is set. */
+                android?: boolean;
+                /** @description An iOS client ID is set. */
+                ios?: boolean;
+            };
+            /** @description Absent on servers older than Apple sign-in. */
+            apple?: {
+                enabled: boolean;
             };
             /** @description Always false for now (docs/MOBILE.md). */
             passkeys: boolean;
@@ -23117,6 +23257,52 @@ export interface operations {
         requestBody: {
             content: {
                 'application/json': components['schemas']['MobileGoogleLoginRequest'];
+            };
+        };
+        responses: {
+            /** @description Signed in, or a second factor is required */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileLoginResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createMobileAppleNonce: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Nonce */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileAppleNonceResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    mobileAppleLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MobileAppleLoginRequest'];
             };
         };
         responses: {
@@ -29491,7 +29677,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                'application/json': components['schemas']['OAuthLinkRequest'];
+            };
+        };
         responses: {
             /** @description Where to send the browser */
             200: {
@@ -30491,6 +30681,27 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformSignInSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    testPlatformAppleSignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What worked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformAppleSignInTestResponse'];
                 };
             };
             default: components['responses']['Error'];

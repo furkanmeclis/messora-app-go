@@ -21,8 +21,11 @@ const errors: Messages['errors'] = {
     PASSWORD_RESET_REQUIRED:
         'Debe cambiar su contraseña. Restablézcala desde el panel web y luego inicie sesión.',
     OAUTH_NO_ACCOUNT:
-        'Ninguna cuenta de Messora usa esta dirección de Google. Pida una invitación a su espacio de trabajo.',
-    OAUTH_EMAIL_UNVERIFIED: 'Google no ha verificado este correo electrónico.',
+        'Ninguna cuenta de Messora usa esta dirección. Pida una invitación a su espacio de trabajo.',
+    OAUTH_RELAY_NO_ACCOUNT:
+        'Apple oculta su dirección de correo electrónico, por lo que Messora no puede encontrar su cuenta. Inicie sesión con la dirección a la que se envió la invitación y después vincule Apple en el panel web, en Cuenta → Seguridad.',
+    OAUTH_EMAIL_UNVERIFIED:
+        'Este correo electrónico no está verificado en el proveedor.',
     OAUTH_ACCOUNT_UNVERIFIED:
         'Verifique primero su correo electrónico de Messora.',
     OAUTH_NONCE_INVALID:

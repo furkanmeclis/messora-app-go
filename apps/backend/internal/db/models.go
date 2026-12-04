@@ -2272,13 +2272,17 @@ type User struct {
 }
 
 type UserIdentity struct {
-	ID         uuid.UUID
-	UserID     uuid.UUID
-	Provider   string
-	Subject    string
-	Email      string
-	CreatedAt  time.Time
-	LastUsedAt *time.Time
+	ID              uuid.UUID
+	UserID          uuid.UUID
+	Provider        string
+	Subject         string
+	Email           string
+	CreatedAt       time.Time
+	LastUsedAt      *time.Time
+	PrivateEmail    bool
+	EmailDisabledAt *time.Time
+	RefreshTokenEnc []byte
+	TokenClientID   *string
 }
 
 type UserInvitation struct {

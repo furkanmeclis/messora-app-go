@@ -19,8 +19,11 @@ const errors: Messages['errors'] = {
     PASSWORD_RESET_REQUIRED:
         'La password deve essere cambiata. La reimposti dal pannello web, poi acceda.',
     OAUTH_NO_ACCOUNT:
-        'Nessun account Messora usa questo indirizzo Google. Chieda un invito al Suo spazio di lavoro.',
-    OAUTH_EMAIL_UNVERIFIED: 'Google non ha verificato questo indirizzo e-mail.',
+        'Nessun account Messora usa questo indirizzo. Chieda un invito al Suo spazio di lavoro.',
+    OAUTH_RELAY_NO_ACCOUNT:
+        'Apple nasconde il Suo indirizzo e-mail, quindi Messora non può trovare il Suo account. Acceda con l’indirizzo a cui è stato inviato l’invito, poi colleghi Apple nel pannello web in Account → Sicurezza.',
+    OAUTH_EMAIL_UNVERIFIED:
+        'Questo indirizzo e-mail non è verificato presso il provider.',
     OAUTH_ACCOUNT_UNVERIFIED:
         'Verifichi prima il Suo indirizzo e-mail Messora.',
     OAUTH_NONCE_INVALID: 'Questo tentativo di accesso è scaduto. Ricominci.',

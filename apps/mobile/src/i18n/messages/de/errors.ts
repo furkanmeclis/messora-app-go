@@ -21,8 +21,11 @@ const errors: Messages['errors'] = {
     PASSWORD_RESET_REQUIRED:
         'Ihr Passwort muss geändert werden. Setzen Sie es im Web-Panel zurück und melden Sie sich dann an.',
     OAUTH_NO_ACCOUNT:
-        'Kein Messora-Konto verwendet diese Google-Adresse. Bitten Sie Ihren Workspace um eine Einladung.',
-    OAUTH_EMAIL_UNVERIFIED: 'Google hat diese E-Mail-Adresse nicht bestätigt.',
+        'Kein Messora-Konto verwendet diese Adresse. Bitten Sie Ihren Workspace um eine Einladung.',
+    OAUTH_RELAY_NO_ACCOUNT:
+        'Apple verbirgt Ihre E-Mail-Adresse. Messora kann Ihr Konto daher nicht finden. Melden Sie sich mit der Adresse an, an die Ihre Einladung ging, und verknüpfen Sie Apple dann im Web-Panel unter Konto → Sicherheit.',
+    OAUTH_EMAIL_UNVERIFIED:
+        'Diese E-Mail-Adresse ist beim Anbieter nicht bestätigt.',
     OAUTH_ACCOUNT_UNVERIFIED:
         'Bestätigen Sie zuerst Ihre Messora-E-Mail-Adresse.',
     OAUTH_NONCE_INVALID:

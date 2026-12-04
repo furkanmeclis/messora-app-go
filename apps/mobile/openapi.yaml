@@ -7996,9 +7996,17 @@ components:
           type: string
         email:
           type: string
+        email_disabled:
+          description: 'Apple only: the person stopped the forwarding of the relay
+            address.'
+          type: boolean
         last_used_at:
           format: date-time
           type: string
+        private_email:
+          description: 'Apple only: email is a relay address that forwards to the
+            person''s own.'
+          type: boolean
         provider:
           $ref: '#/components/schemas/OAuthProviderName'
       required:
@@ -9193,11 +9201,73 @@ components:
         - last_waba_mismatch_at
         - last_mismatch_waba_id
       type: object
+    MobileAppleLoginRequest:
+      additionalProperties: false
+      properties:
+        authorization_code:
+          description: Apple's authorizationCode (single use, 5 minutes).
+          maxLength: 2048
+          type: string
+        device:
+          $ref: '#/components/schemas/MobileDeviceInput'
+        id_token:
+          description: Apple's identityToken.
+          maxLength: 8192
+          minLength: 20
+          type: string
+        nonce:
+          description: The nonce of createMobileAppleNonce.
+          maxLength: 200
+          minLength: 20
+          type: string
+        workspace:
+          format: uuid
+          type: string
+      required:
+        - id_token
+        - nonce
+        - device
+      type: object
+    MobileAppleNonce:
+      properties:
+        expires_at:
+          format: date-time
+          type: string
+        nonce:
+          type: string
+      required:
+        - nonce
+        - expires_at
+      type: object
+    MobileAppleNonceResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/MobileAppleNonce'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     MobileAuthCapabilities:
       properties:
-        google:
+        apple:
+          description: Absent on servers older than Apple sign-in.
           properties:
             enabled:
+              type: boolean
+          required:
+            - enabled
+          type: object
+        google:
+          properties:
+            android:
+              description: An Android client ID is set.
+              type: boolean
+            enabled:
+              type: boolean
+            ios:
+              description: An iOS client ID is set.
               type: boolean
             web_client_id:
               description: The web client ID, for Android's server client ID (the
@@ -9924,9 +9994,11 @@ components:
         - meta
       type: object
     OAuthProviderName:
+      description: More providers may be added; a client ignores one it does not know.
       enum:
         - github
         - google
+        - apple
       type: string
     Offer:
       example:
@@ -19491,13 +19563,14 @@ paths:
           $ref: '#/components/responses/Error'
       security:
         - session: []
-      summary: GitHub and Google accounts linked to the signed-in person
+      summary: GitHub, Google and Apple accounts linked to the signed-in person
       tags:
         - me
       x-mobile: true
   /me/identities/{provider}:
     delete:
-      description: Requires recent re-authentication.
+      description: Requires recent re-authentication. Apple's authorization is revoked
+        at Apple too.
       operationId: unlinkMyIdentity
       parameters:
         - $ref: '#/components/parameters/OAuthProvider'
@@ -19508,7 +19581,7 @@ paths:
           $ref: '#/components/responses/Error'
       security:
         - session: []
-      summary: Unlink a GitHub or Google account
+      summary: Unlink a GitHub, Google or Apple account
       tags:
         - me
       x-mobile: true
@@ -19951,12 +20024,63 @@ paths:
       tags:
         - messages
       x-mobile: true
+  /mobile/auth/apple:
+    post:
+      description: The token's signature, issuer, audience (the app's bundle ID),
+        expiry and nonce are checked. The authorization code is exchanged for a refresh
+        token, kept sealed to revoke the authorization later. Accounts are linked
+        as with Google; without one the answer is 403 OAUTH_NO_ACCOUNT, or 403 OAUTH_RELAY_NO_ACCOUNT
+        when Apple hides the address. A second factor is asked when TOTP is on.
+      operationId: mobileAppleLogin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MobileAppleLoginRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MobileLoginResponse'
+          description: Signed in, or a second factor is required
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - mobile: []
+      summary: Sign the mobile app in with an Apple identity token
+      tags:
+        - mobile
+      x-messora-read-only: allow
+      x-mobile: true
+  /mobile/auth/apple/nonce:
+    post:
+      description: The app passes the nonce to iOS's Apple sign-in; the identity token
+        must carry it. Single use, 10 minutes.
+      operationId: createMobileAppleNonce
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MobileAppleNonceResponse'
+          description: Nonce
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - mobile: []
+      summary: A one-time nonce for Sign in with Apple
+      tags:
+        - mobile
+      x-messora-read-only: allow
+      x-mobile: true
   /mobile/auth/capabilities:
     get:
       description: Google sign-in is offered when the Google provider is on (admin
-        panel → Sign-in methods) and an Android or iOS client ID is set. `workspace`
-        names the workspace of a Kurumsal address or custom domain (null at the shared
-        app host).
+        panel → Sign-in methods) and an Android or iOS client ID is set; Apple's when
+        it is on with the app's bundle ID (shown on iOS only). `workspace` names the
+        workspace of a Kurumsal address or custom domain (null at the shared app host).
       operationId: getMobileAuthCapabilities
       responses:
         "200":

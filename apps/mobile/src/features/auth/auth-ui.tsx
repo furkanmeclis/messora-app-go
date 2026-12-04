@@ -19,7 +19,7 @@ import { MAX_FONT_SCALE, systemType } from '@/ui/kit';
  * large call to action, which a grouped settings list doesn't express well.
  */
 
-const HEIGHT = 52;
+export const AUTH_HEIGHT = 52;
 
 /** A large, full-width button: the screen's main action or an alternative. */
 export function AuthButton({
@@ -58,7 +58,7 @@ export function AuthButton({
                 onPress();
             }}
             style={({ pressed }) => ({
-                height: HEIGHT,
+                height: AUTH_HEIGHT,
                 borderRadius: radius.lg + 2,
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -118,7 +118,7 @@ export const AuthField = forwardRef<
             </Text>
             <View
                 style={{
-                    height: HEIGHT,
+                    height: AUTH_HEIGHT,
                     borderRadius: radius.lg + 2,
                     borderWidth: focused || error ? 1.5 : 1,
                     borderColor: error

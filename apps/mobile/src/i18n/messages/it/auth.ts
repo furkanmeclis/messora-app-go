@@ -15,7 +15,6 @@ const auth: Messages['auth'] = {
     forgot: 'Password dimenticata?',
     or: 'oppure',
     google: 'Continua con Google',
-    googleUnavailable: 'L’accesso con Google non è disponibile al momento.',
     otherAddress: 'Usa un altro indirizzo',
     ownDomain: 'Accedi con il Suo indirizzo',
     ownDomainHint: 'La Sua azienda ha un indirizzo Messora proprio?',

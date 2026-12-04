@@ -77,7 +77,9 @@ type Options struct {
 	// PUBLIC_APP_URL, the base domain).
 	Hosts  tenant.Hosts
 	Argon2 crypto.Argon2Params
-	Logger *slog.Logger
+	// HooksURL is the webhook host's public origin (Apple's notifications).
+	HooksURL string
+	Logger   *slog.Logger
 	// Mail renders the branded e-mails (templates.Default when nil; links
 	// may be http only when PUBLIC_APP_URL is).
 	Mail *templates.Renderer

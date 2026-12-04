@@ -1,6 +1,8 @@
 package identity
 
 import (
+	"encoding/json"
+	"io"
 	"net/http"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
@@ -152,7 +154,7 @@ func (h *Handler) DeletePlatformPasskey(w http.ResponseWriter, r *http.Request, 
 	httpx.NoContent(w)
 }
 
-// ── GitHub and Google ──────────────────────────────────────────────────────
+// ── GitHub, Google and Apple ───────────────────────────────────────────────
 
 // StartOAuthLogin implements api.ServerInterface.
 func (h *Handler) StartOAuthLogin(w http.ResponseWriter, r *http.Request, provider api.OAuthProvider) {
@@ -194,7 +196,15 @@ func (h *Handler) ListMyIdentities(w http.ResponseWriter, r *http.Request) {
 
 // LinkMyIdentity implements api.ServerInterface.
 func (h *Handler) LinkMyIdentity(w http.ResponseWriter, r *http.Request, provider api.OAuthProvider) {
-	out, err := h.svc.LinkIdentity(r.Context(), principal.From(r.Context()), string(provider))
+	// The body is optional: only Apple needs the browser's value.
+	var req api.OAuthLinkRequest
+	if r.ContentLength != 0 {
+		var ok bool
+		if req, ok = decode[api.OAuthLinkRequest](h, w, r); !ok {
+			return
+		}
+	}
+	out, err := h.svc.LinkIdentity(r.Context(), principal.From(r.Context()), string(provider), req.Browser)
 	if err != nil {
 		h.fail(w, r, err)
 		return
@@ -233,4 +243,32 @@ func (h *Handler) UpdatePlatformSignInSettings(w http.ResponseWriter, r *http.Re
 		return
 	}
 	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// TestPlatformAppleSignIn implements api.ServerInterface.
+func (h *Handler) TestPlatformAppleSignIn(w http.ResponseWriter, r *http.Request) {
+	out, err := h.svc.TestAppleSignIn(r.Context())
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// AppleNotification receives Apple's server-to-server notifications
+// (AppleNotificationPath, outside the spec). Apple's signature authenticates
+// them.
+func (h *Handler) AppleNotification(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Payload string `json:"payload"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&body); err != nil || body.Payload == "" {
+		h.fail(w, r, errAppleNotification)
+		return
+	}
+	if err := h.svc.AppleNotification(r.Context(), body.Payload); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusOK)
 }

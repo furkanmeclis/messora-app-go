@@ -280,6 +280,10 @@ const errors: Messages['errors'] = {
         'Este intento de inicio de sesión ha caducado. Empiece de nuevo.',
     OAUTH_NO_ACCOUNT:
         'No hay ninguna cuenta de Messora para esta dirección. Inicie sesión con su contraseña o solicite una invitación.',
+    APPLE_NOTIFICATION_INVALID:
+        'No se ha podido verificar la notificación de Apple.',
+    OAUTH_RELAY_NO_ACCOUNT:
+        'Apple oculta su dirección de correo electrónico, por lo que Messora no puede encontrar la cuenta o la invitación a la que pertenece. Inicie sesión con la dirección a la que se envió la invitación y después vincule Apple en Cuenta → Seguridad.',
     OAUTH_PROVIDER_DISABLED:
         'Este método de inicio de sesión no está disponible.',
     OAUTH_STATE_INVALID:

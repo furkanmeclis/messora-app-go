@@ -63,13 +63,14 @@ The list shows when each passkey was added and last used; manage them with **Ren
 
 > **Note:** Passkeys work at the Messora addresses (`app.messora.tech` and your company's Messora sub-domain), not on custom domains. There you sign in with your password and authenticator app.
 
-## Linked accounts (GitHub and Google)
+## Linked accounts (GitHub, Google and Apple)
 
-Signing in with GitHub or Google is available only when Messora has turned these providers on; otherwise the **Linked accounts** card is not shown. When the card is there:
+Signing in with GitHub, Google or Apple is available only when Messora has turned these providers on; otherwise the **Linked accounts** card is not shown. When the card is there:
 
 - Click **Link** to connect a provider and **Unlink** to remove it. Both ask you to confirm it is you again.
 - Your password keeps working after you unlink.
 - Signing in with a provider counts as one step: if two-factor authentication is on, you are still asked for the code from your authenticator app.
+- With Apple you can hide your e-mail address. If you were invited at another address, sign in with that one first and then link Apple here: Messora cannot connect a hidden address to your account by itself.
 
 ## Active sessions
 

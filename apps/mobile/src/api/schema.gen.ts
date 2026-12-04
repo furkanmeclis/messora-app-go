@@ -2420,7 +2420,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** GitHub and Google accounts linked to the signed-in person */
+        /** GitHub, Google and Apple accounts linked to the signed-in person */
         get: operations["listMyIdentities"];
         put?: never;
         post?: never;
@@ -2441,8 +2441,8 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Unlink a GitHub or Google account
-         * @description Requires recent re-authentication.
+         * Unlink a GitHub, Google or Apple account
+         * @description Requires recent re-authentication. Apple's authorization is revoked at Apple too.
          */
         delete: operations["unlinkMyIdentity"];
         options?: never;
@@ -2699,6 +2699,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mobile/auth/apple": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign the mobile app in with an Apple identity token
+         * @description The token's signature, issuer, audience (the app's bundle ID), expiry and nonce are checked. The authorization code is exchanged for a refresh token, kept sealed to revoke the authorization later. Accounts are linked as with Google; without one the answer is 403 OAUTH_NO_ACCOUNT, or 403 OAUTH_RELAY_NO_ACCOUNT when Apple hides the address. A second factor is asked when TOTP is on.
+         */
+        post: operations["mobileAppleLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mobile/auth/apple/nonce": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A one-time nonce for Sign in with Apple
+         * @description The app passes the nonce to iOS's Apple sign-in; the identity token must carry it. Single use, 10 minutes.
+         */
+        post: operations["createMobileAppleNonce"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mobile/auth/capabilities": {
         parameters: {
             query?: never;
@@ -2708,7 +2748,7 @@ export interface paths {
         };
         /**
          * Sign-in methods the mobile app may offer at this address
-         * @description Google sign-in is offered when the Google provider is on (admin panel → Sign-in methods) and an Android or iOS client ID is set. `workspace` names the workspace of a Kurumsal address or custom domain (null at the shared app host).
+         * @description Google sign-in is offered when the Google provider is on (admin panel → Sign-in methods) and an Android or iOS client ID is set; Apple's when it is on with the app's bundle ID (shown on iOS only). `workspace` names the workspace of a Kurumsal address or custom domain (null at the shared app host).
          */
         get: operations["getMobileAuthCapabilities"];
         put?: never;
@@ -7916,8 +7956,12 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             email: string;
+            /** @description Apple only: the person stopped the forwarding of the relay address. */
+            email_disabled?: boolean;
             /** Format: date-time */
             last_used_at?: string;
+            /** @description Apple only: email is a relay address that forwards to the person's own. */
+            private_email?: boolean;
             provider: components["schemas"]["OAuthProviderName"];
         };
         LinkedIdentityListResponse: {
@@ -8458,9 +8502,37 @@ export interface components {
              */
             waba_mismatches: number;
         };
+        MobileAppleLoginRequest: {
+            /** @description Apple's authorizationCode (single use, 5 minutes). */
+            authorization_code?: string;
+            device: components["schemas"]["MobileDeviceInput"];
+            /** @description Apple's identityToken. */
+            id_token: string;
+            /** @description The nonce of createMobileAppleNonce. */
+            nonce: string;
+            /** Format: uuid */
+            workspace?: string;
+        };
+        MobileAppleNonce: {
+            /** Format: date-time */
+            expires_at: string;
+            nonce: string;
+        };
+        MobileAppleNonceResponse: {
+            data: components["schemas"]["MobileAppleNonce"];
+            meta: components["schemas"]["Meta"];
+        };
         MobileAuthCapabilities: {
-            google: {
+            /** @description Absent on servers older than Apple sign-in. */
+            apple?: {
                 enabled: boolean;
+            };
+            google: {
+                /** @description An Android client ID is set. */
+                android?: boolean;
+                enabled: boolean;
+                /** @description An iOS client ID is set. */
+                ios?: boolean;
                 /** @description The web client ID, for Android's server client ID (the ID token's audience). */
                 web_client_id: string | null;
             };
@@ -8744,8 +8816,11 @@ export interface components {
             };
             meta: components["schemas"]["Meta"];
         };
-        /** @enum {string} */
-        OAuthProviderName: "github" | "google";
+        /**
+         * @description More providers may be added; a client ignores one it does not know.
+         * @enum {string}
+         */
+        OAuthProviderName: "github" | "google" | "apple";
         /**
          * @example {
          *       "coupon_code": "WINTER25",
@@ -15628,6 +15703,52 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationFailed"];
             429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    mobileAppleLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MobileAppleLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Signed in, or a second factor is required */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileLoginResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createMobileAppleNonce: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Nonce */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileAppleNonceResponse"];
+                };
+            };
             default: components["responses"]["Error"];
         };
     };
