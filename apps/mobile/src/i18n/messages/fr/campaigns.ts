@@ -3,11 +3,10 @@ const campaigns: Messages['campaigns'] = {
     title: 'Campagnes',
     create: 'Nouvelle campagne',
     filter: 'Statut',
-    all: 'Toutes',
     emptyTitle: 'Aucune campagne pour l’instant',
     emptyBody:
         'Envoyez un modèle approuvé à une étiquette, un groupe ou un segment.',
-    emptyFiltered: 'Aucune campagne avec ce statut.',
+    emptyFiltered: 'Aucune campagne pour ce filtre',
     selectOne: 'Sélectionnez une campagne pour voir sa progression.',
     search: 'Rechercher des campagnes',
     noResults: 'Aucune campagne ne correspond à la recherche.',
@@ -75,7 +74,6 @@ const campaigns: Messages['campaigns'] = {
         other: 'En pause : {reason}',
     },
     resumesAt: 'Reprend {when}',
-    lastError: 'Dernière erreur : {error}',
     actions: {
         start: 'Démarrer',
         pause: 'Pause',
@@ -92,6 +90,8 @@ const campaigns: Messages['campaigns'] = {
             'Les destinataires qui n’ont pas encore reçu le message sont abandonnés. Cette action est irréversible.',
         deleteTitle: 'Supprimer la campagne ?',
         deleteBody: 'Ses statistiques sont aussi supprimées.',
+        startBodyAll:
+            'Toute l’audience reçoit le message immédiatement. Vous pouvez suspendre ou annuler pendant l’envoi, mais les messages envoyés ne peuvent pas être rappelés.',
     },
     done: {
         start: 'Campagne démarrée',
@@ -102,7 +102,6 @@ const campaigns: Messages['campaigns'] = {
     },
     readOnly:
         'L’espace de travail est en lecture seule pour le moment : les campagnes ne peuvent être ni démarrées ni reprises.',
-    failedTitle: 'Non atteints',
     failedReason: {
         temporary: 'Erreurs temporaires',
         rejected_by_meta: 'Refusé par Meta',
@@ -332,5 +331,63 @@ const campaigns: Messages['campaigns'] = {
         basedOn:
             'D’après {count} de vos campagnes terminées.|D’après {count} de vos campagnes terminées.',
     },
+    failures: {
+        '130472':
+            'Non distribué : la personne fait partie d’une expérience de Meta sur les messages marketing.',
+        '131026':
+            'Non distribué : le numéro n’est peut-être pas sur WhatsApp ou ne peut pas recevoir de messages.',
+        '131047':
+            'La fenêtre de réponse de 24 heures est fermée. Envoyez un modèle pour écrire à nouveau.',
+        '131048':
+            'Meta a limité l’envoi car vos messages ont été signalés comme spam.',
+        '131049':
+            'Meta n’a pas distribué ce message car la personne a reçu de nombreux messages marketing.',
+        '131050':
+            'La personne a désactivé les messages marketing dans WhatsApp.',
+        '131051': 'Ce type de message n’est pas pris en charge.',
+        '131053':
+            'Le média n’a pas pu être importé. Vérifiez le type et la taille du fichier.',
+        '131056':
+            'Trop de messages envoyés à cette personne en peu de temps. Réessayez dans un moment.',
+        '132000':
+            'Le nombre de variables du modèle ne correspond pas aux valeurs envoyées.',
+        '132001':
+            'Le modèle n’existe pas dans cette langue ou n’est pas encore approuvé.',
+        '132015':
+            'Meta a mis le modèle en pause en raison d’une qualité insuffisante.',
+        '132016':
+            'Meta a définitivement désactivé le modèle en raison d’une qualité insuffisante.',
+    },
+    filters: {
+        all: 'Toutes',
+        ongoing: 'En cours',
+        scheduled: 'Programmées',
+        draft: 'Brouillons',
+        completed: 'Terminées',
+        stopped: 'Annulées ou en échec',
+    },
+    endedOn: 'Terminée : {when}',
+    startedOn: 'Démarrée : {when}',
+    createdOn: 'Créée : {when}',
+    failedCount: '{count} message en échec|{count} messages en échec',
+    results: 'Résultats',
+    shareOf: {
+        sent: 'Part des destinataires autorisés',
+        delivered: 'Part des messages envoyés',
+        read: 'Part des messages remis ; les confirmations de lecture peuvent être désactivées',
+        replied: 'Part des messages remis',
+        failed: 'Part des destinataires autorisés',
+    },
+    analyticsHint: 'Par heure, réactions, coût et groupes',
+    draftHint: 'Brouillon : rien n’a encore été envoyé.',
+    lastErrorTitle: 'Un problème est survenu pendant l’envoi',
+    deleteCampaign: 'Supprimer la campagne',
+    message: 'Message',
+    messageFor: 'Tel que le voit {name}',
+    templateGone:
+        'Le modèle n’existe plus : le message ne peut pas être affiché.',
+    unreachedTitle: 'Non atteints : {count}',
+    unreachedOther: 'Non remis',
+    failedPeople: 'Messages en échec',
 };
 export default campaigns;

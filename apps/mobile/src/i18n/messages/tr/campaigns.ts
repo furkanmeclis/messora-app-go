@@ -4,10 +4,9 @@ const campaigns: Messages['campaigns'] = {
     title: 'Kampanyalar',
     create: 'Yeni kampanya',
     filter: 'Durum',
-    all: 'Tümü',
     emptyTitle: 'Henüz kampanya yok',
     emptyBody: 'Onaylı bir şablonu bir etikete, gruba ya da segmente gönderin.',
-    emptyFiltered: 'Bu durumda kampanya yok.',
+    emptyFiltered: 'Bu filtrede kampanya yok',
     selectOne: 'İlerlemesini görmek için bir kampanya seçin.',
     search: 'Kampanya ara',
     noResults: 'Aramayla eşleşen kampanya yok.',
@@ -75,7 +74,6 @@ const campaigns: Messages['campaigns'] = {
         other: 'Duraklatıldı: {reason}',
     },
     resumesAt: '{when} devam eder',
-    lastError: 'Son hata: {error}',
     actions: {
         start: 'Başlat',
         pause: 'Duraklat',
@@ -92,6 +90,8 @@ const campaigns: Messages['campaigns'] = {
             'Henüz gönderilmemiş alıcılar düşer. Bu işlem geri alınamaz.',
         deleteTitle: 'Kampanya silinsin mi?',
         deleteBody: 'İstatistikleri de silinir.',
+        startBodyAll:
+            'Tüm hedef kitle mesajı hemen alacak. Gönderim sürerken duraklatabilir veya iptal edebilirsiniz, ancak gönderilmiş mesajlar geri alınamaz.',
     },
     done: {
         start: 'Kampanya başladı',
@@ -102,7 +102,6 @@ const campaigns: Messages['campaigns'] = {
     },
     readOnly:
         'Çalışma alanı şimdilik salt okunur: kampanyalar başlatılamaz ya da devam ettirilemez.',
-    failedTitle: 'Ulaşılamayanlar',
     failedReason: {
         temporary: 'Geçici hatalar',
         rejected_by_meta: 'Meta reddetti',
@@ -327,5 +326,58 @@ const campaigns: Messages['campaigns'] = {
             'Alıcıların ülkesi, şablonun kategorisi ve Meta’nın fiyat listesine göre bir tahmindir.',
         basedOn: 'Tamamlanmış {count} kampanyanıza dayanır.',
     },
+    failures: {
+        '130472':
+            'Kişi, Meta’nın bir denemesinde olduğu için pazarlama mesajı iletilmedi.',
+        '131026':
+            'Mesaj iletilemedi: numara WhatsApp’ta olmayabilir ya da mesaj alamıyor.',
+        '131047':
+            '24 saatlik yanıt süresi doldu. Yeniden yazmak için şablon gönderin.',
+        '131048':
+            'Meta, mesajlarınız istenmeyen olarak bildirildiği için gönderimi sınırladı.',
+        '131049':
+            'Meta, kişi çok sayıda pazarlama mesajı aldığı için bu mesajı iletmedi.',
+        '131050': 'Kişi, pazarlama mesajı almayı WhatsApp’ta kapattı.',
+        '131051': 'Bu mesaj türü desteklenmiyor.',
+        '131053': 'Medya yüklenemedi. Dosya türünü ve boyutunu kontrol edin.',
+        '131056':
+            'Bu kişiye kısa sürede çok fazla mesaj gönderildi. Biraz sonra yeniden deneyin.',
+        '132000': 'Şablondaki değişken sayısı gönderilen değerlerle uyuşmuyor.',
+        '132001': 'Şablon bu dilde yok ya da henüz onaylanmadı.',
+        '132015':
+            'Şablon, düşük kalite nedeniyle Meta tarafından duraklatıldı.',
+        '132016':
+            'Şablon, düşük kalite nedeniyle Meta tarafından kalıcı olarak kapatıldı.',
+    },
+    filters: {
+        all: 'Tümü',
+        ongoing: 'Devam eden',
+        scheduled: 'Zamanlanan',
+        draft: 'Taslaklar',
+        completed: 'Tamamlanan',
+        stopped: 'İptal veya başarısız',
+    },
+    endedOn: 'Bitti: {when}',
+    startedOn: 'Başladı: {when}',
+    createdOn: 'Oluşturuldu: {when}',
+    failedCount: '{count} mesaj gönderilemedi',
+    results: 'Sonuçlar',
+    shareOf: {
+        sent: 'Alabilecek kişilere oranı',
+        delivered: 'Gönderilen mesajlara oranı',
+        read: 'İletilen mesajlara oranı; kişiler okundu bilgisini kapatabilir',
+        replied: 'İletilen mesajlara oranı',
+        failed: 'Alabilecek kişilere oranı',
+    },
+    analyticsHint: 'Saatlere göre, tepkiler, maliyet ve gruplar',
+    draftHint: 'Taslak: henüz hiçbir şey gönderilmedi.',
+    lastErrorTitle: 'Gönderimde bir sorun oluştu',
+    deleteCampaign: 'Kampanyayı sil',
+    message: 'Mesaj',
+    messageFor: '{name} böyle görür',
+    templateGone: 'Şablon artık yok, bu nedenle mesaj gösterilemiyor.',
+    unreachedTitle: 'Ulaşılamayan: {count}',
+    unreachedOther: 'İletilemedi',
+    failedPeople: 'Gönderilemeyen mesajlar',
 };
 export default campaigns;

@@ -2,10 +2,9 @@ const campaigns = {
     title: 'Campaigns',
     create: 'New campaign',
     filter: 'Status',
-    all: 'All',
     emptyTitle: 'No campaigns yet',
     emptyBody: 'Send an approved template to a tag, group or segment.',
-    emptyFiltered: 'No campaigns with this status.',
+    emptyFiltered: 'Nothing here for this filter',
     selectOne: 'Select a campaign to see its progress.',
     search: 'Search campaigns',
     noResults: 'No campaign matches the search.',
@@ -72,7 +71,6 @@ const campaigns = {
         other: 'Paused: {reason}',
     },
     resumesAt: 'Resumes {when}',
-    lastError: 'Last error: {error}',
     actions: {
         start: 'Start',
         pause: 'Pause',
@@ -89,6 +87,8 @@ const campaigns = {
             'Recipients that have not been sent to yet are dropped. This cannot be undone.',
         deleteTitle: 'Delete the campaign?',
         deleteBody: 'Its statistics are deleted too.',
+        startBodyAll:
+            'The whole audience gets the message right away. You can pause or cancel while it runs, but sent messages cannot be taken back.',
     },
     done: {
         start: 'Campaign started',
@@ -99,7 +99,6 @@ const campaigns = {
     },
     readOnly:
         'The workspace is read-only for now: campaigns cannot be started or resumed.',
-    failedTitle: 'Not reached',
     failedReason: {
         temporary: 'Temporary errors',
         rejected_by_meta: 'Rejected by Meta',
@@ -326,5 +325,61 @@ const campaigns = {
         basedOn:
             'Based on {count} completed campaign of yours.|Based on {count} completed campaigns of yours.',
     },
+    failures: {
+        '130472':
+            'Not delivered: the person is part of a Meta experiment on marketing messages.',
+        '131026':
+            'Not delivered: the number may not be on WhatsApp or cannot receive messages.',
+        '131047':
+            'The 24-hour reply window has closed. Send a template to write again.',
+        '131048':
+            'Meta limited sending because your messages were reported as spam.',
+        '131049':
+            'Meta did not deliver this because the person received many marketing messages.',
+        '131050': 'The person turned off marketing messages in WhatsApp.',
+        '131051': 'This message type is not supported.',
+        '131053':
+            'The media could not be uploaded. Check the file type and size.',
+        '131056':
+            'Too many messages to this person in a short time. Try again shortly.',
+        '132000':
+            'The number of template variables does not match the values sent.',
+        '132001':
+            'The template does not exist in this language or is not approved yet.',
+        '132015': 'Meta paused the template because of low quality.',
+        '132016':
+            'Meta turned the template off for good because of low quality.',
+    },
+    filters: {
+        all: 'All',
+        ongoing: 'Ongoing',
+        scheduled: 'Scheduled',
+        draft: 'Drafts',
+        completed: 'Completed',
+        stopped: 'Cancelled or failed',
+    },
+    endedOn: 'Ended {when}',
+    startedOn: 'Started {when}',
+    createdOn: 'Created {when}',
+    failedCount: '{count} message failed|{count} messages failed',
+    results: 'Results',
+    shareOf: {
+        sent: 'Share of the recipients who may get it',
+        delivered: 'Share of the sent messages',
+        read: 'Share of the delivered messages; people can turn read receipts off',
+        replied: 'Share of the delivered messages',
+        failed: 'Share of the recipients who may get it',
+    },
+    analyticsHint: 'By hour, reactions, cost and groups',
+    draftHint: 'A draft: nothing has been sent yet.',
+    lastErrorTitle: 'Sending ran into a problem',
+    deleteCampaign: 'Delete campaign',
+    message: 'Message',
+    messageFor: 'As {name} sees it',
+    templateGone:
+        'The template is no longer there, so the message cannot be shown.',
+    unreachedTitle: 'Not reached: {count}',
+    unreachedOther: 'Not delivered',
+    failedPeople: 'Failed messages',
 };
 export default campaigns;

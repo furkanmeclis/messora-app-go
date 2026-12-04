@@ -231,11 +231,11 @@ export function CampaignWizard({ onDone }: { onDone: (c: Campaign) => void }) {
         if (!start || scheduledAt) return save(start);
         Alert.alert(
             t('campaigns.confirm.startTitle'),
-            t('campaigns.confirm.startBody', {
-                count: preflight.data
-                    ? count(preflight.data.eligible, intl)
-                    : '…',
-            }),
+            preflight.data
+                ? t('campaigns.confirm.startBody', {
+                      count: count(preflight.data.eligible, intl),
+                  })
+                : t('campaigns.confirm.startBodyAll'),
             [
                 { text: t('common.cancel'), style: 'cancel' },
                 {

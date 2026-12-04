@@ -4,11 +4,10 @@ const campaigns: Messages['campaigns'] = {
     title: 'Kampagnen',
     create: 'Neue Kampagne',
     filter: 'Status',
-    all: 'Alle',
     emptyTitle: 'Noch keine Kampagnen',
     emptyBody:
         'Senden Sie eine genehmigte Vorlage an einen Tag, eine Gruppe oder ein Segment.',
-    emptyFiltered: 'Keine Kampagnen mit diesem Status.',
+    emptyFiltered: 'Keine Kampagnen für diesen Filter',
     selectOne: 'Wählen Sie eine Kampagne aus, um ihren Fortschritt zu sehen.',
     search: 'Kampagnen durchsuchen',
     noResults: 'Keine Kampagne entspricht der Suche.',
@@ -76,7 +75,6 @@ const campaigns: Messages['campaigns'] = {
         other: 'Pausiert: {reason}',
     },
     resumesAt: 'Wird fortgesetzt {when}',
-    lastError: 'Letzter Fehler: {error}',
     actions: {
         start: 'Starten',
         pause: 'Pausieren',
@@ -93,6 +91,8 @@ const campaigns: Messages['campaigns'] = {
             'Empfänger, an die noch nicht gesendet wurde, entfallen. Das kann nicht rückgängig gemacht werden.',
         deleteTitle: 'Kampagne löschen?',
         deleteBody: 'Ihre Statistiken werden ebenfalls gelöscht.',
+        startBodyAll:
+            'Die gesamte Zielgruppe erhält die Nachricht sofort. Sie können währenddessen pausieren oder abbrechen, gesendete Nachrichten aber nicht zurückholen.',
     },
     done: {
         start: 'Kampagne gestartet',
@@ -103,7 +103,6 @@ const campaigns: Messages['campaigns'] = {
     },
     readOnly:
         'Der Workspace ist vorerst schreibgeschützt: Kampagnen können nicht gestartet oder fortgesetzt werden.',
-    failedTitle: 'Nicht erreicht',
     failedReason: {
         temporary: 'Vorübergehende Fehler',
         rejected_by_meta: 'Von Meta abgelehnt',
@@ -332,5 +331,63 @@ const campaigns: Messages['campaigns'] = {
         basedOn:
             'Basiert auf {count} Ihrer abgeschlossenen Kampagnen.|Basiert auf {count} Ihrer abgeschlossenen Kampagnen.',
     },
+    failures: {
+        '130472':
+            'Nicht zugestellt: Die Person nimmt an einem Meta-Experiment zu Marketingnachrichten teil.',
+        '131026':
+            'Nicht zugestellt: Die Nummer ist möglicherweise nicht bei WhatsApp oder kann keine Nachrichten empfangen.',
+        '131047':
+            'Das 24-Stunden-Antwortfenster ist geschlossen. Senden Sie eine Vorlage, um erneut zu schreiben.',
+        '131048':
+            'Meta hat den Versand eingeschränkt, weil Ihre Nachrichten als Spam gemeldet wurden.',
+        '131049':
+            'Meta hat dies nicht zugestellt, weil die Person viele Marketingnachrichten erhalten hat.',
+        '131050':
+            'Die Person hat Marketingnachrichten in WhatsApp deaktiviert.',
+        '131051': 'Dieser Nachrichtentyp wird nicht unterstützt.',
+        '131053':
+            'Die Mediendatei konnte nicht hochgeladen werden. Prüfen Sie Dateityp und -größe.',
+        '131056':
+            'Zu viele Nachrichten an diese Person in kurzer Zeit. Versuchen Sie es in Kürze erneut.',
+        '132000':
+            'Die Anzahl der Vorlagenvariablen stimmt nicht mit den gesendeten Werten überein.',
+        '132001':
+            'Die Vorlage existiert in dieser Sprache nicht oder ist noch nicht genehmigt.',
+        '132015': 'Meta hat die Vorlage wegen geringer Qualität pausiert.',
+        '132016':
+            'Meta hat die Vorlage wegen geringer Qualität dauerhaft deaktiviert.',
+    },
+    filters: {
+        all: 'Alle',
+        ongoing: 'Laufend',
+        scheduled: 'Geplant',
+        draft: 'Entwürfe',
+        completed: 'Abgeschlossen',
+        stopped: 'Abgebrochen oder fehlgeschlagen',
+    },
+    endedOn: 'Beendet: {when}',
+    startedOn: 'Gestartet: {when}',
+    createdOn: 'Erstellt: {when}',
+    failedCount:
+        '{count} Nachricht fehlgeschlagen|{count} Nachrichten fehlgeschlagen',
+    results: 'Ergebnisse',
+    shareOf: {
+        sent: 'Anteil an den zulässigen Empfängern',
+        delivered: 'Anteil an den gesendeten Nachrichten',
+        read: 'Anteil an den zugestellten Nachrichten; Lesebestätigungen können abgeschaltet sein',
+        replied: 'Anteil an den zugestellten Nachrichten',
+        failed: 'Anteil an den zulässigen Empfängern',
+    },
+    analyticsHint: 'Nach Stunde, Reaktionen, Kosten und Gruppen',
+    draftHint: 'Ein Entwurf: Es wurde noch nichts gesendet.',
+    lastErrorTitle: 'Beim Senden gab es ein Problem',
+    deleteCampaign: 'Kampagne löschen',
+    message: 'Nachricht',
+    messageFor: 'So sieht es {name}',
+    templateGone:
+        'Die Vorlage existiert nicht mehr, daher kann die Nachricht nicht gezeigt werden.',
+    unreachedTitle: 'Nicht erreicht: {count}',
+    unreachedOther: 'Nicht zugestellt',
+    failedPeople: 'Fehlgeschlagene Nachrichten',
 };
 export default campaigns;

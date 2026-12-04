@@ -8,6 +8,7 @@ import {
     isActive,
     preflightBody,
     progressOf,
+    resultsOf,
     money,
     wizardProblems,
     wizardSteps,
@@ -247,4 +248,29 @@ test("the quick choices follow the person's time zone", () => {
         '2030-01-02T06:00:00.000Z',
     ]);
     expect(at('America/New_York')[1]).toBe('2030-01-02T14:00:00.000Z');
+});
+
+test('shares of several campaigns are of their sums, as in the panel', () => {
+    const c = (counts: Record<string, number>, total_recipients: number) => ({
+        counts,
+        total_recipients,
+    });
+    const r = resultsOf([
+        c(
+            {
+                a_sent: 80,
+                a_delivered: 60,
+                a_read: 30,
+                a_replied: 6,
+                a_failed: 10,
+                a_blocked: 10,
+            },
+            100,
+        ),
+        c({ a_sent: 20, a_delivered: 20, a_read: 10 }, 20),
+    ]);
+    expect(r).toMatchObject({ recipients: 120, eligible: 110, sent: 100 });
+    expect(r.rates).toMatchObject({ delivery: 0.8, read: 0.5, reply: 0.075 });
+    expect(r.rates.sent).toBeCloseTo(100 / 110);
+    expect(resultsOf([]).rates.read).toBeNull();
 });

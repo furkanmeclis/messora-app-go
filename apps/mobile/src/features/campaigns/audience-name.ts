@@ -39,5 +39,10 @@ export function useAudienceName(a: Audience | undefined): {
             kind: t('campaigns.audiencePrevious'),
             name: previous.data?.name,
         };
-    return { kind: t('campaigns.audienceContacts') };
+    return {
+        kind: t('campaigns.audienceContacts'),
+        name: a?.contact_ids?.length
+            ? t('campaigns.recipients', { count: a.contact_ids.length })
+            : undefined,
+    };
 }

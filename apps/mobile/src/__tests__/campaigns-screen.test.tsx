@@ -316,12 +316,6 @@ function mockApi() {
     });
 }
 
-/** Text drawn by a native view (a form row's title or subtitle). */
-const nativeText = (re: RegExp) =>
-    screen.container.queryAll(
-        (n) => typeof n.props.text === 'string' && re.test(n.props.text),
-    )[0];
-
 const clients: QueryClient[] = [];
 
 function wrap(children: ReactNode) {
@@ -400,7 +394,11 @@ test('lists campaigns with their status and opens one on phones', async () => {
     expect(await screen.findByText('Winter sale')).toBeTruthy();
     expect(screen.getByText('Draft one')).toBeTruthy();
     expect(screen.getAllByText('Sending').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('42 of 100 handled').length).toBe(2);
+    expect(screen.getAllByText('42 of 100 handled').length).toBe(1);
+    // The result, with the panel's shares: delivered of sent, read of delivered.
+    expect(
+        screen.getByTestId('campaign-row-c1').props.accessibilityLabel,
+    ).toMatch(/All contacts · 100 recipients.*Delivered 75%, Read 33.3%/);
     expect(await screen.findByTestId('campaigns-add')).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('campaigns-status-draft'));
@@ -409,6 +407,16 @@ test('lists campaigns with their status and opens one on phones', async () => {
             calls.some((c) => c.url.searchParams.get('status') === 'draft'),
         ).toBe(true),
     );
+    // "Ongoing" is several statuses at once.
+    await fireEvent.press(screen.getByTestId('campaigns-status-ongoing'));
+    await waitFor(() =>
+        expect(
+            calls
+                .map((c) => c.url.searchParams.get('status'))
+                .filter((x) => x && x !== 'draft'),
+        ).toEqual(['preparing', 'running', 'paused', 'paused_limit']),
+    );
+    await fireEvent.press(screen.getByTestId('campaigns-status-all'));
     await fireEvent.press(await screen.findByTestId('campaign-row-c1'));
     expect(mockPush).toHaveBeenCalledWith('/campaigns/c1');
 });
@@ -428,15 +436,21 @@ test('a running campaign shows live stats, failed recipients and pauses', async 
     mockWidth = 390;
     await render(wrap(<CampaignDetail id="c1" />));
     expect(await screen.findByTestId('campaign-progress')).toBeTruthy();
-    expect(screen.getByTestId('kpi-sent')).toBeTruthy();
+    expect(screen.getByTestId('result-read').props.accessibilityLabel).toMatch(
+        /^Read, 10, 33.3%/,
+    );
+    // Meta's code in words, and the reasons by size.
     expect(await screen.findByTestId('failed-r1')).toBeTruthy();
-    expect(nativeText(/131026/)).toBeTruthy();
+    expect(screen.getByText(/the number may not be on WhatsApp/)).toBeTruthy();
+    expect(await screen.findByTestId('unreached-temporary')).toBeTruthy();
+    // The message with its values, as one of the recipients got it.
+    expect(await screen.findByTestId('campaign-message')).toBeTruthy();
     const search = calls.find((c) => c.url.pathname.endsWith('/search'));
     expect(search?.body).toMatchObject({
         filter: { status: ['failed', 'rejected', 'blocked'] },
     });
 
-    await fireEvent(await screen.findByTestId('campaign-pause'), 'buttonPress');
+    await fireEvent.press(await screen.findByTestId('campaign-pause'));
     await waitFor(() =>
         expect(
             calls.some(
@@ -455,7 +469,7 @@ test('a draft starts after confirmation', async () => {
         .spyOn(Alert, 'alert')
         .mockImplementation((_t, _m, buttons) => buttons?.[1]?.onPress?.());
     await render(wrap(<CampaignDetail id="c2" />));
-    await fireEvent(await screen.findByTestId('campaign-start'), 'buttonPress');
+    await fireEvent.press(await screen.findByTestId('campaign-start'));
     expect(alert).toHaveBeenCalled();
     await waitFor(() =>
         expect(

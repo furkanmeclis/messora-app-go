@@ -18,17 +18,28 @@ export type Campaign = Schemas['Campaign'];
 export type CampaignStatus = Schemas['CampaignStatus'];
 export type Audience = Schemas['CampaignAudience'];
 
-export const CAMPAIGN_STATUSES: readonly CampaignStatus[] = [
-    'draft',
+/** What the list can be narrowed to, as a person asks for it. */
+export const CAMPAIGN_FILTERS = [
+    'all',
+    'ongoing',
     'scheduled',
-    'preparing',
-    'running',
-    'paused',
-    'paused_limit',
+    'draft',
     'completed',
-    'cancelled',
-    'failed',
-];
+    'stopped',
+] as const;
+export type CampaignFilter = (typeof CAMPAIGN_FILTERS)[number];
+
+export const FILTER_STATUSES: Record<
+    CampaignFilter,
+    readonly CampaignStatus[]
+> = {
+    all: [],
+    ongoing: ['preparing', 'running', 'paused', 'paused_limit'],
+    scheduled: ['scheduled'],
+    draft: ['draft'],
+    completed: ['completed'],
+    stopped: ['cancelled', 'failed'],
+};
 
 export function statusTone(s: CampaignStatus): StatusTone {
     switch (s) {
@@ -93,6 +104,73 @@ export function progressOf(
         skipped,
         pending,
         ratio: total > 0 ? Math.min(1, done / total) : 0,
+    };
+}
+
+export type Results = {
+    recipients: number;
+    /** Recipients minus those the consent rules left out. */
+    eligible: number;
+    sent: number;
+    delivered: number;
+    read: number;
+    replied: number;
+    failed: number;
+    optedOut: number;
+    /** Null when there is nothing to divide by. */
+    rates: {
+        sent: number | null;
+        delivery: number | null;
+        read: number | null;
+        reply: number | null;
+        optOut: number | null;
+        failed: number | null;
+    };
+};
+
+const share = (part: number, whole: number) =>
+    whole > 0 ? Math.min(1, part / whole) : null;
+
+/**
+ * What came of one campaign, or of several together. The shares are the
+ * panel's (docs/CAMPAIGN_ANALYTICS.md): sent of the eligible, delivered of
+ * the sent, read, replied and opted out of the delivered.
+ */
+export function resultsOf(
+    campaigns: readonly Pick<Campaign, 'counts' | 'total_recipients'>[],
+): Results {
+    const r = {
+        recipients: 0,
+        eligible: 0,
+        sent: 0,
+        delivered: 0,
+        read: 0,
+        replied: 0,
+        failed: 0,
+        optedOut: 0,
+    };
+    for (const c of campaigns) {
+        const counts = c.counts as Record<string, number>;
+        const p = progressOf(c);
+        r.recipients += p.total;
+        r.eligible += Math.max(0, p.total - n(counts, 'a_blocked'));
+        r.sent += p.sent;
+        r.delivered += p.delivered;
+        r.read += p.read;
+        r.failed += p.failed;
+        r.replied += n(counts, 'a_replied');
+        r.optedOut += n(counts, 'a_opted_out');
+    }
+    return {
+        ...r,
+        rates: {
+            sent: share(r.sent, r.eligible),
+            delivery: share(r.delivered, r.sent),
+            read: share(r.read, r.delivered),
+            reply: share(r.replied, r.delivered),
+            optOut: share(r.optedOut, r.delivered),
+            failed: share(r.failed, r.eligible),
+        },
     };
 }
 

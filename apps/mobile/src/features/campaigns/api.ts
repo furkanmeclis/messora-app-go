@@ -20,16 +20,18 @@ import {
 
 import {
     applyCampaignEvent,
+    FILTER_STATUSES,
     isActive,
     type Campaign,
     type CampaignAction,
+    type CampaignFilter,
     type CampaignStatus,
 } from './model';
 
 export const campaignKeys = {
     all: (ws: string) => wsKey(ws, 'campaigns'),
-    list: (ws: string, status?: CampaignStatus) =>
-        wsKey(ws, 'campaigns', 'list', status ?? 'any'),
+    list: (ws: string, filter: CampaignFilter) =>
+        wsKey(ws, 'campaigns', 'list', filter),
     one: (ws: string, id: string) => wsKey(ws, 'campaigns', 'one', id),
     failed: (ws: string, id: string) => wsKey(ws, 'campaigns', 'failed', id),
     analytics: (ws: string, id: string) =>
@@ -49,23 +51,55 @@ export const CAMPAIGN_PAGE = 30;
 
 type Page = Schemas['CampaignListResponse'];
 
-export function useCampaignList(status?: CampaignStatus) {
+/**
+ * The campaigns of a filter, newest first, page by page. The API takes one
+ * status at a time: a filter of several asks for each of them, and its
+ * cursor holds one per status that has more.
+ */
+export function useCampaignList(filter: CampaignFilter = 'all') {
     const { api, ws } = useApi();
     return useInfiniteQuery({
-        queryKey: campaignKeys.list(ws.id, status),
+        queryKey: campaignKeys.list(ws.id, filter),
         initialPageParam: undefined as string | undefined,
-        queryFn: async ({ pageParam }) =>
-            unwrap(
-                api.GET('/campaigns', {
-                    params: {
-                        query: {
-                            status,
-                            cursor: pageParam,
-                            limit: CAMPAIGN_PAGE,
+        queryFn: async ({ pageParam }): Promise<Page> => {
+            const get = (status?: CampaignStatus, cursor?: string) =>
+                unwrap(
+                    api.GET('/campaigns', {
+                        params: {
+                            query: { status, cursor, limit: CAMPAIGN_PAGE },
                         },
-                    },
-                }),
-            ),
+                    }),
+                );
+            const statuses = FILTER_STATUSES[filter];
+            if (statuses.length < 2) return get(statuses[0], pageParam);
+            const cursors = pageParam
+                ? (JSON.parse(pageParam) as Record<string, string>)
+                : undefined;
+            const parts = await Promise.all(
+                statuses
+                    .filter((s) => !cursors || cursors[s])
+                    .map(async (s) => ({
+                        s,
+                        page: await get(s, cursors?.[s]),
+                    })),
+            );
+            const next = Object.fromEntries(
+                parts.flatMap(({ s, page }) =>
+                    page.meta.next_cursor ? [[s, page.meta.next_cursor]] : [],
+                ),
+            );
+            return {
+                data: parts
+                    .flatMap((x) => x.page.data)
+                    .sort((x, y) => y.created_at.localeCompare(x.created_at)),
+                meta: {
+                    ...parts[0]?.page.meta,
+                    next_cursor: Object.keys(next).length
+                        ? JSON.stringify(next)
+                        : undefined,
+                } as Page['meta'],
+            };
+        },
         getNextPageParam: (last) => last.meta.next_cursor || undefined,
         placeholderData: keepPreviousData,
     });
@@ -240,6 +274,36 @@ export function useFailedRecipients(id: string, enabled = true) {
             const loaded = pages.reduce((a, p) => a + p.data.length, 0);
             const total = last.meta.total ?? 0;
             return last.data.length > 0 && loaded < total ? loaded : undefined;
+        },
+    });
+}
+
+/** Someone the campaign was sent to, to show the message as they got it. */
+export function useCampaignRecipient(id: string, enabled: boolean) {
+    const { api, ws } = useApi();
+    return useQuery({
+        queryKey: wsKey(ws.id, 'campaigns', 'recipient-sample', id),
+        enabled,
+        staleTime: 5 * 60_000,
+        meta: { persist: false },
+        queryFn: async () => {
+            const rows = (
+                await unwrap(
+                    api.POST('/campaigns/{campaignId}/recipients/search', {
+                        params: { path: { campaignId: id } },
+                        body: { filter: {}, offset: 0, limit: 5 },
+                    }),
+                )
+            ).data;
+            const contactId = rows.find((r) => r.contact_id)?.contact_id;
+            if (!contactId) return null;
+            return (
+                await unwrap(
+                    api.GET('/contacts/{contactId}', {
+                        params: { path: { contactId } },
+                    }),
+                )
+            ).data;
         },
     });
 }

@@ -4,10 +4,9 @@ const campaigns: Messages['campaigns'] = {
     title: 'Campañas',
     create: 'Nueva campaña',
     filter: 'Estado',
-    all: 'Todas',
     emptyTitle: 'Aún no hay campañas',
     emptyBody: 'Envíe una plantilla aprobada a una etiqueta, grupo o segmento.',
-    emptyFiltered: 'No hay campañas con este estado.',
+    emptyFiltered: 'Ninguna campaña con este filtro',
     selectOne: 'Seleccione una campaña para ver su progreso.',
     search: 'Buscar campañas',
     noResults: 'Ninguna campaña coincide con la búsqueda.',
@@ -74,7 +73,6 @@ const campaigns: Messages['campaigns'] = {
         other: 'En pausa: {reason}',
     },
     resumesAt: 'Se reanuda {when}',
-    lastError: 'Último error: {error}',
     actions: {
         start: 'Iniciar',
         pause: 'Pausar',
@@ -91,6 +89,8 @@ const campaigns: Messages['campaigns'] = {
             'Se descartarán los destinatarios a los que aún no se ha enviado. Esta acción no se puede deshacer.',
         deleteTitle: '¿Eliminar la campaña?',
         deleteBody: 'También se eliminarán sus estadísticas.',
+        startBodyAll:
+            'Toda la audiencia recibe el mensaje de inmediato. Puede pausar o cancelar durante el envío, pero los mensajes enviados no se pueden recuperar.',
     },
     done: {
         start: 'Campaña iniciada',
@@ -101,7 +101,6 @@ const campaigns: Messages['campaigns'] = {
     },
     readOnly:
         'El espacio de trabajo es de solo lectura por ahora: no se pueden iniciar ni reanudar campañas.',
-    failedTitle: 'No alcanzados',
     failedReason: {
         temporary: 'Errores temporales',
         rejected_by_meta: 'Rechazados por Meta',
@@ -328,5 +327,62 @@ const campaigns: Messages['campaigns'] = {
         basedOn:
             'Según {count} de sus campañas completadas.|Según {count} de sus campañas completadas.',
     },
+    failures: {
+        '130472':
+            'No entregado: la persona forma parte de un experimento de Meta sobre mensajes de marketing.',
+        '131026':
+            'No entregado: puede que el número no esté en WhatsApp o que no pueda recibir mensajes.',
+        '131047':
+            'Se ha cerrado la ventana de respuesta de 24 horas. Envíe una plantilla para volver a escribir.',
+        '131048':
+            'Meta ha limitado el envío porque sus mensajes se han denunciado como spam.',
+        '131049':
+            'Meta no ha entregado este mensaje porque la persona ha recibido muchos mensajes de marketing.',
+        '131050':
+            'La persona ha desactivado los mensajes de marketing en WhatsApp.',
+        '131051': 'Este tipo de mensaje no es compatible.',
+        '131053':
+            'No se ha podido subir el archivo multimedia. Compruebe el tipo y el tamaño del archivo.',
+        '131056':
+            'Demasiados mensajes a esta persona en poco tiempo. Vuelva a intentarlo en breve.',
+        '132000':
+            'El número de variables de la plantilla no coincide con los valores enviados.',
+        '132001':
+            'La plantilla no existe en este idioma o todavía no está aprobada.',
+        '132015': 'Meta ha pausado la plantilla por su baja calidad.',
+        '132016':
+            'Meta ha desactivado la plantilla de forma definitiva por su baja calidad.',
+    },
+    filters: {
+        all: 'Todas',
+        ongoing: 'En curso',
+        scheduled: 'Programadas',
+        draft: 'Borradores',
+        completed: 'Completadas',
+        stopped: 'Canceladas o fallidas',
+    },
+    endedOn: 'Finalizó: {when}',
+    startedOn: 'Iniciada: {when}',
+    createdOn: 'Creada: {when}',
+    failedCount: '{count} mensaje fallido|{count} mensajes fallidos',
+    results: 'Resultados',
+    shareOf: {
+        sent: 'Proporción de los destinatarios aptos',
+        delivered: 'Proporción de los mensajes enviados',
+        read: 'Proporción de los mensajes entregados; las confirmaciones de lectura se pueden desactivar',
+        replied: 'Proporción de los mensajes entregados',
+        failed: 'Proporción de los destinatarios aptos',
+    },
+    analyticsHint: 'Por hora, reacciones, coste y grupos',
+    draftHint: 'Un borrador: aún no se ha enviado nada.',
+    lastErrorTitle: 'Hubo un problema durante el envío',
+    deleteCampaign: 'Eliminar campaña',
+    message: 'Mensaje',
+    messageFor: 'Así lo ve {name}',
+    templateGone:
+        'La plantilla ya no existe, por lo que no se puede mostrar el mensaje.',
+    unreachedTitle: 'No alcanzados: {count}',
+    unreachedOther: 'No entregado',
+    failedPeople: 'Mensajes fallidos',
 };
 export default campaigns;
