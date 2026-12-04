@@ -916,6 +916,7 @@ export default {
  "Company details": "Dati societari",
  "Trade registry office and number": "Ufficio e numero del registro delle imprese",
  "Registered e-mail (KEP) address": "Indirizzo di posta elettronica certificata (KEP)",
+ "City of the registered seat": "Città della sede legale",
  "Data controller contact person": "Referente del titolare del trattamento",
  "Start your first conversation today.": "Inizi oggi la sua prima conversazione.",
  "Write to us. We reply on business days.": "Ci scriva. Rispondiamo nei giorni lavorativi.",

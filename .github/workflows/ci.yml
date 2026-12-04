@@ -292,9 +292,10 @@ jobs:
         run: npm test
       - name: Build and check dist (links, anchors, hreflang, redirects, English paths)
         working-directory: apps/website
-        # The plans fixture keeps the build independent of the live API.
+        # The plans fixture (and no company details) keep the build independent of the live API.
         env:
           PLANS_API_URL: file:src/data/plans-fallback.json
+          COMPANY_API_URL: 'off'
         run: npm run build
       - name: Crawl the built site behind its server (200s and 301s)
         working-directory: apps/website

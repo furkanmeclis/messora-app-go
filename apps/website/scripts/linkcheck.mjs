@@ -291,7 +291,7 @@ async function serve() {
   const { spawn } = await import('node:child_process');
   const port = 4300 + Math.floor(Math.random() * 600);
   const child = spawn(process.execPath, [new URL('../server/server.mjs', import.meta.url).pathname], {
-    env: { ...process.env, PORT: String(port), PLANS_API_URL: 'off', GTAG_ID: '', GTM_ID: '', ADS_ID: '' }, stdio: 'ignore',
+    env: { ...process.env, PORT: String(port), PLANS_API_URL: 'off', COMPANY_API_URL: 'off', GTAG_ID: '', GTM_ID: '', ADS_ID: '' }, stdio: 'ignore',
   });
   const base = `http://127.0.0.1:${port}`;
   for (let i = 0; i < 50; i++) {

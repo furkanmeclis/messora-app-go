@@ -1,6 +1,7 @@
 // Content collections. A small custom loader reads Markdown with YAML front
 // matter, replaces the company tokens ({{unvan}} …, see src/config/company.ts)
-// with the configured value or a visible placeholder, then renders it.
+// with the site's value or a visible placeholder, renders it and fills in the
+// company details this build has.
 import { defineCollection } from 'astro:content';
 import { z } from 'astro/zod';
 import { readdir, readFile } from 'node:fs/promises';
@@ -8,7 +9,8 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parse as parseYaml } from 'yaml';
 import type { Loader } from 'astro/loaders';
-import { company, companyHtml, type CompanyKey } from './config/company';
+import { tokenHtml } from './config/company';
+import { companyData, C } from './lib/company';
 // @ts-ignore plain ES module shared with the server
 import { LANGS, panelUrl } from '../server/i18n.mjs';
 import type { Lang } from './data/types';
@@ -28,8 +30,7 @@ function markdownLoader(dir: string): Loader {
           const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
           if (!m) { logger.warn(`${dir}/${lang}/${file}: no front matter`); continue; }
           const front = parseYaml(m[1]) ?? {};
-          const body = m[2].replace(/\{\{\s*([a-zA-Z]+)\s*\}\}/g, (all, key: string) =>
-            key in company ? companyHtml(key as CompanyKey, lang) : all)
+          const body = m[2].replace(/\{\{\s*([a-zA-Z]+)\s*\}\}/g, (all, key: string) => tokenHtml(key, lang) ?? all)
             // Links into the panel carry the language of the text.
             .replace(/\]\(https:\/\/app\.messora\.tech(\/(?:login|signup))\)/g, (_, path: string) => `](${panelUrl(path, lang)})`);
           const slug = file.replace(/\.md$/, '');
@@ -37,6 +38,7 @@ function markdownLoader(dir: string): Loader {
           const words = body.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
           const data = await parseData({ id, data: { ...front, lang, slug, words } });
           const rendered = await renderMarkdown(body, { fileURL: pathToFileURL(path) });
+          rendered.html = C.fillCompany(rendered.html, companyData);
           store.set({ id, data, body, rendered, digest: generateDigest(raw), filePath: `src/content/${dir}/${lang}/${file}` });
         }
       }

@@ -22,6 +22,16 @@ fake `paytr/paytrfake`, `tcmb/`), migrations `00035` and `00042`, API tags
   name, 11-digit TCKN, check digits verified), address, billing e-mail.
   Required before the first proforma (`409 BILLING_PROFILE_REQUIRED`).
   Buyer and seller are **snapshots** on every proforma and invoice record.
+- **Company details on the website.** The same seller setting feeds
+  messora.tech: `GET /api/v1/company` (`getPublicCompany`; anonymous, every
+  host, CORS `*`, 60 requests per minute per address, `ETag`,
+  `Cache-Control: public, max-age=60`) serves company name, MERSİS, trade
+  registry office and number, tax office and number, address, city of the
+  seat, KEP, phone and the data controller's contact person. It is an
+  allowlist in code (`billing/public.go`): bank accounts, invoice note,
+  e-mail and website are never part of it, and neither is a tax number of 11
+  digits (a sole trader's national ID number). The website shows a change
+  within about three minutes (apps/website/README.md, "Company details").
 - **Official invoice.** `invoicing.Issuer` issues the e-Fatura / e-Arşiv
   invoice of a paid proforma. The launch issuer is `manual`: Messora keeps
   an invoice record (status `pending`), a platform admin records the
