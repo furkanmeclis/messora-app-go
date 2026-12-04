@@ -66,7 +66,6 @@ export async function POST(req: NextRequest, { params }: Params) {
         headers: {
             'Content-Type': 'text/html; charset=utf-8',
             'Cache-Control': 'no-store',
-            'Referrer-Policy': 'no-referrer',
         },
     });
 }

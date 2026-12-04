@@ -83,7 +83,7 @@ function AppleButton({
                 <svg
                     viewBox="0 0 31 44"
                     aria-hidden
-                    className="h-11 w-[31px] fill-current"
+                    className="size-auto h-11 w-[31px] fill-current"
                 >
                     <path d={APPLE_LOGO} />
                 </svg>

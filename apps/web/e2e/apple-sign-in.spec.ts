@@ -3,7 +3,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { PLATFORM, platformCode } from './platform';
+import { PLATFORM, signInAdmin } from './platform';
 
 /**
  * Sign in with Apple without Apple: the admin's card, the buttons, the
@@ -51,6 +51,7 @@ async function shots(page: Page, name: string) {
             [390, 844],
         ] as const) {
             await page.setViewportSize({ width, height });
+            await page.evaluate(() => window.scrollTo(0, 0));
             await page.waitForTimeout(300);
             await page.screenshot({
                 path: join(SHOTS, `${name}-${width}-${colorScheme}.png`),
@@ -76,18 +77,6 @@ async function appleAnswers(page: Page, fields: Record<string, string>) {
     await page.goto('https://appleid.apple.com/auth/authorize');
 }
 
-async function adminSignIn(page: Page) {
-    await page.goto(PLATFORM.adminUrl + '/login');
-    await page.getByLabel('E-mail').fill(PLATFORM.email);
-    await page.getByLabel('Password', { exact: true }).fill(PLATFORM.password);
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(page).toHaveURL(/\/login\/verify$/);
-    await page.getByLabel('Digit 1 of 6').fill(await platformCode(page));
-    await page.getByRole('button', { name: 'Verify' }).click();
-    await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
-    await page.goto(PLATFORM.adminUrl + '/sign-in');
-}
-
 test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(() => {
@@ -111,7 +100,8 @@ test.beforeAll(() => {
 });
 
 test('the platform admin sets Apple up', async ({ page }) => {
-    await adminSignIn(page);
+    await signInAdmin(page);
+    await page.goto(PLATFORM.adminUrl + '/sign-in');
     const card = page.getByTestId('provider-apple');
     await expect(card.getByText('Private key not set')).toBeVisible();
     await card.getByLabel('Services ID').fill('com.example.web');
@@ -140,6 +130,9 @@ test('the platform admin sets Apple up', async ({ page }) => {
     await expect(
         card.locator('input[value$="/auth/oauth/callback/apple"]'),
     ).toBeVisible();
+    const signup = page.getByRole('switch', { name: /Allow sign-up with/ });
+    await signup.click();
+    await expect(signup).toBeChecked();
     await shots(page, 'admin-sign-in-methods');
 });
 
@@ -194,10 +187,14 @@ test('a linked Apple account with a hidden address', async ({ page }) => {
 });
 
 test('the platform admin removes Apple again', async ({ page }) => {
-    await adminSignIn(page);
+    await signInAdmin(page);
+    await page.goto(PLATFORM.adminUrl + '/sign-in');
     const card = page.getByTestId('provider-apple');
     await card.getByRole('button', { name: 'Remove key' }).click();
     await expect(card.getByText('Private key not set')).toBeVisible();
+    const signup = page.getByRole('switch', { name: /Allow sign-up with/ });
+    await signup.click();
+    await expect(signup).not.toBeChecked();
     await page.goto(APP + '/login');
     await expect(page.getByText('Continue with Apple')).toHaveCount(0);
 });

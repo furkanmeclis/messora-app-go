@@ -97,7 +97,7 @@ export function LinkedAccountsCard({
                                     <p className="font-medium">
                                         {PROVIDER_LABELS[p]}
                                     </p>
-                                    <p className="text-xs text-muted-foreground">
+                                    <p className="text-xs wrap-anywhere text-muted-foreground">
                                         {id
                                             ? t('signin.linked.linkedAs', {
                                                   email: id.email,
