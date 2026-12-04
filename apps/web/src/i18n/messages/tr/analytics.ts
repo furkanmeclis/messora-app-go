@@ -88,6 +88,8 @@ const analytics: Messages['analytics'] = {
         aiHint: 'Kampanyaya atanan AI istekleri (atama penceresi içindeki cevaplar).',
         aiUsage:
             '{requests} AI isteği · {tokens} token · {conversations} konuşma',
+        aiUsageCredits: '{requests} AI isteği · {conversations} konuşma',
+        credits: '{credits} AI kredisi',
         total: 'Operasyon maliyeti (Meta + AI)',
         estimate: 'Mesaj başı tahmin',
         estimateHint:

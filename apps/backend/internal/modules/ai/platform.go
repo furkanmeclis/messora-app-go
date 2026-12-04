@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -80,6 +81,51 @@ func (s *Service) PlatformDefaults(ctx context.Context) (PlatformSettings, error
 	}
 	_ = json.Unmarshal(raw, &out)
 	return out, nil
+}
+
+// DeepSeek is used only with a company's own key: the published list of
+// sub-processors says so. Messora's keys therefore never belong to it, under
+// its own kind or as an OpenAI-compatible endpoint.
+const (
+	platformDeepSeekKey     = "Messora's own keys cannot be DeepSeek keys; only a company can connect its own."
+	platformDeepSeekDefault = "A DeepSeek key cannot serve Messora AI; choose another key."
+)
+
+// platformRefused reports whether a platform key of kind with the endpoint
+// override base may not exist or be used.
+func platformRefused(kind Kind, base *string) bool {
+	if kind == KindDeepSeek {
+		return true
+	}
+	if base == nil {
+		return false
+	}
+	u, err := url.Parse(strings.TrimSpace(*base))
+	if err != nil {
+		return false
+	}
+	host := strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
+	return host == "deepseek.com" || strings.HasSuffix(host, ".deepseek.com")
+}
+
+// CheckPlatformChoice refuses to make the platform key id (nil = none) the
+// key of Messora AI or of the assistant when it may not serve companies; an
+// unknown key is left to SavePlatformDefaults.
+func (s *Service) CheckPlatformChoice(ctx context.Context, q db.Querier, field string, id *uuid.UUID) error {
+	if id == nil {
+		return nil
+	}
+	p, err := q.GetPlatformAIProvider(ctx, *id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if platformRefused(Kind(p.Kind), p.BaseUrl) {
+		return &FieldError{field, platformDeepSeekDefault}
+	}
+	return nil
 }
 
 // SavePlatformDefaults stores the platform's AI default with q (a platform
@@ -158,6 +204,9 @@ func (s *Service) CreatePlatformProvider(ctx context.Context, in ProviderInput) 
 	if err := s.validKind(in.Kind); err != nil {
 		return db.PlatformAiProvider{}, err
 	}
+	if platformRefused(in.Kind, nil) {
+		return db.PlatformAiProvider{}, &FieldError{"kind", platformDeepSeekKey}
+	}
 	name, err := validName(deref(in.Name))
 	if err != nil {
 		return db.PlatformAiProvider{}, err
@@ -171,6 +220,9 @@ func (s *Service) CreatePlatformProvider(ctx context.Context, in ProviderInput) 
 		b, err := ValidateBaseURL(in.Kind, *in.BaseURL)
 		if err != nil {
 			return db.PlatformAiProvider{}, &FieldError{"base_url", err.Error()}
+		}
+		if platformRefused(in.Kind, &b) {
+			return db.PlatformAiProvider{}, &FieldError{"base_url", platformDeepSeekKey}
 		}
 		if b != "" {
 			base = &b
@@ -203,7 +255,9 @@ func (s *Service) CreatePlatformProvider(ctx context.Context, in ProviderInput) 
 	return s.TestPlatformProvider(ctx, id)
 }
 
-// UpdatePlatformProvider renames, rotates, re-points or switches a key.
+// UpdatePlatformProvider renames, rotates, re-points or switches a key. A
+// key that may not be a platform key (stored before that rule) can only be
+// renamed, switched off or pointed elsewhere.
 func (s *Service) UpdatePlatformProvider(ctx context.Context, id uuid.UUID, in ProviderInput) (db.PlatformAiProvider, error) {
 	cur, err := s.GetPlatformProvider(ctx, id)
 	if err != nil {
@@ -211,6 +265,20 @@ func (s *Service) UpdatePlatformProvider(ctx context.Context, id uuid.UUID, in P
 	}
 	params := db.UpdatePlatformAIProviderParams{ID: id, Enabled: in.Enabled}
 	changes := map[string]any{}
+	base := cur.BaseUrl
+	if in.BaseURL != nil {
+		base = in.BaseURL
+	}
+	if platformRefused(Kind(cur.Kind), base) {
+		switch {
+		case in.APIKey != nil:
+			return cur, &FieldError{"api_key", platformDeepSeekKey}
+		case in.BaseURL != nil:
+			return cur, &FieldError{"base_url", platformDeepSeekKey}
+		case in.Enabled != nil && *in.Enabled:
+			return cur, &FieldError{"enabled", platformDeepSeekKey}
+		}
+	}
 	if in.Name != nil {
 		n, err := validName(*in.Name)
 		if err != nil {
@@ -416,7 +484,8 @@ func (s *Service) systemKey(ctx context.Context, id *uuid.UUID, model string) (r
 		return route{}, err
 	}
 	rt := route{platform: &p, model: model}
-	if !p.Enabled || model == "" || (Kind(p.Kind) == KindFake && !s.opts.AllowFake) {
+	// Also a key stored or chosen before platformRefused existed.
+	if !p.Enabled || model == "" || platformRefused(Kind(p.Kind), p.BaseUrl) || (Kind(p.Kind) == KindFake && !s.opts.AllowFake) {
 		return rt, unavailable
 	}
 	return rt, nil

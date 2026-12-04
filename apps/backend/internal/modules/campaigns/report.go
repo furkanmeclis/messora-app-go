@@ -18,6 +18,7 @@ import (
 	"golang.org/x/image/font/gofont/goregular"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
@@ -212,7 +213,13 @@ func (s *Service) WriteReportXLSX(ctx context.Context, id uuid.UUID, w io.Writer
 			l.t("Sistem hesaplaması (mesaj başı)", "System calculation (per message)")})
 	}
 	for _, x := range d.a.AICost {
-		cost = append(cost, []string{"AI", "", strconv.FormatInt(x.Requests, 10), "", x.Cost, x.Currency, l.t("Sistem hesaplaması (AI kullanımı)", "System calculation (AI usage)")})
+		if x.OwnRequests > 0 {
+			cost = append(cost, []string{"AI", "", strconv.FormatInt(x.OwnRequests, 10), "", x.Cost, x.Currency, l.t("Sistem hesaplaması (AI kullanımı)", "System calculation (AI usage)")})
+		}
+		if n := x.Requests - x.OwnRequests; n > 0 {
+			cost = append(cost, []string{"Messora AI", "", strconv.FormatInt(n, 10), "", strconv.FormatFloat(ai.CreditsToAPI(x.Credits), 'f', -1, 64),
+				l.t("AI kredisi", "AI credits"), l.t("Sistem hesaplaması (AI kullanımı)", "System calculation (AI usage)")})
+		}
 	}
 	if d.a.TotalCost != "" {
 		cost = append(cost, []string{l.t("Toplam (Meta + AI)", "Total (Meta + AI)"), "", "", "", d.a.TotalCost, d.a.Currency, l.source(SourceSystem)})

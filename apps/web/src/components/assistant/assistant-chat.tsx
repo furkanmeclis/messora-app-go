@@ -568,8 +568,8 @@ export function AssistantChat({
                         created_at: new Date().toISOString(),
                         error_code: null,
                         usage: {
-                            input_tokens: 0,
-                            output_tokens: 0,
+                            input_tokens: null,
+                            output_tokens: null,
                             credits: 0,
                             steps: 0,
                             tool_calls: 0,

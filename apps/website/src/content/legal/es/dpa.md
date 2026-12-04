@@ -2,7 +2,7 @@
 title: "Contrato de encargo del tratamiento"
 description: "Cómo trata Messora los datos de clientes como encargado del tratamiento: instrucciones, seguridad, subencargados y aviso de violaciones, según KVKK y RGPD."
 updated: 2026-12-04
-version: "1.1"
+version: "1.2"
 ---
 
 Este Contrato de encargo del tratamiento (el «**Contrato de encargo**») forma parte integrante de las [Condiciones del servicio y Contrato de servicios](/es/legal/terms) de {{marka}} (el «**Contrato principal**») y entra en vigor con la aceptación del Contrato principal. El Contrato de encargo regula las obligaciones de las partes conforme al artículo 12/2 de la Ley n.º 6698 de Protección de Datos Personales («**KVKK**») y, en la medida en que resulte aplicable, al artículo 28 del Reglamento General de Protección de Datos (UE) 2016/679 («**RGPD**»).
@@ -56,7 +56,7 @@ Si el Cliente está sujeto a la obligación de inscribirse en VERBİS (sistema d
 
 ### 6.1. Instrucciones
 
-{{marka}} trata los Datos personales del Cliente únicamente siguiendo las instrucciones documentadas del Cliente. Se consideran instrucciones del Cliente el Contrato principal, el Contrato de encargo, los ajustes y las acciones que el Cliente realiza en el panel (por ejemplo, lanzar una campaña, configurar una automatización, elegir un proveedor de IA, suprimir y exportar datos) y las llamadas realizadas a través de la API. Si {{marka}} considera que una instrucción infringe la legislación, informa de ello al Cliente sin demora. Cuando esté obligada por ley a realizar un tratamiento, comunica esa obligación al Cliente antes del tratamiento, salvo que la ley lo prohíba.
+{{marka}} trata los Datos personales del Cliente únicamente siguiendo las instrucciones documentadas del Cliente. Se consideran instrucciones del Cliente el Contrato principal, el Contrato de encargo, los ajustes y las acciones que el Cliente realiza en el panel (por ejemplo, lanzar una campaña, configurar una automatización, activar las funciones de inteligencia artificial, conectar su propia clave de proveedor de IA, suprimir y exportar datos) y las llamadas realizadas a través de la API. Si {{marka}} considera que una instrucción infringe la legislación, informa de ello al Cliente sin demora. Cuando esté obligada por ley a realizar un tratamiento, comunica esa obligación al Cliente antes del tratamiento, salvo que la ley lo prohíba.
 
 ### 6.2. Confidencialidad
 
@@ -124,7 +124,7 @@ Teniendo en cuenta el art. 12 de la KVKK y la Guía de seguridad de los datos pe
 
 8.4. {{marka}} celebra con los subencargados contratos escritos que contienen obligaciones de protección de datos no menos protectoras que las de este Contrato de encargo y responde ante el Cliente de los actos de sus subencargados.
 
-8.5. Los **proveedores de inteligencia artificial** (OpenAI, Anthropic, Google Gemini, DeepSeek) intervienen como subencargados solo cuando el Cliente activa las funciones de inteligencia artificial y elige el proveedor correspondiente, y solo para ese uso. Cuando el Cliente utiliza su propia clave de proveedor (Plan Enterprise), la relación contractual con el proveedor correspondiente se establece entre el Cliente y el proveedor, y el proveedor no se considera subencargado de {{marka}}.
+8.5. Los **proveedores de inteligencia artificial** (OpenAI, Anthropic, Google Gemini) intervienen como subencargados solo cuando el Cliente activa las funciones de inteligencia artificial y utiliza {{marka}} AI, y solo para ese uso; {{marka}} determina el proveedor que utiliza {{marka}} AI entre los de la lista publicada de [Subencargados](/es/legal/subprocessors). Cuando el Cliente utiliza su propia clave de proveedor (Plan Enterprise), la relación contractual con el proveedor correspondiente se establece entre el Cliente y el proveedor, y el proveedor no se considera subencargado de {{marka}}. DeepSeek solo se utiliza si el Cliente conecta su propia clave de DeepSeek.
 
 ## 9. Posición de Meta
 
@@ -140,7 +140,7 @@ Teniendo en cuenta el art. 12 de la KVKK y la Guía de seguridad de los datos pe
 
 10.3. Para las transferencias sujetas al RGPD se toman como base las cláusulas contractuales tipo (CCT) adoptadas mediante la Decisión 2021/914 de la Comisión Europea o las decisiones de adecuación correspondientes.
 
-10.4. La elección de proveedores como DeepSeek, cuyos servidores pueden encontrarse en países sin decisión de adecuación y en los que debe evaluarse por separado si se alcanza un nivel de protección adecuado mediante contratos tipo, queda a la evaluación y responsabilidad del Cliente. El Cliente debe evaluar las condiciones de la transferencia antes de utilizar esos proveedores para conversaciones que contengan datos personales.
+10.4. DeepSeek no se utiliza para {{marka}} AI; solo se utiliza si el Cliente conecta su propia clave de DeepSeek. La decisión de conectar con su propia clave proveedores como DeepSeek, cuyos servidores pueden encontrarse en países sin decisión de adecuación y en los que debe evaluarse por separado si se alcanza un nivel de protección adecuado mediante contratos tipo, queda a la evaluación y responsabilidad del Cliente. El Cliente debe evaluar las condiciones de la transferencia antes de utilizar esos proveedores para conversaciones que contengan datos personales.
 
 ## 11. Asistencia en las solicitudes de los interesados
 

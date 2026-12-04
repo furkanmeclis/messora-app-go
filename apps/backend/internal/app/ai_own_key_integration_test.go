@@ -239,6 +239,16 @@ func TestCompaniesDoNotSeePlatformAI(t *testing.T) {
 	h.expect(okTest, 200, "")
 	if d := okTest.data(); d["provider_name"] != ai.SystemName || d["model"] != ai.SystemName || d["provider_id"] != nil || d["key_source"] != "platform" {
 		t.Fatalf("test result: %s", okTest.raw)
+	} else {
+		// No tokens and no cost, only the credits.
+		for k, v := range d["usage"].(map[string]any) {
+			if v != nil {
+				t.Errorf("test result shows usage.%s = %v", k, v)
+			}
+		}
+		if d["cost"] != nil || d["currency"] != nil || d["estimated"] != false || d["credits"] == nil || d["credits"].(float64) <= 0 {
+			t.Errorf("cost of the test result: %s", okTest.raw)
+		}
 	}
 	conv := h.conversationOf(testCustomer)
 	old := "AI request failed: ai fake: bad_request (400): " + secretModel + " not found"
@@ -326,4 +336,183 @@ func TestCompaniesDoNotSeePlatformAI(t *testing.T) {
 			body: map[string]any{"messages": []any{map[string]any{"role": "user", "text": "hi"}}}})
 		h.expect(r, 409, "AI_NOT_CONFIGURED")
 	})
+}
+
+// Tokens and USD cost of calls with Messora's key would tell the model:
+// companies read the AI credits instead, the rows keep everything.
+func TestMessoraAICostIsHidden(t *testing.T) {
+	h := newHarness(t)
+	env := h.setupAI(nil)
+	h.say("wamid.cost1", "Merhaba")
+	start := time.Now()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := h.pool.Exec(h.ctx(), sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	mixed := h.campaignReached(env.phoneID, "Mixed", time.Now())
+	system := h.campaignReached(env.phoneID, "Messora AI only", time.Now())
+	exec(`DELETE FROM ai_usage`)
+	row := `INSERT INTO ai_usage (provider_kind, model, purpose, campaign_id, input_tokens, output_tokens, cached_tokens, cost, currency, latency_ms, status, key_source, credits)
+		VALUES ('fake', $1, $2, $3, $4, $5, $6, $7, $8, 10, 'ok', $9, $10)`
+	exec(row, "fake-small", "reply", mixed, 100, 20, 7, "0.5", "USD", "tenant", 0)
+	// The platform's price may be in another currency: it must not show either.
+	exec(row, secretModel, "reply", mixed, 77777777, 88888888, 99999999, "3.21", "EUR", "platform", 1500)
+	exec(row, secretModel, "classify", system, 77777777, 88888888, 99999999, "3.21", "USD", "platform", 250)
+
+	summary := func(group string) map[string]any {
+		t.Helper()
+		r := h.do(call{method: "GET", path: "/api/v1/ai/usage/summary?" + url.Values{"from": {start.Add(-time.Hour).UTC().Format(time.RFC3339)},
+			"to": {start.Add(time.Hour).UTC().Format(time.RFC3339)}, "group_by": {group}}.Encode(), token: env.owner})
+		h.expect(r, 200, "")
+		for _, s := range []string{"77777777", "88888888", "99999999", "3.21", secretModel} {
+			if strings.Contains(string(r.raw), s) {
+				t.Errorf("%s: the summary shows %s: %s", group, s, r.raw)
+			}
+		}
+		return r.data()
+	}
+	hidden := func(t *testing.T, m map[string]any, credits float64) {
+		t.Helper()
+		for _, k := range []string{"input_tokens", "output_tokens", "cached_tokens", "cache_write_tokens", "cost"} {
+			if v := m[k]; v != nil {
+				t.Errorf("%s = %v, want null", k, v)
+			}
+		}
+		if m["credits"] != credits {
+			t.Errorf("credits = %v, want %v", m["credits"], credits)
+		}
+	}
+	own := func(t *testing.T, m map[string]any, credits float64) {
+		t.Helper()
+		if m["input_tokens"] != float64(100) || m["output_tokens"] != float64(20) || m["cached_tokens"] != float64(7) ||
+			num(t, m["cost"]) != 0.5 || m["credits"] != credits {
+			t.Errorf("own figures: %v", m)
+		}
+	}
+
+	d := summary("model")
+	own(t, d["totals"].(map[string]any), 1.75)
+	for _, g := range d["groups"].([]any) {
+		if m := g.(map[string]any); m["key"] == ai.SystemKey {
+			hidden(t, m, 1.75)
+		} else {
+			own(t, m, 0)
+		}
+	}
+	for _, g := range summary("purpose")["groups"].([]any) {
+		if m := g.(map[string]any); m["key"] == "classify" {
+			hidden(t, m, 0.25)
+		} else {
+			own(t, m, 1.5)
+		}
+	}
+	summary("day")
+	summary("provider")
+	summary("campaign")
+
+	analytics := func(id string) (map[string]any, map[string]any) {
+		t.Helper()
+		r := h.do(call{method: "GET", path: "/api/v1/campaigns/" + id + "/analytics", token: env.owner})
+		h.expect(r, 200, "")
+		rows := r.data()["ai_cost"].([]any)
+		if len(rows) != 1 || rows[0].(map[string]any)["currency"] != "USD" {
+			t.Fatalf("ai_cost: %s", r.raw)
+		}
+		return r.data(), rows[0].(map[string]any)
+	}
+	a, c := analytics(mixed)
+	if c["requests"] != float64(2) || c["input_tokens"] != float64(100) || c["output_tokens"] != float64(20) ||
+		num(t, c["cost"]) != 0.5 || c["credits"] != 1.5 || num(t, a["total_cost"]) != 0.5 {
+		t.Errorf("mixed campaign: %v, total %v", c, a["total_cost"])
+	}
+	a, c = analytics(system)
+	if c["requests"] != float64(1) || c["input_tokens"] != nil || c["output_tokens"] != nil || c["cached_tokens"] != nil ||
+		c["cost"] != nil || c["credits"] != 0.25 || num(t, a["total_cost"]) != 0 {
+		t.Errorf("Messora AI campaign: %v, total %v", c, a["total_cost"])
+	}
+
+	exec(`DELETE FROM ai_usage WHERE key_source = 'tenant'`)
+	hidden(t, summary("day")["totals"].(map[string]any), 1.75)
+	if n := h.count(`SELECT count(*) FROM ai_usage WHERE model = $1 AND input_tokens = 77777777 AND cost = 3.21`, secretModel); n != 2 {
+		t.Errorf("complete rows: %d", n)
+	}
+}
+
+// DeepSeek never serves Messora AI: the sub-processor list says it is used
+// only with a company's own key.
+func TestDeepSeekIsNoPlatformKey(t *testing.T) {
+	h := newHarness(t)
+	env := h.setupAI(nil)
+	h.expect(h.do(call{method: "DELETE", path: "/api/v1/ai/providers/" + env.providerID, token: env.owner}), 204, "")
+	good := h.platformDefault()
+	field := func(r resp, want string) {
+		t.Helper()
+		h.expect(r, 422, "VALIDATION_ERROR")
+		if !strings.Contains(string(r.raw), `"field":"`+want+`"`) || !strings.Contains(string(r.raw), "DeepSeek") {
+			t.Fatalf("want a DeepSeek message on %s: %s", want, r.raw)
+		}
+	}
+	create := func(kind, base string) resp {
+		body := map[string]any{"kind": kind, "name": "Key", "api_key": aiKey}
+		if base != "" {
+			body["base_url"] = base
+		}
+		return h.adminDo(call{method: "POST", path: "/ai-providers", body: body})
+	}
+	field(create("deepseek", ""), "kind")
+	field(create("openai", "https://api.deepseek.com/v1"), "base_url")
+	field(create("openai", "https://API.DeepSeek.com."), "base_url")
+
+	// A key and a choice stored before the rule.
+	old := uuid.NewString()
+	if _, err := h.owner.Exec(h.ctx(), `INSERT INTO platform_ai_providers (id, kind, name, api_key_enc, status) VALUES ($1, 'deepseek', 'Old key', '\x00', 'ok')`, old); err != nil {
+		t.Fatal(err)
+	}
+	patch := func(path string, body map[string]any) resp {
+		return h.adminDo(call{method: "PATCH", path: path, body: body})
+	}
+	field(patch("/ai-settings", map[string]any{"default_provider_id": old, "default_model": "deepseek-chat"}), "default_provider_id")
+	field(patch("/ai-settings", map[string]any{"assistant": map[string]any{"provider_id": old, "model": "deepseek-chat"}}), "assistant.provider_id")
+	available := func() any {
+		t.Helper()
+		r := h.do(call{method: "GET", path: "/api/v1/ai/settings", token: env.owner})
+		h.expect(r, 200, "")
+		return r.data()["system_ai_available"]
+	}
+	if available() != true {
+		t.Fatal("the allowed default must work")
+	}
+	if _, err := h.owner.Exec(h.ctx(), `UPDATE platform_settings SET value = jsonb_build_object('default_provider_id', $1::text, 'default_model', 'deepseek-chat',
+		'assistant_provider_id', $1::text, 'assistant_model', 'deepseek-chat') WHERE key = 'ai_platform'`, old); err != nil {
+		t.Fatal(err)
+	}
+	if available() != false {
+		t.Fatal("a stored DeepSeek default counts as available")
+	}
+	h.expect(h.do(call{method: "POST", path: "/api/v1/ai/profiles/" + env.profileID + "/test", token: env.owner,
+		body: map[string]any{"messages": []any{map[string]any{"role": "user", "text": "hi"}}}}), 409, "AI_NOT_CONFIGURED")
+	if r := h.do(call{method: "GET", path: "/api/v1/assistant/info", token: env.owner}); r.data()["available"] != false {
+		t.Fatalf("the assistant uses the stored DeepSeek key: %s", r.raw)
+	}
+	if n := h.count(`SELECT count(*) FROM ai_usage WHERE platform_provider_id = $1 AND status = 'ok'`, old); n != 0 {
+		t.Fatalf("%d calls went to DeepSeek", n)
+	}
+
+	// The old key can be renamed, switched off and removed, nothing else;
+	// the other settings stay editable.
+	key := "/ai-providers/" + old
+	field(patch(key, map[string]any{"api_key": aiKey}), "api_key")
+	field(patch(key, map[string]any{"base_url": ""}), "base_url")
+	h.expect(patch(key, map[string]any{"name": "Renamed"}), 200, "")
+	h.expect(patch(key, map[string]any{"enabled": false}), 200, "")
+	field(patch(key, map[string]any{"enabled": true}), "enabled")
+	h.expect(patch("/ai-settings", map[string]any{"markup": "2"}), 200, "")
+	h.expect(patch("/ai-settings", map[string]any{"assistant": map[string]any{"provider_id": nil, "model": ""}}), 200, "")
+	h.expect(h.adminDo(call{method: "DELETE", path: key}), 204, "")
+	h.expect(patch("/ai-settings", map[string]any{"default_provider_id": good, "default_model": secretModel}), 200, "")
+	if available() != true {
+		t.Fatal("the new default must work")
+	}
 }

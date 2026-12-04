@@ -88,6 +88,9 @@ const analytics: Messages['analytics'] = {
         aiHint: 'Richieste IA attribuite alla campagna (risposte entro la finestra di attribuzione).',
         aiUsage:
             '{requests} richieste IA · {tokens} token · {conversations} conversazioni',
+        aiUsageCredits:
+            '{requests} richieste IA · {conversations} conversazioni',
+        credits: '{credits} crediti IA',
         total: 'Costo operativo (Meta + IA)',
         estimate: 'Stima per messaggio',
         estimateHint:

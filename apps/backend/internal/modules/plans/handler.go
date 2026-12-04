@@ -239,6 +239,9 @@ func (h *Handler) UpdatePlatformAISettings(w http.ResponseWriter, r *http.Reques
 				return err
 			}
 			if defaults {
+				if err := h.svc.o.AI.CheckPlatformChoice(ctx, q, "default_provider_id", req.DefaultProviderId); err != nil {
+					return err
+				}
 				def.DefaultProviderID = req.DefaultProviderId
 				if req.DefaultModel != nil {
 					def.DefaultModel = *req.DefaultModel
@@ -247,6 +250,9 @@ func (h *Handler) UpdatePlatformAISettings(w http.ResponseWriter, r *http.Reques
 			}
 			if req.Assistant != nil {
 				// The in-panel assistant's key and model (docs/ASSISTANT.md).
+				if err := h.svc.o.AI.CheckPlatformChoice(ctx, q, "assistant.provider_id", req.Assistant.ProviderId); err != nil {
+					return err
+				}
 				def.AssistantProviderID, def.AssistantModel = req.Assistant.ProviderId, req.Assistant.Model
 				changes["assistant_provider_id"], changes["assistant_model"] = def.AssistantProviderID, def.AssistantModel
 			}

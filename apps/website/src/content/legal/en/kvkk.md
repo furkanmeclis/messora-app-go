@@ -2,7 +2,7 @@
 title: "Privacy Notice (KVKK)"
 description: "How Messora processes personal data under Turkish Law No. 6698 (KVKK): purposes, legal grounds, recipients, retention periods and your rights as a data subject."
 updated: 2026-12-04
-version: "1.2"
+version: "1.3"
 ---
 
 This Privacy Notice has been prepared pursuant to Article 10 of Law No. 6698 on the Protection of Personal Data (Kişisel Verilerin Korunması Kanunu, "**KVKK**" or the "**Law**") and the Communiqué on the Procedures and Principles to Be Followed in Fulfilling the Obligation to Inform (Aydınlatma Yükümlülüğünün Yerine Getirilmesinde Uyulacak Usul ve Esaslar Hakkında Tebliğ), in order to inform the natural persons whose personal data are processed in connection with the website ({{web}}) and software service (the "**Service**") offered under the {{marka}} brand.
@@ -139,7 +139,7 @@ The servers of some service providers that make up the infrastructure of the Ser
 | Resend, Inc. | United States of America | Sending transactional e-mails (verification, password reset, notifications, form replies): name, e-mail address, e-mail content | Standard contract (KVKK Art. 9/4-c) |
 | BunnyWay d.o.o. (bunny.net) | Slovenia; files are delivered from servers close to the visitor | Delivering the product film and its image on the home page: IP address, browser information | Appropriate safeguards provided for in KVKK Art. 9 |
 | Google LLC (Google Analytics, Google Ads, Google Tag Manager) | United States of America | Usage and conversion measurement only for website visitors who consent to cookies: online identifiers, usage data | Processing based on explicit consent; standard contract for the transfer (KVKK Art. 9/4-c) |
-| AI providers (OpenAI, L.L.C.; Anthropic, PBC; Google LLC – Gemini API; DeepSeek) | United States of America; for DeepSeek, possibly the People's Republic of China | Only when the Customer enables AI features and selects the provider, and an AI feature is used: the content of the relevant request (conversation text, Customer instructions) | Standard contract (KVKK Art. 9/4-c); in these transfers the Company mostly acts as the Customer's data processor |
+| AI providers (OpenAI, L.L.C.; Anthropic, PBC; Google LLC – Gemini API; DeepSeek) | United States of America; for DeepSeek, possibly the People's Republic of China | Only when the Customer enables AI features and an AI feature is used: the content of the relevant request (conversation text, Customer instructions); with {{marka}} AI to the provider picked by the Company, with the Customer's own key to the provider selected by the Customer; to DeepSeek only if the Customer connects its own DeepSeek key | Standard contract (KVKK Art. 9/4-c); in these transfers the Company mostly acts as the Customer's data processor |
 | Meta Platforms Ireland Ltd. (WhatsApp) | Ireland, the United States of America and other countries where Meta's data centres are located | Delivery of messages through the WhatsApp Business Cloud API; within the scope of the Customer connecting its own Meta account and its agreement with Meta | WhatsApp Business terms between Meta and the Customer; for details see the [Data Processing Agreement](/en/legal/dpa) |
 
 The current list of sub-processors is published on the [Sub-processors](/en/legal/subprocessors) page. That page is updated if providers change.
