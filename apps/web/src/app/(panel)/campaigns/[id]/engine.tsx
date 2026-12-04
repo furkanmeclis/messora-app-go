@@ -33,7 +33,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { useNumbers, useT } from '@/i18n/client';
-import { zonedToUtc } from '@/lib/timezone';
+import { utcToZoned, zonedToUtc } from '@/lib/timezone';
 import type { ActionResult, Campaign } from '@/lib/types';
 import {
     resumeCampaignAction,
@@ -511,6 +511,7 @@ export function ResumeDialog({
                             </FieldLabel>
                             <DateTimePicker
                                 id="rs-at"
+                                min={utcToZoned(new Date(), timezone)}
                                 value={at}
                                 onValueChange={setAt}
                             />
