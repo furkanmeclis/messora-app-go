@@ -293,7 +293,10 @@ func TestCardPaymentsPaytr(t *testing.T) {
 		}
 		r = h.adminDo(call{method: "POST", path: "/billing/paytr/callbacks/" + failed[0].(map[string]any)["id"].(string) + "/reprocess"})
 		h.expect(r, 200, "")
-		if r.data()["outcome"] != "duplicate" || r.data()["attempts"] != float64(2) {
+		// It names another amount than the order's, so it stays an alert
+		// although the order is paid by now; nothing is applied again.
+		if r.data()["outcome"] != "failed" || r.data()["attempts"] != float64(2) ||
+			h.ownerCount("SELECT count(*) FROM billing_payments WHERE proforma_id = $1", topID) != 1 {
 			t.Fatalf("reprocess: %s", r.raw)
 		}
 		if h.ownerCount("SELECT count(*) FROM platform_audit_logs WHERE action = 'platform.paytr_reprocess'") < 2 {
@@ -738,7 +741,7 @@ func TestContactTiersAndQuota(t *testing.T) {
 		tr := h.transfer(f["total"].(string), f["reference"].(string))
 		h.match(tr["id"].(string), f["id"].(string))
 		h.svc.planDB.InvalidateAll()
-		if s := sub(hq.billingOverview(owner)); s["contact_tier"].(map[string]any)["key"] != "c6" || s["price"] != "1780.00" {
+		if s := sub(hq.billingOverview(owner)); s["contact_tier"].(map[string]any)["key"] != "c6" || s["price"] != "519.00" {
 			t.Fatalf("subscription after the upgrade: %v", s)
 		}
 		hq.created(owner, "/api/v1/contacts", map[string]any{"phone": "+905555000002"})

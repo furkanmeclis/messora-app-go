@@ -110,8 +110,7 @@ func NormalizeCode(s string) (string, bool) {
 	return c, codeRe.MatchString(c)
 }
 
-// DiscountKurus is the discount of a code on a period's net price (VAT
-// excluded): percentBP basis points of it rounded half up, or amount; at
+// DiscountCents is the discount of a code on a period's list price: percentBP basis points of it rounded half up, or amount; at
 // most what leaves MinPayableCents to pay.
 func DiscountCents(net int64, kind string, percentBP, amount int64) int64 {
 	var d int64

@@ -163,7 +163,7 @@ func TestPromoCodesDiscounts(t *testing.T) {
 		lines := f["lines"].([]any)
 		dl := lines[len(lines)-1].(map[string]any)
 		if f["net"] != "51.75" || f["vat"] != "10.35" || f["total"] != "62.10" || f["discount"] != "17.25" ||
-			dl["kind"] != "discount" || dl["net"] != "-747.50" || !strings.Contains(dl["description_tr"].(string), "BAHAR25") ||
+			dl["kind"] != "discount" || dl["net"] != "-17.25" || !strings.Contains(dl["description_tr"].(string), "BAHAR25") ||
 			lines[0].(map[string]any)["kind"] != "item" || lines[0].(map[string]any)["net"] != "69.00" {
 			t.Fatalf("proforma: %v", f)
 		}

@@ -7,7 +7,6 @@ import {
     ClientDataTable,
     type ClientColumn,
 } from '@/components/client-data-table';
-import { useMoney } from '@/components/billing';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { notify } from '@/components/notify';
 import { Badge } from '@/components/ui/badge';
@@ -51,7 +50,6 @@ const OUTCOMES: Row['outcome'][] = [
 /** The callback log with the payload and a re-process action. */
 export function CallbacksTable({ rows }: { rows: Row[] }) {
     const t = useT();
-    const money = useMoney();
     const fmtDate = useFormatDateTime();
     const router = useRouter();
     const [pending, start] = useTransition();
@@ -113,7 +111,11 @@ export function CallbacksTable({ rows }: { rows: Row[] }) {
         {
             id: 'amount',
             header: t('cards.admin.callbacks.amount'),
-            cell: (r) => (r.total ? money(r.total, r.currency) : '—'),
+            // PayTR's own words: what it says it collected, in what.
+            cell: (r) =>
+                r.total
+                    ? `${r.total} ${String(r.payload.currency || 'TL')}`
+                    : '—',
             sortValue: (r) => Number(r.total ?? 0),
         },
         {

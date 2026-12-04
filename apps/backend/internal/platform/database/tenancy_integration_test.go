@@ -41,6 +41,8 @@ var platformTables = []string{
 	"platform_sessions", "email_verification_tokens", "platform_audit_logs",
 	// Plans and Messora's own AI keys.
 	"plans", "platform_ai_providers", "platform_ai_models",
+	// The taxes by country, the same for every company.
+	"tax_rates",
 	// Incoming bank transfers: recorded by the platform admin before
 	// any company is known; tenant_id names the company once matched.
 	"bank_transfers",

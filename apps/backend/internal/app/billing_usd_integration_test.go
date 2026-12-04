@@ -144,7 +144,7 @@ func TestBillingChangeoverFromLira(t *testing.T) {
 		r := hc.do(call{method: "POST", path: "/api/v1/billing/proformas", token: owner, body: map[string]any{"kind": "message_balance", "amount": "50.00"}})
 		hc.expect(r, 201, "")
 		id := r.data()["id"].(string)
-		oid, _ := hc.cardCheckout(owner, id, map[string]any{})
+		oid, iframe := hc.cardCheckout(owner, id, map[string]any{})
 		before := hc.wallet()
 		// 60.00 TL is not 60.00 USD; PayTR's hash does not cover the currency.
 		for _, f := range []url.Values{callbackIn("TL", oid, "6000"), callbackIn("", oid, "6000"), callbackIn("EUR", oid, "6000"), callbackIn("USD", oid, "5999")} {
@@ -158,7 +158,8 @@ func TestBillingChangeoverFromLira(t *testing.T) {
 		if cbs := h.callbacks("?outcome=failed&merchant_oid=" + oid); len(cbs) != 4 || !strings.Contains(string(asJSON(cbs)), "TRY") {
 			t.Fatalf("the admin does not see why: %v", cbs)
 		}
-		for range 3 {
+		payOnFakePage(t, iframe, "success", false)
+		for range 2 {
 			if code, body := h.postCallback(callbackIn("USD", oid, "6000")); code != 200 || body != "OK" {
 				t.Fatalf("answered %d %q", code, body)
 			}

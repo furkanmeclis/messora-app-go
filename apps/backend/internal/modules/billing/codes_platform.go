@@ -264,7 +264,7 @@ func (s *Service) codeToAPI(c db.PromoCode, batchName *string, batchActive bool,
 		Credits: c.Credits, Days: intPtr(c.Days), Feature: c.Feature, Duration: durationPtr(c.Duration), DurationPeriods: intPtr(c.DurationPeriods),
 		PlanKeys: c.PlanKeys, Cycles: make([]api.BillingCycle, len(c.Cycles)), StartsAt: c.StartsAt, EndsAt: c.EndsAt,
 		MaxRedemptions: c.MaxRedemptions, PerCompanyLimit: c.PerCompanyLimit, FirstPurchaseOnly: c.FirstPurchaseOnly,
-		MinAmount: amountPtr(c.MinAmountCents), RedemptionCount: c.RedemptionCount, DiscountTotal: FormatKurus(discount), Active: c.Active,
+		MinAmount: amountPtr(c.MinAmountCents), RedemptionCount: c.RedemptionCount, DiscountTotal: FormatKurus(discount), DiscountTotalTry: FormatKurus(0), Active: c.Active,
 		State: api.PromoCodeState(CodeState(c, batchActive, s.now())), Note: c.Note, CreatedAt: c.CreatedAt}
 	for i, x := range c.Cycles {
 		out.Cycles[i] = api.BillingCycle(x)
