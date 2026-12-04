@@ -20208,6 +20208,8 @@ export interface components {
             search_console_site: components['schemas']['PlatformGoogleSettingValue'];
             /** @description Services whose settings are complete (not a connection test). */
             configured: components['schemas']['PlatformGoogleService'][];
+            /** @description How each service answered last with the present settings (a test or a page's read); a service nobody asked yet is missing. */
+            checks: components['schemas']['PlatformGoogleCheck'][];
             /** Format: date-time */
             updated_at?: string;
         };
@@ -20224,6 +20226,16 @@ export interface components {
         };
         PlatformGoogleTestRequest: {
             service: components['schemas']['PlatformGoogleService'];
+        };
+        PlatformGoogleCheck: {
+            service: components['schemas']['PlatformGoogleService'];
+            ok: boolean;
+            /** Format: date-time */
+            checked_at: string;
+            /** @description The error's code when the service refused. */
+            code?: string;
+            /** @description What a test found, or the reason of the failure. */
+            detail?: string;
         };
         PlatformGoogleTest: {
             service: components['schemas']['PlatformGoogleService'];
@@ -20300,6 +20312,8 @@ export interface components {
             time_zone: string;
             /** @description Analytics has no data for the range. */
             empty: boolean;
+            /** @description Google left out rows about too few people (data thresholds), so lists may be shorter than the totals. */
+            thresholded: boolean;
             totals: components['schemas']['PlatformGoogleAnalyticsTotals'];
             previous: components['schemas']['PlatformGoogleAnalyticsTotals'];
             days: components['schemas']['PlatformGoogleAnalyticsDay'][];

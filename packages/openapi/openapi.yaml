@@ -22884,7 +22884,7 @@ components:
         source: { $ref: "#/components/schemas/PlatformGoogleSource" }
     PlatformGoogleSettings:
       type: object
-      required: [service_account, ga4_property_id, ga4_measurement_id, gtm_account_id, gtm_container_id, search_console_site, configured]
+      required: [service_account, ga4_property_id, ga4_measurement_id, gtm_account_id, gtm_container_id, search_console_site, configured, checks]
       properties:
         service_account:
           type: object
@@ -22903,6 +22903,10 @@ components:
           type: array
           items: { $ref: "#/components/schemas/PlatformGoogleService" }
           description: Services whose settings are complete (not a connection test).
+        checks:
+          type: array
+          items: { $ref: "#/components/schemas/PlatformGoogleCheck" }
+          description: How each service answered last with the present settings (a test or a page's read); a service nobody asked yet is missing.
         updated_at: { type: string, format: date-time }
     UpdatePlatformGoogleSettingsRequest:
       type: object
@@ -22920,6 +22924,15 @@ components:
       required: [service]
       properties:
         service: { $ref: "#/components/schemas/PlatformGoogleService" }
+    PlatformGoogleCheck:
+      type: object
+      required: [service, ok, checked_at]
+      properties:
+        service: { $ref: "#/components/schemas/PlatformGoogleService" }
+        ok: { type: boolean }
+        checked_at: { type: string, format: date-time }
+        code: { type: string, description: "The error's code when the service refused." }
+        detail: { type: string, description: "What a test found, or the reason of the failure." }
     PlatformGoogleTest:
       type: object
       required: [service, ok, detail]
@@ -22974,12 +22987,13 @@ components:
         key_event: { type: boolean, description: Marked as a key event in Analytics. }
     PlatformGoogleAnalytics:
       type: object
-      required: [from, to, time_zone, empty, totals, previous, days, sources, campaigns, pages, events, fetched_at]
+      required: [from, to, time_zone, empty, thresholded, totals, previous, days, sources, campaigns, pages, events, fetched_at]
       properties:
         from: { type: string, format: date }
         to: { type: string, format: date }
         time_zone: { type: string, description: "The property's time zone." }
         empty: { type: boolean, description: Analytics has no data for the range. }
+        thresholded: { type: boolean, description: "Google left out rows about too few people (data thresholds), so lists may be shorter than the totals." }
         totals: { $ref: "#/components/schemas/PlatformGoogleAnalyticsTotals" }
         previous: { $ref: "#/components/schemas/PlatformGoogleAnalyticsTotals" }
         days: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleAnalyticsDay" } }
