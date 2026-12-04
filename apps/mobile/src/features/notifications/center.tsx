@@ -124,7 +124,7 @@ export function NotificationCenter() {
     const router = useRouter();
     const toast = useToast();
     const { ws } = useApi();
-    const { colors, spacing } = useTheme();
+    const { spacing } = useTheme();
     const [filter, setFilter] = useState<'all' | 'unread'>('all');
     useNotificationsLive();
     const list = useNotificationList(filter === 'unread');

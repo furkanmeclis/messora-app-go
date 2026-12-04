@@ -4,7 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
-import { MAX_FONT_SCALE, systemType } from '@/ui/kit';
+import { systemType } from '@/ui/kit';
 
 import type { ModuleKey } from './modules';
 import { useModules } from './use-modules';

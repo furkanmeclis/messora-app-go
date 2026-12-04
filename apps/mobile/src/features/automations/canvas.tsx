@@ -5,7 +5,7 @@ import {
     ZoomIn,
     ZoomOut,
 } from 'lucide-react-native';
-import { useMemo, useState, type ReactNode } from 'react';
+import { createElement, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import Svg, { G, Path, Text as SvgText } from 'react-native-svg';
 
@@ -234,9 +234,6 @@ function NodeCard({
     const detail = trigger
         ? triggerDetail(t, automation, intl)
         : stepText(t, step!, intl);
-    const Icon = trigger
-        ? triggerIcon(automation.trigger_type)
-        : stepLook(step!.type).icon;
     return (
         <View
             testID={`flow-node-${node.id}`}
@@ -266,10 +263,17 @@ function NodeCard({
                     gap: spacing.xs,
                 }}
             >
-                <Icon
-                    size={16}
-                    color={trigger ? colors.onPrimarySoft : colors.textMuted}
-                />
+                {createElement(
+                    trigger
+                        ? triggerIcon(automation.trigger_type)
+                        : stepLook(step!.type).icon,
+                    {
+                        size: 16,
+                        color: trigger
+                            ? colors.onPrimarySoft
+                            : colors.textMuted,
+                    },
+                )}
                 <Line role="caption" muted numberOfLines={1} maxScale={1}>
                     {trigger ? t('automations.when') : t('automations.then')}
                 </Line>

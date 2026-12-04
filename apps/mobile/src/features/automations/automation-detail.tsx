@@ -83,7 +83,7 @@ function Detail({
     onRefresh: () => void;
 }) {
     const { t, intl } = useI18n();
-    const { colors, spacing } = useTheme();
+    const { spacing } = useTheme();
     const can = useCan();
     const toast = useToast();
     const del = useDeleteAutomation();
