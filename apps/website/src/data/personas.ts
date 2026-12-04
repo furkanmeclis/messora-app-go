@@ -29,7 +29,7 @@ export interface Persona {
   /** What the language calls artificial intelligence, short. */
   ai: string;
   coupon: string;
-  orderKey: string;
+  orderRef: string;
   template: string;
   /** Two-letter country of the sample audience, and its estimated fee. */
   country: string;
@@ -43,42 +43,42 @@ const people: Record<Lang, Persona> = {
     others: { done: 'Mert Kaya', brief: 'Deniz Ö.', waiting: 'Can Bilgin' },
     agent: 'Elif', agentInitial: 'K.', colleague: 'Mert',
     phone: '+90 5** *** 107', line: '+90 850 *** ** **', apiPhone: '+905XXXXXXXXX', ai: 'AI',
-    coupon: 'KASIM15', orderKey: 'siparis-48213', template: 'kargo_yolda', country: 'TR', currency: 'USD', fee: 12.15,
+    coupon: 'KASIM15', orderRef: 'siparis-48213', template: 'kargo_yolda', country: 'TR', currency: 'USD', fee: 12.15,
   },
   en: {
     first: 'Olivia', last: 'Bennett', city: 'Leeds', tag: 'leeds', email: 'olivia@example.com',
     others: { done: 'James Walker', brief: 'Mia R.', waiting: 'Daniel Hughes' },
     agent: 'Emma', agentInitial: 'C.', colleague: 'Jack',
     phone: '+44 7** *** 107', line: '+44 20 **** ****', apiPhone: '+447XXXXXXXXX', ai: 'AI',
-    coupon: 'NOV15', orderKey: 'order-48213', template: 'order_shipped', country: 'GB', currency: 'GBP', fee: 42.59,
+    coupon: 'NOV15', orderRef: 'order-48213', template: 'order_shipped', country: 'GB', currency: 'GBP', fee: 42.59,
   },
   de: {
     first: 'Lena', last: 'Hoffmann', city: 'Hamburg', tag: 'hamburg', email: 'lena@example.com',
     others: { done: 'Jonas Weber', brief: 'Mia S.', waiting: 'Tim Becker' },
     agent: 'Julia', agentInitial: 'K.', colleague: 'Max',
     phone: '+49 1** *** 107', line: '+49 40 ******', apiPhone: '+4915XXXXXXXXX', ai: 'KI',
-    coupon: 'HERBST15', orderKey: 'bestellung-48213', template: 'bestellung_versendet', country: 'DE', currency: 'EUR', fee: 126.11,
+    coupon: 'HERBST15', orderRef: 'bestellung-48213', template: 'bestellung_versendet', country: 'DE', currency: 'EUR', fee: 126.11,
   },
   fr: {
     first: 'Camille', last: 'Laurent', city: 'Lyon', tag: 'lyon', email: 'camille@example.com',
     others: { done: 'Hugo Martin', brief: 'Inès D.', waiting: 'Louis Petit' },
     agent: 'Claire', agentInitial: 'M.', colleague: 'Thomas',
     phone: '+33 6** *** 107', line: '+33 4 ** ** ** **', apiPhone: '+336XXXXXXXX', ai: 'IA',
-    coupon: 'NOV15', orderKey: 'commande-48213', template: 'commande_expediee', country: 'FR', currency: 'EUR', fee: 79.39,
+    coupon: 'NOV15', orderRef: 'commande-48213', template: 'commande_expediee', country: 'FR', currency: 'EUR', fee: 79.39,
   },
   it: {
     first: 'Giulia', last: 'Conti', city: 'Bologna', tag: 'bologna', email: 'giulia@example.com',
     others: { done: 'Marco Ricci', brief: 'Sara B.', waiting: 'Luca Greco' },
     agent: 'Elena', agentInitial: 'F.', colleague: 'Paolo',
     phone: '+39 3** *** 107', line: '+39 051 *** ***', apiPhone: '+393XXXXXXXXX', ai: 'AI',
-    coupon: 'NOV15', orderKey: 'ordine-48213', template: 'ordine_spedito', country: 'IT', currency: 'EUR', fee: 63.78,
+    coupon: 'NOV15', orderRef: 'ordine-48213', template: 'ordine_spedito', country: 'IT', currency: 'EUR', fee: 63.78,
   },
   es: {
     first: 'Lucía', last: 'Navarro', city: 'Valencia', tag: 'valencia', email: 'lucia@example.com',
     others: { done: 'Javier Molina', brief: 'Marta S.', waiting: 'Pablo Ortiz' },
     agent: 'Elena', agentInitial: 'R.', colleague: 'Diego',
     phone: '+34 6** *** 107', line: '+34 96* *** ***', apiPhone: '+346XXXXXXXX', ai: 'IA',
-    coupon: 'NOV15', orderKey: 'pedido-48213', template: 'pedido_enviado', country: 'ES', currency: 'EUR', fee: 56.75,
+    coupon: 'NOV15', orderRef: 'pedido-48213', template: 'pedido_enviado', country: 'ES', currency: 'EUR', fee: 56.75,
   },
 };
 

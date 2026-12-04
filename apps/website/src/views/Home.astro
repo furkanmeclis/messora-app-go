@@ -159,7 +159,7 @@ const faqs: Faq[] = T([
           <span class="ibox"><Icon name={fapi.icon} /></span>
           <h3>{fapi.nav}</h3>
           <p>{fapi.summary}</p>
-          <pre aria-hidden="true"><code><span class="k">POST</span> /api/v1/messages{'\n'}<span class="c">Idempotency-Key:</span> {who.orderKey}{'\n'}<span class="c">→</span> <span class="ok">202 Accepted</span></code></pre>
+          <pre aria-hidden="true"><code><span class="k">POST</span> /api/v1/messages{'\n'}<span class="c">Idempotency-Key:</span> {who.orderRef}{'\n'}<span class="c">→</span> <span class="ok">202 Accepted</span></code></pre>
           <span class="more">{u.learnMore}<Icon name="arrow-right" /></span>
         </a>
         <div class="card b-sm rv"><span class="ibox"><Icon name="globe" /></span><h3>{T('Kurumsal’da kendi adresiniz', 'Your own address on Enterprise')}</h3><p>{T('Panel app.messora.tech’te; Kurumsal pakette firma.messora.tech ya da kendi alan adınız.', 'The panel is at app.messora.tech; on Enterprise, company.messora.tech or your own domain.')}</p></div>

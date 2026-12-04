@@ -122,7 +122,7 @@ const who = persona(lang);
 <pre><code><span class="c"># {T('Mesaj gönder', 'Send a message')}</span>
 curl https://app.messora.tech/api/v1/messages \
   -H "Authorization: Bearer $MESSORA_KEY" \
-  -H "Idempotency-Key: {who.orderKey}" \
+  -H "Idempotency-Key: {who.orderRef}" \
   -d '&#123;"to":"{who.apiPhone}","template":"{who.template}"&#125;'
 
 <span class="c"># {T('Gelen webhook (imzalı)', 'Incoming webhook (signed)')}</span>
