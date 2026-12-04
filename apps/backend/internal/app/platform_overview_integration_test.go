@@ -95,7 +95,7 @@ func TestPlatformOverviewAndInsight(t *testing.T) {
 			VALUES ('USD', $1, 'PF-2026-000001', 'MSR000000001', 'subscription', 'open', false, '[{}]', 100000, 2000, 20000, 120000, 0, 'growth', 'monthly', '{}', '{}',
 				now() - interval '1 day') RETURNING id),
 		c AS (INSERT INTO card_payments (currency, tenant_id, proforma_id, merchant_oid, kind, status, amount_kurus, attempt, failed_reason_code, failed_reason, failed_at)
-			SELECT 'USD', $1, id, 'OID0000011', 'recurring', 'failed', 120000, 1, '10', 'Limit', now() FROM p)
+			SELECT 'USD', $1, id, 'OID0000011', 'recurring', 'failed', 120000, 1, '10', 'Limit', now() FROM p),
 		-- A lira document of before the dollar prices, overdue too.
 		old AS (INSERT INTO proformas (currency, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus,
 				paid_kurus, plan_key, billing_cycle, buyer, seller, due_at)
