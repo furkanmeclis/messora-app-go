@@ -327,7 +327,7 @@ const plans: Messages['plans'] = {
             defaultProvider: 'Standardschlüssel',
             defaultModel: 'Standardmodell',
             defaultHint:
-                'Wird verwendet, wenn ein Workspace keinen Anbieter gewählt hat.',
+                'Messora AI: Jeder Workspace ohne eigenen KI-Schlüssel verwendet diesen Schlüssel und dieses Modell. Ohne sie funktioniert seine KI nicht. Workspaces sehen nie, welche es sind.',
             none: 'Keiner',
             settingsSaved: 'KI-Einstellungen gespeichert.',
             example: 'Beispiel: Ein Aufruf für 0,002 $ = {credits} Credits.',

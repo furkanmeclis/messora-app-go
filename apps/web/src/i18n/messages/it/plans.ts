@@ -331,7 +331,7 @@ const plans: Messages['plans'] = {
             defaultProvider: 'Chiave predefinita',
             defaultModel: 'Modello predefinito',
             defaultHint:
-                'Usato quando uno spazio di lavoro non ha scelto un fornitore.',
+                'Messora AI: ogni spazio di lavoro che non usa una propria chiave IA funziona con questa chiave e questo modello. Senza di essi la sua IA non funziona. Gli spazi di lavoro non vedono mai quali sono.',
             none: 'Nessuno',
             settingsSaved: 'Impostazioni IA salvate.',
             example: 'Esempio: una chiamata da $0.002 = {credits} crediti.',

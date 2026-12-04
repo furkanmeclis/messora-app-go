@@ -331,7 +331,7 @@ const plans: Messages['plans'] = {
             defaultProvider: 'Clé par défaut',
             defaultModel: 'Modèle par défaut',
             defaultHint:
-                'Utilisé lorsqu’un espace de travail n’a pas choisi de fournisseur.',
+                'Messora AI : tout espace de travail qui n’utilise pas sa propre clé IA fonctionne avec cette clé et ce modèle. Sans eux, son IA ne fonctionne pas. Les espaces de travail ne voient jamais lesquels sont utilisés.',
             none: 'Aucun',
             settingsSaved: 'Paramètres IA enregistrés.',
             example: 'Exemple : un appel coûtant 0,002 $ = {credits} crédits.',

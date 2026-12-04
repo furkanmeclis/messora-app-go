@@ -320,7 +320,8 @@ const plans = {
             unpriced: 'Credits per unpriced call',
             defaultProvider: 'Default key',
             defaultModel: 'Default model',
-            defaultHint: 'Used when a workspace has not chosen a provider.',
+            defaultHint:
+                'Messora AI: every workspace that uses no AI key of its own runs on this key and model. Without them its AI does not work. Workspaces never see which ones they are.',
             none: 'None',
             settingsSaved: 'AI settings saved.',
             example: 'Example: a call costing $0.002 = {credits} credits.',

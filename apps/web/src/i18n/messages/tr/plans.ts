@@ -320,7 +320,8 @@ const plans: Messages['plans'] = {
             unpriced: 'Fiyatsız istek başı kredi',
             defaultProvider: 'Varsayılan anahtar',
             defaultModel: 'Varsayılan model',
-            defaultHint: 'Sağlayıcı seçmemiş çalışma alanlarında kullanılır.',
+            defaultHint:
+                'Messora AI: kendi yapay zekâ anahtarını kullanmayan her çalışma alanı bu anahtar ve modelle çalışır. Seçilmezse yapay zekâları çalışmaz. Çalışma alanları hangileri olduğunu görmez.',
             none: 'Yok',
             settingsSaved: 'AI ayarları kaydedildi.',
             example: 'Örnek: 0,002 $ tutan bir istek = {credits} kredi.',

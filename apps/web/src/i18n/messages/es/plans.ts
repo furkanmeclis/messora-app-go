@@ -325,7 +325,7 @@ const plans: Messages['plans'] = {
             defaultProvider: 'Clave predeterminada',
             defaultModel: 'Modelo predeterminado',
             defaultHint:
-                'Se usa cuando un espacio de trabajo no ha elegido proveedor.',
+                'Messora AI: todo espacio de trabajo que no usa una clave de IA propia funciona con esta clave y este modelo. Sin ellos, su IA no funciona. Los espacios de trabajo nunca ven cuáles son.',
             none: 'Ninguno',
             settingsSaved: 'Configuración de IA guardada.',
             example:
