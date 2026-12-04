@@ -480,7 +480,7 @@ test('the inbox sender asks for the header file of a media template', async () =
         ),
     );
     expect(await screen.findByTestId('template-header-media')).toBeTruthy();
-    expect(screen.getByText('Choose the header file')).toBeTruthy();
+    expect(screen.getByText('Choose a photo')).toBeTruthy();
     expect(screen.queryByTestId('template-header-media-error')).toBeNull();
     // Sending without it says what is missing, at the field.
     await act(async () => {

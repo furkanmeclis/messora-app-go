@@ -5,6 +5,7 @@ import { parseComponents } from '@/features/inbox/templates';
 import {
     resolvePieces,
     shapeOf,
+    type MediaHeaderKind,
     type ParamValues,
     type SampleContact,
 } from './params';
@@ -96,7 +97,10 @@ export function templateSlots(t: Template): Slot[] {
     return out;
 }
 
-const emptyCard = () => ({ body: {}, buttons: {} });
+const emptyCard = (): ParamValues['cards'][number] => ({
+    body: {},
+    buttons: {},
+});
 
 export function readSlot(v: ParamValues, id: string): string {
     const p = id.split(':');
@@ -136,6 +140,29 @@ export function writeSlot(
         return { ...v, header: { ...v.header, [p[1]!]: value } };
     if (p[0] === 'body') return { ...v, body: { ...v.body, [p[1]!]: value } };
     return { ...v, buttons: { ...v.buttons, [Number(p[1])]: value } };
+}
+
+/** With a library file as the header, or as a carousel card's. */
+export function withFile(
+    v: ParamValues,
+    at: { kind: MediaHeaderKind; card?: number },
+    asset: { id: string; name: string },
+): ParamValues {
+    const media = {
+        type: at.kind,
+        asset_id: asset.id,
+        ...(at.kind === 'document'
+            ? { filename: asset.name.slice(0, 240) }
+            : {}),
+    };
+    const { card } = at;
+    if (card === undefined) return { ...v, media, mediaName: asset.name };
+    const cards = Array.from(
+        { length: Math.max(v.cards.length, card + 1) },
+        (_, i) => v.cards[i] ?? emptyCard(),
+    );
+    cards[card] = { ...cards[card]!, media, mediaName: asset.name };
+    return { ...v, cards };
 }
 
 /** The sentence's parts; `variable` is another variable or this one. */

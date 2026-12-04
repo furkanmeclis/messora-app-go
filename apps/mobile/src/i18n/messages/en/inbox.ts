@@ -137,10 +137,7 @@ const inbox = {
         variable: 'Value {name}',
         header: 'Header {name}',
         button: 'Button link {index}',
-        mediaHeader:
-            'This template needs a location header. Send it from the web panel.',
         headerFile: 'Header file',
-        pickHeaderFile: 'Choose the header file',
         pickHeaderHint: 'Opens the media library',
         preview: 'Preview',
         send: 'Send template',
@@ -394,6 +391,8 @@ const inbox = {
             spaces: 'No more than four spaces in a row',
             tooLong: 'Too long',
             url: 'The end of the link cannot contain spaces',
+            coordinates: 'Use decimal degrees, such as 41.0082 and 28.9784',
+            past: 'Choose a time in the future',
         },
         cards: '{count} card|{count} cards',
 
@@ -403,6 +402,12 @@ const inbox = {
         step: 'Value {at} of {count}',
         next: 'Next value',
         fromContact: 'From this customer',
+        refused: {
+            title: 'This template cannot be sent',
+            products:
+                'It shows products of a catalogue, which Messora does not manage.',
+            header: 'Its header is of a kind Messora cannot fill in.',
+        },
     },
     info: {
         title: 'Contact info',

@@ -141,10 +141,7 @@ const inbox: Messages['inbox'] = {
         variable: 'Valor {name}',
         header: 'Encabezado {name}',
         button: 'Enlace del botón {index}',
-        mediaHeader:
-            'Esta plantilla necesita un encabezado de ubicación. Envíela desde el panel web.',
         headerFile: 'Archivo del encabezado',
-        pickHeaderFile: 'Elija el archivo del encabezado',
         pickHeaderHint: 'Abre la biblioteca multimedia',
         preview: 'Vista previa',
         send: 'Enviar plantilla',
@@ -403,6 +400,9 @@ const inbox: Messages['inbox'] = {
             spaces: 'No más de cuatro espacios seguidos',
             tooLong: 'Demasiado largo',
             url: 'El final del enlace no puede contener espacios',
+            coordinates:
+                'Indique grados decimales, por ejemplo 41.0082 y 28.9784',
+            past: 'Elija un momento futuro',
         },
         cards: '{count} tarjeta|{count} tarjetas',
 
@@ -412,6 +412,12 @@ const inbox: Messages['inbox'] = {
         step: 'Valor {at} de {count}',
         next: 'Valor siguiente',
         fromContact: 'Datos de este cliente',
+        refused: {
+            title: 'Esta plantilla no se puede enviar',
+            products:
+                'Muestra productos de un catálogo, que Messora no gestiona.',
+            header: 'Su encabezado es de un tipo que Messora no puede rellenar.',
+        },
     },
     info: {
         title: 'Info. del contacto',

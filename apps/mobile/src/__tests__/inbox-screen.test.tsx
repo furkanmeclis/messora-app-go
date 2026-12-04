@@ -485,6 +485,67 @@ test('a template is filled in value by value from the closed window', async () =
     );
 });
 
+test('a one-time code is asked for, a catalogue template is refused', async () => {
+    mockWidth = 390;
+    windowOpen = false;
+    templates = [
+        {
+            ...template('t1', 'login_code', '{{1}} is your code.'),
+            category: 'AUTHENTICATION',
+            components: [
+                { type: 'BODY', text: '{{1}} is your code.' },
+                {
+                    type: 'BUTTONS',
+                    buttons: [
+                        {
+                            type: 'URL',
+                            text: 'Copy',
+                            url: 'https://x.example/otp{{1}}',
+                        },
+                    ],
+                },
+            ],
+        },
+        {
+            ...template('t2', 'catalogue', 'Our products'),
+            components: [
+                { type: 'BODY', text: 'Our products' },
+                {
+                    type: 'BUTTONS',
+                    buttons: [{ type: 'CATALOG', text: 'View' }],
+                },
+            ],
+        },
+    ];
+    await render(wrap(<ConversationView id={CID} native />));
+    await fireEvent.press(await screen.findByTestId('composer-template'));
+    await fireEvent.press(
+        (await screen.findAllByTestId('template-option'))[1]!,
+    );
+    expect(await screen.findByTestId('template-refused')).toHaveTextContent(
+        /cannot be sent.*catalogue/,
+    );
+    await fireEvent.press(screen.getByTestId('template-send'));
+    expect(outbox.snapshot).toHaveLength(0);
+
+    await fireEvent.press(screen.getByTestId('panel-back'));
+    await fireEvent.press(
+        (await screen.findAllByTestId('template-option'))[0]!,
+    );
+    await fireEvent.press(await screen.findByTestId('template-send'));
+    expect(await screen.findByTestId('template-otp-error')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('template-otp'), '123456');
+    await fireEvent.press(screen.getByTestId('template-send'));
+    expect(outbox.snapshot[0]).toMatchObject({
+        payload: {
+            type: 'template',
+            name: 'login_code',
+            params: { otp_code: '123456' },
+            preview: '123456 is your code.',
+        },
+    });
+});
+
 test('"+" opens the panel in the keyboard’s place', async () => {
     mockWidth = 390;
     offers = [

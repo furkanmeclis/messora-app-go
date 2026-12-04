@@ -140,10 +140,7 @@ const inbox: Messages['inbox'] = {
         variable: '{name} değeri',
         header: 'Başlık {name}',
         button: 'Düğme bağlantısı {index}',
-        mediaHeader:
-            'Bu şablon bir konum başlığı istiyor. Web panelinden gönderin.',
         headerFile: 'Başlık dosyası',
-        pickHeaderFile: 'Başlık dosyasını seçin',
         pickHeaderHint: 'Medya kütüphanesini açar',
         preview: 'Önizleme',
         send: 'Şablonu gönder',
@@ -399,6 +396,8 @@ const inbox: Messages['inbox'] = {
             spaces: 'Art arda en fazla dört boşluk olabilir',
             tooLong: 'Çok uzun',
             url: 'Bağlantının sonu boşluk içeremez',
+            coordinates: '41.0082 ve 28.9784 gibi ondalık derece girin',
+            past: 'Gelecekte bir zaman seçin',
         },
         cards: '{count} kart|{count} kart',
 
@@ -408,6 +407,12 @@ const inbox: Messages['inbox'] = {
         step: 'Değer {at} / {count}',
         next: 'Sonraki değer',
         fromContact: 'Bu müşterinin bilgileri',
+        refused: {
+            title: 'Bu şablon gönderilemez',
+            products:
+                'Bir kataloğun ürünlerini gösteriyor; Messora katalogları yönetmez.',
+            header: 'Başlığı, Messora’nın dolduramadığı bir türde.',
+        },
     },
     info: {
         title: 'Kişi bilgisi',

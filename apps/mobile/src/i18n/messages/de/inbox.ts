@@ -141,10 +141,7 @@ const inbox: Messages['inbox'] = {
         variable: 'Wert {name}',
         header: 'Kopfzeile {name}',
         button: 'Button-Link {index}',
-        mediaHeader:
-            'Diese Vorlage braucht eine Standort-Kopfzeile. Senden Sie sie über das Web-Panel.',
         headerFile: 'Kopfzeilendatei',
-        pickHeaderFile: 'Kopfzeilendatei wählen',
         pickHeaderHint: 'Öffnet die Medienbibliothek',
         preview: 'Vorschau',
         send: 'Vorlage senden',
@@ -403,6 +400,8 @@ const inbox: Messages['inbox'] = {
             spaces: 'Nicht mehr als vier Leerzeichen hintereinander',
             tooLong: 'Zu lang',
             url: 'Das Ende des Links darf keine Leerzeichen enthalten',
+            coordinates: 'Geben Sie Dezimalgrad an, z. B. 41.0082 und 28.9784',
+            past: 'Wählen Sie einen Zeitpunkt in der Zukunft',
         },
         cards: '{count} Karte|{count} Karten',
 
@@ -412,6 +411,12 @@ const inbox: Messages['inbox'] = {
         step: 'Wert {at} von {count}',
         next: 'Nächster Wert',
         fromContact: 'Daten dieses Kunden',
+        refused: {
+            title: 'Diese Vorlage kann nicht gesendet werden',
+            products:
+                'Sie zeigt Produkte aus einem Katalog, den Messora nicht verwaltet.',
+            header: 'Ihre Kopfzeile hat eine Art, die Messora nicht ausfüllen kann.',
+        },
     },
     info: {
         title: 'Kontaktinfo',

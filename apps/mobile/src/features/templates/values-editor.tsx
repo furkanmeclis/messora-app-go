@@ -50,12 +50,14 @@ import {
     type MediaHeaderKind,
     type ParamValues,
     type SampleContact,
+    type TemplateShape,
 } from './params';
 import {
     readSlot,
     resolveValue,
     sentenceOf,
     templateSlots,
+    withFile,
     writeSlot,
     type Slot,
 } from './slots';
@@ -508,6 +510,117 @@ function FileField({
     );
 }
 
+type Fields = {
+    values: ParamValues;
+    onChange: (v: ParamValues) => void;
+    errors: Errors;
+};
+
+/** The place of a location header. */
+export function LocationFields({ values, onChange, errors }: Fields) {
+    const { t } = useI18n();
+    const { spacing } = useTheme();
+    const location = values.location ?? {
+        latitude: '',
+        longitude: '',
+        name: '',
+        address: '',
+    };
+    const place = (patch: Partial<typeof location>) =>
+        onChange({ ...values, location: { ...location, ...patch } });
+    return (
+        <View style={{ gap: spacing.md }}>
+            <TextField
+                testID="slot-location-name"
+                label={t('params.location.name')}
+                optional
+                value={location.name}
+                onChangeText={(name) => place({ name })}
+            />
+            <TextField
+                testID="slot-location-address"
+                label={t('params.location.address')}
+                optional
+                value={location.address}
+                onChangeText={(address) => place({ address })}
+            />
+            <TextField
+                testID="slot-location-latitude"
+                label={t('params.location.latitude')}
+                value={location.latitude}
+                placeholder="41.0082"
+                keyboardType="numbers-and-punctuation"
+                onChangeText={(latitude) => place({ latitude })}
+                {...errors.field('location')}
+            />
+            <TextField
+                testID="slot-location-longitude"
+                label={t('params.location.longitude')}
+                value={location.longitude}
+                placeholder="28.9784"
+                hint={t('params.location.hint')}
+                keyboardType="numbers-and-punctuation"
+                onChangeText={(longitude) => {
+                    errors.clear('location');
+                    place({ longitude });
+                }}
+            />
+        </View>
+    );
+}
+
+/** The code a copy code button copies. */
+export function CouponField({
+    shape,
+    values,
+    onChange,
+    errors,
+}: Fields & { shape: TemplateShape }) {
+    const { t } = useI18n();
+    return (
+        <TextField
+            testID="slot-coupon"
+            label={t('params.coupon')}
+            value={values.coupon}
+            placeholder={
+                shape.examples.coupon
+                    ? t('params.example', { value: shape.examples.coupon })
+                    : undefined
+            }
+            autoCapitalize="characters"
+            autoCorrect={false}
+            maxLength={shape.lto ? 15 : 20}
+            onChangeText={(coupon) => onChange({ ...values, coupon })}
+            {...errors.field('coupon')}
+        />
+    );
+}
+
+/** When a limited-time offer ends. */
+export function ExpirationField({ values, onChange, errors }: Fields) {
+    const { t } = useI18n();
+    return (
+        <DateTimeField
+            testID="slot-expiration"
+            label={t('params.expiration')}
+            hint={t('params.expirationHint')}
+            min={new Date()}
+            value={
+                values.expirationMs
+                    ? new Date(values.expirationMs).toISOString()
+                    : null
+            }
+            onChange={(iso) =>
+                onChange({
+                    ...values,
+                    expirationMs: iso ? new Date(iso).getTime() : undefined,
+                })
+            }
+            {...errors.field('expiration')}
+        />
+    );
+}
+
 /**
  * Where a template's values come from when it is sent to many: every
  * variable in its own sentence, filled with a field of the contact (picked
@@ -548,24 +661,7 @@ export function TemplateValuesEditor({
     const picked = (a: MediaAsset) => {
         if (!file) return;
         errors.clear(file.id);
-        const media = {
-            type: file.kind,
-            asset_id: a.id,
-            ...(file.kind === 'document'
-                ? { filename: a.name.slice(0, 240) }
-                : {}),
-        };
-        if (file.card === undefined)
-            return onChange({ ...values, media, mediaName: a.name });
-        const cards = shape.cards.map(
-            (_, k) => values.cards[k] ?? { body: {}, buttons: {} },
-        );
-        cards[file.card] = {
-            ...cards[file.card]!,
-            media,
-            mediaName: a.name,
-        };
-        onChange({ ...values, cards });
+        onChange(withFile(values, file, a));
     };
 
     const titleOf = (s: Slot) => {
@@ -591,15 +687,6 @@ export function TemplateValuesEditor({
             ? `${where}${nth}`
             : `${t('params.card', { n: s.card + 1 })} · ${where}${nth}`;
     };
-    const location = values.location ?? {
-        latitude: '',
-        longitude: '',
-        name: '',
-        address: '',
-    };
-    const place = (patch: Partial<typeof location>) =>
-        onChange({ ...values, location: { ...location, ...patch } });
-
     const card = (s: Slot) => (
         <SlotCard
             key={s.id}
@@ -636,43 +723,11 @@ export function TemplateValuesEditor({
             ) : null}
             {shape.header === 'location' ? (
                 <GroupBox title={t('params.location.title')}>
-                    <View style={{ gap: spacing.md }}>
-                        <TextField
-                            testID="slot-location-name"
-                            label={t('params.location.name')}
-                            optional
-                            value={location.name}
-                            onChangeText={(name) => place({ name })}
-                        />
-                        <TextField
-                            testID="slot-location-address"
-                            label={t('params.location.address')}
-                            optional
-                            value={location.address}
-                            onChangeText={(address) => place({ address })}
-                        />
-                        <TextField
-                            testID="slot-location-latitude"
-                            label={t('params.location.latitude')}
-                            value={location.latitude}
-                            placeholder="41.0082"
-                            keyboardType="numbers-and-punctuation"
-                            onChangeText={(latitude) => place({ latitude })}
-                            {...errors.field('location')}
-                        />
-                        <TextField
-                            testID="slot-location-longitude"
-                            label={t('params.location.longitude')}
-                            value={location.longitude}
-                            placeholder="28.9784"
-                            hint={t('params.location.hint')}
-                            keyboardType="numbers-and-punctuation"
-                            onChangeText={(longitude) => {
-                                errors.clear('location');
-                                place({ longitude });
-                            }}
-                        />
-                    </View>
+                    <LocationFields
+                        values={values}
+                        onChange={onChange}
+                        errors={errors}
+                    />
                 </GroupBox>
             ) : null}
             {slots.filter((s) => s.card === undefined).map(card)}
@@ -680,48 +735,18 @@ export function TemplateValuesEditor({
                 <GroupBox title={t('params.offer.title')}>
                     <View style={{ gap: spacing.md }}>
                         {shape.copyCode.length ? (
-                            <TextField
-                                testID="slot-coupon"
-                                label={t('params.coupon')}
-                                value={values.coupon}
-                                placeholder={
-                                    shape.examples.coupon
-                                        ? t('params.example', {
-                                              value: shape.examples.coupon,
-                                          })
-                                        : undefined
-                                }
-                                autoCapitalize="characters"
-                                autoCorrect={false}
-                                maxLength={shape.lto ? 15 : 20}
-                                onChangeText={(coupon) =>
-                                    onChange({ ...values, coupon })
-                                }
-                                {...errors.field('coupon')}
+                            <CouponField
+                                shape={shape}
+                                values={values}
+                                onChange={onChange}
+                                errors={errors}
                             />
                         ) : null}
                         {shape.lto ? (
-                            <DateTimeField
-                                testID="slot-expiration"
-                                label={t('params.expiration')}
-                                hint={t('params.expirationHint')}
-                                min={new Date()}
-                                value={
-                                    values.expirationMs
-                                        ? new Date(
-                                              values.expirationMs,
-                                          ).toISOString()
-                                        : null
-                                }
-                                onChange={(iso) =>
-                                    onChange({
-                                        ...values,
-                                        expirationMs: iso
-                                            ? new Date(iso).getTime()
-                                            : undefined,
-                                    })
-                                }
-                                {...errors.field('expiration')}
+                            <ExpirationField
+                                values={values}
+                                onChange={onChange}
+                                errors={errors}
                             />
                         ) : null}
                     </View>

@@ -53,14 +53,9 @@ import {
 } from '@/features/inbox/format';
 import { chipFilters, chipsFor, rowPreview } from '@/features/inbox/list-logic';
 import { fileBadge } from '@/features/inbox/media';
-import {
-    emptyValues,
-    fieldErrors,
-    HEADER_PARAM_MAX,
-} from '@/features/inbox/template-params';
 import { filterTemplates } from '@/features/inbox/template-picker';
 import { definitionView } from '@/features/inbox/template-view';
-import { fillVariables, slotsOf } from '@/features/inbox/templates';
+import { fillVariables } from '@/features/inbox/templates';
 import { dictionaries } from '@/i18n/messages';
 import { createTranslator } from '@/i18n/translate';
 import type { OutboxItem } from '@/outbox/outbox';
@@ -538,51 +533,10 @@ const template: Schemas['Template'] = {
 
 describe('template variables', () => {
     it('fills the preview live', () => {
-        const v = emptyValues();
-        v.body['1'] = 'Ayşe';
-        const view = definitionView(template, v);
+        const view = definitionView(template, { body: { '1': 'Ayşe' } });
         expect(fillVariables(view.parsed.body, view.body ?? {})).toBe(
             'Merhaba Ayşe, kargonuz {{2}} ile yolda.',
         );
-    });
-
-    it("checks Meta's rules for each value", () => {
-        const slots = slotsOf(template);
-        const v = emptyValues();
-        expect(fieldErrors(slots, v)).toEqual({
-            'header.1': 'required',
-            'body.1': 'required',
-            'body.2': 'required',
-            'button.0': 'required',
-        });
-        v.header['1'] = 'x'.repeat(HEADER_PARAM_MAX + 1);
-        v.body = { '1': 'İki\nsatır', '2': 'çok     boşluk' };
-        v.buttons[0] = 'TR 42';
-        expect(fieldErrors(slots, v)).toEqual({
-            'header.1': 'tooLong',
-            'body.1': 'newline',
-            'body.2': 'spaces',
-            'button.0': 'url',
-        });
-        v.header['1'] = '#42';
-        v.body = { '1': 'Ayşe', '2': 'Yurtiçi' };
-        v.buttons[0] = 'TR42';
-        expect(fieldErrors(slots, v)).toEqual({});
-    });
-
-    it('asks for the header file of a media template', () => {
-        const media: Schemas['Template'] = {
-            ...template,
-            components: [
-                { type: 'HEADER', format: 'IMAGE' },
-                { type: 'BODY', text: 'Yeni ürün' },
-            ],
-        };
-        const slots = slotsOf(media);
-        const v = emptyValues();
-        expect(fieldErrors(slots, v)).toEqual({ 'header.media': 'required' });
-        v.headerMedia = { type: 'image', assetId: 'a', name: 'x.png' };
-        expect(fieldErrors(slots, v)).toEqual({});
     });
 
     it('searches templates by name, language and category', () => {

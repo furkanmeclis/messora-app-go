@@ -1,12 +1,5 @@
 import type { Schemas } from '@/api/client';
 import {
-    emptyValues,
-    metaComponents,
-    missingSlots,
-    templateParams,
-} from '@/features/inbox/template-params';
-import { slotsOf } from '@/features/inbox/templates';
-import {
     adviceOf,
     buildComponents,
     canAddButton,
@@ -297,84 +290,6 @@ describe('template list', () => {
         expect(statusTone('REJECTED')).toBe('danger');
         expect(rejectionOf(list[0]!)).toBeUndefined();
         expect(rejectionOf(list[2]!)).toBe('INVALID_FORMAT');
-    });
-});
-
-describe('inbox: templates with a media header', () => {
-    const template: Schemas['Template'] = {
-        id: 't1',
-        account_id: ACC,
-        name: 'winter_sale',
-        language: 'tr',
-        category: 'MARKETING',
-        parameter_format: 'POSITIONAL',
-        rejected_reason: '',
-        status: 'APPROVED',
-        components: [
-            { type: 'HEADER', format: 'IMAGE' },
-            { type: 'BODY', text: 'Merhaba {{1}}' },
-        ],
-    };
-
-    it('asks for the header file from the library', () => {
-        const slots = slotsOf(template);
-        expect(slots.mediaHeader).toBe(true);
-        expect(slots.headerMediaKind).toBe('image');
-        const v = emptyValues();
-        v.body['1'] = 'Ayşe';
-        expect(missingSlots(slots, v)).toEqual(['header.media']);
-        v.headerMedia = { type: 'image', assetId: 'a1', name: 'sale.jpg' };
-        expect(missingSlots(slots, v)).toEqual([]);
-    });
-
-    it('sends the library file as header_media, and by id in raw components', () => {
-        const v = emptyValues();
-        v.body['1'] = 'Ayşe';
-        v.headerMedia = { type: 'image', assetId: 'a1', name: 'sale.jpg' };
-        expect(templateParams(template, v)).toEqual({
-            body: ['Ayşe'],
-            header_media: { type: 'image', asset_id: 'a1' },
-        });
-        // POST /messages names the library file; the server sends it with
-        // a Meta media id (never a public link to the original).
-        expect(metaComponents(template, v)[0]).toEqual({
-            type: 'header',
-            parameters: [
-                {
-                    type: 'image',
-                    image: { messora_asset_id: 'a1' },
-                },
-            ],
-        });
-    });
-
-    it('documents carry their file name', () => {
-        const doc = {
-            ...template,
-            components: [
-                { type: 'HEADER', format: 'DOCUMENT' },
-                { type: 'BODY', text: 'Fatura' },
-            ],
-        };
-        const v = emptyValues();
-        v.headerMedia = { type: 'document', assetId: 'a2', name: 'inv.pdf' };
-        expect(templateParams(doc, v)).toEqual({
-            header_media: {
-                type: 'document',
-                asset_id: 'a2',
-                filename: 'inv.pdf',
-            },
-        });
-    });
-
-    it('location headers stay unsupported', () => {
-        const loc = {
-            ...template,
-            components: [{ type: 'HEADER', format: 'LOCATION' }],
-        };
-        const slots = slotsOf(loc);
-        expect(slots.mediaHeader).toBe(true);
-        expect(slots.headerMediaKind).toBeUndefined();
     });
 });
 

@@ -140,10 +140,7 @@ const inbox: Messages['inbox'] = {
         variable: 'Valeur {name}',
         header: 'En-tête {name}',
         button: 'Lien du bouton {index}',
-        mediaHeader:
-            'Ce modèle nécessite un en-tête de position. Envoyez-le depuis le panneau web.',
         headerFile: 'Fichier d’en-tête',
-        pickHeaderFile: 'Choisir le fichier d’en-tête',
         pickHeaderHint: 'Ouvre la médiathèque',
         preview: 'Aperçu',
         send: 'Envoyer le modèle',
@@ -404,6 +401,9 @@ const inbox: Messages['inbox'] = {
             spaces: 'Pas plus de quatre espaces d’affilée',
             tooLong: 'Trop long',
             url: 'La fin du lien ne peut pas contenir d’espaces',
+            coordinates:
+                'Indiquez des degrés décimaux, par exemple 41.0082 et 28.9784',
+            past: 'Choisissez une date à venir',
         },
         cards: '{count} carte|{count} cartes',
 
@@ -413,6 +413,12 @@ const inbox: Messages['inbox'] = {
         step: 'Valeur {at} sur {count}',
         next: 'Valeur suivante',
         fromContact: 'Données de ce client',
+        refused: {
+            title: 'Ce modèle ne peut pas être envoyé',
+            products:
+                'Il présente les produits d’un catalogue, que Messora ne gère pas.',
+            header: 'Son en-tête est d’un type que Messora ne peut pas remplir.',
+        },
     },
     info: {
         title: 'Infos du contact',

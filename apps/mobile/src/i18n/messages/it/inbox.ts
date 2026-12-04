@@ -140,10 +140,7 @@ const inbox: Messages['inbox'] = {
         variable: 'Valore {name}',
         header: 'Intestazione {name}',
         button: 'Link del pulsante {index}',
-        mediaHeader:
-            'Questo modello richiede un’intestazione con posizione. Lo invii dal pannello web.',
         headerFile: 'File dell’intestazione',
-        pickHeaderFile: 'Scegli il file dell’intestazione',
         pickHeaderHint: 'Apre la libreria multimediale',
         preview: 'Anteprima',
         send: 'Invia modello',
@@ -401,6 +398,8 @@ const inbox: Messages['inbox'] = {
             spaces: 'Non più di quattro spazi consecutivi',
             tooLong: 'Troppo lungo',
             url: 'La parte finale del link non può contenere spazi',
+            coordinates: 'Indichi gradi decimali, ad esempio 41.0082 e 28.9784',
+            past: 'Scelga un momento nel futuro',
         },
         cards: '{count} scheda|{count} schede',
 
@@ -410,6 +409,12 @@ const inbox: Messages['inbox'] = {
         step: 'Valore {at} di {count}',
         next: 'Valore successivo',
         fromContact: 'Dati di questo cliente',
+        refused: {
+            title: 'Questo modello non può essere inviato',
+            products:
+                'Mostra i prodotti di un catalogo, che Messora non gestisce.',
+            header: 'La sua intestazione è di un tipo che Messora non può compilare.',
+        },
     },
     info: {
         title: 'Info contatto',

@@ -18,6 +18,13 @@ import type { Schemas } from '@/api/client';
 import { errorMessage } from '@/api/error-message';
 import { useTheme } from '@/design/theme';
 import { LibraryPicker } from '@/features/library/picker';
+import { shapeOf, type ParamValues } from '@/features/templates/params';
+import { messageView, withFile } from '@/features/templates/slots';
+import {
+    CouponField,
+    ExpirationField,
+    LocationFields,
+} from '@/features/templates/values-editor';
 import { useI18n } from '@/i18n/i18n';
 import type { MessageKey, Translate } from '@/i18n/translate';
 import {
@@ -40,6 +47,7 @@ import type { Workspace } from '@/workspace/workspaces';
 
 import { useTemplates } from './api';
 import { chatPalette } from './chat/palette';
+import { useNow } from './chat/use-now';
 import { Wallpaper } from './chat/wallpaper';
 import { libraryAssetUrl, type Headers } from './media';
 import {
@@ -53,16 +61,15 @@ import {
     type TemplateStep,
 } from './template-fields';
 import {
-    BODY_PARAM_MAX,
     fieldErrors,
-    HEADER_PARAM_MAX,
+    maxLengthOf,
     metaComponents,
     templateParams,
     templatePreview,
-    type TemplateValues,
+    unsendable,
 } from './template-params';
-import { definitionView, TemplateMessage } from './template-view';
-import { parseComponents, slotsOf } from './templates';
+import { TemplateMessage } from './template-view';
+import { parseComponents } from './templates';
 import { plainWhatsApp } from './wa-format';
 
 type Template = Schemas['Template'];
@@ -118,12 +125,7 @@ function TemplateRow({
     const { t } = useI18n();
     const { colors, spacing } = useTheme();
     const p = parseComponents(x.components);
-    const slots = slotsOf(x);
-    const values =
-        slots.header.length +
-        slots.body.length +
-        slots.urlButtons.length +
-        (slots.headerMediaKind ? 1 : 0);
+    const values = templateSteps(x).length;
     const Icon = HEADER_ICON[p.headerFormat ?? ''] ?? LayoutTemplate;
     const facts = [
         x.language,
@@ -344,20 +346,18 @@ export function TemplateFill({
     const { t } = useI18n();
     const { colors, scheme, spacing } = useTheme();
     const palette = chatPalette(scheme, colors);
-    const slots = useMemo(() => slotsOf(template), [template]);
-    const steps = useMemo(
-        () => templateSteps(template, slots),
-        [template, slots],
-    );
+    const shape = useMemo(() => shapeOf(template), [template]);
+    const steps = useMemo(() => templateSteps(template), [template]);
     const fields = useMemo(() => contactFields(contact), [contact]);
-    const [typed, setTyped] = useState<TemplateValues | null>(null);
+    const [typed, setTyped] = useState<ParamValues | null>(null);
     // The contact may load after the template: its data fills in until the
     // person changes something.
     const values = useMemo(
         () => typed ?? prefill(template, fields),
         [typed, template, fields],
     );
-    const errors = fieldErrors(slots, values);
+    const now = useNow(30_000);
+    const errors = fieldErrors(template, values, now);
     const form = useFormErrors<string>();
     const firstOpen = steps.findIndex((s) => errors[s.key]);
     const [picked, setAt] = useState<number | null>(null);
@@ -368,10 +368,14 @@ export function TemplateFill({
     const step = steps[at];
     const last = at >= steps.length - 1;
     const [picking, setPicking] = useState(false);
-    const unsupported = Boolean(slots.mediaHeader && !slots.headerMediaKind);
+    const refused = unsendable(template);
 
-    const message = (key: string) =>
-        errors[key] && t(`inbox.picker.errors.${errors[key]}` as MessageKey);
+    /** Each step's problem in words, at this moment. */
+    const problems = () => {
+        const found = fieldErrors(template, values, Date.now());
+        return (key: string) =>
+            found[key] && t(`inbox.picker.errors.${found[key]}` as MessageKey);
+    };
     const set = (s: TemplateStep, value: string) =>
         setTyped(withStepValue(s, values, value));
     const go = (index: number) => {
@@ -379,34 +383,48 @@ export function TemplateFill({
         setAt(index);
     };
     const next = () => {
-        if (!step || !form.check({ [step.key]: message(step.key) })) return;
+        if (!step || !form.check({ [step.key]: problems()(step.key) })) return;
         go(at + 1);
     };
     const send = () => {
-        if (unsupported) return;
-        const wrong = steps.findIndex((s) => errors[s.key]);
+        if (refused) return;
+        const message = problems();
+        const wrong = steps.findIndex((s) => message(s.key));
         if (wrong >= 0) {
             setAt(wrong);
             form.check({ [steps[wrong]!.key]: message(steps[wrong]!.key) });
             return;
         }
+        const params = templateParams(template, values);
         onSend({
             name: template.name,
             language: template.language,
-            params: templateParams(template, values),
-            components: metaComponents(template, values),
+            params,
+            components: metaComponents(params, shape),
             preview: templatePreview(template, values),
         });
     };
 
-    const label = (s: TemplateStep) =>
-        s.kind === 'media'
-            ? t('inbox.template.headerFile')
-            : s.kind === 'button'
-              ? t('inbox.template.button', { index: Number(s.name) + 1 })
-              : s.kind === 'header'
-                ? t('inbox.template.header', { name: s.name })
-                : t('inbox.template.variable', { name: s.name });
+    const label = (s: TemplateStep) => {
+        const what = {
+            media: () =>
+                s.card === undefined
+                    ? t('inbox.template.headerFile')
+                    : t(`params.pickFile.${s.file ?? 'image'}`),
+            location: () => t('params.location.title'),
+            header: () => t('inbox.template.header', { name: s.name }),
+            body: () => t('inbox.template.variable', { name: s.name }),
+            button: () =>
+                t('inbox.template.button', { index: Number(s.name) + 1 }),
+            otp: () => t('params.otp'),
+            expiration: () => t('params.expiration'),
+            coupon: () => t('params.coupon'),
+        }[s.kind]();
+        return s.card === undefined
+            ? what
+            : `${t('params.card', { n: s.card + 1 })} · ${what}`;
+    };
+    const fieldsOf = { values, onChange: setTyped, errors: form };
 
     return (
         <View style={{ flex: 1 }}>
@@ -448,29 +466,23 @@ export function TemplateFill({
                         }}
                     >
                         <TemplateMessage
-                            v={{
-                                ...definitionView(template, values),
-                                ...(values.headerMedia
-                                    ? {
-                                          mediaSrc: libraryAssetUrl(
-                                              ws,
-                                              values.headerMedia.assetId,
-                                          ),
-                                          mediaName: values.headerMedia.name,
-                                      }
-                                    : {}),
-                            }}
+                            v={messageView(template, values, undefined, (id) =>
+                                libraryAssetUrl(ws, id),
+                            )}
                             ws={ws}
                             headers={headers}
                             compact
                         />
                     </View>
                 </View>
-                {unsupported ? (
-                    <Notice
-                        tone="warning"
-                        title={t('inbox.template.mediaHeader')}
-                    />
+                {refused ? (
+                    <View testID="template-refused">
+                        <Notice
+                            tone="warning"
+                            title={t('inbox.picker.refused.title')}
+                            body={t(`inbox.picker.refused.${refused}`)}
+                        />
+                    </View>
                 ) : (
                     <SheetText kind="note">
                         {t('inbox.picker.categoryNote', {
@@ -490,7 +502,7 @@ export function TemplateFill({
                     backgroundColor: colors.sheet,
                 }}
             >
-                {step ? (
+                {step && !refused ? (
                     <>
                         {steps.length > 1 ? (
                             <Steps
@@ -514,16 +526,25 @@ export function TemplateFill({
                                         icon={Images}
                                         title={
                                             stepValue(step, values) ||
-                                            t('inbox.template.pickHeaderFile')
+                                            t(
+                                                `params.pickFile.${step.file ?? 'image'}`,
+                                            )
                                         }
                                         chevron
                                         onPress={() => setPicking(true)}
                                     />
                                 </SheetSection>
                             </FieldFrame>
+                        ) : step.kind === 'location' ? (
+                            <LocationFields {...fieldsOf} />
+                        ) : step.kind === 'coupon' ? (
+                            <CouponField shape={shape} {...fieldsOf} />
+                        ) : step.kind === 'expiration' ? (
+                            <ExpirationField {...fieldsOf} />
                         ) : (
                             <StepField
                                 key={step.key}
+                                max={maxLengthOf(step.kind, shape)}
                                 step={step}
                                 label={label(step)}
                                 value={stepValue(step, values)}
@@ -547,7 +568,7 @@ export function TemplateFill({
                     </>
                 ) : null}
                 <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-                    {at > 0 ? (
+                    {at > 0 && !refused ? (
                         <SheetButton
                             testID="template-previous"
                             plain
@@ -557,43 +578,46 @@ export function TemplateFill({
                         />
                     ) : null}
                     <SheetButton
-                        testID={last ? 'template-send' : 'template-next'}
-                        icon={last ? Send : ChevronRight}
+                        testID={
+                            last || refused ? 'template-send' : 'template-next'
+                        }
+                        icon={last || refused ? Send : ChevronRight}
                         label={
-                            last
+                            last || refused
                                 ? t('inbox.template.send')
                                 : t('inbox.picker.next')
                         }
-                        disabled={unsupported}
-                        onPress={last ? send : next}
+                        disabled={Boolean(refused)}
+                        onPress={last || refused ? send : next}
                         style={{ flex: 1 }}
                     />
                 </View>
             </View>
-            {slots.headerMediaKind ? (
+            {step?.file ? (
                 <LibraryPicker
                     visible={picking}
                     onClose={() => setPicking(false)}
-                    kinds={[slots.headerMediaKind]}
-                    title={t('inbox.template.pickHeaderFile')}
+                    kinds={[step.file]}
+                    title={t(`params.pickFile.${step.file}`)}
                     onPick={(asset) => {
-                        const type = slots.headerMediaKind!;
-                        if (asset.kind !== type) return;
-                        form.clear('header.media');
-                        setTyped({
-                            ...values,
-                            headerMedia: {
-                                type,
-                                assetId: asset.id,
-                                name: asset.name,
-                            },
-                        });
+                        if (!step.file || asset.kind !== step.file) return;
+                        form.clear(step.key);
+                        setTyped(
+                            withFile(
+                                values,
+                                { kind: step.file, card: step.card },
+                                asset,
+                            ),
+                        );
                     }}
                 />
             ) : null}
         </View>
     );
 }
+
+/** More bars than this are too narrow to tap: one long bar then. */
+const MAX_BARS = 10;
 
 /** "Value 2 of 3" and a bar per value; a tap goes to that value. */
 function Steps({
@@ -621,31 +645,51 @@ function Steps({
             >
                 {t('inbox.picker.step', { at: at + 1, count: steps.length })}
             </Text>
-            <View style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
-                {steps.map((s, i) => (
-                    <Pressable
-                        key={s.key}
-                        testID={`template-step-${i}`}
-                        role="button"
-                        accessibilityLabel={label(s)}
-                        accessibilityState={{ selected: i === at }}
-                        hitSlop={{ top: 12, bottom: 12 }}
-                        onPress={() => onGo(i)}
+            {steps.length > MAX_BARS ? (
+                <View
+                    style={{
+                        flex: 1,
+                        height: 4,
+                        borderRadius: 3,
+                        overflow: 'hidden',
+                        backgroundColor: colors.fieldBorder,
+                    }}
+                >
+                    <View
                         style={{
-                            flex: 1,
-                            height: i === at ? 6 : 4,
-                            alignSelf: 'center',
-                            borderRadius: 3,
-                            backgroundColor:
-                                i === at
-                                    ? colors.primary
-                                    : done(s)
-                                      ? colors.success
-                                      : colors.fieldBorder,
+                            height: 4,
+                            width: `${((at + 1) / steps.length) * 100}%`,
+                            backgroundColor: colors.primary,
                         }}
                     />
-                ))}
-            </View>
+                </View>
+            ) : (
+                <View style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
+                    {steps.map((s, i) => (
+                        <Pressable
+                            key={s.key}
+                            testID={`template-step-${i}`}
+                            role="button"
+                            accessibilityLabel={label(s)}
+                            accessibilityState={{ selected: i === at }}
+                            hitSlop={{ top: 12, bottom: 12 }}
+                            onPress={() => onGo(i)}
+                            style={{
+                                flex: 1,
+                                height: i === at ? 6 : 4,
+                                alignSelf: 'center',
+                                borderRadius: 3,
+                                backgroundColor:
+                                    i === at
+                                        ? colors.primary
+                                        : done(s)
+                                          ? colors.success
+                                          : colors.fieldBorder,
+                            }}
+                        />
+                    ))}
+                </View>
+            )}
         </View>
     );
 }
@@ -658,9 +702,11 @@ function StepField({
     onSubmit,
     last,
     focus,
+    max,
     field,
 }: {
     step: TemplateStep;
+    max: number;
     label: string;
     value: string;
     onChange: (v: string) => void;
@@ -671,26 +717,23 @@ function StepField({
     field: ReturnType<ReturnType<typeof useFormErrors<string>>['field']>;
 }) {
     const url = step.kind === 'button';
+    const plain = url || step.kind === 'otp';
+    const id =
+        step.kind === 'otp'
+            ? 'template-otp'
+            : `template-${step.kind === 'body' ? 'var' : step.kind}-${step.name}`;
     return (
         <TextField
-            testID={
-                step.kind === 'header'
-                    ? `template-header-${step.name}`
-                    : url
-                      ? `template-button-${step.name}`
-                      : `template-var-${step.name}`
-            }
+            testID={`${step.card === undefined ? '' : `card-${step.card}-`}${id}`}
             label={label}
             hint={step.context}
             value={value}
             onChangeText={onChange}
             autoFocus={focus}
-            autoCapitalize={url ? 'none' : 'sentences'}
-            autoCorrect={!url}
+            autoCapitalize={plain ? 'none' : 'sentences'}
+            autoCorrect={!plain}
             keyboardType={url ? 'url' : 'default'}
-            maxLength={
-                step.kind === 'header' ? HEADER_PARAM_MAX : BODY_PARAM_MAX
-            }
+            maxLength={max}
             returnKeyType={last ? 'send' : 'next'}
             submitBehavior="submit"
             onSubmitEditing={onSubmit}

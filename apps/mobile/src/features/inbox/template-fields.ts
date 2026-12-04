@@ -1,7 +1,18 @@
 import type { Schemas } from '@/api/client';
 
-import type { TemplateValues } from './template-params';
-import { parseComponents, slotsOf, type TemplateSlots } from './templates';
+import {
+    emptyValues,
+    isMediaHeader,
+    shapeOf,
+    type MediaHeaderKind,
+    type ParamValues,
+} from '@/features/templates/params';
+import {
+    readSlot,
+    sentenceOf,
+    templateSlots,
+    writeSlot,
+} from '@/features/templates/slots';
 
 /**
  * The customer's own data for a template's values: what can be picked for
@@ -120,109 +131,111 @@ function fieldFor(
 export function prefill(
     t: Schemas['Template'],
     fields: readonly ContactField[],
-): TemplateValues {
-    const slots = slotsOf(t);
-    const p = parseComponents(t.components);
-    const fill = (keys: string[], text: string) =>
-        Object.fromEntries(
-            keys
-                .map((k) => [k, fieldFor(k, text, slots.named, fields)])
-                .filter(([, v]) => v),
-        ) as Record<string, string>;
-    return {
-        header: fill(slots.header, p.header ?? ''),
-        body: fill(slots.body, p.body),
-        buttons: {},
-    };
+): ParamValues {
+    const { named } = shapeOf(t);
+    let out = emptyValues();
+    for (const s of templateSlots(t)) {
+        if (s.place !== 'header' && s.place !== 'body') continue;
+        const value = fieldFor(s.variable, s.text, named, fields);
+        if (value) out = writeSlot(out, s.id, value);
+    }
+    return out;
 }
 
 export type TemplateStep = {
-    /** As in `fieldErrors`: "header.1", "body.name", "button.0". */
+    /** As in `issuesOf`: "media", "body:name", "card:0:button:1", "coupon". */
     key: string;
-    kind: 'media' | 'header' | 'body' | 'button';
+    kind:
+        | 'media'
+        | 'location'
+        | 'header'
+        | 'body'
+        | 'button'
+        | 'otp'
+        | 'expiration'
+        | 'coupon';
+    /** The card's number (from 0) of a carousel. */
+    card?: number;
     /** The variable's name, or the button's position. */
     name: string;
     /** The words around the value, so it is clear what belongs there. */
     context: string;
-};
-
-const around = (text: string, variable: string): string => {
-    const m = new RegExp(`\\{\\{\\s*${variable}\\s*\\}\\}`).exec(text);
-    if (!m) return '';
-    const before = text.slice(0, m.index).split('\n').pop() ?? '';
-    const after = text.slice(m.index + m[0].length).split('\n')[0] ?? '';
-    const cut = (s: string, from: 'start' | 'end') => {
-        if (s.length <= 28) return s;
-        return from === 'start'
-            ? `…${s.slice(-28).replace(/^\S*\s/, '')}`
-            : `${s.slice(0, 28).replace(/\s\S*$/, '')}…`;
-    };
-    return `${cut(before, 'start')}{{${variable}}}${cut(after, 'end')}`.trim();
+    /** What kind of file it is. */
+    file?: MediaHeaderKind;
 };
 
 /** What has to be filled in, one thing at a time, in reading order. */
-export function templateSteps(
-    t: Schemas['Template'],
-    slots: TemplateSlots,
-): TemplateStep[] {
-    const p = parseComponents(t.components);
+export function templateSteps(t: Schemas['Template']): TemplateStep[] {
+    const shape = shapeOf(t);
+    const slots = templateSlots(t).map((s): TemplateStep => ({
+        key: s.id,
+        kind: s.place,
+        card: s.card,
+        name: s.place === 'button' ? s.id.split(':').pop()! : s.variable,
+        context:
+            s.place === 'button'
+                ? s.text
+                : sentenceOf(s.text, s.variable)
+                      .map((p) => ('text' in p ? p.text : `{{${p.variable}}}`))
+                      .join('')
+                      .trim(),
+    }));
+    const bare = (
+        key: string,
+        kind: TemplateStep['kind'],
+        more?: Partial<TemplateStep>,
+    ): TemplateStep => ({ key, kind, name: '', context: '', ...more });
     const out: TemplateStep[] = [];
-    if (slots.headerMediaKind)
-        out.push({ key: 'header.media', kind: 'media', name: '', context: '' });
-    for (const k of slots.header)
-        out.push({
-            key: `header.${k}`,
-            kind: 'header',
-            name: k,
-            context: around(p.header ?? '', k),
-        });
-    for (const k of slots.body)
-        out.push({
-            key: `body.${k}`,
-            kind: 'body',
-            name: k,
-            context: around(p.body, k),
-        });
-    for (const i of slots.urlButtons)
-        out.push({
-            key: `button.${i}`,
-            kind: 'button',
-            name: String(i),
-            context: p.buttons[i]?.url ?? '',
-        });
+    if (isMediaHeader(shape.header))
+        out.push(bare('media', 'media', { file: shape.header }));
+    if (shape.header === 'location') out.push(bare('location', 'location'));
+    out.push(...slots.filter((s) => s.card === undefined));
+    // An authentication template takes its code and nothing else.
+    if (shape.otp.length) return out;
+    if (shape.lto) out.push(bare('expiration', 'expiration'));
+    if (shape.copyCode.length) out.push(bare('coupon', 'coupon'));
+    shape.cards.forEach((c, card) => {
+        out.push(
+            bare(`card:${card}:media`, 'media', { card, file: c.header }),
+            ...slots.filter((s) => s.card === card),
+        );
+    });
     return out;
 }
 
-/** The value of a step, from the values being filled. */
-export function stepValue(s: TemplateStep, v: TemplateValues): string {
+/** The value of a step that is a text or a file's name. */
+export function stepValue(s: TemplateStep, v: ParamValues): string {
     switch (s.kind) {
         case 'media':
-            return v.headerMedia?.name ?? '';
-        case 'header':
-            return v.header[s.name] ?? '';
-        case 'body':
-            return v.body[s.name] ?? '';
-        case 'button':
-            return v.buttons[Number(s.name)] ?? '';
+            return (
+                (s.card === undefined
+                    ? v.mediaName
+                    : v.cards[s.card]?.mediaName) ?? ''
+            );
+        case 'location':
+        case 'expiration':
+            return '';
+        case 'coupon':
+            return v.coupon;
+        default:
+            return readSlot(v, s.key);
     }
 }
 
+/** With the text of a step. */
 export function withStepValue(
     s: TemplateStep,
-    v: TemplateValues,
+    v: ParamValues,
     value: string,
-): TemplateValues {
+): ParamValues {
     switch (s.kind) {
         case 'media':
+        case 'location':
+        case 'expiration':
             return v;
-        case 'header':
-            return { ...v, header: { ...v.header, [s.name]: value } };
-        case 'body':
-            return { ...v, body: { ...v.body, [s.name]: value } };
-        case 'button':
-            return {
-                ...v,
-                buttons: { ...v.buttons, [Number(s.name)]: value },
-            };
+        case 'coupon':
+            return { ...v, coupon: value };
+        default:
+            return writeSlot(v, s.key, value);
     }
 }
