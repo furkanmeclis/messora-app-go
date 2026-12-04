@@ -208,18 +208,12 @@ const plans: Messages['plans'] = {
         saved: 'E-Mail-Einstellungen gespeichert.',
     },
     ai: {
-        platformTitle: 'KI-Schlüssel von Messora',
-        platformHint:
-            'Die Schlüssel von Messora funktionieren ohne Einrichtung; ihre Nutzung wird mit KI-Credits bezahlt.',
-        platformEmpty: 'Messora hat noch keine KI-Schlüssel.',
-        ownLocked:
-            'Eigene KI-Schlüssel sind Teil des Enterprise-Tarifs. Stattdessen werden die Schlüssel von Messora und die KI-Credits Ihres Tarifs verwendet.',
         storedUnused:
             'Dieser Workspace hat noch eigene Schlüssel gespeichert. Sie bleiben erhalten, werden in diesem Tarif aber nicht verwendet; Sie können sie löschen.',
-        enterpriseFallback:
-            'Für einen Anbieter ohne eigenen Schlüssel wird der Schlüssel von Messora verwendet, und KI-Credits werden gezählt.',
-        sourcePlatform: 'Messora · Credits',
-        sourceOwn: 'Eigener Schlüssel',
+        ownLocked:
+            'Eigene KI-Schlüssel sind Teil des Enterprise-Tarifs. Bis dahin werden Messora AI und die KI-Credits Ihres Tarifs verwendet.',
+        ownFallback:
+            'Solange kein eigener Schlüssel gewählt oder der gewählte Schlüssel deaktiviert ist, wird Messora AI verwendet, und KI-Credits werden gezählt.',
     },
     metaRates: {
         publicJson:

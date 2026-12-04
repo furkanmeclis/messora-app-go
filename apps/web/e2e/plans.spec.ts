@@ -162,7 +162,7 @@ test("own SMTP and AI keys appear only on beta's Enterprise plan", async ({
     const page = await ctx.newPage();
     await signInAdmin(page);
 
-    // Growth: Messora's sender and keys only.
+    // Growth: Messora's sender and Messora AI only.
     await openBeta(page);
     await assignPlan(page, 'Growth');
     let panel = await supportPanel(page, ctx, PLATFORM.platformUrl);
@@ -174,7 +174,7 @@ test("own SMTP and AI keys appear only on beta's Enterprise plan", async ({
     await expect(panel.getByTestId('smtp-locked')).toBeVisible();
     await expect(panel.locator('#smtp-host')).toHaveCount(0);
     await panel.goto(PLATFORM.platformUrl + '/settings/ai/providers');
-    await expect(panel.getByTestId('platform-ai-providers')).toBeVisible();
+    await expect(panel.getByTestId('system-ai')).toBeVisible();
     await expect(panel.getByTestId('byo-locked')).toBeVisible();
     await panel.goto(PLATFORM.platformUrl + '/settings/plan');
     await expect(panel.getByTestId('plan-name')).toHaveAttribute(

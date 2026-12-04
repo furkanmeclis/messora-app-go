@@ -18,6 +18,16 @@ const ai = {
         fake: 'Fake (tests)',
     },
     unknown: 'unknown',
+    /** Messora's own AI: no provider or model name is ever shown. */
+    system: {
+        name: 'Messora AI',
+        default: 'Messora AI (default)',
+        hint: 'Messora AI answers without any set-up and is paid with AI credits.',
+        unavailable: 'Messora AI is not available right now.',
+        ownHint:
+            'With an AI key of your own you choose the provider and the model, and no AI credits are used.',
+        addKey: 'Add an AI key',
+    },
     settings: {
         title: 'Company AI settings',
         description:
@@ -25,16 +35,11 @@ const ai = {
         enabled: 'AI is on',
         enabledHint:
             'Turn on after connecting a provider and choosing the default model.',
-        enabledHintPlatform:
-            'Turn on after choosing the default model. Messora’s AI keys are used and paid with AI credits.',
-        enabledHintPlatformByo:
-            'Turn on after choosing the default model: Messora’s AI keys (paid with AI credits) or a provider of your own.',
-        typeModel: 'Type the model id',
-        defaultProvider: 'Default provider',
+        enabledHintSystem:
+            'Works without any set-up: Messora AI is used and paid with AI credits.',
         defaultModel: 'Default model',
         defaultModelHint:
             'Used when an AI profile does not choose its own model.',
-        none: 'None',
         chooseProvider: 'Choose a provider',
         chooseModel: 'Choose a model',
         noModels:
@@ -183,6 +188,7 @@ const ai = {
         title: 'Model catalogue',
         description:
             'As each provider’s list reports them. “unknown” means the provider does not say; Messora never guesses.',
+        ownOnly: 'The models of your own AI keys and their prices appear here.',
         empty: 'No models yet',
         emptyHint: 'Connect a provider and refresh its model list.',
         columns: {

@@ -208,18 +208,12 @@ const plans: Messages['plans'] = {
         saved: 'Impostazioni e-mail salvate.',
     },
     ai: {
-        platformTitle: 'Chiavi IA di Messora',
-        platformHint:
-            'Le chiavi di Messora funzionano senza configurazione; il loro uso si paga con i crediti IA.',
-        platformEmpty: 'Messora non ha ancora chiavi IA.',
-        ownLocked:
-            'Le chiavi IA proprie fanno parte del piano Enterprise. Vengono invece usate le chiavi di Messora e i crediti IA del Suo piano.',
         storedUnused:
             'Questo spazio di lavoro ha ancora chiavi proprie memorizzate. Vengono conservate ma non usate con questo piano; può eliminarle.',
-        enterpriseFallback:
-            'Per un fornitore senza una Sua chiave viene usata la chiave di Messora e vengono conteggiati i crediti IA.',
-        sourcePlatform: 'Messora · crediti',
-        sourceOwn: 'Chiave propria',
+        ownLocked:
+            'Le chiavi IA proprie fanno parte del piano Enterprise. Fino ad allora vengono usati Messora AI e i crediti IA del Suo piano.',
+        ownFallback:
+            'Finché nessuna delle Sue chiavi è scelta, o se la chiave scelta è disattivata, viene usata Messora AI e vengono conteggiati i crediti IA.',
     },
     metaRates: {
         publicJson:

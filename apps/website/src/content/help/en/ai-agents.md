@@ -31,7 +31,7 @@ AI agents answer the messages your WhatsApp numbers receive using your instructi
 
 AI is off for a workspace by default. In **Settings → AI settings**, switch on **AI is on**. While it is off, no AI work runs anywhere: no replies, suggestions or automation steps. On the same page you can also set:
 
-- **Default model**: used by profiles that do not choose their own.
+- **Default model**: Messora AI answers without any set-up and is paid with AI credits. If you have connected an AI key of your own (Enterprise plan), you choose its provider and model here; profiles that do not choose their own use it.
 - **AI disclosure**: how the AI tells customers they are talking to an AI assistant (Turkish and English).
 - **Data sharing notice**: the text explaining that messages go to the AI provider and are not used for training.
 - **AI replies per conversation and hour**: a speed and cost guard; beyond it the conversation goes to an agent.
@@ -92,7 +92,7 @@ You can also use AI in automations (steps such as **AI: auto reply** and **AI: d
 
 ## AI credits and plans
 
-AI agents are part of every plan; how many profiles you can create and the **AI credits** included each month depend on your plan ([Pricing](/en/pricing)). AI requests use Messora's keys and spend credits; nothing needs setting up. On the Enterprise plan you can connect your own AI provider keys; those requests spend no credits.
+AI agents are part of every plan; how many profiles you can create and the **AI credits** included each month depend on your plan ([Pricing](/en/pricing)). AI requests use Messora AI and spend credits; nothing needs setting up and there is no model to choose. On the Enterprise plan you can connect your own AI provider keys and choose the model; those requests spend no credits. While your own key is switched off, Messora AI answers and credits are used.
 
 You see the remaining credits on **Settings → Plan and usage**, and the tokens and cost of every request on **Settings → Usage** (in the AI group). When the credits run out:
 

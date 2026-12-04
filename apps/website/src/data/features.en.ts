@@ -183,7 +183,7 @@ export const features: Feature[] = [
     blocks: [
       {
         title: "Three ways to work",
-        body: "Each WhatsApp number has one AI profile: instructions, model choice and handoff rules. Run the agent the way you need.",
+        body: "Each WhatsApp number has one AI profile: instructions, information collection and handoff rules. Run the agent the way you need.",
         points: [
           "Auto reply: the agent writes to the customer directly",
           "Approval: the agent writes, and it is sent once an agent approves",
@@ -213,11 +213,11 @@ export const features: Feature[] = [
       },
       {
         title: "Your conversations are not used for training",
-        body: "Conversations go only to the provider you choose. OpenAI requests ask for the response not to be stored (store: false); Anthropic and Google do not train on data from paid API projects. The first AI message starts with a disclosure telling the customer they are talking to an AI.",
+        body: "Conversations go only to the AI provider that produces the reply. OpenAI requests ask for the response not to be stored (store: false); Anthropic and Google do not train on data from paid API projects. The first AI message starts with a disclosure telling the customer they are talking to an AI.",
       },
     ],
     steps: [
-      { title: "Turn the AI on", body: "Switch AI on in Settings and choose the default provider and model." },
+      { title: "Turn the AI on", body: "Switch AI on in Settings. Messora AI works without any set-up." },
       { title: "Write the profile", body: "For your number, enter instructions describing your business, your rules and when to hand over." },
       { title: "Test it in the console", body: "Try the profile with sample questions and see the replies and the cost." },
       { title: "Go live", body: "Start in suggestion mode and move to auto reply once you trust the results." },
@@ -226,7 +226,7 @@ export const features: Feature[] = [
     faq: [
       {
         q: "Which AI models can I use?",
-        a: "OpenAI, Anthropic (Claude) and Google Gemini models are supported, and DeepSeek can be connected too. You choose a default model for the company and can switch to another model on any number's profile.",
+        a: "Messora AI is ready to use: there is no model to choose, and it is paid with AI credits. On Enterprise you can connect your own OpenAI, Anthropic (Claude), Google Gemini or DeepSeek key and choose the model for the company and for each number's profile.",
       },
       {
         q: "What if the AI tells a customer something wrong?",
@@ -238,7 +238,7 @@ export const features: Feature[] = [
       },
       {
         q: "Are our conversations used to train AI models?",
-        a: "No. Meta forbids training models on WhatsApp data. Conversations go only to the provider you choose; OpenAI requests use store: false, and Anthropic and Google do not train on paid API data.",
+        a: "No. Meta forbids training models on WhatsApp data. Conversations go only to the AI provider that produces the reply; OpenAI requests use store: false, and Anthropic and Google do not train on paid API data.",
       },
       {
         q: "How are AI credits used?",

@@ -205,18 +205,12 @@ const plans: Messages['plans'] = {
         saved: 'E-posta ayarları kaydedildi.',
     },
     ai: {
-        platformTitle: 'Messora AI anahtarları',
-        platformHint:
-            'Messora’nın anahtarları kurulum gerektirmez; kullanım AI kredisinden düşer.',
-        platformEmpty: 'Messora’nın henüz AI anahtarı yok.',
-        ownLocked:
-            'Kendi AI anahtarlarınız Kurumsal plana dahildir. Bunun yerine Messora’nın anahtarları ve planınızın AI kredisi kullanılır.',
         storedUnused:
             'Bu çalışma alanında kayıtlı kendi anahtarlarınız var. Saklanıyor ama bu planda kullanılmıyor; isterseniz silebilirsiniz.',
-        enterpriseFallback:
-            'Kendi anahtarınız olmayan sağlayıcıda Messora’nın anahtarı kullanılır ve AI kredisi sayılır.',
-        sourcePlatform: 'Messora · kredi',
-        sourceOwn: 'Kendi anahtarı',
+        ownLocked:
+            'Kendi AI anahtarlarınız Kurumsal plana dahildir. O zamana kadar Messora AI ve planınızın AI kredisi kullanılır.',
+        ownFallback:
+            'Kendi anahtarlarınızdan biri seçili değilse ya da seçili anahtar kapalıysa Messora AI kullanılır ve AI kredisi sayılır.',
     },
     metaRates: {
         publicJson:

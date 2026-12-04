@@ -851,8 +851,11 @@ paths:
       summary: Company AI settings
       description: >-
         The master switch (while `enabled` is false every AI request fails
-        with AI_DISABLED), the default provider and model, and the texts the
-        AI uses to disclose itself and to explain data sharing.
+        with AI_DISABLED), the default of the company's own AI connections,
+        and the texts the AI uses to disclose itself and to explain data
+        sharing. Without a usable own connection every call uses Messora AI
+        (`system_ai_available`), paid with AI credits; its model is chosen by
+        Messora and never shown.
       security: [{ session: [ai.read] }]
       responses:
         "200":
@@ -866,6 +869,10 @@ paths:
       x-mobile: true
       tags: [ai]
       summary: Change the company AI settings
+      description: >-
+        `default_provider_id` is one of the company's own connections
+        (/ai/providers) with its `default_model`; null with an empty model is
+        Messora AI.
       security: [{ session: [ai.manage] }]
       requestBody:
         required: true
@@ -993,9 +1000,10 @@ paths:
       operationId: listAIModels
       x-mobile: true
       tags: [ai]
-      summary: Model catalogue with today's prices
+      summary: Models of the company's own AI connections with today's prices
       description: >-
-        Limits and capabilities as each provider's list endpoint reports
+        Empty without own connections, or when the plan does not include own
+        AI keys: Messora AI's model is never listed. Limits and capabilities as each provider's list endpoint reports
         them; `null` means the provider does not say (unknown). `price` is
         the price row valid today, or null when none matches.
       security: [{ session: [ai.read] }]
@@ -1016,8 +1024,9 @@ paths:
       description: >-
         No provider publishes prices through an API. Rows come from the
         shipped seed (unconfirmed), a LiteLLM import (unconfirmed) or a
-        platform admin; `confirmed` rows were checked. The table is shared by
-        every company and managed in the platform admin panel.
+        platform admin; `confirmed` rows were checked. The table is managed
+        by Messora; a company sees the rows of the providers it has its own
+        connections to (none without own AI keys).
       security: [{ session: [ai.read] }]
       responses:
         "200":
@@ -1117,7 +1126,9 @@ paths:
         conversations the AI answered) between `from` (inclusive) and `to`
         (exclusive), in total and grouped by `group_by`. Rows of the
         `campaign` group without a campaign are AI work outside campaigns
-        ("kampanya dışı"). Also returns the month's spend against the
+        ("kampanya dışı"). Calls paid with AI credits (Messora AI) are one
+        row of the `model` and `provider` groups: key `messora_ai`, label
+        `Messora AI`. Also returns the month's spend against the
         monthly AI budget.
       security: [{ session: [ai.read] }]
       parameters:
@@ -6309,25 +6320,6 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/EmailSettingsResponse" }
-        default: { $ref: "#/components/responses/Error" }
-
-  /ai/platform-providers:
-    get:
-      operationId: listAIPlatformProviders
-      x-mobile: true
-      tags: [ai]
-      summary: Messora's AI keys a workspace can use
-      description: >-
-        The providers Messora holds keys for. Calls with them are paid with
-        the workspace's AI credits; their models are in /ai/models with
-        `key_source: platform`. Keys are never shown.
-      security: [{ session: [ai.read] }]
-      responses:
-        "200":
-          description: Platform providers
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/AIPlatformProviderListResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   # ── Notifications (docs/NOTIFICATIONS.md) ────────────────────────────────
@@ -14583,7 +14575,7 @@ components:
           enum: [not_in_plan, ai_disabled, budget_exceeded, credits_exhausted, not_configured, support_session, null]
           description: Why the assistant cannot answer now (null when available).
         in_plan: { type: boolean, description: The plan includes ai_assistant. }
-        model: { type: [string, "null"], description: The model the assistant answers with. }
+        model: { type: [string, "null"], description: "`Messora AI` while the assistant can answer, else null: the model itself is not shown." }
         tools:
           type: array
           items: { $ref: "#/components/schemas/AssistantTool" }
@@ -16121,7 +16113,7 @@ components:
         key_source:
           type: string
           enum: [tenant, platform]
-          description: "tenant: the company's own key (no credits); platform: Messora's key (paid with AI credits)."
+          description: "tenant: the company's own key (no credits); platform: Messora's key (the platform admin panel only)."
         provider_id: { type: string, format: uuid }
         provider_name: { type: string }
         provider_kind: { $ref: "#/components/schemas/AIProviderKind" }
@@ -16275,11 +16267,12 @@ components:
     AISettings:
       type: object
       required: [enabled, default_provider_id, default_model, disclosure, data_sharing_notice, fake_provider_available,
-                 max_replies_per_hour, context_messages, monthly_budget, classify_campaign_replies]
+                 max_replies_per_hour, context_messages, monthly_budget, classify_campaign_replies, system_ai_available]
       properties:
         enabled: { type: boolean, description: Master switch; while off no AI work runs. }
-        default_provider_id: { type: [string, "null"], format: uuid }
-        default_model: { type: string }
+        default_provider_id: { type: [string, "null"], format: uuid, description: "One of the company's own connections; null = Messora AI." }
+        default_model: { type: string, description: "The model of the own connection; empty with Messora AI." }
+        system_ai_available: { type: boolean, description: "Whether Messora AI (Messora's key, paid with AI credits) can be used." }
         disclosure: { $ref: "#/components/schemas/AITexts" }
         data_sharing_notice: { $ref: "#/components/schemas/AITexts" }
         max_replies_per_hour: { type: integer, description: AI requests per conversation and hour; above it the conversation goes to a person. }
@@ -16295,8 +16288,8 @@ components:
       required: [enabled, default_provider_id, default_model, disclosure, data_sharing_notice]
       properties:
         enabled: { type: boolean }
-        default_provider_id: { type: [string, "null"], format: uuid }
-        default_model: { type: string, maxLength: 200 }
+        default_provider_id: { type: [string, "null"], format: uuid, description: "One of the company's own connections (/ai/providers); null = Messora AI." }
+        default_model: { type: string, maxLength: 200, description: "Required with an own connection, empty without one." }
         disclosure: { $ref: "#/components/schemas/AITexts" }
         data_sharing_notice: { $ref: "#/components/schemas/AITexts" }
         max_replies_per_hour: { type: integer, minimum: 1, maximum: 1000, description: "Default 20." }
@@ -16356,7 +16349,7 @@ components:
 
     AIProfile:
       type: object
-      required: [id, name, phone_number_id, phone_display, system_prompt, provider_id, model, auto_reply, handoff, data_collection,
+      required: [id, name, phone_number_id, phone_display, system_prompt, provider_id, model, system_ai, auto_reply, handoff, data_collection,
         allowed_actions, disclosure_mode, status, warnings, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
@@ -16364,8 +16357,9 @@ components:
         phone_number_id: { type: [string, "null"], format: uuid }
         phone_display: { type: string }
         system_prompt: { type: string }
-        provider_id: { type: [string, "null"], format: uuid, description: null = the company default. }
-        model: { type: [string, "null"], description: null = the company default. }
+        provider_id: { type: [string, "null"], format: uuid, description: "One of the company's own connections; null = the company default." }
+        model: { type: [string, "null"], description: "The own connection's model; null = the company default." }
+        system_ai: { type: boolean, description: "Messora AI answers now (paid with AI credits): neither the profile nor the company default has a usable connection of the company." }
         auto_reply: { type: boolean }
         handoff: { $ref: "#/components/schemas/AIHandoff" }
         data_collection: { $ref: "#/components/schemas/AIDataCollection" }
@@ -16389,8 +16383,8 @@ components:
         name: { type: string, minLength: 1, maxLength: 120 }
         phone_number_id: { type: [string, "null"], format: uuid }
         system_prompt: { type: string, maxLength: 100000 }
-        provider_id: { type: [string, "null"], format: uuid }
-        model: { type: [string, "null"], maxLength: 200 }
+        provider_id: { type: [string, "null"], format: uuid, description: "One of the company's own connections; null = the company default." }
+        model: { type: [string, "null"], maxLength: 200, description: A model of the own connection; not accepted without one. }
         auto_reply: { type: boolean }
         handoff: { $ref: "#/components/schemas/AIHandoff" }
         data_collection: { $ref: "#/components/schemas/AIDataCollection" }
@@ -16451,16 +16445,17 @@ components:
 
     AITestResult:
       type: object
-      required: [reply, text, model, provider_id, provider_name, usage, cost, currency, estimated, latency_ms, instructions]
+      required: [reply, text, model, provider_id, provider_name, key_source, usage, cost, currency, estimated, latency_ms, instructions]
       properties:
         reply:
           oneOf:
             - { $ref: "#/components/schemas/AIReply" }
             - { type: "null" }
         text: { type: string, description: The raw model output. }
-        model: { type: string }
-        provider_id: { type: [string, "null"], format: uuid }
-        provider_name: { type: string }
+        key_source: { type: string, enum: [tenant, platform], description: "tenant: the company's own key; platform: Messora AI, paid with AI credits." }
+        model: { type: string, description: "`Messora AI` for calls paid with AI credits." }
+        provider_id: { type: [string, "null"], format: uuid, description: The company's own connection; null with Messora AI. }
+        provider_name: { type: string, description: "`Messora AI` for calls paid with AI credits." }
         usage: { $ref: "#/components/schemas/AIUsageTokens" }
         cost: { type: [string, "null"], description: "Cost at today's price; null when no price matches the model." }
         currency: { type: [string, "null"] }
@@ -16737,7 +16732,7 @@ components:
         - type: object
           required: [key, label]
           properties:
-            key: { type: string, description: "The model (kind/model), provider id, purpose, campaign id (empty = outside campaigns) or day (YYYY-MM-DD)." }
+            key: { type: string, description: "The model (kind/model), provider id, `messora_ai` (calls paid with AI credits, for the model and provider groups), purpose, campaign id (empty = outside campaigns) or day (YYYY-MM-DD)." }
             label: { type: string }
 
     AIUsageSummary:
@@ -20966,22 +20961,6 @@ components:
             - { $ref: "#/components/schemas/Email" }
             - { type: "null" }
 
-    AIPlatformProvider:
-      type: object
-      required: [id, kind, name, enabled, status]
-      properties:
-        id: { type: string, format: uuid }
-        kind: { $ref: "#/components/schemas/AIProviderKind" }
-        name: { type: string }
-        enabled: { type: boolean }
-        status: { type: string, enum: [unknown, ok, invalid, no_balance, error] }
-    AIPlatformProviderListResponse:
-      type: object
-      required: [data, meta]
-      properties:
-        data: { type: array, items: { $ref: "#/components/schemas/AIPlatformProvider" } }
-        meta: { $ref: "#/components/schemas/Meta" }
-
     PlatformPlan:
       type: object
       required: [key, name_tr, name_en, description_tr, description_en, sort_order, limits, features, currency, price_monthly, price_yearly,
@@ -21324,7 +21303,7 @@ components:
         usd_per_credit: { $ref: "#/components/schemas/Decimal" }
         markup: { $ref: "#/components/schemas/Decimal" }
         unpriced_call_credits: { $ref: "#/components/schemas/Decimal" }
-        default_provider_id: { type: [string, "null"], format: uuid, description: Messora's key used when a workspace chose no provider. }
+        default_provider_id: { type: [string, "null"], format: uuid, description: "Messora's key every call without a usable own connection of the workspace goes to." }
         default_model: { type: string }
         assistant: { $ref: "#/components/schemas/PlatformAssistantModel" }
         models: { type: array, items: { $ref: "#/components/schemas/AIModel" } }

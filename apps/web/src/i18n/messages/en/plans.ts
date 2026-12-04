@@ -204,18 +204,12 @@ const plans = {
         saved: 'E-mail settings saved.',
     },
     ai: {
-        platformTitle: 'Messora AI keys',
-        platformHint:
-            'Messora’s keys work without any set-up; their use is paid with AI credits.',
-        platformEmpty: 'Messora has no AI keys yet.',
-        ownLocked:
-            'Your own AI keys are part of the Enterprise plan. Messora’s keys and your plan’s AI credits are used instead.',
         storedUnused:
             'This workspace still has its own keys stored. They are kept but not used on this plan; you can delete them.',
-        enterpriseFallback:
-            'For a provider without your own key, Messora’s key is used and AI credits are counted.',
-        sourcePlatform: 'Messora · credits',
-        sourceOwn: 'Own key',
+        ownLocked:
+            'Your own AI keys are part of the Enterprise plan. Until then Messora AI and your plan’s AI credits are used.',
+        ownFallback:
+            'While none of your own keys is chosen, or the chosen key is switched off, Messora AI is used and AI credits are counted.',
     },
     metaRates: {
         publicJson:

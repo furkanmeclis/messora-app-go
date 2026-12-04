@@ -35,6 +35,7 @@ import {
 import { Segmented } from '@/components/ui/segmented';
 import { useLocale, useNumbers, useT } from '@/i18n/client';
 import { intlLocale } from '@/i18n/config';
+import { SYSTEM_AI_KEY } from '@/lib/ai-model';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { RANGES, type Range } from './ranges';
@@ -235,6 +236,8 @@ export function UsageClient({
     const formatDate = useFormatDate();
     const s = summary.totals;
     const b = summary.budget;
+    const groupLabel = (g: Group) =>
+        g.key === SYSTEM_AI_KEY ? t('ai.system.name') : g.label;
     const daily = days(from, summary.groups).map((d) => ({
         ...d,
         label: formatDate(`${d.key}T12:00:00Z`).replace(
@@ -390,14 +393,14 @@ export function UsageClient({
                     title={t('ai.usage.byModel')}
                     rows={byModel}
                     storageKey="ai-usage-model"
-                    label={(g) => g.label}
+                    label={groupLabel}
                     testId="ai-usage-by-model"
                 />
                 <GroupTable
                     title={t('ai.usage.byProvider')}
                     rows={byProvider}
                     storageKey="ai-usage-provider"
-                    label={(g) => g.label}
+                    label={groupLabel}
                     testId="ai-usage-by-provider"
                 />
                 <GroupTable
