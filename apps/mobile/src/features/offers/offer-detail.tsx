@@ -8,6 +8,7 @@ import { errorMessage } from '@/api/error-message';
 import { useCan } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
 import { useI18n } from '@/i18n/i18n';
+import { useTimeZone } from '@/ui/date';
 import {
     Form,
     FormItem,
@@ -118,6 +119,7 @@ export function OfferDetail({
 
 function Loaded({ o, onDeleted }: { o: Offer; onDeleted?: () => void }) {
     const { t, intl } = useI18n();
+    const tz = useTimeZone();
     const { colors } = useTheme();
     const can = useCan();
     const templates = useOfferTemplates(Boolean(o.template_id));
@@ -126,7 +128,7 @@ function Loaded({ o, onDeleted }: { o: Offer; onDeleted?: () => void }) {
     const manage = can('templates.manage');
     const reply = can('conversations.reply');
     const tpl = templates.data?.find((x) => x.id === o.template_id);
-    const period = formatPeriod(o, intl);
+    const period = formatPeriod(o, intl, tz.zone);
     const icon = (I: typeof Send, color = colors.primary) => (
         <I color={color} size={20} />
     );

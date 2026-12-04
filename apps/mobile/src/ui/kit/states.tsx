@@ -10,7 +10,8 @@ import { systemType } from './type';
 /**
  * The empty, loading and error states every list and screen needs, in the
  * platform's style (centred icon, title, a short line and one native
- * button). Pick the variant with `kind`.
+ * button). Pick the variant with `kind`. An error has a red icon, so it is
+ * not mistaken for an empty list.
  */
 export function StateView(
     props:
@@ -51,6 +52,7 @@ export function StateView(
                 />
             </View>
         );
+    const error = props.kind === 'error';
     const Icon = props.kind === 'error' ? CloudOff : props.icon;
     const title =
         props.kind === 'error'
@@ -74,12 +76,25 @@ export function StateView(
             }}
         >
             {Icon ? (
-                <Icon
-                    color={colors.textMuted}
-                    size={44}
-                    strokeWidth={1.5}
-                    style={{ marginBottom: spacing.sm }}
-                />
+                <View
+                    style={{
+                        width: 72,
+                        height: 72,
+                        borderRadius: 36,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        marginBottom: spacing.sm,
+                        backgroundColor: error
+                            ? colors.dangerSoft
+                            : colors.surfaceSunken,
+                    }}
+                >
+                    <Icon
+                        color={error ? colors.danger : colors.textMuted}
+                        size={32}
+                        strokeWidth={1.75}
+                    />
+                </View>
             ) : null}
             <Text
                 role="heading"

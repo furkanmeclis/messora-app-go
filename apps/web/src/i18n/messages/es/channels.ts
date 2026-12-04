@@ -30,7 +30,6 @@ const channels: Messages['channels'] = {
         synced: 'Se han sincronizado {numbers} número(s) de teléfono y {templates} plantilla(s).',
         enable: 'Activar',
         disable: 'Desactivar',
-        lastError: 'Último error',
         lastErrorHint:
             'Los envíos fallan de inmediato hasta que se supere la comprobación de conexión o se sustituya el token.',
         viewTemplates: 'Ver plantillas',
@@ -90,7 +89,8 @@ const channels: Messages['channels'] = {
         checkOk: 'La conexión funciona.',
         checkFailed: 'Meta ha rechazado el token; consulte la cuenta.',
         replace: 'Sustituir token',
-        problemTitle: 'Meta ha rechazado esta cuenta',
+        code: 'Código {code}',
+        metaSays: 'Mensaje de Meta: {text}',
         problemHint:
             'No se puede enviar nada desde ella hasta que se sustituya el token. Los mensajes ya en cola fallan con este motivo.',
     },

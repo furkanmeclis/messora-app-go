@@ -35,11 +35,12 @@ import {
     HeaderTextButton,
     MAX_FONT_SCALE,
     NativeButton,
-    SheetField,
+    TextField,
     StateView,
     systemType,
     useToast,
 } from '@/ui/kit';
+import { MarkdownToolbar, MarkdownView, useMarkdownInput } from '@/ui/markdown';
 
 import {
     canRate,
@@ -55,8 +56,6 @@ import {
     AttachmentList,
     useAttachmentUpload,
 } from './attachments';
-import { MarkdownToolbar, useMarkdownInput } from './markdown-editor';
-import { MarkdownView } from './markdown-view';
 import { Muted, Pill, STATUS_TONE } from './parts';
 
 const EVENTS = new Set([
@@ -530,7 +529,7 @@ function Composer({
                         },
                         {
                             id: 'format',
-                            title: t('support.md.toolbar'),
+                            title: t('ui.md.toolbar'),
                             icon: 'textformat',
                             checked: formatting,
                         },
@@ -715,12 +714,12 @@ function RatingCard({ id }: { id: string }) {
                 {t('support.rating.title')}
             </Text>
             <Stars value={stars} onChange={setStars} />
-            <SheetField
+            <TextField
                 label={t('support.rating.comment')}
                 value={comment}
                 onChangeText={setComment}
                 maxLength={2000}
-                placeholder={t('common.optional')}
+                optional
                 style={{ alignSelf: 'stretch' }}
             />
             <NativeButton

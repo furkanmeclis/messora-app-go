@@ -1,13 +1,11 @@
 import {
     Bot,
-    Code2,
     Globe,
     KeyRound,
     Lock,
     Mail,
     Plug,
     Sparkles,
-    Webhook,
     type LucideIcon,
 } from 'lucide-react-native';
 import type { ReactNode } from 'react';
@@ -22,8 +20,6 @@ import { MAX_FONT_SCALE, systemType, useBottomSpace } from '@/ui/kit';
 import { planHas, type GatedFeature } from './gates';
 
 const ICONS: Record<GatedFeature, LucideIcon> = {
-    public_api: Code2,
-    webhooks: Webhook,
     ai_agents: Bot,
     byo_ai_keys: KeyRound,
     custom_smtp: Mail,

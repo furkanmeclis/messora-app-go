@@ -3,18 +3,30 @@ import * as Clipboard from 'expo-clipboard';
 import {
     ArrowUp,
     Ban,
+    BookUser,
     Check,
+    ChevronDown,
+    ChevronUp,
     CircleAlert,
     Clock,
     Copy,
+    Inbox,
+    LayoutTemplate,
     Loader,
-    PencilLine,
+    Megaphone,
     Sparkles,
     Square,
     Wrench,
     type LucideIcon,
 } from 'lucide-react-native';
-import { createContext, forwardRef, useContext, useState } from 'react';
+import {
+    createContext,
+    forwardRef,
+    useContext,
+    useEffect,
+    useRef,
+    useState,
+} from 'react';
 import {
     Platform,
     Pressable,
@@ -35,14 +47,24 @@ import { useMe } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
 import type { Palette } from '@/design/tokens';
 import { Note } from '@/features/automations/parts';
-import { useT } from '@/i18n/i18n';
+import { useI18n, useT } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
 import { OfflineBanner } from '@/ui/error-boundary';
-import { MAX_FONT_SCALE, StateView, systemType, useToast } from '@/ui/kit';
+import {
+    BoxRow,
+    BoxRows,
+    GroupBox,
+    MAX_FONT_SCALE,
+    SheetIcon,
+    StateView,
+    systemType,
+    useToast,
+    type IconTone,
+} from '@/ui/kit';
+import { MarkdownView } from '@/ui/markdown';
 
 import { useAssistantInfo } from './api';
 import {
-    argsSummary,
     KNOWN_ERRORS,
     messageText,
     resultSummary,
@@ -50,8 +72,9 @@ import {
     type AssistantInfo,
     type AssistantMessage,
     type AssistantPart,
+    type SuggestionKey,
 } from './logic';
-import { Markdown } from './markdown';
+import { factLine, toolFacts, toolIcon, toolTitle } from './tools';
 import { useAssistantChat } from './use-chat';
 
 const STATE: Record<string, { icon: LucideIcon; tone: keyof Palette }> = {
@@ -111,7 +134,18 @@ function PillButton({
     );
 }
 
-/** A tool call: what runs, with which arguments, and how it went. */
+const CARD_TONE: Record<string, IconTone> = {
+    running: 'primary',
+    done: 'success',
+    error: 'danger',
+    pending: 'warning',
+};
+
+/**
+ * A tool call in the reader's words: what it does, how it went, and what it
+ * was asked for (opened with a tap). One that changes data waits here with
+ * everything it would do until the member decides.
+ */
 export function ToolCard({
     part,
     busy,
@@ -121,72 +155,160 @@ export function ToolCard({
     busy: boolean;
     onDecide: (callId: string, approve: boolean) => void;
 }) {
-    const t = useT();
+    const { t, intl } = useI18n();
     const { colors, spacing } = useTheme();
+    const [open, setOpen] = useState(false);
     const state = part.state ?? 'running';
+    const pending = state === 'pending';
     const look = STATE[state] ?? { icon: Wrench, tone: 'textMuted' };
-    const Icon = look.icon;
-    const title = part.title || part.name || 'tool';
+    const title = toolTitle(t, part);
     const summary = resultSummary(part);
-    const args = argsSummary(part.args);
+    const facts = toolFacts(t, part.args, intl, pending);
+    const line = factLine(facts);
     const status =
         state === 'done' && summary.count !== undefined
             ? t('assistant.tool.items', { count: summary.count })
             : t(`assistant.tool.${state}` as MessageKey);
+    const problem =
+        state === 'error' && (summary.code || summary.message)
+            ? toolProblem(t, summary)
+            : null;
     const small = (color: string, lines?: number) => ({
         numberOfLines: lines,
         maxFontSizeMultiplier: MAX_FONT_SCALE,
         style: [systemType.footnote, { color }],
     });
+    const expandable = !pending && (facts.length > 0 || Boolean(problem));
+    const details = pending || open;
+    const StateIcon = look.icon;
     return (
         <View
             testID="assistant-tool"
-            accessible={state !== 'pending'}
-            accessibilityLabel={`${title}, ${status}${args ? `, ${args}` : ''}`}
             style={{
-                borderWidth: state === 'pending' ? 1 : 0,
-                borderColor: colors.warning,
-                borderRadius: 14,
+                borderWidth: 1,
+                borderColor: pending ? colors.warning : colors.border,
+                borderRadius: 16,
                 backgroundColor: colors.surface,
-                padding: spacing.md,
-                gap: spacing.xs,
+                overflow: 'hidden',
             }}
         >
-            <View
+            <Pressable
+                testID="assistant-tool-head"
+                role={expandable ? 'button' : undefined}
+                accessible
+                accessibilityLabel={[
+                    title,
+                    status,
+                    part.write ? t('assistant.tool.write') : '',
+                    details ? '' : line,
+                ]
+                    .filter(Boolean)
+                    .join(', ')}
+                accessibilityState={expandable ? { expanded: open } : undefined}
+                disabled={!expandable}
+                onPress={() => setOpen((o) => !o)}
+                android_ripple={{ color: colors.border }}
                 style={{
                     flexDirection: 'row',
                     alignItems: 'center',
-                    gap: spacing.xs,
+                    gap: spacing.md,
+                    minHeight: 56,
+                    paddingHorizontal: spacing.md,
+                    paddingVertical: spacing.sm,
                 }}
             >
-                <Icon color={colors[look.tone]} size={16} />
-                <Text
-                    numberOfLines={2}
-                    maxFontSizeMultiplier={MAX_FONT_SCALE}
-                    style={[
-                        systemType.subhead,
-                        { color: colors.text, fontWeight: '600', flex: 1 },
-                    ]}
-                >
-                    {title}
-                </Text>
-                {part.write ? (
-                    <PencilLine
-                        color={colors.textMuted}
-                        size={14}
-                        accessibilityLabel={t('assistant.tool.write')}
-                    />
+                <SheetIcon
+                    icon={toolIcon(part.name)}
+                    tone={CARD_TONE[state] ?? 'neutral'}
+                />
+                <View style={{ flex: 1, gap: 2 }}>
+                    <Text
+                        numberOfLines={2}
+                        maxFontSizeMultiplier={MAX_FONT_SCALE}
+                        style={[
+                            systemType.subhead,
+                            { color: colors.text, fontWeight: '600' },
+                        ]}
+                    >
+                        {title}
+                    </Text>
+                    <View
+                        style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 4,
+                        }}
+                    >
+                        <StateIcon color={colors[look.tone]} size={13} />
+                        <Text {...small(colors[look.tone])}>{status}</Text>
+                        {!details && line ? (
+                            <Text
+                                numberOfLines={1}
+                                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                style={[
+                                    systemType.footnote,
+                                    { color: colors.textMuted, flex: 1 },
+                                ]}
+                            >
+                                {`· ${line}`}
+                            </Text>
+                        ) : null}
+                    </View>
+                </View>
+                {expandable ? (
+                    open ? (
+                        <ChevronUp color={colors.textMuted} size={18} />
+                    ) : (
+                        <ChevronDown color={colors.textMuted} size={18} />
+                    )
                 ) : null}
-            </View>
-            <Text {...small(colors[look.tone])}>{status}</Text>
-            {args ? <Text {...small(colors.textMuted, 3)}>{args}</Text> : null}
-            {state === 'error' && summary.message ? (
-                <Text {...small(colors.danger)}>{summary.message}</Text>
+            </Pressable>
+            {details && (facts.length > 0 || problem) ? (
+                <View
+                    testID="assistant-tool-details"
+                    style={{
+                        gap: spacing.sm,
+                        paddingHorizontal: spacing.md,
+                        paddingBottom: spacing.md,
+                    }}
+                >
+                    {problem ? (
+                        <Text {...small(colors.danger)}>{problem}</Text>
+                    ) : null}
+                    {facts.map((f, i) => (
+                        <View key={i} accessible style={{ gap: 1 }}>
+                            <Text
+                                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                style={[
+                                    systemType.caption,
+                                    { color: colors.textMuted },
+                                ]}
+                            >
+                                {f.label}
+                            </Text>
+                            <Text
+                                selectable
+                                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                style={[
+                                    systemType.subhead,
+                                    { color: colors.text },
+                                ]}
+                            >
+                                {f.value}
+                            </Text>
+                        </View>
+                    ))}
+                </View>
             ) : null}
-            {state === 'pending' && part.id ? (
+            {pending && part.id ? (
                 <View
                     testID="assistant-approval"
-                    style={{ gap: spacing.sm, marginTop: spacing.xs }}
+                    style={{
+                        gap: spacing.sm,
+                        padding: spacing.md,
+                        borderTopWidth: 1,
+                        borderTopColor: colors.border,
+                    }}
                 >
                     <Text
                         maxFontSizeMultiplier={MAX_FONT_SCALE}
@@ -223,6 +345,18 @@ export function ToolCard({
             ) : null}
         </View>
     );
+}
+
+/** Why a step failed: the known code's text, else the API's own message. */
+function toolProblem(
+    t: ReturnType<typeof useT>,
+    { code, message }: { code?: string; message?: string },
+): string {
+    const key = `errors.${code ?? ''}` as MessageKey;
+    const known = t(key);
+    return known !== key
+        ? known
+        : t('assistant.tool.failed', { message: message || (code ?? '') });
 }
 
 function MessageView({
@@ -296,7 +430,7 @@ function MessageView({
                         onDecide={onDecide}
                     />
                 ) : p.text ? (
-                    <Markdown key={i} text={p.text} />
+                    <MarkdownView key={i} source={p.text} />
                 ) : null,
             )}
             {message.status === 'cancelled' ? (
@@ -354,6 +488,46 @@ export function Unavailable({ info }: { info: AssistantInfo }) {
     );
 }
 
+const SUGGESTION_ICONS: Record<SuggestionKey, LucideIcon> = {
+    unread: Inbox,
+    contacts: BookUser,
+    templates: LayoutTemplate,
+    campaigns: Megaphone,
+};
+
+export const suggestionPrompt = (
+    t: ReturnType<typeof useT>,
+    key: SuggestionKey,
+) => t(`assistant.suggestions.${key}.prompt`);
+
+/** First questions to start with, as rows (here and above the chats). */
+export function Suggestions({
+    keys,
+    onPick,
+}: {
+    keys: SuggestionKey[];
+    onPick: (key: SuggestionKey) => void;
+}) {
+    const t = useT();
+    if (keys.length === 0) return null;
+    return (
+        <GroupBox padded={false}>
+            <BoxRows>
+                {keys.map((k) => (
+                    <BoxRow
+                        key={k}
+                        testID={`assistant-suggestion-${k}`}
+                        leading={<SheetIcon icon={SUGGESTION_ICONS[k]} />}
+                        title={t(`assistant.suggestions.${k}.title`)}
+                        note={suggestionPrompt(t, k)}
+                        onPress={() => onPick(k)}
+                    />
+                ))}
+            </BoxRows>
+        </GroupBox>
+    );
+}
+
 // The thread's scroll view lifts the answers with the keyboard (and follows
 // the interactive swipe-down on iOS), as in the inbox's chat.
 const ChatOffset = createContext(0);
@@ -382,9 +556,12 @@ const ChatScrollView = forwardRef<KeyboardChatScrollViewRef, ScrollViewProps>(
  */
 export function AssistantChat({
     threadId,
+    ask,
     onThreadCreated,
 }: {
     threadId?: string;
+    /** Asks this suggested question as soon as the assistant can answer. */
+    ask?: SuggestionKey;
     onThreadCreated?: (id: string) => void;
 }) {
     const t = useT();
@@ -407,6 +584,14 @@ export function AssistantChat({
         setText('');
         void chat.send(body);
     };
+
+    const asked = useRef(false);
+    const { send } = chat;
+    useEffect(() => {
+        if (!ask || !available || asked.current) return;
+        asked.current = true;
+        void send(suggestionPrompt(t, ask));
+    }, [ask, available, send, t]);
 
     const suggestions = info.data ? suggestionsFor(info.data.tools) : [];
     const firstName = me.data?.user.name?.split(' ')[0] ?? '';
@@ -439,58 +624,12 @@ export function AssistantChat({
             >
                 {t('assistant.welcome.body')}
             </Text>
-            {available
-                ? suggestions.map((k) => {
-                      const prompt = t(
-                          `assistant.suggestions.${k}.prompt` as MessageKey,
-                      );
-                      return (
-                          <Pressable
-                              key={k}
-                              testID={`assistant-suggestion-${k}`}
-                              role="button"
-                              accessibilityLabel={prompt}
-                              onPress={() => submit(prompt)}
-                              android_ripple={{ color: colors.border }}
-                              style={({ pressed }) => ({
-                                  minHeight: 44,
-                                  justifyContent: 'center',
-                                  borderRadius: 14,
-                                  backgroundColor:
-                                      pressed && Platform.OS === 'ios'
-                                          ? colors.surfaceSunken
-                                          : colors.surface,
-                                  padding: spacing.md,
-                                  gap: 2,
-                              })}
-                          >
-                              <Text
-                                  maxFontSizeMultiplier={MAX_FONT_SCALE}
-                                  style={[
-                                      systemType.subhead,
-                                      {
-                                          color: colors.text,
-                                          fontWeight: '600',
-                                      },
-                                  ]}
-                              >
-                                  {t(
-                                      `assistant.suggestions.${k}.title` as MessageKey,
-                                  )}
-                              </Text>
-                              <Text
-                                  maxFontSizeMultiplier={MAX_FONT_SCALE}
-                                  style={[
-                                      systemType.footnote,
-                                      { color: colors.textMuted },
-                                  ]}
-                              >
-                                  {prompt}
-                              </Text>
-                          </Pressable>
-                      );
-                  })
-                : null}
+            {available ? (
+                <Suggestions
+                    keys={suggestions}
+                    onPick={(k) => submit(suggestionPrompt(t, k))}
+                />
+            ) : null}
         </View>
     );
 

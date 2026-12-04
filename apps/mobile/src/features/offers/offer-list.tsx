@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import { useCan } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
 import { useI18n } from '@/i18n/i18n';
+import { useTimeZone } from '@/ui/date';
 import {
     Cell,
     ContextMenu,
@@ -56,6 +57,7 @@ export function OfferList({
     header?: React.ReactElement | null;
 }) {
     const { t, intl } = useI18n();
+    const tz = useTimeZone();
     const { colors } = useTheme();
     const can = useCan();
     const manage = can('templates.manage');
@@ -86,7 +88,10 @@ export function OfferList({
                       }
             }
             renderItem={({ item }) => {
-                const period = t('offers.period', formatPeriod(item, intl));
+                const period = t(
+                    'offers.period',
+                    formatPeriod(item, intl, tz.zone),
+                );
                 const menu: MenuItem[] = [
                     { id: 'open', title: t('common.open'), icon: 'gift' },
                     {

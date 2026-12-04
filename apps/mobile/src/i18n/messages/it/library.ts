@@ -45,7 +45,6 @@ const library: Messages['library'] = {
     tags: 'Tag',
     tagsHint: 'Separi i tag con virgole.',
     uses: 'Dove è usato',
-    notUsed: 'Non ancora usato da nessuna parte.',
     activeUse: 'In uso',
     useKinds: {
         campaign: 'Campagna',
@@ -61,6 +60,7 @@ const library: Messages['library'] = {
         'Lo usa una campagna in corso, un’automazione attiva o un’offerta attiva. Se lo elimina, quegli invii non riusciranno.',
     deleteAnyway: 'Elimina comunque',
     upload: 'Aggiungi un file',
+    file: 'File',
     chooseFile: 'Scelga un file da aggiungere.',
     chosen: 'Scelto: {name}',
     uploaded: 'File aggiunto alla libreria',

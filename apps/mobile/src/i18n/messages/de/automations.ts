@@ -2,8 +2,6 @@ import type { Messages } from '../en';
 
 const automations: Messages['automations'] = {
     title: 'Automatisierungen',
-    readOnlyNote:
-        'Hier können Sie Automatisierungen ein- und ausschalten und ihre Ausführungen verfolgen. Flows erstellen und bearbeiten Sie im Web-Panel.',
     planReadOnly:
         'Der Workspace ist vorerst schreibgeschützt: Automatisierungen können nicht eingeschaltet werden.',
     on: 'An',
@@ -16,7 +14,6 @@ const automations: Messages['automations'] = {
     runCount: '{count} Ausführung|{count} Ausführungen',
     lastRun: 'Zuletzt ausgeführt {when}',
     neverRun: 'Noch nicht ausgeführt',
-    fromPreset: 'Aus der Bibliothek',
     emptyTitle: 'Noch keine Automatisierungen',
     emptyBody:
         'Installieren Sie eine aus der Bibliothek oder erstellen Sie eine im Web-Panel. Automatisierungen antworten, taggen und übergeben für Sie.',
@@ -24,13 +21,10 @@ const automations: Messages['automations'] = {
         'Wählen Sie eine Automatisierung aus, um Flow und Ausführungen zu sehen.',
     tabs: {
         flow: 'Flow',
-        steps: 'Schritte',
         runs: 'Ausführungen',
-        failures: 'Fehler',
     },
     when: 'Wenn',
     then: 'Dann',
-    stepsCount: '{count} Schritt|{count} Schritte',
     canvas: {
         label: 'Flow von {name}',
         zoomIn: 'Vergrößern',
@@ -144,6 +138,8 @@ const automations: Messages['automations'] = {
                 'Der Schritt ist nach dem letzten Versuch fehlgeschlagen.',
             step_failed: 'Ein Schritt ist fehlgeschlagen.',
         },
+        all: 'Alle',
+        failedOnly: 'Nur fehlgeschlagene',
     },
     presets: {
         title: 'Automatisierungsbibliothek',
@@ -157,5 +153,42 @@ const automations: Messages['automations'] = {
         needsSetup: 'Einrichtung im Web-Panel nötig',
         empty: 'Die Bibliothek ist leer.',
     },
+    conditionFields: {
+        message_body: 'Nachrichtentext',
+        message_type: 'Nachrichtentyp',
+        contact_name: 'Kontaktname',
+        contact_email: 'Kontakt-E-Mail',
+        contact_phone: 'Kontakt-Telefonnummer',
+        var: 'Kontakt var{n}',
+        contact_tag: 'Kontakt-Tags',
+        contact_opted_out: 'Kontakt abgemeldet',
+        conversation_window_open: '24-Stunden-Fenster offen',
+        event_tag: 'Hinzugefügter Tag (Auslöser)',
+        event_status: 'Nachrichtenstatus (Auslöser)',
+        event_subscription: 'Abo-Anfrage (Auslöser)',
+        event_reaction: 'Reaktion (Auslöser)',
+        event_reason: 'Eskalationsgrund (Auslöser)',
+        runVar: 'Ausführungsvariable {name}',
+    },
+    operators: {
+        contains: 'enthält',
+        not_contains: 'enthält nicht',
+        equals: 'ist gleich',
+        not_equals: 'ist ungleich',
+        starts_with: 'beginnt mit',
+        is_set: 'ist gesetzt',
+        is_not_set: 'ist nicht gesetzt',
+        is_true: 'ist wahr',
+        is_false: 'ist falsch',
+        has_tag: 'hat den Tag',
+        not_has_tag: 'hat den Tag nicht',
+    },
+    view: {
+        steps: 'Als Schritte zeigen',
+        diagram: 'Als Diagramm zeigen',
+    },
+    works: 'Läuft von selbst, wenn das geschieht.',
+    stopped: 'Es geschieht nichts, bis Sie sie einschalten.',
+    editOnWeb: 'Abläufe werden im Web-Panel erstellt und geändert.',
 };
 export default automations;

@@ -17,6 +17,22 @@ describe('palette contrast (WCAG AA)', () => {
         ['onAi', 'ai', AA],
         ['primary', 'background', 3],
         ['danger', 'background', 3],
+        ['text', 'sheet', AA],
+        ['textMuted', 'sheet', AA],
+        ['text', 'sheetCard', AA],
+        ['textMuted', 'sheetCard', AA],
+        ['danger', 'sheet', AA],
+        ['danger', 'sheetCard', AA],
+        ['text', 'field', AA],
+        ['placeholder', 'field', AA],
+        ['fieldBorder', 'field', 3],
+        ['fieldBorder', 'sheet', 3],
+        ['fieldBorder', 'sheetCard', 3],
+        ['text', 'dangerSoft', AA],
+        ['danger', 'dangerSoft', 3],
+        ['onSuccessSoft', 'successSoft', AA],
+        ['onWarningSoft', 'warningSoft', AA],
+        ['onDangerSoft', 'dangerSoft', AA],
     ];
     for (const scheme of ['light', 'dark'] as ColorScheme[]) {
         it.each(pairs)(`${scheme}: %s on %s`, (fg, bg, min) => {

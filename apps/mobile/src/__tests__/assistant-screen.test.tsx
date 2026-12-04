@@ -221,7 +221,7 @@ test('asks a question, streams the answer and approves a write tool', async () =
     const pendingTool = {
         type: 'tool',
         id: 'call1',
-        name: 'contacts_create',
+        name: 'create_contact',
         title: 'Create a contact',
         write: true,
         state: 'pending',
@@ -283,7 +283,7 @@ test('asks a question, streams the answer and approves a write tool', async () =
     );
     await fireEvent.press(screen.getByTestId('assistant-send'));
 
-    expect(await screen.findByText('Create a contact')).toBeTruthy();
+    expect(await screen.findByText('Add a contact')).toBeTruthy();
     expect(screen.getByText('Waits for your approval')).toBeTruthy();
     const [url, init] = mockStream.mock.calls[0]!;
     expect(url).toBe(
@@ -320,6 +320,11 @@ test('phones list the chats and push one', async () => {
     await render(wrap(<AssistantScreen />));
     await fireEvent.press(await screen.findByTestId('assistant-thread-t1'));
     expect(mockPush).toHaveBeenCalledWith('/assistant/t1');
+    // A suggestion starts a chat with its question.
+    await fireEvent.press(
+        await screen.findByTestId('assistant-suggestion-contacts'),
+    );
+    expect(mockPush).toHaveBeenCalledWith('/assistant/new?ask=contacts');
     await fireEvent.press(screen.getByTestId('assistant-new'));
     expect(mockPush).toHaveBeenCalledWith('/assistant/new');
 });

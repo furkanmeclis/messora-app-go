@@ -6,20 +6,6 @@ const gates: Messages['gates'] = {
     explain: 'Der Workspace-Inhaber kann den Tarif im Web-Panel ändern.',
     existing:
         'Ihr Tarif enthält dieses Modul nicht mehr. Was Sie bereits eingerichtet haben, bleibt sichtbar: Sie können es ansehen und löschen, aber nicht ändern oder ergänzen.',
-    public_api: {
-        title: 'API-Zugang',
-        body: 'Verbinden Sie Ihren Shop, Ihr CRM oder Ihre eigene Software über eine REST-API mit Messora.',
-        b1: 'Nachrichten und Vorlagen senden, Kontakte aus Ihren Systemen verwalten',
-        b2: 'API-Schlüssel mit Bereichen und Monatskontingenten',
-        b3: 'Eine interaktive Referenz unter der Adresse Ihres Workspace',
-    },
-    webhooks: {
-        title: 'Webhooks',
-        body: 'Messora informiert Ihre Systeme sofort, wenn etwas passiert: signierte HTTPS-Anfragen an Ihre Adresse.',
-        b1: 'Nachrichten, Unterhaltungen, Kampagnen und Kontakte als Ereignisse',
-        b2: 'Signierte Anfragen, automatische Wiederholungen und ein Zustellprotokoll',
-        b3: 'Testzustellungen und Beispiel-Payloads für jedes Ereignis',
-    },
     ai_agents: {
         title: 'KI-Agenten',
         body: 'KI-Agenten beantworten Kundenanfragen rund um die Uhr mit Ihrem eigenen Wissen und übergeben bei Bedarf an Ihr Team.',

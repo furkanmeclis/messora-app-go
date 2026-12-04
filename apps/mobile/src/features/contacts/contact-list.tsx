@@ -1,7 +1,5 @@
-import { useRouter } from 'expo-router';
 import {
-    Circle,
-    CircleCheck,
+    CheckCheck,
     Contact as ContactIcon,
     SearchX,
 } from 'lucide-react-native';
@@ -16,10 +14,13 @@ import {
     Avatar,
     Cell,
     ChipBar,
+    ChoiceMark,
     ContextMenu,
+    FLOATING_BAR_SPACE,
     MAX_FONT_SCALE,
     MenuChip,
     NativeList,
+    Notice,
     systemType,
     type MenuItem,
 } from '@/ui/kit';
@@ -32,20 +33,6 @@ const AVATAR = 44;
 /** The check column in selection mode. */
 const CHECK = 24;
 
-/** The check mark of a row in selection mode. */
-function Check({ on }: { on: boolean }) {
-    const { colors } = useTheme();
-    return on ? (
-        <CircleCheck
-            color={colors.onPrimary}
-            fill={colors.primary}
-            size={CHECK}
-        />
-    ) : (
-        <Circle color={colors.borderStrong} size={CHECK} />
-    );
-}
-
 const Row = memo(function Row({
     c,
     selected,
@@ -55,6 +42,7 @@ const Row = memo(function Row({
     onPress,
     onToggle,
     onStartSelect,
+    onEdit,
 }: {
     c: Contact;
     selected: boolean;
@@ -64,9 +52,9 @@ const Row = memo(function Row({
     onPress: (c: Contact) => void;
     onToggle: (id: string) => void;
     onStartSelect?: (id: string) => void;
+    onEdit: (c: Contact) => void;
 }) {
     const t = useT();
-    const router = useRouter();
     const name = displayName(c);
     const phone = formatPhone(c.phone);
     const tags = c.tags.slice(0, 3).map((tag) => tag.name);
@@ -89,11 +77,7 @@ const Row = memo(function Row({
     const onMenu = (id: string) => {
         if (id === 'open') onPress(c);
         else if (id === 'select') onStartSelect?.(c.id);
-        else if (id === 'edit')
-            router.push({
-                pathname: '/contacts/edit',
-                params: { id: c.id },
-            } as never);
+        else if (id === 'edit') onEdit(c);
         else if (id === 'call') void Linking.openURL(`tel:${c.phone}`);
     };
     const label = [name, phone, ...tags].join(', ');
@@ -109,7 +93,7 @@ const Row = memo(function Row({
                             gap: 12,
                         }}
                     >
-                        <Check on={checked} />
+                        <ChoiceMark kind="checkbox" on={checked} />
                         <Avatar name={name} size={AVATAR} />
                     </View>
                 ) : (
@@ -153,6 +137,8 @@ export function ContactList({
     selection,
     onToggle,
     onStartSelect,
+    onEdit,
+    total,
 }: {
     query?: string;
     /** The tag filter ('-' for all). */
@@ -163,6 +149,9 @@ export function ContactList({
     selection?: Selection;
     onToggle?: (id: string) => void;
     onStartSelect?: (id: string) => void;
+    onEdit?: (c: Contact) => void;
+    /** How many contacts match the filter, once known. */
+    total?: number;
 }) {
     const t = useT();
     const can = useCan();
@@ -176,7 +165,6 @@ export function ContactList({
         () => list.data?.pages.flatMap((p) => p.data) ?? [],
         [list.data],
     );
-    const total = list.data?.pages[0]?.meta.total;
     const filtered = Boolean(query || tagId !== '-');
     const canUpdate = can('contacts.update');
     const selecting = Boolean(selection?.active);
@@ -218,6 +206,35 @@ export function ContactList({
                     ) : null}
                 </ChipBar>
             ) : null}
+            {selection?.active && selection.all ? (
+                // Everyone, also the rows not loaded yet: that must be said.
+                <View
+                    style={{
+                        paddingHorizontal: spacing.lg,
+                        paddingBottom: spacing.sm,
+                    }}
+                >
+                    <Notice
+                        testID="contacts-all-selected"
+                        icon={CheckCheck}
+                        title={
+                            total === undefined
+                                ? t('contacts.allSelectedTitle')
+                                : t('contacts.allSelectedCount', {
+                                      count: Math.max(
+                                          0,
+                                          total - selection.ids.length,
+                                      ),
+                                  })
+                        }
+                        body={
+                            filtered
+                                ? t('contacts.allSelectedFilter')
+                                : t('contacts.allSelectedBody')
+                        }
+                    />
+                </View>
+            ) : null}
         </View>
     );
 
@@ -229,6 +246,7 @@ export function ContactList({
             keyExtractor={(c) => c.id}
             extraData={`${selectedId}|${selecting}|${selection?.all}|${selection?.ids.join(',')}`}
             header={header}
+            bottomExtra={selecting ? FLOATING_BAR_SPACE : 0}
             separatorInset={
                 spacing.lg + AVATAR + 12 + (selecting ? CHECK + 12 : 0)
             }
@@ -255,6 +273,7 @@ export function ContactList({
                     onPress={onSelect}
                     onToggle={onToggle ?? noop}
                     onStartSelect={onStartSelect}
+                    onEdit={onEdit ?? noop}
                 />
             )}
         />

@@ -1,10 +1,12 @@
 'use client';
 
+import { groupMetaEvents, metaProblem } from '@/i18n/meta-texts.gen';
 import { storedError } from '@/i18n/stored-errors';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import {
     AlertTriangle,
+    Info,
     Bot,
     CalendarClock,
     CheckCircle2,
@@ -502,6 +504,7 @@ function Alerts({
     const items: {
         key: string;
         text: string;
+        note?: string;
         href?: string;
         action?: string;
     }[] = [];
@@ -514,18 +517,21 @@ function Alerts({
         });
     }
     for (const x of a.accounts) {
+        const raw = x.status !== 'active' ? x.last_error : x.token_warning;
+        const problem = raw ? metaProblem(uiLocale, raw) : undefined;
         const detail =
-            x.status !== 'active'
-                ? `${t(`overview.ops.alerts.accountStatus.${x.status}`)}${x.last_error ? ` (${storedError(uiLocale, x.last_error)})` : ''}`
-                : (x.token_warning && storedError(uiLocale, x.token_warning)) ||
-                  (x.token_expires_at
-                      ? t('overview.ops.alerts.tokenExpires', {
-                            date: formatDateTime(x.token_expires_at),
-                        })
-                      : '');
+            problem?.title ??
+            (x.status !== 'active'
+                ? t(`overview.ops.alerts.accountStatus.${x.status}`)
+                : x.token_expires_at
+                  ? t('overview.ops.alerts.tokenExpires', {
+                        date: formatDateTime(x.token_expires_at),
+                    })
+                  : '');
         items.push({
             key: `acc-${x.account_id}`,
             text: t('overview.ops.alerts.account', { name: x.name, detail }),
+            note: problem?.body,
             href: perms.channels ? '/settings/phone-numbers' : undefined,
             action: t('overview.ops.alerts.accountAction'),
         });
@@ -541,13 +547,24 @@ function Alerts({
             action: t('overview.ops.alerts.accountAction'),
         });
     }
-    for (const x of a.events) {
-        items.push({
-            key: `ev-${x.id}`,
-            text: `${t('overview.ops.alerts.event', {
-                kind: x.kind.replaceAll('_', ' ').replace('.', ': '),
-                account: x.display_phone_number || x.account_name,
-            })} · ${formatDateTime(x.occurred_at)}`,
+    // What Meta reported: problems belong to the alerts, the rest (a template
+    // was approved, the limit went up) is news.
+    const news: typeof items = [];
+    for (const g of groupMetaEvents(uiLocale, a.events)) {
+        const serious = g.text.tone === 'danger' || g.text.tone === 'warning';
+        (serious ? items : news).push({
+            key: `ev-${g.key}`,
+            text: g.text.title,
+            note: [
+                g.text.body,
+                g.text.code,
+                g.source,
+                g.count > 1 &&
+                    t('overview.ops.alerts.times', { count: g.count }),
+                formatDateTime(g.at),
+            ]
+                .filter(Boolean)
+                .join(' · '),
         });
     }
     if (a.ai_budget?.exceeded) {
@@ -561,39 +578,56 @@ function Alerts({
             action: t('overview.ops.alerts.budgetAction'),
         });
     }
-    if (!items.length) return null;
+    if (!items.length && !news.length) return null;
+    const list = (rows: typeof items) => (
+        <ul className="w-full space-y-2">
+            {rows.map((i) => (
+                <li
+                    key={i.key}
+                    className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1"
+                    data-testid="ops-alert"
+                >
+                    <span className="min-w-0 flex-1 basis-64">
+                        <span className="block">{i.text}</span>
+                        {i.note && (
+                            <span className="block text-xs text-muted-foreground">
+                                {i.note}
+                            </span>
+                        )}
+                    </span>
+                    {i.href && (
+                        <Link
+                            href={i.href}
+                            className="text-sm font-medium underline underline-offset-4"
+                        >
+                            {i.action}
+                        </Link>
+                    )}
+                </li>
+            ))}
+        </ul>
+    );
     return (
-        <section aria-labelledby="ops-alerts">
+        <section aria-labelledby="ops-alerts" className="space-y-3">
             <SectionTitle id="ops-alerts">
                 {t('overview.ops.alerts.title')}
             </SectionTitle>
-            <Alert variant="destructive" data-testid="ops-alerts">
-                <AlertTriangle />
-                <AlertTitle>
-                    {t('overview.ops.alerts.title')} ({items.length})
-                </AlertTitle>
-                <AlertDescription>
-                    <ul className="w-full space-y-1">
-                        {items.map((i) => (
-                            <li
-                                key={i.key}
-                                className="flex flex-wrap items-center justify-between gap-2"
-                                data-testid="ops-alert"
-                            >
-                                <span>{i.text}</span>
-                                {i.href && (
-                                    <Link
-                                        href={i.href}
-                                        className="text-sm font-medium underline underline-offset-4"
-                                    >
-                                        {i.action}
-                                    </Link>
-                                )}
-                            </li>
-                        ))}
-                    </ul>
-                </AlertDescription>
-            </Alert>
+            {items.length > 0 && (
+                <Alert variant="destructive" data-testid="ops-alerts">
+                    <AlertTriangle />
+                    <AlertTitle>
+                        {t('overview.ops.alerts.title')} ({items.length})
+                    </AlertTitle>
+                    <AlertDescription>{list(items)}</AlertDescription>
+                </Alert>
+            )}
+            {news.length > 0 && (
+                <Alert data-testid="ops-meta-news">
+                    <Info />
+                    <AlertTitle>{t('overview.ops.alerts.meta')}</AlertTitle>
+                    <AlertDescription>{list(news)}</AlertDescription>
+                </Alert>
+            )}
         </section>
     );
 }

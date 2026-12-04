@@ -2,7 +2,6 @@ import type { Messages } from '../en';
 
 const templates: Messages['templates'] = {
     title: 'Şablonlar',
-    subtitle: 'Meta onaylı; kampanyalar ve 24 saat sonrası yanıtlar için',
     search: 'Ada ya da dile göre arayın',
     new: 'Yeni şablon',
     filters: 'Filtreler',
@@ -37,14 +36,17 @@ const templates: Messages['templates'] = {
         account: 'Hesap',
         language: 'Dil',
         category: 'Kategori',
-        status: 'Durum',
         quality: 'Kalite',
         format: 'Değişkenler',
-        rejected: 'Meta neden reddetti',
         preview: 'Önizleme',
         synced: 'Eşitlendi: {time}',
         noEdit: 'Meta gönderilmiş bir şablonun düzenlenmesine izin vermez. Yenisini oluşturun.',
         copy: 'Başlangıç olarak kullan',
+        facts: 'Ayrıntılar',
+        actions: 'İşlemler',
+        metaReason: 'Meta kodu: {code}',
+        previewHint:
+            'Değişkenler, Meta’ya verilen örnek değerlerle gösterilir.',
     },
     delete: {
         action: 'Şablonu sil',
@@ -54,7 +56,6 @@ const templates: Messages['templates'] = {
     },
     drafts: {
         title: 'Taslaklar',
-        count: '{count} taslak',
         open: 'Taslağı aç',
         delete: 'Taslağı sil',
         deleted: 'Taslak silindi',
@@ -66,21 +67,16 @@ const templates: Messages['templates'] = {
     },
     builder: {
         title: 'Yeni şablon',
-        draftTitle: 'Taslak {name}',
         readOnly: 'Çalışma alanı salt okunur: şu anda şablon gönderilemez.',
         noAccounts: 'Önce web panelinden bir WhatsApp hesabı bağlayın.',
         scope: 'Standart şablonlar. Carousel, süreli teklif ve kimlik doğrulama şablonları web panelinde hazırlanır.',
-        basics: 'Temel bilgiler',
         account: 'WhatsApp hesabı',
         name: 'Ad',
-        nameHint: 'Küçük harf, rakam ve alt çizgi; ör. kis_indirimi.',
-        language: 'Dil kodu',
-        languageHint: 'Meta dil kodu, ör. tr ya da en_US.',
-        category: 'Kategori',
-        format: 'Değişkenler',
+        nameHint: 'Bu adı yalnızca ekibiniz ve Meta görür.',
+        languageHint: 'Metin bu dilde olmalıdır, aksi halde Meta reddeder.',
+        format: 'Değişkenlerin yazımı',
         positional: 'Numaralı {{1}}',
         named: 'Adlandırılmış {{name}}',
-        header: 'Başlık',
         headerKinds: {
             NONE: 'Yok',
             TEXT: 'Metin',
@@ -98,44 +94,114 @@ const templates: Messages['templates'] = {
         chooseAccountFirst: 'Önce hesabı seçin.',
         body: 'Gövde',
         bodyHint:
-            'En fazla 1024 karakter. *kalın*, _italik_ ve ~üstü çizili~ WhatsApp’taki gibi çalışır.',
-        addVariable: 'Değişken ekle',
+            '*kalın*, _italik_ ve ~üstü çizili~ WhatsApp’taki gibi çalışır.',
         examples: 'Örnek değerler',
-        examplesHint: 'Meta her değişken için bir örnek ister.',
+        examplesHint:
+            'Meta mesajı bunlarla inceler. Gerçek bir müşterinin değil, uydurma değerler kullanın.',
         example: '{name} için örnek',
         footer: 'Alt bilgi',
-        footerHint: 'İsteğe bağlı, en fazla 60 karakter, değişkensiz.',
-        buttons: 'Düğmeler',
+        footerHint:
+            'Küçük gri bir satır, değişkensiz. Abonelikten çıkma bilgisi buraya yakışır.',
         buttonTypes: {
             QUICK_REPLY: 'Hızlı yanıt',
             URL: 'Bağlantı',
             PHONE_NUMBER: 'Arama',
             COPY_CODE: 'Kodu kopyala',
         },
-        addButton: '{type} ekle',
         buttonText: 'Düğme metni',
         url: 'Adres',
         urlHint: 'https://… ; sondaki {{1}} adresi kişiselleştirir.',
         urlExample: 'Örnek adres',
         phone: 'Telefon numarası',
         code: 'Örnek kod',
-        removeButton: '{index}. düğmeyi kaldır',
         preview: 'Önizleme',
-        problems: 'Göndermeden önce bunları düzeltin',
         submit: 'İncelemeye gönder',
         submitShort: 'Gönder',
         savedAs: '{name} olarak kaydedilir',
         submitted: 'Gönderildi. Meta genellikle birkaç dakikada inceler.',
-        discardTitle: 'Oluşturucudan çıkılsın mı?',
-        discardBody: 'Taslak olarak kaydetmedikleriniz kaybolur.',
-        discard: 'Çık',
+        steps: {
+            purpose: 'Amaç',
+            message: 'Mesaj',
+            frame: 'Üst ve alt kısım',
+            buttons: 'Butonlar',
+            review: 'Kontrol ve gönderim',
+        },
+        stepHints: {
+            purpose:
+                'Mesajın ne için olduğunu seçin. Meta incelemeyi buna göre yapar.',
+            message: 'Metni yazın ve kişiden kişiye değişen bilgileri ekleyin.',
+            frame: 'İsteğe bağlı: dikkat çeken bir üst kısım ve sonda küçük bir satır.',
+            buttons: 'İsteğe bağlı: insanların tek dokunuşla yapabilecekleri.',
+            review: 'Meta incelemeden önce son bir kontrol.',
+        },
+        categoryTitle: 'Ne için?',
+        categoryHints: {
+            MARKETING:
+                'Kampanyalar, haberler, davetler; tanıtım içeren her şey',
+            UTILITY:
+                'Müşterinin yaptığı bir işlemle ilgili: sipariş, randevu, ödeme',
+        },
+        categoryRule:
+            'Meta kategoriyi denetler. Bir şeyi de tanıtan mesaj Pazarlama sayılır ve Meta kategoriyi değiştirebilir.',
+        languageTitle: 'Dili seçin',
+        languageOf: 'Mesajın dili',
+        bodyPlaceholder: 'Merhaba, siparişiniz yola çıktı.',
+        personal: 'Kişiye özel bilgi ekle',
+        personalHint:
+            'İmlecin olduğu yere eklenir. Yerine ne geleceğini gönderirken seçersiniz.',
+        variables: {
+            name: 'Müşterinin adı',
+            order: 'Sipariş numarası',
+            date: 'Tarih',
+            amount: 'Tutar',
+            other: 'Başka bir bilgi',
+            nameExample: 'Ayşe',
+            orderExample: '10482',
+            dateExample: '12 Mart',
+            amountExample: '499,90 TL',
+        },
+        formatHint: 'Yalnızca API üzerinden gönderenler için önemlidir.',
+        advice: {
+            edge: 'Meta, değişkenle başlayan veya biten metinleri sıkça reddeder. Önüne veya arkasına bir kelime ekleyin.',
+            adjacent:
+                'İki değişken yan yana. Meta bunu sıkça reddeder: aralarına kelime ekleyin.',
+            many: 'Bu kadar kısa metin için çok fazla değişken var. Meta reddedebilir: çevrelerine daha fazla metin yazın.',
+            shortLink:
+                'Kısaltılmış bağlantılar ve wa.me bağlantıları sıkça reddedilir. Kendi adresinizi kullanın.',
+        },
+        headerTitle: 'Üst kısım',
+        headerHints: {
+            NONE: 'Yalnızca metin',
+            TEXT: 'Metnin üstünde kalın bir satır',
+            IMAGE: 'Ürünün veya teklifin görseli',
+            VIDEO: 'Sohbette oynatılan kısa bir video',
+            DOCUMENT: 'Bir PDF, ör. fatura veya katalog',
+        },
+        addButtonTitle: 'Buton ekle',
+        buttonHints: {
+            QUICK_REPLY: 'Tek dokunuşla yanıt verir; sohbette görürsünüz',
+            URL: 'Bir sayfa açar',
+            PHONE_NUMBER: 'Bir numarayı arar',
+            COPY_CODE: 'Kupon kodunu kopyalar',
+        },
+        buttonsRule:
+            'En fazla 10 buton: iki bağlantı, bir arama, bir kod. Hızlı yanıtlar yan yana durur.',
+        removeThisButton: 'Bu butonu kaldır',
+        noButtons: 'Buton yok',
+        previewEmpty: 'Yazdıkça metniniz burada görünür.',
+        check: 'Her şey tamam mı?',
+        fixThis: 'Burada eksik var. Düzeltmek için dokunun.',
+        afterTitle: 'Meta her şablonu inceler',
+        afterBody:
+            'Genellikle dakikalar, en fazla bir gün sürer. O zamana kadar gönderilemez. Meta reddederse nedenini şablonda görürsünüz.',
+        notSubmitted: 'Şablon gönderilmedi',
     },
     validation: {
         headerText: 'Başlık metnini yazın.',
         headerSample: 'Başlık için örnek bir dosya seçin.',
         chooseAccount: 'Bir hesap seçin.',
-        name: 'Küçük harf, rakam ve alt çizgi kullanın.',
-        language: 'Dil kodu, ör. tr veya en_US.',
+        name: 'Harf veya rakam içeren bir ad verin.',
+        language: 'Dili seçin.',
         bodyRequired: 'Gövde metni zorunludur.',
         headerOneVariable: 'Başlıkta yalnızca bir değişken olabilir.',
         footerNoVariables: 'Alt bilgi değişken içeremez.',
@@ -156,6 +222,37 @@ const templates: Messages['templates'] = {
             'Değişkenleri boşluk bırakmadan sırayla numaralandırın: {{1}}, {{2}}, {{3}} …',
         namedChars:
             'Adlandırılmış değişkenlerde küçük harf, rakam ve alt çizgi kullanılır: {variable} kullanılamaz.',
+    },
+    allLanguages: 'Tüm diller',
+    card: {
+        offer: 'Süreli teklif',
+        carousel: '{count} kart',
+    },
+    picker: {
+        title: 'Şablon seçin',
+        searchPlaceholder: 'Ad, metin veya dil',
+        recent: 'Son kullanılanlar',
+        all: 'Tüm şablonlar',
+        more: '{count} şablon daha göster',
+        use: 'Bu şablonu kullan',
+        change: 'Başka şablon seç',
+        emptyBody:
+            'Yalnızca Meta’nın onayladığı şablonlar gönderilebilir. Şablonlar bölümünden bir tane oluşturun.',
+        pending: 'Meta hâlâ inceliyor. Onaylandığında gönderilebilir.',
+        notApproved: 'Meta şu anda gönderilmesine izin vermiyor.',
+    },
+    rejections: {
+        ABUSIVE_CONTENT:
+            'Meta içeriği rahatsız edici ya da aldatıcı buldu. Metni tehdit ve gerçek dışı vaat içermeyecek şekilde yeniden yazın.',
+        INCORRECT_CATEGORY:
+            'Kategori içerikle uyuşmuyor. Teklif ve duyurular Pazarlama, sipariş veya randevu bilgileri Hizmet kategorisindedir.',
+        INVALID_FORMAT:
+            'Biçim geçersiz. Değişkenleri, özel karakterleri ve satır sonlarını kontrol edin.',
+        PROMOTIONAL:
+            'İçerik tanıtım amaçlı. Şablonu Pazarlama kategorisinde yeniden oluşturun.',
+        SCAM: 'İçerik dolandırıcılık şüphesi taşıyor. İşletmenizin adını belirtin; şifre, kod veya kart bilgisi istemeyin.',
+        TAG_CONTENT_MISMATCH:
+            'Dil ya da kategori içerikle uyuşmuyor. Metnin hangi dilde yazıldığını kontrol edin.',
     },
 };
 export default templates;

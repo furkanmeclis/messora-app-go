@@ -969,6 +969,20 @@ type Invoice struct {
 	DiscountKurus  int64
 }
 
+type LinkPreview struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	UrlHash     string
+	Status      string
+	Title       string
+	Description string
+	SiteName    string
+	ImageKey    *string
+	ImageWidth  int64
+	ImageHeight int64
+	FetchedAt   time.Time
+}
+
 type MediaAsset struct {
 	ID         uuid.UUID
 	TenantID   uuid.UUID

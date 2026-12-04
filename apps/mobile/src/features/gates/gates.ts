@@ -4,8 +4,6 @@
  * with an explanation, and never an upgrade, a price or a link to billing.
  */
 export type GatedFeature =
-    | 'public_api'
-    | 'webhooks'
     | 'ai_agents'
     | 'byo_ai_keys'
     | 'custom_smtp'
@@ -14,8 +12,6 @@ export type GatedFeature =
     | 'ai_assistant';
 
 export const gatedFeatures: readonly GatedFeature[] = [
-    'public_api',
-    'webhooks',
     'ai_agents',
     'byo_ai_keys',
     'custom_smtp',

@@ -789,32 +789,6 @@ const apiTexts: ApiTexts = {
             'Non è stato possibile inviare l’e-mail di prova: ',
     },
     stored: {
-        'The access token has expired. Replace the access token under Channels (a System User token never expires).':
-            'Il token di accesso è scaduto. Sostituisca il token di accesso in Canali (un token di System User non scade mai).',
-        "The access token was invalidated (password change, logout, or the app's access was removed). Replace the access token under Channels (a System User token never expires).":
-            'Il token di accesso è stato invalidato (cambio password, disconnessione o rimozione dell’accesso dell’app). Sostituisca il token di accesso in Canali (un token di System User non scade mai).',
-        'Meta rejected the access token. Replace the access token under Channels (a System User token never expires).':
-            'Meta ha rifiutato il token di accesso. Sostituisca il token di accesso in Canali (un token di System User non scade mai).',
-        'The access token lacks a permission (whatsapp_business_messaging and whatsapp_business_management are required, with access to this WhatsApp Business Account).':
-            'Al token di accesso manca un’autorizzazione (sono necessari whatsapp_business_messaging e whatsapp_business_management, con accesso a questo account WhatsApp Business).',
-        'Meta has restricted this WhatsApp Business Account; check Business Manager.':
-            'Meta ha limitato questo account WhatsApp Business; controlli Business Manager.',
-        'The phone number is not registered for the Cloud API; register it under Channels.':
-            'Il numero di telefono non è registrato per la Cloud API; lo registri in Canali.',
-        'The access token of %q expires on %s; afterwards nothing can be sent. Replace it with a System User token under Channels.':
-            'Il token di accesso di “{1}” scade il {2}; dopo non sarà possibile inviare nulla. Lo sostituisca con un token di System User in Canali.',
-        'The access token lacks the permission %s.':
-            'Al token di accesso manca l’autorizzazione {1}.',
-        'The access token has no access to WhatsApp Business Account %s; assign the account to the System User in Business Settings.':
-            'Il token di accesso non ha accesso all’account WhatsApp Business {1}; assegni l’account al System User in Business Settings.',
-        'Meta says this access token is not valid%s. Create a System User token in Business Settings (it never expires).':
-            'Secondo Meta questo token di accesso non è valido{1}. Crei un token di System User in Business Settings (non scade mai).',
-        "Disconnected from Messora's Meta app. Connect it again with Meta, or with your own app.":
-            'Disconnesso dall’app Meta di Messora. Lo ricolleghi con Meta o con la Sua app.',
-        'This token expires on %s. A System User token (Business Settings → System users → Generate token) never expires; replace it before then.':
-            'Questo token scade il {1}. Un token di System User (Business Settings → System users → Generate token) non scade mai; lo sostituisca prima di quella data.',
-        "Meta did not report this token's expiry, so Messora cannot warn before it stops working. Use a System User token, or add the App ID and App secret.":
-            'Meta non ha comunicato la scadenza di questo token, quindi Messora non può avvisarLa prima che smetta di funzionare. Usi un token di System User oppure aggiunga App ID e App secret.',
         'The uploaded file is missing.':
             'Il file caricato non è stato trovato.',
         'Could not read the file header.':

@@ -11,13 +11,15 @@ import {
 
 import { useTheme } from '@/design/theme';
 
+import { rowsOf } from './sections';
 import { MAX_FONT_SCALE, systemType } from './type';
 
 /**
  * A grouped box for custom React Native content (charts, previews, the
  * automation canvas) that sits next to native `Form`s: the inset grouped
  * look on iOS (rounded, a small caps header and a footnote), a Material 3
- * outlined card on Android. Use it inside `ScrollBody`.
+ * outlined card on Android. Use it inside `ScrollBody`. Without content it
+ * draws nothing, its title included (`rowsOf`).
  */
 export function GroupBox({
     title,
@@ -40,6 +42,7 @@ export function GroupBox({
     const { colors, spacing } = useTheme();
     const { locale } = useI18n();
     const ios = Platform.OS === 'ios';
+    if (!rowsOf(children).length) return null;
     return (
         <View testID={testID} style={[{ gap: 6 }, style]}>
             {title || right ? (

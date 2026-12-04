@@ -1482,18 +1482,25 @@ func (q *Queries) MarkMediaFailed(ctx context.Context, arg MarkMediaFailedParams
 
 const markMediaStored = `-- name: MarkMediaStored :exec
 UPDATE media_files SET status = 'stored', storage_key = $1, size_bytes = $2,
-    last_error = NULL, updated_at = now()
-WHERE id = $3
+    mime_type = coalesce(nullif(mime_type, ''), $3::text), last_error = NULL, updated_at = now()
+WHERE id = $4
 `
 
 type MarkMediaStoredParams struct {
 	StorageKey *string
 	SizeBytes  *int64
+	MimeType   string
 	ID         uuid.UUID
 }
 
+// Files we sent are recorded without a type: it is Meta's answer.
 func (q *Queries) MarkMediaStored(ctx context.Context, arg MarkMediaStoredParams) error {
-	_, err := q.db.Exec(ctx, markMediaStored, arg.StorageKey, arg.SizeBytes, arg.ID)
+	_, err := q.db.Exec(ctx, markMediaStored,
+		arg.StorageKey,
+		arg.SizeBytes,
+		arg.MimeType,
+		arg.ID,
+	)
 	return err
 }
 

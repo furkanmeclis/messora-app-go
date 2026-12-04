@@ -7,20 +7,6 @@ const gates: Messages['gates'] = {
         'El propietario del espacio de trabajo puede cambiar el plan en el panel web.',
     existing:
         'Su plan ya no incluye este módulo. Lo que configuró antes sigue visible: puede revisarlo y eliminarlo, pero no modificarlo ni ampliarlo.',
-    public_api: {
-        title: 'Acceso a la API',
-        body: 'Conecte su tienda, CRM o software propio a Messora mediante una API REST.',
-        b1: 'Envíe mensajes y plantillas y gestione contactos desde sus sistemas',
-        b2: 'Claves de API con ámbitos y cuotas mensuales',
-        b3: 'Una referencia interactiva en la dirección de su espacio de trabajo',
-    },
-    webhooks: {
-        title: 'Webhooks',
-        body: 'Messora avisa a sus sistemas en cuanto ocurre algo: solicitudes HTTPS firmadas a su dirección.',
-        b1: 'Mensajes, conversaciones, campañas y contactos como eventos',
-        b2: 'Solicitudes firmadas, reintentos automáticos y registro de entregas',
-        b3: 'Entregas de prueba y cargas de ejemplo para cada evento',
-    },
     ai_agents: {
         title: 'Agentes de IA',
         body: 'Los agentes de IA atienden a los clientes a cualquier hora con su propio conocimiento y pasan la conversación a su equipo cuando hace falta.',

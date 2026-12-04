@@ -11,10 +11,8 @@ import { Alert, Platform, Text, View } from 'react-native';
 import { errorMessage } from '@/api/error-message';
 import { useCan } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
-import { StatusPill } from '@/features/campaigns/pills';
 import { formatWhen } from '@/features/notifications/center';
 import { useI18n } from '@/i18n/i18n';
-import type { MessageKey } from '@/i18n/translate';
 import {
     Cell,
     CellSeparator,
@@ -38,35 +36,17 @@ import {
     type Template,
     type TemplateDraft,
 } from './api';
-import { filterTemplates, STATUSES, statusTone } from './draft';
+import { browseTemplates, facet } from './browse';
+import { STATUSES } from './draft';
+import { CATEGORIES, categoryLabel, statusLabel } from './labels';
+import { languageName } from './languages';
+import { TemplateCard } from './template-card';
 
-export function statusLabel(
-    t: (k: MessageKey) => string,
-    status: string,
-): string {
-    const s = status.toUpperCase();
-    return (STATUSES as readonly string[]).includes(s) || s === 'DRAFT'
-        ? t(`templates.statuses.${s}` as MessageKey)
-        : status;
-}
-
-export function categoryLabel(
-    t: (k: MessageKey) => string,
-    category: string,
-): string {
-    const c = category.toUpperCase();
-    return ['MARKETING', 'UTILITY', 'AUTHENTICATION'].includes(c)
-        ? t(`templates.categories.${c}` as MessageKey)
-        : category;
-}
-
-const CATEGORIES = ['MARKETING', 'UTILITY', 'AUTHENTICATION'] as const;
 const INSET = 16 + 40 + 12;
 
-/** A round mark before a template or draft row. */
-function Mark({ draft }: { draft?: boolean }) {
+/** The round mark before a draft. */
+function Mark() {
     const { colors } = useTheme();
-    const Icon = draft ? FileClock : LayoutTemplate;
     return (
         <View
             style={{
@@ -75,15 +55,10 @@ function Mark({ draft }: { draft?: boolean }) {
                 borderRadius: 20,
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: draft
-                    ? colors.surfaceSunken
-                    : colors.primarySoft,
+                backgroundColor: colors.surfaceSunken,
             }}
         >
-            <Icon
-                color={draft ? colors.textMuted : colors.onPrimarySoft}
-                size={20}
-            />
+            <FileClock color={colors.textMuted} size={20} />
         </View>
     );
 }
@@ -152,9 +127,9 @@ function DraftRow({
                 {({ onLongPress }) => (
                     <Cell
                         testID={`template-draft-${d.id}`}
-                        leading={<Mark draft />}
+                        leading={<Mark />}
                         title={d.name}
-                        subtitle={`${d.language} · ${categoryLabel(t, d.category)} · ${t(
+                        subtitle={`${languageName(d.language)} · ${categoryLabel(t, d.category)} · ${t(
                             'templates.drafts.updated',
                             { time: formatWhen(d.updated_at, intl) },
                         )}`}
@@ -197,6 +172,7 @@ export function TemplateList({
     const toast = useToast();
     const [status, setStatus] = useState<string | undefined>();
     const [category, setCategory] = useState<string | undefined>();
+    const [language, setLanguage] = useState<string | undefined>();
     const [account, setAccount] = useState<string | undefined>();
     const list = useTemplateList(account);
     const manage = can('templates.manage');
@@ -205,10 +181,15 @@ export function TemplateList({
     const deleteDraft = useDeleteDraft();
     const q = query.trim();
     const items = useMemo(
-        () => filterTemplates(list.data ?? [], { q, status, category }),
-        [list.data, q, status, category],
+        () =>
+            browseTemplates(list.data ?? [], { q, status, category, language }),
+        [list.data, q, status, category, language],
     );
-    const filtered = Boolean(q || status || category);
+    const languages = useMemo(
+        () => facet(list.data ?? [], (x) => x.language),
+        [list.data],
+    );
+    const filtered = Boolean(q || status || category || language);
 
     const confirmDeleteDraft = (d: TemplateDraft) =>
         Alert.alert(t('templates.drafts.delete'), d.name, [
@@ -261,6 +242,23 @@ export function TemplateList({
                     ]}
                     onChange={(id) => setCategory(id === '-' ? undefined : id)}
                 />
+                {languages.length > 1 ? (
+                    <MenuChip
+                        testID="templates-language"
+                        label={t('templates.allLanguages')}
+                        value={language ?? '-'}
+                        options={[
+                            { id: '-', title: t('templates.allLanguages') },
+                            ...languages.map((l) => ({
+                                id: l,
+                                title: languageName(l),
+                            })),
+                        ]}
+                        onChange={(id) =>
+                            setLanguage(id === '-' ? undefined : id)
+                        }
+                    />
+                ) : null}
                 {(accounts.data?.length ?? 0) > 1 ? (
                     <MenuChip
                         testID="templates-account"
@@ -316,7 +314,7 @@ export function TemplateList({
             keyExtractor={(x) => x.id}
             extraData={selectedId}
             header={header}
-            separatorInset={INSET}
+            separatorInset={null}
             empty={
                 filtered
                     ? { icon: SearchX, title: t('templates.emptyFiltered') }
@@ -327,23 +325,15 @@ export function TemplateList({
                       }
             }
             renderItem={({ item }) => (
-                <Cell
-                    testID={`template-row-${item.id}`}
-                    leading={<Mark />}
-                    title={item.name}
-                    subtitle={`${item.language} · ${categoryLabel(t, item.category)}${
-                        item.account_name ? ` · ${item.account_name}` : ''
-                    }`}
-                    accessibilityLabel={`${item.name}, ${statusLabel(t, item.status)}, ${item.language}, ${categoryLabel(t, item.category)}`}
-                    selected={item.id === selectedId}
-                    accessories={
-                        <StatusPill
-                            tone={statusTone(item.status)}
-                            label={statusLabel(t, item.status)}
-                        />
-                    }
-                    onPress={() => onSelect(item)}
-                />
+                <View style={{ paddingHorizontal: 16, paddingBottom: 10 }}>
+                    <TemplateCard
+                        testID={`template-row-${item.id}`}
+                        template={item}
+                        selected={item.id === selectedId}
+                        showAccount={(accounts.data?.length ?? 0) > 1}
+                        onPress={onSelect}
+                    />
+                </View>
             )}
         />
     );

@@ -356,6 +356,13 @@ func registerMessaging(mux *asynq.ServeMux, m *messaging.Service) {
 		}
 		return m.DownloadMedia(ctx, id)
 	})
+	mux.HandleFunc(messaging.TypeLinkPreview, func(ctx context.Context, t *asynq.Task) error {
+		id, err := idFrom(t, "message_id")
+		if err != nil {
+			return err
+		}
+		return m.FetchLinkPreview(ctx, id)
+	})
 }
 
 // registerSignals wires Meta's account signals, cost reconciliation and the

@@ -1,16 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-    fireEvent,
-    render,
-    screen,
-    waitFor,
-} from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { writeSession } from '@/auth/token-store';
 import { ThemeProvider } from '@/design/theme';
-import { ChannelsScreen } from '@/features/channels/channels-screen';
+import {
+    ChannelsScreen,
+    MetaNotice,
+} from '@/features/channels/channels-screen';
 import { I18nProvider } from '@/i18n/i18n';
 import {
     PreferencesProvider,
@@ -115,7 +113,7 @@ function mockApi() {
     });
 }
 
-function wrap(children: ReactNode) {
+function wrap(children: ReactNode, locale: 'en' | 'tr' = 'en') {
     const client = new QueryClient({
         defaultOptions: {
             queries: { retry: false, gcTime: Infinity },
@@ -129,9 +127,7 @@ function wrap(children: ReactNode) {
                 insets: { top: 0, left: 0, right: 0, bottom: 0 },
             }}
         >
-            <PreferencesProvider
-                initial={{ ...defaultPreferences, locale: 'en' }}
-            >
+            <PreferencesProvider initial={{ ...defaultPreferences, locale }}>
                 <QueryClientProvider client={client}>
                     <WorkspaceProvider
                         initial={{
@@ -171,39 +167,49 @@ beforeEach(async () => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-/** A native (SwiftUI / Compose) view showing this text as a title, value or subtitle. */
-const native = (text: string | RegExp) =>
-    screen.container.queryAll((n) =>
-        ['text', 'children', 'supportingText', 'title'].some((k) => {
-            const v = (n.props as Record<string, unknown>)[k];
-            return (
-                typeof v === 'string' &&
-                (typeof text === 'string' ? v === text : text.test(v))
-            );
-        }),
-    );
-
 test('shows numbers under their account, read-only', async () => {
     await render(wrap(<ChannelsScreen />));
-    await waitFor(() =>
-        expect(native('+90 212 555 01 23').length).toBeGreaterThan(0),
-    );
-    expect(native('Acme WABA').length).toBeGreaterThan(0);
-    expect(native('Error').length).toBeGreaterThan(0);
-    expect(native('Token revoked').length).toBeGreaterThan(0);
-    expect(native('Medium').length).toBeGreaterThan(0);
-    expect(native('10K customers / 24 h').length).toBeGreaterThan(0);
-    expect(native('80 msg/s').length).toBeGreaterThan(0);
-    expect(native(/Own Meta app|Through Messora/).length).toBeGreaterThan(0);
+    expect(await screen.findByText('+90 212 555 01 23')).toBeTruthy();
+    expect(screen.getByText('Acme WABA')).toBeTruthy();
+    expect(screen.getByText('Error')).toBeTruthy();
+    expect(screen.getByLabelText('Quality: Medium')).toBeTruthy();
+    expect(
+        screen.getByLabelText('Messaging limit: 10K customers / 24 h'),
+    ).toBeTruthy();
+    expect(screen.getByLabelText('Throughput: 80 msg/s')).toBeTruthy();
     expect(screen.getByLabelText('Default')).toBeTruthy();
     // Nothing to connect or disconnect in the app.
     expect(screen.queryByRole('button', { name: /connect/i })).toBeNull();
-    expect(native(/^(connect|disconnect)/i)).toHaveLength(0);
+});
+
+test('Meta’s problems are explained in the user’s language', async () => {
+    const view = await render(
+        wrap(
+            <>
+                <MetaNotice
+                    testID="known"
+                    raw="This token expires on 2027-01-27. A System User token (Business Settings → System users → Generate token) never expires; replace it before then."
+                />
+                <MetaNotice
+                    testID="unknown"
+                    raw="(#987654) Something new happened"
+                />
+            </>,
+            'tr',
+        ),
+    );
+    const said = (id: string) =>
+        screen.getByTestId(id).props.accessibilityLabel as string;
+    expect(said('known')).toMatch(/27/);
+    expect(said('known')).not.toMatch(/token expires/);
+    // An unknown one says so and keeps Meta's code.
+    expect(said('unknown')).toMatch(/987654/);
+    await view.unmount();
 });
 
 test('the header refreshes both lists', async () => {
     await render(wrap(<ChannelsScreen />));
-    await waitFor(() => expect(native('Acme WABA').length).toBeGreaterThan(0));
+    expect(await screen.findByText('Acme WABA')).toBeTruthy();
     const before = (globalThis.fetch as jest.Mock).mock.calls.length;
     await fireEvent.press(screen.getByTestId('channels-refresh'));
     expect((globalThis.fetch as jest.Mock).mock.calls.length).toBe(before + 2);

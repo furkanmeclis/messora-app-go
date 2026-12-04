@@ -4,16 +4,11 @@ import {
     Film,
     Images,
     Music,
+    Search,
     type LucideIcon,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import {
-    ActivityIndicator,
-    Pressable,
-    ScrollView,
-    Text,
-    View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useApi, useCan } from '@/api/use-api';
@@ -27,10 +22,9 @@ import {
     MAX_FONT_SCALE,
     NativeSheet,
     SheetButton,
-    SheetField,
+    TextField,
     StateView,
     systemType,
-    useToast,
 } from '@/ui/kit';
 
 import {
@@ -120,7 +114,7 @@ export function LibraryPicker({
     title?: string;
 }) {
     const t = useT();
-    const toast = useToast();
+    const [problem, setProblem] = useState<string | null>(null);
     const can = useCan();
     const { colors, spacing } = useTheme();
     const [search, setSearch] = useState('');
@@ -142,17 +136,18 @@ export function LibraryPicker({
     const media = allowed.some((k) => k === 'image' || k === 'video');
 
     const add = async (source: FileSource) => {
+        setProblem(null);
         const res = await pickLocalFile(source, {
             images: allowed.includes('image'),
             videos: allowed.includes('video'),
         });
         if (res.kind === 'denied') {
-            toast.show(t('library.permissionCamera'), 'error');
+            setProblem(t('library.permissionCamera'));
             return;
         }
         if (res.kind !== 'file') return;
         if (!allowed.includes(kindOfMime(res.file.mimeType))) {
-            toast.show(t('library.wrongKind'), 'error');
+            setProblem(t('library.wrongKind'));
             return;
         }
         upload.mutate(
@@ -162,7 +157,7 @@ export function LibraryPicker({
                     onPick(asset);
                     onClose();
                 },
-                onError: (err) => toast.show(errorMessage(t, err), 'error'),
+                onError: (err) => setProblem(errorMessage(t, err)),
             },
         );
     };
@@ -174,20 +169,20 @@ export function LibraryPicker({
             size="full"
             title={title ?? t('library.pickTitle')}
             testID="library-picker-sheet"
+            padded={false}
+            error={problem}
         >
-            <ScrollView
+            <View
                 testID="library-picker"
-                keyboardShouldPersistTaps="handled"
-                keyboardDismissMode="on-drag"
                 onLayout={(e) =>
                     setWidth(Math.round(e.nativeEvent.layout.width))
                 }
-                contentContainerStyle={{ paddingBottom: spacing.xxl }}
             >
                 <View style={{ paddingHorizontal: spacing.lg }}>
-                    <SheetField
+                    <TextField
                         testID="library-picker-search"
                         label={t('common.search')}
+                        icon={Search}
                         value={search}
                         onChangeText={setSearch}
                         placeholder={t('library.searchPlaceholder')}
@@ -332,7 +327,7 @@ export function LibraryPicker({
                         style={{ marginTop: spacing.md }}
                     />
                 ) : null}
-            </ScrollView>
+            </View>
         </NativeSheet>
     );
 }

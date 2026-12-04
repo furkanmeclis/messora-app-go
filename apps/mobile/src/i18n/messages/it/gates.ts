@@ -7,20 +7,6 @@ const gates: Messages['gates'] = {
         'Il proprietario dello spazio di lavoro può cambiare il piano nel pannello web.',
     existing:
         'Il Suo piano non include più questo modulo. Ciò che ha configurato in precedenza resta visibile: può consultarlo ed eliminarlo, ma non modificarlo o ampliarlo.',
-    public_api: {
-        title: 'Accesso API',
-        body: 'Colleghi il Suo negozio, CRM o software a Messora tramite un’API REST.',
-        b1: 'Invii messaggi e modelli e gestisca i contatti dai Suoi sistemi',
-        b2: 'Chiavi API con ambiti e quote mensili',
-        b3: 'Un riferimento interattivo all’indirizzo del Suo spazio di lavoro',
-    },
-    webhooks: {
-        title: 'Webhook',
-        body: 'Messora avvisa i Suoi sistemi nel momento in cui succede qualcosa: richieste HTTPS firmate al Suo indirizzo.',
-        b1: 'Messaggi, conversazioni, campagne e contatti come eventi',
-        b2: 'Richieste firmate, tentativi automatici e registro delle consegne',
-        b3: 'Consegne di prova e payload di esempio per ogni evento',
-    },
     ai_agents: {
         title: 'Agenti IA',
         body: 'Gli agenti IA rispondono ai clienti 24 ore su 24 con le Sue conoscenze e passano la conversazione al team quando serve.',

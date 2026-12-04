@@ -1,0 +1,107 @@
+import type { Messages } from '../en';
+
+const aiApps: Messages['aiApps'] = {
+    packs: {
+        contacts: {
+            name: 'Kontakte',
+            desc: 'Kontakte suchen, erstellen und aktualisieren; Tags, Gruppen, Notizen.',
+        },
+        inbox: {
+            name: 'Posteingang',
+            desc: 'Unterhaltungen lesen, antworten, zuweisen, schließen, interne Notizen.',
+        },
+        messaging: {
+            name: 'Nachrichten',
+            desc: 'WhatsApp-Nachrichten und genehmigte Vorlagen senden.',
+        },
+        templates: {
+            name: 'Vorlagen und Angebote',
+            desc: 'Vorlagen auflisten, Vorlagenentwürfe und Angebote erstellen.',
+        },
+        campaigns: {
+            name: 'Kampagnen',
+            desc: 'Kampagnenentwürfe, Vorabprüfung, Planung, Ergebnisse.',
+        },
+        automations: {
+            name: 'Automatisierungen',
+            desc: 'Automatisierungen erstellen, ein- und ausschalten.',
+        },
+        webhooks: {
+            name: 'Webhooks',
+            desc: 'Webhook-Endpunkte konfigurieren und testen.',
+        },
+        library: {
+            name: 'Mediathek',
+            desc: 'Die Dateien des Workspace auflisten.',
+        },
+        insights: {
+            name: 'Suche und Analysen',
+            desc: 'Den Workspace durchsuchen, Übersicht und Auswertungen.',
+        },
+    },
+    title: 'KI-Apps',
+    heroTitle: 'Mit Messora aus Ihrer KI-App arbeiten',
+    heroBody:
+        'Fragen Sie Claude, ChatGPT oder Cursor, wer auf eine Antwort wartet, oder lassen Sie eine Kampagne vorbereiten. Sie arbeiten in diesem Workspace in Ihrem Namen, mit den Rechten Ihrer Rolle.',
+    connect: 'Eine App verbinden',
+    connectHint: 'Das machen Sie einmal pro App, am besten am Computer.',
+    other: 'Eine andere App',
+    otherNote: 'Jede App, die einen Remote-MCP-Server annimmt',
+    claudeCodeNote: 'Im Terminal',
+    setupTitle: '{app} verbinden',
+    step: {
+        copy: 'Kopieren Sie Ihre Messora-Adresse',
+        run: 'Führen Sie das im Terminal aus',
+        add: 'Fügen Sie sie in {app} hinzu',
+        addOther: 'Fügen Sie sie in der App hinzu',
+        allow: 'Erlauben Sie es in Messora',
+        allowBody:
+            'Die App öffnet Messora im Browser. Melden Sie sich an, prüfen Sie, was sie darf, und wählen Sie „Zugriff erlauben“.',
+        done: 'Danach erscheint sie hier, und Sie können sie jederzeit trennen.',
+    },
+    how: {
+        other: 'Suchen Sie in den Einstellungen nach „Remote-MCP-Server“ oder „Custom Connector“ und fügen Sie die Adresse ein. Fragt sie nach der Authentifizierung, wählen Sie OAuth.',
+        claude: 'Settings → Connectors → Add custom connector, Adresse einfügen.',
+        chatgpt:
+            'Settings → Apps & Connectors → Create (Entwicklermodus), Adresse einfügen, Authentifizierung OAuth.',
+        cursor: 'Settings → Tools & MCP → New MCP server, Adresse als url eintragen.',
+        vscode: 'Command Palette → „MCP: Add Server“ → HTTP, Adresse einfügen.',
+    },
+    copy: 'Kopieren',
+    copied: 'Kopiert',
+    send: 'An meinen Computer senden',
+    connected: 'Verbundene Apps',
+    none: 'Noch keine App verbunden.',
+    mine: 'Meine Apps',
+    everyone: 'Alle Mitglieder',
+    lastUsed: 'Zuletzt genutzt {when}',
+    neverUsed: 'Noch nicht genutzt',
+    ended: 'Getrennt',
+    unverified: 'Nicht verifiziert',
+    unverifiedBody:
+        'Messora erkennt diese App nicht. Trennen Sie sie, wenn Sie sie nicht selbst verbunden haben.',
+    may: 'Sie darf nutzen',
+    facts: {
+        member: 'Mitglied',
+        since: 'Verbunden',
+        used: 'Zuletzt genutzt',
+        calls: 'Anfragen bisher',
+        host: 'Adresse',
+    },
+    disconnect: 'Trennen',
+    confirmTitle: '{app} trennen?',
+    confirmBody:
+        'Die App verliert sofort den Zugriff. Sie kann sich erst wieder verbinden, wenn jemand es erneut erlaubt.',
+    disconnected: 'App getrennt.',
+    can: 'Was Apps tun können',
+    canHint:
+        'Beim Verbinden wählen Sie, was davon eine App bekommt. Löschen, Mitglieder und Rollen, Zahlungen, Sicherheitseinstellungen und Datenexporte sind für Apps nie offen.',
+    readOnly: 'Nur Lesen',
+    notInPlan: 'Nicht in Ihrem Tarif',
+    notForRole: 'Nichts für Ihre Rolle',
+    keptTitle: 'Ihr Tarif enthält das nicht mehr',
+    keptBody:
+        'Die Apps unten können derzeit nicht arbeiten. Sie können sie weiterhin trennen.',
+};
+
+export default aiApps;

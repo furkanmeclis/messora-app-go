@@ -7,6 +7,7 @@ import {
     Hand,
     Image as ImageIcon,
     LayoutTemplate,
+    Ellipsis,
     Lock,
     LockOpen,
     MapPin,
@@ -17,16 +18,17 @@ import {
     Video,
     type LucideIcon,
 } from 'lucide-react-native';
-import { memo, useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { Platform, RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import type { Schemas } from '@/api/client';
 import { errorMessage } from '@/api/error-message';
-import { useCan, useMe, useTags } from '@/api/use-api';
+import { useApi, useCan, useMe, useTags } from '@/api/use-api';
 import { useHaptics } from '@/design/haptics';
 import { useTheme } from '@/design/theme';
 import { useI18n } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
+import { queueMessage } from '@/outbox/runner';
 import { useRealtimeState } from '@/realtime/realtime';
 import { OfflineBanner } from '@/ui/error-boundary';
 import {
@@ -53,9 +55,10 @@ import {
     useConversations,
     useTagContacts,
 } from './api';
+import { ActionsSheet, type ActionsView } from './actions-sheet';
 import { chatPalette } from './chat/palette';
 import { TickIcon } from './chat/ticks';
-import { timeLabel } from './format';
+import { timeLabel, windowState } from './format';
 import {
     chipFilters,
     chipsFor,
@@ -123,16 +126,19 @@ const Row = memo(function Row({
     selected,
     onPress,
     onInfo,
+    onActions,
     me,
-    canAssign,
+    can,
     now,
 }: {
     c: Conversation;
     selected: boolean;
     onPress: (c: Conversation) => void;
     onInfo?: (c: Conversation) => void;
+    /** Opens everything that can be done, or one part of it. */
+    onActions: (c: Conversation, view: ActionsView) => void;
     me?: string;
-    canAssign: boolean;
+    can: { assign: boolean; reply: boolean; tag: boolean };
     now: number;
 }) {
     const { t, intl } = useI18n();
@@ -157,6 +163,10 @@ const Row = memo(function Row({
             ? { label: t('inbox.swipe.close'), kind: 'close' as const }
             : { label: t('inbox.swipe.reopen'), kind: 'reopen' as const };
 
+    const take = can.assign && me && !mine;
+
+    // As in WhatsApp: right for the quick thing (read, else take it), left
+    // for "more" and closing.
     const leading: SwipeAction[] = unread
         ? [
               {
@@ -167,27 +177,34 @@ const Row = memo(function Row({
                   onPress: () => run({ kind: 'read' }),
               },
           ]
-        : [];
+        : take
+          ? [
+                {
+                    key: 'mine',
+                    label: t('inbox.swipe.mine'),
+                    icon: UserCheck,
+                    color: '#0F766E',
+                    onPress: () => run({ kind: 'assign', assigneeId: me }),
+                },
+            ]
+          : [];
     const trailing: SwipeAction[] = [
-        ...(canAssign && me && !mine
-            ? [
-                  {
-                      key: 'mine',
-                      label: t('inbox.swipe.mine'),
-                      icon: UserCheck,
-                      color: '#0F766E',
-                      onPress: () => run({ kind: 'assign', assigneeId: me }),
-                  },
-              ]
-            : []),
         {
+            key: 'more',
+            label: t('inbox.swipe.more'),
+            icon: Ellipsis,
+            color: '#5A5C65',
+            onPress: () => onActions(c, 'menu'),
+        },
+    ];
+    if (can.reply)
+        trailing.push({
             key: 'toggle',
             label: toggle.label,
             icon: c.status === 'open' ? Lock : LockOpen,
-            color: c.status === 'open' ? '#5A5C65' : colors.success,
+            color: c.status === 'open' ? '#3B4CCA' : '#1F6F43',
             onPress: () => run({ kind: toggle.kind }),
-        },
-    ];
+        });
     const menu: MenuItem[] = [
         {
             id: 'read',
@@ -199,7 +216,25 @@ const Row = memo(function Row({
             id: 'mine',
             title: t('inbox.swipe.mine'),
             icon: 'person.crop.circle.badge.checkmark',
-            hidden: !(canAssign && me && !mine),
+            hidden: !take,
+        },
+        {
+            id: 'assign',
+            title: t('inbox.actions.assignTo'),
+            icon: 'person.2',
+            hidden: !can.assign,
+        },
+        {
+            id: 'handoff',
+            title: t('inbox.actions.handoff'),
+            icon: 'arrow.triangle.branch',
+            hidden: !can.reply,
+        },
+        {
+            id: 'labels',
+            title: t('inbox.actions.labels'),
+            icon: 'tag',
+            hidden: !can.tag,
         },
         {
             id: 'info',
@@ -212,6 +247,7 @@ const Row = memo(function Row({
             title: toggle.label,
             icon: c.status === 'open' ? 'lock' : 'lock.open',
             destructive: c.status === 'open',
+            hidden: !can.reply,
         },
     ];
     const onMenu = (id: string) => {
@@ -219,6 +255,8 @@ const Row = memo(function Row({
         else if (id === 'mine' && me) run({ kind: 'assign', assigneeId: me });
         else if (id === 'info') onInfo?.(c);
         else if (id === 'toggle') run({ kind: toggle.kind });
+        else if (id === 'assign' || id === 'handoff' || id === 'labels')
+            onActions(c, id);
     };
 
     const a11y = [
@@ -371,6 +409,7 @@ export function ConversationList({
 }) {
     const { t } = useI18n();
     const { colors, spacing } = useTheme();
+    const { ws } = useApi();
     const can = useCan();
     const me = useMe();
     const tags = useTags();
@@ -507,6 +546,26 @@ export function ConversationList({
         </View>
     );
 
+    const canAssign = can('conversations.assign');
+    const canReply = can('conversations.reply');
+    const canTag = can('contacts.update');
+    const rights = useMemo(
+        () => ({ assign: canAssign, reply: canReply, tag: canTag }),
+        [canAssign, canReply, canTag],
+    );
+    // What the person does with one conversation; the sheet keeps it while
+    // it closes.
+    const [acting, setActing] = useState<{
+        c: Conversation;
+        view: ActionsView;
+        open: boolean;
+    } | null>(null);
+    const openActions = useCallback(
+        (c: Conversation, view: ActionsView) =>
+            setActing({ c, view, open: true }),
+        [],
+    );
+
     const renderItem: ListRenderItem<Conversation> = ({ item }) => (
         <Row
             c={item}
@@ -514,76 +573,103 @@ export function ConversationList({
             onPress={onSelect}
             onInfo={onInfo}
             me={myId}
-            canAssign={can('conversations.assign')}
+            onActions={openActions}
+            can={rights}
             now={now}
         />
     );
 
     const filtered = chip !== chips[0] || status !== 'open' || tagId || query;
     return (
-        <FlashList
-            testID="inbox-list"
-            data={items}
-            keyExtractor={(c) => c.id}
-            renderItem={renderItem}
-            extraData={selectedId}
-            ListHeaderComponent={header}
-            ItemSeparatorComponent={CellSeparator}
-            contentInsetAdjustmentBehavior="automatic"
-            ListEmptyComponent={
-                list.isError && !list.data ? (
-                    <StateView
-                        kind="error"
-                        body={errorMessage(t, list.error)}
-                        onRetry={() => void list.refetch()}
-                    />
-                ) : list.isPending ? (
-                    <StateView kind="loading" />
-                ) : (
-                    <StateView
-                        kind="empty"
-                        title={t('inbox.list.empty')}
-                        body={
-                            filtered
-                                ? t('inbox.list.emptyFiltered')
-                                : t('inbox.list.emptyBody')
+        <>
+            <FlashList
+                testID="inbox-list"
+                data={items}
+                keyExtractor={(c) => c.id}
+                renderItem={renderItem}
+                extraData={selectedId}
+                ListHeaderComponent={header}
+                ItemSeparatorComponent={CellSeparator}
+                contentInsetAdjustmentBehavior="automatic"
+                ListEmptyComponent={
+                    list.isError && !list.data ? (
+                        <StateView
+                            kind="error"
+                            body={errorMessage(t, list.error)}
+                            onRetry={() => void list.refetch()}
+                        />
+                    ) : list.isPending ? (
+                        <StateView kind="loading" />
+                    ) : (
+                        <StateView
+                            kind="empty"
+                            title={t('inbox.list.empty')}
+                            body={
+                                filtered
+                                    ? t('inbox.list.emptyFiltered')
+                                    : t('inbox.list.emptyBody')
+                            }
+                        />
+                    )
+                }
+                ListFooterComponent={
+                    list.isFetchingNextPage ? (
+                        <Text
+                            style={[
+                                systemType.footnote,
+                                {
+                                    color: colors.textMuted,
+                                    textAlign: 'center',
+                                    padding: spacing.lg,
+                                },
+                            ]}
+                        >
+                            {t('states.loadMore')}
+                        </Text>
+                    ) : (
+                        <View style={{ height: spacing.xxl * 2 }} />
+                    )
+                }
+                onEndReachedThreshold={0.5}
+                onEndReached={() => {
+                    if (list.hasNextPage && !list.isFetchingNextPage)
+                        void list.fetchNextPage();
+                }}
+                refreshControl={
+                    <RefreshControl
+                        refreshing={
+                            list.isRefetching && !list.isFetchingNextPage
                         }
+                        onRefresh={() => void list.refetch()}
+                        tintColor={colors.primary}
+                        colors={[colors.primary]}
                     />
-                )
-            }
-            ListFooterComponent={
-                list.isFetchingNextPage ? (
-                    <Text
-                        style={[
-                            systemType.footnote,
-                            {
-                                color: colors.textMuted,
-                                textAlign: 'center',
-                                padding: spacing.lg,
-                            },
-                        ]}
-                    >
-                        {t('states.loadMore')}
-                    </Text>
-                ) : (
-                    <View style={{ height: spacing.xxl * 2 }} />
-                )
-            }
-            onEndReachedThreshold={0.5}
-            onEndReached={() => {
-                if (list.hasNextPage && !list.isFetchingNextPage)
-                    void list.fetchNextPage();
-            }}
-            refreshControl={
-                <RefreshControl
-                    refreshing={list.isRefetching && !list.isFetchingNextPage}
-                    onRefresh={() => void list.refetch()}
-                    tintColor={colors.primary}
-                    colors={[colors.primary]}
+                }
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
+            />
+            {acting ? (
+                <ActionsSheet
+                    // The current copy: live updates show while it is open.
+                    c={items.find((x) => x.id === acting.c.id) ?? acting.c}
+                    visible={acting.open}
+                    initialView={acting.view}
+                    onClose={() =>
+                        setActing((a) => (a ? { ...a, open: false } : a))
+                    }
+                    windowOpen={windowState(acting.c, now).open}
+                    onQueue={(body, preview) =>
+                        queueMessage(
+                            ws.id,
+                            acting.c.id,
+                            { type: 'raw', body, preview },
+                            acting.c.phone_number.id,
+                        )
+                    }
+                    // A template needs its values: they are filled in the chat.
+                    onOfferTemplate={() => onSelect(acting.c)}
                 />
-            }
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
-        />
+            ) : null}
+        </>
     );
 }

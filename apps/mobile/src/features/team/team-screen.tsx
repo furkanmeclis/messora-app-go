@@ -5,21 +5,20 @@ import {
     Check,
     ChevronDown,
     ChevronUp,
+    Clock,
+    Copy,
+    Globe,
+    KeyRound,
+    Link,
     Mail,
+    MailCheck,
     ShieldCheck,
     UserPlus,
     Users,
     X,
 } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import {
-    Alert,
-    Platform,
-    Pressable,
-    ScrollView,
-    Text,
-    View,
-} from 'react-native';
+import { Alert, Platform, Pressable, Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useCan, useMe } from '@/api/use-api';
@@ -40,12 +39,14 @@ import {
     NativeSheet,
     ScrollBody,
     Segmented,
-    SheetButton,
-    SheetField,
+    SheetInfo,
     SheetRow,
+    SheetSection,
     StateView,
     SwipeCell,
     systemType,
+    TextField,
+    useFormErrors,
     useToast,
 } from '@/ui/kit';
 
@@ -358,81 +359,70 @@ function MemberSheet({
     onClose: () => void;
 }) {
     const { t, intl } = useI18n();
-    const { colors, spacing } = useTheme();
     const m = member;
     return (
-        <NativeSheet visible={m !== null} onClose={onClose} title={m?.name}>
+        <NativeSheet
+            testID="member-sheet"
+            visible={m !== null}
+            onClose={onClose}
+            title={m?.name}
+            subtitle={
+                m
+                    ? t('team.memberSince', {
+                          date: new Intl.DateTimeFormat(intl, {
+                              dateStyle: 'medium',
+                          }).format(new Date(m.created_at)),
+                      })
+                    : undefined
+            }
+        >
             {m ? (
-                <View
-                    testID="member-sheet"
-                    style={{ paddingHorizontal: spacing.lg, gap: spacing.md }}
-                >
-                    <Fact label={t('team.email')} value={m.email} />
-                    <Fact label={t('team.role')} value={m.role.name} />
-                    <Note>{t(`team.roleSummary.${m.role.key}`)}</Note>
-                    <Fact
-                        label={t('team.activity')}
-                        value={
-                            m.last_login_at
-                                ? t('team.lastSignIn', {
-                                      when: formatWhen(m.last_login_at, intl),
-                                  })
-                                : t('team.neverSignedIn')
-                        }
-                    />
-                    <Fact
-                        label="2FA"
-                        value={
-                            m.mfa_enabled
-                                ? t('team.twoFactorOn')
-                                : t('team.twoFactorOff')
-                        }
-                    />
-                    <Fact label={t('team.timezone')} value={m.timezone} />
-                    <Text
-                        maxFontSizeMultiplier={MAX_FONT_SCALE}
-                        style={[
-                            systemType.footnote,
-                            { color: colors.textMuted },
-                        ]}
-                    >
-                        {t('team.memberSince', {
-                            date: new Intl.DateTimeFormat(intl, {
-                                dateStyle: 'medium',
-                            }).format(new Date(m.created_at)),
-                        })}
-                    </Text>
-                </View>
+                <>
+                    <SheetSection footer={t(`team.roleSummary.${m.role.key}`)}>
+                        <SheetInfo
+                            icon={Mail}
+                            label={t('team.email')}
+                            value={m.email}
+                        />
+                        <SheetInfo
+                            icon={ShieldCheck}
+                            label={t('team.role')}
+                            value={m.role.name}
+                        />
+                    </SheetSection>
+                    <SheetSection>
+                        <SheetInfo
+                            icon={Clock}
+                            label={t('team.activity')}
+                            value={
+                                m.last_login_at
+                                    ? t('team.lastSignIn', {
+                                          when: formatWhen(
+                                              m.last_login_at,
+                                              intl,
+                                          ),
+                                      })
+                                    : t('team.neverSignedIn')
+                            }
+                        />
+                        <SheetInfo
+                            icon={KeyRound}
+                            label={t('team.twoFactor')}
+                            value={
+                                m.mfa_enabled
+                                    ? t('team.twoFactorOn')
+                                    : t('team.twoFactorOff')
+                            }
+                        />
+                        <SheetInfo
+                            icon={Globe}
+                            label={t('team.timezone')}
+                            value={m.timezone}
+                        />
+                    </SheetSection>
+                </>
             ) : null}
         </NativeSheet>
-    );
-}
-
-function Fact({ label, value }: { label: string; value: string }) {
-    const { colors, spacing } = useTheme();
-    return (
-        <View
-            accessible
-            accessibilityLabel={`${label}: ${value}`}
-            style={{ flexDirection: 'row', gap: spacing.md, minHeight: 24 }}
-        >
-            <Text
-                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                style={[
-                    systemType.subhead,
-                    { color: colors.textMuted, width: 110 },
-                ]}
-            >
-                {label}
-            </Text>
-            <Text
-                selectable
-                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                style={[systemType.subhead, { color: colors.text, flex: 1 }]}
-            >
-                {value}
-            </Text>
-        </View>
     );
 }
 
@@ -768,142 +758,111 @@ function InviteSheet({
     onClose: () => void;
 }) {
     const { t } = useI18n();
-    const toast = useToast();
     const me = useMe();
     const invite = useInvite();
-    const { colors, spacing } = useTheme();
+    const errors = useFormErrors<'email'>();
     const [email, setEmail] = useState('');
     const [role, setRole] = useState<RoleKey>('agent');
-    const [touched, setTouched] = useState(false);
+    const [copied, setCopied] = useState(false);
     const roles = invitableRoles(me.data?.user.role.key);
-    const valid = EMAIL_RE.test(email.trim());
+    const invalid = !EMAIL_RE.test(email.trim());
     const done = invite.data;
     const close = () => {
         onClose();
         setEmail('');
-        setTouched(false);
+        setCopied(false);
+        errors.clear();
         invite.reset();
     };
+    const send = () => {
+        if (!errors.check({ email: invalid && t('team.invite.emailInvalid') }))
+            return;
+        invite.mutate({ email: email.trim(), role });
+    };
+    if (done)
+        return (
+            <NativeSheet
+                visible={visible}
+                onClose={close}
+                title={t('team.invite.title')}
+                size="full"
+                icon={MailCheck}
+                subtitle={t(
+                    done.email_sent
+                        ? 'team.invite.emailed'
+                        : 'team.invite.noEmail',
+                    { email: done.invitation.email },
+                )}
+                action={{
+                    testID: 'invite-close',
+                    label: t('common.done'),
+                    onPress: close,
+                }}
+                testID="invite-done"
+            >
+                <SheetSection>
+                    <SheetInfo
+                        icon={Link}
+                        label={t('team.invite.link')}
+                        value={done.accept_url}
+                        mono
+                    />
+                    <SheetRow
+                        testID="invite-copy"
+                        icon={copied ? Check : Copy}
+                        title={t(
+                            copied
+                                ? 'team.invite.linkCopied'
+                                : 'team.invite.copyLink',
+                        )}
+                        onPress={() =>
+                            void Clipboard.setStringAsync(done.accept_url).then(
+                                () => setCopied(true),
+                            )
+                        }
+                    />
+                </SheetSection>
+            </NativeSheet>
+        );
     return (
         <NativeSheet
             visible={visible}
             onClose={close}
             title={t('team.invite.title')}
             size="full"
+            subtitle={t('team.invite.body')}
+            error={invite.isError ? errorMessage(t, invite.error) : null}
+            action={{
+                testID: 'invite-send',
+                label: t('common.send'),
+                loading: invite.isPending,
+                onPress: send,
+            }}
         >
-            {done ? (
-                <View
-                    testID="invite-done"
-                    style={{ padding: spacing.lg, gap: spacing.md }}
-                >
-                    <Text
-                        maxFontSizeMultiplier={MAX_FONT_SCALE}
-                        style={[systemType.body, { color: colors.text }]}
-                    >
-                        {done.email_sent
-                            ? t('team.invite.emailed', {
-                                  email: done.invitation.email,
-                              })
-                            : t('team.invite.noEmail', {
-                                  email: done.invitation.email,
-                              })}
-                    </Text>
-                    <Text
-                        selectable
-                        maxFontSizeMultiplier={MAX_FONT_SCALE}
-                        style={[systemType.footnote, { color: colors.text }]}
-                    >
-                        {done.accept_url}
-                    </Text>
-                    <SheetButton
-                        testID="invite-copy"
-                        plain
-                        label={t('team.invite.copyLink')}
-                        onPress={() =>
-                            void Clipboard.setStringAsync(done.accept_url).then(
-                                () => toast.show(t('team.invite.linkCopied')),
-                            )
-                        }
+            <TextField
+                testID="invite-email"
+                label={t('team.invite.email')}
+                icon={Mail}
+                value={email}
+                onChangeText={setEmail}
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="email"
+                keyboardType="email-address"
+                {...errors.field('email')}
+            />
+            <SheetSection title={t('team.invite.role')}>
+                {roles.map((r) => (
+                    <SheetRow
+                        key={r}
+                        testID={`invite-role-${r}`}
+                        title={t(`team.roles.${r}` as MessageKey)}
+                        subtitle={t(`team.roleSummary.${r}`)}
+                        checked={role === r}
+                        onPress={() => setRole(r)}
                     />
-                    <SheetButton
-                        testID="invite-close"
-                        label={t('common.done')}
-                        onPress={close}
-                    />
-                </View>
-            ) : (
-                <ScrollView
-                    keyboardShouldPersistTaps="handled"
-                    contentContainerStyle={{
-                        paddingVertical: spacing.sm,
-                        gap: spacing.md,
-                    }}
-                >
-                    <Note>{t('team.invite.body')}</Note>
-                    <SheetField
-                        testID="invite-email"
-                        label={t('team.invite.email')}
-                        value={email}
-                        onChangeText={setEmail}
-                        onBlur={() => setTouched(true)}
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        autoComplete="email"
-                        keyboardType="email-address"
-                        error={
-                            touched && !valid
-                                ? t('team.invite.emailInvalid')
-                                : undefined
-                        }
-                        style={{ paddingHorizontal: spacing.lg }}
-                    />
-                    <View role="radiogroup">
-                        <Text
-                            role="heading"
-                            maxFontSizeMultiplier={MAX_FONT_SCALE}
-                            style={[
-                                systemType.footnote,
-                                {
-                                    color: colors.textMuted,
-                                    paddingHorizontal: spacing.lg,
-                                    paddingBottom: spacing.xs,
-                                },
-                            ]}
-                        >
-                            {t('team.invite.role')}
-                        </Text>
-                        {roles.map((r) => (
-                            <SheetRow
-                                key={r}
-                                testID={`invite-role-${r}`}
-                                title={t(`team.roles.${r}` as MessageKey)}
-                                subtitle={t(`team.roleSummary.${r}`)}
-                                checked={role === r}
-                                onPress={() => setRole(r)}
-                            />
-                        ))}
-                    </View>
-                    <SheetButton
-                        testID="invite-send"
-                        label={t('team.invite.send')}
-                        loading={invite.isPending}
-                        disabled={!valid}
-                        style={{ marginHorizontal: spacing.lg }}
-                        onPress={() =>
-                            invite.mutate(
-                                { email: email.trim(), role },
-                                {
-                                    onError: (err) =>
-                                        toast.show(
-                                            errorMessage(t, err),
-                                            'error',
-                                        ),
-                                },
-                            )
-                        }
-                    />
-                </ScrollView>
-            )}
+                ))}
+            </SheetSection>
         </NativeSheet>
     );
 }

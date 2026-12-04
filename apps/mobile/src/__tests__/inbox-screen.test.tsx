@@ -38,15 +38,31 @@ jest.mock('expo-router', () => ({
             options,
         }: {
             options?: {
-                headerTitle?: () => ReactNode;
+                headerTitle?: string | (() => ReactNode);
                 headerRight?: () => ReactNode;
+                headerSearchBarOptions?: {
+                    onChangeText: (e: {
+                        nativeEvent: { text: string };
+                    }) => void;
+                };
             };
         }) => {
-            const { View } = jest.requireActual('react-native');
+            const { TextInput, View } = jest.requireActual('react-native');
+            const bar = options?.headerSearchBarOptions;
             return (
                 <View>
-                    {options?.headerTitle?.()}
+                    {typeof options?.headerTitle === 'function'
+                        ? options.headerTitle()
+                        : null}
                     {options?.headerRight?.()}
+                    {bar ? (
+                        <TextInput
+                            testID="search-input"
+                            onChangeText={(text: string) =>
+                                bar.onChangeText({ nativeEvent: { text } })
+                            }
+                        />
+                    ) : null}
                 </View>
             );
         },
@@ -67,6 +83,7 @@ jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
 jest.mock('expo-image-picker', () => ({}));
 jest.mock('expo-document-picker', () => ({}));
 jest.mock('expo-sharing', () => ({}));
+jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }));
 jest.mock('expo-audio', () => ({
     useAudioPlayer: () => ({ play: jest.fn(), pause: jest.fn() }),
@@ -181,6 +198,9 @@ const json = (body: unknown, status = 200) =>
 
 let windowOpen = true;
 let extraMessages: object[] = [];
+let templates: object[] = [];
+let offers: object[] = [];
+let engine = 'meilisearch';
 let requests: Request[] = [];
 
 function mockApi() {
@@ -199,6 +219,41 @@ function mockApi() {
                         'conversations.assign',
                     ],
                     user: { id: 'u1', name: 'Mehmet' },
+                },
+                meta,
+            });
+        if (p === '/templates') return json({ data: templates, meta });
+        if (p === '/offers') return json({ data: offers, meta });
+        if (p === '/search')
+            return json({
+                data: {
+                    engine,
+                    took_ms: 1,
+                    quick_actions: [],
+                    groups:
+                        engine === 'database'
+                            ? []
+                            : [
+                                  {
+                                      type: 'messages',
+                                      total: 1,
+                                      hits: [
+                                          {
+                                              type: 'messages',
+                                              id: 'h1',
+                                              title: 'Ayşe Yılmaz',
+                                              subtitle: 'Kargo ne zaman?',
+                                              url: `/inbox/${CID}`,
+                                              conversation_id: CID,
+                                              contact_id: null,
+                                              highlights: {
+                                                  title: [],
+                                                  subtitle: [],
+                                              },
+                                          },
+                                      ],
+                                  },
+                              ],
                 },
                 meta,
             });
@@ -298,6 +353,9 @@ beforeEach(async () => {
     mockPush.mockClear();
     windowOpen = true;
     extraMessages = [];
+    templates = [];
+    offers = [];
+    engine = 'meilisearch';
     outbox.update(() => []);
     await writeSession(WS, {
         origin: 'https://app.messora.tech',
@@ -368,17 +426,251 @@ test('a closed window offers a template instead of free text', async () => {
     expect(await screen.findByTestId('composer-input')).toBeTruthy();
 });
 
-test('the template sender opens from the closed window', async () => {
+const template = (id: string, name: string, text: string) => ({
+    id,
+    name,
+    language: 'en',
+    category: 'UTILITY',
+    status: 'APPROVED',
+    components: [{ type: 'BODY', text }],
+});
+
+test('a template is filled in value by value from the closed window', async () => {
     mockWidth = 390;
     windowOpen = false;
+    templates = [
+        template('t1', 'order_ready', 'Hi {{1}}, order {{2}} is ready.'),
+        template('t2', 'thanks', 'Thank you.'),
+    ];
     await render(wrap(<ConversationView id={CID} native />));
     await fireEvent.press(await screen.findByTestId('composer-template'));
     expect(await screen.findByText('Templates')).toBeTruthy();
+    const options = await screen.findAllByTestId('template-option');
+    expect(options).toHaveLength(2);
+    expect(options[0]).toHaveTextContent(/Hi \{\{1\}\}.*2 values/);
+    await fireEvent.press(options[0]!);
+
+    // The name is known: it starts at the order, with the preview filled.
+    expect(await screen.findByTestId('template-step')).toHaveTextContent(
+        'Value 2 of 2',
+    );
+    expect(screen.getByTestId('template-preview')).toHaveTextContent(
+        /Hi Ayşe, order \{\{2\}\} is ready\./,
+    );
+    // Sending without it says so, at the field.
+    await fireEvent.press(screen.getByTestId('template-send'));
+    expect(await screen.findByTestId('template-var-2-error')).toBeTruthy();
+    expect(outbox.snapshot).toHaveLength(0);
+
+    await fireEvent.changeText(screen.getByTestId('template-var-2'), 'A-17');
+    expect(screen.getByTestId('template-preview')).toHaveTextContent(
+        /order A-17 is ready/,
+    );
+    // Back to the first value: another of the customer's fields.
+    await fireEvent.press(screen.getByTestId('template-previous'));
+    await fireEvent.press(await screen.findByTestId('template-field-name'));
+    await fireEvent.press(screen.getByTestId('template-next'));
+    await fireEvent.press(await screen.findByTestId('template-send'));
+    expect(outbox.snapshot[0]).toMatchObject({
+        conversationId: CID,
+        payload: {
+            type: 'template',
+            name: 'order_ready',
+            params: { body: ['Ayşe Yılmaz', 'A-17'] },
+            preview: 'Hi Ayşe Yılmaz, order A-17 is ready.',
+        },
+    });
+    await waitFor(() =>
+        expect(screen.queryByTestId('attach-panel')).toBeNull(),
+    );
 });
 
-/** The native menu item (SwiftUI button) with this label. */
-const menuItem = (label: string) =>
-    screen.container.queryAll((n) => n.props.label === label)[0]!;
+test('a one-time code is asked for, a catalogue template is refused', async () => {
+    mockWidth = 390;
+    windowOpen = false;
+    templates = [
+        {
+            ...template('t1', 'login_code', '{{1}} is your code.'),
+            category: 'AUTHENTICATION',
+            components: [
+                { type: 'BODY', text: '{{1}} is your code.' },
+                {
+                    type: 'BUTTONS',
+                    buttons: [
+                        {
+                            type: 'URL',
+                            text: 'Copy',
+                            url: 'https://x.example/otp{{1}}',
+                        },
+                    ],
+                },
+            ],
+        },
+        {
+            ...template('t2', 'catalogue', 'Our products'),
+            components: [
+                { type: 'BODY', text: 'Our products' },
+                {
+                    type: 'BUTTONS',
+                    buttons: [{ type: 'CATALOG', text: 'View' }],
+                },
+            ],
+        },
+    ];
+    await render(wrap(<ConversationView id={CID} native />));
+    await fireEvent.press(await screen.findByTestId('composer-template'));
+    await fireEvent.press(
+        (await screen.findAllByTestId('template-option'))[1]!,
+    );
+    expect(await screen.findByTestId('template-refused')).toHaveTextContent(
+        /cannot be sent.*catalogue/,
+    );
+    await fireEvent.press(screen.getByTestId('template-send'));
+    expect(outbox.snapshot).toHaveLength(0);
+
+    await fireEvent.press(screen.getByTestId('panel-back'));
+    await fireEvent.press(
+        (await screen.findAllByTestId('template-option'))[0]!,
+    );
+    await fireEvent.press(await screen.findByTestId('template-send'));
+    expect(await screen.findByTestId('template-otp-error')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('template-otp'), '123456');
+    await fireEvent.press(screen.getByTestId('template-send'));
+    expect(outbox.snapshot[0]).toMatchObject({
+        payload: {
+            type: 'template',
+            name: 'login_code',
+            params: { otp_code: '123456' },
+            preview: '123456 is your code.',
+        },
+    });
+});
+
+test('"+" opens the panel in the keyboard’s place', async () => {
+    mockWidth = 390;
+    offers = [
+        {
+            id: 'o1',
+            title: 'Winter sale',
+            description: '',
+            discount_text: '25% off',
+            product: '',
+            image_url: null,
+            image_asset_id: 'a1',
+            cta_url: null,
+            coupon_code: 'WINTER',
+            template_id: null,
+            status: 'active',
+        },
+    ];
+    await render(wrap(<ConversationView id={CID} native />));
+    const plus = await screen.findByTestId('composer-attach');
+    expect(plus.props.accessibilityLabel).toBe('Attach');
+    await fireEvent.press(plus);
+    expect(await screen.findByTestId('attach-grid')).toBeTruthy();
+    expect(screen.getByTestId('composer-attach').props.accessibilityLabel).toBe(
+        'Show the keyboard',
+    );
+    // The role may not read the media library.
+    expect(screen.queryByTestId('attach-library')).toBeNull();
+    expect(screen.getByTestId('attach-photos')).toBeTruthy();
+    expect(screen.getByTestId('attach-handoff')).toBeTruthy();
+
+    // A page inside the panel, and back to the icons.
+    await fireEvent.press(screen.getByTestId('attach-quick'));
+    expect(await screen.findByTestId('quick-add')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('panel-back'));
+    expect(await screen.findByTestId('attach-grid')).toBeTruthy();
+
+    // An offer shows as the customer gets it before it is sent.
+    await fireEvent.press(screen.getByTestId('attach-offers'));
+    await fireEvent.press(await screen.findByTestId('offer-o1'));
+    expect(await screen.findByTestId('offer-preview')).toHaveTextContent(
+        /Winter sale.*25% off.*WINTER/s,
+    );
+    expect(outbox.snapshot).toHaveLength(0);
+    await fireEvent.press(screen.getByTestId('offer-send'));
+    expect(outbox.snapshot[0]).toMatchObject({
+        payload: {
+            type: 'raw',
+            body: { type: 'image', media: { asset_id: 'a1' } },
+        },
+    });
+    await waitFor(() =>
+        expect(screen.queryByTestId('attach-panel')).toBeNull(),
+    );
+});
+
+test('a long message opens with "read more", a link shows its page', async () => {
+    mockWidth = 390;
+    extraMessages = [
+        message('m5', `https://files.example.com/${'x'.repeat(1500)}`),
+        message('m4', 'Buna bakar mısınız https://shop.example.com/canta', {
+            link_preview: {
+                url: 'https://shop.example.com/canta',
+                title: 'Deri çanta',
+                description: 'El yapımı',
+                site_name: 'Shop',
+                image: { id: 'p1', width: 800, height: 420 },
+            },
+        }),
+        // The file never arrived; its caption still shows.
+        message('m3', 'Fatura burada', {
+            type: 'image',
+            media: {
+                id: 'f1',
+                filename: '',
+                mime_type: 'image/jpeg',
+                size_bytes: 0,
+                status: 'failed',
+            },
+        }),
+    ];
+    await render(wrap(<ConversationView id={CID} native />));
+    expect(await screen.findByTestId('link-card')).toHaveTextContent(
+        /Deri çanta.*El yapımı.*shop\.example\.com/s,
+    );
+    expect(screen.getByTestId('missing-media')).toBeTruthy();
+    expect(screen.getByText(/^Fatura burada/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('read-more'));
+    expect(screen.queryByTestId('read-more')).toBeNull();
+});
+
+test('search in the inbox finds conversations and messages in place', async () => {
+    mockWidth = 390;
+    await render(wrap(<InboxScreen />));
+    expect(await screen.findByTestId('conversation-row')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('search-input'), 'kargo');
+    expect(await screen.findByTestId('search-hit-messages')).toBeTruthy();
+    const url = new URL(requests.find((r) => r.url.includes('/search?'))!.url);
+    expect(url.searchParams.get('types')).toBe('conversations,messages');
+    await fireEvent.press(screen.getByTestId('search-hit-messages'));
+    expect(mockPush).toHaveBeenCalledWith(`/inbox/${CID}`);
+
+    // The engine is down: the list itself, by name and number.
+    engine = 'database';
+    await fireEvent.changeText(screen.getByTestId('search-input'), 'ayşe');
+    expect(await screen.findByTestId('conversation-row')).toBeTruthy();
+    await waitFor(() =>
+        expect(
+            requests.some(
+                (r) =>
+                    new URL(r.url).pathname.endsWith('/conversations') &&
+                    new URL(r.url).searchParams.get('q') === 'ayşe',
+            ),
+        ).toBe(true),
+    );
+});
+
+/** Opens a message's long-press menu, as a screen reader does. */
+const holdMessage = (text: RegExp) =>
+    fireEvent(
+        screen
+            .getAllByTestId('message-bubble')
+            .find((b) => text.test(String(b.props.accessibilityLabel)))!,
+        'accessibilityAction',
+        { nativeEvent: { actionName: 'menu' } },
+    );
 
 test('the message menu replies with a quote and shows message info', async () => {
     mockWidth = 390;
@@ -390,7 +682,14 @@ test('the message menu replies with a quote and shows message info', async () =>
         /left to reply/,
     );
 
-    await fireEvent(menuItem('Reply'), 'buttonPress');
+    await holdMessage(/Siparişim/);
+    expect(await screen.findByTestId('hold-menu')).toBeTruthy();
+    // Reactions need messages.send; WhatsApp has no delete or edit.
+    expect(screen.queryByTestId('reaction-bar')).toBeNull();
+    expect(
+        screen.queryAllByTestId(/^hold-(reply|copy|save|info|delete)$/),
+    ).toHaveLength(3);
+    await fireEvent.press(screen.getByTestId('hold-reply'));
     expect(await screen.findByTestId('reply-bar')).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('composer-input'), 'Yarın');
     await fireEvent.press(screen.getByTestId('composer-send'));
@@ -399,7 +698,9 @@ test('the message menu replies with a quote and shows message info', async () =>
     });
     expect(screen.queryByTestId('reply-bar')).toBeNull();
 
-    await fireEvent(menuItem('Message info'), 'buttonPress');
+    await waitFor(() => expect(screen.queryByTestId('hold-menu')).toBeNull());
+    await holdMessage(/Siparişim/);
+    await fireEvent.press(await screen.findByTestId('hold-info'));
     // The info sheet opens after the send's re-render settles; CI is slower.
     expect(
         await screen.findByText('Received', undefined, { timeout: 5000 }),
@@ -426,11 +727,17 @@ test('a photo is saved from its menu and from the full-screen view', async () =>
     await render(wrap(<ConversationView id={CID} native />));
     expect(await screen.findByText(/^Siparişim ne zaman gelir\?/)).toBeTruthy();
     // Only the photo can be saved.
-    const save = screen.container.queryAll(
-        (n) => n.props.label === 'Save to gallery',
-    );
-    expect(save).toHaveLength(1);
-    await fireEvent(save[0]!, 'buttonPress');
+    const savable = screen
+        .getAllByTestId('message-bubble')
+        .filter((b) =>
+            b.props.accessibilityActions.some(
+                (a: { name: string }) => a.name === 'save',
+            ),
+        );
+    expect(savable).toHaveLength(1);
+    await holdMessage(/Photo/);
+    await fireEvent.press(await screen.findByTestId('hold-save'));
+    await waitFor(() => expect(screen.queryByTestId('hold-menu')).toBeNull());
     expect(await screen.findByText('Photo saved to the gallery')).toBeTruthy();
 
     // Full screen, the result shows in the viewer itself.
@@ -524,10 +831,8 @@ test('reactions sit on the bubble, open who reacted and send from the menu', asy
     );
 
     // A new emoji replaces ours, optimistically.
-    // Emoji items are choices (a check on ours): toggles.
-    await fireEvent(menuItem('😂'), 'isOnChange', {
-        nativeEvent: { isOn: true },
-    });
+    await holdMessage(/Siparişim/);
+    await fireEvent.press(await screen.findByTestId('react-😂'));
     await waitFor(() =>
         expect(screen.getByTestId('reaction-badge')).toHaveTextContent('👍😂2'),
     );
@@ -536,10 +841,8 @@ test('reactions sit on the bubble, open who reacted and send from the menu', asy
         reaction: { message_id: 'm2', emoji: '😂' },
     });
     // The same emoji again removes it.
-    // Emoji items are choices (a check on ours): toggles.
-    await fireEvent(menuItem('😂'), 'isOnChange', {
-        nativeEvent: { isOn: true },
-    });
+    await holdMessage(/Siparişim/);
+    await fireEvent.press(await screen.findByTestId('react-😂'));
     await waitFor(() =>
         expect(sent[1]).toEqual({
             type: 'reaction',

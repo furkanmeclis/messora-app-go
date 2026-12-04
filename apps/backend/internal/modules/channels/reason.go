@@ -7,7 +7,7 @@ import (
 
 // turkishReasons are the Turkish texts of the problems this package and
 // whatsapp.AccountProblemReason report, for the e-mail to the owners. The
-// panel translates the same texts in src/i18n/stored-errors.ts.
+// panel and the mobile app explain the same texts (packages/meta-texts).
 var turkishReasons = map[string]string{ //nolint:gosec // texts about tokens, not credentials
 	"The access token has expired. Replace the access token under Channels (a System User token never expires).":                                                                "Erişim token’ının süresi doldu. Erişim token’ını WhatsApp hesabının ayarlarından değiştirin (System User token’ının süresi dolmaz).",
 	"The access token was invalidated (password change, logout, or the app's access was removed). Replace the access token under Channels (a System User token never expires).": "Erişim token’ı geçersiz kılındı (şifre değişikliği, oturum kapatma ya da uygulama erişiminin kaldırılması). Erişim token’ını WhatsApp hesabının ayarlarından değiştirin (System User token’ının süresi dolmaz).",

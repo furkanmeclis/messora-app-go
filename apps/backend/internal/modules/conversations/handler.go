@@ -16,6 +16,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/linkpreview"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
@@ -94,6 +95,15 @@ func messageToAPI(m db.Message, files []db.MediaFile, rebuilt *messaging.Templat
 		f := files[len(files)-1]
 		out.Media = &api.InboxMedia{Id: f.ID, MimeType: f.MimeType, Filename: f.Filename, SizeBytes: f.SizeBytes,
 			Status: api.InboxMediaStatus(f.Status)}
+	}
+	return out
+}
+
+func linkPreviewToAPI(m db.Message, p db.LinkPreview) *api.LinkPreview {
+	link, _ := messaging.LinkOf(m)
+	out := &api.LinkPreview{Url: link, Title: p.Title, Description: p.Description, SiteName: p.SiteName}
+	if p.ImageKey != nil {
+		out.Image = &api.LinkPreviewImage{Id: p.ID, Width: int(p.ImageWidth), Height: int(p.ImageHeight)}
 	}
 	return out
 }
@@ -249,6 +259,9 @@ func (h *Handler) ListConversationMessages(w http.ResponseWriter, r *http.Reques
 		}
 		// The history lists a reaction only when its target is not stored.
 		out[i] = messageToAPI(m, extras.Media[m.ID], rebuilt, reactions, messaging.UnresolvedReactionDetails(m))
+		if p, ok := extras.Links[m.ID]; ok {
+			out[i].LinkPreview = linkPreviewToAPI(m, p)
+		}
 	}
 	httpx.JSONPage(w, r, http.StatusOK, out, next)
 }
@@ -287,7 +300,13 @@ func replyInput(req api.ReplyRequest) (messaging.SendInput, *campaigns.Params, e
 		in.ReplyTo = *req.ReplyTo
 	}
 	if t := req.Text; t != nil {
-		in.Text = &whatsapp.Text{Body: t.Body, PreviewURL: t.PreviewUrl != nil && *t.PreviewUrl}
+		// Unless the caller says otherwise, the customer sees the preview of
+		// the same links the thread shows one for (never of signed ones).
+		_, preview := linkpreview.First(t.Body)
+		if t.PreviewUrl != nil {
+			preview = *t.PreviewUrl
+		}
+		in.Text = &whatsapp.Text{Body: t.Body, PreviewURL: preview}
 	}
 	if t := req.Template; t != nil {
 		in.Template = &whatsapp.Template{Name: t.Name, Language: whatsapp.TemplateLanguage{Code: t.Language}}

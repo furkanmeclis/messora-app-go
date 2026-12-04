@@ -16,9 +16,50 @@ export type Conversation = Schemas['Conversation'];
  */
 export function normalizePhone(input: string): string | null {
     let s = input.trim().replace(/[\s\-().]/g, '');
+    // A full number pasted after the country code the field starts with.
+    s = s.slice(Math.max(0, s.lastIndexOf('+')));
     if (s.startsWith('00')) s = '+' + s.slice(2);
+    // "+90 0532 …": the national 0 does not belong after the country code.
+    if (/^\+900\d{10}$/.test(s)) s = '+90' + s.slice(4);
     if (!/^\+[1-9]\d{6,14}$/.test(s)) return null;
     return s;
+}
+
+const DIAL_CODES: Record<string, string> = {
+    TR: '90',
+    DE: '49',
+    AT: '43',
+    CH: '41',
+    FR: '33',
+    BE: '32',
+    NL: '31',
+    IT: '39',
+    ES: '34',
+    PT: '351',
+    GB: '44',
+    IE: '353',
+    US: '1',
+    CA: '1',
+    GR: '30',
+    BG: '359',
+    RO: '40',
+    PL: '48',
+    AZ: '994',
+    SA: '966',
+    AE: '971',
+    QA: '974',
+    KW: '965',
+};
+
+/** What a new contact's phone field starts with: the phone's own country. */
+export function phonePrefix(region: string | null | undefined): string {
+    const code = DIAL_CODES[region?.toUpperCase() ?? ''];
+    return code ? `+${code} ` : '+';
+}
+
+/** Tags are the same whatever their case, as the API compares them. */
+export function sameTag(a: string, b: string): boolean {
+    return a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
 /** "+905321234567" → "+90 532 123 45 67" for Turkish numbers, else spaced. */
@@ -38,6 +79,7 @@ export type ContactForm = {
     phone: string;
     name: string;
     email: string;
+    /** The tags' names: that is what the API takes (new ones too). */
     tags: string[];
     attributes: { key: string; value: string }[];
     vars: Record<VarKey, string>;
@@ -66,7 +108,7 @@ export function formFromContact(c: Contact): ContactForm {
         phone: c.phone,
         name: c.name,
         email: c.email ?? '',
-        tags: c.tags.map((t) => t.id),
+        tags: c.tags.map((t) => t.name),
         attributes: Object.entries(c.attributes ?? {})
             .sort(([a], [b]) => a.localeCompare(b))
             .map(([key, value]) => ({ key, value })),
@@ -120,7 +162,7 @@ export function createBody(f: ContactForm): Schemas['CreateContactRequest'] {
 }
 
 const sameSet = (a: string[], b: string[]) =>
-    a.length === b.length && a.every((x) => b.includes(x));
+    a.length === b.length && a.every((x) => b.some((y) => sameTag(x, y)));
 
 const sameRecord = (a: Record<string, string>, b: Record<string, string>) => {
     const ka = Object.keys(a);

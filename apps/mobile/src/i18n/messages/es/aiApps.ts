@@ -1,0 +1,107 @@
+import type { Messages } from '../en';
+
+const aiApps: Messages['aiApps'] = {
+    packs: {
+        contacts: {
+            name: 'Contactos',
+            desc: 'Buscar, crear y actualizar contactos; etiquetas, grupos, notas.',
+        },
+        inbox: {
+            name: 'Bandeja de entrada',
+            desc: 'Leer conversaciones, responder, asignar, cerrar, notas internas.',
+        },
+        messaging: {
+            name: 'Mensajes',
+            desc: 'Enviar mensajes de WhatsApp y plantillas aprobadas.',
+        },
+        templates: {
+            name: 'Plantillas y ofertas',
+            desc: 'Listar plantillas, crear borradores de plantillas y ofertas.',
+        },
+        campaigns: {
+            name: 'Campañas',
+            desc: 'Borradores de campañas, comprobación previa, programación, resultados.',
+        },
+        automations: {
+            name: 'Automatizaciones',
+            desc: 'Crear automatizaciones, activarlas y desactivarlas.',
+        },
+        webhooks: {
+            name: 'Webhooks',
+            desc: 'Configurar endpoints de webhook y probarlos.',
+        },
+        library: {
+            name: 'Biblioteca multimedia',
+            desc: 'Listar los archivos del espacio de trabajo.',
+        },
+        insights: {
+            name: 'Búsqueda y análisis',
+            desc: 'Buscar en el espacio de trabajo, resumen y estadísticas.',
+        },
+    },
+    title: 'Aplicaciones de IA',
+    heroTitle: 'Trabaje con Messora desde su aplicación de IA',
+    heroBody:
+        'Pregunte a Claude, ChatGPT o Cursor quién espera respuesta o pídales que preparen una campaña. Trabajan en este espacio de trabajo en su nombre, con los permisos de su rol.',
+    connect: 'Conectar una aplicación',
+    connectHint: 'Se hace una vez por aplicación, mejor desde el ordenador.',
+    other: 'Otra aplicación',
+    otherNote: 'Cualquier aplicación que admita un servidor MCP remoto',
+    claudeCodeNote: 'En la terminal',
+    setupTitle: 'Conectar {app}',
+    step: {
+        copy: 'Copie su dirección de Messora',
+        run: 'Ejecute esto en la terminal',
+        add: 'Añádala en {app}',
+        addOther: 'Añádala en la aplicación',
+        allow: 'Permítalo en Messora',
+        allowBody:
+            'La aplicación abre Messora en el navegador. Inicie sesión, revise lo que puede hacer y elija «Permitir acceso».',
+        done: 'Después aparece aquí y puede desconectarla cuando quiera.',
+    },
+    how: {
+        other: 'Busque «servidor MCP remoto» o «conector personalizado» en sus ajustes y pegue la dirección. Si pide autenticación, elija OAuth.',
+        claude: 'Settings → Connectors → Add custom connector y pegue la dirección.',
+        chatgpt:
+            'Settings → Apps & Connectors → Create (modo desarrollador), pegue la dirección y elija la autenticación OAuth.',
+        cursor: 'Settings → Tools & MCP → New MCP server e introduzca la dirección como url.',
+        vscode: 'Command Palette → “MCP: Add Server” → HTTP y pegue la dirección.',
+    },
+    copy: 'Copiar',
+    copied: 'Copiado',
+    send: 'Enviar a mi ordenador',
+    connected: 'Aplicaciones conectadas',
+    none: 'Aún no hay ninguna aplicación conectada.',
+    mine: 'Mis aplicaciones',
+    everyone: 'Todos los miembros',
+    lastUsed: 'Último uso {when}',
+    neverUsed: 'Aún sin usar',
+    ended: 'Desconectada',
+    unverified: 'Sin verificar',
+    unverifiedBody:
+        'Messora no reconoce esta aplicación. Desconéctela si no la conectó usted.',
+    may: 'Puede usar',
+    facts: {
+        member: 'Miembro',
+        since: 'Conectada',
+        used: 'Último uso',
+        calls: 'Solicitudes hasta ahora',
+        host: 'Dirección',
+    },
+    disconnect: 'Desconectar',
+    confirmTitle: '¿Desconectar {app}?',
+    confirmBody:
+        'La aplicación pierde el acceso de inmediato. Solo podrá volver a conectarse si alguien lo permite de nuevo.',
+    disconnected: 'Aplicación desconectada.',
+    can: 'Qué pueden hacer las aplicaciones',
+    canHint:
+        'Al conectar una aplicación elige qué recibe. Eliminar, miembros y roles, pagos, ajustes de seguridad y exportaciones de datos nunca están abiertos a las aplicaciones.',
+    readOnly: 'Solo lectura',
+    notInPlan: 'No incluido en su plan',
+    notForRole: 'Nada para su rol',
+    keptTitle: 'Su plan ya no incluye esto',
+    keptBody:
+        'Las aplicaciones de abajo no pueden funcionar ahora mismo. Aún puede desconectarlas.',
+};
+
+export default aiApps;

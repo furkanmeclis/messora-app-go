@@ -1,28 +1,31 @@
 import { Stack, useRouter } from 'expo-router';
 import {
     MessageSquarePlus,
+    MessageSquareText,
     MessagesSquare,
-    Sparkles,
     Trash2,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, Platform, View } from 'react-native';
+import { Alert, Platform, Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useLayout } from '@/design/layout';
 import { useTheme } from '@/design/theme';
 import { formatWhen } from '@/features/notifications/center';
+import { groupByDay, type DayGroup } from '@/features/notifications/model';
 import { useI18n } from '@/i18n/i18n';
 import { OfflineBanner } from '@/ui/error-boundary';
 import {
     Cell,
-    CELL_INSET,
     ContextMenu,
     HeaderButton,
+    MAX_FONT_SCALE,
     NativeList,
     NativeSheet,
     SheetButton,
-    SheetField,
+    SheetIcon,
+    systemType,
+    TextField,
     SwipeCell,
     useToast,
     type MenuItem,
@@ -35,8 +38,8 @@ import {
     useDeleteThread,
     useRenameThread,
 } from './api';
-import { AssistantChat, Unavailable } from './chat';
-import type { AssistantThread } from './logic';
+import { AssistantChat, Suggestions, Unavailable } from './chat';
+import { suggestionsFor, type AssistantThread } from './logic';
 
 function threadTitle(th: AssistantThread, fallback: string) {
     return th.title.trim() || fallback;
@@ -52,7 +55,6 @@ function RenameSheet({
 }) {
     const { t } = useI18n();
     const toast = useToast();
-    const { spacing } = useTheme();
     const rename = useRenameThread();
     const [title, setTitle] = useState('');
     const [shown, setShown] = useState<string | null>(null);
@@ -60,9 +62,8 @@ function RenameSheet({
         setShown(thread.id);
         setTitle(thread.title);
     }
-    const submit = () =>
-        thread &&
-        title.trim() &&
+    const submit = () => {
+        if (!thread || !title.trim()) return;
         rename.mutate(
             { id: thread.id, title: title.trim() },
             {
@@ -70,34 +71,36 @@ function RenameSheet({
                     toast.show(t('assistant.renamed'), 'success');
                     onClose();
                 },
-                onError: (e) => toast.show(errorMessage(t, e), 'error'),
             },
         );
+    };
     return (
         <NativeSheet
             visible={Boolean(thread)}
-            onClose={onClose}
+            onClose={() => {
+                rename.reset();
+                onClose();
+            }}
             title={t('assistant.rename')}
+            error={rename.isError ? errorMessage(t, rename.error) : null}
+            action={{
+                testID: 'assistant-rename-save',
+                label: t('common.save'),
+                loading: rename.isPending,
+                disabled: !title.trim(),
+                onPress: submit,
+            }}
         >
-            <View style={{ gap: spacing.md, paddingHorizontal: spacing.lg }}>
-                <SheetField
-                    testID="assistant-rename-input"
-                    label={t('assistant.renameLabel')}
-                    value={title}
-                    maxLength={200}
-                    autoFocus
-                    returnKeyType="done"
-                    onSubmitEditing={submit}
-                    onChangeText={setTitle}
-                />
-                <SheetButton
-                    testID="assistant-rename-save"
-                    label={t('assistant.rename')}
-                    loading={rename.isPending}
-                    disabled={!title.trim()}
-                    onPress={submit}
-                />
-            </View>
+            <TextField
+                testID="assistant-rename-input"
+                label={t('assistant.renameLabel')}
+                value={title}
+                maxLength={200}
+                autoFocus
+                returnKeyType="done"
+                onSubmitEditing={submit}
+                onChangeText={setTitle}
+            />
         </NativeSheet>
     );
 }
@@ -150,18 +153,10 @@ function ThreadRow({
                     <Cell
                         testID={`assistant-thread-${item.id}`}
                         leading={
-                            <View
-                                style={{
-                                    width: 52,
-                                    height: 52,
-                                    borderRadius: 26,
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    backgroundColor: colors.primarySoft,
-                                }}
-                            >
-                                <Sparkles color={colors.primary} size={22} />
-                            </View>
+                            <SheetIcon
+                                icon={MessageSquareText}
+                                tone="neutral"
+                            />
                         }
                         title={title}
                         meta={when}
@@ -185,6 +180,32 @@ function ThreadRow({
     );
 }
 
+type ThreadListItem =
+    | { kind: 'day'; day: DayGroup; first: boolean }
+    | { kind: 'thread'; thread: AssistantThread };
+
+function DayTitle({ title, first }: { title: string; first: boolean }) {
+    const { colors, spacing } = useTheme();
+    return (
+        <Text
+            role="heading"
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
+            style={[
+                systemType.footnote,
+                {
+                    color: colors.textMuted,
+                    fontWeight: '600',
+                    paddingHorizontal: spacing.lg,
+                    paddingTop: first ? spacing.sm : spacing.lg,
+                    paddingBottom: spacing.xs,
+                },
+            ]}
+        >
+            {title}
+        </Text>
+    );
+}
+
 /**
  * The member's chats, newest first: swipe left or long press to rename
  * or delete one.
@@ -203,6 +224,18 @@ export function ThreadList({
     const { t } = useI18n();
     const toast = useToast();
     const threads = useAssistantThreads();
+    const [now] = useState(() => new Date());
+    // The chats of a day under its name.
+    const rows = groupByDay(
+        (threads.data ?? []).map((thread) => ({
+            thread,
+            updated_at: thread.last_message_at ?? thread.updated_at,
+        })),
+        now,
+    ).flatMap((g, i): ThreadListItem[] => [
+        { kind: 'day', day: g.group, first: i === 0 },
+        ...g.items.map((x) => ({ kind: 'thread' as const, thread: x.thread })),
+    ]);
     const remove = useDeleteThread();
     const [renaming, setRenaming] = useState<AssistantThread | null>(null);
     const confirmDelete = (thread: AssistantThread) =>
@@ -226,25 +259,33 @@ export function ThreadList({
             <NativeList
                 testID="assistant-threads"
                 query={threads}
-                data={threads.data ?? []}
-                keyExtractor={(th) => th.id}
+                data={rows}
+                keyExtractor={(r) => (r.kind === 'day' ? r.day : r.thread.id)}
+                getItemType={(r) => r.kind}
                 extraData={selectedId}
                 header={header}
-                separatorInset={CELL_INSET}
+                separatorInset={null}
                 empty={{
                     icon: MessagesSquare,
                     title: t('assistant.noThreads'),
                     body: t('assistant.noThreadsBody'),
                 }}
-                renderItem={({ item }) => (
-                    <ThreadRow
-                        item={item}
-                        selected={item.id === selectedId}
-                        onSelect={onSelect}
-                        onRename={setRenaming}
-                        onDelete={confirmDelete}
-                    />
-                )}
+                renderItem={({ item }) =>
+                    item.kind === 'day' ? (
+                        <DayTitle
+                            title={t(`notifications.${item.day}`)}
+                            first={item.first}
+                        />
+                    ) : (
+                        <ThreadRow
+                            item={item.thread}
+                            selected={item.thread.id === selectedId}
+                            onSelect={onSelect}
+                            onRename={setRenaming}
+                            onDelete={confirmDelete}
+                        />
+                    )
+                }
             />
             <RenameSheet thread={renaming} onClose={() => setRenaming(null)} />
         </>
@@ -283,6 +324,45 @@ export function AssistantScreen({ initialId }: { initialId?: string }) {
                     {!split && info.data && !info.data.available ? (
                         <View style={{ padding: spacing.md }}>
                             <Unavailable info={info.data} />
+                        </View>
+                    ) : null}
+                    {!split && info.data?.available ? (
+                        <View style={{ padding: spacing.lg, gap: spacing.md }}>
+                            <View style={{ gap: 2 }}>
+                                <Text
+                                    role="heading"
+                                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                    style={[
+                                        systemType.headline,
+                                        { color: colors.text },
+                                    ]}
+                                >
+                                    {t('assistant.ask.title')}
+                                </Text>
+                                <Text
+                                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                    style={[
+                                        systemType.subhead,
+                                        { color: colors.textMuted },
+                                    ]}
+                                >
+                                    {t('assistant.ask.body')}
+                                </Text>
+                            </View>
+                            <Suggestions
+                                keys={suggestionsFor(info.data.tools)}
+                                onPick={(k) =>
+                                    router.push(
+                                        `/assistant/new?ask=${k}` as never,
+                                    )
+                                }
+                            />
+                            <SheetButton
+                                testID="assistant-start"
+                                icon={MessageSquarePlus}
+                                label={t('assistant.ask.start')}
+                                onPress={newChat}
+                            />
                         </View>
                     ) : null}
                 </View>

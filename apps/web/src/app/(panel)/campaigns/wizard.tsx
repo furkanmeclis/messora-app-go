@@ -1422,6 +1422,10 @@ export function CampaignWizard({
                                             </FieldLabel>
                                             <DateTimePicker
                                                 id="cw-at"
+                                                min={utcToZoned(
+                                                    new Date(),
+                                                    data.timezone,
+                                                )}
                                                 value={s.scheduledAt}
                                                 onValueChange={(v) =>
                                                     set('scheduledAt', v)

@@ -20,6 +20,7 @@ import {
     Workflow,
     X,
 } from 'lucide-react';
+import { useDisplayPrefs } from '@/components/display-preferences';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Combobox, type ComboboxOption } from '@/components/ui/combobox';
@@ -46,6 +47,7 @@ import {
     type ParamValues,
     type TemplateShape,
 } from '@/lib/templates';
+import { utcToZoned, zonedToUtc } from '@/lib/timezone';
 import type { MediaAsset } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -570,14 +572,6 @@ function LocationEditor({
     );
 }
 
-/** datetime-local value of a Unix ms time, in the browser's zone. */
-function localInput(ms: number | undefined): string {
-    if (!ms) return '';
-    const d = new Date(ms);
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
 function ExpirationEditor({
     value,
     onChange,
@@ -588,6 +582,7 @@ function ExpirationEditor({
     disabled?: boolean;
 }) {
     const t = useT();
+    const { timeZone } = useDisplayPrefs();
     return (
         <label
             className="block space-y-1 rounded-lg border p-3 text-sm"
@@ -598,16 +593,19 @@ function ExpirationEditor({
                 {t('params.expiration')}
             </span>
             <DateTimePicker
-                value={localInput(value.expirationMs)}
+                value={
+                    value.expirationMs
+                        ? utcToZoned(new Date(value.expirationMs), timeZone)
+                        : ''
+                }
+                min={utcToZoned(new Date(), timeZone)}
                 disabled={disabled}
-                onValueChange={(v) => {
-                    const ms = v ? new Date(v).getTime() : undefined;
+                onValueChange={(v) =>
                     onChange({
                         ...value,
-                        expirationMs:
-                            ms && Number.isFinite(ms) ? ms : undefined,
-                    });
-                }}
+                        expirationMs: zonedToUtc(v, timeZone)?.getTime(),
+                    })
+                }
             />
             <span className="block text-xs text-muted-foreground">
                 {t('params.expirationHint')}

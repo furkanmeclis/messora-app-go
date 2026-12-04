@@ -30,6 +30,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/linkpreview"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/metacost"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
@@ -42,6 +43,7 @@ const (
 	TypeSend          = "whatsapp:send"
 	TypeWebhook       = "whatsapp:webhook"
 	TypeMediaDownload = "whatsapp:media_download"
+	TypeLinkPreview   = "whatsapp:link_preview"
 )
 
 // ServiceWindow is Meta's customer service window.
@@ -175,6 +177,8 @@ type Service struct {
 	quiet  func(ctx context.Context) (time.Time, bool)
 	charge MessageCharge
 	assets Assets
+	// links reads the previews of links in messages.
+	links LinkFetcher
 }
 
 // ContactGate checks the plan's contact quota before a send creates a
@@ -212,7 +216,8 @@ func (s *Service) SetMessageCharge(c MessageCharge) { s.charge = c }
 
 // New returns the service.
 func New(pool *pgxpool.Pool, ch *channels.Service, media *MediaStore, log *slog.Logger) *Service {
-	return &Service{pool: pool, q: db.New(pool), ch: ch, log: log, media: media, maxMedia: 100 << 20}
+	return &Service{pool: pool, q: db.New(pool), ch: ch, log: log, media: media, maxMedia: 100 << 20,
+		links: linkpreview.New(linkpreview.Options{})}
 }
 
 var e164 = regexp.MustCompile(`^\+[1-9][0-9]{6,14}$`)
@@ -463,6 +468,8 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 			if err := keepTemplateMedia(ctx, tx, q, out.ID, *snapshot); err != nil {
 				return err
 			}
+		} else if err := keepSentMedia(ctx, tx, q, out.ID, in); err != nil {
+			return err
 		}
 		_, err = recordNew(ctx, tx, q, out, pn.NotificationOnly)
 		return err

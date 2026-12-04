@@ -27,9 +27,9 @@ import {
 import {
     KeyboardChatScrollView,
     KeyboardGestureArea,
-    KeyboardStickyView,
     type KeyboardChatScrollViewRef,
 } from 'react-native-keyboard-controller';
+import Animated, { type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Schemas } from '@/api/client';
@@ -49,7 +49,7 @@ import {
     type MenuItem,
 } from '@/ui/kit';
 
-import { ActionsSheet, type ActionsView } from './actions-sheet';
+import { ActionsSheet } from './actions-sheet';
 import {
     useConversation,
     useConversationAction,
@@ -68,7 +68,21 @@ import {
     UnreadLine,
     type BubbleContext,
 } from './chat/bubble';
-import { ChatComposer } from './chat/composer';
+import {
+    AttachGrid,
+    AttachPanel,
+    type AttachChoice,
+    type PanelPage,
+} from './chat/attach-panel';
+import { ChatComposer, type ComposerHandle } from './chat/composer';
+import { EmojiSheet } from './chat/emoji-sheet';
+import { createHold, HoldMenu, type HoldRequest } from './chat/hold-menu';
+import {
+    HandoffPage,
+    OffersPage,
+    QuickPage,
+    TemplatesPage,
+} from './chat/panel-pages';
 import { ChatMenu, ChatTitle } from './chat/header';
 import { MessageInfoSheet } from './chat/info-sheet';
 import { nextReaction, ownReaction } from './chat/reactions';
@@ -86,12 +100,12 @@ import {
     type ChatRow,
     type Quote,
 } from './chat/thread';
+import { useDock } from './chat/use-dock';
 import { startOfDay, useNow } from './chat/use-now';
 import { Wallpaper } from './chat/wallpaper';
 import { buildTimeline, mergeMessages, windowState } from './format';
 import { useConversationChannel } from './live';
 import { useAuthHeaders } from './media';
-import { TemplateSheet } from './template-sheet';
 
 type InboxMessage = Schemas['InboxMessage'];
 
@@ -99,6 +113,9 @@ type InboxMessage = Schemas['InboxMessage'];
 const ChatScrollContext = createContext<{
     offset: number;
     onEndVisible: (visible: boolean) => void;
+    /** The attachment panel's room, and when to stand still (`useDock`). */
+    extra?: SharedValue<number>;
+    freeze?: SharedValue<boolean>;
 }>({ offset: 0, onEndVisible: () => undefined });
 
 /**
@@ -108,13 +125,16 @@ const ChatScrollContext = createContext<{
  */
 const ChatScrollView = forwardRef<KeyboardChatScrollViewRef, ScrollViewProps>(
     function ChatScrollView(props, ref) {
-        const { offset, onEndVisible } = useContext(ChatScrollContext);
+        const { offset, onEndVisible, extra, freeze } =
+            useContext(ChatScrollContext);
         return (
             <KeyboardChatScrollView
                 ref={ref}
                 {...props}
                 offset={offset}
                 keyboardLiftBehavior="always"
+                extraContentPadding={extra}
+                freeze={freeze}
                 onEndVisible={onEndVisible}
             />
         );
@@ -126,8 +146,8 @@ const ChatScrollView = forwardRef<KeyboardChatScrollViewRef, ScrollViewProps>(
  * countdown; a tap opens the contact panel), the thread over Messora's
  * wallpaper (grouped bubbles with tails, day pills that stick, the unread
  * line, notes and events, swipe to reply, long-press menus, jump to the
- * latest), and the composer on the keyboard, or, with the 24-hour window
- * closed, the template sender. `native` puts the header in the native
+ * latest), and the composer on the keyboard or on the attachment panel, or,
+ * with the 24-hour window closed, the template sender. `native` puts the header in the native
  * navigation bar (phones); tablets draw it beside the list.
  */
 export function ConversationView({
@@ -164,10 +184,23 @@ export function ConversationView({
     const [replyTo, setReplyTo] = useState<Quote | null>(null);
     const [info, setInfo] = useState<InboxMessage | null>(null);
     const [reactionsOf, setReactionsOf] = useState<InboxMessage | null>(null);
-    const [actions, setActions] = useState<ActionsView | null>(null);
-    const [templateOpen, setTemplateOpen] = useState(false);
+    const [emojiFor, setEmojiFor] = useState<InboxMessage | null>(null);
+    const [actions, setActions] = useState<'assign' | 'labels' | null>(null);
     const [templateId, setTemplateId] = useState<string | undefined>();
-    const [width, setWidth] = useState(0);
+    const [size, setSize] = useState({ width: 0, height: 0 });
+    const { width } = size;
+    const composer = useRef<ComposerHandle>(null);
+    // The message held down, with its menu.
+    const [held, setHeld] = useState<HoldRequest | null>(null);
+    const [hold] = useState(() => createHold(setHeld));
+    const letGo = useCallback(() => setHeld(null), []);
+    // Phones: the chat covers the tabs and reaches the screen's bottom.
+    // Tablets: beside the list; iPad's tab bar sits on top, so the home
+    // indicator's inset still applies, while Android's bottom bar takes it.
+    const bottom = native || Platform.OS === 'ios' ? insets.bottom : 0;
+    const dock = useDock<PanelPage>(bottom);
+    // Whether the panel's page was reached from its icons.
+    const [viaGrid, setViaGrid] = useState(false);
     const [atEnd, setAtEnd] = useState(true);
     const [highlight, setHighlight] = useState<string | null>(null);
     const [noting, setNoting] = useState(false);
@@ -280,6 +313,12 @@ export function ConversationView({
     const toLatest = () => {
         void list?.scrollToEnd({ animated: true });
     };
+    /** After sending from the panel: the thread is still coming down. */
+    const closeAtEnd = () => {
+        dock.close();
+        toLatest();
+        setTimeout(toLatest, 700);
+    };
 
     const canReact = replyOpen && can('messages.send');
     const reactMutate = react.mutate;
@@ -360,6 +399,8 @@ export function ConversationView({
                               emoji &&
                                   nextReaction(ownReaction(m.reactions), emoji),
                           ),
+                      hold,
+                      onMoreReactions: setEmojiFor,
                       onReactions: setReactionsOf,
                       onInfo: setInfo,
                       onCopy: (text) =>
@@ -398,11 +439,18 @@ export function ConversationView({
             replyOpen,
             canReact,
             t,
+            hold,
             sendReaction,
             save,
             toast,
             jumpTo,
         ],
+    );
+
+    const { extra, freeze } = dock;
+    const scrollContext = useMemo(
+        () => ({ offset: bottom, onEndVisible, extra, freeze }),
+        [bottom, onEndVisible, extra, freeze],
     );
 
     if (!c && conversation.isError)
@@ -417,6 +465,46 @@ export function ConversationView({
 
     const queue = (payload: Parameters<typeof queueMessage>[2]) =>
         queueMessage(ws.id, id, payload, c.phone_number.id);
+
+    // The panel's pages, opened on their own (the header's menu, the closed
+    // window) or from its icons.
+    const openPage = (page: PanelPage, tall = false) => {
+        setViaGrid(false);
+        dock.open(page, { tall });
+    };
+    const openTemplates = (tid?: string) => {
+        setTemplateId(tid);
+        openPage('templates', Boolean(tid) || !replyOpen);
+    };
+    const backToGrid = () => {
+        if (viaGrid) dock.go('grid');
+        else dock.close();
+    };
+    const pickAttachment = (choice: AttachChoice) => {
+        switch (choice) {
+            case 'templates':
+                setTemplateId(undefined);
+                setViaGrid(true);
+                dock.go('templates');
+                break;
+            case 'quick':
+            case 'offers':
+                setViaGrid(true);
+                dock.go(choice);
+                break;
+            case 'handoff':
+                setViaGrid(true);
+                dock.go('handoff', { tall: true });
+                break;
+            case 'note':
+                // The field takes the focus: the keyboard replaces the panel.
+                composer.current?.attach('note');
+                break;
+            default:
+                dock.close();
+                composer.current?.attach(choice);
+        }
+    };
 
     const myId = meId;
     const menu: MenuItem[] = [
@@ -512,16 +600,17 @@ export function ConversationView({
                 run({ kind: 'takeover' }, t('inbox.actions.takenOver'));
                 break;
             case 'assign':
-            case 'handoff':
             case 'labels':
-                setActions(key === 'assign' ? 'assign' : key);
+                setActions(key);
+                break;
+            case 'handoff':
+                openPage('handoff', true);
                 break;
             case 'offer':
-                setActions('offers');
+                openPage('offers');
                 break;
             case 'template':
-                setTemplateId(undefined);
-                setTemplateOpen(true);
+                openTemplates();
                 break;
             case 'toggle':
                 run(
@@ -547,14 +636,26 @@ export function ConversationView({
                         bubble={item}
                         ctx={ctx}
                         highlighted={highlight === item.message.id}
+                        lifted={held?.key === item.message.id}
                     />
                 );
             case 'outbox':
                 return (
-                    <OutboxBubble item={item.item} bubble={item} ctx={ctx} />
+                    <OutboxBubble
+                        item={item.item}
+                        bubble={item}
+                        ctx={ctx}
+                        lifted={held?.key === item.item.id}
+                    />
                 );
             case 'note':
-                return <NoteBubble note={item.note} palette={palette} />;
+                return (
+                    <NoteBubble
+                        note={item.note}
+                        ctx={ctx}
+                        lifted={held?.key === item.note.id}
+                    />
+                );
             case 'event':
                 return <EventLine event={item.event} palette={palette} />;
             case 'reaction':
@@ -568,10 +669,8 @@ export function ConversationView({
         }
     };
 
-    // Phones: the chat covers the tabs and reaches the screen's bottom.
-    // Tablets: beside the list; iPad's tab bar sits on top, so the home
-    // indicator's inset still applies, while Android's bottom bar takes it.
-    const bottom = native || Platform.OS === 'ios' ? insets.bottom : 0;
+    // Rows also draw from these; the list renders them again on a change.
+    const rowState = `${highlight ?? ''} ${held?.key ?? ''}`;
     const thread = (
         <FlashList
             ref={setList}
@@ -581,7 +680,7 @@ export function ConversationView({
             keyExtractor={(r) => r.key}
             renderItem={renderItem}
             getItemType={rowType}
-            extraData={highlight}
+            extraData={rowState}
             stickyHeaderIndices={sticky}
             renderScrollComponent={ChatScrollView}
             // No autoscrollToBottomThreshold: bubbles measured while
@@ -639,7 +738,12 @@ export function ConversationView({
     return (
         <View
             style={{ flex: 1 }}
-            onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+            onLayout={(e) =>
+                setSize({
+                    width: e.nativeEvent.layout.width,
+                    height: e.nativeEvent.layout.height,
+                })
+            }
         >
             {native ? (
                 <Stack.Screen
@@ -687,9 +791,7 @@ export function ConversationView({
                         }}
                     />
                 ) : null}
-                <ChatScrollContext.Provider
-                    value={{ offset: bottom, onEndVisible }}
-                >
+                <ChatScrollContext.Provider value={scrollContext}>
                     {Platform.OS === 'android' ? (
                         <KeyboardGestureArea
                             interpolator="ios"
@@ -703,54 +805,60 @@ export function ConversationView({
                     )}
                 </ChatScrollContext.Provider>
                 {!atEnd ? (
-                    <Pressable
-                        testID="jump-latest"
-                        role="button"
-                        accessibilityLabel={
-                            newBelow
-                                ? `${t('inbox.chat.jumpLatest')}, ${t('inbox.chat.newBelow', { count: newBelow })}`
-                                : t('inbox.chat.jumpLatest')
-                        }
-                        onPress={toLatest}
-                        style={{
-                            position: 'absolute',
-                            right: 12,
-                            bottom: 12,
-                            width: 40,
-                            height: 40,
-                            borderRadius: 20,
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            backgroundColor: palette.pill,
-                            ...Platform.select({
-                                ios: {
-                                    shadowColor: '#000',
-                                    shadowOpacity: 0.15,
-                                    shadowRadius: 4,
-                                    shadowOffset: { width: 0, height: 2 },
-                                },
-                                android: { elevation: 3 },
-                            }),
-                        }}
+                    // Above the composer, wherever that stands.
+                    <Animated.View
+                        style={[
+                            { position: 'absolute', right: 12, bottom: 12 },
+                            dock.composerStyle,
+                        ]}
                     >
-                        <ChevronDown color={palette.onPill} size={22} />
-                        {newBelow ? (
-                            <View
-                                style={{
-                                    position: 'absolute',
-                                    top: -6,
-                                    right: -4,
-                                }}
-                            >
-                                <CountBadge count={newBelow} />
-                            </View>
-                        ) : null}
-                    </Pressable>
+                        <Pressable
+                            testID="jump-latest"
+                            role="button"
+                            accessibilityLabel={
+                                newBelow
+                                    ? `${t('inbox.chat.jumpLatest')}, ${t('inbox.chat.newBelow', { count: newBelow })}`
+                                    : t('inbox.chat.jumpLatest')
+                            }
+                            onPress={toLatest}
+                            style={{
+                                width: 40,
+                                height: 40,
+                                borderRadius: 20,
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                backgroundColor: palette.pill,
+                                ...Platform.select({
+                                    ios: {
+                                        shadowColor: '#000',
+                                        shadowOpacity: 0.15,
+                                        shadowRadius: 4,
+                                        shadowOffset: { width: 0, height: 2 },
+                                    },
+                                    android: { elevation: 3 },
+                                }),
+                            }}
+                        >
+                            <ChevronDown color={palette.onPill} size={22} />
+                            {newBelow ? (
+                                <View
+                                    style={{
+                                        position: 'absolute',
+                                        top: -6,
+                                        right: -4,
+                                    }}
+                                >
+                                    <CountBadge count={newBelow} />
+                                </View>
+                            ) : null}
+                        </Pressable>
+                    </Animated.View>
                 ) : null}
             </View>
-            <KeyboardStickyView offset={{ closed: 0, opened: bottom }}>
+            <Animated.View style={dock.composerStyle}>
                 {replyOpen || !canReply || noting ? (
                     <ChatComposer
+                        ref={composer}
                         key={replyOpen ? 'reply' : 'note'}
                         noteOnly={!replyOpen}
                         onExitNote={() => setNoting(false)}
@@ -782,24 +890,76 @@ export function ConversationView({
                         onSendRaw={(body, preview) =>
                             queue({ type: 'raw', body, preview })
                         }
-                        onTemplate={() => {
-                            setTemplateId(undefined);
-                            setTemplateOpen(true);
-                        }}
-                        onOffer={() => setActions('offers')}
+                        panelOpen={dock.page !== null}
+                        onOpenPanel={() => openPage('grid')}
+                        onFocus={dock.toKeyboard}
                     />
                 ) : (
                     <WindowClosedBar
                         bottom={bottom}
                         optedOut={c.contact.opted_out}
-                        onTemplate={() => {
-                            setTemplateId(undefined);
-                            setTemplateOpen(true);
-                        }}
+                        onTemplate={() => openTemplates()}
                         onNote={() => setNoting(true)}
                     />
                 )}
-            </KeyboardStickyView>
+            </Animated.View>
+            <AttachPanel dock={dock} bottom={bottom} available={size.height}>
+                {dock.page === 'grid' ? (
+                    <AttachGrid
+                        dock={dock}
+                        can={(choice) =>
+                            choice === 'library' ? can('library.read') : true
+                        }
+                        onPick={pickAttachment}
+                    />
+                ) : dock.page === 'templates' ? (
+                    <TemplatesPage
+                        key={templateId ?? 'list'}
+                        dock={dock}
+                        c={c}
+                        ws={ws}
+                        headers={headers}
+                        initialId={templateId}
+                        onBack={backToGrid}
+                        onSend={(choice) => {
+                            queue({
+                                type: 'template',
+                                name: choice.name,
+                                language: choice.language,
+                                params: choice.params as
+                                    Record<string, unknown> | undefined,
+                                preview: choice.preview,
+                            });
+                            toast.show(t('inbox.template.sent'), 'success');
+                            closeAtEnd();
+                        }}
+                    />
+                ) : dock.page === 'quick' ? (
+                    <QuickPage
+                        dock={dock}
+                        ws={ws.id}
+                        onBack={backToGrid}
+                        onPick={(text) => composer.current?.insert(text)}
+                    />
+                ) : dock.page === 'offers' ? (
+                    <OffersPage
+                        dock={dock}
+                        windowOpen={replyOpen}
+                        onBack={backToGrid}
+                        onSend={(body, preview) => {
+                            queue({ type: 'raw', body, preview });
+                            toast.show(t('inbox.actions.offerSent'), 'success');
+                            closeAtEnd();
+                        }}
+                        onTemplate={(tid) => {
+                            setTemplateId(tid);
+                            dock.go('templates', { tall: true });
+                        }}
+                    />
+                ) : dock.page === 'handoff' ? (
+                    <HandoffPage dock={dock} c={c} onBack={backToGrid} />
+                ) : null}
+            </AttachPanel>
             <ActionsSheet
                 visible={actions !== null}
                 initialView={actions ?? 'menu'}
@@ -809,31 +969,13 @@ export function ConversationView({
                 onQueue={(body, preview) =>
                     queue({ type: 'raw', body, preview })
                 }
-                onOfferTemplate={(tid) => {
-                    setActions(null);
-                    setTemplateId(tid);
-                    setTemplateOpen(true);
-                }}
+                onOfferTemplate={(tid) => openTemplates(tid)}
             />
-            <TemplateSheet
-                visible={templateOpen}
-                onClose={() => setTemplateOpen(false)}
-                accountId={c.phone_number.account_id}
-                ws={ws}
-                headers={headers}
-                initialTemplateId={templateId}
-                onSend={(choice) => {
-                    queue({
-                        type: 'template',
-                        name: choice.name,
-                        language: choice.language,
-                        params: choice.params as
-                            Record<string, unknown> | undefined,
-                        preview: choice.preview,
-                    });
-                    toast.show(t('inbox.template.sent'), 'success');
-                    toLatest();
-                }}
+            <HoldMenu handle={hold.attach} request={held} onClosed={letGo} />
+            <EmojiSheet
+                visible={emojiFor !== null}
+                onClose={() => setEmojiFor(null)}
+                onPick={(emoji) => emojiFor && ctx.onReact(emojiFor, emoji)}
             />
             <MessageInfoSheet
                 message={info}

@@ -3,6 +3,7 @@ import * as WebBrowser from 'expo-web-browser';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
+import type { Locale } from '@/i18n/config';
 import { FormItem } from '@/ui/kit';
 import type { Workspace } from '@/workspace/workspaces';
 
@@ -18,6 +19,15 @@ export function openWeb(ws: Pick<Workspace, 'origin'>, path: string) {
     return WebBrowser.openBrowserAsync(
         `${ws.origin.replace(/\/$/, '')}${path.startsWith('/') ? path : `/${path}`}`,
     );
+}
+
+/**
+ * The privacy policy on the website in the reader's language: Turkish at
+ * the root, the others under their code (the panel's `legalLinks`).
+ */
+export function privacyPolicyUrl(locale: Locale): string {
+    const base = 'https://messora.tech';
+    return `${locale === 'tr' ? base : `${base}/${locale}`}/legal/privacy-policy`;
 }
 
 /** A read-only "label — value" row inside a `FormSection`. */

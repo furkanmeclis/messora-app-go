@@ -1,13 +1,21 @@
 import { Stack } from 'expo-router';
-import { Lock } from 'lucide-react-native';
+import {
+    Bell,
+    Lock,
+    Mail,
+    MonitorSmartphone,
+    Smartphone,
+    type LucideIcon,
+} from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useHaptics } from '@/design/haptics';
 import { useTheme } from '@/design/theme';
-import { useT } from '@/i18n/i18n';
+import { useI18n, useT } from '@/i18n/i18n';
 import type { Translate } from '@/i18n/translate';
+import { zoneCity } from '@/features/settings/time-zones';
 import {
     Form,
     FormItem,
@@ -15,12 +23,15 @@ import {
     FormSection,
     FormSwitch,
     NativeSheet,
+    SheetIcon,
     SheetRow,
+    SheetSection,
     StateView,
     useToast,
 } from '@/ui/kit';
 
 import { useNotificationPreferences, useSavePreferences } from './api';
+import { notificationLook } from './center';
 import {
     CHANNELS,
     categoryLabel,
@@ -34,6 +45,13 @@ import {
     type Preferences,
 } from './model';
 import { PushPermissionSection } from './push-banner';
+
+const CHANNEL_ICON: Record<(typeof CHANNELS)[number], LucideIcon> = {
+    in_app: Bell,
+    mobile_push: Smartphone,
+    push: MonitorSmartphone,
+    email: Mail,
+};
 
 type Digest = Preferences['email_digest'];
 
@@ -57,6 +75,20 @@ function timeOptions(extra: string[]) {
     return out.sort().map((x) => ({ value: x, label: x }));
 }
 
+/** The icon its notifications have; grey when the event reaches nobody. */
+function EventIcon({
+    kind,
+    category,
+    on,
+}: {
+    kind: string;
+    category: string;
+    on: boolean;
+}) {
+    const { icon, tone } = notificationLook(kind, category);
+    return <SheetIcon icon={icon} tone={on ? tone : 'neutral'} />;
+}
+
 /**
  * Where each event reaches the person (the panel's matrix with the phone
  * column), message previews on the lock screen, quiet hours and the
@@ -67,12 +99,13 @@ export function NotificationPreferencesScreen() {
     const t = useT();
     const toast = useToast();
     const prefs = useNotificationPreferences();
+    const [problem, setProblem] = useState<string | null>(null);
     const save = useSavePreferences({
-        onFailed: (err) =>
-            toast.show(
-                `${t('notifications.saveFailed')} ${errorMessage(t, err)}`,
-                'error',
-            ),
+        onFailed: (err) => {
+            const text = `${t('notifications.saveFailed')} ${errorMessage(t, err)}`;
+            setProblem(text);
+            toast.show(text, 'error');
+        },
     });
     const title = (
         <Stack.Screen options={{ title: t('notifications.prefsTitle') }} />
@@ -102,7 +135,9 @@ export function NotificationPreferencesScreen() {
             <Loaded
                 p={prefs.data}
                 saving={save.isPending}
-                save={(next, done) =>
+                problem={problem}
+                save={(next, done) => {
+                    setProblem(null);
                     save.mutate(next, {
                         onSuccess: done
                             ? () =>
@@ -111,8 +146,8 @@ export function NotificationPreferencesScreen() {
                                       'success',
                                   )
                             : undefined,
-                    })
-                }
+                    });
+                }}
             />
         </>
     );
@@ -121,15 +156,18 @@ export function NotificationPreferencesScreen() {
 function Loaded({
     p,
     saving,
+    problem,
     save,
 }: {
     p: Preferences;
     saving: boolean;
+    /** Why the last change was not saved (shown in the open sheet). */
+    problem: string | null;
     save: (next: Preferences, toast?: boolean) => void;
 }) {
-    const t = useT();
+    const { t, locale } = useI18n();
     const haptics = useHaptics();
-    const { colors, spacing } = useTheme();
+    const { colors } = useTheme();
     const [event, setEvent] = useState<string | null>(null);
     // Quiet hours are edited as a draft and saved together.
     const [quiet, setQuiet] = useState(p.quiet_hours);
@@ -178,7 +216,7 @@ function Loaded({
                         !valid
                             ? t('notifications.quietInvalid')
                             : t('notifications.quietHoursHint', {
-                                  timezone: p.timezone,
+                                  timezone: zoneCity(p.timezone, locale),
                               })
                     }
                 >
@@ -284,8 +322,16 @@ function Loaded({
                             <FormItem
                                 key={e.kind}
                                 testID={`prefs-event-${e.kind}`}
+                                strong
                                 title={kindLabel(t, e.kind)}
                                 subtitle={onChannels(e)}
+                                leading={
+                                    <EventIcon
+                                        kind={e.kind}
+                                        category={e.category}
+                                        on={CHANNELS.some((c) => e[c])}
+                                    />
+                                }
                                 chevron
                                 onPress={() => setEvent(e.kind)}
                             />
@@ -297,11 +343,16 @@ function Loaded({
                 visible={Boolean(open)}
                 onClose={() => setEvent(null)}
                 title={open ? kindLabel(t, open.kind) : undefined}
+                subtitle={t('notifications.channelsTitle')}
+                icon={
+                    open
+                        ? notificationLook(open.kind, open.category).icon
+                        : undefined
+                }
                 testID="prefs-event-sheet"
+                error={problem}
             >
-                <ScrollView
-                    contentContainerStyle={{ paddingBottom: spacing.lg }}
-                >
+                <SheetSection>
                     {open
                         ? CHANNELS.map((c) => {
                               const locked = isLocked(open, c);
@@ -309,12 +360,14 @@ function Loaded({
                                   <SheetRow
                                       key={c}
                                       testID={`prefs-${open.kind}-${c}`}
+                                      icon={CHANNEL_ICON[c]}
                                       title={channelLabel(t, c)}
                                       subtitle={
                                           locked
                                               ? t('notifications.locked')
                                               : undefined
                                       }
+                                      choice="checkbox"
                                       checked={open[c]}
                                       disabled={locked}
                                       trailing={
@@ -333,7 +386,7 @@ function Loaded({
                               );
                           })
                         : null}
-                </ScrollView>
+                </SheetSection>
             </NativeSheet>
         </View>
     );

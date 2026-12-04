@@ -30,7 +30,6 @@ const channels: Messages['channels'] = {
         synced: '{numbers} Telefonnummer(n) und {templates} Vorlage(n) synchronisiert.',
         enable: 'Aktivieren',
         disable: 'Deaktivieren',
-        lastError: 'Letzter Fehler',
         lastErrorHint:
             'Das Senden schlägt sofort fehl, bis die Verbindungsprüfung erfolgreich ist oder das Token ersetzt wird.',
         viewTemplates: 'Vorlagen ansehen',
@@ -89,7 +88,8 @@ const channels: Messages['channels'] = {
         checkOk: 'Die Verbindung funktioniert.',
         checkFailed: 'Meta hat das Token abgelehnt; siehe Konto.',
         replace: 'Token ersetzen',
-        problemTitle: 'Meta hat dieses Konto abgelehnt',
+        code: 'Code {code}',
+        metaSays: 'Meta meldet: {text}',
         problemHint:
             'Bis das Token ersetzt ist, kann darüber nichts gesendet werden. Bereits eingereihte Nachrichten schlagen mit diesem Grund fehl.',
     },

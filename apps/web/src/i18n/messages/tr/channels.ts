@@ -30,7 +30,6 @@ const channels: Messages['channels'] = {
         synced: '{numbers} telefon numarası ve {templates} şablon eşitlendi.',
         enable: 'Etkinleştir',
         disable: 'Devre dışı bırak',
-        lastError: 'Son hata',
         lastErrorHint:
             'Bağlantı kontrolü başarılı olana veya token değiştirilene kadar gönderimler hemen başarısız olur.',
         viewTemplates: 'Şablonları görüntüle',
@@ -89,7 +88,8 @@ const channels: Messages['channels'] = {
         checkOk: 'Bağlantı çalışıyor.',
         checkFailed: "Meta token'ı reddetti; hesaba bakın.",
         replace: "Token'ı değiştir",
-        problemTitle: 'Meta bu hesabı reddetti',
+        code: 'Kod {code}',
+        metaSays: 'Meta’nın mesajı: {text}',
         problemHint:
             'Token değiştirilene kadar bu hesaptan gönderim yapılamaz. Sıradaki mesajlar bu sebeple başarısız olur.',
     },

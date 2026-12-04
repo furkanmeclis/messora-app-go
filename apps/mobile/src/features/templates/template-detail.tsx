@@ -1,28 +1,30 @@
-import { RNHostView } from '@expo/ui';
 import { Stack } from 'expo-router';
 import {
+    Building2,
     Copy,
+    Gauge,
+    Languages,
     LayoutTemplate,
     Trash2,
-    TriangleAlert,
+    Variable,
 } from 'lucide-react-native';
 import { Alert, Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
-import { useApi, useCan, useMe } from '@/api/use-api';
+import { useCan, useMe } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
-import { Notice, StatusPill } from '@/features/campaigns/pills';
 import { planReadOnly } from '@/features/gates/gates';
-import { useAuthHeaders } from '@/features/inbox/media';
-import { definitionView } from '@/features/inbox/template-view';
 import { formatWhen } from '@/features/notifications/center';
 import { useI18n } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
 import {
-    Form,
-    FormItem,
-    FormSection,
+    GroupBox,
     MAX_FONT_SCALE,
+    Pill,
+    ScrollBody,
+    SheetInfo,
+    SheetRow,
+    SheetSection,
     StateView,
     systemType,
     useToast,
@@ -30,12 +32,14 @@ import {
 
 import { useDeleteTemplate, useTemplate } from './api';
 import { rejectionOf, statusTone } from './draft';
-import { TemplatePreviewBubble } from './preview';
-import { categoryLabel, statusLabel } from './template-list';
+import { categoryIcon, categoryLabel, statusLabel } from './labels';
+import { languageName } from './languages';
+import { shapeOf } from './params';
+import { TemplateFullPreview, TemplateStatusNotice } from './template-picker';
 
 /**
- * One template as a native grouped list: status and Meta's verdict, its
- * facts, the message as the customer sees it, and copy or delete. With
+ * One template: its status and, when Meta said no, why and what to do; the
+ * message as the customer sees it; its facts; copy and delete. With
  * `header` (phones) its name is the native header's title.
  */
 export function TemplateDetail({
@@ -51,8 +55,6 @@ export function TemplateDetail({
     header?: boolean;
 }) {
     const { t, intl } = useI18n();
-    const { ws } = useApi();
-    const headers = useAuthHeaders(ws);
     const can = useCan();
     const me = useMe();
     const toast = useToast();
@@ -73,6 +75,7 @@ export function TemplateDetail({
     const x = tpl.data;
     const rejected = rejectionOf(x);
     const quality = x.quality_score?.toUpperCase();
+    const hasExamples = Object.keys(shapeOf(x).examples).length > 0;
     const confirmDelete = () =>
         Alert.alert(
             t('templates.delete.title', { name: x.name }),
@@ -101,130 +104,137 @@ export function TemplateDetail({
     return (
         <View testID="template-detail" style={{ flex: 1 }}>
             {header ? <Stack.Screen options={{ title: x.name }} /> : null}
-            <Form>
-                <FormSection>
-                    <RNHostView matchContents={{ vertical: true }}>
-                        <View style={{ gap: spacing.sm, paddingVertical: 4 }}>
-                            <View
-                                style={{
-                                    flexDirection: 'row',
-                                    alignItems: 'center',
-                                    gap: spacing.sm,
-                                }}
-                            >
-                                <LayoutTemplate
-                                    color={colors.primary}
-                                    size={22}
-                                />
-                                <Text
-                                    role="heading"
-                                    selectable
-                                    maxFontSizeMultiplier={MAX_FONT_SCALE}
-                                    style={[
-                                        systemType.headline,
-                                        { color: colors.text, flex: 1 },
-                                    ]}
-                                >
-                                    {x.name}
-                                </Text>
-                                <StatusPill
-                                    tone={statusTone(x.status)}
-                                    label={statusLabel(t, x.status)}
-                                />
-                            </View>
-                            {rejected ? (
-                                <Notice
-                                    tone="danger"
-                                    icon={TriangleAlert}
-                                    title={t('templates.detail.rejected')}
-                                    body={rejected}
-                                />
-                            ) : null}
-                        </View>
-                    </RNHostView>
-                </FormSection>
-                <FormSection>
+            <ScrollBody
+                refreshing={tpl.isRefetching}
+                onRefresh={() => void tpl.refetch()}
+            >
+                <View
+                    style={{
+                        flexDirection: 'row',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        gap: spacing.sm,
+                    }}
+                >
+                    {/* On phones the name is in the header already. */}
+                    {header ? null : (
+                        <Text
+                            role="heading"
+                            selectable
+                            maxFontSizeMultiplier={MAX_FONT_SCALE}
+                            style={[
+                                systemType.title,
+                                { color: colors.text, flexShrink: 1 },
+                            ]}
+                        >
+                            {x.name}
+                        </Text>
+                    )}
+                    <Pill
+                        testID="template-status"
+                        tone={statusTone(x.status)}
+                        label={statusLabel(t, x.status)}
+                    />
+                </View>
+                <TemplateStatusNotice template={x} />
+                <GroupBox
+                    title={t('templates.detail.preview')}
+                    footer={
+                        hasExamples
+                            ? t('templates.detail.previewHint')
+                            : undefined
+                    }
+                    padded={false}
+                >
+                    <TemplateFullPreview template={x} />
+                </GroupBox>
+                <SheetSection
+                    title={t('templates.detail.facts')}
+                    footer={
+                        [
+                            x.synced_at
+                                ? t('templates.detail.synced', {
+                                      time: formatWhen(x.synced_at, intl),
+                                  })
+                                : null,
+                            rejected
+                                ? t('templates.detail.metaReason', {
+                                      code: rejected,
+                                  })
+                                : null,
+                        ]
+                            .filter(Boolean)
+                            .join(' · ') || undefined
+                    }
+                >
+                    <SheetInfo
+                        icon={categoryIcon(x.category)}
+                        label={t('templates.detail.category')}
+                        value={categoryLabel(t, x.category)}
+                    />
+                    <SheetInfo
+                        icon={Languages}
+                        label={t('templates.detail.language')}
+                        value={`${languageName(x.language)} (${x.language})`}
+                    />
                     {x.account_name ? (
-                        <FormItem
-                            title={t('templates.detail.account')}
-                            trailing={x.account_name}
+                        <SheetInfo
+                            icon={Building2}
+                            label={t('templates.detail.account')}
+                            value={x.account_name}
                         />
                     ) : null}
-                    <FormItem
-                        title={t('templates.detail.language')}
-                        trailing={x.language}
-                    />
-                    <FormItem
-                        title={t('templates.detail.category')}
-                        trailing={categoryLabel(t, x.category)}
-                    />
-                    <FormItem
-                        title={t('templates.detail.format')}
-                        trailing={
-                            x.parameter_format?.toUpperCase() === 'NAMED'
-                                ? t('templates.builder.named')
-                                : t('templates.builder.positional')
-                        }
-                    />
+                    {hasExamples ? (
+                        <SheetInfo
+                            icon={Variable}
+                            label={t('templates.detail.format')}
+                            value={
+                                x.parameter_format?.toUpperCase() === 'NAMED'
+                                    ? t('templates.builder.named')
+                                    : t('templates.builder.positional')
+                            }
+                        />
+                    ) : null}
                     {quality &&
                     ['GREEN', 'YELLOW', 'RED', 'UNKNOWN'].includes(quality) ? (
-                        <FormItem
-                            title={t('templates.detail.quality')}
-                            trailing={t(
+                        <SheetInfo
+                            icon={Gauge}
+                            label={t('templates.detail.quality')}
+                            value={t(
                                 `templates.quality.${quality}` as MessageKey,
                             )}
                         />
                     ) : null}
-                </FormSection>
-                <FormSection
-                    title={t('templates.detail.preview')}
-                    footer={
-                        x.synced_at
-                            ? t('templates.detail.synced', {
-                                  time: formatWhen(x.synced_at, intl),
-                              })
-                            : undefined
-                    }
-                >
-                    <RNHostView matchContents>
-                        <View style={{ paddingVertical: 4 }}>
-                            <TemplatePreviewBubble
-                                testID="template-preview"
-                                label={t('templates.detail.preview')}
-                                view={definitionView(x, {})}
-                                ws={ws}
-                                headers={headers}
-                            />
-                        </View>
-                    </RNHostView>
-                </FormSection>
+                </SheetSection>
                 {manage ? (
-                    <FormSection footer={t('templates.detail.noEdit')}>
+                    <SheetSection
+                        title={t('templates.detail.actions')}
+                        footer={t('templates.detail.noEdit')}
+                    >
                         {onCopy ? (
-                            <FormItem
+                            <SheetRow
                                 testID="template-copy"
+                                icon={Copy}
                                 title={t('templates.detail.copy')}
-                                leading={
-                                    <Copy color={colors.primary} size={20} />
-                                }
-                                tone="accent"
+                                chevron
                                 onPress={() => onCopy(x.id)}
                             />
                         ) : null}
-                        <FormItem
+                        <SheetRow
                             testID="template-delete"
+                            icon={Trash2}
                             title={
                                 del.isPending
                                     ? `${t('templates.delete.action')}…`
                                     : t('templates.delete.action')
                             }
-                            leading={<Trash2 color={colors.danger} size={20} />}
-                            tone="destructive"
-                            onPress={del.isPending ? undefined : confirmDelete}
+                            destructive
+                            disabled={del.isPending}
+                            onPress={confirmDelete}
                         />
-                    </FormSection>
+                    </SheetSection>
                 ) : null}
-            </Form>
+            </ScrollBody>
         </View>
     );
 }

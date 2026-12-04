@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { getCalendars } from 'expo-localization';
-import { Clock } from 'lucide-react-native';
+import { Clock, Smartphone } from 'lucide-react-native';
 import { useState } from 'react';
 
 import { unwrap, type Schemas } from '@/api/client';
@@ -9,32 +8,24 @@ import { qk } from '@/api/keys';
 import { useApi, useMe } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
 import { isLocale, localeNames, locales, type Locale } from '@/i18n/config';
-import { useT } from '@/i18n/i18n';
+import { useI18n, useT } from '@/i18n/i18n';
+import { deviceTimeZone, formatIn, offsetLabel, safeTimeZone } from '@/ui/date';
 import {
     Form,
     FormItem,
-    FormPicker,
+    FormNotice,
     FormSection,
     FormTextField,
     HeaderTextButton,
     StateView,
+    useFormErrors,
     useToast,
 } from '@/ui/kit';
 
 import { InfoRow, SettingsPage, useBack } from './common';
-
-/** The device's IANA time zone ("Europe/Istanbul"), if known. */
-export function deviceTimezone(): string | null {
-    try {
-        return (
-            getCalendars()[0]?.timeZone ??
-            Intl.DateTimeFormat().resolvedOptions().timeZone ??
-            null
-        );
-    } catch {
-        return null;
-    }
-}
+import { Flag, LanguageSheet } from './language-sheet';
+import { TimeZoneSheet } from './time-zone-sheet';
+import { zoneCity } from './time-zones';
 
 /** What changed between the stored profile and the form. */
 export function profileChanges(
@@ -78,7 +69,7 @@ function ProfileForm({
     user: Schemas['User'];
     onDone: () => void;
 }) {
-    const t = useT();
+    const { t, intl, locale: uiLocale } = useI18n();
     const toast = useToast();
     const { api, ws } = useApi();
     const queryClient = useQueryClient();
@@ -88,10 +79,12 @@ function ProfileForm({
         isLocale(user.locale) ? user.locale : 'en',
     );
     const [timezone, setTimezone] = useState(user.timezone);
-    // The time zone field keeps its own text; a new key resets it.
-    const [tzKey, setTzKey] = useState(0);
-    const device = deviceTimezone();
+    const [picking, setPicking] = useState<'language' | 'zone' | null>(null);
+    const [now] = useState(() => new Date());
+    const device = deviceTimeZone();
+    const zone = safeTimeZone(timezone);
     const changes = profileChanges(user, { name, locale, timezone });
+    const errors = useFormErrors<'name'>();
     const save = useMutation({
         mutationFn: async () =>
             (await unwrap(api.PATCH('/me', { body: changes }))).data,
@@ -100,10 +93,14 @@ function ProfileForm({
             toast.show(t('settings.profileSaved'), 'success');
             onDone();
         },
-        onError: (err) => toast.show(errorMessage(t, err), 'error'),
+        onError: (err) => errors.fromApi(err, ['name']),
     });
-    const nameError = name.trim() ? null : t('settings.nameInvalid');
-    const canSave = !nameError && Object.keys(changes).length > 0;
+    const submit = () => {
+        const ok = errors.check({
+            name: !name.trim() && t('settings.nameInvalid'),
+        });
+        if (ok) save.mutate();
+    };
 
     return (
         <SettingsPage
@@ -114,13 +111,20 @@ function ProfileForm({
                     testID="profile-save"
                     label={t('common.save')}
                     prominent
-                    disabled={!canSave}
+                    disabled={Object.keys(changes).length === 0}
                     loading={save.isPending}
-                    onPress={() => save.mutate()}
+                    onPress={submit}
                 />
             )}
         >
             <Form>
+                {save.isError ? (
+                    <FormNotice
+                        testID="profile-error"
+                        tone="danger"
+                        title={errorMessage(t, save.error)}
+                    />
+                ) : null}
                 <FormSection>
                     <FormTextField
                         testID="profile-name"
@@ -128,45 +132,45 @@ function ProfileForm({
                         value={name}
                         onChangeText={setName}
                         autoComplete="name"
-                        error={nameError}
                         maxLength={100}
+                        {...errors.field('name')}
                     />
                 </FormSection>
-                <FormSection title={t('settings.accountLanguage')}>
-                    <FormPicker<Locale>
+                <FormSection
+                    title={t('settings.accountLanguage')}
+                    footer={t('settings.accountLanguageHint')}
+                >
+                    <FormItem
                         testID="profile-locale"
-                        label={t('settings.accountLanguage')}
-                        value={locale}
-                        onChange={setLocale}
-                        options={locales.map((l) => ({
-                            value: l,
-                            label: localeNames[l],
-                        }))}
+                        title={localeNames[locale]}
+                        leading={<Flag code={locale} />}
+                        chevron
+                        onPress={() => setPicking('language')}
                     />
                 </FormSection>
-                <FormSection>
-                    <FormTextField
-                        key={tzKey}
+                <FormSection
+                    title={t('settings.timezone')}
+                    footer={t('settings.timezoneHint')}
+                >
+                    <FormItem
                         testID="profile-timezone"
-                        label={t('settings.timezone')}
-                        hint={t('settings.timezoneHint')}
-                        value={timezone}
-                        onChangeText={setTimezone}
-                        autoCapitalize="none"
-                        autoCorrect={false}
+                        title={zoneCity(timezone, uiLocale)}
+                        subtitle={`${offsetLabel(now, zone)} · ${formatIn(now, zone, intl, { hour: '2-digit', minute: '2-digit' })}`}
+                        leading={<Clock color={colors.primary} size={20} />}
+                        chevron
+                        onPress={() => setPicking('zone')}
                     />
-                    {device && device !== timezone ? (
+                    {device !== timezone ? (
                         <FormItem
                             testID="profile-timezone-device"
                             title={t('settings.timezoneDevice', {
-                                timezone: device,
+                                timezone: zoneCity(device, uiLocale),
                             })}
                             tone="accent"
-                            leading={<Clock color={colors.primary} size={18} />}
-                            onPress={() => {
-                                setTimezone(device);
-                                setTzKey((k) => k + 1);
-                            }}
+                            leading={
+                                <Smartphone color={colors.primary} size={20} />
+                            }
+                            onPress={() => setTimezone(device)}
                         />
                     ) : null}
                 </FormSection>
@@ -178,6 +182,20 @@ function ProfileForm({
                     />
                 </FormSection>
             </Form>
+            <LanguageSheet<Locale>
+                visible={picking === 'language'}
+                title={t('settings.accountLanguage')}
+                value={locale}
+                options={locales}
+                onClose={() => setPicking(null)}
+                onPick={setLocale}
+            />
+            <TimeZoneSheet
+                visible={picking === 'zone'}
+                value={timezone}
+                onClose={() => setPicking(null)}
+                onPick={setTimezone}
+            />
         </SettingsPage>
     );
 }

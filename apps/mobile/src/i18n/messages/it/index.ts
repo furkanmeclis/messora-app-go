@@ -14,6 +14,7 @@ import workspace from './workspace';
 import gates from './gates';
 import dashboard from './dashboard';
 import campaigns from './campaigns';
+import params from './params';
 import templates from './templates';
 import automations from './automations';
 import offers from './offers';
@@ -22,9 +23,10 @@ import support from './support';
 import assistant from './assistant';
 import agents from './agents';
 import team from './team';
-import developer from './developer';
+import aiApps from './aiApps';
 import channels from './channels';
 import audit from './audit';
+import ui from './ui';
 
 export const it: Messages = {
     common,
@@ -42,6 +44,7 @@ export const it: Messages = {
     gates,
     dashboard,
     campaigns,
+    params,
     templates,
     automations,
     offers,
@@ -50,7 +53,8 @@ export const it: Messages = {
     assistant,
     agents,
     team,
-    developer,
+    aiApps,
     channels,
     audit,
+    ui,
 };

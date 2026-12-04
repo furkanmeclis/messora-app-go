@@ -97,3 +97,32 @@ func TestContactPagesAndBulkActions(t *testing.T) {
 		t.Fatalf("audit entries: %d", audits)
 	}
 }
+
+// Tags are given by name. The id of an existing tag means that tag (older
+// mobile app versions send ids) and never becomes a tag named like an id.
+func TestContactTagsByNameOrID(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.setupOwner()
+	r := h.do(call{method: "POST", path: "/api/v1/contacts", token: owner,
+		body: map[string]any{"phone": "+905321230001", "tags": []string{"VIP"}}})
+	h.expect(r, 201, "")
+	id := r.data()["id"].(string)
+	tag := r.data()["tags"].([]any)[0].(map[string]any)["id"].(string)
+
+	r = h.do(call{method: "PATCH", path: "/api/v1/contacts/" + id, token: owner,
+		body: map[string]any{"tags": []string{tag, "Fair"}}})
+	h.expect(r, 200, "")
+	if tags := r.data()["tags"].([]any); len(tags) != 2 {
+		t.Fatalf("tags: %s", r.raw)
+	}
+	if n := h.count("SELECT count(*) FROM tags"); n != 2 {
+		t.Fatalf("%d tags in the workspace, want VIP and Fair", n)
+	}
+	// An id nothing has is a name like any other.
+	r = h.do(call{method: "PATCH", path: "/api/v1/contacts/" + id, token: owner,
+		body: map[string]any{"tags": []string{"019a8c2e-4f1b-7a0c-9c3d-5e7a1000000c"}}})
+	h.expect(r, 200, "")
+	if n := h.count("SELECT count(*) FROM tags"); n != 3 {
+		t.Fatalf("%d tags in the workspace, want 3", n)
+	}
+}
